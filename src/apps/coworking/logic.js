@@ -12,7 +12,8 @@ function cost(space, start, end, member) {
   return Math.round(raw * (member ? 0.8 : 1) * 100) / 100;
 }
 
-const fmt = (h) => `${Math.floor(h)}:${h % 1 ? '30' : '00'}`;
+/** 24 hour clock text for a decimal hour: 17.5 gives 17:30, 9.0833 gives 9:05. */
+const fmt = (h) => { const total = Math.round(h * 60); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 function validateBooking({start, end}, hours) {
   if (end <= start) return 'End time must be after the start';
   if (end - start < 1) return 'Book at least 1 hour';
@@ -42,4 +43,4 @@ function openOn(hours, day) {
   return {open: toH(d.intervals[0].start), close: toH(d.intervals[d.intervals.length - 1].end)};
 }
 
-module.exports = {overlaps, isFree, cost, validateBooking, freeSlots, defaultHours, openOn};
+module.exports = {clock: fmt, overlaps, isFree, cost, validateBooking, freeSlots, defaultHours, openOn};

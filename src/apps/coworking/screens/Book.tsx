@@ -13,6 +13,7 @@ import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f} from 
 import {fmtH, isoAt, logic, today} from '../data';
 import type {DeskState} from '../state';
 import {Fit360, KV, Muted} from '../ui';
+import {undoOf, useToast} from '../toast';
 
 const toDec = (v: {hour: number; minute: number; period: string}) => (v.hour % 12) + (v.period === 'PM' ? 12 : 0) + (v.minute >= 30 ? 0.5 : 0);
 const toPicker = (h: number) => ({hour: Math.floor(h) % 12 || 12, minute: h % 1 ? 30 : 0, period: (h < 12 ? 'AM' : 'PM') as 'AM' | 'PM'});
@@ -31,9 +32,9 @@ export function Book() {
     const err = logic.validateBooking(b, win) ?? (logic.isFree(s.bookings, space.id, b.day, b.start, b.end) ? null : 'That time overlaps another booking. Pick a free time.');
     if (err) return set({book: {...b, error: err}});
     const id = `b${s.seq + 1}`;
-    set({bookings: [...s.bookings, {id, space: space.id, day: b.day, start: b.start, end: b.end, status: 'active'}], seq: s.seq + 1, undoId: id, snack: `Booked ${space.name}, ${fmtH(b.start)} to ${fmtH(b.end)}`});
+    set({bookings: [...s.bookings, {id, space: space.id, day: b.day, start: b.start, end: b.end, status: 'active'}], seq: s.seq + 1, toast: {screen: 'book', msg: `Booked ${space.name}, ${fmtH(b.start)} to ${fmtH(b.end)}`, undo: {kind: 'book', id}}});
   };
-  const undo = () => set({bookings: s.bookings.filter((x) => x.id !== s.undoId), undoId: null, snack: null});
+  const {toast, clear} = useToast('book');
   return (
     <View style={{flex: 1}}>
       <ScreenScroll maxWidth={640}>
@@ -64,8 +65,8 @@ export function Book() {
         </View>
         {b.error ? <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, {color: colors.error}]}>{b.error}</Text> : null}
         <Button variant="filled" size="m" onPress={confirm}>Confirm booking</Button>
-        <Snackbar inline open={!!s.snack} action={s.undoId ? {label: 'Undo', onPress: undo} : {label: 'Dismiss', onPress: () => set({snack: null})}} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
-        {s.snack && s.undoId ? <Button variant="text" size="m" onPress={() => nav.select('mine')}>View my bookings</Button> : null}
+        <Snackbar inline open={!!toast} action={{label: 'Undo', onPress: () => undoOf(s, set)}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
+        {toast ? <Button variant="text" size="m" onPress={() => nav.select('mine')}>View my bookings</Button> : null}
       </ScreenScroll>
     </View>
   );

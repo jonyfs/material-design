@@ -18,19 +18,21 @@ import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
 import {people} from '../data';
 import type {DeskState} from '../state';
 import {Deco, Muted} from '../ui';
+import {useToast} from '../toast';
 
 const PAGE = 4;
 
 export function Members() {
   const {colors, typescale} = useTheme();
   const [s, set] = useAppState<DeskState>();
+  const {toast, clear} = useToast('members');
   const all = [...people.map((p) => ({name: p.name, email: p.email, role: p.role, plan: p.plan, key: p.id, base: p.active})), ...s.extra.map((e, i) => ({name: e.name, email: e.email, role: e.role, plan: 'Flex', key: `x${i}`, base: true}))];
   const pages = Math.max(1, Math.ceil(all.length / PAGE));
   const page = Math.min(s.page, pages);
   const rows = all.slice((page - 1) * PAGE, page * PAGE);
   const invite = () => {
     if (!/^\S+@\S+\.\S+$/.test(s.inviteEmail)) return set({inviteError: 'Enter a valid email address'});
-    set({extra: [...s.extra, {name: s.inviteEmail.split('@')[0], email: s.inviteEmail, role: s.inviteRole}], invite: false, inviteEmail: '', inviteError: null, snack: `Invitation sent to ${s.inviteEmail}`});
+    set({extra: [...s.extra, {name: s.inviteEmail.split('@')[0], email: s.inviteEmail, role: s.inviteRole}], invite: false, inviteEmail: '', inviteError: null, toast: {screen: 'members', msg: `Invitation sent to ${s.inviteEmail}`}});
   };
   return (
     <View style={{flex: 1}}>
@@ -55,7 +57,7 @@ export function Members() {
         })}
         <Pagination page={page} pageCount={pages} onChange={(p) => set({page: p})} />
         <Muted>Members are invented for this demo. The switch turns door access on or off.</Muted>
-        <Snackbar inline open={!!s.snack && !s.undoId} action={{label: 'Dismiss', onPress: () => set({snack: null})}} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
+        <Snackbar inline open={!!toast} action={{label: 'Dismiss', onPress: clear}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
       </ScreenScroll>
       <SideSheet open={s.invite} variant="modal" width={340} headline="Invite a member" onDismiss={() => set({invite: false, inviteError: null})}
         actions={<><Button variant="text" size="m" onPress={() => set({invite: false, inviteError: null})}>Cancel</Button><Button variant="filled" size="m" onPress={invite}>Send invite</Button></>}>

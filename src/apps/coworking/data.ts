@@ -12,6 +12,7 @@ export const logic = unwrap<{
   validateBooking(r: {start: number; end: number}, h: Hours | null): string | null;
   freeSlots(b: Booking[], space: string, day: string, h: Hours): number[];
   defaultHours(): DayHours[];
+  clock(h: number): string;
   openOn(h: DayHours[], day: string): Hours | null;
 }>(logicModule);
 

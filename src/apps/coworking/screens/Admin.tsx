@@ -25,7 +25,7 @@ export function Admin() {
             <Banner tone="info" title="Applies to booking">Days you close cannot be booked, and bookings must fit inside these hours.</Banner>
             <BusinessHoursEditor value={s.hours} onChange={(h) => set({hours: h})} />
             <Button variant="outlined" size="m" onPress={() => set({hours: logic.defaultHours()})}>Restore default hours</Button>
-            <Muted>{win ? `Today the space is open until ${win.close}:00.` : 'The space is closed today.'}</Muted>
+            <Muted>{win ? `Today the space is open until ${logic.clock(win.close)}.` : 'The space is closed today.'}</Muted>
           </>
         ) : (
           <>

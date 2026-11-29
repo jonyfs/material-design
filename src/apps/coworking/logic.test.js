@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {overlaps, isFree, cost, validateBooking, freeSlots, defaultHours, openOn} = require('./logic');
+const {clock, overlaps, isFree, cost, validateBooking, freeSlots, defaultHours, openOn} = require('./logic');
 
 test('overlaps is true for intersecting ranges and false for touching ones', () => {
   assert.equal(overlaps({start: 9, end: 11}, {start: 10, end: 12}), true);
@@ -51,4 +51,13 @@ test('openOn reads the editor value for a date', () => {
   const h = defaultHours();
   assert.deepEqual(openOn(h, '2026-06-16'), {open: 8, close: 20});
   assert.equal(openOn(h, '2026-06-14'), null);
+});
+
+test('clock formats decimal hours as 24 hour text with padded minutes', () => {
+  assert.equal(clock(17.5), '17:30');
+  assert.equal(clock(8), '8:00');
+  assert.equal(clock(9 + 5 / 60), '9:05');
+});
+test('validateBooking names a half hour closing time as 17:30', () => {
+  assert.equal(validateBooking({start: 16, end: 18}, {open: 8, close: 17.5}), 'Outside opening hours (8:00 to 17:30)');
 });

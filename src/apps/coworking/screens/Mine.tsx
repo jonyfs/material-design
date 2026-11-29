@@ -12,14 +12,15 @@ import {ScreenScroll, useAppNav, useAppState, fixtures as f, type Route} from '.
 import {fmtH, isoAt, logic, today, spaceById} from '../data';
 import type {DeskState} from '../state';
 import {KV, Muted} from '../ui';
+import {undoOf, useToast} from '../toast';
 
 export function Mine() {
   const nav = useAppNav();
   const [s, set] = useAppState<DeskState>();
   const active = s.bookings.filter((b) => b.status === 'active');
   const list = active.filter((b) => (s.bTab === 'up' ? b.day >= today : b.day < today)).sort((a, b) => (s.bTab === 'up' ? a.day.localeCompare(b.day) : b.day.localeCompare(a.day)));
-  const cancel = (id: string) => set({bookings: s.bookings.map((b) => (b.id === id ? {...b, status: 'cancelled'} : b)), undoId: id, snack: 'Booking cancelled'});
-  const undo = () => set({bookings: s.bookings.map((b) => (b.id === s.undoId ? {...b, status: 'active'} : b)), undoId: null, snack: null});
+  const cancel = (id: string) => set({bookings: s.bookings.map((b) => (b.id === id ? {...b, status: 'cancelled'} : b)), toast: {screen: 'mine', msg: 'Booking cancelled', undo: {kind: 'cancel', id}}});
+  const {toast, clear} = useToast('mine');
   return (
     <View style={{flex: 1}}>
       <Tabs variant="primary" activeKey={s.bTab} onChange={(k) => set({bTab: k})} tabs={[{key: 'up', label: 'Upcoming'}, {key: 'past', label: 'Past'}, {key: 'cal', label: 'Calendar'}]} />
@@ -43,7 +44,7 @@ export function Mine() {
             })}
           </>
         )}
-        <Snackbar inline open={!!s.snack && !!s.undoId} action={{label: 'Undo', onPress: undo}} onDismiss={() => set({snack: null, undoId: null})}>{s.snack ?? ''}</Snackbar>
+        <Snackbar inline open={!!toast} action={{label: 'Undo', onPress: () => undoOf(s, set)}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
       </ScreenScroll>
     </View>
   );
@@ -66,7 +67,7 @@ export function BookingDetail({route}: {route: Route}) {
         <KV k="Price" v={f.money(logic.cost(sp, b.start, b.end, s.member))} />
         <KV k="Status" v={b.status === 'cancelled' ? 'Cancelled' : upcoming ? 'Confirmed' : 'Completed'} />
       </View>
-      {upcoming ? <Button variant="outlined" size="m" onPress={() => { set({bookings: s.bookings.map((x) => (x.id === b.id ? {...x, status: 'cancelled'} : x)), undoId: b.id, snack: 'Booking cancelled'}); nav.back(); }}>Cancel booking</Button> : null}
+      {upcoming ? <Button variant="outlined" size="m" onPress={() => { set({bookings: s.bookings.map((x) => (x.id === b.id ? {...x, status: 'cancelled'} : x)), toast: {screen: 'mine', msg: 'Booking cancelled', undo: {kind: 'cancel', id: b.id}}}); nav.back(); }}>Cancel booking</Button> : null}
       {b.status === 'cancelled' ? <Button variant="filled" size="m" onPress={() => set({bookings: s.bookings.map((x) => (x.id === b.id ? {...x, status: 'active'} : x))})}>Restore booking</Button> : null}
     </ScreenScroll>
   );
