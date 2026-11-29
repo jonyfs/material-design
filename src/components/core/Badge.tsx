@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {badgeText, badgeAnnouncement} from './core-text.js';
 
 /**
  * Small count or dot marker, usually pinned to an icon.
@@ -40,13 +41,13 @@ export function Badge({count, max = 999, label, style}: BadgeProps) {
       />
     );
   }
-  const text = typeof count === 'number' && count > max ? `${max}+` : String(count);
+  const text = badgeText(count, max);
   return (
     <View
       accessibilityRole="text"
       /* The truncated text is what is SHOWN; the announcement uses the real count, because "99+" is
          a layout compromise and a screen reader has no width limit. */
-      accessibilityLabel={label ? `${count} ${label}` : String(count)}
+      accessibilityLabel={badgeAnnouncement(count, label)}
       style={[styles.pill, {backgroundColor: colors.error}, style]}>
       <Text style={[styles.label, {color: colors.onError}]}>{text}</Text>
     </View>
