@@ -1,0 +1,14 @@
+name: Component or feature request
+description: Propose a new component, theme or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What do you want to add, description: Link the Material 3 guideline if one exists.}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why is it useful}
+  - type: input
+    id: source
+    attributes: {label: Reference (official guideline, license of any code you would reuse)}

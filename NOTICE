@@ -1,0 +1,20 @@
+Material Design 3 Expressive for React Native
+Copyright 2026 jonyfs
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes material derived from the following works. No source file from
+these projects was copied; values and ideas were read and re-expressed. Full details
+are in ATTRIBUTION.md.
+
+  Material Web (https://github.com/material-components/material-web)
+  Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+  The Material 3 design tokens (color, typescale, shape, elevation, motion, state),
+  version 0.192, were read from this repository and re-expressed as CSS custom
+  properties and TypeScript constants.
+
+Material Design is Google's design language. This project implements it and is not
+affiliated with or endorsed by Google.
+
+Third-party packages used by this project and their licenses are listed in
+THIRD_PARTY_NOTICES.md.
