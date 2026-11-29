@@ -6,7 +6,8 @@ import React from 'react';
    import has to be the half that actually holds the colours. */
 import allThemes from './theme-schemes';
 import tokens, {palette} from './tokens';
-import {contrastAdjust} from './contrast';
+import {themeMeta} from './themes';
+import {resolveColors, BASELINE_SEED} from './resolve';
 /* The context lives in its own module so components can read the theme without importing this one:
    this module carries the hundred-scheme catalogue and the colour engine, and a static import is
    bundled whichever prop the caller passes. Re-exported below so every existing
@@ -38,6 +39,12 @@ const roleVar = (k) => '--md-sys-color-' + k.replace(/[A-Z]/g, (m) => '-' + m.to
  *   <ThemeProvider theme="periwinkle">           a brand scheme, follows the OS setting
  *   <ThemeProvider theme="periwinkle" mode="dark">   pinned
  *   <ThemeProvider theme="periwinkle" contrast="high">   MD3's high contrast level
+ *   <ThemeProvider theme="periwinkle" variant="vibrant">   a scheme variant, generated from the theme's seed
+ *   <ThemeProvider seed="#ff5722" variant="expressive">    ...or from any seed colour
+ *
+ * `variant` is one of tonalSpot (default, the catalogue's own scheme), neutral, vibrant, expressive,
+ * fidelity, content, monochrome, rainbow, fruitSalad. It needs a seed: the named theme's, or `seed`; with
+ * only a hand-built `scheme` there is nothing to generate from, so the variant is ignored.
  *
  * An app that ships one brand and already holds its scheme does not need this provider at all: it
  * renders `<ThemeContext.Provider value={…}>` from `ThemeContext.jsx` and never bundles the catalogue.
@@ -111,7 +118,6 @@ function useOsContrast() {
   return level;
 }
 
-const CONTRAST_LEVEL = {reduced: -1, standard: 0, medium: 0.5, high: 1};
 
 /**
  * The mode the CASCADE has already resolved, on web.
@@ -181,7 +187,7 @@ function useCascadeMode() {
   return cascade;
 }
 
-export function ThemeProvider({theme, scheme, mode, contrast, children}) {
+export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, children}) {
   const os = useOsColorScheme();
   const cascade = useCascadeMode();
   const osContrast = useOsContrast();
@@ -202,28 +208,27 @@ export function ThemeProvider({theme, scheme, mode, contrast, children}) {
        Note that choosing `scheme` here does NOT spare the catalogue: this module imports it
        statically. An app that wants one brand without the other 99 provides through
        `ThemeContext.jsx` directly and does not import this module. */
-    const colors = scheme
+    const base = scheme
       ? scheme[resolved]
       : theme && allThemes[theme]
       ? allThemes[theme][resolved]
       : palette[resolved];
-    /* Contrast is re-derived rather than shipped: three levels × 101 palettes × two modes is 600 scheme
-       objects, and the arithmetic that makes one is cheaper than loading it. Only a non-standard level
-       pays for the regeneration; standard hands back the authored scheme untouched, so the catalogue
-       stays the source of truth for the case everyone is in. */
-    const adjusted = level && level !== 'standard' && colors.primary
-      ? contrastAdjust(colors, CONTRAST_LEVEL[level] ?? 0)
-      : colors;
+    /* Everything past choosing `base` lives in `resolve.js`, which the unit tests call without React: the
+       contrast re-derivation (only a non-standard level pays for it; standard hands back the authored
+       scheme untouched), the variant generator, and the status roles. */
+    const catalogueSeed = scheme ? null : theme && allThemes[theme] ? themeMeta[theme]?.seed || null : BASELINE_SEED;
+    const adjusted = resolveColors({base, mode: resolved, level, variant, seed, catalogueSeed});
     return {
       ...tokens,
       colors: adjusted,
       mode: resolved,
       contrastLevel: level || 'standard',
       motion: {...tokens.motion, reduced: reducedMotion},
+      variant: variant || 'tonalSpot',
       themeSlug: theme || null,
       themeName: theme && allThemes[theme] ? allThemes[theme].name : 'Material Design 3',
     };
-  }, [theme, scheme, resolved, level, reducedMotion]);
+  }, [theme, scheme, resolved, level, variant, seed, reducedMotion]);
 
   const cssVars = React.useMemo(() => {
     if (!IS_WEB) return null;
