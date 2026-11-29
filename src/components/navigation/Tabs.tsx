@@ -1,0 +1,104 @@
+import React from 'react';
+import {View, Text, Pressable, ScrollView, StyleSheet, I18nManager} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+
+/**
+ * Primary or secondary tab bar.
+ *
+ * The active indicator is the piece with no CSS equivalent to lean on. The web build animated a
+ * `::after` underline with a transform; here the indicator is a View whose left/width are measured
+ * from the tab layouts via onLayout, because RN cannot read a sibling's box in CSS. Primary tabs
+ * carry a short pill indicator under the label; secondary tabs carry a full-width underline — the
+ * two are genuinely different shapes, not a colour swap.
+ *
+ * The bar is a `tablist`, and that is not decoration. Each tab already announced as "tab", but with no
+ * tablist around them there is no set for a screen reader to count: no "2 of 5", no way to tell a tab
+ * strip from five loose tabs on the page. Arrow keys move between them because a tablist that only
+ * answers Tab makes the user step through every tab to reach the content — ArrowLeft/Right, Home and
+ * End are what WAI-ARIA specifies, and selection follows focus (automatic activation), which is right
+ * here because switching tabs is cheap.
+ */
+export interface TabItem { key: string; label: string; icon?: React.ReactNode; }
+export interface TabsProps {
+  variant?: 'primary' | 'secondary';
+  tabs?: TabItem[];
+  activeKey?: string;
+  scrollable?: boolean;
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+const styles = StyleSheet.create({
+  bar: {flexDirection: 'row', position: 'relative'},
+  tab: {flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4, flexDirection: 'row'},
+  indicator: {position: 'absolute', bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3},
+});
+
+export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = false, onChange, style}: TabsProps) {
+  const {colors, typescale} = useTheme();
+  const [layouts, setLayouts] = React.useState<Record<string, {x: number; width: number}>>({});
+  const active = activeKey ?? tabs[0]?.key;
+  const idx = tabs.findIndex((t) => t.key === active);
+  const lay = active === undefined ? undefined : layouts[active];
+  const nodes = React.useRef<Record<string, any>>({});
+
+  /* Web-only: RN has no key events on a View, and the platform's own tab gestures cover the same
+     ground there. Focus moves with selection so the ring never sits on a tab that is not the current
+     one. */
+  const onKeyDown = (e: any) => {
+    const rtl = I18nManager.isRTL;
+    const step = ({ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1} as Record<string, number>)[e.key];
+    let next = -1;
+    if (step) next = (idx + step + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next < 0 || !tabs[next]) return;
+    e.preventDefault();
+    onChange?.(tabs[next].key);
+    nodes.current[tabs[next].key]?.focus?.();
+  };
+
+  const bar = (
+    <View
+      accessibilityRole="tablist"
+      {...({onKeyDown} as object)}
+      style={[styles.bar, {borderBottomWidth: 1, borderBottomColor: colors.surfaceVariant, backgroundColor: colors.surface}]}>
+      {tabs.map((t) => {
+        const on = t.key === active;
+        return (
+          <Pressable
+            key={t.key}
+            ref={(n: any) => { nodes.current[t.key] = n; }}
+            onPress={() => onChange?.(t.key)}
+            onLayout={(e: any) => {
+              const {x, width} = e.nativeEvent.layout;
+              setLayouts((m) => ({...m, [t.key]: {x, width}}));
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{selected: on}}
+            /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
+            tabIndex={on ? 0 : -1}
+            style={[styles.tab, scrollable ? {flex: 0} : null]}>
+            {t.icon}
+            <Text style={[typescale.titleSmall, {color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+      {lay ? (
+        <View
+          style={[
+            styles.indicator,
+            {backgroundColor: colors.primary},
+            variant === 'primary'
+              ? {left: lay.x + lay.width / 2 - 16, width: 32}
+              : {left: lay.x, width: lay.width},
+          ]}
+        />
+      ) : null}
+    </View>
+  );
+
+  return scrollable
+    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={style}>{bar}</ScrollView>
+    : <View style={style}>{bar}</View>;
+}

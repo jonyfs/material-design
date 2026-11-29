@@ -1,0 +1,122 @@
+import React from 'react';
+import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {Icon} from '../core/Icon';
+import {IconButton} from '../buttons/IconButton';
+import {LinearProgress} from '../collections/LinearProgress';
+
+/**
+ * A place to attach files, and the list of what has been attached with each one's state.
+ *
+ * This component does NOT open a file picker, and that is deliberate. React Native has no file input:
+ * picking a file means `expo-document-picker`, `react-native-document-picker` or the image picker, and
+ * which one an app uses (and with what permissions and MIME filters) is an app decision. So the drop zone
+ * calls `onPick`, the app runs its own picker, and hands the results back through `files`. The component
+ * owns the part every app gets wrong the same way — showing upload progress, failure and removal per file.
+ *
+ * Every file carries its own state, because uploads fail individually. A single progress bar for five
+ * files hides which one failed and leaves the user re-sending all five.
+ *
+ * Limits (`accept`, `maxSizeMB`) are SHOWN up front in the drop zone, not only enforced after the fact:
+ * a user who learns the 10 MB limit by being rejected has already spent the time picking the 40 MB file.
+ */
+export interface UploadFile {
+  key: string;
+  name: string;
+  /** Bytes. */
+  size?: number;
+  status?: 'queued' | 'uploading' | 'done' | 'error';
+  /** 0–1, for `uploading`. */
+  progress?: number;
+  error?: string;
+}
+export interface FileUploadProps {
+  files?: UploadFile[];
+  onPick?: () => void;
+  onRemove?: (key: string) => void;
+  onRetry?: (key: string) => void;
+  label?: string;
+  /** Human-readable accepted types, shown in the drop zone — e.g. "PDF, PNG or JPG". */
+  accept?: string;
+  maxSizeMB?: number;
+  multiple?: boolean;
+  disabled?: boolean;
+  style?: object;
+}
+
+export function formatBytes(n?: number) {
+  if (n == null) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+  return (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
+}
+
+const ICON = (name: string) => {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'heic', 'svg'].includes(ext)) return 'image';
+  if (['pdf'].includes(ext)) return 'picture_as_pdf';
+  if (['mp4', 'mov', 'webm'].includes(ext)) return 'movie';
+  if (['zip', 'rar', '7z'].includes(ext)) return 'folder_zip';
+  return 'description';
+};
+
+export function FileUpload({
+  files = [], onPick, onRemove, onRetry, label = 'Attach files', accept, maxSizeMB, multiple = true, disabled, style,
+}: FileUploadProps) {
+  const {colors, typescale, shape} = useTheme();
+  const limits = [accept, maxSizeMB ? 'up to ' + maxSizeMB + ' MB' + (multiple ? ' each' : '') : null].filter(Boolean).join(', ');
+  return (
+    <View style={[styles.root, style]}>
+      <Pressable
+        onPress={onPick}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label + (limits ? '. ' + limits : '')}
+        style={[styles.zone, {borderColor: colors.outline, borderRadius: shape.medium, backgroundColor: colors.surfaceContainerLow}, disabled ? {opacity: 0.38} : null]}>
+        <Icon name="upload_file" size={32} color={colors.primary} />
+        <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{label}</Text>
+        {limits ? <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant, textAlign: 'center'}]}>{limits}</Text> : null}
+      </Pressable>
+
+      {files.length ? (
+        <View accessibilityRole="list" style={styles.list}>
+          {files.map((f) => {
+            const err = f.status === 'error';
+            const meta = err ? f.error || 'Upload failed'
+              : f.status === 'uploading' ? Math.round((f.progress || 0) * 100) + '% · ' + formatBytes(f.size)
+              : f.status === 'done' ? formatBytes(f.size) + ' · Uploaded'
+              : formatBytes(f.size);
+            return (
+              <View
+                key={f.key}
+                accessibilityRole="listitem"
+                accessibilityLabel={f.name + ', ' + meta}
+                style={[styles.file, {borderRadius: shape.small, backgroundColor: err ? colors.errorContainer : colors.surfaceContainer}]}>
+                <Icon name={err ? 'error' : f.status === 'done' ? 'check_circle' : ICON(f.name)} size={24}
+                  color={err ? colors.onErrorContainer : f.status === 'done' ? colors.primary : colors.onSurfaceVariant} />
+                <View style={styles.fileText}>
+                  {/* The one clamp in this component, and it belongs here: the name sits in a `flex: 1,
+                      minWidth: 0` box that genuinely compresses beside the action buttons, so a long
+                      filename truncating is the intent, not a rounding error. */}
+                  <Text numberOfLines={1} style={[typescale.bodyMedium, {color: err ? colors.onErrorContainer : colors.onSurface}]}>{f.name}</Text>
+                  <Text style={[typescale.bodySmall, {color: err ? colors.onErrorContainer : colors.onSurfaceVariant}]}>{meta}</Text>
+                  {f.status === 'uploading' ? <LinearProgress value={f.progress || 0} style={{marginTop: 6}} /> : null}
+                </View>
+                {err && onRetry ? <IconButton variant="standard" icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
+                {onRemove ? <IconButton variant="standard" icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {gap: 12, alignSelf: 'stretch'},
+  zone: {borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 24, paddingHorizontal: 16, minHeight: 120},
+  list: {gap: 8},
+  file: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 4, paddingVertical: 8, minHeight: 56},
+  fileText: {flex: 1, minWidth: 0},
+});

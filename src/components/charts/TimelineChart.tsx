@@ -1,0 +1,300 @@
+import React from 'react';
+import {View, Text, StyleSheet} from '../../rn';
+import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
+import {useTheme} from '../../theme/ThemeProvider';
+import U from './chartUtils';
+
+/**
+ * Narrative and summary shapes — timeline, Lorenz curve, small multiples, KPI, radial line.
+ *
+ * These are the ones a dashboard reaches for around its charts: the sequence of events, the inequality
+ * measure, the same chart repeated across categories, the single number, and the cyclical line.
+ */
+const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
+
+export interface TimelineEvent { label?: string; at: number; kind?: 'milestone' | 'note'; }
+export interface TimelineChartProps {
+  events?: TimelineEvent[];
+  min?: number;
+  max?: number;
+  height?: number;
+  ticks?: string[];
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Timeline — events on one axis.
+ *
+ * Different from `GanttChart`, which draws spans: this draws INSTANTS, and the two get confused because
+ * both live on a time axis. Labels alternate above and below the line, which is what keeps closely-spaced
+ * events readable — the usual failure of this form is overlapping labels, not overlapping marks.
+ */
+export function TimelineChart({events = [], min, max, height = 120, ticks = [], title, accessibilityLabel, style}: TimelineChartProps) {
+  const {colors, typescale} = useTheme();
+  const [w, setW] = React.useState(0);
+  const padX = 14, midY = height / 2;
+  const iw = Math.max(0, w - padX * 2);
+  const lo = min ?? Math.min(...events.map(e => e.at), 0);
+  const hi = max ?? Math.max(...events.map(e => e.at), 1);
+  const sx = (v: number) => padX + ((v - lo) / ((hi - lo) || 1)) * iw;
+
+  return (
+    <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Timeline'}. ` + events.map(e =>
+        `${e.label || 'event'} at ${e.at}`).join('. ') + '.'}>
+      {w > 0 ? (
+        <Svg width={w} height={height}>
+          <SvgLine x1={padX} y1={midY} x2={padX + iw} y2={midY} stroke={colors.outlineVariant} strokeWidth={2} />
+          {events.map((e, i) => (
+            <G key={i}>
+              <SvgLine x1={sx(e.at)} y1={midY} x2={sx(e.at)} y2={i % 2 ? midY + 16 : midY - 16}
+                stroke={U.seriesColor(colors, i)} strokeWidth={1.5} />
+              {e.kind === 'note'
+                ? <Circle cx={sx(e.at)} cy={midY} r={4} fill={colors.surface} stroke={U.seriesColor(colors, i)} strokeWidth={2} />
+                : <Circle cx={sx(e.at)} cy={midY} r={5} fill={U.seriesColor(colors, i)} />}
+            </G>
+          ))}
+        </Svg>
+      ) : null}
+      {events.map((e, i) => (
+        <Text key={i} numberOfLines={1} pointerEvents="none"
+          style={[typescale.labelSmall, {position: 'absolute', width: 84, textAlign: 'center',
+            left: sx(e.at) - 42, top: i % 2 ? midY + 18 : midY - 34, color: colors.onSurfaceVariant}]}>{e.label}</Text>
+      ))}
+    </View>
+  );
+}
+
+export interface LorenzCurveChartProps {
+  values?: number[];
+  height?: number;
+  showGini?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Lorenz curve — cumulative share of a total against cumulative share of the population, with the Gini.
+ *
+ * The chart for concentration: how much of the revenue comes from how few of the customers. The diagonal
+ * is perfect equality and the gap to it IS the inequality, which is why the diagonal is drawn rather than
+ * implied — without it the curve is just a rising line. The Gini coefficient is computed as twice that
+ * gap's area, and printed, because the shape alone does not let a reader put a number on it.
+ */
+export function LorenzCurveChart({values = [], height = 190, showGini = true, title, accessibilityLabel, style}: LorenzCurveChartProps) {
+  const {colors, typescale} = useTheme();
+  const [w, setW] = React.useState(0);
+  const pad = 14;
+  const side = Math.max(0, Math.min(w - pad * 2, height - pad * 2));
+  const sorted = [...values].sort((a, b) => a - b);
+  const total = sorted.reduce((s, v) => s + Math.max(0, v), 0) || 1;
+  const pts: number[][] = [[pad, pad + side]];
+  let acc = 0;
+  sorted.forEach((v, i) => {
+    acc += Math.max(0, v);
+    pts.push([pad + (side * (i + 1)) / sorted.length, pad + side - side * (acc / total)]);
+  });
+  // Gini = 2 × the area between the diagonal and the curve, by the trapezoid rule.
+  let areaUnder = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const x0 = (pts[i - 1][0] - pad) / side, x1 = (pts[i][0] - pad) / side;
+    const y0 = 1 - (pts[i - 1][1] - pad) / side, y1 = 1 - (pts[i][1] - pad) / side;
+    areaUnder += ((y0 + y1) / 2) * (x1 - x0);
+  }
+  const gini = Math.max(0, Math.min(1, 1 - 2 * areaUnder));
+  const c = U.seriesColor(colors, 0);
+
+  return (
+    <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Lorenz curve'}. ${sorted.length} values, Gini coefficient ${gini.toFixed(2)}; 0 is perfect equality and 1 is total concentration.`}>
+      {side > 0 ? (
+        <Svg width={w} height={height}>
+          <Rect x={pad} y={pad} width={side} height={side} rx={6} fill={colors.surfaceContainerHighest} fillOpacity={0.4} />
+          <SvgLine x1={pad} y1={pad + side} x2={pad + side} y2={pad} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
+          <Path d={U.linePath(pts) + ` L${pad + side} ${pad + side} Z`} fill={c} fillOpacity={0.18} />
+          <Path d={U.linePath(pts)} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round" />
+        </Svg>
+      ) : null}
+      {showGini ? (
+        <Text pointerEvents="none" style={[typescale.labelMedium, {position: 'absolute', right: 10, top: 10,
+          color: colors.onSurface}]}>Gini {gini.toFixed(2)}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export interface SmallMultipleSeries { label?: string; data: number[]; }
+export interface SmallMultiplesChartProps {
+  panels?: SmallMultipleSeries[];
+  columns?: number;
+  panelHeight?: number;
+  sharedScale?: boolean;
+  area?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Small multiples — the same chart repeated once per category.
+ *
+ * Tufte's answer to the overloaded multi-series line chart, and `sharedScale` is the prop that decides
+ * whether it works: with one scale across all panels the panels are comparable, which is the entire
+ * reason to use the form; with per-panel scales each shape is maximised and any comparison between panels
+ * is a lie. It defaults to true, and turning it off should be a deliberate act.
+ */
+export function SmallMultiplesChart({panels = [], columns = 3, panelHeight = 56, sharedScale = true, area = true, title, accessibilityLabel, style}: SmallMultiplesChartProps) {
+  const {colors, typescale} = useTheme();
+  const [w, setW] = React.useState(0);
+  const gap = 10;
+  const pw = w > 0 ? (w - gap * (columns - 1)) / columns : 0;
+  const all = panels.flatMap(p => p.data);
+  const gLo = Math.min(...all, 0), gHi = Math.max(...all, 1);
+
+  return (
+    <View style={[styles.root, {flexDirection: 'row', flexWrap: 'wrap', gap}, style]}
+      onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Small multiples'}${sharedScale ? ', shared scale' : ', independent scales'}. ` +
+        panels.map(p => `${p.label || 'panel'}: ${p.data[0]} to ${p.data[p.data.length - 1]}`).join('. ') + '.'}>
+      {panels.map((p, i) => {
+        const lo = sharedScale ? gLo : Math.min(...p.data, 0);
+        const hi = sharedScale ? gHi : Math.max(...p.data, 1);
+        const sx = U.scale(0, Math.max(1, p.data.length - 1), 2, Math.max(3, pw - 2));
+        const sy = U.scale(lo, hi, panelHeight - 4, 4);
+        const pts = p.data.map((v, k) => [sx(k), sy(v)]);
+        const c = U.seriesColor(colors, i);
+        return (
+          <View key={i} style={{width: pw}}>
+            <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, marginBottom: 2}]}>{p.label}</Text>
+            {pw > 0 && pts.length ? (
+              <Svg width={pw} height={panelHeight}>
+                {area ? <Path d={U.areaPath(U.smoothPath(pts), pts, panelHeight - 1)} fill={c} fillOpacity={0.2} /> : null}
+                <Path d={U.smoothPath(pts)} fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" />
+              </Svg>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export interface BigNumberChartProps {
+  value?: string | number;
+  label?: string;
+  delta?: number;
+  deltaUnit?: string;
+  improveWhen?: 'up' | 'down';
+  trend?: number[];
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * KPI — one number, its change, and a trend line.
+ *
+ * The most-used "chart" in any dashboard and the one most often built ad hoc. Two decisions carry it: the
+ * delta's direction is stated in WORDS as well as colour and arrow, so it survives colour blindness and
+ * greyscale; and `improveWhen` is required for the chart to judge at all — for churn or cost a decrease is
+ * good, and hard-coding up-is-green is how a dashboard ends up congratulating itself on rising costs.
+ */
+export function BigNumberChart({value, label, delta, deltaUnit = '%', improveWhen, trend = [], unit = '', accessibilityLabel, style}: BigNumberChartProps) {
+  const {colors, typescale} = useTheme();
+  const dir = delta == null ? null : delta >= 0 ? 'up' : 'down';
+  const good = improveWhen && dir ? (improveWhen === dir) : null;
+  const deltaColour = good === null ? colors.onSurfaceVariant : good ? colors.tertiary : colors.error;
+  const sx = U.scale(0, Math.max(1, trend.length - 1), 1, 87);
+  const [lo, hi] = [Math.min(...trend, 0), Math.max(...trend, 1)];
+  const sy = U.scale(lo, hi, 27, 3);
+
+  return (
+    <View style={[{gap: 4}, style]} accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${label || 'Metric'}: ${value}${unit}` +
+        (delta != null ? `, ${dir === 'up' ? 'up' : 'down'} ${Math.abs(delta)}${deltaUnit}${good === null ? '' : good ? ', an improvement' : ', a decline'}` : '') + '.'}>
+      <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{label}</Text>
+      <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 10}}>
+        <Text style={[typescale.headlineMedium, {color: colors.onSurface}]}>{value}{unit}</Text>
+        {trend.length ? (
+          <Svg width={88} height={30}>
+            <Path d={U.smoothPath(trend.map((v, i) => [sx(i), sy(v)]))} fill="none"
+              stroke={U.seriesColor(colors, 0)} strokeWidth={2} strokeLinecap="round" />
+          </Svg>
+        ) : null}
+      </View>
+      {delta != null ? (
+        <Text style={[typescale.labelMedium, {color: deltaColour}]}>
+          {dir === 'up' ? '↑' : '↓'} {Math.abs(delta)}{deltaUnit} {dir === 'up' ? 'acima' : 'abaixo'}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export interface RadialLineChartProps {
+  series?: {label?: string; data: number[]}[];
+  axes?: string[];
+  size?: number;
+  max?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Radial line — a line chart in polar coordinates, closed into a loop.
+ *
+ * For cyclical series where the END should meet the START: hours of a day, months of a year. A flat line
+ * chart puts December and January at opposite edges and hides any continuity across the boundary; this
+ * joins them. Unlike a radar it is not for comparing unrelated axes — the axis order here is a real
+ * sequence, so reordering it would be meaningless, where on a radar it is merely arbitrary.
+ */
+export function RadialLineChart({series = [], axes = [], size = 190, max, title, accessibilityLabel, style}: RadialLineChartProps) {
+  const {colors, typescale} = useTheme();
+  const cx = size / 2, cy = size / 2;
+  const longest = axes.reduce((m, a) => Math.max(m, String(a || '').length), 0);
+  const band = Math.min(size * 0.22, Math.max(14, longest * 5.6 + 4));
+  const r = Math.max(size * 0.24, size / 2 - band);
+  const n = Math.max(1, axes.length || series[0]?.data.length || 1);
+  const hi = max ?? Math.max(1, ...series.flatMap(s => s.data));
+  const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
+  const pt = (i: number, v: number) => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
+
+  return (
+    <View style={[{width: size, height: size}, style]} accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Radial line chart'}. ` + series.map(s =>
+        `${s.label || 'series'}: ` + s.data.map((v, i) => `${axes[i] || i + 1} ${v}`).join(', ')).join('. ') + '.'}>
+      <Svg width={size} height={size}>
+        {[0.34, 0.67, 1].map((k, i) => (
+          <Circle key={i} cx={cx} cy={cy} r={r * k} fill="none" stroke={colors.outlineVariant} strokeWidth={1} />
+        ))}
+        {series.map((s, si) => {
+          const pts = s.data.slice(0, n).map((v, i) => pt(i, v));
+          if (!pts.length) return null;
+          const c = U.seriesColor(colors, si);
+          // Closed: the loop is the reason to use this form.
+          return <Path key={si} d={U.linePath(pts) + ' Z'} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
+            strokeDasharray={U.seriesDash(si) ? U.seriesDash(si).join(',') : undefined} />;
+        })}
+      </Svg>
+      {axes.map((label, i) => {
+        const p = pt(i, hi);
+        const cos = Math.cos(angle(i));
+        const lw = Math.max(24, band + 6);
+        return (
+          <Text key={i} numberOfLines={1} pointerEvents="none"
+            style={[typescale.labelSmall, {position: 'absolute', width: lw,
+              left: p[0] + (cos > 0.3 ? 3 : cos < -0.3 ? -lw - 3 : -lw / 2), top: p[1] - 8,
+              textAlign: cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center',
+              color: colors.onSurfaceVariant}]}>{label}</Text>
+        );
+      })}
+    </View>
+  );
+}

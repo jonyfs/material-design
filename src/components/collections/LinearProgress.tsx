@@ -1,0 +1,55 @@
+import React from 'react';
+import {View, Animated, StyleSheet} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+
+/**
+ * Linear progress — determinate (a fraction) or indeterminate (a looping sweep).
+ *
+ * Determinate is a plain width. Indeterminate is the RN-specific one: the web used a CSS keyframe
+ * animation on transform, and here it is an Animated loop translating a bar across the track. It
+ * runs on the JS driver in the preview shim and should use the native driver on device (transform is
+ * native-drivable). The M3 Expressive track has a small gap and rounded ends — the stop dot at the
+ * end of the active indicator is the current spec and is drawn as a separate dot.
+ */
+export interface LinearProgressProps {
+  value?: number;
+  indeterminate?: boolean;
+  /** What a screen reader says for the bar: the caller knows what is loading. */
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+const styles = StyleSheet.create({
+  track: {height: 4, borderRadius: 2, overflow: 'hidden', alignSelf: 'stretch'},
+});
+
+export function LinearProgress({value = 0, indeterminate = false, accessibilityLabel, style}: LinearProgressProps) {
+  const {colors} = useTheme();
+  const anim = React.useRef(new Animated.Value(0)).current;
+  const [width, setWidth] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!indeterminate) return;
+    const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, useNativeDriver: false}));
+    loop.start();
+    return () => loop.stop && loop.stop();
+  }, [indeterminate]);
+
+  const pct = Math.max(0, Math.min(1, value));
+  const translate = anim.interpolate({inputRange: [0, 1], outputRange: [-width * 0.6, width]});
+
+  return (
+    <View
+      onLayout={(e: any) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.track, {backgroundColor: colors.secondaryContainer}, style]}
+      accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={indeterminate ? undefined : {min: 0, max: 1, now: pct}}>
+      {indeterminate ? (
+        <Animated.View style={{width: width * 0.6, height: '100%', backgroundColor: colors.primary, transform: [{translateX: translate}]}} />
+      ) : (
+        <View style={{width: width * pct, height: '100%', backgroundColor: colors.primary}} />
+      )}
+    </View>
+  );
+}

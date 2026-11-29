@@ -1,0 +1,194 @@
+import React from 'react';
+import {Pressable, Text, View, StyleSheet} from '../../rn';
+import type {TextStyle} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+
+/**
+ * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
+ *
+ * Four things differ from the web build, all of them React Native constraints rather than choices:
+ *
+ *   · The state layer is an overlay View, not a `::before` — RN has no pseudo-elements. It carries
+ *     its own radius so the button does NOT need `overflow: 'hidden'` to clip it, which matters
+ *     because on iOS `overflow: 'hidden'` and `shadow*` on the same View cancel out and the
+ *     elevated variant loses its elevation entirely.
+ *   · Disabled uses a separate 12%-opacity container layer rather than fading the whole button.
+ *     Fading the root would multiply with the content's own 38%, landing at 4.5% — effectively
+ *     invisible. The two opacities are siblings, not nested.
+ *   · Hover exists only under react-native-web. On device `hovered` never fires, so nothing may
+ *     depend on it for meaning.
+ *   · The icon is tinted by cloning, because RN has no colour inheritance: an Icon inside a filled
+ *     button would otherwise keep its default `onSurfaceVariant` against the primary container.
+ *
+ * The M3 Expressive sizes are here (xs/s/m/l/xl). `s` is the 40dp baseline; `l` and `xl` are for a
+ * single hero control, not for rows of buttons.
+ */
+export interface ButtonProps {
+  variant?: 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
+  size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** Content alignment. `start` is for full-width rows where marks must form a column — an OAuth
+   *  stack, a settings row. Centre is the default because a button sized to its content has nothing
+   *  to align against. */
+  align?: 'center' | 'start';
+  disabled?: boolean;
+  icon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+  children?: React.ReactNode;
+}
+
+const SIZES = {
+  xs: {height: 32, paddingHorizontal: 12, fontSize: 14, gap: 4, icon: 16},
+  s: {height: 40, paddingHorizontal: 16, fontSize: 14, gap: 8, icon: 18},
+  m: {height: 56, paddingHorizontal: 24, fontSize: 16, gap: 8, icon: 20},
+  l: {height: 96, paddingHorizontal: 48, fontSize: 24, gap: 12, icon: 32},
+  xl: {height: 136, paddingHorizontal: 64, fontSize: 32, gap: 16, icon: 40},
+};
+
+/* Vertical slop to reach the 48dp touch minimum. M3 draws xs at 32dp and s at 40dp — both are correct
+   as VISUAL sizes and both are under the minimum as TARGETS, which is the pairing the spec expects a
+   component to resolve with an extended target rather than by growing the button. Chip and
+   SegmentedButton already did this; Button did not, so the library's most-used control was the one
+   still missing presses near its edge. Vertical only: buttons sit in rows, and horizontal slop would
+   overlap the neighbour and steal its presses. */
+const slopFor = (h: number) => (h >= 48 ? undefined : {top: Math.ceil((48 - h) / 2), bottom: Math.ceil((48 - h) / 2), left: 0, right: 0});
+
+/* react-native-web adds `hovered` and `focused` to Pressable's render state; RN's own type declares
+   only `pressed`. Optional, because on device they never arrive. */
+type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
+/* The icon node is cloned with `color` and `size`, so it is read as an element that takes both. */
+type IconElement = React.ReactElement<{color?: string; size?: number}>;
+
+const styles = StyleSheet.create({
+  root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start'},
+  content: {flexDirection: 'row', alignItems: 'center'},
+  /* Cast because `whiteSpace` is CSS, not an RN style key, so `TextStyle` rejects it. It stays: RN
+     ignores it and the web shim needs it (see the note on the label below). */
+  label: {fontWeight: '500', textAlign: 'center', flexShrink: 0, whiteSpace: 'nowrap'} as TextStyle,
+});
+
+export function Button({
+  variant = 'filled', size = 's', align = 'center', disabled = false, icon, trailingIcon,
+  onPress, accessibilityLabel, style, children, ...rest
+}: ButtonProps) {
+  const {colors, shape, elevation, state} = useTheme();
+  const s = SIZES[size] || SIZES.s;
+  const radius = shape.full;
+
+  /* Declared rather than inferred: only some variants carry `border` or `shadow`, and the inferred
+     union of five literals does not let `skin.border` be read on the ones that lack it. */
+  type Skin = {container: string; content: string; border?: string; shadow?: typeof elevation.level1};
+  const skins: Record<NonNullable<ButtonProps['variant']>, Skin> = {
+    filled: {container: colors.primary, content: colors.onPrimary},
+    tonal: {container: colors.secondaryContainer, content: colors.onSecondaryContainer},
+    elevated: {container: colors.surfaceContainerLow, content: colors.primary, shadow: elevation.level1},
+    outlined: {container: 'transparent', content: colors.primary, border: colors.outline},
+    text: {container: 'transparent', content: colors.primary},
+  };
+  const skin = skins[variant] || skins.filled;
+  const hasContainer = skin.container !== 'transparent';
+
+  /* Disabled colours are the on-surface role at fixed opacities rather than a grey, so they stay
+     correct across all 100 themes and both modes. RN has no colour-mix(), so the opacity goes on a
+     layer — a sibling of the content, never an ancestor of it. */
+  /* `color` respects an explicitly-set one, exactly as `size` already did. Tinting exists because RN
+     has no colour inheritance, so an untinted Icon inside a filled button keeps its default
+     `onSurfaceVariant` against the primary container — but overriding unconditionally clobbers a
+     caller that MEANT a colour. A monogram passed as `icon` with `color: secondaryContainer` came out
+     `primary`, putting `#1D192B` text on `#6750A4` at 2.66:1, and the loss looked like a bug in the
+     shape component because that is where the prop was written. `??` and not `||`: a caller may
+     legitimately pass a falsy-but-meaningful value, and this is the same asymmetry that made `size`
+     safe here for the whole session while `color` was not. */
+  const tint = (node: React.ReactNode) =>
+    React.isValidElement(node)
+      ? React.cloneElement(node as IconElement, {
+          color: (node as IconElement).props.color ?? (disabled ? colors.onSurface : skin.content),
+          size: (node as IconElement).props.size ?? s.icon,
+        })
+      : node;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      /* `aria-label` is the web idiom and `accessibilityLabel` the RN one. Accepting both is what
+         lets a web-era call site keep its accessible name through the migration instead of losing it
+         silently — for an icon-only control that label is the only name it has. */
+      accessibilityLabel={accessibilityLabel || rest['aria-label']}
+      accessibilityState={{disabled}}
+      hitSlop={disabled ? undefined : slopFor(s.height)}
+      {...rest}
+      style={({pressed}) => [
+        styles.root,
+        {
+          height: s.height,
+          paddingHorizontal: s.paddingHorizontal,
+          borderRadius: radius,
+          backgroundColor: disabled ? 'transparent' : skin.container,
+        },
+        skin.border
+          ? {borderWidth: 1, borderColor: disabled ? colors.onSurface : skin.border, opacity: disabled ? 0.5 : 1}
+          : null,
+        skin.shadow && !disabled ? (pressed ? elevation.level0 : skin.shadow) : null,
+        /* Alignment belongs to the component, not to each caller. `styles.root` hard-codes
+           `justifyContent: 'center'`, and because that is a base style no `style` prop could reliably
+           override it through the template's CSS-string attribute: `justify-content` was mapped onto
+           `alignContent`, and the `place-content` shorthand arrived with its values transposed. Four
+           templates were on their way to hand-rolling an outlined button to get a left-aligned OAuth
+           row — losing the state layer, the 48dp slop and the size scale with it. One prop here is
+           the fix; a re-derived button in every template is a drift source. */
+        align === 'start' ? {justifyContent: 'flex-start'} : null,
+        style,
+      ]}>
+      {({pressed, hovered, focused}: PressState) => (
+        <>
+          {disabled && hasContainer ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {backgroundColor: colors.onSurface, opacity: state.disabledContainer, borderRadius: radius},
+              ]}
+            />
+          ) : null}
+          {!disabled ? (
+            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
+          ) : null}
+          <View style={[styles.content, {gap: s.gap, opacity: disabled ? state.disabledContent : 1}]}>
+            {tint(icon)}
+            {children ? (
+              /* No `numberOfLines` clamp — the fourth instance of this defect after `NavigationBar`,
+                 `ShortNavigationBar` and `SegmentedButton`, and the one whose stated exclusion was
+                 wrong. The reasoning was "children are arbitrary strings, so the clamp earns its
+                 place"; the label is `flexShrink: 0`, so the box can never be compressed below
+                 content width and the ellipsis can therefore ONLY fire spuriously. Measured
+                 160.01 / 160.01 on a button with 206px of free room, rendering "Continuar com
+                 Goog…" in the raster while the live DOM read clean. A clamp on an unshrinkable box
+                 is not protection, it is a rounding error waiting for a different font.
+
+                 Removing it alone was not enough: the box is `flexShrink: 0` at exactly content
+                 width, so the text became wrappable instead of truncatable and a wider fallback
+                 metric broke "Continuar com Google" onto two lines while its siblings stayed on one.
+                 `whiteSpace: nowrap` on the label pins the line count without reintroducing the
+                 ellipsis pair — a single-line control should be single-line by declaration, not by
+                 luck of measurement. RN ignores the property; the web shim is where it matters. */
+              <Text
+                style={[styles.label, {fontSize: s.fontSize, lineHeight: s.fontSize * 1.45, color: disabled ? colors.onSurface : skin.content}]}>
+                {children}
+              </Text>
+            ) : null}
+            {tint(trailingIcon)}
+          </View>
+        </>
+      )}
+    </Pressable>
+  );
+}

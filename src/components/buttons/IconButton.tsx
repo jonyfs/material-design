@@ -1,0 +1,121 @@
+import React from 'react';
+import {Pressable, View, StyleSheet} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+
+/**
+ * A single-icon action in a 40dp container, with an optional selected state.
+ *
+ * The 40dp container is the VISUAL size; the touch target must be 48dp, and RN does not give you
+ * that for free the way a padded web button does. `hitSlop` extends the touchable area past the
+ * visual bounds without changing layout — leaving it out is the most common accessibility failure
+ * in an RN port, because the button looks right and simply misses presses.
+ *
+ * No `overflow: 'hidden'` here on purpose: the state layer carries its own radius, and on iOS
+ * `overflow: 'hidden'` cancels `shadow*` on the same View.
+ */
+export interface IconButtonProps {
+  variant?: 'standard' | 'filled' | 'tonal' | 'outlined';
+  icon?: React.ReactNode;
+  selectedIcon?: React.ReactNode;
+  selected?: boolean;
+  disabled?: boolean;
+  size?: number;
+  onPress?: () => void;
+  accessibilityLabel: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+}
+
+/* react-native-web adds `hovered` and `focused` to Pressable's render state; RN's own type declares
+   only `pressed`. Optional, because on device they never arrive. */
+type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
+/* The icon node is cloned with `color` and `size`, so it is read as an element that takes both. */
+type IconElement = React.ReactElement<{color?: string; size?: number}>;
+
+const styles = StyleSheet.create({
+  root: {alignItems: 'center', justifyContent: 'center'},
+});
+
+export function IconButton({
+  variant = 'standard', icon, selectedIcon, selected = false, disabled = false,
+  size = 40, onPress, accessibilityLabel, style, ...rest
+}: IconButtonProps) {
+  const {colors, shape, state} = useTheme();
+  const radius = shape.full;
+
+  /* Each variant resolves its own selected/unselected pair. The earlier version folded a
+     `selected || variant === 'filled'` test into the filled entry, which made the unselected branch
+     unreachable — an unselected filled icon button rendered as though it were selected. */
+  /* Declared rather than inferred: only the unselected outlined skin carries `border`, and the
+     inferred union does not let `skin.border` be read on the others. */
+  type Skin = {container: string; content: string; border?: string};
+  const skins: Record<NonNullable<IconButtonProps['variant']>, Skin> = {
+    standard: selected
+      ? {container: 'transparent', content: colors.primary}
+      : {container: 'transparent', content: colors.onSurfaceVariant},
+    filled: selected
+      ? {container: colors.primary, content: colors.onPrimary}
+      : {container: colors.surfaceContainerHighest, content: colors.primary},
+    tonal: selected
+      ? {container: colors.secondary, content: colors.onSecondary}
+      : {container: colors.secondaryContainer, content: colors.onSecondaryContainer},
+    outlined: selected
+      ? {container: colors.inverseSurface, content: colors.inverseOnSurface}
+      : {container: 'transparent', content: colors.onSurfaceVariant, border: colors.outline},
+  };
+  const skin = skins[variant] || skins.standard;
+  const hasContainer = skin.container !== 'transparent';
+
+  const glyph = selected && selectedIcon ? selectedIcon : icon;
+  const tinted = React.isValidElement(glyph)
+    ? React.cloneElement(glyph as IconElement, {
+        color: disabled ? colors.onSurface : skin.content,
+        size: (glyph as IconElement).props.size ?? Math.round(size * 0.6),
+      })
+    : glyph;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || rest['aria-label']}
+      accessibilityState={{disabled, selected}}
+      {...rest}
+      /* 40dp visual, 48dp touch. RN does not pad the target for you. */
+      hitSlop={Math.max(0, Math.round((48 - size) / 2))}
+      style={({pressed}) => [
+        styles.root,
+        {
+          width: size, height: size, borderRadius: radius,
+          backgroundColor: disabled ? 'transparent' : skin.container,
+        },
+        skin.border
+          ? {borderWidth: 1, borderColor: disabled ? colors.onSurface : skin.border, opacity: disabled ? 0.5 : 1}
+          : null,
+        style,
+      ]}>
+      {({pressed, hovered, focused}: PressState) => (
+        <>
+          {disabled && hasContainer ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {backgroundColor: colors.onSurface, opacity: state.disabledContainer, borderRadius: radius},
+              ]}
+            />
+          ) : null}
+          {!disabled ? (
+            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
+          ) : null}
+          <View style={{opacity: disabled ? state.disabledContent : 1}}>{tinted}</View>
+        </>
+      )}
+    </Pressable>
+  );
+}

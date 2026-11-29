@@ -1,0 +1,213 @@
+/**
+ * Accessibility hooks that React Native does not provide. Ported from the original preview seam.
+ *
+ * The DOM-based hooks (`useModalFocus`, `useParentBackground`, `useRovingFocus`) only act on the web
+ * (react-native-web); on device they are inert, because the platform's own Modal and focus system
+ * already do this work.
+ */
+import React from 'react';
+import {AccessibilityInfo, I18nManager} from 'react-native';
+
+type AnyRef = {current: any};
+
+/** Reduced motion, read once per animation start. `globalThis.__mdReducedMotion` forces it either way. */
+export function prefersReducedMotion(): boolean {
+  const forced = (globalThis as any).__mdReducedMotion;
+  if (forced != null) return !!forced;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  return false;
+}
+
+/** The same preference as live state: `AccessibilityInfo` on device, `matchMedia` on the web. */
+export function useReducedMotion(): boolean {
+  const [on, setOn] = React.useState<boolean>(prefersReducedMotion);
+  React.useEffect(() => {
+    let alive = true;
+    const hasMq = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+    if (hasMq) {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const f = () => setOn(prefersReducedMotion());
+      mq.addEventListener('change', f);
+      return () => mq.removeEventListener('change', f);
+    }
+    AccessibilityInfo.isReduceMotionEnabled?.().then((v) => alive && setOn(v));
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setOn);
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return on;
+}
+
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+type ModalFocusOptions = {
+  ref?: AnyRef;
+  onDismiss?: () => void;
+  initialFocusRef?: AnyRef;
+  trap?: boolean;
+  restoreFocus?: boolean;
+};
+
+/**
+ * Modal focus for an overlay (Dialog, sheets, Menu, Select): moves focus in on open, keeps Tab inside,
+ * closes on Escape and gives focus back to whatever had it before. A layout effect on purpose: focus
+ * must be inside the overlay in the same commit that puts it on screen.
+ */
+export function useModalFocus(
+  open: boolean,
+  {ref, onDismiss, initialFocusRef, trap = true, restoreFocus = true}: ModalFocusOptions = {},
+): void {
+  const dismiss = React.useRef(onDismiss);
+  dismiss.current = onDismiss;
+  React.useLayoutEffect(() => {
+    if (!open || typeof document === 'undefined') return undefined;
+    const node: HTMLElement | null | undefined = ref && ref.current;
+    if (!node || typeof node.querySelectorAll !== 'function') return undefined;
+    const prev = document.activeElement as HTMLElement | null;
+    const list = () =>
+      (Array.from(node.querySelectorAll(FOCUSABLE)) as HTMLElement[]).filter(
+        (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]'),
+      );
+    if (!node.contains(document.activeElement)) {
+      const first = (initialFocusRef && initialFocusRef.current) || list()[0];
+      if (first) first.focus({preventScroll: true});
+      else {
+        if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+        node.focus({preventScroll: true});
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && dismiss.current) {
+        e.stopPropagation();
+        e.preventDefault();
+        dismiss.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !trap) return;
+      const f = list();
+      if (!f.length) {
+        e.preventDefault();
+        return;
+      }
+      const a = f[0];
+      const z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) {
+        e.preventDefault();
+        z.focus();
+      } else if (!e.shiftKey && document.activeElement === z) {
+        e.preventDefault();
+        a.focus();
+      }
+    };
+    node.addEventListener('keydown', onKey);
+    return () => {
+      node.removeEventListener('keydown', onKey);
+      if (restoreFocus && prev && typeof prev.focus === 'function' && document.contains(prev)) {
+        prev.focus({preventScroll: true});
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+}
+
+/**
+ * The opaque colour behind an element, for an outlined field's notched label. On the web the first
+ * opaque ancestor background is read after layout; on device `fallback` is used.
+ */
+export function useParentBackground(ref: AnyRef, enabled: boolean, fallback?: string): string | undefined {
+  const [bg, setBg] = React.useState<string | null>(null);
+  React.useLayoutEffect(() => {
+    if (!enabled || typeof window === 'undefined' || !ref.current || !ref.current.parentElement) return;
+    for (let el: HTMLElement | null = ref.current.parentElement; el; el = el.parentElement) {
+      const c = getComputedStyle(el).backgroundColor;
+      const m = /rgba?\(([^)]+)\)/.exec(c || '');
+      if (!m) continue;
+      const parts = m[1].split(',').map((x) => parseFloat(x));
+      if (parts.length === 4 && parts[3] < 1) continue;
+      if (c !== bg) setBg(c);
+      return;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, fallback]);
+  return bg || fallback;
+}
+
+type RovingOptions = {
+  active?: number;
+  orientation?: 'horizontal' | 'vertical' | 'both';
+  loop?: boolean;
+  columns?: number;
+  onMove?: (index: number) => void;
+  isDisabled?: (index: number) => boolean;
+};
+
+/**
+ * Roving tabindex for a composite widget (tabs, segments, menu items, a day grid): one tab stop for
+ * the set, arrows move inside it (mirrored under RTL), Home/End jump to the ends. `columns` turns
+ * up/down into plus or minus `columns` for a grid. Returns `itemProps(i)` to spread on each item.
+ */
+export function useRovingFocus(
+  count: number,
+  {active = 0, orientation = 'horizontal', loop = true, columns = 0, onMove, isDisabled}: RovingOptions = {},
+) {
+  const refs = React.useRef<any[]>([]);
+  const [focusIdx, setFocusIdx] = React.useState(-1);
+  const current =
+    focusIdx >= 0 && focusIdx < count ? focusIdx : Math.max(0, Math.min(count - 1, active < 0 ? 0 : active));
+  const go = (from: number, d: number) => {
+    let i = from;
+    for (let n = 0; n < count; n++) {
+      i += d;
+      if (loop) i = (i + count) % count;
+      else if (i < 0 || i >= count) return;
+      if (!isDisabled || !isDisabled(i)) break;
+    }
+    setFocusIdx(i);
+    refs.current[i]?.focus?.();
+    onMove?.(i);
+  };
+  const keyDown = (i: number) => (e: any) => {
+    const rtl = I18nManager.isRTL;
+    const h = orientation !== 'vertical';
+    const v = orientation !== 'horizontal' || columns > 0;
+    let d = 0;
+    if (h && e.key === 'ArrowRight') d = rtl ? -1 : 1;
+    else if (h && e.key === 'ArrowLeft') d = rtl ? 1 : -1;
+    else if (v && e.key === 'ArrowDown') d = columns || 1;
+    else if (v && e.key === 'ArrowUp') d = -(columns || 1);
+    else if (e.key === 'Home') {
+      e.preventDefault();
+      go(-1, 1);
+      return;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      go(count, -1);
+      return;
+    }
+    if (!d) return;
+    e.preventDefault();
+    if (Math.abs(d) > 1) {
+      const t = i + d;
+      if (t >= 0 && t < count) {
+        setFocusIdx(t);
+        refs.current[t]?.focus?.();
+        onMove?.(t);
+      }
+      return;
+    }
+    go(i, d);
+  };
+  return (i: number) => ({
+    tabIndex: i === current ? 0 : -1,
+    ref: (el: any) => {
+      refs.current[i] = el;
+    },
+    onKeyDown: keyDown(i),
+    onFocus: () => setFocusIdx(i),
+  });
+}

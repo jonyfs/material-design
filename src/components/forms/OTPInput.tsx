@@ -1,0 +1,123 @@
+import React from 'react';
+import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {withAlpha} from './TextField';
+
+/**
+ * A one-time code — the 4–8 digits sent by SMS or email to confirm a sign-in.
+ *
+ * ONE hidden input, drawn as N cells. The common build is N separate inputs with focus hopping between
+ * them, and it breaks the three things that matter most for this field: paste lands only the first digit
+ * into the first box, platform SMS autofill (`oneTimeCode` / `autocomplete="one-time-code"`) has no single
+ * field to fill, and Backspace across boxes needs custom focus code that each platform gets subtly wrong.
+ * With one input all three are free — paste, autofill and deletion are just text editing — and the cells
+ * are a rendering of `value`, nothing more.
+ *
+ * `onComplete` fires once when the last digit arrives, which is the moment to submit. Do not also make
+ * the user press a button: a code that is complete is a code they meant to send.
+ *
+ * The error state colours every cell and clears on the next keystroke, the same contract as the masked
+ * fields, so a wrong code does not keep shouting while the user is already fixing it.
+ */
+export interface OTPInputProps {
+  length?: number;
+  value?: string;
+  onChangeText?: (code: string) => void;
+  onComplete?: (code: string) => void;
+  /** Accept letters too. Most codes are digits; some email codes are alphanumeric. */
+  alphanumeric?: boolean;
+  /** Draw a dot instead of each character, for codes shown over someone's shoulder. */
+  secure?: boolean;
+  error?: boolean;
+  errorText?: string;
+  label?: string;
+  autoFocus?: boolean;
+  disabled?: boolean;
+  style?: object;
+}
+
+export function OTPInput({
+  length = 6, value = '', onChangeText, onComplete, alphanumeric = false, secure = false,
+  error = false, errorText, label = 'Verification code', autoFocus, disabled, style,
+}: OTPInputProps) {
+  const {colors, typescale, shape} = useTheme();
+  const ref = React.useRef(null);
+  const [focused, setFocused] = React.useState(false);
+  const fired = React.useRef('');
+
+  const clean = (t) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
+  const onText = (t) => {
+    const c = clean(t);
+    onChangeText?.(c);
+    if (c.length === length && fired.current !== c) { fired.current = c; onComplete?.(c); }
+    if (c.length < length) fired.current = '';
+  };
+  /* A split grouping (3 + 3, 4 + 4) is how a person reads a code off a screen, so even lengths get a gap
+     in the middle. It is spacing, not a hyphen, because a typed hyphen would land in the value. */
+  const half = length % 2 === 0 && length >= 6 ? length / 2 : -1;
+  const active = Math.min(value.length, length - 1);
+
+  return (
+    <View style={[styles.root, style]}>
+      <Pressable onPress={() => ref.current?.focus?.()} disabled={disabled} accessible={false} style={styles.row}>
+        {Array.from({length}, (_, i) => {
+          const ch = value[i] || '';
+          const isActive = focused && i === active;
+          /* Empty cells use `outline` too: `outlineVariant` is decoration-only (<3:1) and made the empty
+             cells look disabled next to the filled ones. */
+          const border = disabled ? withAlpha(colors.onSurface, 0.12) : error ? colors.error : isActive ? colors.primary : colors.outline;
+          return (
+            <View
+              key={i}
+              aria-hidden
+              accessibilityElementsHidden
+              style={[styles.cell, {
+                borderColor: border, borderWidth: isActive ? 3 : error ? 2 : 1, borderRadius: shape.small,
+                backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : error ? colors.errorContainer : colors.surfaceContainerHighest,
+                marginStart: i === half ? 12 : 0,
+              }]}>
+              <Text style={[typescale.headlineSmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface}]}>
+                {ch ? (secure ? '•' : ch) : ''}
+              </Text>
+              {isActive && !ch ? <View style={[styles.caret, {backgroundColor: colors.primary}]} /> : null}
+            </View>
+          );
+        })}
+      </Pressable>
+      {/* Laid over the cells, transparent, so a tap anywhere lands focus and the platform's paste menu
+          and autofill suggestion attach to a real field in the right place. */}
+      <TextInput
+        ref={ref}
+        value={value}
+        onChangeText={onText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        maxLength={length}
+        keyboardType={alphanumeric ? 'default' : 'number-pad'}
+        inputMode={alphanumeric ? 'text' : 'numeric'}
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+        autoCapitalize={alphanumeric ? 'characters' : 'none'}
+        autoFocus={autoFocus}
+        editable={!disabled}
+        caretHidden
+        accessibilityLabel={label + ', ' + length + (alphanumeric ? ' characters' : ' digits') + (error && errorText ? ', ' + errorText : '')}
+        style={[styles.input, {color: 'transparent'}]}
+      />
+      {error && errorText ? (
+        <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {alignSelf: 'flex-start', position: 'relative'},
+  /* A code reads left to right in every locale; mirrored under RTL the first digit typed landed in the
+     right-most cell. */
+  row: {flexDirection: 'row', gap: 8, direction: 'ltr'},
+  cell: {width: 48, height: 56, alignItems: 'center', justifyContent: 'center'},
+  caret: {position: 'absolute', width: 2, height: 24},
+  input: {position: 'absolute', top: 0, start: 0, end: 0, height: 56, opacity: 0.01, fontSize: 1},
+  err: {marginTop: 6},
+});

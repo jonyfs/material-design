@@ -1,0 +1,97 @@
+import React from 'react';
+import {View, Text, StyleSheet} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {Icon} from '../core/Icon';
+import {LinearProgress} from './LinearProgress';
+
+/**
+ * Time running out — a slot held while the client finishes booking, an offer, a code's validity.
+ *
+ * Lifted from the hold countdown a real booking app built by hand, because the hard part is not the
+ * clock, it is the ANNOUNCEMENT. A live region that changes every second makes a screen unusable: the
+ * reader talks over everything the user is trying to do. So the visible text ticks every second and the
+ * announced text changes only at `announceAt` thresholds (default one minute and ten seconds).
+ *
+ * Below `warnBelow` the colour moves to the error role. `onExpired` fires once.
+ */
+export interface CountdownProps {
+  /** ISO datetime or epoch ms. */
+  endsAt: string | number;
+  /** Total length in ms, for the progress bar. Omit to hide the bar. */
+  duration?: number;
+  /** Visible text. Receives "m:ss". */
+  format?: (mmss: string) => string;
+  /** Seconds-remaining marks at which the polite live region speaks. */
+  announceAt?: number[];
+  announce?: (secondsLeft: number) => string;
+  warnBelow?: number;
+  onExpired?: () => void;
+  icon?: string | null;
+  style?: object;
+}
+
+const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+export function Countdown({
+  endsAt, duration, format = (t) => t, announceAt = [60, 10], icon = 'timer', warnBelow = 60,
+  announce = (s) => (s >= 60 ? Math.round(s / 60) + (s >= 120 ? ' minutes left' : ' minute left') : s + ' seconds left'),
+  onExpired, style,
+}: CountdownProps) {
+  const {colors, typescale} = useTheme();
+  const end = typeof endsAt === 'number' ? endsAt : Date.parse(endsAt);
+  const [now, setNow] = React.useState(() => Date.now());
+  const fired = React.useRef(false);
+  React.useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const left = end - now;
+  const secs = Math.max(0, Math.ceil(left / 1000));
+  React.useEffect(() => { if (left <= 0 && !fired.current) { fired.current = true; onExpired?.(); } }, [left <= 0]);
+  const warn = secs <= warnBelow;
+  /* The live text is the LAST threshold crossed, so it changes exactly once per mark. */
+  const mark = [...announceAt].sort((a, b) => a - b).find((m) => secs <= m);
+  const live = secs > 0 && mark != null ? announce(mark) : secs === 0 ? 'Time is up' : '';
+  return (
+    <View style={[styles.root, style]}>
+      <View style={styles.row}>
+        {icon ? <Icon name={icon} size={20} color={warn ? colors.error : colors.onSurfaceVariant} /> : null}
+        <Text style={[typescale.bodyMedium, {color: warn ? colors.error : colors.onSurfaceVariant, fontVariant: ['tabular-nums']}]}>
+          {format(mmss(left))}
+        </Text>
+      </View>
+      {duration ? <LinearProgress value={Math.max(0, Math.min(1, left / duration))} /> : null}
+      <Text accessibilityLiveRegion="polite" style={styles.sr}>{live}</Text>
+    </View>
+  );
+}
+
+export interface ElapsedTimerProps {
+  /** ISO datetime or epoch ms when it started. */
+  since: string | number;
+  format?: (minutes: number) => string;
+  /** Minutes between announcements. */
+  announceEvery?: number;
+  style?: object;
+}
+
+/** Time elapsed — a client in the chair. Shows whole minutes, ticks every 30s, announces every N minutes. */
+export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery = 5, style}: ElapsedTimerProps) {
+  const {colors, typescale} = useTheme();
+  const start = typeof since === 'number' ? since : Date.parse(since);
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
+  const m = Math.max(0, Math.floor((now - start) / 60000));
+  const spoken = m - (m % announceEvery);
+  return (
+    <Text
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={spoken + ' minutes in'}
+      style={[typescale.labelLarge, {color: colors.onSurfaceVariant, fontVariant: ['tabular-nums']}, style]}>
+      {format(m)}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {gap: 6},
+  row: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  sr: {position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0},
+});

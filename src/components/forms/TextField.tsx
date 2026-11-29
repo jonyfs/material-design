@@ -1,0 +1,314 @@
+import React from 'react';
+import {View, Text, TextInput, Pressable, StyleSheet, Platform, useParentBackground} from '../../rn';
+import type {KeyboardTypeOptions, TextInputProps} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+
+/**
+ * Filled or outlined text field with a floating label.
+ *
+ * The label floats whenever the field is focused OR has a value — the M3 rule. Filled fields float it
+ * inside the container; outlined fields notch it into the outline, which is what tells the two variants
+ * apart at a glance (floating it inside an outlined box made it read as a filled field with a border).
+ * On the web the move is a 150ms transition on the M3 standard curve, off under reduced motion.
+ *
+ * The outline and the active indicator are drawn by an overlay, not by the container's border, so the
+ * 1dp → 3dp focus change does not push the value and the label by 2px every time the field is entered.
+ * Hover darkens the indicator and, on filled fields, adds the 8% state layer.
+ *
+ * Disabled follows the M3 tokens instead of fading the whole field to 38%: text, label, icons and
+ * supporting text at on-surface 38%, the filled container at on-surface 4% with a 38% indicator, the
+ * outline at on-surface 12%. A uniformly faded field kept the hover layer, the text cursor and the
+ * focus colours of a live one, and its outline dropped below anything the eye reads as a boundary.
+ *
+ * Supporting text is wired to the input with `aria-describedby` on the web, so it is read with the
+ * field rather than only being visible; an error that appears while typing is announced politely.
+ *
+ * TextInput itself comes from the seam. In the browser preview the shim renders a DOM input so the
+ * field is real and typeable; on device it is the platform TextInput.
+ */
+export interface TextFieldProps {
+  variant?: 'filled' | 'outlined';
+  label?: string;
+  value?: string;
+  placeholder?: string;
+  supporting?: string;
+  error?: boolean;
+  errorText?: string;
+  disabled?: boolean;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onChangeText?: (text: string) => void;
+  keyboardType?: KeyboardTypeOptions;
+  secureTextEntry?: boolean;
+  multiline?: boolean;
+  /** Chained with the internal handler that floats the label — see `inputProps`. */
+  onFocus?: TextInputProps['onFocus'];
+  onBlur?: TextInputProps['onBlur'];
+  /** Overrides `label` as the announced name. Only needed when the visible label is not the name. */
+  accessibilityLabel?: string;
+  /** Passed to the underlying input: what end-to-end tests and the host app address the field by. */
+  testID?: string;
+  /** Extra props for the underlying TextInput — keyboard handlers, ARIA state, autofill hints. Cannot
+   *  override `value`, the accessible name or the focus handlers, which the field owns. */
+  inputProps?: Record<string, unknown>;
+  /** Focusable and selectable, but not editable. */
+  readOnly?: boolean;
+  /** Fixed text before the value ("R$", "https://"). Shown once the label floats, so it never sits under it. */
+  prefix?: string;
+  /** Fixed text after the value ("kg", "@empresa.com"). */
+  suffix?: string;
+  /** Caps the input and shows an "n/max" counter at the end of the supporting line. */
+  maxLength?: number;
+  /** Adds " *" to the label and `aria-required`. */
+  required?: boolean;
+  /** Colour behind the outlined field's notched label. Defaults to `surface`; pass the parent's colour
+   *  when the field sits on a container (a card, a dialog), or the notch shows as a patch. */
+  labelBackground?: string;
+  /** Rows a multiline field starts with; it grows with its content after that. Default 3. */
+  numberOfLines?: number;
+  /** Adds a clear (×) button while the field has a value and is editable. */
+  clearable?: boolean;
+  /** Name of the clear button. Default "Clear". */
+  clearLabel?: string;
+  autoFocus?: boolean;
+  /** Autofill hint: 'email', 'name', 'tel', 'postal-code', 'one-time-code', 'current-password'… */
+  autoComplete?: string;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** Label of the keyboard's Enter key: 'done', 'next', 'go', 'search', 'send'. */
+  returnKeyType?: string;
+  onSubmitEditing?: (e: any) => void;
+  onKeyPress?: (e: any) => void;
+  style?: object;
+}
+
+const IS_WEB = Platform.OS === 'web';
+const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+const LABEL_MOTION = `top 150ms ${EASE}, font-size 150ms ${EASE}, line-height 150ms ${EASE}, color 150ms linear`;
+let fieldUid = 0;
+
+/** `#rrggbb` + opacity → `#rrggbbaa` (or rgba() for rgb input). Shared by the field family for the M3
+ *  disabled and state-layer tones, which are all "a role colour at N%". */
+export function withAlpha(c: string, a: number) {
+  if (typeof c !== 'string') return c;
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c + Math.round(a * 255).toString(16).padStart(2, '0');
+  const m = /^rgba?\(([^)]+)\)$/.exec(c);
+  if (m) { const [r, g, b] = m[1].split(',').map((x) => x.trim()); return `rgba(${r}, ${g}, ${b}, ${a})`; }
+  return c;
+}
+
+/** The M3 text-field colour set for one state. Exported so the rest of the field family (Select,
+ *  ChipInput, SearchBar…) resolves rest/hover/focus/error/disabled the same way. */
+export function fieldTones(colors: any, {focused = false, hovered = false, error = false, disabled = false, outlined = false} = {}) {
+  if (disabled) {
+    const dim = withAlpha(colors.onSurface, 0.38);
+    return {text: dim, label: dim, icon: dim, supporting: dim, placeholder: dim,
+      line: outlined ? withAlpha(colors.onSurface, 0.12) : dim,
+      container: withAlpha(colors.onSurface, 0.04), caret: dim};
+  }
+  return {
+    text: colors.onSurface,
+    label: error ? colors.error : focused ? colors.primary : colors.onSurfaceVariant,
+    icon: colors.onSurfaceVariant,
+    trailingIcon: error ? colors.error : colors.onSurfaceVariant,
+    supporting: error ? colors.error : colors.onSurfaceVariant,
+    placeholder: colors.onSurfaceVariant,
+    line: error ? (hovered && !focused ? colors.onErrorContainer : colors.error)
+      : focused ? colors.primary : hovered ? colors.onSurface : outlined ? colors.outline : colors.onSurfaceVariant,
+    container: colors.surfaceContainerHighest,
+    caret: error ? colors.error : colors.primary,
+  };
+}
+
+/* An icon handed in without a colour takes the field's: on-surface-variant at rest, error on the
+   trailing side in error, 38% when disabled. Before, a bare <Icon/> stayed full on-surface in every
+   state, including disabled. An explicit `color` from the caller is left alone. */
+const tint = (node: any, color: string) =>
+  React.isValidElement(node) && (node.props as any).color == null && typeof node.type !== 'string'
+    ? React.cloneElement(node as any, {color})
+    : node;
+
+const styles = StyleSheet.create({
+  root: {alignSelf: 'stretch'},
+  box: {flexDirection: 'row', alignItems: 'center', minHeight: 56, position: 'relative'},
+  fill: {position: 'absolute', top: 0, bottom: 0, start: 0, end: 0},
+  inner: {flex: 1, alignSelf: 'stretch', justifyContent: 'center', position: 'relative'},
+  row: {flexDirection: 'row', alignItems: 'flex-start'},
+  input: {flex: 1, fontSize: 16, lineHeight: 24},
+  affix: {fontSize: 16, lineHeight: 24},
+  icon: {alignItems: 'center', justifyContent: 'center', minWidth: 24},
+  clear: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginHorizontal: -8},
+  /* `start`/`end`, not left/right, so the label sits on the reading edge in RTL too. `end: 0` on the
+     resting/filled label keeps an absolutely positioned Text from shrink-wrapping and wrapping onto the
+     value in a narrow column. */
+  label: {position: 'absolute', start: 0, end: 0},
+  footer: {flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16},
+  supporting: {flex: 1, fontSize: 12, lineHeight: 16},
+  counter: {fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums']},
+});
+
+export function TextField({
+  variant = 'filled', label, value = '', placeholder, supporting, error = false, errorText,
+  disabled = false, leading, trailing, onChangeText, keyboardType, secureTextEntry, multiline,
+  onFocus, onBlur, accessibilityLabel, testID, style, inputProps: extraInputProps, readOnly = false,
+  prefix, suffix, maxLength, required = false, labelBackground, numberOfLines = 3,
+  clearable = false, clearLabel = 'Clear', autoFocus, autoComplete, autoCapitalize, returnKeyType,
+  onSubmitEditing, onKeyPress,
+}: TextFieldProps) {
+  const {colors, shape, motion} = useTheme() as any;
+  const [focused, setFocused] = React.useState(false);
+  const [hovered, setHovered] = React.useState(false);
+  const inputRef = React.useRef<any>(null);
+  const boxRef = React.useRef<any>(null);
+  const uid = React.useMemo(() => 'tf' + ++fieldUid, []);
+  const outlined = variant === 'outlined';
+  const filled = !outlined;
+  const notchBg = useParentBackground(boxRef, outlined && labelBackground == null, colors.surface);
+  const floating = focused || value !== '';
+  const hover = hovered && !disabled && !focused;
+  const tone = fieldTones(colors, {focused, hovered: hover, error, disabled, outlined});
+  const lineWidth = focused && !disabled ? 3 : 1;
+
+  const showClear = clearable && value !== '' && !disabled && !readOnly && !!onChangeText;
+  const clearButton = showClear ? (
+    <Pressable
+      onPress={() => { onChangeText?.(''); inputRef.current?.focus?.(); }}
+      accessibilityRole="button"
+      accessibilityLabel={clearLabel}
+      style={({hovered: h}: any) => [styles.clear, h ? {backgroundColor: withAlpha(colors.onSurface, 0.08)} : null]}>
+      <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: tone.icon}}>cancel</Text>
+    </Pressable>
+  ) : null;
+  const errorIcon = error && !disabled && !trailing && !showClear
+    ? <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: colors.error}}>error</Text>
+    : null;
+  const endAdornment = clearButton || errorIcon || trailing ? (
+    <>{clearButton}{tint(trailing, tone.trailingIcon ?? tone.icon)}{errorIcon}</>
+  ) : null;
+
+  /* Vertical rhythm: filled keeps 24/8 under a floating label; outlined and label-less fields centre the
+     value with 16/16, since an outlined label lives on the border, not inside the box. */
+  const padTop = filled && label ? 24 : 16;
+  const padBottom = filled && label ? 8 : 16;
+  const showAffix = floating || !label;
+  const affixStyle = [styles.affix, {color: disabled ? tone.text : colors.onSurfaceVariant, paddingTop: padTop, paddingBottom: padBottom}];
+  const footerText = error && errorText ? errorText : supporting || '';
+  const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
+
+  const inputProps: Record<string, any> = {
+    ref: inputRef,
+    value,
+    placeholder: floating || !label ? placeholder : undefined,
+    placeholderTextColor: tone.placeholder,
+    cursorColor: tone.caret,
+    editable: !disabled,
+    /* React Native has NO label-association mechanism, so the visible label is handed to the input as
+       its name, and the error rides in the name because RN publishes no aria-invalid. On the web the
+       supporting line is also linked with aria-describedby; it is left out of the name there to avoid
+       reading it twice. */
+    accessibilityLabel: error && (errorText || supporting) && !IS_WEB
+      ? `${accessibilityLabel ?? label}, ${errorText || supporting}`
+      : accessibilityLabel ?? label,
+    'aria-describedby': describedBy,
+    onChangeText,
+    /* Chained, not replaced: these drive the floating label, so a caller's handler runs alongside. */
+    onFocus: (e: any) => { setFocused(true); onFocus?.(e); },
+    onBlur: (e: any) => { setFocused(false); onBlur?.(e); },
+    keyboardType, secureTextEntry, multiline, testID, maxLength,
+    autoFocus, autoComplete, autoCapitalize, returnKeyType, onSubmitEditing, onKeyPress,
+    numberOfLines: multiline ? numberOfLines : undefined,
+    /* The field draws its own focus indicator (3dp primary), so the shim's ring would double it. */
+    focusRing: false,
+    readOnly: readOnly || undefined,
+    'aria-invalid': error || undefined,
+    'aria-required': required || undefined,
+    style: [styles.input, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
+      multiline ? {minHeight: 24 * numberOfLines} : null,
+      IS_WEB ? ({cursor: disabled ? 'default' : 'text'} as any) : null],
+  };
+  if (extraInputProps) {
+    const {value: _v, accessibilityLabel: _n, onFocus: _f, onBlur: _b, ...extra} = extraInputProps as Record<string, any>;
+    Object.assign(inputProps, extra);
+  }
+
+  /* Label geometry. Resting: centred on the first line (top 16). Floating: filled sits at top 8 inside
+     the container; outlined sits ON the outline (top -8, a 16px line centred on the edge) over a patch
+     of the parent's colour that cuts the notch. With a leading icon the notch moves to the container's
+     leading edge (16dp), as M3 draws it. */
+  const labelStyle = floating
+    ? outlined
+      ? {top: -8, fontSize: 12, lineHeight: 16, color: tone.label, end: undefined, start: leading ? -40 : -4, paddingHorizontal: 4,
+         maxWidth: '100%', backgroundColor: labelBackground ?? notchBg}
+      : {top: 8, fontSize: 12, lineHeight: 16, color: tone.label}
+    : {top: 16, fontSize: 16, lineHeight: 24, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant};
+
+  const corner = shape.extraSmall;
+  const containerSkin = filled
+    ? {backgroundColor: disabled ? tone.container : colors.surfaceContainerHighest, borderTopLeftRadius: corner, borderTopRightRadius: corner}
+    : {borderRadius: corner};
+
+  return (
+    <View style={[styles.root, style]} aria-disabled={disabled || undefined}>
+      <View
+        ref={boxRef}
+        style={[styles.box, containerSkin,
+          {paddingStart: leading ? 12 : 16, paddingEnd: endAdornment ? 12 : 16, gap: leading || endAdornment ? 16 : 0},
+          multiline ? {alignItems: 'flex-start'} : null,
+          IS_WEB ? ({cursor: disabled ? 'default' : 'text'} as any) : null]}
+        /* Hover and click are web-only, and a View is not a Pressable: react-native-web's View forwards
+           mouse and click props but drops `onHoverIn`/`onHoverOut` (only Pressable has them), so hover
+           never reached the field, and `ViewProps` rejects all three under `strict`. Mouse events, spread
+           as `object`, are what the DOM View actually receives. On device there is no hover, and the
+           TextInput fills the height anyway.
+           The whole container is the hit target, not just the 24px text line. */
+        {...(IS_WEB ? {
+          onMouseEnter: () => setHovered(true),
+          onMouseLeave: () => setHovered(false),
+          onClick: disabled ? undefined : (e: any) => { const t = e.target?.tagName; if (t !== 'INPUT' && t !== 'TEXTAREA' && !e.target?.closest?.('[role=button]')) inputRef.current?.focus?.(); },
+        } : {}) as object}>
+        {filled && hover ? (
+          <View pointerEvents="none" style={[styles.fill, {backgroundColor: colors.onSurface, opacity: 0.08, borderTopLeftRadius: corner, borderTopRightRadius: corner}]} />
+        ) : null}
+        {outlined ? (
+          <View pointerEvents="none" style={[styles.fill, {borderWidth: lineWidth, borderColor: tone.line, borderRadius: corner}]} />
+        ) : (
+          <View pointerEvents="none" style={{position: 'absolute', start: 0, end: 0, bottom: 0, height: lineWidth, backgroundColor: tone.line}} />
+        )}
+        {leading ? <View style={[styles.icon, multiline ? {marginTop: 16} : null]}>{tint(leading, tone.icon)}</View> : null}
+        <View style={[styles.inner, multiline ? {justifyContent: 'flex-start'} : null]}>
+          {label ? (
+            <Text
+              style={[styles.label, labelStyle, {pointerEvents: 'none', zIndex: 1},
+                IS_WEB && !motion?.reduced ? ({transition: LABEL_MOTION} as any) : null]}
+              /* The input already carries the label as its accessible name; hidden so it is not read twice. */
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              numberOfLines={1}>
+              {label}{required ? ' *' : ''}
+            </Text>
+          ) : null}
+          <View style={styles.row}>
+            {prefix && showAffix ? <Text style={[affixStyle, {marginEnd: 2}]}>{prefix}</Text> : null}
+            <TextInput {...inputProps} />
+            {suffix && showAffix ? <Text style={[affixStyle, {marginStart: 2}]}>{suffix}</Text> : null}
+          </View>
+        </View>
+        {endAdornment ? <View style={[styles.icon, {flexDirection: 'row', gap: 8}, multiline ? {marginTop: 16} : null]}>{endAdornment}</View> : null}
+      </View>
+      {footerText || maxLength != null ? (
+        <View style={styles.footer}>
+          <Text
+            nativeID={uid + '-sup'}
+            accessibilityLiveRegion={error ? 'polite' : undefined}
+            style={[styles.supporting, {color: tone.supporting}]}>
+            {footerText}
+          </Text>
+          {maxLength != null ? (
+            <Text aria-hidden accessibilityElementsHidden style={[styles.counter, {color: tone.supporting}]}>
+              {value.length}/{maxLength}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
