@@ -12,7 +12,7 @@ declare module 'react-native' {
     onHoverIn?: () => void;
     onHoverOut?: () => void;
     /** DOM click, used where a plain View acts as a button on the web. */
-    onClick?: (event: any) => void;
+    onClick?: (event: {preventDefault?: () => void}) => void;
   }
 
   interface PressableProps {
