@@ -1,0 +1,22 @@
+name: Bug report
+description: Something renders or behaves wrongly
+labels: [bug]
+body:
+  - type: input
+    id: component
+    attributes: {label: Component, placeholder: Button}
+    validations: {required: true}
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did you see it
+      options: [Storybook (web), iOS, Android, Other]
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce, description: Include the theme, mode and contrast level.}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: Expected and actual behavior}
+    validations: {required: true}
