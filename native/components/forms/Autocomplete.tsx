@@ -1,0 +1,184 @@
+import React from 'react';
+import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn.jsx';
+import {useTheme} from '../../theme/ThemeContext.jsx';
+import {Icon} from '../core/Icon.tsx';
+import {TextField} from './TextField.tsx';
+
+/**
+ * A text field that suggests as you type — the WAI-ARIA combobox pattern on top of `TextField`.
+ *
+ * Use it when the options are too many to scroll (cities, people, product SKUs) or when free text is a
+ * legitimate answer. Below ~7 fixed options, `Select` is better: it shows every choice at once and needs
+ * no typing. Below ~4, a `SegmentedButton` or radio group is better still.
+ *
+ * Keyboard is the contract, not a nicety. ↓/↑ move the highlight, Enter commits it, Escape closes the
+ * list and keeps what was typed, Tab leaves. Focus never moves into the list — the highlight is tracked
+ * with `aria-activedescendant` so typing keeps working while an option is highlighted, which is the
+ * single behaviour that separates a combobox from a text field with a menu stuck under it.
+ *
+ * Matching is case- and accent-insensitive ("sao" finds "São Paulo") and the matched run is drawn in the
+ * label's emphasized weight, so the user can see WHY each row is there.
+ */
+export interface AutocompleteOption { label: string; value: string; supporting?: string; }
+export interface AutocompleteProps {
+  label?: string;
+  value?: string;
+  options?: AutocompleteOption[];
+  onChangeText?: (text: string) => void;
+  onSelect?: (option: AutocompleteOption) => void;
+  /** Accept text that matches no option. When false, Enter with no highlight does nothing. */
+  freeSolo?: boolean;
+  /** Minimum characters before suggesting. 0 shows the full list on focus. */
+  minChars?: number;
+  maxResults?: number;
+  /** Replaces the built-in filter, e.g. for a server-side search. Receives the query, returns options. */
+  filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
+  emptyText?: string;
+  supporting?: string;
+  error?: boolean;
+  errorText?: string;
+  disabled?: boolean;
+  variant?: 'filled' | 'outlined';
+  style?: object;
+}
+
+const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+export function defaultFilter(q: string, options: AutocompleteOption[]) {
+  const f = fold(q.trim());
+  if (!f) return options;
+  /* Prefix matches first, then substring: typing "an" should put "Ana" above "Juliana". */
+  const starts = [], contains = [];
+  for (const o of options) {
+    const l = fold(o.label);
+    if (l.startsWith(f) || l.split(/\s+/).some((w) => w.startsWith(f))) starts.push(o);
+    else if (l.includes(f)) contains.push(o);
+  }
+  return starts.concat(contains);
+}
+
+let uid = 0;
+
+export function Autocomplete({
+  label, value = '', options = [], onChangeText, onSelect, freeSolo = true, minChars = 1, maxResults = 8,
+  filter = defaultFilter, emptyText = 'No matches', supporting, error, errorText, disabled, variant = 'outlined', style,
+}: AutocompleteProps) {
+  const {colors, typescale, elevation, shape} = useTheme();
+  const id = React.useMemo(() => 'ac' + ++uid, []);
+  const [open, setOpen] = React.useState(false);
+  const [hi, setHi] = React.useState(-1);
+  const results = value.length >= minChars ? filter(value, options).slice(0, maxResults) : [];
+  const showList = open && value.length >= minChars;
+
+  React.useEffect(() => { setHi(-1); }, [value]);
+  const blurTimer = React.useRef<any>(null);
+  React.useEffect(() => () => clearTimeout(blurTimer.current), []);
+
+  const commit = (o) => {
+    onChangeText?.(o.label);
+    onSelect?.(o);
+    setOpen(false);
+  };
+
+  const onKeyPress = (e) => {
+    const k = e.nativeEvent.key;
+    if (k === 'ArrowDown') { e.preventDefault?.(); setOpen(true); setHi((h) => Math.min(results.length - 1, h + 1)); }
+    else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(-1, h - 1)); }
+    else if (k === 'Escape') { setOpen(false); setHi(-1); }
+    else if (k === 'Enter') {
+      if (hi >= 0 && results[hi]) { e.preventDefault?.(); commit(results[hi]); }
+      else if (freeSolo) setOpen(false);
+    }
+  };
+
+  /* Bold the matched run. Matching runs on the folded string, but the slice is taken from the ORIGINAL
+     label — `fold` preserves length for precomposed characters, so indices line up. */
+  const highlight = (labelText) => {
+    const f = fold(value.trim());
+    const i = f ? fold(labelText).indexOf(f) : -1;
+    if (i < 0) return labelText;
+    return [
+      labelText.slice(0, i),
+      <Text key="m" style={{fontWeight: '700'}}>{labelText.slice(i, i + f.length)}</Text>,
+      labelText.slice(i + f.length),
+    ];
+  };
+
+  return (
+    <View style={[{alignSelf: 'stretch'}, showList ? {zIndex: 20} : null, style]}>
+      <View>
+        <TextField
+          variant={variant}
+          label={label}
+          value={value}
+          supporting={supporting}
+          error={error}
+          errorText={errorText}
+          disabled={disabled}
+          onChangeText={(t) => { onChangeText?.(t); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          /* Deferred so a tap on an option lands before the list unmounts. */
+          onBlur={() => { clearTimeout(blurTimer.current); blurTimer.current = setTimeout(() => setOpen(false), 120); }}
+          trailing={value && !disabled ? (
+            <Pressable
+              onPress={() => { onChangeText?.(''); setOpen(true); }}
+              accessibilityRole="button"
+              accessibilityLabel="Clear"
+              hitSlop={12}
+              style={styles.clear}>
+              <Icon name="close" size={20} color={colors.onSurfaceVariant} />
+            </Pressable>
+          ) : null}
+          inputProps={{
+            onKeyPress,
+            role: 'combobox',
+            'aria-autocomplete': 'list',
+            'aria-expanded': showList,
+            'aria-controls': id + '-list',
+            'aria-activedescendant': hi >= 0 ? id + '-' + hi : undefined,
+            autoComplete: 'off',
+          }}
+        />
+        {showList ? (
+          <View style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2]}>
+            <ScrollView style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" role="listbox" aria-label={label}>
+              {results.length ? results.map((o, i) => {
+                const on = i === hi;
+                return (
+                  <Pressable
+                    key={o.value}
+                    nativeID={id + '-' + i}
+                    role="option"
+                    aria-selected={on}
+                    /* Focus stays in the input (aria-activedescendant); options must not be tab stops. */
+                    tabIndex={-1}
+                    onPress={() => commit(o)}
+                    onHoverIn={() => setHi(i)}
+                    style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                    <Text style={[typescale.bodyLarge, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{highlight(o.label)}</Text>
+                    {o.supporting ? <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{o.supporting}</Text> : null}
+                  </Pressable>
+                );
+              }) : (
+                <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, styles.empty, {color: colors.onSurfaceVariant}]}>{emptyText}</Text>
+              )}
+            </ScrollView>
+          </View>
+        ) : null}
+      </View>
+      {/* The result count is announced politely, because a sighted user sees the list grow and shrink
+          while a screen-reader user otherwise gets no signal that typing changed anything. */}
+      <Text accessibilityLiveRegion="polite" style={styles.sr}>
+        {showList ? (results.length ? results.length + (results.length === 1 ? ' suggestion' : ' suggestions') : emptyText) : ''}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  clear: {width: 24, height: 24, alignItems: 'center', justifyContent: 'center'},
+  menu: {position: 'absolute', top: '100%', start: 0, end: 0, marginTop: 4, paddingVertical: 8, overflow: 'hidden', zIndex: 20},
+  item: {paddingHorizontal: 16, paddingVertical: 10, minHeight: 48, justifyContent: 'center'},
+  empty: {paddingHorizontal: 16, paddingVertical: 12},
+  sr: {position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0},
+});

@@ -1,0 +1,113 @@
+# Calendar
+
+A complete calendar: day, N days, week, work week, month, year heat map, a virtualised agenda list and a resource timeline, over one event model with drag-and-drop, recurrence, time zones, undo and full keyboard support.
+
+```jsx
+const { Calendar, ThemeProvider } = window.MaterialDesign_910b13;
+
+<ThemeProvider theme="iris">
+  <Calendar
+    events={events}
+    onEventsChange={setEvents}
+    calendars={[{ id: 'work', name: 'Trabalho', color: '#0b57d0' }, { id: 'me', name: 'Pessoal', color: 'tertiary' }]}
+    locale="pt-BR"
+    timeZone="America/Sao_Paulo"
+    defaultView="week"
+    height={780}
+  />
+</ThemeProvider>
+```
+
+## What the consumer provides
+
+- **Events**: `events` + `onEventsChange` (controlled), or `defaultEvents` (the calendar keeps its own copy), or `loadEvents(range)` for lazy loading. Each change arrives as the next full list plus the put/delete ops that produced it, so a server can apply the same ops.
+- **Persistence hooks**: `onEventCreate`, `onEventChange`, `onEventDelete`. A rejected promise rolls the change back and tells the user. `onBeforeEventChange` can veto a change before it happens (capacity limits, blocked hours).
+- **Calendars**: `{id, name, color}`. A colour is a hex value or a role (`primary`, `secondary`, `tertiary`, `error`). Hex colours become M3 container and on-container tones through the system's HCT engine when `tokens/_hct.js` is loaded. Without it they become tint/shade mixes. Either way the text on them keeps at least 4.5:1 in every theme and mode.
+- **Resources** (optional): `{id, name, group, capacity}`. They enable the Resources view (timeline).
+- **Container**: give it a height (`height`, 720 by default). It fills the width and adapts by itself: compact (< 600 px) shows 3 days or one day, a view picker and a bottom sheet; medium hides the details panel; expanded (≥ 1040 px) shows the sidebar and a side panel.
+- **Fonts**: the Material Symbols Outlined icon font, which `components/bundle.css` already imports.
+
+## When to use
+
+- Use it for schedules people browse and edit: meetings, shifts, rooms, bookings, a team's agenda.
+- To pick one date, use `DatePicker`. To book this week or the next, use `WeekStrip` + `TimeSlotPicker`. A month grid costs a whole screen to answer "Thursday?".
+- One calendar per screen. Two side by side split the keyboard model and the live region.
+
+## Behaviour
+
+- **Creating**: drag across empty grid to create (snaps to `slotMinutes`), or click once for a `defaultDuration` event. On touch, hold to start. The quick-add field understands natural language in pt-BR and English: "almoço com Ana terça 12h @Centro", "amanhã das 14h às 15h30", "Dentista 15/12 9:30 por 45 min".
+- **Editing**: drag to move (hold Alt to duplicate). Drag the bottom edge to resize. Drag across days in month and the all-day strip. In the timeline, drag across rooms. Esc cancels a drag. Every change shows a snackbar with Undo. Ctrl+Z / Ctrl+Shift+Z undo and redo up to 100 steps.
+- **Recurring events** ask "this event / this and following / all" before applying a change or a delete. This becomes an override, a split series (UNTIL), or a shifted master.
+- **Dense days** never become slivers. A time cluster wider than 3 columns (week), 4 (3 days) or 8 (day) folds its remainder into "+N" chips per hour. A month day with more events than fit becomes "+N mais", and a very dense week row switches to a count per day.
+- **Search** (`/`) filters every view. It accepts `com:` `local:` `cal:` `status:` (`with:` `at:` in English), ignores accents, and Enter opens the results as a list with the matched words highlighted.
+- **Status**: tentative events are striped with a dashed border, cancelled ones are struck through, past ones fade toward the surface while staying legible, read-only ones show a lock, `busyOnly` ones show only "Ocupado". Status always comes with a word or icon, never colour alone.
+- **Time**: the grid is drawn in `timeZone`. A series repeats in its own `timeZone` across DST. `secondaryTimeZone` adds a second hour column. Brazilian holidays (Easter-based ones included) mark their days by default for `pt-BR`.
+- **Other tools**: "Próximo horário livre" (F) finds the next free 30 minutes inside `businessHours`. The overflow menu exports and imports `.ics` and prints.
+
+## Keyboard
+
+`D W M Y L R` switch to day, week, month, year, list and resources. `T` goes to today. `J`/`K` or PageDown/PageUp move to the next or previous period. `C` creates, `/` searches, `G` goes to a date ("15/03", "próxima sexta", "março 2027"), `F` finds the next free slot, `?` lists every shortcut.
+
+On a focused event: arrows move between events, Enter opens it, Alt+arrows move it (15 min or 1 day), Shift+↑↓ change its duration, Delete removes it. In the month grid, arrows move between days (roving tabindex), Home/End go to the ends of the week, and Enter opens the day. Every move is announced in a polite live region ("Reunião movido para sex., 13 de nov. 19:15"). Closing the details panel returns focus to where it was.
+
+## Design rules
+
+- Event fills are container tones with on-container text. The 4px start stripe is the calendar's accent tone. Today is a `primary` circle. The now line is `error`.
+- Event titles are `labelLarge`, times `labelSmall`. The sidebar's day summary uses `headlineSmallEmphasized`, the one emphasized string on the screen.
+- A selected event morphs from `small` to `large` corners and gains a `primary` outline. A dragged ghost rises to elevation level 3.
+- View changes slide in the direction of travel with a medium spring (300 ms, `cubic-bezier(0.2, 0, 0, 1)`). The panel and sheet enter with the same curve. `prefers-reduced-motion` (or `reducedMotion`) turns all motion off. `prefers-contrast: more` outlines every event.
+- The focus ring is 3px `secondary` with a 2px offset, at least 3:1 on every surface.
+
+## Scale
+
+`CalendarCore.prepare` normalises and buckets the dataset once. After that, each navigation reads only the visible days' buckets and expands recurring series inside the window, jumping straight to the window for old daily and weekly series. The list and the timeline are virtualised (the timeline on both axes), and the month view folds dense rows. With 50,000 events (140 a day), switching views or periods measures about 20–100 ms with production React.
+
+## Not built in
+
+The calendar does not include the parts that need a service: syncing with Google, Outlook, CalDAV or Graph, booking pages and payments, AI scheduling, weather and maps, presence. Connect them through `loadEvents`, the persistence hooks, `onBeforeEventChange` and `renderEvent`.
+
+## React Native
+
+The native component is `native/components/expressive/Calendar.tsx`, next to `DatePicker`, because it is the same family (a date surface with shape-as-state selection) and the native tree groups by role, not by web folder. It takes the same props as `Calendar.d.ts` and draws them with the primitives of the seam (`native/rn.jsx`), the theme of `useTheme()` and colour roles only.
+
+```tsx
+import {Calendar} from './native/components/expressive/Calendar.tsx';
+
+<Calendar
+  events={events}
+  onEventsChange={setEvents}
+  calendars={[{id: 'cuts', name: 'Cortes', color: 'primary'}, {id: 'team', name: 'Equipe', color: 'tertiary'}]}
+  locale="pt-BR"
+  timeZone="America/Sao_Paulo"
+  defaultView="week"
+  height={720}
+/>
+```
+
+**One engine.** The component imports `components/src/calendar/calendar-core.js` (dates and zones, RRULE, layout, natural language, edits) and does not copy it. The core has no React and no DOM, and exports through `module.exports`. Two paths were checked: Metro's transform (`babel-preset-expo` emits `_interopRequireDefault(require(…calendar-core.js))`, and its `.default` is the engine) and Vite/Vitest and esbuild hand it to the default import. The design project's in-browser preview bundler was not checked. If it does not shim `module`, the component falls back to a global `CalendarCore` (left by the web bundle's classic script), and otherwise throws a named error instead of painting a blank calendar. An app that vendors only `native/` must also vendor that one file at the same relative path (`../../../components/src/calendar/calendar-core.js` from the component). The pt-BR and English strings the native component says are a verbatim subset of `CAL_STRINGS` in `calendar-ui.js`, copied because that file is a classic script with no export. Keep the two in step.
+
+**Same contract, two native aliases.** `firstDayOfWeek` is accepted as an alias of `weekStart`, and `labels` as an alias of `strings`, so the props read like `DatePicker`'s. The d.ts name wins when both are given. `accessibilityLabel` and `testID` are accepted next to `aria-label`.
+
+**What works the same.** All eight views (`day`, `days`, `week`, `workweek`, `month`, `year`, `list`, `timeline`). Controlled or uncontrolled `view`, `date` and events, `onRangeChange`, lazy `loadEvents` with neighbours prefetched, and the persistence hooks with optimistic rollback. `onBeforeEventChange` can veto. Recurring events ask "this / this and following / all". Undo comes through the snackbar and Ctrl+Z on the web. Holidays (BR by default for pt-BR), `businessHours` shading, week numbers, `secondaryTimeZone` (hidden on compact, as on the web), `hideWeekends`, `days`, `density`, `hour12`, `renderEvent`, `readOnly`, `fab`, `sidebar` (mini month and calendar toggles, on expanded widths), search with the core's `matchQuery`, and quick add with the core's natural-language parser. Below 600 dp the week becomes three days. Dense clusters fold into "+N", which opens the day; the fold also tightens when a column is too narrow for a readable event. `reducedMotion`, or the OS setting through the seam, turns the view slide off.
+
+**Accessibility.** Every event is a button whose name is the web's `ariaFor` sentence: title, when, place, calendar, and status as a word. The month grid has one roving tab stop. Arrows move a day or a week (mirrored under RTL), Home and End go to the week's edges, PageUp and PageDown turn the month and keep the day, and Enter opens the day. In the time grid, arrows move between events, Enter opens one, Alt+arrows move it (`slotMinutes`, or a day), Shift+↑↓ change its duration, and Delete removes it. On a device, where there is no hardware-key event, a screen reader reaches the same edits through custom actions on each event: move later, move earlier, longer, shorter, delete. Moves and creates are announced in a polite live region. Closing the details sheet returns focus to the event. The view picker, the Today button, the sheet actions, Undo and the month's day cells are 48 dp hit areas around a smaller visual, measured in Chrome. They do not rely on `hitSlop`, because react-native-web does not extend the DOM hit area with it. The `IconButton`s (previous, next, zoom, search, close) are the system's own and are 40 dp on the web. They reach 48 only on a device, through `hitSlop`, like every `IconButton` in the library.
+
+**Platform differences (React Native cannot do these, so the native component does not pretend to):**
+
+- **No drag, drag-to-create or drag-resize at pixel precision.** RN has no pointer capture over a scrolling grid, and a pan gesture on the grid fights the scroll. Pressing the grid opens quick add at the pressed slot (snapped to `slotMinutes`). Moves and resizes go through the keyboard (web) or the screen reader's custom actions (device), in `slotMinutes` steps.
+- **No hover.** There are no hover cards or hover state layers on a touch device.
+- **No Ctrl+wheel zoom.** Zoom uses the toolbar's − and + (medium and expanded widths) and the `+`/`−` keys on the web, between 24 and 144 dp per hour.
+- **`persistKey` is accepted and ignored**, because there is no `localStorage`. Persist `view` and `date` yourself through the controlled props.
+- **`syncUrl` is accepted and ignored**, because there is no `location.hash`. Drive `view` and `date` from your router.
+- **No print**, and **no `.ics` import or export**: there is no file picker or download. `CalendarCore.toICS` and `parseICS` remain available for an app that has a share sheet.
+- **No `prefers-contrast` media query.** Pass a high-contrast scheme through the theme instead.
+- **`className`** reaches the element only under react-native-web.
+- **Short events are shorter than 48 dp.** A 15-minute event at 48 dp per hour is 12 dp tall, on the web too. Its full name is still read, and the day view (8 columns) or the list gives a bigger target. The year heat map's day cells are smaller than 48 dp too (twelve months on one screen). Each month's name is a 48 dp button that opens the month.
+
+**Not ported yet (scope, not platform):** the full event editor form (title, start and end fields, repeat picker, guests, visibility), the "go to date" field (`G`), "next free slot" (`F`), the keyboard-shortcut help dialog (`?`), multi-select with Shift, redo, the "happening now / next" summary in the sidebar, and the virtualised timeline (the native timeline renders every resource row). Today an app opens its own editor from `onEventClick`, or edits through `events`/`onEventsChange`.
+
+**Icons used:** `chevron_left`, `chevron_right`, `add`, `remove`, `search`, `close`, `check`, `schedule`, `event_repeat`, `person_pin_circle`, `calendar_month`, `info`, `lock`. An app that subsets Material Symbols needs these.
+
+**Not run on a device yet:** the custom accessibility actions, `AccessibilityInfo` reduced motion, and a full Metro bundle on iOS or Android. They are written to the RN API and type-check, but only the react-native-web path was exercised.
+
+**Tests:** `native/components/expressive/Calendar.test.js` runs under Vitest with `react-native-web` and `react-dom`, in an app whose `rn.jsx` is the one-line `export * from 'react-native'` (it mocks `react-native` with `react-native-web` and reads RNW's inline styles). It does not run against the design project's DOM-shim `rn.jsx`. It covers the month grid, every view, `weekStart`/`firstDayOfWeek`, locale, colour roles in light and dark, view switching, selection, quick add, veto, recurring delete scope, rollback and lazy loading.

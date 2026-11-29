@@ -1,0 +1,14 @@
+# ServiceSelect
+
+```tsx
+<ServiceSelect services={menu} selected={ids} onChange={setIds} currency="BRL" locale="pt-BR" />
+```
+
+The footer total — services, duration, price — is the reason to use this over a list of checkboxes. The
+client sees "75 min · R$ 110" before choosing a time, and the same minutes are what the slot search
+needs.
+
+Set `priceFrom: true` on anything whose price depends on hair length or extras. It renders "from R$ 40"
+in the row and the total. Showing a starting price as fixed is how a shop ends up arguing at the till.
+
+`multiple={false}` for single-service flows (a quick re-book).

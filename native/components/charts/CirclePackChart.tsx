@@ -1,0 +1,286 @@
+import React from 'react';
+import {View, Text, StyleSheet} from '../../rn.jsx';
+import {Svg, Path, Circle, Rect, G} from '../../svg.jsx';
+import {useTheme} from '../../theme/ThemeProvider.jsx';
+import U from './chartUtils.js';
+
+/**
+ * Hierarchy and text shapes — circle pack, icicle, word cloud, activity rings, spiral.
+ *
+ * Treemap and sunburst are here already. These add the two remaining hierarchy layouts, the one encoding
+ * that uses type size as a quantity, and two radial forms for cyclical data.
+ */
+const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
+
+export interface PackNode { label?: string; value: number; }
+export interface CirclePackChartProps {
+  nodes?: PackNode[];
+  size?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Circle pack — part-to-whole as nested circles.
+ *
+ * Area is the value, so radius scales by √value, the same correction the bubble chart makes. Chosen over
+ * a treemap when the point is that items are DISCRETE — circles read as separate objects where adjacent
+ * rectangles read as one surface — at the cost of the gaps between them, which encode nothing. Placement
+ * is largest-first in a spiral, deterministic so the same data always packs identically.
+ */
+export function CirclePackChart({nodes = [], size = 200, title, accessibilityLabel, style}: CirclePackChartProps) {
+  const {colors} = useTheme();
+  const sorted = [...nodes].sort((a, b) => b.value - a.value);
+  const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
+  const cx = size / 2, cy = size / 2;
+  // Total circle area fills ~62% of the box; the rest is the packing slack circles inevitably leave.
+  const areaBudget = Math.PI * (size / 2) ** 2 * 0.62;
+  const rOf = (v: number) => Math.sqrt((Math.max(0, v) / total) * areaBudget / Math.PI);
+
+  const placed: {x: number; y: number; r: number; i: number}[] = [];
+  sorted.forEach((n, i) => {
+    const r = rOf(n.value);
+    if (!i) { placed.push({x: cx, y: cy, r, i}); return; }
+    // Spiral outward until nothing overlaps — deterministic, unlike a random-restart packer.
+    for (let t = 0; t < 4000; t++) {
+      const a = t * 0.5, rad = 2 + t * 0.32;
+      const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
+      if (x - r < 0 || x + r > size || y - r < 0 || y + r > size) continue;
+      if (placed.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + 1.5) ** 2)) {
+        placed.push({x, y, r, i});
+        return;
+      }
+    }
+  });
+
+  return (
+    <View style={[{width: size, height: size}, style]} accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Circle pack'}. ` + sorted.map(n =>
+        `${n.label || 'item'}: ${n.value}, ${Math.round((n.value / total) * 100)} percent`).join(', ') + '.'}>
+      <Svg width={size} height={size}>
+        {placed.map(p => (
+          <Circle key={p.i} cx={p.x} cy={p.y} r={p.r} fill={U.seriesColor(colors, p.i)} fillOpacity={0.85} />
+        ))}
+      </Svg>
+    </View>
+  );
+}
+
+export interface IcicleNode { label?: string; value?: number; children?: IcicleNode[]; }
+export interface IcicleChartProps {
+  root?: IcicleNode;
+  height?: number;
+  depth?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Icicle — a hierarchy as stacked horizontal bands, one row per level.
+ *
+ * The rectangular sunburst, and the more readable of the two: a band's WIDTH is directly comparable to any
+ * other band's, where two arcs at different radii are not. Depth reads top-to-bottom, which is also why
+ * labels fit here and not in a sunburst. Parent values are summed from children rather than trusted.
+ */
+export function IcicleChart({root, height = 180, depth = 3, title, accessibilityLabel, style}: IcicleChartProps) {
+  const {colors, typescale} = useTheme();
+  const [w, setW] = React.useState(0);
+  const rowH = height / Math.max(1, depth);
+
+  const total = (n?: IcicleNode): number => {
+    if (!n) return 0;
+    if (n.children?.length) return n.children.reduce((s, c) => s + total(c), 0);
+    return Math.max(0, n.value || 0);
+  };
+  const grand = total(root) || 1;
+
+  const bands: {x: number; w: number; d: number; label?: string; ci: number}[] = [];
+  let colourIdx = 0;
+  const walk = (node: IcicleNode, d: number, x0: number, x1: number, inherited?: number) => {
+    if (d >= depth) return;
+    const ci = inherited ?? colourIdx++;
+    bands.push({x: x0, w: x1 - x0, d, label: node.label, ci});
+    const kids = node.children || [];
+    const sum = kids.reduce((s, k) => s + total(k), 0) || 1;
+    let x = x0;
+    for (const k of kids) {
+      const span = (total(k) / sum) * (x1 - x0);
+      walk(k, d + 1, x, x + span, d === 0 ? undefined : ci);
+      x += span;
+    }
+  };
+  if (root && w > 0) {
+    let x = 0;
+    for (const k of root.children || []) {
+      const span = (total(k) / grand) * w;
+      walk(k, 0, x, x + span);
+      x += span;
+    }
+  }
+
+  return (
+    <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Icicle chart'}. ` + (root?.children || []).map(k =>
+        `${k.label || 'branch'}: ${Math.round((total(k) / grand) * 100)} percent`).join(', ') + '.'}>
+      {w > 0 ? (
+        <Svg width={w} height={height}>
+          {bands.map((b, i) => (
+            <Rect key={i} x={b.x + 0.5} y={b.d * rowH + 0.5} width={Math.max(0.5, b.w - 1)} height={Math.max(1, rowH - 1)}
+              rx={4} fill={U.seriesColor(colors, b.ci)} fillOpacity={1 - b.d * 0.22} />
+          ))}
+        </Svg>
+      ) : null}
+      {/* Only bands wide enough for the text get a label — a clipped word is worse than none. */}
+      {bands.filter(b => b.w > 44 && b.label).map((b, i) => (
+        <Text key={i} numberOfLines={1} pointerEvents="none"
+          style={[typescale.labelSmall, {position: 'absolute', left: b.x + 5, top: b.d * rowH + rowH / 2 - 8,
+            width: b.w - 10, color: colors.onSurface}]}>{b.label}</Text>
+      ))}
+    </View>
+  );
+}
+
+export interface WordCloudWord { text: string; value: number; }
+export interface WordCloudChartProps {
+  words?: WordCloudWord[];
+  height?: number;
+  minSize?: number;
+  maxSize?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Word cloud — frequency as type size.
+ *
+ * Worth stating plainly: this is the least accurate encoding in the family. Type size is judged poorly,
+ * long words occupy more area than short ones at the same size, and placement carries no meaning — a
+ * ranked bar chart beats it on every measure except one, which is that people read it. It is here for
+ * that reason, with two guardrails: size maps to √value so AREA rather than height tracks frequency, and
+ * every word is listed with its number in the accessible summary, in rank order, so the data is available
+ * exactly rather than only impressionistically. The floor is 11px, the system's smallest token.
+ */
+export function WordCloudChart({words = [], height = 180, minSize = 11, maxSize = 34, title, accessibilityLabel, style}: WordCloudChartProps) {
+  const {colors} = useTheme();
+  const [w, setW] = React.useState(0);
+  const sorted = [...words].sort((a, b) => b.value - a.value);
+  const hi = Math.max(1, ...sorted.map(x => x.value));
+  const sizeOf = (v: number) => minSize + Math.sqrt(Math.max(0, v) / hi) * (maxSize - minSize);
+
+  return (
+    <View style={[styles.root, {height, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
+      justifyContent: 'center', gap: 8}, style]}
+      onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Word frequencies'}, most to least: ` +
+        sorted.map(x => `${x.text} ${x.value}`).join(', ') + '.'}>
+      {sorted.map((x, i) => (
+        <Text key={x.text} style={{fontSize: sizeOf(x.value), lineHeight: sizeOf(x.value) * 1.15,
+          fontFamily: 'var(--md-ref-typeface-brand)', color: U.seriesColor(colors, i % 6)}}>{x.text}</Text>
+      ))}
+    </View>
+  );
+}
+
+export interface ActivityRing { label?: string; value: number; max?: number; }
+export interface ActivityRingsChartProps {
+  rings?: ActivityRing[];
+  size?: number;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Activity rings — closed loops, one per goal.
+ *
+ * Distinct from `RadialBarChart`: those are open 270° arcs for COMPARING metrics, these are full circles
+ * for CLOSING them, where the reading is binary-ish — done or not — and a ring past 100% overlaps itself
+ * rather than clipping, which is the behaviour people expect from the pattern. Each ring keeps its own
+ * `max`, because three goals in different units do not share a scale.
+ */
+export function ActivityRingsChart({rings = [], size = 160, unit = '', title, accessibilityLabel, style}: ActivityRingsChartProps) {
+  const {colors, typescale} = useTheme();
+  const cx = size / 2, cy = size / 2;
+  const band = (size / 2 - 6) / Math.max(1, rings.length);
+  const th = Math.max(6, band * 0.66);
+
+  return (
+    <View style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]} accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Activity rings'}. ` + rings.map(r =>
+        `${r.label || 'goal'}: ${r.value}${unit} of ${r.max ?? 100}${unit}, ${Math.round((r.value / (r.max ?? 100)) * 100)} percent`).join('. ') + '.'}>
+      <Svg width={size} height={size}>
+        {rings.map((r, i) => {
+          const rOuter = size / 2 - 6 - band * i, rInner = rOuter - th;
+          const frac = Math.min(1, Math.max(0, r.value / (r.max ?? 100)));
+          return (
+            <G key={i}>
+              <Path d={U.arcPath(cx, cy, rOuter, rInner, 0, Math.PI * 1.999)} fill={U.seriesColor(colors, i)} fillOpacity={0.18} />
+              {frac > 0 ? (
+                <Path d={U.arcPath(cx, cy, rOuter, rInner, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(0.9999, frac))}
+                  fill={U.seriesColor(colors, i)} />
+              ) : null}
+            </G>
+          );
+        })}
+      </Svg>
+      <View>
+        {rings.map((r, i) => (
+          <View key={i} style={{flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4}}>
+            <View style={{width: 9, height: 9, borderRadius: 5, backgroundColor: U.seriesColor(colors, i)}} />
+            <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{r.label}</Text>
+            <Text style={[typescale.labelSmall, {color: colors.onSurface}]}>{Math.round((r.value / (r.max ?? 100)) * 100)}%</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export interface SpiralChartProps {
+  data?: number[];
+  size?: number;
+  turns?: number;
+  labels?: string[];
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Spiral — a long cyclical series wound inward, so each turn is one cycle.
+ *
+ * Its use is comparing the same phase across many cycles: months of several years land on the same
+ * radius, so seasonality shows as a radial pattern that a flat line chart spreads across its whole width.
+ * The price is that magnitude sits on band thickness, which is judged worse than height — so this is for
+ * spotting a cycle, and a line chart is for reading a value.
+ */
+export function SpiralChart({data = [], size = 200, turns = 3, labels = [], title, accessibilityLabel, style}: SpiralChartProps) {
+  const {colors} = useTheme();
+  const cx = size / 2, cy = size / 2;
+  const rMax = size / 2 - 4, rMin = rMax * 0.28;
+  const hi = Math.max(1, ...data);
+  const n = data.length || 1;
+
+  return (
+    <View style={[{width: size, height: size}, style]} accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || `${title || 'Spiral chart'}. ${n} points over ${turns} cycles, peak ${hi}.`}>
+      <Svg width={size} height={size}>
+        {data.map((v, i) => {
+          const t = i / n;
+          const a0 = -Math.PI / 2 + t * Math.PI * 2 * turns;
+          const a1 = -Math.PI / 2 + ((i + 1) / n) * Math.PI * 2 * turns;
+          const rBase = rMax - t * (rMax - rMin);
+          const th = 3 + (Math.max(0, v) / hi) * ((rMax - rMin) / turns - 4);
+          return <Path key={i} d={U.arcPath(cx, cy, rBase, rBase - th, a0, a1 + 0.002)}
+            fill={U.seriesColor(colors, Math.floor(t * turns) % 6)} fillOpacity={0.85} />;
+        })}
+      </Svg>
+    </View>
+  );
+}

@@ -1,0 +1,133 @@
+/* Roboto Flex — Google's variable grotesque. Section 5 of the brief asks for live axis motion,
+   which needs a genuinely variable face; neither Google Sans nor static Roboto has axes.
+   Axes: wght 100–1000, wdth 25–151, slnt -10–0, GRAD -200–150, opsz 8–144. */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght,GRAD,slnt@8..144,25..151,100..1000,-200..150,-10..0&display=swap');
+
+/* ============================================================================
+   FUTURIST — an opt-in aesthetic layer over Material 3 Expressive.
+
+   This is a DEPARTURE from Material's own guidance, not an extension of it, and it is scoped so it
+   can never leak into the baseline. Everything lives under [data-theme="futurist"]; nothing here
+   touches :root. Four of the five moves below contradict something Material recommends:
+
+     · Pure black (#000) instead of the M3 dark surface (#141218). Material avoids pure black
+       because tonal elevation stops working — every container tier collapses into the same void.
+       The tiers here are rebuilt with a cool cast so they stay distinguishable; see the surface
+       ramp. On OLED it buys true blacks and the neon appears to float.
+     · Translucent containers. M3 surfaces are opaque by design so that contrast is knowable. Glass
+       makes it unknowable, because the backdrop is arbitrary. The mitigation is --md-f-glass-scrim:
+       an opaque floor under the translucency, so text contrast has a guaranteed worst case.
+     · Saturated accents. Every accent below was pushed up the OKLab lightness axis until it cleared
+       7:1 on pure black; the raw magenta the brief asks for only reaches 4.0:1 and would have
+       failed as a foreground.
+     · Asymmetric and chamfered corners. M3 shape is uniform per component. These are separate
+       treatments rather than overrides of the shape scale, so the scale stays intact.
+
+   The fifth — elastic motion — is a legitimate extension: M3 Expressive is already spring-based,
+   and these are simply springs with a lower damping ratio.
+   ============================================================================ */
+
+[data-theme='futurist']{
+/* --- accents: neon, tuned for a 7:1 floor on pure black --- */
+--md-sys-color-primary:#00E5FF;--md-sys-color-on-primary:#000000;--md-sys-color-primary-container:#03343b;--md-sys-color-on-primary-container:#b6f4ff;--md-sys-color-secondary:#bd77fd;--md-sys-color-on-secondary:#000000;--md-sys-color-secondary-container:#420268;--md-sys-color-on-secondary-container:#efe1ff;--md-sys-color-tertiary:#ff569f;--md-sys-color-on-tertiary:#000000;--md-sys-color-tertiary-container:#58012e;--md-sys-color-on-tertiary-container:#ffdee8;--md-sys-color-error:#fb666e;--md-sys-color-on-error:#000000;--md-sys-color-error-container:#5a0414;--md-sys-color-on-error-container:#ffdfde;
+
+/* --- OLED surface ramp: absolute black, lifted with a cool cast so the tiers stay legible --- */
+--md-sys-color-surface:#000000;
+--md-sys-color-surface-dim:#000000;
+--md-sys-color-surface-bright:#1c242d;
+--md-sys-color-surface-container-lowest:#000000;
+--md-sys-color-surface-container-low:#070a0d;
+--md-sys-color-surface-container:#0b1015;
+--md-sys-color-surface-container-high:#121a22;
+--md-sys-color-surface-container-highest:#1a242e;
+--md-sys-color-surface-variant:#1a242e;
+--md-sys-color-on-surface:#e4f1f7;
+--md-sys-color-on-surface-variant:#a8bcc9;
+--md-sys-color-outline:#5f7688;
+--md-sys-color-outline-variant:#26323c;
+--md-sys-color-inverse-surface:#e4f1f7;
+--md-sys-color-inverse-on-surface:#000000;
+--md-sys-color-inverse-primary:#00646f;
+--md-sys-color-scrim:#000000;
+--md-sys-color-shadow:#000000;
+
+/* --- glow: neon reads as EMITTED light, so the shadow takes the element's own colour ---
+   Two stops: a tight core and a wide bloom. Never apply glow to text — it destroys legibility;
+   apply it to the container and let the text sit on the container. */
+--md-f-glow-color:var(--md-sys-color-primary); /* @kind color */
+--md-f-glow-sm:0 0 6px color-mix(in srgb,var(--md-f-glow-color) 45%,transparent),0 0 16px color-mix(in srgb,var(--md-f-glow-color) 18%,transparent); /* @kind shadow */
+--md-f-glow-md:0 0 12px color-mix(in srgb,var(--md-f-glow-color) 55%,transparent),0 0 34px color-mix(in srgb,var(--md-f-glow-color) 24%,transparent); /* @kind shadow */
+--md-f-glow-lg:0 0 20px color-mix(in srgb,var(--md-f-glow-color) 65%,transparent),0 0 64px color-mix(in srgb,var(--md-f-glow-color) 30%,transparent); /* @kind shadow */
+--md-f-glow-inset:inset 0 0 18px color-mix(in srgb,var(--md-f-glow-color) 18%,transparent); /* @kind shadow */
+
+/* --- glass: translucency with a guaranteed contrast floor ---
+   --md-f-glass-scrim is the opaque backing. Without it, text contrast depends on whatever happens
+   to be behind the panel, which is not a thing you can test. With it, the worst case is known. */
+--md-f-glass-scrim:#05080b; /* @kind color */
+--md-f-glass-tint:color-mix(in srgb,var(--md-sys-color-surface-container-high) 55%,transparent); /* @kind color */
+--md-f-glass-blur:24px; /* @kind other */
+--md-f-glass-saturate:150%; /* @kind other */
+--md-f-refraction:linear-gradient(135deg,color-mix(in srgb,var(--md-sys-color-primary) 70%,transparent),color-mix(in srgb,var(--md-sys-color-secondary) 45%,transparent) 45%,transparent 70%,color-mix(in srgb,var(--md-sys-color-tertiary) 40%,transparent)); /* @kind color */
+--md-f-refraction-subtle:linear-gradient(135deg,color-mix(in srgb,#ffffff 24%,transparent),transparent 40%,color-mix(in srgb,#ffffff 8%,transparent)); /* @kind color */
+
+/* --- asymmetric geometry: the brief's diagonal pairing, as tokens rather than ad-hoc values --- */
+--md-f-radius-diagonal:var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-small); /* @kind radius */
+--md-f-radius-diagonal-alt:var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-extra-large); /* @kind radius */
+--md-f-chamfer-sm:8px; /* @kind radius */
+--md-f-chamfer-md:16px; /* @kind radius */
+--md-f-chamfer-lg:28px; /* @kind radius */
+--md-f-cut:var(--md-f-chamfer-md); /* @kind radius */
+
+/* --- elastic motion: springs with a lower damping ratio than the expressive scheme ---
+   Sampled from the real step response, so the overshoot and the settle are the spring's, not a
+   bezier's approximation of one. elastic overshoots 32.1% (ζ=0.34), liquid 11.3% (ζ=0.57).
+   These are NOT re-targetable mid-flight — a CSS easing cannot be; drive stiffness from JS for gesture. */
+--md-f-motion-elastic:linear(0,0.0643,0.2295,0.4524,0.6925,0.9163,1.0999,1.2298,1.302,1.3207,1.2956,1.2397,1.1669,1.0899,1.0192,0.9622,0.9226,0.9015,0.8974,0.9068,0.9256,0.9493,0.9739,0.9962,1.0139,1.0259,1.032,1.0328,1.0293,1.0231,1.0153,1.0075,1.0005,0.995,0.9914,0.9896,1); /* @kind other */
+--md-f-motion-elastic-duration:512ms; /* @kind other */
+--md-f-motion-elastic-fast:linear(0,0.0618,0.2209,0.4364,0.6701,0.8902,1.0736,1.2068,1.2855,1.3126,1.2965,1.2489,1.1825,1.1095,1.0399,0.9814,0.9383,0.9122,0.9024,0.9064,0.9206,0.941,0.9638,0.9857,1.0044,1.0183,1.027,1.0304,1.0295,1.0253,1.0191,1.0119,1.005,0.9991,0.9946,0.9917,1); /* @kind other */
+--md-f-motion-elastic-fast-duration:271ms; /* @kind other */
+--md-f-motion-liquid:linear(0,0.0231,0.0841,0.1719,0.2766,0.3896,0.5041,0.6147,0.7173,0.8093,0.889,0.9556,1.0091,1.0502,1.0797,1.0991,1.1097,1.113,1.1106,1.1039,1.0941,1.0823,1.0695,1.0566,1.0441,1.0324,1.022,1.0129,1.0053,0.9992,0.9945,0.9911,0.9889,0.9876,0.9872,0.9875,1); /* @kind other */
+--md-f-motion-liquid-duration:354ms; /* @kind other */
+
+/* --- variable-font axes, driven live --- */
+--md-f-axis-wght:400; /* @kind other */
+--md-f-axis-wdth:100; /* @kind other */
+--md-f-axis-slnt:0; /* @kind other */
+--md-f-axis-grad:0; /* @kind other */
+--md-f-typeface-variable:'Roboto Flex',var(--md-ref-typeface-brand); /* @kind font */
+--md-f-typeface-data:var(--md-ref-typeface-mono); /* @kind font */
+}
+
+/* The scope styles its own background so a page only has to set the attribute — but it defers to
+   `--md-future-ambient` when a design in the future-designs layer sets one. Without that fallback
+   chain this declaration silently defeated the whole atmospheric axis: it carries the same (0,1,0)
+   specificity as `.md-future-stage` and this file is imported AFTER future-designs.css, so it won
+   every tie, and every ambient treatment (aurora, lattice, abyss) painted nothing on a futurist page.
+   The token resolved correctly the entire time; it just never reached a background property. */
+[data-theme='futurist']{background:var(--md-future-ambient,var(--md-sys-color-surface));color:var(--md-sys-color-on-surface)}
+
+/* --- three contrast levels ---------------------------------------------------------------------
+   The futurist scope is hand-authored on pure black rather than generated off a tonal ramp, so it is
+   absent from tokens/contrast-high.css — which is generated from the standard tone table (surface at
+   tone 6/98) and has nothing to say about tone 0. The console template shipped a three-option
+   contrast tweak that therefore did nothing at all: it triggered a 351 KB stylesheet download and
+   changed no value.
+
+   These blocks are computed the same way, but with every ratio measured from THIS scope's authored
+   hexes instead of from assumed tones — foreground roles keep their hue and chroma and move only in
+   lightness until they meet the floor their level asks for. Same floor-never-ceiling rule: a role
+   already above the target is left alone, which is why primary (#00E5FF clears 11:1 on black) never
+   appears here and only twelve roles move at high.
+
+   The exercise also audited the scope's own claim of a 7:1 floor. Accents hold it; outline-variant
+   was at 1.6:1, which is correct for a decorative hairline and is what medium and high raise. */
+[data-theme='futurist'][data-contrast='medium']{--md-sys-color-on-surface-variant:#abbfcc;--md-sys-color-outline:#607789;--md-sys-color-outline-variant:#687682;--md-sys-color-inverse-primary:#005962;}
+[data-theme='futurist'][data-contrast='high']{--md-sys-color-on-surface:#ffffff;--md-sys-color-on-surface-variant:#ffffff;--md-sys-color-secondary:#d4aaff;--md-sys-color-tertiary:#ff9fc0;--md-sys-color-error:#ffa3a4;--md-sys-color-outline:#8198ac;--md-sys-color-outline-variant:#8997a3;--md-sys-color-on-primary-container:#ffffff;--md-sys-color-on-secondary-container:#ffffff;--md-sys-color-on-tertiary-container:#ffffff;--md-sys-color-on-error-container:#ffffff;--md-sys-color-inverse-primary:#003940;}
+@media (prefers-contrast: more){
+[data-theme='futurist']{--md-sys-color-on-surface:#ffffff;--md-sys-color-on-surface-variant:#ffffff;--md-sys-color-secondary:#d4aaff;--md-sys-color-tertiary:#ff9fc0;--md-sys-color-error:#ffa3a4;--md-sys-color-outline:#8198ac;--md-sys-color-outline-variant:#8997a3;--md-sys-color-on-primary-container:#ffffff;--md-sys-color-on-secondary-container:#ffffff;--md-sys-color-on-tertiary-container:#ffffff;--md-sys-color-on-error-container:#ffffff;--md-sys-color-inverse-primary:#003940;}
+}
+
+/* Status hue. The neon palette has no green, and an "active" indicator rendered in tertiary (pink)
+   or primary (cyan) reads as decoration rather than as state. One scoped custom role rather than a
+   literal in the template, so it moves with the layer instead of being a copy of a colour. */
+[data-theme='futurist']{--md-future-status-active:#2bff88;}

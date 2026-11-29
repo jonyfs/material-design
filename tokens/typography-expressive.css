@@ -1,0 +1,94 @@
+/* md.sys.typescale — Material 3 Expressive emphasized styles.
+   M3 Expressive doubles the 15-style baseline scale to 30 by adding an "emphasized" cut of every
+   role. Emphasized styles are for the one or two strings on a screen that carry the moment — a
+   hero headline, the selected tab, a confirmation number — not for running text.
+
+   DERIVATION, stated plainly: sizes, line-heights and tracking below are the baseline v0_192
+   values, taken verbatim from the repo's own typescale. Only the WEIGHT is raised — 400 → 500 for
+   the display, headline, title-large and body roles; the label roles reuse the
+   `weight-prominent` (700) value the repo already publishes.
+
+   STILL UNVERIFIED after searching. Compose does expose all 15 emphasized styles
+   (`Typography.displayLargeEmphasized` … `labelSmallEmphasized`, @ExperimentalMaterial3ExpressiveApi),
+   and its own docs describe them only as adding "dynamism and personality" — no numeric table is
+   published on the web. The real values live in the generated `TypeScaleTokens.kt` in the
+   androidx source tree and in the Material 3 Figma kit, neither of which was reachable here.
+   Google's styles also adjust width and optical size through Roboto Flex's variable axes, which a
+   static Roboto cannot do. So: treat the weights below as a faithful approximation of the
+   direction, not as the spec. If you get the token file or the Figma kit, replace the weight
+   values and the axes block. */
+:root{
+--md-sys-typescale-display-large-emphasized-font:var(--md-ref-typeface-brand);
+--md-sys-typescale-display-large-emphasized-size:3.5625rem;
+--md-sys-typescale-display-large-emphasized-line-height:4rem;
+--md-sys-typescale-display-large-emphasized-weight:500;
+--md-sys-typescale-display-large-emphasized-tracking:-0.015625rem;
+--md-sys-typescale-display-medium-emphasized-size:2.8125rem;
+--md-sys-typescale-display-medium-emphasized-line-height:3.25rem;
+--md-sys-typescale-display-medium-emphasized-weight:500;
+--md-sys-typescale-display-small-emphasized-size:2.25rem;
+--md-sys-typescale-display-small-emphasized-line-height:2.75rem;
+--md-sys-typescale-display-small-emphasized-weight:500;
+
+--md-sys-typescale-headline-large-emphasized-size:2rem;
+--md-sys-typescale-headline-large-emphasized-line-height:2.5rem;
+--md-sys-typescale-headline-large-emphasized-weight:500;
+--md-sys-typescale-headline-medium-emphasized-size:1.75rem;
+--md-sys-typescale-headline-medium-emphasized-line-height:2.25rem;
+--md-sys-typescale-headline-medium-emphasized-weight:500;
+--md-sys-typescale-headline-small-emphasized-size:1.5rem;
+--md-sys-typescale-headline-small-emphasized-line-height:2rem;
+--md-sys-typescale-headline-small-emphasized-weight:500;
+
+--md-sys-typescale-title-large-emphasized-size:1.375rem;
+--md-sys-typescale-title-large-emphasized-line-height:1.75rem;
+--md-sys-typescale-title-large-emphasized-weight:500;
+--md-sys-typescale-title-medium-emphasized-size:1rem;
+--md-sys-typescale-title-medium-emphasized-line-height:1.5rem;
+--md-sys-typescale-title-medium-emphasized-weight:700;
+--md-sys-typescale-title-small-emphasized-size:0.875rem;
+--md-sys-typescale-title-small-emphasized-line-height:1.25rem;
+--md-sys-typescale-title-small-emphasized-weight:700;
+
+--md-sys-typescale-body-large-emphasized-size:1rem;
+--md-sys-typescale-body-large-emphasized-line-height:1.5rem;
+--md-sys-typescale-body-large-emphasized-weight:500;
+--md-sys-typescale-body-medium-emphasized-size:0.875rem;
+--md-sys-typescale-body-medium-emphasized-line-height:1.25rem;
+--md-sys-typescale-body-medium-emphasized-weight:500;
+--md-sys-typescale-body-small-emphasized-size:0.75rem;
+--md-sys-typescale-body-small-emphasized-line-height:1rem;
+--md-sys-typescale-body-small-emphasized-weight:500;
+
+--md-sys-typescale-label-large-emphasized-size:0.875rem;
+--md-sys-typescale-label-large-emphasized-line-height:1.25rem;
+--md-sys-typescale-label-large-emphasized-weight:700;
+--md-sys-typescale-label-medium-emphasized-size:0.75rem;
+--md-sys-typescale-label-medium-emphasized-line-height:1rem;
+--md-sys-typescale-label-medium-emphasized-weight:700;
+--md-sys-typescale-label-small-emphasized-size:0.6875rem;
+--md-sys-typescale-label-small-emphasized-line-height:1rem;
+--md-sys-typescale-label-small-emphasized-weight:700;
+}
+
+@layer{
+.md-typescale-display-large-emphasized{font:var(--md-sys-typescale-display-large-emphasized-weight) var(--md-sys-typescale-display-large-emphasized-size)/var(--md-sys-typescale-display-large-emphasized-line-height) var(--md-ref-typeface-brand);letter-spacing:var(--md-sys-typescale-display-large-emphasized-tracking)}
+.md-typescale-display-medium-emphasized{font:var(--md-sys-typescale-display-medium-emphasized-weight) var(--md-sys-typescale-display-medium-emphasized-size)/var(--md-sys-typescale-display-medium-emphasized-line-height) var(--md-ref-typeface-brand)}
+.md-typescale-display-small-emphasized{font:var(--md-sys-typescale-display-small-emphasized-weight) var(--md-sys-typescale-display-small-emphasized-size)/var(--md-sys-typescale-display-small-emphasized-line-height) var(--md-ref-typeface-brand)}
+.md-typescale-headline-large-emphasized{font:var(--md-sys-typescale-headline-large-emphasized-weight) var(--md-sys-typescale-headline-large-emphasized-size)/var(--md-sys-typescale-headline-large-emphasized-line-height) var(--md-ref-typeface-brand)}
+.md-typescale-headline-medium-emphasized{font:var(--md-sys-typescale-headline-medium-emphasized-weight) var(--md-sys-typescale-headline-medium-emphasized-size)/var(--md-sys-typescale-headline-medium-emphasized-line-height) var(--md-ref-typeface-brand)}
+.md-typescale-headline-small-emphasized{font:var(--md-sys-typescale-headline-small-emphasized-weight) var(--md-sys-typescale-headline-small-emphasized-size)/var(--md-sys-typescale-headline-small-emphasized-line-height) var(--md-ref-typeface-brand)}
+.md-typescale-title-large-emphasized{font:var(--md-sys-typescale-title-large-emphasized-weight) var(--md-sys-typescale-title-large-emphasized-size)/var(--md-sys-typescale-title-large-emphasized-line-height) var(--md-ref-typeface-brand)}
+.md-typescale-title-medium-emphasized{font:var(--md-sys-typescale-title-medium-emphasized-weight) var(--md-sys-typescale-title-medium-emphasized-size)/var(--md-sys-typescale-title-medium-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-title-small-emphasized{font:var(--md-sys-typescale-title-small-emphasized-weight) var(--md-sys-typescale-title-small-emphasized-size)/var(--md-sys-typescale-title-small-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-body-large-emphasized{font:var(--md-sys-typescale-body-large-emphasized-weight) var(--md-sys-typescale-body-large-emphasized-size)/var(--md-sys-typescale-body-large-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-body-medium-emphasized{font:var(--md-sys-typescale-body-medium-emphasized-weight) var(--md-sys-typescale-body-medium-emphasized-size)/var(--md-sys-typescale-body-medium-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-body-small-emphasized{font:var(--md-sys-typescale-body-small-emphasized-weight) var(--md-sys-typescale-body-small-emphasized-size)/var(--md-sys-typescale-body-small-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-label-large-emphasized{font:var(--md-sys-typescale-label-large-emphasized-weight) var(--md-sys-typescale-label-large-emphasized-size)/var(--md-sys-typescale-label-large-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-label-medium-emphasized{font:var(--md-sys-typescale-label-medium-emphasized-weight) var(--md-sys-typescale-label-medium-emphasized-size)/var(--md-sys-typescale-label-medium-emphasized-line-height) var(--md-ref-typeface-plain)}
+.md-typescale-label-small-emphasized{font:var(--md-sys-typescale-label-small-emphasized-weight) var(--md-sys-typescale-label-small-emphasized-size)/var(--md-sys-typescale-label-small-emphasized-line-height) var(--md-ref-typeface-plain)}
+
+/* Roboto Flex only: the width and grade axes Google uses to cut the emphasized styles.
+   Harmless with static Roboto — unknown axes are ignored. */
+:where([class*='-emphasized']){font-variation-settings:'wdth' 105,'GRAD' 50}
+}

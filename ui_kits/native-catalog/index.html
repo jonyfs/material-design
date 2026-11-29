@@ -1,0 +1,122 @@
+<!-- @dsCard group="13 · Demos" viewport="900x760" name="Catalog app (mobile)" subtitle="Click-through app: browse components, open a demo, switch any of 101 palettes live" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material catalog — native UI kit</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../components/bundle.js"></script>
+<script src="../../tokens/themes.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#e9e6ef;font-family:var(--md-ref-typeface-plain)}
+#root{min-height:100%;display:grid;place-items:start center;padding:24px;box-sizing:border-box}
+.phone{width:390px;height:712px;display:flex;flex-direction:column;overflow:hidden;border-radius:40px;box-shadow:0 32px 80px -24px rgba(0,0,0,.4)}
+/* A persistent scrollbar track inside a phone frame breaks the illusion in one stroke — no device
+   shows one. Content still scrolls; only the furniture is hidden. */
+.phone *::-webkit-scrollbar{width:0;height:0}
+.phone *{scrollbar-width:none}
+.note{max-width:390px;margin:16px auto 0;font-size:12px;line-height:18px;color:#5c5a66;text-align:center}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="Demos.jsx"></script>
+<script type="text/babel" src="Screens.jsx"></script>
+<script type="text/babel">
+const NS = window.MaterialDesign_910b13;
+const {ThemeProvider, Icon, NavigationBar, MaterialShape} = NS;
+const useTheme = () => React.useContext(NS.ThemeContext) || {};
+
+/* The profile avatar, clipped to a shape from the library rather than a circle — the small move that
+   makes an ordinary settings header read as Material 3 Expressive rather than as any settings header. */
+function AvatarShape() {
+  const {colors} = useTheme();
+  return (
+    <div style={{width: 64, height: 64, position: 'relative', flex: '0 0 auto'}}>
+      <MaterialShape name="cookie4" size={64} color={colors.primaryContainer} />
+      <span style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center',
+                    color: colors.onPrimaryContainer, fontSize: 22, fontFamily: 'var(--md-ref-typeface-brand)'}}>AK</span>
+    </div>
+  );
+}
+window.AvatarShape = AvatarShape;
+
+/** Device chrome. Takes the theme's own colours, so it recedes under every one of the 101 palettes. */
+function StatusBar() {
+  const {colors} = useTheme();
+  return (
+    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                 height: 44, flex: '0 0 44px', padding: '0 24px', background: colors.surface,
+                 color: colors.onSurface, fontSize: 13, fontWeight: 600,
+                 fontFamily: 'var(--md-ref-typeface-brand)'}}>
+      <span>9:41</span>
+      <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+        <Icon name="signal_cellular_alt" size={16} color={colors.onSurface} />
+        <Icon name="wifi" size={16} color={colors.onSurface} />
+        <Icon name="battery_full" size={16} color={colors.onSurface} />
+      </span>
+    </div>
+  );
+}
+
+function HomeIndicator() {
+  const {colors} = useTheme();
+  return (
+    <div style={{height: 22, flex: '0 0 22px', display: 'grid', placeItems: 'center', background: colors.surfaceContainer}}>
+      <span style={{width: 134, height: 5, borderRadius: 3, background: colors.onSurface, opacity: .35}} />
+    </div>
+  );
+}
+
+const DESTINATIONS = [
+  {key: 'components', label: 'Components', icon: <Icon name="widgets" />},
+  {key: 'themes', label: 'Themes', icon: <Icon name="palette" />},
+  {key: 'settings', label: 'Settings', icon: <Icon name="settings" />},
+];
+
+/** The app shell. Only two pieces of state matter: which tab, and which component is open over it. */
+function Shell() {
+  const {colors} = useTheme();
+  const [tab, setTab] = React.useState('components');
+  const [open, setOpen] = React.useState(null);
+
+  return (
+    <div className="phone" style={{background: colors.surface}}>
+      <StatusBar />
+      {open ? (
+        <window.DetailScreen id={open} onBack={() => setOpen(null)} />
+      ) : tab === 'components' ? (
+        <window.ComponentsScreen onOpen={setOpen} />
+      ) : tab === 'themes' ? (
+        <window.ThemesScreen
+          theme={window.__theme} onTheme={window.__setTheme}
+          dark={window.__dark} onDark={window.__setDark} />
+      ) : (
+        <window.SettingsScreen />
+      )}
+      {/* The detail view keeps the bar: it is a drill-down inside a tab, not a separate destination. */}
+      <NavigationBar destinations={DESTINATIONS} activeKey={tab} onChange={(k) => { setTab(k); setOpen(null); }} />
+      <HomeIndicator />
+    </div>
+  );
+}
+
+function App() {
+  const [theme, setTheme] = React.useState('iris');
+  const [dark, setDark] = React.useState(false);
+  window.__theme = theme; window.__setTheme = setTheme;
+  window.__dark = dark; window.__setDark = setDark;
+  return (
+    <ThemeProvider theme={theme} mode={dark ? 'dark' : 'light'}>
+      <Shell />
+    </ThemeProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

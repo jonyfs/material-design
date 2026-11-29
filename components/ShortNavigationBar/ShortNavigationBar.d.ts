@@ -1,0 +1,11 @@
+export interface ShortNavItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; }
+
+export interface ShortNavigationBarProps {
+  items?: ShortNavItem[];
+  activeKey?: string;
+  arrangement?: 'equal-weight' | 'centered';
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+export declare function ShortNavigationBar(props: ShortNavigationBarProps): JSX.Element;

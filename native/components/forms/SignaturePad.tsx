@@ -1,0 +1,103 @@
+import React from 'react';
+import {View, Text, PanResponder, StyleSheet} from '../../rn.jsx';
+import {Svg, Path} from '../../svg.jsx';
+import {useTheme} from '../../theme/ThemeContext.jsx';
+import {Button} from '../buttons/Button.tsx';
+
+/**
+ * Capture a handwritten signature — a service consent, a delivery, a waiver.
+ *
+ * Built on the SVG seam the charts already use, so it needs no extra native dependency: strokes are
+ * collected through PanResponder and rendered as paths. `onChange` hands back the strokes as one SVG path
+ * string, which stores in a text column, re-renders at any size and can be rasterised server-side. A PNG
+ * would need a native view-shot module and loses the vector.
+ *
+ * Points are smoothed with quadratic midpoints, which is the difference between a signature and a
+ * polyline. The baseline and the "Sign here" hint are drawn underneath, because an empty white box gives
+ * no clue where the pen should go or how big to write.
+ *
+ * A signature cannot be drawn by everyone. Pair it with a typed-name fallback (`allowTyped`) — the
+ * accessible alternative — rather than making the canvas the only way through the form.
+ */
+export interface SignaturePadProps {
+  onChange?: (svgPath: string) => void;
+  height?: number;
+  strokeWidth?: number;
+  label?: string;
+  /** Show a "Type instead" path for people who cannot draw. */
+  allowTyped?: boolean;
+  onTypeInstead?: () => void;
+  style?: object;
+}
+
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+function toPath(strokes) {
+  return strokes.map((s) => {
+    if (s.length === 1) return `M${s[0][0]} ${s[0][1]}l0.1 0`;
+    let d = `M${s[0][0].toFixed(1)} ${s[0][1].toFixed(1)}`;
+    for (let i = 1; i < s.length - 1; i++) {
+      const m = mid(s[i], s[i + 1]);
+      d += `Q${s[i][0].toFixed(1)} ${s[i][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+    }
+    const l = s[s.length - 1];
+    return d + `L${l[0].toFixed(1)} ${l[1].toFixed(1)}`;
+  }).join('');
+}
+
+export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, style}: SignaturePadProps) {
+  const {colors, typescale, shape} = useTheme();
+  const [strokes, setStrokes] = React.useState([]);
+  const cur = React.useRef(null);
+  const cb = React.useRef(onChange);
+  cb.current = onChange;
+  const pan = React.useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (e) => {
+      const {locationX: x, locationY: y} = e.nativeEvent;
+      cur.current = [[x, y]];
+      setStrokes((s) => [...s, cur.current]);
+    },
+    onPanResponderMove: (e) => {
+      const {locationX: x, locationY: y} = e.nativeEvent;
+      if (!cur.current) return;
+      cur.current.push([x, y]);
+      setStrokes((s) => [...s.slice(0, -1), [...cur.current]]);
+    },
+    onPanResponderRelease: () => {
+      cur.current = null;
+      setStrokes((s) => { cb.current?.(toPath(s)); return s; });
+    },
+  }), []);
+  const clear = () => { setStrokes([]); onChange?.(''); };
+  const empty = !strokes.length;
+  return (
+    <View style={style}>
+      <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
+      <View
+        {...pan.panHandlers}
+        accessibilityRole="image"
+        accessibilityLabel={label + (empty ? ', empty. Draw with a finger or stylus' : ', signed')}
+        style={[styles.pad, {height, borderRadius: shape.medium, borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest}]}>
+        <View pointerEvents="none" style={[styles.base, {borderTopColor: colors.outlineVariant}]} />
+        {empty ? (
+          <Text pointerEvents="none" style={[typescale.bodyMedium, styles.hint, {color: colors.onSurfaceVariant}]}>Sign here</Text>
+        ) : null}
+        <Svg width="100%" height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Path d={toPath(strokes)} stroke={colors.onSurface} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </View>
+      <View style={styles.actions}>
+        {allowTyped ? <Button variant="text" onPress={onTypeInstead}>Type instead</Button> : <View />}
+        <Button variant="text" disabled={empty} onPress={clear}>Clear</Button>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pad: {borderWidth: 1, overflow: 'hidden', position: 'relative'},
+  base: {position: 'absolute', start: 24, end: 24, bottom: 36, borderTopWidth: 1},
+  hint: {position: 'absolute', start: 24, bottom: 12},
+  actions: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 4},
+});

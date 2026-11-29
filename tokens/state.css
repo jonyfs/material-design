@@ -1,0 +1,6 @@
+/* md.sys.state — state-layer opacities. A state layer is the on-color painted over the
+   container at these opacities; it never changes the container color itself.
+   Source: tokens/versions/v0_192/_md-sys-state.scss */
+:root{
+/* Disabled treatment: container 12% opacity, label/icon 38% opacity. */
+}

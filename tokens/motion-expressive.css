@@ -1,0 +1,113 @@
+/* md.sys.motion — Material 3 Expressive motion physics.
+   M3 Expressive replaces duration + easing as the primary motion model with springs: a spring is
+   a damping ratio and a stiffness, has no authored duration, and can be re-targeted mid-flight.
+   Two schemes ship: STANDARD (higher damping, minimal bounce, utilitarian) and EXPRESSIVE (lower
+   damping, visible overshoot — Material's opinionated default, for hero moments and key actions).
+   Within each scheme, pick the SPEED by how far the thing travels (fast = a component, default =
+   a partial-screen surface like a sheet or drawer, slow = full screen), then pick the TYPE by the
+   property: SPATIAL for position, size and shape; EFFECTS for color and opacity. Effects springs
+   are critically damped in both schemes — color must never oscillate.
+
+   Damping/stiffness values: the six standard springs are the ones documented for MDC-Android
+   (docs/theming/Motion.md); the expressive spatial springs are Compose's MotionScheme.expressive().
+   CSS has no spring primitive, so each spring is also published as a linear() easing sampled from
+   its own step response (unit mass, 41 stops) plus the settle time as a duration token. Use the
+   pair together — the easing alone carries no timing:
+       transition: transform var(--md-sys-motion-spring-expressive-fast-spatial-duration)
+                             var(--md-sys-motion-spring-expressive-fast-spatial);
+   The raw damping/stiffness are published too, for JS/WAAPI spring drivers and for handoff to
+   Compose or Flutter, where real springs exist. */
+:root{
+--md-sys-motion-spring-standard-fast-spatial-damping:0.9; /* @kind other */
+--md-sys-motion-spring-standard-fast-spatial-stiffness:1400; /* @kind other */
+--md-sys-motion-spring-standard-fast-spatial-duration:224ms; /* @kind other */
+--md-sys-motion-spring-standard-fast-spatial:linear(0,0.0194,0.0684,0.1359,0.2138,0.2958,0.3777,0.4566,0.5304,0.5982,0.6593,0.7137,0.7614,0.8028,0.8384,0.8687,0.8942,0.9156,0.9333,0.9479,0.9599,0.9695,0.9772,0.9833,0.9881,0.9919,0.9947,0.9969,0.9984,0.9996,1.0004,1.0009,1.0013,1.0014,1.0015,1.0015,1.0015,1.0014,1.0012,1.0011,1); /* @kind other */
+--md-sys-motion-spring-standard-default-spatial-damping:0.9; /* @kind other */
+--md-sys-motion-spring-standard-default-spatial-stiffness:700; /* @kind other */
+--md-sys-motion-spring-standard-default-spatial-duration:317ms; /* @kind other */
+--md-sys-motion-spring-standard-default-spatial:linear(0,0.0194,0.0685,0.1361,0.214,0.2961,0.378,0.4569,0.5308,0.5986,0.6597,0.7141,0.7617,0.8031,0.8387,0.8689,0.8945,0.9158,0.9335,0.9481,0.96,0.9696,0.9773,0.9834,0.9882,0.9919,0.9948,0.9969,0.9985,0.9996,1.0004,1.0009,1.0013,1.0014,1.0015,1.0015,1.0015,1.0014,1.0012,1.0011,1); /* @kind other */
+--md-sys-motion-spring-standard-slow-spatial-damping:0.9; /* @kind other */
+--md-sys-motion-spring-standard-slow-spatial-stiffness:300; /* @kind other */
+--md-sys-motion-spring-standard-slow-spatial-duration:484ms; /* @kind other */
+--md-sys-motion-spring-standard-slow-spatial:linear(0,0.0194,0.0684,0.136,0.2138,0.2959,0.3778,0.4567,0.5306,0.5983,0.6595,0.7138,0.7615,0.8029,0.8385,0.8688,0.8943,0.9157,0.9334,0.948,0.9599,0.9695,0.9772,0.9833,0.9881,0.9919,0.9947,0.9969,0.9985,0.9996,1.0004,1.0009,1.0013,1.0014,1.0015,1.0015,1.0015,1.0014,1.0012,1.0011,1); /* @kind other */
+--md-sys-motion-spring-standard-fast-effects-damping:1; /* @kind other */
+--md-sys-motion-spring-standard-fast-effects-stiffness:3800; /* @kind other */
+--md-sys-motion-spring-standard-fast-effects-duration:150ms; /* @kind other */
+--md-sys-motion-spring-standard-fast-effects:linear(0,0.0229,0.079,0.1535,0.2366,0.3214,0.4037,0.4809,0.5517,0.6153,0.6718,0.7214,0.7645,0.8016,0.8335,0.8606,0.8837,0.9031,0.9195,0.9333,0.9448,0.9544,0.9624,0.969,0.9745,0.979,0.9828,0.9859,0.9885,0.9906,0.9923,0.9937,0.9949,0.9958,0.9966,0.9972,0.9977,0.9982,0.9985,0.9988,1); /* @kind other */
+--md-sys-motion-spring-standard-default-effects-damping:1; /* @kind other */
+--md-sys-motion-spring-standard-default-effects-stiffness:1600; /* @kind other */
+--md-sys-motion-spring-standard-default-effects-duration:231ms; /* @kind other */
+--md-sys-motion-spring-standard-default-effects:linear(0,0.0229,0.0789,0.1534,0.2363,0.3211,0.4033,0.4805,0.5513,0.615,0.6714,0.721,0.7641,0.8013,0.8332,0.8604,0.8834,0.9029,0.9193,0.9331,0.9446,0.9542,0.9622,0.9689,0.9744,0.979,0.9827,0.9858,0.9884,0.9905,0.9922,0.9937,0.9948,0.9958,0.9966,0.9972,0.9977,0.9981,0.9985,0.9988,1); /* @kind other */
+--md-sys-motion-spring-standard-slow-effects-damping:1; /* @kind other */
+--md-sys-motion-spring-standard-slow-effects-stiffness:800; /* @kind other */
+--md-sys-motion-spring-standard-slow-effects-duration:327ms; /* @kind other */
+--md-sys-motion-spring-standard-slow-effects:linear(0,0.0229,0.079,0.1536,0.2366,0.3215,0.4038,0.481,0.5518,0.6155,0.672,0.7215,0.7646,0.8017,0.8336,0.8607,0.8838,0.9032,0.9196,0.9333,0.9448,0.9544,0.9624,0.969,0.9745,0.9791,0.9828,0.9859,0.9885,0.9906,0.9923,0.9937,0.9949,0.9958,0.9966,0.9972,0.9977,0.9982,0.9985,0.9988,1); /* @kind other */
+--md-sys-motion-spring-expressive-fast-spatial-damping:0.6; /* @kind other */
+--md-sys-motion-spring-expressive-fast-spatial-stiffness:800; /* @kind other */
+--md-sys-motion-spring-expressive-fast-spatial-duration:360ms; /* @kind other */
+--md-sys-motion-spring-expressive-fast-spatial:linear(0,0.0292,0.1046,0.2099,0.3314,0.458,0.5814,0.6955,0.7966,0.8823,0.952,1.006,1.0455,1.072,1.0876,1.0942,1.0938,1.0883,1.0794,1.0684,1.0565,1.0446,1.0333,1.0232,1.0144,1.0072,1.0014,0.9971,0.9941,0.9922,0.9912,0.991,0.9914,0.9921,0.9931,0.9942,0.9953,0.9964,0.9974,0.9983,1); /* @kind other */
+--md-sys-motion-spring-expressive-default-spatial-damping:0.8; /* @kind other */
+--md-sys-motion-spring-expressive-default-spatial-stiffness:380; /* @kind other */
+--md-sys-motion-spring-expressive-default-spatial-duration:435ms; /* @kind other */
+--md-sys-motion-spring-expressive-default-spatial:linear(0,0.0201,0.0716,0.1435,0.2273,0.3163,0.4056,0.4919,0.5726,0.6463,0.7123,0.7702,0.8201,0.8626,0.898,0.9271,0.9506,0.9693,0.9837,0.9946,1.0026,1.0081,1.0118,1.014,1.015,1.0151,1.0147,1.0138,1.0126,1.0113,1.01,1.0086,1.0073,1.0061,1.005,1.0041,1.0032,1.0025,1.0019,1.0014,1); /* @kind other */
+--md-sys-motion-spring-expressive-slow-spatial-damping:0.8; /* @kind other */
+--md-sys-motion-spring-expressive-slow-spatial-stiffness:200; /* @kind other */
+--md-sys-motion-spring-expressive-slow-spatial-duration:600ms; /* @kind other */
+--md-sys-motion-spring-expressive-slow-spatial:linear(0,0.0201,0.0716,0.1436,0.2275,0.3166,0.406,0.4923,0.573,0.6467,0.7127,0.7706,0.8205,0.8629,0.8983,0.9274,0.9509,0.9695,0.9838,0.9947,1.0027,1.0082,1.0119,1.014,1.015,1.0151,1.0147,1.0138,1.0126,1.0113,1.0099,1.0086,1.0073,1.0061,1.005,1.0041,1.0032,1.0025,1.0019,1.0014,1); /* @kind other */
+--md-sys-motion-spring-expressive-fast-effects-damping:1; /* @kind other */
+--md-sys-motion-spring-expressive-fast-effects-stiffness:3800; /* @kind other */
+--md-sys-motion-spring-expressive-fast-effects-duration:150ms; /* @kind other */
+--md-sys-motion-spring-expressive-fast-effects:linear(0,0.0229,0.079,0.1535,0.2366,0.3214,0.4037,0.4809,0.5517,0.6153,0.6718,0.7214,0.7645,0.8016,0.8335,0.8606,0.8837,0.9031,0.9195,0.9333,0.9448,0.9544,0.9624,0.969,0.9745,0.979,0.9828,0.9859,0.9885,0.9906,0.9923,0.9937,0.9949,0.9958,0.9966,0.9972,0.9977,0.9982,0.9985,0.9988,1); /* @kind other */
+--md-sys-motion-spring-expressive-default-effects-damping:1; /* @kind other */
+--md-sys-motion-spring-expressive-default-effects-stiffness:1600; /* @kind other */
+--md-sys-motion-spring-expressive-default-effects-duration:231ms; /* @kind other */
+--md-sys-motion-spring-expressive-default-effects:linear(0,0.0229,0.0789,0.1534,0.2363,0.3211,0.4033,0.4805,0.5513,0.615,0.6714,0.721,0.7641,0.8013,0.8332,0.8604,0.8834,0.9029,0.9193,0.9331,0.9446,0.9542,0.9622,0.9689,0.9744,0.979,0.9827,0.9858,0.9884,0.9905,0.9922,0.9937,0.9948,0.9958,0.9966,0.9972,0.9977,0.9981,0.9985,0.9988,1); /* @kind other */
+--md-sys-motion-spring-expressive-slow-effects-damping:1; /* @kind other */
+--md-sys-motion-spring-expressive-slow-effects-stiffness:800; /* @kind other */
+--md-sys-motion-spring-expressive-slow-effects-duration:327ms; /* @kind other */
+--md-sys-motion-spring-expressive-slow-effects:linear(0,0.0229,0.079,0.1536,0.2366,0.3215,0.4038,0.481,0.5518,0.6155,0.672,0.7215,0.7646,0.8017,0.8336,0.8607,0.8838,0.9032,0.9196,0.9333,0.9448,0.9544,0.9624,0.969,0.9745,0.9791,0.9828,0.9859,0.9885,0.9906,0.9923,0.9937,0.9949,0.9958,0.9966,0.9972,0.9977,0.9982,0.9985,0.9988,1); /* @kind other */
+
+/* Scheme aliases. Retheme motion by pointing these at the other scheme — or set
+   data-motion="standard" on a subtree to calm it down without touching component CSS. */
+--md-sys-motion-scheme-fast-spatial:var(--md-sys-motion-spring-expressive-fast-spatial); /* @kind other */
+--md-sys-motion-scheme-fast-spatial-duration:var(--md-sys-motion-spring-expressive-fast-spatial-duration); /* @kind other */
+--md-sys-motion-scheme-default-spatial:var(--md-sys-motion-spring-expressive-default-spatial); /* @kind other */
+--md-sys-motion-scheme-default-spatial-duration:var(--md-sys-motion-spring-expressive-default-spatial-duration); /* @kind other */
+--md-sys-motion-scheme-slow-spatial:var(--md-sys-motion-spring-expressive-slow-spatial); /* @kind other */
+--md-sys-motion-scheme-slow-spatial-duration:var(--md-sys-motion-spring-expressive-slow-spatial-duration); /* @kind other */
+--md-sys-motion-scheme-fast-effects:var(--md-sys-motion-spring-expressive-fast-effects); /* @kind other */
+--md-sys-motion-scheme-fast-effects-duration:var(--md-sys-motion-spring-expressive-fast-effects-duration); /* @kind other */
+--md-sys-motion-scheme-default-effects:var(--md-sys-motion-spring-expressive-default-effects); /* @kind other */
+--md-sys-motion-scheme-default-effects-duration:var(--md-sys-motion-spring-expressive-default-effects-duration); /* @kind other */
+}
+[data-motion='standard']{
+--md-sys-motion-scheme-fast-spatial:var(--md-sys-motion-spring-standard-fast-spatial); /* @kind other */
+--md-sys-motion-scheme-fast-spatial-duration:var(--md-sys-motion-spring-standard-fast-spatial-duration); /* @kind other */
+--md-sys-motion-scheme-default-spatial:var(--md-sys-motion-spring-standard-default-spatial); /* @kind other */
+--md-sys-motion-scheme-default-spatial-duration:var(--md-sys-motion-spring-standard-default-spatial-duration); /* @kind other */
+--md-sys-motion-scheme-slow-spatial:var(--md-sys-motion-spring-standard-slow-spatial); /* @kind other */
+--md-sys-motion-scheme-slow-spatial-duration:var(--md-sys-motion-spring-standard-slow-spatial-duration); /* @kind other */
+}
+/* Reduced motion. The two halves of the scheme need opposite treatment, and
+   collapsing both to 1ms — which is what this block used to do — is why reduced
+   motion read as a UI that snaps rather than one that moves less.
+
+   SPATIAL is movement over distance: position, size, the spring overshoot. That
+   is what WCAG 2.3.3 is about, and a shortened move is still a move, so it goes
+   to instant. `easing-linear` rather than the bare keyword, so the value is
+   still a token.
+
+   EFFECTS are opacity and colour. They travel no distance and their springs are
+   damping-1 — there is no overshoot to remove — so they are not reduced at all,
+   only de-sprung: `easing-standard` at the authored duration. Keeping them is
+   what makes a state change legible once its movement is gone, and it is the
+   substitute M3 asks for. */
+@media (prefers-reduced-motion:reduce){
+:root{
+--md-sys-motion-scheme-fast-spatial:var(--md-sys-motion-easing-linear); /* @kind other */--md-sys-motion-scheme-fast-spatial-duration:1ms; /* @kind other */
+--md-sys-motion-scheme-default-spatial:var(--md-sys-motion-easing-linear); /* @kind other */--md-sys-motion-scheme-default-spatial-duration:1ms; /* @kind other */
+--md-sys-motion-scheme-slow-spatial:var(--md-sys-motion-easing-linear); /* @kind other */--md-sys-motion-scheme-slow-spatial-duration:1ms; /* @kind other */
+--md-sys-motion-scheme-fast-effects:var(--md-sys-motion-easing-standard); /* @kind other */
+--md-sys-motion-scheme-default-effects:var(--md-sys-motion-easing-standard); /* @kind other */
+}
+}

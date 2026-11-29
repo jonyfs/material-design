@@ -1,0 +1,12 @@
+# RangeSlider
+
+```tsx
+<RangeSlider value={[min, max]} onChange={([a, b]) => setRange(a, b)}
+  min={0} max={300} step={10} minGap={20}
+  format={(n) => new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}).format(n)}
+  labels={['Minimum price', 'Maximum price']} />
+```
+
+The thumbs stop at each other (minus `minGap`) instead of swapping, so a drag never hands your finger to the other end. A press anywhere on the track moves the nearer thumb.
+
+Always pass `format` for money or time — the readout is the only place the exact range is spelled out.

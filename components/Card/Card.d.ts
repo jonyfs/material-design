@@ -1,0 +1,20 @@
+export interface CardProps {
+  variant?: 'elevated' | 'filled' | 'outlined';
+  /** Makes the card a Pressable; elevated cards drop to level0 while pressed. */
+  onPress?: () => void;
+  /**
+   * Clip children to the card's radius — needed for edge-to-edge media. Costs a wrapper View,
+   * because on iOS `overflow: 'hidden'` and `shadow*` on the same View cancel out.
+   */
+  clip?: boolean;
+  accessibilityLabel?: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+  children?: React.ReactNode;
+}
+
+/** Surface container for related content — elevated, filled or outlined. */
+export declare function Card(props: CardProps): JSX.Element;

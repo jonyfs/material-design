@@ -1,0 +1,352 @@
+/* ============================================================================
+   FUTURE DESIGNS — 20 aesthetic treatments that compose with any theme.
+
+   These are NOT themes and NOT a palette. A theme decides WHICH colours the
+   interface uses; a future design decides HOW those colours behave — whether
+   they glow, refract, frost, bevel or stay flat. The two axes are independent:
+
+     <html data-future="ember" data-theme="emerald-dark">
+
+   Every treatment derives exclusively from the --md-sys-color-* roles, so all
+   101 palette themes and both modes survive untouched. Nothing below hard-codes a
+   hue, a black or a white. That is the whole design constraint, and it is what
+   separates this layer from tokens/futurist.css, which REPLACES the palette
+   with fixed neon on OLED and therefore cannot coexist with the theme set.
+
+   ── How it works ──────────────────────────────────────────────────────────
+   Each design publishes the same small token contract; one shared block of
+   rules applies that contract to real components. Adding a 21st design means
+   writing one token scope, not one more pile of component overrides.
+
+     --md-future-surface    background for container surfaces
+     --md-future-backdrop   backdrop-filter for those surfaces
+     --md-future-glow       box-shadow on containers (outer bloom or inner light)
+     --md-future-accent-glow box-shadow on filled accents (buttons, FABs)
+     --md-future-edge       gradient for the 1px masked hairline, or none
+     --md-future-radius     border-radius override, or inherit
+     --md-future-clip       clip-path override, or none
+     --md-future-ambient    page/section backdrop — what glass has to distort
+     --md-future-fill       background for filled accents
+     --md-future-numerals   font-family for figures
+     --md-future-press      transition applied to pressable elements
+
+   ── Applying it ───────────────────────────────────────────────────────────
+   Set data-future on <html> (or any subtree), then mark the surfaces you want
+   treated:
+
+     .md-future-stage    takes the ambient backdrop
+     .md-future-surface  takes the surface, glow, edge, radius and clip
+
+   Surfaces are OPT-IN by class, not automatic on .md-card, and that is a
+   deliberate correction rather than a limitation. Applying the contract to
+   every card overwrote background, radius and shadow at a specificity above
+   .md-card--elevated / --filled / --outlined, so the three variants collapsed
+   into one look and elevated silently lost its elevation. A design system
+   cannot ship a layer that destroys a component's variants the moment it is
+   switched on.
+
+   Accents ARE automatic: filled buttons and FABs pick up --md-future-fill and
+   --md-future-accent-glow, press picks up --md-future-press, and Beacon's focus
+   halo applies on its own. Those are additive or single-look, so nothing is
+   lost by applying them everywhere.
+
+   ── The one rule that is not taste ────────────────────────────────────────
+   frost, strata and lumen are glass. Glass over a flat colour is invisible —
+   it needs something to distort. Those three ship their own ambient backdrop
+   for exactly that reason; put them on a .md-future-stage or over imagery.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- contract
+   The three COLOUR defaults are deliberately absent rather than declared here, and the reason is a
+   trap worth stating: a custom property whose value is `var(--role)` is substituted at the level it
+   is DECLARED, then inherits as the resulting literal. Declaring
+   `--md-future-surface:var(--md-sys-color-surface-container)` at :root therefore resolved against the
+   BASELINE palette and inherited `#f3edf7` — light grey — into every `[data-theme]` subtree in the
+   project. Any of the 225 scopes was affected; on the OLED futurist stage it meant nineteen of the
+   twenty designs would have painted a light-grey panel onto pure black, and the one that looked right
+   (`origin`) looked right only because it re-declares the property inside the themed element.
+
+   The fallback now lives at the point of CONSUMPTION — `var(--md-future-surface, var(--md-sys-color-
+   surface-container))` — where it resolves against whatever theme scope actually applies. The
+   non-colour defaults stay: a shape token, a typeface and `none` are not palette-dependent, so
+   substituting them early is harmless.
+   ============================================================================ */
+:root{
+--md-future-backdrop:none; /* @kind other */
+--md-future-glow:none; /* @kind shadow */
+--md-future-accent-glow:none; /* @kind shadow */
+--md-future-edge:none; /* @kind color */
+--md-future-radius:var(--md-sys-shape-corner-extra-large); /* @kind radius */
+--md-future-clip:none; /* @kind other */
+--md-future-numerals:var(--md-ref-typeface-brand); /* @kind font */
+--md-future-press:none; /* @kind other */
+}
+
+/* ============================ 01 ORIGIN =============================
+   Material 3 Expressive as authored, no treatment. The reference the other
+   nineteen have to justify their cost against. Declared explicitly so that
+   switching back to it is a state, not the absence of one. */
+[data-future='origin']{
+--md-future-glow:none; /* @kind shadow */
+--md-future-edge:none; /* @kind color */
+}
+
+/* ============================ 02 EMBER ==============================
+   Emissive accent. The glow takes the theme's own primary, so a container
+   reads as emitting light rather than casting a coloured shadow. Containers
+   and filled accents only — never text, which glow destroys. */
+[data-future='ember']{
+--md-future-glow:0 0 14px color-mix(in srgb,var(--md-sys-color-primary) 32%,transparent),0 0 42px color-mix(in srgb,var(--md-sys-color-primary) 14%,transparent); /* @kind shadow */
+--md-future-accent-glow:0 0 14px color-mix(in srgb,var(--md-sys-color-primary) 52%,transparent); /* @kind shadow */
+}
+
+/* ============================ 03 FROST ==============================
+   Frosted glass. Tint comes from the container role, never from a white or
+   black wash, so it stays correct in light mode. Ships its own ambient
+   backdrop because glass over flat colour is invisible. */
+[data-future='frost']{
+--md-future-surface:color-mix(in srgb,var(--md-sys-color-surface-container) 58%,transparent); /* @kind color */
+--md-future-backdrop:blur(22px) saturate(150%); /* @kind other */
+--md-future-glow:inset 0 0 0 1px color-mix(in srgb,var(--md-sys-color-on-surface) 12%,transparent); /* @kind shadow */
+--md-future-ambient:radial-gradient(56% 78% at 20% 12%,var(--md-sys-color-primary-container),transparent 70%),radial-gradient(50% 70% at 88% 86%,var(--md-sys-color-tertiary-container),transparent 70%),var(--md-sys-color-surface); /* @kind color */
+}
+
+/* ============================ 04 AURORA =============================
+   Ambient colour fields behind opaque content. Atmosphere without giving up
+   a knowable contrast floor — the cheapest way to look designed rather than
+   generated, and the safest of the atmospheric treatments. */
+[data-future='aurora']{
+--md-future-ambient:radial-gradient(44% 62% at 16% 18%,color-mix(in srgb,var(--md-sys-color-primary) 38%,transparent),transparent 70%),radial-gradient(40% 58% at 86% 82%,color-mix(in srgb,var(--md-sys-color-tertiary) 34%,transparent),transparent 70%),var(--md-sys-color-surface); /* @kind color */
+--md-future-glow:0 12px 32px -14px color-mix(in srgb,var(--md-sys-color-shadow) 50%,transparent); /* @kind shadow */
+}
+
+/* ============================ 05 PRISM ==============================
+   A 1px primary→tertiary hairline on every container. The cheapest treatment
+   that reads unmistakably technical, and the least likely to cost contrast:
+   it adds an edge, it does not touch fill or text. */
+[data-future='prism']{
+--md-future-edge:linear-gradient(135deg,var(--md-sys-color-primary),var(--md-sys-color-tertiary) 55%,transparent); /* @kind color */
+}
+
+/* ============================= 06 IRIS ==============================
+   The same hairline, rotating. Deliberately loud — one element per screen at
+   most. Honours prefers-reduced-motion by holding still. */
+[data-future='iris']{
+--md-future-edge:conic-gradient(var(--md-sys-color-primary),var(--md-sys-color-tertiary),var(--md-sys-color-secondary),var(--md-sys-color-primary)); /* @kind color */
+}
+
+/* =========================== 07 OBLIQUE =============================
+   The shape scale reused on the diagonal. No new values — the same corner
+   tokens, paired asymmetrically, which is why it stays recognisably M3. */
+[data-future='oblique']{
+--md-future-radius:var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-small); /* @kind radius */
+}
+
+/* ============================ 08 FACET ==============================
+   Diagonal cut corners as real geometry. Note the tradeoff: a clip path
+   accepts no CSS border and no shadow that follows the cut, so edge and glow
+   are suppressed here rather than rendered wrong. */
+[data-future='facet']{
+--md-future-radius:0; /* @kind radius */
+--md-future-clip:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px); /* @kind other */
+--md-future-edge:none; /* @kind color */
+--md-future-glow:none; /* @kind shadow */
+}
+
+/* =========================== 09 LATTICE =============================
+   A fine rule grid tinted by the theme rather than drawn in grey. Reads as
+   instrument panel and costs nothing in contrast. */
+[data-future='lattice']{
+--md-future-ambient:linear-gradient(color-mix(in srgb,var(--md-sys-color-primary) 12%,transparent) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,color-mix(in srgb,var(--md-sys-color-primary) 12%,transparent) 1px,transparent 1px) 0 0/22px 22px,var(--md-sys-color-surface); /* @kind color */
+--md-future-glow:inset 0 0 0 1px color-mix(in srgb,var(--md-sys-color-primary) 28%,transparent); /* @kind shadow */
+}
+
+/* ============================ 10 STRATA =============================
+   Stacked translucent sheets reading as depth. Three planes maximum: the
+   blur compounds and the deepest sheet turns to mud. */
+[data-future='strata']{
+--md-future-surface:color-mix(in srgb,var(--md-sys-color-surface-container) 62%,transparent); /* @kind color */
+--md-future-backdrop:blur(20px); /* @kind other */
+--md-future-glow:0 18px 40px -14px color-mix(in srgb,var(--md-sys-color-shadow) 55%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--md-sys-color-on-surface) 10%,transparent); /* @kind shadow */
+--md-future-ambient:radial-gradient(56% 78% at 22% 14%,var(--md-sys-color-primary-container),transparent 72%),var(--md-sys-color-surface); /* @kind color */
+}
+
+/* =========================== 11 FILAMENT ============================
+   Containers become strokes. Weight is carried by light rather than by fill,
+   which is the most legible way to look neon without a dark-only palette. */
+[data-future='filament']{
+--md-future-surface:transparent; /* @kind color */
+--md-future-glow:inset 0 0 0 1.5px var(--md-sys-color-primary),0 0 16px color-mix(in srgb,var(--md-sys-color-primary) 26%,transparent),inset 0 0 22px color-mix(in srgb,var(--md-sys-color-primary) 10%,transparent); /* @kind shadow */
+--md-future-fill:transparent; /* @kind color */
+--md-future-accent-glow:inset 0 0 0 1.5px var(--md-sys-color-primary),0 0 12px color-mix(in srgb,var(--md-sys-color-primary) 32%,transparent); /* @kind shadow */
+}
+
+/* ============================ 12 ABYSS ==============================
+   M3's own tonal elevation, pushed. Zero new colour — the surfaces simply
+   move further apart on the tier ramp, so depth comes from the palette the
+   theme already defines. The most conservative treatment in the set. */
+[data-future='abyss']{
+--md-future-surface:var(--md-sys-color-surface-container-highest); /* @kind color */
+--md-future-ambient:var(--md-sys-color-surface-container-lowest); /* @kind color */
+--md-future-glow:0 10px 28px -10px color-mix(in srgb,var(--md-sys-color-shadow) 60%,transparent); /* @kind shadow */
+}
+
+/* =========================== 13 KINETIC =============================
+   Variable-font axes on display type. Figures only — axis motion in running
+   text stops it being readable while it moves. */
+[data-future='kinetic']{
+--md-future-numerals:'Roboto Flex',var(--md-ref-typeface-brand); /* @kind font */
+}
+
+/* ========================== 14 TELEMETRY ============================
+   Monospaced tabular figures. Without them a live value jitters sideways as
+   digits change width, which is the failure this treatment prevents. */
+[data-future='telemetry']{
+--md-future-numerals:var(--md-ref-typeface-mono); /* @kind font */
+}
+
+/* ============================ 15 RECOIL =============================
+   Lower damping than the expressive motion scheme. A legitimate extension
+   rather than a departure: M3 Expressive is already spring-based, this is a
+   spring with ζ=0.34 instead of ζ≈0.8, sampled from the real step response. */
+[data-future='recoil']{
+--md-future-press:transform 512ms linear(0,.19,.63,1.06,1.27,1.3,1.21,1.09,1,.96,.96,.98,1.01,1.02,1.01,1,1); /* @kind other */
+}
+
+/* ============================= 16 FLUX ==============================
+   Shape as state. The radius changes on interaction — the Expressive idea
+   carried past what the baseline shape scale allows. */
+[data-future='flux']{
+--md-future-press:border-radius 260ms cubic-bezier(.2,0,0,1); /* @kind other */
+}
+
+/* ============================ 17 BEACON =============================
+   The focus ring becomes emitted light. The only treatment in the set that
+   IMPROVES accessibility rather than costing it: the halo is larger and more
+   visible than the default ring, and it keeps a surface-coloured spacer so
+   it reads against any container. */
+[data-future='beacon']{
+--md-future-accent-glow:none; /* @kind shadow */
+}
+
+/* =========================== 18 SPECTRA =============================
+   primary→tertiary gradients across filled surfaces. Used heavily this
+   collides with M3's role reading — a filled button stops meaning "primary"
+   and starts meaning "decorative". Reach for it on one hero surface. */
+[data-future='spectra']{
+--md-future-fill:linear-gradient(120deg,var(--md-sys-color-primary),var(--md-sys-color-tertiary)); /* @kind color */
+--md-future-surface:linear-gradient(150deg,var(--md-sys-color-surface-container),color-mix(in srgb,var(--md-sys-color-primary-container) 55%,var(--md-sys-color-surface-container))); /* @kind color */
+}
+
+/* ============================ 19 KINDLE =============================
+   Inner light instead of outer bloom. Reads as lit from within, and unlike
+   a glow it never bleeds onto neighbouring elements — the better choice in
+   dense layouts where 02 Ember would smear. */
+[data-future='kindle']{
+--md-future-glow:inset 0 1px 0 color-mix(in srgb,var(--md-sys-color-on-surface) 14%,transparent),inset 0 0 30px color-mix(in srgb,var(--md-sys-color-primary) 16%,transparent); /* @kind shadow */
+--md-future-accent-glow:inset 0 0 14px color-mix(in srgb,var(--md-sys-color-on-primary) 28%,transparent); /* @kind shadow */
+}
+
+/* ============================ 20 LUMEN ==============================
+   Glass with a lit top edge. The most object-like treatment in the set —
+   the specular highlight is what makes a panel read as a physical sheet
+   rather than as a transparency. */
+[data-future='lumen']{
+--md-future-surface:color-mix(in srgb,var(--md-sys-color-surface-container) 55%,transparent); /* @kind color */
+--md-future-backdrop:blur(22px) saturate(140%); /* @kind other */
+--md-future-glow:inset 0 1.5px 0 color-mix(in srgb,var(--md-sys-color-on-surface) 24%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--md-sys-color-shadow) 30%,transparent),0 14px 34px -12px color-mix(in srgb,var(--md-sys-color-shadow) 55%,transparent); /* @kind shadow */
+--md-future-ambient:radial-gradient(56% 78% at 24% 10%,var(--md-sys-color-primary-container),transparent 72%),var(--md-sys-color-surface); /* @kind color */
+}
+
+/* ==========================================================================
+   APPLICATION — one block, driven entirely by the contract above.
+   ========================================================================== */
+
+/* Iris rotates a real element rather than animating an angle custom property. A keyframe that sets
+   a --* value cannot be registered as a token, and an unregistered token in a shipped stylesheet is
+   a value consumers cannot see or rebind. Rotating an oversized conic square behind the card and
+   masking it with an inset overlay produces the same edge with no hidden state. */
+@keyframes md-future-spin{to{transform:rotate(360deg)}}
+
+/* Ambient backdrop. Opt in with .md-future-stage; a design that defines no
+   ambient simply resolves to the plain surface. */
+.md-future-stage{background:var(--md-future-ambient,var(--md-sys-color-surface))}
+
+/* Container surfaces. .md-card is the system's own; .md-future-surface is the
+   opt-in hook for your own markup. */
+[data-future] .md-future-surface{
+background:var(--md-future-surface,var(--md-sys-color-surface-container));
+backdrop-filter:var(--md-future-backdrop);
+-webkit-backdrop-filter:var(--md-future-backdrop);
+box-shadow:var(--md-future-glow);
+border-radius:var(--md-future-radius);
+clip-path:var(--md-future-clip);
+position:relative;
+}
+
+/* The masked hairline. One pseudo-element serves prism, iris and any future
+   design that sets an edge; `none` resolves to no paint. */
+[data-future] .md-future-surface::before{
+content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;
+background:var(--md-future-edge);
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+mask-composite:exclude;
+pointer-events:none;
+}
+[data-future='iris'] .md-future-surface{overflow:hidden;isolation:isolate}
+[data-future='iris'] .md-future-surface::before{
+inset:-60%;padding:0;border-radius:0;z-index:-2;
+-webkit-mask:none;mask:none;
+animation:md-future-spin 6s linear infinite;
+}
+[data-future='iris'] .md-future-surface::after{
+content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;
+background:var(--md-future-surface,var(--md-sys-color-surface-container));
+}
+
+/* Filled accents. */
+[data-future] .md-button--filled,
+[data-future] .md-fab{background:var(--md-future-fill,var(--md-sys-color-primary));box-shadow:var(--md-future-accent-glow)}
+[data-future='filament'] .md-button--filled,
+[data-future='filament'] .md-fab{color:var(--md-sys-color-primary)}
+
+/* Figures. Applied through a class rather than to every numeral, because
+   swapping the face of running text is not what these designs are for. */
+[data-future] .md-future-numeral{font-family:var(--md-future-numerals);font-variant-numeric:tabular-nums}
+[data-future='kinetic'] .md-future-numeral{font-variation-settings:'wght' 760,'wdth' 132;letter-spacing:-.02em}
+
+/* Press behaviour. */
+[data-future] .md-button,
+[data-future] .md-fab,
+[data-future] .md-icon-button,
+[data-future] .md-chip{transition:var(--md-future-press)}
+[data-future='recoil'] .md-button:active,
+[data-future='recoil'] .md-fab:active,
+[data-future='recoil'] .md-icon-button:active,
+[data-future='recoil'] .md-chip:active{transform:scale(.9)}
+[data-future='flux'] .md-button:active,
+[data-future='flux'] .md-chip:active{border-radius:var(--md-sys-shape-corner-small)}
+[data-future='flux'] .md-future-surface{transition:border-radius 400ms cubic-bezier(.2,0,0,1)}
+[data-future='flux'] .md-future-surface:hover{border-radius:var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-extra-small)}
+
+/* Focus halo. */
+[data-future='beacon'] .md-button:focus-visible,
+[data-future='beacon'] .md-fab:focus-visible,
+[data-future='beacon'] .md-icon-button:focus-visible,
+[data-future='beacon'] .md-chip:focus-visible{
+outline:none;
+box-shadow:0 0 0 3px var(--md-sys-color-surface),0 0 0 5px var(--md-sys-color-primary),0 0 20px color-mix(in srgb,var(--md-sys-color-primary) 55%,transparent);
+}
+
+/* Reduced motion. What these transitions actually carry is colour, border and
+   glow — effects, not travel — so they keep a real duration and lose only the
+   spring: killing them outright removed the hover and focus feedback along with
+   the movement. Transform is the part that must stop, and the iris rotation with
+   it. */
+@media (prefers-reduced-motion: reduce){
+[data-future] .md-button,[data-future] .md-fab,[data-future] .md-icon-button,[data-future] .md-chip,[data-future] .md-future-surface{transition-timing-function:var(--md-sys-motion-easing-standard) !important;transition-duration:var(--md-sys-motion-scheme-default-effects-duration) !important}
+[data-future] .md-button,[data-future] .md-fab,[data-future] .md-icon-button,[data-future] .md-chip,[data-future] .md-future-surface{transition-property:background-color,border-color,color,box-shadow,opacity !important}
+[data-future='iris'] .md-future-surface::before{animation:none}
+}

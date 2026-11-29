@@ -1,0 +1,283 @@
+import React from 'react';
+import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn.jsx';
+import {useTheme} from '../../theme/ThemeContext.jsx';
+import {TextField} from '../forms/TextField.tsx';
+
+/**
+ * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
+ * state), and a range that paints as one continuous band between the ends. The band is the point: two
+ * circles with nothing between them do not read as a range.
+ *
+ * The month grid is a 7-column flex wrap of fixed-size cells, computed from the month math — RN has
+ * no CSS grid. `mode="input"` gives a typed field for a known date.
+ *
+ * Every date it shows or speaks is formatted for `locale`, and the grid starts on `firstDayOfWeek`.
+ * The words that are not dates come from `labels`, English by default. A picker that hard-codes its
+ * month names speaks English to every user of every app built on it, and nothing outside the
+ * component can fix that.
+ */
+export interface DateSelection { start: string | null; end: string | null; }
+
+/** The words the picker says that are not dates. An app passes its own translations. */
+export interface DatePickerLabels {
+  card: string;
+  empty: string;
+  previousMonth: string;
+  nextMonth: string;
+  toKeyboard: string;
+  toCalendar: string;
+  input: string;
+  inputPlaceholder: string;
+  /** Error under the keyboard field when the typed text is not a real date. */
+  invalid: string;
+  cancel: string;
+  confirm: string;
+}
+
+export interface DatePickerProps {
+  /** `YYYY-MM-DD` (anything after the day is ignored) or a `Date`; read as a local civil date. */
+  value?: string | Date;
+  rangeEnd?: string | Date;
+  range?: boolean;
+  mode?: 'calendar' | 'input';
+  month?: number;
+  year?: number;
+  /** BCP 47 tag for month names, weekday initials and spoken dates. Defaults to the runtime's. */
+  locale?: string;
+  /** 0 is Sunday, 1 is Monday. Shifts the header row and the leading blanks. */
+  firstDayOfWeek?: number;
+  labels?: Partial<DatePickerLabels>;
+  /** Called with `YYYY-MM-DD`. Truthy disables the day; a string is also the reason, spoken with the date. */
+  isDayDisabled?: (date: string) => boolean | string | null | undefined;
+  onChange?: (selection: DateSelection) => void;
+  /** The footer shows only the actions that have a handler; with neither, there is no footer. */
+  onCancel?: () => void;
+  onConfirm?: (selection: DateSelection) => void;
+  style?: object;
+}
+
+const DEFAULT_LABELS: DatePickerLabels = {
+  card: 'Choose a date',
+  empty: 'Select date',
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  toKeyboard: 'Switch to keyboard entry',
+  toCalendar: 'Switch to calendar',
+  input: 'Date',
+  inputPlaceholder: 'yyyy-mm-dd',
+  invalid: 'Not a valid date (yyyy-mm-dd)',
+  cancel: 'Cancel',
+  confirm: 'OK',
+};
+
+interface Civil { y: number; m: number; d: number; }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const iso = (y: number, m: number, d: number) => y + '-' + pad(m + 1) + '-' + pad(d);
+const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
+
+/**
+ * A civil date, read in local time. A string never reaches the `Date` parser: `new Date('2026-10-02')`
+ * is midnight UTC, which west of Greenwich is the evening of the 1st — the calendar marked one day and
+ * the app's own text said the next.
+ */
+function civil(v: string | Date | undefined): Civil | null {
+  if (v instanceof Date) return isNaN(v.getTime()) ? null : {y: v.getFullYear(), m: v.getMonth(), d: v.getDate()};
+  const match = v ? /^(\d{4})-(\d{2})-(\d{2})/.exec(v) : null;
+  return match ? {y: Number(match[1]), m: Number(match[2]) - 1, d: Number(match[3])} : null;
+}
+const keyOf = (c: Civil | null) => (c ? iso(c.y, c.m, c.d) : null);
+
+const styles = StyleSheet.create({
+  card: {width: 360, padding: 12, borderRadius: 28, gap: 8},
+  head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
+  nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4},
+  dowRow: {flexDirection: 'row', paddingHorizontal: 8},
+  grid: {flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8},
+  cell: {alignItems: 'center', justifyContent: 'center', height: 44},
+  icon: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center'},
+  action: {height: 40, paddingHorizontal: 12, justifyContent: 'center'},
+});
+
+const picked0 = (start: string | null, view: {y: number; m: number}) => {
+  if (!start) return null;
+  const [y, m, d] = start.split('-').map(Number);
+  return y === view.y && m - 1 === view.m ? d : null;
+};
+
+export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', month, year, locale, firstDayOfWeek = 0,
+  labels, isDayDisabled, onChange, onCancel, onConfirm, style}: DatePickerProps) {
+  const {colors, shape, typescale} = useTheme();
+  const L = {...DEFAULT_LABELS, ...labels};
+  /* Typed text lives apart from the selection: only a real date reaches `sel` and `onChange`. Writing
+     every keystroke into the selection made "2026-13-40" roll over into the header as "Tue, Feb 9". */
+  const [typed, setTyped] = React.useState<string | null>(null);
+  const today = React.useMemo(() => new Date(), []);
+  const init = civil(value) ?? {y: today.getFullYear(), m: today.getMonth(), d: today.getDate()};
+  const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
+  const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});
+  const [entry, setEntry] = React.useState(mode);
+  const cellW = (360 - 24) / 7;
+  const first = ((Math.trunc(firstDayOfWeek) % 7) + 7) % 7;
+
+  const fmt = React.useMemo(() => ({
+    monthYear: new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric'}),
+    weekday: new Intl.DateTimeFormat(locale, {weekday: 'narrow'}),
+    heading: new Intl.DateTimeFormat(locale, {weekday: 'short', day: 'numeric', month: 'short'}),
+    spoken: new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}),
+  }), [locale]);
+  // 4 January 2026 is a Sunday, so day 4 + n of that month is weekday n.
+  const dow = Array.from({length: 7}, (_, i) => fmt.weekday.format(new Date(2026, 0, 4 + ((first + i) % 7))));
+
+  const shift = (d: number) => setView(({y, m}) => { const n = m + d; return {y: y + Math.floor(n / 12), m: ((n % 12) + 12) % 12}; });
+  const pick = (day: number) => {
+    const key = iso(view.y, view.m, day);
+    let next: DateSelection;
+    if (!range) next = {start: key, end: null};
+    else if (!sel.start || sel.end) next = {start: key, end: null};
+    else next = key < sel.start ? {start: key, end: sel.start} : {start: sel.start, end: key};
+    setSel(next); onChange?.(next);
+  };
+
+  /* The grid was 28–31 separate tab stops with no arrow keys. Now one roving stop: ←/→ day (mirrored
+     under RTL), ↑/↓ week, Home/End week edges, PageUp/PageDown month; crossing a month edge turns the
+     page and keeps focus on the matching day. */
+  const [focusDay, setFocusDay] = React.useState<number>(() => (picked0(sel.start, view) ?? (view.y === today.getFullYear() && view.m === today.getMonth() ? today.getDate() : 1)));
+  const cellRefs = React.useRef<Record<number, any>>({});
+  const pendingFocus = React.useRef(false);
+  React.useEffect(() => { if (pendingFocus.current) { pendingFocus.current = false; cellRefs.current[focusDay]?.focus?.(); } });
+  const moveFocus = (y: number, m: number, d: number) => {
+    const n = daysInMonth(y, m);
+    if (y !== view.y || m !== view.m) setView({y, m});
+    setFocusDay(Math.max(1, Math.min(n, d)));
+    pendingFocus.current = true;
+  };
+  const onGridKey = (day: number) => (e: any) => {
+    const rtl = I18nManager.isRTL;
+    const step = ({ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[e.key];
+    const base = new Date(view.y, view.m, day);
+    if (step) { e.preventDefault(); base.setDate(day + step); moveFocus(base.getFullYear(), base.getMonth(), base.getDate()); return; }
+    if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const wd = (base.getDay() - first + 7) % 7;
+      base.setDate(day + (e.key === 'Home' ? -wd : 6 - wd));
+      moveFocus(base.getFullYear(), base.getMonth(), base.getDate());
+      return;
+    }
+    if (e.key === 'PageUp' || e.key === 'PageDown') {
+      e.preventDefault();
+      const n = view.m + (e.key === 'PageUp' ? -1 : 1);
+      moveFocus(view.y + Math.floor(n / 12), ((n % 12) + 12) % 12, day);
+    }
+  };
+  const lead = (new Date(view.y, view.m, 1).getDay() - first + 7) % 7;
+  const count = daysInMonth(view.y, view.m);
+  const todayKey = iso(today.getFullYear(), today.getMonth(), today.getDate());
+  const picked = civil(sel.start ?? undefined);
+
+  const dayState = (key: string) => {
+    if (key === sel.start) return sel.end ? 'start' : 'single';
+    if (key === sel.end) return 'end';
+    if (sel.start && sel.end && key > sel.start && key < sel.end) return 'mid';
+    return key === todayKey ? 'today' : '';
+  };
+
+  return (
+    <View style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
+      <View style={styles.head}>
+        <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
+          {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}
+        </Text>
+        <Pressable onPress={() => setEntry(entry === 'calendar' ? 'input' : 'calendar')} accessibilityRole="button"
+          accessibilityLabel={entry === 'calendar' ? L.toKeyboard : L.toCalendar} style={styles.icon}>
+          <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'calendar' ? 'keyboard' : 'calendar_month'}</Text>
+        </Pressable>
+      </View>
+      {entry === 'calendar' ? (
+        <>
+          <View style={styles.nav}>
+            <Text accessibilityLiveRegion="polite" style={[typescale.labelLarge, {flex: 1, color: colors.onSurfaceVariant}]}>{fmt.monthYear.format(new Date(view.y, view.m, 1))}</Text>
+            <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={L.previousMonth} hitSlop={4} style={styles.icon}>
+              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{I18nManager.isRTL ? 'chevron_right' : 'chevron_left'}</Text>
+            </Pressable>
+            <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={L.nextMonth} hitSlop={4} style={styles.icon}>
+              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{I18nManager.isRTL ? 'chevron_left' : 'chevron_right'}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.dowRow}>
+            {dow.map((d, i) => <View key={i} style={{width: cellW, alignItems: 'center'}}><Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{d}</Text></View>)}
+          </View>
+          <View style={styles.grid}>
+            {Array.from({length: lead}).map((_, i) => <View key={'p' + i} style={{width: cellW, height: 44}} />)}
+            {Array.from({length: count}, (_, i) => i + 1).map((day) => {
+              const key = iso(view.y, view.m, day);
+              const s = dayState(key);
+              const on = s === 'single' || s === 'start' || s === 'end';
+              const mid = s === 'mid';
+              const blocked = isDayDisabled?.(key);
+              const disabled = !!blocked;
+              const spoken = fmt.spoken.format(new Date(view.y, view.m, day)) + (typeof blocked === 'string' && blocked ? ', ' + blocked : '');
+              // On device `accessibilityState` carries the state. On the web react-native-web no longer maps it,
+              // so the state also goes out as ARIA — and as `aria-pressed`, because a button may not carry
+              // `aria-selected` (axe `aria-allowed-attr`), and Chromium drops it from the accessibility tree.
+              return (
+                <Pressable key={day} onPress={() => { setFocusDay(day); pick(day); }} disabled={disabled} accessibilityRole="button"
+                  accessibilityState={{selected: on || mid, disabled}} aria-disabled={disabled || undefined}
+                  aria-current={key === todayKey ? 'date' : undefined}
+                  accessibilityLabel={spoken}
+                  ref={(n: any) => { cellRefs.current[day] = n; }}
+                  tabIndex={day === Math.min(focusDay, count) ? 0 : -1}
+                  onKeyDown={onGridKey(day)}
+                  style={[styles.cell, {width: cellW}]}>
+                  <View style={{width: 40, height: 40, borderRadius: on ? shape.medium : 20, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: on ? colors.primary : mid ? colors.secondaryContainer : 'transparent',
+                    borderWidth: s === 'today' ? 1 : 0, borderColor: colors.primary}}>
+                    <Text style={{fontSize: 14, opacity: disabled && !on ? 0.38 : 1,
+                      color: on ? colors.onPrimary : mid ? colors.onSecondaryContainer : s === 'today' ? colors.primary : colors.onSurface}}>{day}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : (
+        /* M3's date input is an outlined text field with the format as supporting text. The old bare input
+           had its caption floating above it as a separate Text, no focus indicator and no error state, so
+           "2026-13-40" sat there looking accepted. */
+        <View style={{paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8}}>
+          {(() => {
+            const t = typed ?? sel.start ?? '';
+            const ok = /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(Date.parse(t + 'T00:00:00Z')) && new Date(t + 'T00:00:00Z').toISOString().startsWith(t);
+            const bad = t.length >= 10 && !ok;
+            return (
+              <TextField
+                variant="outlined"
+                label={L.input}
+                value={t}
+                placeholder={L.inputPlaceholder}
+                keyboardType="numbers-and-punctuation"
+                inputProps={{maxLength: 10}}
+                error={bad}
+                errorText={bad ? L.invalid : undefined}
+                supporting={L.inputPlaceholder}
+                onChangeText={(v: string) => {
+                  setTyped(v);
+                  const valid = /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().startsWith(v);
+                  if (valid || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
+                }}
+              />
+            );
+          })()}
+        </View>
+      )}
+      {(onCancel || onConfirm) && (
+        <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 4}}>
+          {onCancel && <Pressable onPress={onCancel} accessibilityRole="button" style={styles.action}><Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.cancel}</Text></Pressable>}
+          {onConfirm && <Pressable onPress={() => onConfirm(sel)} accessibilityRole="button" style={styles.action}><Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.confirm}</Text></Pressable>}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export const DateRangePicker = (p: DatePickerProps) => <DatePicker {...p} range />;

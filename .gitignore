@@ -1,0 +1,12 @@
+node_modules/
+storybook-static/
+dist/
+coverage/
+.DS_Store
+*.log
+.env
+.env.*
+# Proprietary typeface: never redistributed (see ATTRIBUTION.md)
+**/google-sans*
+*.woff2
+!public/fonts/roboto-*.woff2

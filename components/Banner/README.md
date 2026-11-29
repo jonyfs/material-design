@@ -1,0 +1,26 @@
+# Banner
+
+```tsx
+<Banner tone="warning" title="Trial ends in 3 days"
+  actions={[{label: 'Upgrade', onPress: upgrade}]}>
+  Your bookings stay visible after it ends, but you can't add new ones.
+</Banner>
+
+<Banner tone="error" onDismiss={hide}>Sync paused. Changes are saved on this device.</Banner>
+```
+
+**Banner vs Snackbar:** a snackbar reports something that just happened and leaves on a timer. A banner
+describes a condition that is **still true** and stays until it changes. Put "sync is paused" in a
+snackbar and it disappears while sync is still paused.
+
+Place it at the top of the content, below the app bar. It pushes content down; it never overlays.
+
+**At most two actions.** A third decision is a dialog.
+
+Only `error` is announced assertively. A banner on first paint isn't news, and making every tone an
+alert would interrupt a screen reader on every page load.
+
+Omit `onDismiss` for conditions the user has to resolve rather than ignore.
+
+M3 has no warning or success role, so `warning` uses the tertiary container and `success` the secondary.
+Both follow the theme; neither invents an amber or green that wouldn't.

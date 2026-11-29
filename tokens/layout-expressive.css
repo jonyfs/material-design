@@ -1,0 +1,58 @@
+/* Material 3 Expressive — layout, density and "hero moment" tokens.
+   Expressive standardises the grid on an 8dp base and asks components to hug their content rather
+   than sit at fixed widths. It also introduces content-derived saturation for hero surfaces.
+   Sources: the M3E engineering brief supplied with this project; window-size class names follow
+   Material's adaptive breakpoints. */
+:root{
+/* 8dp base grid. Every layout measure is a multiple of --md-sys-grid-base. */
+
+/* Window size classes. Margins and column counts change at each step; the pane count is what
+   actually decides a layout — one pane compact, two from medium up. */
+--md-sys-breakpoint-compact:0px; /* @kind spacing */
+--md-sys-breakpoint-medium:600px; /* @kind spacing */
+--md-sys-breakpoint-expanded:840px; /* @kind spacing */
+--md-sys-breakpoint-large:1200px; /* @kind spacing */
+--md-sys-breakpoint-extra-large:1600px; /* @kind spacing */
+--md-sys-layout-margin:16px;
+--md-sys-layout-gutter:16px;
+--md-sys-layout-columns:4; /* @kind other */
+--md-sys-layout-pane-max:1040px;
+
+/* Mass hierarchy. Expressive asks small controls to answer instantly and large surfaces to move
+   with weight — same spring family, speed chosen by the size of the thing that moves. Use these
+   aliases instead of picking a spring by hand: the name states the mass, not the timing. */
+--md-sys-motion-mass-light:var(--md-sys-motion-scheme-fast-spatial); /* @kind other */
+--md-sys-motion-mass-light-duration:var(--md-sys-motion-scheme-fast-spatial-duration); /* @kind other */
+--md-sys-motion-mass-medium:var(--md-sys-motion-scheme-default-spatial); /* @kind other */
+--md-sys-motion-mass-medium-duration:var(--md-sys-motion-scheme-default-spatial-duration); /* @kind other */
+--md-sys-motion-mass-heavy:var(--md-sys-motion-scheme-slow-spatial); /* @kind other */
+--md-sys-motion-mass-heavy-duration:var(--md-sys-motion-scheme-slow-spatial-duration); /* @kind other */
+}
+
+@media (min-width:600px){:root{--md-sys-layout-margin:24px;--md-sys-layout-gutter:24px;--md-sys-layout-columns:8 /* @kind other */}}
+@media (min-width:840px){:root{--md-sys-layout-margin:24px;--md-sys-layout-columns:12 /* @kind other */}}
+@media (min-width:1200px){:root{--md-sys-layout-margin:32px}}
+@media (min-width:1600px){:root{--md-sys-layout-margin:48px}}
+
+/* Hugging content. Expressive pills, menus and nav items size to their text instead of filling a
+   fixed track: intrinsic width, symmetric inline padding, full radius. Reach for this on anything
+   whose label length varies. */
+.md-x-hug{width:max-content;max-width:100%;padding-inline:var(--md-sys-spacing-2);border-radius:var(--md-sys-shape-corner-full)}
+.md-x-hug-tight{width:max-content;max-width:100%;padding-inline:var(--md-sys-spacing-1);border-radius:var(--md-sys-shape-corner-full)}
+
+/* Intentional asymmetry. Only the ACTIVE member of a set takes the round corners; the inactive
+   ones stay square. The eye lands on the round one first — that is the whole mechanism. */
+.md-x-asym{border-radius:var(--md-sys-shape-corner-extra-small);transition:border-radius var(--md-sys-motion-mass-light-duration) var(--md-sys-motion-mass-light)}
+.md-x-asym[aria-selected='true'],.md-x-asym[aria-pressed='true'],.md-x-asym.md-x-asym--active{border-radius:var(--md-sys-shape-corner-full)}
+/* One-sided variants, for a member that sits at the start or end of a run. */
+.md-x-asym--start{border-start-start-radius:var(--md-sys-shape-corner-extra-large);border-end-start-radius:var(--md-sys-shape-corner-extra-large)}
+.md-x-asym--end{border-start-end-radius:var(--md-sys-shape-corner-extra-large);border-end-end-radius:var(--md-sys-shape-corner-extra-large)}
+
+/* Hero moments. A hero surface takes the saturated end of the palette instead of a neutral
+   container, and pairs an emphasized type style with it. Content-derived color (Expressive's
+   media-driven saturation) is a RUNTIME job: extract a seed from the artwork, regenerate the
+   scheme with @material/material-color-utilities, and set the role variables on the hero element.
+   These three classes cover the static cases. */
+.md-x-hero{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);border-radius:var(--md-sys-shape-corner-extra-extra-large);padding:var(--md-sys-spacing-4)}
+.md-x-hero--vivid{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.md-x-hero--tertiary{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}

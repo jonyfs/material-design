@@ -1,0 +1,27 @@
+# Autocomplete
+
+```tsx
+<Autocomplete
+  label="Client"
+  value={q}
+  onChangeText={setQ}
+  options={clients.map((c) => ({label: c.name, value: c.id, supporting: c.phone}))}
+  onSelect={(o) => pick(o.value)}
+/>
+```
+
+**When:** too many options to scroll (people, cities, SKUs), or free text is a valid answer. Under ~7
+fixed options use `Select`, which shows them all at once. Under ~4, a `SegmentedButton` or radios.
+
+**Keyboard:** ↓/↑ move the highlight, Enter commits, Escape closes and keeps the text, Tab leaves. Focus
+stays in the field the whole time — the highlight travels via `aria-activedescendant` — so typing keeps
+working while an option is highlighted.
+
+Matching ignores case and accents ("sao" finds "São Paulo"), ranks prefix matches above substring
+matches, and bolds the matched run so the user can see why each row is there.
+
+`freeSolo={false}` when the answer must be one of the options. For a server-side search, pass `filter`
+and return the server's results; keep `minChars` at 2 or more so you don't query on every first letter.
+
+The result count is announced politely as it changes. Without it, a screen-reader user typing gets no
+signal that anything happened.

@@ -1,0 +1,1026 @@
+{
+  "audit": "WCAG AA contrast over every [data-theme] scope in tokens/themes.css",
+  "generated": "2026-08-25",
+  "scopes": 202,
+  "pairsPerScope": 23,
+  "checked": 4406,
+  "thresholds": {
+    "text": 4.5,
+    "uiBoundary": 3
+  },
+  "failures": 0,
+  "detail": [],
+  "note": "Not every scope defines every role in the pair list, so `checked` is below scopes × pairsPerScope. The futurist scope is audited separately in tokens/futurist.css — hand-authored on absolute black rather than generated off a tonal ramp, so the standard tone table does not describe it.",
+  "worstPerScope": {
+    "iris": {
+      "pairs": 23,
+      "worst": 6.12,
+      "worstPair": "primary/surface"
+    },
+    "iris-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "azure": {
+      "pairs": 23,
+      "worst": 6.32,
+      "worstPair": "primary/surface"
+    },
+    "azure-dark": {
+      "pairs": 23,
+      "worst": 5.45,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cerulean": {
+      "pairs": 23,
+      "worst": 6.28,
+      "worstPair": "primary/surface"
+    },
+    "cerulean-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cyanite": {
+      "pairs": 23,
+      "worst": 6.37,
+      "worstPair": "primary/surface"
+    },
+    "cyanite-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "bluebell": {
+      "pairs": 23,
+      "worst": 6.32,
+      "worstPair": "primary/surface"
+    },
+    "bluebell-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "sodalite": {
+      "pairs": 23,
+      "worst": 5.91,
+      "worstPair": "primary/surface"
+    },
+    "sodalite-dark": {
+      "pairs": 23,
+      "worst": 5.52,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "spinnaker": {
+      "pairs": 23,
+      "worst": 6.33,
+      "worstPair": "primary/surface"
+    },
+    "spinnaker-dark": {
+      "pairs": 23,
+      "worst": 5.44,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "meridian": {
+      "pairs": 23,
+      "worst": 5.81,
+      "worstPair": "primary/surface"
+    },
+    "meridian-dark": {
+      "pairs": 23,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "damselfly": {
+      "pairs": 23,
+      "worst": 6.28,
+      "worstPair": "primary/surface"
+    },
+    "damselfly-dark": {
+      "pairs": 23,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "viridian": {
+      "pairs": 23,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "viridian-dark": {
+      "pairs": 23,
+      "worst": 5.46,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "marlin": {
+      "pairs": 23,
+      "worst": 6.27,
+      "worstPair": "primary/surface"
+    },
+    "marlin-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "kingfisher": {
+      "pairs": 23,
+      "worst": 5.4,
+      "worstPair": "primary/surface"
+    },
+    "kingfisher-dark": {
+      "pairs": 23,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cypress": {
+      "pairs": 23,
+      "worst": 6.43,
+      "worstPair": "on-tertiary/tertiary"
+    },
+    "cypress-dark": {
+      "pairs": 23,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "glacier": {
+      "pairs": 23,
+      "worst": 6.18,
+      "worstPair": "primary/surface"
+    },
+    "glacier-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "vermilion": {
+      "pairs": 23,
+      "worst": 6.38,
+      "worstPair": "primary/surface"
+    },
+    "vermilion-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "wisteria": {
+      "pairs": 23,
+      "worst": 6.2,
+      "worstPair": "primary/surface"
+    },
+    "wisteria-dark": {
+      "pairs": 23,
+      "worst": 5.46,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "skylark": {
+      "pairs": 23,
+      "worst": 6.05,
+      "worstPair": "primary/surface"
+    },
+    "skylark-dark": {
+      "pairs": 23,
+      "worst": 5.46,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "malachite": {
+      "pairs": 23,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "malachite-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "woad": {
+      "pairs": 23,
+      "worst": 5.81,
+      "worstPair": "primary/surface"
+    },
+    "woad-dark": {
+      "pairs": 23,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "lagoon": {
+      "pairs": 23,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "lagoon-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "jade": {
+      "pairs": 23,
+      "worst": 6.1,
+      "worstPair": "primary/surface"
+    },
+    "jade-dark": {
+      "pairs": 23,
+      "worst": 5.46,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "ultraviolet": {
+      "pairs": 23,
+      "worst": 6.11,
+      "worstPair": "primary/surface"
+    },
+    "ultraviolet-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "amber": {
+      "pairs": 23,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "amber-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "regatta": {
+      "pairs": 23,
+      "worst": 5.93,
+      "worstPair": "primary/surface"
+    },
+    "regatta-dark": {
+      "pairs": 23,
+      "worst": 5.45,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "azurite": {
+      "pairs": 23,
+      "worst": 6.09,
+      "worstPair": "primary/surface"
+    },
+    "azurite-dark": {
+      "pairs": 23,
+      "worst": 5.53,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "chicory": {
+      "pairs": 23,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "chicory-dark": {
+      "pairs": 23,
+      "worst": 5.53,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "aqua": {
+      "pairs": 23,
+      "worst": 6.18,
+      "worstPair": "primary/surface"
+    },
+    "aqua-dark": {
+      "pairs": 23,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "deepwater": {
+      "pairs": 23,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "deepwater-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "porcelain": {
+      "pairs": 23,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "porcelain-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "lapis": {
+      "pairs": 23,
+      "worst": 6.12,
+      "worstPair": "primary/surface"
+    },
+    "lapis-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "obsidian": {
+      "pairs": 23,
+      "worst": 6.48,
+      "worstPair": "on-secondary/secondary"
+    },
+    "obsidian-dark": {
+      "pairs": 23,
+      "worst": 5.44,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "coral": {
+      "pairs": 23,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "coral-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "crimson": {
+      "pairs": 23,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "crimson-dark": {
+      "pairs": 23,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "emerald": {
+      "pairs": 23,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "emerald-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "scarlet": {
+      "pairs": 23,
+      "worst": 6.2,
+      "worstPair": "primary/surface"
+    },
+    "scarlet-dark": {
+      "pairs": 23,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "periwinkle": {
+      "pairs": 23,
+      "worst": 5.94,
+      "worstPair": "primary/surface"
+    },
+    "periwinkle-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cobalt": {
+      "pairs": 23,
+      "worst": 6.36,
+      "worstPair": "primary/surface"
+    },
+    "cobalt-dark": {
+      "pairs": 23,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "bluestone": {
+      "pairs": 23,
+      "worst": 5.42,
+      "worstPair": "primary/surface"
+    },
+    "bluestone-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "citron": {
+      "pairs": 23,
+      "worst": 4.6,
+      "worstPair": "primary/surface"
+    },
+    "citron-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "gentian": {
+      "pairs": 23,
+      "worst": 6.06,
+      "worstPair": "primary/surface"
+    },
+    "gentian-dark": {
+      "pairs": 23,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "lime": {
+      "pairs": 23,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "lime-dark": {
+      "pairs": 23,
+      "worst": 5.58,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "carmine": {
+      "pairs": 23,
+      "worst": 6.26,
+      "worstPair": "primary/surface"
+    },
+    "carmine-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cardinal": {
+      "pairs": 23,
+      "worst": 5.21,
+      "worstPair": "primary/surface"
+    },
+    "cardinal-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "ensign": {
+      "pairs": 23,
+      "worst": 4.92,
+      "worstPair": "primary/surface"
+    },
+    "ensign-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "baltic": {
+      "pairs": 23,
+      "worst": 6.4,
+      "worstPair": "primary/surface"
+    },
+    "baltic-dark": {
+      "pairs": 23,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "brick": {
+      "pairs": 23,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "brick-dark": {
+      "pairs": 23,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "amethyst": {
+      "pairs": 23,
+      "worst": 5.44,
+      "worstPair": "primary/surface"
+    },
+    "amethyst-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "frost": {
+      "pairs": 23,
+      "worst": 6.12,
+      "worstPair": "primary/surface"
+    },
+    "frost-dark": {
+      "pairs": 23,
+      "worst": 5.54,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "celadon": {
+      "pairs": 23,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "celadon-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "delft": {
+      "pairs": 23,
+      "worst": 4.95,
+      "worstPair": "primary/surface"
+    },
+    "delft-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "curacao": {
+      "pairs": 23,
+      "worst": 6.01,
+      "worstPair": "primary/surface"
+    },
+    "curacao-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "graphite": {
+      "pairs": 23,
+      "worst": 6.45,
+      "worstPair": "on-secondary/secondary"
+    },
+    "graphite-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "aquamarine": {
+      "pairs": 23,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "aquamarine-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "adriatic": {
+      "pairs": 23,
+      "worst": 6.18,
+      "worstPair": "primary/surface"
+    },
+    "adriatic-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "sapphire": {
+      "pairs": 23,
+      "worst": 5.89,
+      "worstPair": "primary/surface"
+    },
+    "sapphire-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "lazurite": {
+      "pairs": 23,
+      "worst": 5.84,
+      "worstPair": "primary/surface"
+    },
+    "lazurite-dark": {
+      "pairs": 23,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "zenith": {
+      "pairs": 23,
+      "worst": 6.11,
+      "worstPair": "primary/surface"
+    },
+    "zenith-dark": {
+      "pairs": 23,
+      "worst": 5.45,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "larkspur": {
+      "pairs": 23,
+      "worst": 6.41,
+      "worstPair": "on-tertiary/tertiary"
+    },
+    "larkspur-dark": {
+      "pairs": 23,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "faience": {
+      "pairs": 23,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "faience-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cadet": {
+      "pairs": 23,
+      "worst": 6.01,
+      "worstPair": "primary/surface"
+    },
+    "cadet-dark": {
+      "pairs": 23,
+      "worst": 5.53,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "prussian": {
+      "pairs": 20,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "prussian-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "zaffre": {
+      "pairs": 20,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "zaffre-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "bluejay": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "bluejay-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "voltaic": {
+      "pairs": 20,
+      "worst": 6.18,
+      "worstPair": "primary/surface"
+    },
+    "voltaic-dark": {
+      "pairs": 20,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "verdant": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "verdant-dark": {
+      "pairs": 20,
+      "worst": 5.46,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "mulberry": {
+      "pairs": 20,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "mulberry-dark": {
+      "pairs": 20,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "halite": {
+      "pairs": 20,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "halite-dark": {
+      "pairs": 20,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "chlorophyll": {
+      "pairs": 20,
+      "worst": 6.11,
+      "worstPair": "primary/surface"
+    },
+    "chlorophyll-dark": {
+      "pairs": 20,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "halcyon": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "halcyon-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "aubergine": {
+      "pairs": 20,
+      "worst": 6.11,
+      "worstPair": "primary/surface"
+    },
+    "aubergine-dark": {
+      "pairs": 20,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "salmon": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "salmon-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "tangerine": {
+      "pairs": 20,
+      "worst": 6.18,
+      "worstPair": "primary/surface"
+    },
+    "tangerine-dark": {
+      "pairs": 20,
+      "worst": 5.44,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "aster": {
+      "pairs": 20,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "aster-dark": {
+      "pairs": 20,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "apricot": {
+      "pairs": 20,
+      "worst": 6.19,
+      "worstPair": "primary/surface"
+    },
+    "apricot-dark": {
+      "pairs": 20,
+      "worst": 5.44,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "heliotrope": {
+      "pairs": 20,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "heliotrope-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "saffron": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "saffron-dark": {
+      "pairs": 20,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "meadow": {
+      "pairs": 20,
+      "worst": 6.12,
+      "worstPair": "primary/surface"
+    },
+    "meadow-dark": {
+      "pairs": 20,
+      "worst": 5.46,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "indigo-bunting": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "indigo-bunting-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "thistle": {
+      "pairs": 20,
+      "worst": 6.12,
+      "worstPair": "primary/surface"
+    },
+    "thistle-dark": {
+      "pairs": 20,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "ember": {
+      "pairs": 20,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "ember-dark": {
+      "pairs": 20,
+      "worst": 5.52,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "marigold": {
+      "pairs": 20,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "marigold-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "cinnabar": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "cinnabar-dark": {
+      "pairs": 20,
+      "worst": 5.45,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "turquoise": {
+      "pairs": 20,
+      "worst": 6.2,
+      "worstPair": "primary/surface"
+    },
+    "turquoise-dark": {
+      "pairs": 20,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "fuchsia": {
+      "pairs": 20,
+      "worst": 6.12,
+      "worstPair": "primary/surface"
+    },
+    "fuchsia-dark": {
+      "pairs": 20,
+      "worst": 5.44,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "persimmon": {
+      "pairs": 20,
+      "worst": 6.17,
+      "worstPair": "primary/surface"
+    },
+    "persimmon-dark": {
+      "pairs": 20,
+      "worst": 5.44,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "abyssal": {
+      "pairs": 20,
+      "worst": 6.19,
+      "worstPair": "primary/surface"
+    },
+    "abyssal-dark": {
+      "pairs": 20,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "bluewood": {
+      "pairs": 20,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "bluewood-dark": {
+      "pairs": 20,
+      "worst": 5.47,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "blush": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "blush-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "indanthrene": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "indanthrene-dark": {
+      "pairs": 20,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "halogen": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "halogen-dark": {
+      "pairs": 20,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "anthracite": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "anthracite-dark": {
+      "pairs": 20,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "fjord": {
+      "pairs": 20,
+      "worst": 6.18,
+      "worstPair": "primary/surface"
+    },
+    "fjord-dark": {
+      "pairs": 20,
+      "worst": 5.5,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "mediterranean": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "mediterranean-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "midnight": {
+      "pairs": 20,
+      "worst": 6.15,
+      "worstPair": "primary/surface"
+    },
+    "midnight-dark": {
+      "pairs": 20,
+      "worst": 5.52,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "stratus": {
+      "pairs": 20,
+      "worst": 6.11,
+      "worstPair": "primary/surface"
+    },
+    "stratus-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "admiral": {
+      "pairs": 20,
+      "worst": 6.11,
+      "worstPair": "primary/surface"
+    },
+    "admiral-dark": {
+      "pairs": 20,
+      "worst": 5.45,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "denim": {
+      "pairs": 20,
+      "worst": 6.16,
+      "worstPair": "primary/surface"
+    },
+    "denim-dark": {
+      "pairs": 20,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "hydrangea": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "hydrangea-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "fern": {
+      "pairs": 20,
+      "worst": 6.19,
+      "worstPair": "primary/surface"
+    },
+    "fern-dark": {
+      "pairs": 20,
+      "worst": 5.49,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "tanzanite": {
+      "pairs": 20,
+      "worst": 6.13,
+      "worstPair": "primary/surface"
+    },
+    "tanzanite-dark": {
+      "pairs": 20,
+      "worst": 5.51,
+      "worstPair": "on-surface-variant/surface-variant"
+    },
+    "barbershop": {
+      "pairs": 23,
+      "worst": 6.14,
+      "worstPair": "primary/surface"
+    },
+    "barbershop-dark": {
+      "pairs": 23,
+      "worst": 5.48,
+      "worstPair": "on-surface-variant/surface-variant"
+    }
+  }
+}

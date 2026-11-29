@@ -1,0 +1,66 @@
+import React from 'react';
+import {View, Animated, Easing, StyleSheet} from '../../rn.jsx';
+import {useTheme} from '../../theme/ThemeContext.jsx';
+
+/**
+ * Circular progress. This is the component with NO honest pure-RN implementation of the determinate
+ * arc: React Native cannot draw a partial ring without SVG (react-native-svg) or Skia. Rather than
+ * ship a broken determinate mode, this renders:
+ *
+ *   · indeterminate — a rotating ring built from a bordered View, driven by an Animated rotate. This
+ *     is a faithful spinner and needs no dependency.
+ *   · determinate — falls back to the same spinner with a console note, UNLESS you pass a renderArc
+ *     function (wire react-native-svg's Circle with strokeDashoffset there). The prop exists so the
+ *     honest capability boundary is explicit rather than hidden.
+ *
+ * The library's stance: the spinner is dependency-free and correct; the determinate arc is one of the
+ * handful of things that genuinely require a drawing library in React Native, and the readme lists it
+ * among them.
+ */
+export interface CircularProgressProps {
+  value?: number;
+  indeterminate?: boolean;
+  size?: number;
+  strokeWidth?: number;
+  /** What a screen reader says for the spinner: the caller knows what is loading. */
+  accessibilityLabel?: string;
+  renderArc?: (opts: {value: number; size: number; strokeWidth: number; color: string; track: string}) => React.ReactNode;
+  style?: object;
+}
+
+let warnedDeterminate = false;
+
+export function CircularProgress({
+  value = 0, indeterminate = true, size = 48, strokeWidth = 4, renderArc, accessibilityLabel, style,
+}: CircularProgressProps) {
+  const {colors} = useTheme();
+  const spin = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    if (!indeterminate) return;
+    const loop = Animated.loop(Animated.timing(spin, {toValue: 1, duration: 900, easing: Easing?.linear, useNativeDriver: false}));
+    loop.start();
+    return () => loop.stop && loop.stop();
+  }, [indeterminate]);
+
+  if (!indeterminate && renderArc) {
+    return <View style={style}>{renderArc({value, size, strokeWidth, color: colors.primary, track: colors.secondaryContainer})}</View>;
+  }
+  if (!indeterminate && !renderArc && !warnedDeterminate) {
+    warnedDeterminate = true;
+    console.warn('[CircularProgress] Determinate mode needs a drawing library — RN cannot stroke a partial arc without react-native-svg or Skia. Pass renderArc to wire one, or use LinearProgress for determinate values. Falling back to the spinner.');
+  }
+
+  const rotate = spin.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
+  return (
+    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}>
+      <Animated.View
+        style={{
+          width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth,
+          borderColor: colors.secondaryContainer, borderTopColor: colors.primary,
+          transform: [{rotate}],
+        }}
+      />
+    </View>
+  );
+}

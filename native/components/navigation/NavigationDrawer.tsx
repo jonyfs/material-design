@@ -1,0 +1,65 @@
+import React from 'react';
+import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn.jsx';
+import {useTheme} from '../../theme/ThemeContext.jsx';
+import {tintIcon} from '../tintIcon.jsx';
+
+/**
+ * Navigation drawer — a list of destinations in a rounded panel, with optional section headers.
+ *
+ * This is the PANEL only, not the modal scrim-and-slide behaviour. On the web the drawer was a
+ * fixed-position overlay; RN has no position:fixed and no portal in the base library, so a modal
+ * drawer is a Modal + Animated translate in your app. Rendered inline, this is the standard (always
+ * visible) drawer for a tablet/desktop layout, and the body of a modal one.
+ *
+ * Each item's active state is a full-width pill (secondary container) — the same indicator language
+ * as the bar, stretched horizontally.
+ */
+export interface DrawerItem { key: string; label: string; icon?: React.ReactNode; badge?: React.ReactNode; }
+export interface DrawerSection { header?: string; items: DrawerItem[]; }
+export interface NavigationDrawerProps {
+  sections?: DrawerSection[];
+  activeKey?: string;
+  onChange?: (key: string) => void;
+  headline?: string;
+  style?: object;
+}
+
+const styles = StyleSheet.create({
+  /* `maxWidth: 360`, not `width: 360`. 360dp is M3's MAXIMUM for a standard drawer, and as a fixed width
+     it ignored the column the drawer was placed in: all three templates that use it put it in a
+     240–260px column, and the panel rendered at its full 360 over the main content, covering the page
+     title. Filling the container and capping at the spec is what a drawer laid out by its parent means. */
+  panel: {width: '100%', maxWidth: 360, paddingHorizontal: 12, paddingVertical: 12, alignSelf: 'stretch'},
+  headline: {paddingHorizontal: 16, paddingVertical: 16},
+  header: {paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8},
+  item: {flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingHorizontal: 16, borderRadius: 28},
+});
+
+export function NavigationDrawer({sections = [], activeKey, onChange, headline, style}: NavigationDrawerProps) {
+  const {colors, shape, typescale} = useTheme();
+  return (
+    <ScrollView style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
+      {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
+      {sections.map((sec, si) => (
+        <View key={si} accessibilityRole="tablist">
+          {sec.header ? <Text style={[styles.header, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{sec.header}</Text> : null}
+          {sec.items.map((it) => {
+            const on = it.key === activeKey;
+            return (
+              <Pressable
+                key={it.key}
+                onPress={() => onChange?.(it.key)}
+                accessibilityRole="tab"
+                accessibilityState={{selected: on}}
+                style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                {tintIcon(it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
+                <Text style={[typescale.labelLarge, {flex: 1, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
+                {it.badge}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}

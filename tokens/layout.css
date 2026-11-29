@@ -1,0 +1,38 @@
+/* Catalog layout scale — the spacing/shape/type steps the Material Web catalog site
+   uses on top of md.sys tokens. Source: catalog/site/css/global.css, md-layout.css */
+:root{
+--catalog-spacing-s:8px;
+--catalog-spacing-m:12px;
+--catalog-spacing-l:16px;
+--catalog-spacing-xl:28px;
+
+--catalog-shape-xs:4px;
+--catalog-shape-s:8px;
+--catalog-shape-m:12px;
+--catalog-shape-l:16px;
+--catalog-shape-xl:28px;
+
+--catalog-display-xl-font-size:88px;
+--catalog-display-m-font-size:45px;
+--catalog-headline-s-font-size:24px;
+--catalog-title-l-font-size:22px;
+--catalog-title-m-font-size:16px;
+--catalog-title-s-font-size:14px;
+--catalog-body-l-font-size:16px;
+--catalog-body-m-font-size:14px;
+--catalog-label-s-font-size:11px;
+
+--catalog-top-app-bar-height:calc(48px + 2 * var(--catalog-spacing-m));
+--catalog-drawer-width:300px;
+--catalog-image-border-radius:22px;
+}
+@media screen and (max-width:600px){
+:root{
+--catalog-display-xl-font-size:55px;
+--catalog-title-l-font-size:16px;
+--catalog-body-l-font-size:14px;
+--catalog-body-m-font-size:12px;
+--catalog-spacing-l:12px;
+--catalog-spacing-xl:16px;
+}
+}

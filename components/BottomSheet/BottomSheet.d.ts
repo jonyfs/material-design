@@ -1,0 +1,15 @@
+export interface BottomSheetProps {
+  open?: boolean;
+  /** `standard` coexists with the page (no scrim, no dismiss); `modal` blocks and owns focus. */
+  variant?: 'standard' | 'modal';
+  /** Shows the drag handle and receives 'expand' | 'collapse'. Omit and no handle renders. */
+  onHeightChange?: (intent: 'expand' | 'collapse') => void;
+  children?: React.ReactNode;
+  /** Optional sticky header row above the scrolling content. */
+  header?: React.ReactNode;
+  height?: number | string;
+  onDismiss?: () => void;
+  style?: object;
+}
+
+export declare function BottomSheet(props: BottomSheetProps): JSX.Element;

@@ -1,0 +1,27 @@
+/* md.sys.shape — Material 3 Expressive additions to the corner scale.
+   M3 Expressive treats shape like the type scale: more steps, so shape can carry emphasis and
+   state instead of being one fixed radius per component. Three steps are added between and above
+   the baseline seven, and `full` is now a real full radius (9999) rather than "50% of the
+   component size" as it was read before.
+
+   VALUES CONFIRMED. The token names come from the Compose `Shapes` API
+   (largeIncreased, extraLargeIncreased, extraExtraLarge — all @ExperimentalMaterial3ExpressiveApi).
+   The dp values are confirmed by two independent sources: material-components-android
+   docs/theming/Shape.md (`ShapeAppearance.Material3.Corner.LargeIncreased` 20dp,
+   `ExtraLargeIncreased` 32dp, `ExtraExtraLarge` 48dp) and the m3you token reference. An earlier
+   third-party source listing large-increased as 24dp is wrong. */
+:root{
+
+/* Shape morphing. Expressive components change radius on interaction — a pressed button squares
+   off, a selected item rounds up — animated with a fast SPATIAL spring. These pairs name the two
+   ends of a morph so a component can interpolate between them.
+   Web note: @material/web implements none of this (the library is in maintenance mode and
+   Expressive never landed on web). CSS can only morph border-radius, not the 35 abstract shapes
+   in the Expressive shape library — those need Compose or a path/clip-path implementation. */
+--md-sys-shape-morph-button-rest:var(--md-sys-shape-corner-full); /* @kind radius */
+--md-sys-shape-morph-button-pressed:var(--md-sys-shape-corner-medium); /* @kind radius */
+--md-sys-shape-morph-toggle-unselected:var(--md-sys-shape-corner-full); /* @kind radius */
+--md-sys-shape-morph-toggle-selected:var(--md-sys-shape-corner-medium); /* @kind radius */
+--md-sys-shape-morph-item-rest:var(--md-sys-shape-corner-medium); /* @kind radius */
+--md-sys-shape-morph-item-pressed:var(--md-sys-shape-corner-extra-large); /* @kind radius */
+}

@@ -1,0 +1,29 @@
+# Button
+
+```tsx
+<Button onPress={save}>Save</Button>
+<Button variant="tonal" icon={<Icon name="add" size={18} />}>New</Button>
+<Button variant="text" size="xs">Cancel</Button>
+<Button variant="outlined" disabled>Unavailable</Button>
+```
+
+One filled button per view. Emphasis is comparative — two filled buttons side by side means neither
+is primary.
+
+**Do not encode meaning in hover.** `hovered` only fires under react-native-web; on device it never
+does, so anything that only appears on hover is invisible to a phone user. Emphasis has to survive on
+the pressed state alone.
+
+Sizes `l` and `xl` are for one hero control on a focused screen — a record button, a single primary
+action. In a row they read as a rendering error.
+
+Give an icon-only button an `accessibilityLabel`. Without a label RN announces nothing at all, which
+is worse than the web case where the glyph text is sometimes read.
+
+**Do not add `overflow: 'hidden'` in `style`.** On iOS it cancels `shadow*` on the same View, so the
+elevated variant loses its elevation. The state layer carries its own radius precisely so no clipping
+is needed.
+
+Pass an Icon without `size` or `color` and the button sets both to match its own size and variant —
+RN has no colour inheritance, so an untinted Icon inside a filled button would keep its default
+`onSurfaceVariant` against the primary container.

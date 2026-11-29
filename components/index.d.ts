@@ -1,0 +1,2618 @@
+/* Material Design — component types (documentation). Concatenated from each components/<Comp>/<Comp>.d.ts. */
+
+// ---- Button.d.ts
+export interface ButtonProps {
+  /** Ascending emphasis: text < outlined < elevated < tonal < filled. */
+  variant?: 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
+  /** M3 Expressive sizes. 'm' is the 56dp expressive height; 's' is the 40dp baseline. */
+  size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** Content alignment. `start` is for full-width rows whose marks must form a column — an OAuth
+   *  stack, a settings row. Centre is the default: a button sized to its content has nothing to
+   *  align against. */
+  align?: 'center' | 'start';
+  disabled?: boolean;
+  icon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+  children?: React.ReactNode;
+}
+
+/** Common button, in ascending emphasis. State layer is an overlay View — RN has no pseudo-elements. */
+export declare function Button(props: ButtonProps): JSX.Element;
+
+// ---- Fab.d.ts
+export interface FabProps {
+  variant?: 'surface' | 'primary' | 'secondary' | 'tertiary';
+  size?: 'small' | 'medium' | 'large';
+  icon?: React.ReactNode;
+  /** Renders the extended FAB — wider, with a label beside the icon. */
+  label?: string;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+}
+
+/** Floating action button. RN has no position:fixed — see the prompt for placement. */
+export declare function Fab(props: FabProps): JSX.Element;
+
+// ---- IconButton.d.ts
+export interface IconButtonProps {
+  variant?: 'standard' | 'filled' | 'tonal' | 'outlined';
+  icon?: React.ReactNode;
+  /** Shown instead of `icon` while selected. */
+  selectedIcon?: React.ReactNode;
+  selected?: boolean;
+  disabled?: boolean;
+  /** Visual size in dp. The touch target is extended to 48dp with hitSlop regardless. */
+  size?: number;
+  onPress?: () => void;
+  /** Required — RN announces nothing for an unlabelled icon button. */
+  accessibilityLabel: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+}
+
+/** A single-icon action in a 40dp target, touch-extended to 48dp. */
+export declare function IconButton(props: IconButtonProps): JSX.Element;
+
+// ---- BarChart.d.ts
+export interface BarSeries { label?: string; data: number[]; }
+
+export interface BarChartProps {
+  series?: BarSeries[];
+  labels?: string[];
+  height?: number;
+  orientation?: 'vertical' | 'horizontal';
+  stacked?: boolean;
+  grid?: boolean;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Bars always start at zero — a truncated bar axis misstates the comparison, so it is not an option. */
+export declare function BarChart(props: BarChartProps): JSX.Element;
+
+// ---- CandlestickChart.d.ts
+export interface Candle { o: number; h: number; l: number; c: number; label?: string; }
+
+export interface CandlestickChartProps {
+  candles?: Candle[];
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Direction is carried by hollow-vs-filled as well as colour, so it survives without colour at all. */
+export declare function CandlestickChart(props: CandlestickChartProps): JSX.Element;
+
+export interface BulletRow { label?: string; value: number; target?: number; ranges?: number[]; }
+
+export interface BulletChartProps {
+  rows?: BulletRow[];
+  max?: number;
+  unit?: string;
+  /** One role for all rows — the comparison is measure-to-target, not row-to-row. */
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** The replacement for a row of gauges — bullets stack and share one scale, so they can be compared. */
+export declare function BulletChart(props: BulletChartProps): JSX.Element;
+
+export interface GanttTask { label?: string; start: number; end: number; row?: number; }
+
+export interface GanttChartProps {
+  tasks?: GanttTask[];
+  height?: number;
+  min?: number;
+  max?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Plain numbers for start/end, so the same geometry serves a calendar Gantt and a range bar. */
+export declare function GanttChart(props: GanttChartProps): JSX.Element;
+
+// ---- ChartTooltip.d.ts
+export interface ChartDatum {
+  seriesIndex?: number;
+  seriesLabel?: string;
+  index?: number;
+  label?: string;
+  value?: number;
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * Shared chart interaction: tooltip state, one hit target per mark, and a uniform datum.
+ *
+ * Press-in shows the tooltip, press-out fires `onSelect` — React Native has no hover, so a tap cannot
+ * mean both "tell me" and "take me there". Pointer enter/leave adds hover on the web without changing
+ * the touch path. Hit targets are focusable buttons with a generated accessible name, so a keyboard or
+ * screen-reader user reaches the numbers too.
+ */
+export declare function useChartSelection(opts?: {
+  onSelect?: (d: ChartDatum) => void;
+  format?: (d: ChartDatum) => string;
+}): {
+  active: {d: ChartDatum; x: number; y: number} | null;
+  hitProps: (d: ChartDatum, box: {x: number; y: number; w: number; h: number}) => Record<string, unknown>;
+  describe: (d: ChartDatum) => string;
+  hide: () => void;
+  interactive: boolean;
+};
+
+export declare function ChartTooltip(props: {
+  active: {d: ChartDatum; x: number; y: number} | null;
+  describe: (d: ChartDatum) => string;
+  width?: number;
+}): JSX.Element | null;
+
+/** Absolutely-positioned layer for hit targets; `box-none` so gaps stay transparent to touch. */
+export declare function ChartHitLayer(props: {children?: React.ReactNode}): JSX.Element;
+
+export declare function ChartHit(props: Record<string, unknown>): JSX.Element;
+
+// ---- ChordChart.d.ts
+export interface ChordLink { from: string; to: string; value: number; }
+
+export interface ChordChartProps {
+  nodes?: string[];
+  links?: ChordLink[];
+  size?: number;
+  thickness?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Symmetric flows — the case a Sankey cannot take, where A→B and B→A both exist. */
+export declare function ChordChart(props: ChordChartProps): JSX.Element;
+
+export interface ArcDiagramProps {
+  nodes?: string[];
+  links?: {from: string; to: string; value?: number}[];
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Nodes on a line, links as arcs. Node order is fixed, so two diagrams are comparable. */
+export declare function ArcDiagram(props: ArcDiagramProps): JSX.Element;
+
+export interface NetworkNode { id: string; label?: string; group?: number; weight?: number; }
+
+export interface NetworkChartProps {
+  nodes?: NetworkNode[];
+  links?: {from: string; to: string}[];
+  height?: number;
+  iterations?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Force layout run to a FIXED iteration count from a FIXED circular seed — deterministic, because a
+ * component that draws the same data differently each render breaks every screenshot and test.
+ */
+export declare function NetworkChart(props: NetworkChartProps): JSX.Element;
+
+export interface ParallelCoordinatesChartProps {
+  dimensions?: string[];
+  rows?: {label?: string; values: number[]}[];
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Five or more dimensions at once. Each axis scales independently; crossings mean negative correlation. */
+export declare function ParallelCoordinatesChart(props: ParallelCoordinatesChartProps): JSX.Element;
+
+export interface ScatterMatrixChartProps {
+  dimensions?: string[];
+  rows?: number[][];
+  cell?: number;
+  gap?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Lower triangle only — the upper is the same pairs with axes swapped. */
+export declare function ScatterMatrixChart(props: ScatterMatrixChartProps): JSX.Element;
+
+// ---- CirclePackChart.d.ts
+export interface PackNode { label?: string; value: number; }
+
+export interface CirclePackChartProps {
+  nodes?: PackNode[];
+  size?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Radius scales by √value. Deterministic spiral placement — the same data always packs identically. */
+export declare function CirclePackChart(props: CirclePackChartProps): JSX.Element;
+
+export interface IcicleNode { label?: string; value?: number; children?: IcicleNode[]; }
+
+export interface IcicleChartProps {
+  root?: IcicleNode;
+  height?: number;
+  depth?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** The rectangular sunburst, and the more readable one — band widths are directly comparable. */
+export declare function IcicleChart(props: IcicleChartProps): JSX.Element;
+
+export interface WordCloudWord { text: string; value: number; }
+
+export interface WordCloudChartProps {
+  words?: WordCloudWord[];
+  height?: number;
+  minSize?: number;
+  maxSize?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * The least accurate encoding in the family — a ranked bar chart beats it on every measure except being
+ * read. Size maps to √value so area tracks frequency, and every word is listed with its number.
+ */
+export declare function WordCloudChart(props: WordCloudChartProps): JSX.Element;
+
+export interface ActivityRing { label?: string; value: number; max?: number; }
+
+export interface ActivityRingsChartProps {
+  rings?: ActivityRing[];
+  size?: number;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Closed loops for CLOSING goals; RadialBarChart's open arcs are for comparing them. Per-ring `max`. */
+export declare function ActivityRingsChart(props: ActivityRingsChartProps): JSX.Element;
+
+export interface SpiralChartProps {
+  data?: number[];
+  size?: number;
+  turns?: number;
+  labels?: string[];
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Each turn is one cycle, so the same phase lands on the same radius. For spotting a cycle, not reading a value. */
+export declare function SpiralChart(props: SpiralChartProps): JSX.Element;
+
+// ---- ComboChart.d.ts
+export interface ComboChartProps {
+  labels?: string[];
+  bars?: {label?: string; data: number[]};
+  line?: {label?: string; data: number[]};
+  height?: number;
+  lineUnit?: string;
+  barUnit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Two axes only because two UNITS — two axes for the same unit lets the author choose where they cross. */
+export declare function ComboChart(props: ComboChartProps): JSX.Element;
+
+export interface DotPlotRow { label?: string; values: number[]; }
+
+export interface DotPlotChartProps {
+  rows?: DotPlotRow[];
+  seriesLabels?: string[];
+  unit?: string;
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Cleveland dot plot — position on a common scale beats length, and uses a fraction of the ink. */
+export declare function DotPlotChart(props: DotPlotChartProps): JSX.Element;
+
+export interface RangeBarRow { label?: string; low: number; high: number; }
+
+export interface RangeBarChartProps {
+  rows?: RangeBarRow[];
+  unit?: string;
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** The one case where a non-zero baseline is correct: the interval IS the value. */
+export declare function RangeBarChart(props: RangeBarChartProps): JSX.Element;
+
+export interface StepAreaChartProps {
+  series?: {label?: string; data: number[]}[];
+  labels?: string[];
+  height?: number;
+  title?: string;
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** A held quantity, filled — the area is the integral. For headcount, inventory, seats in use. */
+export declare function StepAreaChart(props: StepAreaChartProps): JSX.Element;
+
+export interface NormalizedBarChartProps {
+  series?: {label?: string; data: number[]}[];
+  labels?: string[];
+  height?: number;
+  orientation?: 'vertical' | 'horizontal';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Every bar reaches full length, so three observations look as substantial as three thousand. */
+export declare function NormalizedBarChart(props: NormalizedBarChartProps): JSX.Element;
+
+// ---- DonutChart.d.ts
+export interface DonutSlice { label?: string; value: number; }
+
+export interface DonutChartProps {
+  slices?: DonutSlice[];
+  size?: number;
+  /** Ring width as a fraction of the radius. 1 gives a solid disc. */
+  thickness?: number;
+  centerLabel?: string;
+  centerValue?: string;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Parts of one whole only — values are normalised against their own sum. */
+export declare function DonutChart(props: DonutChartProps): JSX.Element;
+
+export interface GaugeChartProps {
+  value?: number;
+  min?: number;
+  max?: number;
+  size?: number;
+  thickness?: number;
+  label?: string;
+  unit?: string;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function GaugeChart(props: GaugeChartProps): JSX.Element;
+
+export interface ChartLegendProps {
+  series?: {label?: string; value?: string}[];
+  distinguishBy?: 'color' | 'color+dash';
+  style?: object;
+}
+
+export declare function ChartLegend(props: ChartLegendProps): JSX.Element;
+
+// ---- FunnelChart.d.ts
+export interface FunnelStage { label?: string; value: number; }
+
+export interface FunnelChartProps {
+  stages?: FunnelStage[];
+  height?: number;
+  /** Label each stage with its conversion from the previous one. */
+  showRate?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function FunnelChart(props: FunnelChartProps): JSX.Element;
+
+export interface WaterfallStep { label?: string; value: number; total?: boolean; }
+
+export interface WaterfallChartProps {
+  steps?: WaterfallStep[];
+  height?: number;
+  labels?: string[];
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Rises tertiary, falls error, `total` steps drawn from the baseline because a subtotal is a level. */
+export declare function WaterfallChart(props: WaterfallChartProps): JSX.Element;
+
+export interface SankeyLink { from: string; to: string; value: number; }
+
+export interface SankeyChartProps {
+  links?: SankeyLink[];
+  height?: number;
+  nodeWidth?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Two columns, source → destination. A general multi-layer Sankey needs a solver, not a component. */
+export declare function SankeyChart(props: SankeyChartProps): JSX.Element;
+
+export interface TreemapNode { label?: string; value: number; }
+
+export interface TreemapChartProps {
+  nodes?: TreemapNode[];
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Squarified layout — long thin rectangles of equal area do not look equal. */
+export declare function TreemapChart(props: TreemapChartProps): JSX.Element;
+
+// ---- Grade.d.ts
+export interface GradeColumn {
+  key: string;
+  label?: string;
+  /** `text` left-aligns; `number` right-aligns with tabular figures; `bar`/`heat` encode visually. */
+  render?: 'text' | 'number' | 'bar' | 'heat';
+  width?: number;
+  /** Appended after the number, for "%", "ms", "kg". */
+  unit?: string;
+  /** ISO 4217 code ("BRL", "USD"). Formats as money in the grade's locale — grouping and symbol position included. */
+  currency?: string;
+  /** Fixed decimals. Defaults to 0 for currency. */
+  decimals?: number;
+  align?: 'left' | 'right';
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+}
+
+export interface GradeProps {
+  /** BCP 47 tag for number and currency formatting. Defaults to the device locale. */
+  locale?: string;
+  columns?: GradeColumn[];
+  rows?: Record<string, unknown>[];
+  sortKey?: string;
+  sortDir?: 'asc' | 'desc';
+  /** Sorting is CONTROLLED — the grid never mutates the caller's rows. */
+  onSort?: (key: string, dir: 'asc' | 'desc') => void;
+  onRowPress?: (row: Record<string, unknown>, index: number) => void;
+  height?: number;
+  zebra?: boolean;
+  title?: string;
+  style?: object;
+}
+
+/**
+ * Data grid with charts in its cells. Numeric columns use tabular figures so decimal points line up;
+ * headers carry `aria-sort`; `bar` and `heat` scale against their own column's extent, never a global one.
+ */
+export declare function Grade(props: GradeProps): JSX.Element;
+
+// ---- HexbinChart.d.ts
+export interface XY { x: number; y: number; }
+
+export interface HexbinChartProps {
+  points?: XY[];
+  height?: number;
+  radius?: number;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Hexagons because a hex lattice has six equidistant neighbours — it distorts local density less. */
+export declare function HexbinChart(props: HexbinChartProps): JSX.Element;
+
+export interface ContourChartProps {
+  points?: XY[];
+  height?: number;
+  levels?: number;
+  grid?: number;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Filled level bands, not traced isolines — honest about its resolution via `grid`. */
+export declare function ContourChart(props: ContourChartProps): JSX.Element;
+
+export interface QuadrantPoint { label?: string; x: number; y: number; }
+
+export interface QuadrantChartProps {
+  points?: QuadrantPoint[];
+  height?: number;
+  xLabel?: string;
+  yLabel?: string;
+  /** Clockwise from top-right. The naming IS the interpretation, so it lives in the caller's words. */
+  quadrantLabels?: [string, string, string, string];
+  midX?: number;
+  midY?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function QuadrantChart(props: QuadrantChartProps): JSX.Element;
+
+export interface VoronoiChartProps {
+  points?: QuadrantPoint[];
+  height?: number;
+  /** Raster resolution. In the API because the layout is an approximation, not exact edges. */
+  cell?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function VoronoiChart(props: VoronoiChartProps): JSX.Element;
+
+export interface MatrixChartProps {
+  nodes?: string[];
+  links?: {from: string; to: string; value?: number}[];
+  cell?: number;
+  gap?: number;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** No edge crossings at all — readable where a force layout becomes a hairball. Paths are harder to trace. */
+export declare function MatrixChart(props: MatrixChartProps): JSX.Element;
+
+// ---- LineChart.d.ts
+export interface ChartSeries { label?: string; data: number[]; }
+
+export interface LineChartProps {
+  series?: ChartSeries[];
+  labels?: string[];
+  height?: number;
+  /** Fill under the line. Turning this on also anchors the axis at zero unless `baseline` says otherwise. */
+  area?: boolean;
+  curve?: 'linear' | 'smooth';
+  points?: boolean;
+  grid?: boolean;
+  axis?: boolean;
+  /** 'zero' for quantities, 'auto' for trends. Defaults to 'zero' when `area`, 'auto' otherwise. */
+  baseline?: 'zero' | 'auto';
+  /** Series are separated by colour AND dash by default; colour alone fails WCAG 1.4.1. */
+  distinguishBy?: 'color' | 'color+dash';
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function LineChart(props: LineChartProps): JSX.Element;
+export declare function AreaChart(props: LineChartProps): JSX.Element;
+
+export interface SparklineProps {
+  data?: number[];
+  height?: number;
+  width?: number;
+  area?: boolean;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function Sparkline(props: SparklineProps): JSX.Element;
+
+// ---- LollipopChart.d.ts
+export interface RankRow { label?: string; value: number; }
+
+export interface LollipopChartProps {
+  rows?: RankRow[];
+  height?: number;
+  unit?: string;
+  /** ONE role for every row — these are values of the same measure, not different series. */
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  /** Descending by default — a ranking the reader has to sort themselves is not a ranking. */
+  sort?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function LollipopChart(props: LollipopChartProps): JSX.Element;
+
+export interface DumbbellRow { label?: string; from: number; to: number; }
+
+export interface DumbbellChartProps {
+  rows?: DumbbellRow[];
+  height?: number;
+  fromLabel?: string;
+  toLabel?: string;
+  unit?: string;
+  /** Which direction is GOOD. Omit and the chart makes no judgement — for churn, down is better. */
+  improveWhen?: 'up' | 'down';
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Before and after, joined. The line IS the change — grouped bars leave the reader subtracting. */
+export declare function DumbbellChart(props: DumbbellChartProps): JSX.Element;
+
+export interface SlopeSeries { label?: string; data: number[]; }
+
+export interface SlopeChartProps {
+  series?: SlopeSeries[];
+  stops?: string[];
+  height?: number;
+  /** Rank mode puts POSITION on the y axis instead of value — a different question, not a variant. */
+  rank?: boolean;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function SlopeChart(props: SlopeChartProps): JSX.Element;
+/** The ranked slope chart. Shows who overtook whom. */
+export declare function BumpChart(props: SlopeChartProps): JSX.Element;
+
+export interface ParetoChartProps {
+  rows?: RankRow[];
+  height?: number;
+  threshold?: number;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Bars descending plus the cumulative line. The line is not optional — it is the work the chart does. */
+export declare function ParetoChart(props: ParetoChartProps): JSX.Element;
+
+export interface PyramidRow { label?: string; left: number; right: number; }
+
+export interface PopulationPyramidChartProps {
+  rows?: PyramidRow[];
+  leftLabel?: string;
+  rightLabel?: string;
+  height?: number;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Two series mirrored on ONE shared scale — per-side scales destroy the comparison silently. */
+export declare function PopulationPyramidChart(props: PopulationPyramidChartProps): JSX.Element;
+/** The same geometry for sensitivity ranges. */
+export declare function TornadoChart(props: PopulationPyramidChartProps): JSX.Element;
+
+// ---- RadarChart.d.ts
+export interface RadarChartProps {
+  axes?: string[];
+  series?: {label?: string; data: number[]}[];
+  size?: number;
+  /** One scale for every axis — per-axis scales make the enclosed shape meaningless. */
+  max?: number;
+  rings?: number;
+  fill?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function RadarChart(props: RadarChartProps): JSX.Element;
+
+export interface PolarAreaChartProps {
+  slices?: {label?: string; value: number}[];
+  size?: number;
+  rings?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** For cyclical categories (months, hours, compass points); a bar chart compares unordered ones better. */
+export declare function PolarAreaChart(props: PolarAreaChartProps): JSX.Element;
+
+export interface HeatmapChartProps {
+  matrix?: number[][];
+  rowLabels?: string[];
+  colLabels?: string[];
+  cell?: number;
+  gap?: number;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Intensity by opacity of one role, not a rainbow ramp — ordered by construction, survives greyscale. */
+export declare function HeatmapChart(props: HeatmapChartProps): JSX.Element;
+
+// ---- ScatterChart.d.ts
+export interface ScatterPoint { x: number; y: number; r?: number; label?: string; }
+
+export interface ScatterChartProps {
+  series?: {label?: string; points: ScatterPoint[]}[];
+  height?: number;
+  grid?: boolean;
+  bubble?: boolean;
+  maxRadius?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function ScatterChart(props: ScatterChartProps): JSX.Element;
+/** Scatter with a third variable on radius. Radius scales by √value so AREA tracks the number. */
+export declare function BubbleChart(props: ScatterChartProps): JSX.Element;
+
+export interface HistogramChartProps {
+  data?: number[];
+  bins?: number;
+  height?: number;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Bars touch, because the x axis is continuous — that is what separates a histogram from a bar chart. */
+export declare function HistogramChart(props: HistogramChartProps): JSX.Element;
+
+export interface BoxPlotGroup { label?: string; data: number[]; }
+
+export interface BoxPlotChartProps {
+  groups?: BoxPlotGroup[];
+  height?: number;
+  labels?: string[];
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Five-number summary with 1.5·IQR whiskers; outliers drawn individually rather than stretching them. */
+export declare function BoxPlotChart(props: BoxPlotChartProps): JSX.Element;
+
+// ---- StackedAreaChart.d.ts
+export interface TimeSeries { label?: string; data: number[]; }
+
+export interface StackedAreaChartProps {
+  series?: TimeSeries[];
+  labels?: string[];
+  height?: number;
+  /** 100% stacking. Answers "how is the mix changing" and deliberately discards the total. */
+  normalise?: boolean;
+  curve?: 'linear' | 'smooth';
+  title?: string;
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Only the bottom band sits on a flat baseline — put the largest, steadiest series there. */
+export declare function StackedAreaChart(props: StackedAreaChartProps): JSX.Element;
+
+export interface StreamGraphProps {
+  series?: TimeSeries[];
+  labels?: string[];
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Centred baseline, deliberately no y axis — an axis would imply a precision it cannot deliver. */
+export declare function StreamGraph(props: StreamGraphProps): JSX.Element;
+
+export interface StepLineChartProps {
+  series?: TimeSeries[];
+  labels?: string[];
+  height?: number;
+  /** When the step happens relative to the sample. 'after' suits "this value until the next reading". */
+  align?: 'before' | 'after' | 'middle';
+  points?: boolean;
+  title?: string;
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** For discrete change. A smooth line invents intermediate values that never existed. */
+export declare function StepLineChart(props: StepLineChartProps): JSX.Element;
+
+export interface RangeBand { label?: string; low: number[]; high: number[]; mid?: number[]; }
+
+export interface RangeAreaChartProps {
+  band?: RangeBand;
+  labels?: string[];
+  height?: number;
+  title?: string;
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Forecast or interval. The envelope is what says the single line is not known. */
+export declare function RangeAreaChart(props: RangeAreaChartProps): JSX.Element;
+
+export interface CalendarHeatmapProps {
+  values?: {date: string; value: number}[];
+  weeks?: number;
+  cell?: number;
+  gap?: number;
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  startWeekday?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Takes DATES and does the calendar arithmetic. Five intensity buckets, the most legible at 12px. */
+export declare function CalendarHeatmap(props: CalendarHeatmapProps): JSX.Element;
+
+// ---- TimelineChart.d.ts
+export interface TimelineEvent { label?: string; at: number; kind?: 'milestone' | 'note'; }
+
+export interface TimelineChartProps {
+  events?: TimelineEvent[];
+  min?: number;
+  max?: number;
+  height?: number;
+  ticks?: string[];
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** INSTANTS, where GanttChart draws spans. Labels alternate above and below to survive close spacing. */
+export declare function TimelineChart(props: TimelineChartProps): JSX.Element;
+
+export interface LorenzCurveChartProps {
+  values?: number[];
+  height?: number;
+  showGini?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Concentration. The diagonal is equality and the gap to it is the inequality, so the diagonal is drawn. */
+export declare function LorenzCurveChart(props: LorenzCurveChartProps): JSX.Element;
+
+export interface SmallMultipleSeries { label?: string; data: number[]; }
+
+export interface SmallMultiplesChartProps {
+  panels?: SmallMultipleSeries[];
+  columns?: number;
+  panelHeight?: number;
+  /** True by default. Per-panel scales maximise each shape and make cross-panel comparison a lie. */
+  sharedScale?: boolean;
+  area?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function SmallMultiplesChart(props: SmallMultiplesChartProps): JSX.Element;
+
+export interface BigNumberChartProps {
+  value?: string | number;
+  label?: string;
+  delta?: number;
+  deltaUnit?: string;
+  /** Required for the chart to judge at all — for churn or cost, a decrease is good. */
+  improveWhen?: 'up' | 'down';
+  trend?: number[];
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Direction is stated in words as well as colour and arrow, so it survives greyscale. */
+export declare function BigNumberChart(props: BigNumberChartProps): JSX.Element;
+
+export interface RadialLineChartProps {
+  series?: {label?: string; data: number[]}[];
+  axes?: string[];
+  size?: number;
+  max?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Closed loop, so December meets January. The axis order is a real sequence, unlike a radar's. */
+export declare function RadialLineChart(props: RadialLineChartProps): JSX.Element;
+
+// ---- ViolinChart.d.ts
+export interface DistGroup { label?: string; data: number[]; }
+
+export interface ViolinChartProps {
+  groups?: DistGroup[];
+  height?: number;
+  labels?: string[];
+  showMedian?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Mirrored kernel density per group — shows the shape a box plot's five numbers hide. */
+export declare function ViolinChart(props: ViolinChartProps): JSX.Element;
+
+export interface RidgelineChartProps {
+  groups?: DistGroup[];
+  height?: number;
+  /** How far rows overlap. The overlap buys vertical space at the cost of occluding tails. */
+  overlap?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function RidgelineChart(props: RidgelineChartProps): JSX.Element;
+
+export interface DensityChartProps {
+  series?: DistGroup[];
+  height?: number;
+  fill?: boolean;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Overlaid smooth curves. Past three series use RidgelineChart — the overlap stops being readable. */
+export declare function DensityChart(props: DensityChartProps): JSX.Element;
+
+export interface BeeswarmChartProps {
+  groups?: DistGroup[];
+  height?: number;
+  labels?: string[];
+  radius?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Every observation as a dot — the only distribution chart that hides nothing. Under a few hundred points. */
+export declare function BeeswarmChart(props: BeeswarmChartProps): JSX.Element;
+
+export interface ErrorBarPoint { label?: string; value: number; low: number; high: number; }
+
+export interface ErrorBarChartProps {
+  points?: ErrorBarPoint[];
+  height?: number;
+  labels?: string[];
+  /** One role for all points — they are readings of one quantity. */
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** A point estimate with its interval. Anything reporting a measured average should use this, not a bar. */
+export declare function ErrorBarChart(props: ErrorBarChartProps): JSX.Element;
+
+// ---- WaffleChart.d.ts
+export interface WaffleSlice { label?: string; value: number; }
+
+export interface WaffleChartProps {
+  slices?: WaffleSlice[];
+  columns?: number;
+  rows?: number;
+  cell?: number;
+  gap?: number;
+  title?: string;
+  unit?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** 10×10 by default so each square is exactly one percent — the reader counts instead of judging an angle. */
+export declare function WaffleChart(props: WaffleChartProps): JSX.Element;
+
+export interface PictogramRow { label?: string; value: number; }
+
+export interface PictogramChartProps {
+  rows?: PictogramRow[];
+  /** How much one glyph represents. Glyphs REPEAT at a fixed size; they are never scaled. */
+  per?: number;
+  glyph?: 'circle' | 'square' | 'person';
+  size?: number;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function PictogramChart(props: PictogramChartProps): JSX.Element;
+
+export interface SunburstNode { label?: string; value?: number; children?: SunburstNode[]; }
+
+export interface SunburstChartProps {
+  root?: SunburstNode;
+  size?: number;
+  rings?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Hierarchy as rings. Parent values are summed from children, never trusted. */
+export declare function SunburstChart(props: SunburstChartProps): JSX.Element;
+
+export interface MarimekkoColumn { label?: string; width: number; parts: {label?: string; value: number}[]; }
+
+export interface MarimekkoChartProps {
+  columns?: MarimekkoColumn[];
+  height?: number;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Stacked bars whose WIDTHS also carry a value — two dimensions where a stacked bar has one. */
+export declare function MarimekkoChart(props: MarimekkoChartProps): JSX.Element;
+
+export interface RadialBarRow { label?: string; value: number; }
+
+export interface RadialBarChartProps {
+  rows?: RadialBarRow[];
+  size?: number;
+  max?: number;
+  thickness?: number;
+  unit?: string;
+  title?: string;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Concentric arcs. Honestly a decorative encoding — an inner ring is shorter than an outer one at the
+ * same value, so a bar chart is more accurate. Here because progress-ring stacks are a real pattern;
+ * every row prints its number so the reader never relies on arc length.
+ */
+export declare function RadialBarChart(props: RadialBarChartProps): JSX.Element;
+
+// ---- Accordion.d.ts
+export interface AccordionItem { key: string; title: string; supporting?: string; content: React.ReactNode; disabled?: boolean; }
+export interface AccordionProps {
+  items: AccordionItem[];
+  multiple?: boolean;
+  /** Controlled open keys. */
+  open?: string[];
+  defaultOpen?: string[];
+  onChange?: (open: string[]) => void;
+  variant?: 'divided' | 'separated';
+  style?: object;
+}
+/** Independent sections that expand in place. */
+export declare function Accordion(props: AccordionProps): JSX.Element;
+
+// ---- AppointmentCard.d.ts
+export type AppointmentStatus = 'scheduled' | 'confirmed' | 'inService' | 'done' | 'noShow' | 'cancelled';
+export interface AppointmentCardProps {
+  start: string;
+  minutes: number;
+  client: {name: string; src?: string};
+  services: string[];
+  staff?: string;
+  status?: AppointmentStatus;
+  /** Omit for roles that may not see money. */
+  price?: number;
+  currency?: string;
+  timeZone?: string;
+  locale?: string;
+  onPress?: () => void;
+  trailing?: React.ReactNode;
+  /** Status names and "to"/"with", for non-English apps. */
+  labels?: Partial<Record<AppointmentStatus, string>> & {to?: string; with?: string};
+  style?: object;
+}
+/** One appointment row; status drives the whole visual hierarchy. */
+export declare function AppointmentCard(props: AppointmentCardProps): JSX.Element;
+
+// ---- Banner.d.ts
+export interface BannerProps {
+  tone?: 'info' | 'success' | 'warning' | 'error';
+  /** Defaults by tone; `null` for none. */
+  icon?: string | null;
+  title?: string;
+  children?: React.ReactNode;
+  /** At most two are rendered. */
+  actions?: {label: string; onPress?: () => void}[];
+  onDismiss?: () => void;
+  style?: object;
+}
+/** Persistent inline message about a condition that is still true. */
+export declare function Banner(props: BannerProps): JSX.Element;
+
+// ---- Chip.d.ts
+export interface ChipProps {
+  variant?: 'assist' | 'filter' | 'input' | 'suggestion';
+  label: string;
+  icon?: string;
+  selected?: boolean;
+  disabled?: boolean;
+  onPress?: () => void;
+  onClose?: () => void;
+  style?: object;
+}
+
+/** Chip — assist, filter, input or suggestion. Filter shows a leading check when selected. */
+export declare function Chip(props: ChipProps): JSX.Element;
+/** A wrapping row of chips. */
+export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): JSX.Element;
+
+// ---- CircularProgress.d.ts
+export interface CircularProgressProps {
+  value?: number;
+  indeterminate?: boolean;
+  size?: number;
+  strokeWidth?: number;
+  /** Determinate arc needs a drawing lib — wire react-native-svg here. Without it, determinate falls back to the spinner. */
+  renderArc?: (opts: {value: number; size: number; strokeWidth: number; color: string; track: string}) => React.ReactNode;
+  style?: object;
+}
+
+/** Circular progress. Spinner is dependency-free; the determinate arc requires react-native-svg or Skia. */
+export declare function CircularProgress(props: CircularProgressProps): JSX.Element;
+
+// ---- Countdown.d.ts
+export interface CountdownProps {
+  endsAt: string | number;
+  duration?: number;
+  format?: (mmss: string) => string;
+  /** Seconds-left marks at which the polite live region speaks. Default [60, 10]. */
+  announceAt?: number[];
+  announce?: (secondsLeft: number) => string;
+  warnBelow?: number;
+  onExpired?: () => void;
+  icon?: string | null;
+  style?: object;
+}
+export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
+/** Time running out, announced at thresholds rather than every second. */
+export declare function Countdown(props: CountdownProps): JSX.Element;
+/** Time elapsed in whole minutes, announced every N minutes. */
+export declare function ElapsedTimer(props: ElapsedTimerProps): JSX.Element;
+
+// ---- Dialog.d.ts
+export interface DialogProps {
+  open?: boolean;
+  icon?: React.ReactNode;
+  headline?: string;
+  children?: React.ReactNode;
+  actions?: React.ReactNode;
+  /** Stack the action row vertically when two labels would collide — a call-site decision. */
+  stackedActions?: boolean;
+  onDismiss?: () => void;
+  style?: object;
+}
+
+/** Dialog surface + scrim (overlay, not a native Modal — wrap in <Modal> in your app). */
+export declare function Dialog(props: DialogProps): JSX.Element;
+
+// ---- EmptyState.d.ts
+export interface EmptyStateProps {
+  variant?: 'empty' | 'noResults' | 'error' | 'offline';
+  headline?: string;
+  body?: string;
+  icon?: string;
+  action?: {label: string; onPress?: () => void};
+  secondaryAction?: {label: string; onPress?: () => void};
+  compact?: boolean;
+  style?: object;
+}
+/** What a screen shows when there is nothing to show — and which of four reasons it is. */
+export declare function EmptyState(props: EmptyStateProps): JSX.Element;
+
+// ---- LinearProgress.d.ts
+export interface LinearProgressProps {
+  value?: number;
+  indeterminate?: boolean;
+  style?: object;
+}
+
+/** Linear progress — determinate width or an indeterminate Animated sweep. */
+export declare function LinearProgress(props: LinearProgressProps): JSX.Element;
+
+// ---- List.d.ts
+export interface ListProps { children?: React.ReactNode; style?: object; }
+export interface ListItemProps {
+  headline: string;
+  supporting?: string;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onPress?: () => void;
+  style?: object;
+}
+
+/** Vertical list container. Row height follows line count; supporting text clamps via numberOfLines. */
+export declare function List(props: ListProps): JSX.Element;
+/** One list row: leading slot, headline + supporting, trailing slot. Pressable only with onPress. */
+export declare function ListItem(props: ListItemProps): JSX.Element;
+
+// ---- Skeleton.d.ts
+export interface SkeletonProps {
+  variant?: 'text' | 'circle' | 'rect';
+  /** For `text`: line count. The last line is drawn at 60% width. */
+  lines?: number;
+  width?: number | string;
+  height?: number;
+  /** For `rect` without a height. */
+  aspectRatio?: number;
+  style?: object;
+}
+export interface SkeletonGroupProps {
+  label?: string;
+  children?: React.ReactNode;
+  style?: object;
+}
+/** Placeholder geometry shaped like the content on its way. Pulse stops under reduced motion. */
+export declare function Skeleton(props: SkeletonProps): JSX.Element;
+/** The single busy region a screen reader hears; children share one pulse. */
+export declare function SkeletonGroup(props: SkeletonGroupProps): JSX.Element;
+
+// ---- Snackbar.d.ts
+export interface SnackbarProps {
+  open?: boolean;
+  children?: React.ReactNode;
+  /** One action only — a second decision under a timer is a dialog, not a snackbar. */
+  action?: {label: string; onPress?: () => void};
+  showClose?: boolean;
+  onDismiss?: () => void;
+  /** Declares that the text wrapped: the action drops to its own row and the height goes 48→68. */
+  multiline?: boolean;
+  /** Sit in the layout rather than pinned to the bottom — for previews and embedded use. */
+  inline?: boolean;
+  style?: object;
+}
+
+export declare function Snackbar(props: SnackbarProps): JSX.Element;
+
+// ---- SwipeableRow.d.ts
+export interface SwipeAction { key: string; label: string; icon: string; destructive?: boolean; onPress?: () => void; }
+export interface SwipeableRowProps { children: React.ReactNode; actions: SwipeAction[]; /** A visible button that opens the same actions — for mouse and switch users. */ showMore?: boolean; style?: object; }
+/** Swipe to reveal actions — also exposed as accessibility actions, never swipe-only. */
+export declare function SwipeableRow(props: SwipeableRowProps): JSX.Element;
+
+// ---- Timeline.d.ts
+export interface TimelineEvent { key: string; title: string; time?: string; body?: string; icon?: string; status?: 'done' | 'current' | 'upcoming' | 'error'; }
+export interface TimelineProps { events: TimelineEvent[]; style?: object; }
+/** A vertical list of events in order — order progress, history, audit log. */
+export declare function Timeline(props: TimelineProps): JSX.Element;
+
+// ---- Tooltip.d.ts
+export interface TooltipProps {
+  open?: boolean;
+  /** `plain` describes an element and is `role="tooltip"`; `rich` explains and is a `dialog`. */
+  variant?: 'plain' | 'rich';
+  /** Rich only — a short title above the body. */
+  subhead?: string;
+  children?: React.ReactNode;
+  /** Rich only — up to two text actions; a plain tooltip cannot hold anything reachable. */
+  actions?: {label: string; onPress?: () => void}[];
+  /** Points the caret and applies the 8dp offset; actual positioning needs a measured rect. */
+  placement?: 'top' | 'bottom' | 'left' | 'right';
+  onDismiss?: () => void;
+  style?: object;
+}
+
+export declare function Tooltip(props: TooltipProps): JSX.Element;
+
+// ---- Avatar.d.ts
+export interface AvatarProps {
+  /** Used for the initials, the derived colour and the accessible name. */
+  name?: string;
+  src?: string;
+  /** Material Symbol shown with no image and no name. */
+  icon?: string;
+  size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  shape?: 'circle' | 'rounded';
+  status?: 'online' | 'away' | 'busy' | 'offline';
+  style?: object;
+}
+export interface AvatarGroupProps {
+  people: {name?: string; src?: string}[];
+  max?: number;
+  size?: AvatarProps['size'];
+  style?: object;
+}
+/** Image, initials or icon — with colour derived from the name so a person is the same colour everywhere. */
+export declare function Avatar(props: AvatarProps): JSX.Element;
+/** Overlapping stack with an "and N more" overflow. */
+export declare function AvatarGroup(props: AvatarGroupProps): JSX.Element;
+
+// ---- Badge.d.ts
+export interface BadgeProps {
+  /** Omit for the 6dp dot. */
+  count?: number | string;
+  /** Cap the displayed number — 100 renders '99+' when max is 99. Does not affect the announcement. */
+  max?: number;
+  /** What the count means, e.g. 'unread messages'. Announced as "3 unread messages". */
+  label?: string;
+  style?: object;
+}
+
+/** Small count or dot marker, usually pinned to an icon. */
+export declare function Badge(props: BadgeProps): JSX.Element;
+
+// ---- Card.d.ts
+export interface CardProps {
+  variant?: 'elevated' | 'filled' | 'outlined';
+  /** Makes the card a Pressable; elevated cards drop to level0 while pressed. */
+  onPress?: () => void;
+  /**
+   * Clip children to the card's radius — needed for edge-to-edge media. Costs a wrapper View,
+   * because on iOS `overflow: 'hidden'` and `shadow*` on the same View cancel out.
+   */
+  clip?: boolean;
+  accessibilityLabel?: string;
+  /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
+  className?: string;
+  /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
+  'aria-label'?: string;
+  style?: object;
+  children?: React.ReactNode;
+}
+
+/** Surface container for related content — elevated, filled or outlined. */
+export declare function Card(props: CardProps): JSX.Element;
+
+// ---- Divider.d.ts
+export interface DividerProps {
+  /** 'full' spans the container; 'inset' indents both sides 16dp; 'middle-inset' indents the start. */
+  variant?: 'full' | 'inset' | 'middle-inset';
+  vertical?: boolean;
+  style?: object;
+}
+
+/** Hairline rule between content. */
+export declare function Divider(props: DividerProps): JSX.Element;
+
+// ---- Icon.d.ts
+export interface IconProps {
+  /** Material Symbols name, e.g. 'home'. Resolved as a ligature — unreliable on iOS, see prompt. */
+  name?: string;
+  /** Hex codepoint without the '\u', e.g. 'e88a'. Overrides `name` and always renders. */
+  codepoint?: string;
+  /** Omit on the web and the cascade sizes the icon contextually; required on native. */
+  size?: number;
+  /** Omit on the web and the cascade tints the icon contextually; required on native. */
+  color?: string;
+  /** The filled optical variant. Web only — RN cannot reach the FILL axis. */
+  filled?: boolean;
+  /**
+   * Only pass this when the icon carries meaning no adjacent text already carries. Supplying it makes
+   * the icon a labelled image; omitting it hides the icon from assistive tech, which is the right
+   * default because the glyph is text and would otherwise leak its ligature name.
+   */
+  accessibilityLabel?: string;
+  /** Web alias for `accessibilityLabel`. */
+  'aria-label'?: string;
+  style?: object;
+  children?: string;
+}
+
+/**
+ * Material Symbols glyph. Variable axes are not reachable from React Native.
+ *
+ * Renders a dashed placeholder and warns once when the face is unavailable, rather than silently
+ * rendering clipped ligature text.
+ */
+export declare function Icon(props: IconProps): JSX.Element;
+
+// ---- ButtonGroup.d.ts
+export interface ButtonGroupProps {
+  connected?: boolean;
+  children?: React.ReactNode;
+  style?: object;
+}
+
+export declare function ButtonGroup(props: ButtonGroupProps): JSX.Element;
+
+// ---- Carousel.d.ts
+export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
+
+export interface CarouselProps {
+  items?: CarouselItem[];
+  variant?: 'multi-browse' | 'hero' | 'uncontained';
+  onSelect?: (item: CarouselItem, index: number) => void;
+  label?: string;
+  style?: object;
+}
+
+export declare function Carousel(props: CarouselProps): JSX.Element;
+
+export declare const CenteredHeroCarousel: React.FC<CarouselProps>;
+
+export declare const UncontainedCarousel: React.FC<CarouselProps>;
+
+// ---- DatePicker.d.ts
+export interface DateSelection { start: string | null; end: string | null; }
+
+export interface DatePickerLabels {
+  card: string;
+  empty: string;
+  previousMonth: string;
+  nextMonth: string;
+  toKeyboard: string;
+  toCalendar: string;
+  input: string;
+  inputPlaceholder: string;
+  /** Error under the keyboard field when the text is not a real date. */
+  invalid: string;
+  cancel: string;
+  confirm: string;
+}
+
+export interface DatePickerProps {
+  value?: string | Date;
+  rangeEnd?: string | Date;
+  range?: boolean;
+  mode?: 'calendar' | 'input';
+  month?: number;
+  year?: number;
+  locale?: string;
+  firstDayOfWeek?: number;
+  labels?: Partial<DatePickerLabels>;
+  isDayDisabled?: (date: string) => boolean | string | null | undefined;
+  onChange?: (selection: DateSelection) => void;
+  onCancel?: () => void;
+  onConfirm?: (selection: DateSelection) => void;
+  style?: object;
+}
+
+export declare function DatePicker(props: DatePickerProps): JSX.Element;
+
+export declare const DateRangePicker: React.FC<DatePickerProps>;
+
+// ---- DockedToolbar.d.ts
+export interface DockedToolbarProps { children?: React.ReactNode; vibrant?: boolean; style?: object; }
+
+export interface FlexibleBottomAppBarProps {
+  children?: React.ReactNode;
+  fab?: React.ReactNode;
+  arrangement?: 'spaced' | 'centered' | 'start';
+  height?: 'medium' | 'large';
+  style?: object;
+}
+
+export declare function DockedToolbar(props: DockedToolbarProps): JSX.Element;
+
+export declare function FlexibleBottomAppBar(props: FlexibleBottomAppBarProps): JSX.Element;
+
+// ---- ExpressiveNavBar.d.ts
+export interface ExpressiveNavItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; }
+
+export interface ExpressiveNavBarProps {
+  destinations?: ExpressiveNavItem[];
+  activeKey?: string;
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+export declare function ExpressiveNavBar(props: ExpressiveNavBarProps): JSX.Element;
+
+// ---- ExpressiveTextField.d.ts
+export interface ExpressiveTextFieldProps {
+  label?: string;
+  value?: string;
+  placeholder?: string;
+  supporting?: string;
+  error?: boolean;
+  /** Shown in place of `supporting` while `error` is set, and folded into the announced name. */
+  errorText?: string;
+  disabled?: boolean;
+  shape?: 'rounded' | 'boxy';
+  tone?: 'tonal' | 'plain';
+  labelPosition?: 'above' | 'inside' | 'cutout';
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onChangeText?: (text: string) => void;
+  /** Overrides `label` as the announced name. Only needed when the visible label is not the name. */
+  accessibilityLabel?: string;
+  /** Colour behind the cutout label's notch; default `surface`. */
+  labelBackground?: string;
+  /** Adds " *" to the label and `aria-required`. */
+  required?: boolean;
+  style?: object;
+}
+
+export declare function ExpressiveTextField(props: ExpressiveTextFieldProps): JSX.Element;
+
+// ---- FabMenu.d.ts
+export interface FabMenuItem { key: string; label: string; icon: React.ReactNode; onPress?: () => void; }
+
+export interface FabMenuProps {
+  items?: FabMenuItem[];
+  open?: boolean;
+  icon?: React.ReactNode;
+  closeIcon?: React.ReactNode;
+  onToggle?: () => void;
+  style?: object;
+}
+
+export declare function FabMenu(props: FabMenuProps): JSX.Element;
+
+// ---- LinearWavyProgress.d.ts
+export interface LinearWavyProgressProps {
+  /** 0–1 for determinate. Omit for the indeterminate form. */
+  value?: number;
+  amplitude?: number;
+  wavelength?: number;
+  thickness?: number;
+  width?: number;
+  style?: object;
+}
+
+export interface CircularWavyProgressProps {
+  /** 0–1 for determinate. Omit for the indeterminate form. */
+  value?: number;
+  size?: number;
+  amplitude?: number;
+  lobes?: number;
+  thickness?: number;
+  style?: object;
+}
+
+/**
+ * Linear wavy progress. The active track is a sine wave that scrolls while the process runs and
+ * FLATTENS as the bar completes — that flattening is the arrival cue and the reason to use this over
+ * the plain indicator. Takes `react-native-svg` through the SVG seam.
+ */
+export declare function LinearWavyProgress(props: LinearWavyProgressProps): JSX.Element;
+
+/** A scalloped ring whose wave flattens as it fills. */
+export declare function CircularWavyProgress(props: CircularWavyProgressProps): JSX.Element;
+
+// ---- LoadingIndicator.d.ts
+export interface LoadingIndicatorProps {
+  size?: number;
+  /** Wrap in a primary-container circle — for use over busy surfaces. */
+  contained?: boolean;
+  color?: string;
+  style?: object;
+}
+
+export declare function LoadingIndicator(props: LoadingIndicatorProps): JSX.Element;
+
+// ---- MaterialShape.d.ts
+export interface MaterialShapeProps {
+  /** Shape name from MATERIAL_SHAPES — 'circle' | 'cookie4' | 'clover8' | 'burst' | 'heart' | … */
+  name?: string;
+  size?: number;
+  color?: string;
+  /** Content clipped to the shape instead of filling it. Web only — see the prompt. */
+  children?: React.ReactNode;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export interface ShapeMorphProps {
+  from?: string;
+  to?: string;
+  /** 0–1. Pass it to drive the morph yourself; omit it and `trigger` animates it. */
+  progress?: number;
+  /** 'press' and 'loop' work on device; 'hover' only under react-native-web. */
+  trigger?: 'press' | 'loop' | 'hover';
+  size?: number;
+  color?: string;
+  duration?: number;
+  style?: object;
+}
+
+/** A single shape from the Material 3 Expressive shape library, drawn through the SVG seam. */
+export declare function MaterialShape(props: MaterialShapeProps): JSX.Element;
+
+/** Morph between two named shapes — real geometric interpolation, not a radius trick. */
+export declare function ShapeMorph(props: ShapeMorphProps): JSX.Element;
+
+/** Every shape in the library, keyed by name. */
+export declare const MATERIAL_SHAPES: Record<string, {r: (t: number) => number; post?: (pts: number[][]) => number[][]}>;
+export declare const SHAPE_NAMES: string[];
+
+/** Sample a named shape to normalised points — same count and order for every shape, so any two lerp. */
+export declare function shapePoints(name: string): number[][];
+/** Linear interpolation between two point sets — this is the morph. */
+export declare function lerpPoints(a: number[][], b: number[][], t: number): number[][];
+/** Closed cubic path through the points. */
+export declare function pointsToPath(pts: number[][], size?: number): string;
+/** Named shape → SVG path string at `size`. */
+export declare function shapePath(name: string, size?: number): string;
+
+// ---- SearchBar.d.ts
+export interface SearchBarProps {
+  value?: string;
+  placeholder?: string;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onChangeText?: (text: string) => void;
+  onSubmit?: () => void;
+  /** Name of the clear button shown while there is text (needs `onChangeText`). Default "Clear search". */
+  clearLabel?: string;
+  /** Overrides `placeholder` as the announced name. */
+  accessibilityLabel?: string;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  style?: object;
+}
+
+export declare function SearchBar(props: SearchBarProps): JSX.Element;
+
+// ---- SegmentedList.d.ts
+export interface SegItem { headline: string; supporting?: string; leading?: React.ReactNode; trailing?: React.ReactNode; }
+
+export interface SegmentedListProps {
+  items?: SegItem[];
+  selectedIndex?: number;
+  onSelect?: (index: number) => void;
+  style?: object;
+}
+
+export declare function SegmentedList(props: SegmentedListProps): JSX.Element;
+
+export declare function StaticListItem(props: object): JSX.Element;
+
+// ---- ShortNavigationBar.d.ts
+export interface ShortNavItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; }
+
+export interface ShortNavigationBarProps {
+  items?: ShortNavItem[];
+  activeKey?: string;
+  arrangement?: 'equal-weight' | 'centered';
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+export declare function ShortNavigationBar(props: ShortNavigationBarProps): JSX.Element;
+
+// ---- SplitButton.d.ts
+export interface SplitButtonProps {
+  label: string;
+  icon?: React.ReactNode;
+  variant?: 'filled' | 'tonal' | 'elevated' | 'outlined';
+  open?: boolean;
+  disabled?: boolean;
+  onPress?: () => void;
+  onToggle?: () => void;
+  style?: object;
+}
+
+export declare function SplitButton(props: SplitButtonProps): JSX.Element;
+
+// ---- TimePicker.d.ts
+export interface TimePickerProps {
+  hour?: number;
+  minute?: number;
+  period?: 'AM' | 'PM';
+  mode?: 'dial' | 'input';
+  onChange?: (value: {hour: number; minute: number; period: string}) => void;
+  style?: object;
+}
+
+export declare function TimePicker(props: TimePickerProps): JSX.Element;
+
+// ---- ToggleButton.d.ts
+export interface ToggleButtonProps {
+  children?: React.ReactNode;
+  icon?: React.ReactNode;
+  selected?: boolean;
+  variant?: 'filled' | 'elevated' | 'tonal' | 'outlined';
+  size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  disabled?: boolean;
+  onChange?: (selected: boolean) => void;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function ToggleButton(props: ToggleButtonProps): JSX.Element;
+
+export declare const ElevatedToggleButton: React.FC<ToggleButtonProps>;
+
+export declare const TonalToggleButton: React.FC<ToggleButtonProps>;
+
+export declare const OutlinedToggleButton: React.FC<ToggleButtonProps>;
+
+// ---- Toolbar.d.ts
+export interface ToolbarProps { children?: React.ReactNode; vibrant?: boolean; style?: object; }
+
+export declare function Toolbar(props: ToolbarProps): JSX.Element;
+
+export interface ToolbarDividerProps { style?: object; }
+
+export declare function ToolbarDivider(props: ToolbarDividerProps): JSX.Element;
+
+// ---- WideNavigationRail.d.ts
+export interface RailItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; }
+
+export interface WideNavigationRailProps {
+  items?: RailItem[];
+  activeKey?: string;
+  expanded?: boolean;
+  header?: React.ReactNode;
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+export declare function WideNavigationRail(props: WideNavigationRailProps): JSX.Element;
+
+export declare const ModalWideNavigationRail: React.FC<WideNavigationRailProps>;
+
+// ---- Autocomplete.d.ts
+export interface AutocompleteOption { label: string; value: string; supporting?: string; }
+export interface AutocompleteProps {
+  label?: string;
+  value?: string;
+  options?: AutocompleteOption[];
+  onChangeText?: (text: string) => void;
+  onSelect?: (option: AutocompleteOption) => void;
+  freeSolo?: boolean;
+  minChars?: number;
+  maxResults?: number;
+  filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
+  emptyText?: string;
+  supporting?: string;
+  error?: boolean;
+  errorText?: string;
+  disabled?: boolean;
+  variant?: 'filled' | 'outlined';
+  style?: object;
+}
+/** A text field that suggests as you type — the WAI-ARIA combobox pattern. */
+export declare function Autocomplete(props: AutocompleteProps): JSX.Element;
+/** Accent- and case-insensitive; prefix matches rank above substring matches. */
+export declare function defaultFilter(query: string, options: AutocompleteOption[]): AutocompleteOption[];
+
+// ---- BusinessHoursEditor.d.ts
+export interface Interval { start: string; end: string; }
+export interface DayHours { open: boolean; intervals: Interval[]; }
+export interface BusinessHoursEditorProps {
+  /** Seven entries, Monday first unless `weekdays` reorders them. */
+  value: DayHours[];
+  onChange?: (v: DayHours[]) => void;
+  weekdays?: string[];
+  labels?: {closed?: string; addBreak?: string; copy?: string; endsBefore?: string; overlaps?: string; invalid?: string};
+  /** Read-only view: inputs, switches and buttons disabled with the M3 disabled tones. */
+  disabled?: boolean;
+  style?: object;
+}
+/** Opening hours per weekday as intervals, with breaks and "copy to weekdays". */
+export declare function BusinessHoursEditor(props: BusinessHoursEditorProps): JSX.Element;
+/** Per-interval problem codes, shareable with the server. */
+export declare function validateDay(day: DayHours): (null | 'invalid' | 'endsBefore' | 'overlaps')[];
+
+// ---- Checkbox.d.ts
+export interface CheckboxProps {
+  checked?: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  error?: boolean;
+  onChange?: (checked: boolean) => void;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Checkbox — 18dp box in a 40dp touch target. Check mark is an Icon glyph. */
+export declare function Checkbox(props: CheckboxProps): JSX.Element;
+
+// ---- ChipInput.d.ts
+export interface ChipInputProps { value?: string[]; onChange?: (tags: string[]) => void; label?: string; placeholder?: string; max?: number; /** Invalid tags stay, drawn in the error colour. */ validate?: (tag: string) => boolean; /** M3 disabled tones; chips stay readable, remove buttons hidden. */ disabled?: boolean; supporting?: string; style?: object; }
+/** Free-form tags: Enter or comma commits, paste splits, Backspace selects then removes. */
+export declare function ChipInput(props: ChipInputProps): JSX.Element;
+
+// ---- ColorSwatchPicker.d.ts
+export interface Swatch { value: string; name: string; }
+export interface ColorSwatchPickerProps { swatches: Swatch[]; value?: string; onChange?: (value: string) => void; label?: string; size?: number; style?: object; }
+/** Choose from a curated set of named colours; the check contrasts with each swatch. */
+export declare function ColorSwatchPicker(props: ColorSwatchPickerProps): JSX.Element;
+
+// ---- FileUpload.d.ts
+export interface UploadFile {
+  key: string;
+  name: string;
+  size?: number;
+  status?: 'queued' | 'uploading' | 'done' | 'error';
+  /** 0–1. */
+  progress?: number;
+  error?: string;
+}
+export interface FileUploadProps {
+  files?: UploadFile[];
+  /** Run your platform picker here; the component does not open one. */
+  onPick?: () => void;
+  onRemove?: (key: string) => void;
+  onRetry?: (key: string) => void;
+  label?: string;
+  /** Human-readable accepted types, shown up front. */
+  accept?: string;
+  maxSizeMB?: number;
+  multiple?: boolean;
+  disabled?: boolean;
+  style?: object;
+}
+/** Drop zone plus a per-file list of progress, failure and removal. */
+export declare function FileUpload(props: FileUploadProps): JSX.Element;
+export declare function formatBytes(bytes?: number): string;
+
+// ---- MaskedField.d.ts
+export interface MaskedFieldProps {
+  /** Which document or code format to mask and validate against. */
+  format?: 'cpf' | 'cnpj' | 'cep' | 'phoneBR' | 'cnh' | 'pis' | 'tituloEleitor' | 'placa'
+    | 'processoCNJ' | 'boleto' | 'iban' | 'card' | 'imei' | 'isbn' | 'gtin' | 'zipUS' | 'ssnUS' | 'postcodeUK';
+  value?: string;
+  /** Defaults to the format's own label ('CPF', 'IBAN', …). */
+  label?: string;
+  variant?: 'filled' | 'outlined';
+  supporting?: string;
+  /** Puts a correctly-formed value in the supporting line. On by default. */
+  showExample?: boolean;
+  disabled?: boolean;
+  required?: boolean;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  /** Receives the RAW value (digits or alphanumerics) first, the masked string second. */
+  onChangeText?: (raw: string, formatted: string) => void;
+  /** Fires when validity flips, so a form can gate submission without repeating the check. */
+  onValidChange?: (valid: boolean) => void;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/**
+ * Text field that masks as you type and verifies the format's real check digits.
+ * Complains on blur or at full length, then re-checks every keystroke so the error clears immediately.
+ */
+export declare function MaskedField(props: MaskedFieldProps): JSX.Element;
+
+export interface CodeFormatSpec {
+  mask: string;
+  keyboard: string;
+  label: string;
+  hint: string;
+  example?: string;
+  /** Absent or true when the format carries a verifiable check digit; false when only shape is checked. */
+  checkDigit?: boolean;
+  validate: (value: string) => boolean;
+}
+
+/** The format table, for driving a picker or reusing a validator away from the component. */
+export declare function useCodeFormats(): Record<string, CodeFormatSpec>;
+
+// ---- NumberStepper.d.ts
+export interface NumberStepperProps { value?: number; onChange?: (v: number) => void; min?: number; max?: number; step?: number; label?: string; suffix?: string; disabled?: boolean; style?: object; }
+/** A small integer with − and +, and a typeable value clamped on blur. */
+export declare function NumberStepper(props: NumberStepperProps): JSX.Element;
+
+// ---- OTPInput.d.ts
+export interface OTPInputProps {
+  length?: number;
+  value?: string;
+  onChangeText?: (code: string) => void;
+  /** Fires once when the last character arrives. */
+  onComplete?: (code: string) => void;
+  alphanumeric?: boolean;
+  secure?: boolean;
+  error?: boolean;
+  errorText?: string;
+  label?: string;
+  autoFocus?: boolean;
+  disabled?: boolean;
+  style?: object;
+}
+/** A one-time code drawn as cells over ONE input, so paste and SMS autofill work. */
+export declare function OTPInput(props: OTPInputProps): JSX.Element;
+
+// ---- PasswordField.d.ts
+export interface PasswordFieldProps { value?: string; onChangeText?: (v: string) => void; label?: string; /** 'new' shows the meter and rules and sets the new-password autofill hint. */ mode?: 'current' | 'new'; rules?: {label: string; test: (v: string) => boolean}[]; error?: boolean; errorText?: string; supporting?: string; disabled?: boolean; required?: boolean; autoFocus?: boolean; onSubmitEditing?: (e: unknown) => void; /** Default 'outlined'. */ variant?: 'filled' | 'outlined'; style?: object; }
+/** Password with a reveal toggle; strength meter and rules in 'new' mode. */
+export declare function PasswordField(props: PasswordFieldProps): JSX.Element;
+/** 0–4, scored on length and character variety. */
+export declare function passwordStrength(value?: string): number;
+export declare const DEFAULT_RULES: {label: string; test: (v: string) => boolean}[];
+
+// ---- Radio.d.ts
+export interface RadioProps {
+  selected?: boolean;
+  disabled?: boolean;
+  /** Error state — both rings and the dot take the error role. */
+  error?: boolean;
+  onSelect?: () => void;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Radio button — single-choice, so it takes selected/onSelect rather than a toggle. */
+export declare function Radio(props: RadioProps): JSX.Element;
+
+// ---- RangeSlider.d.ts
+export interface RangeSliderProps { value: [number, number]; onChange?: (v: [number, number]) => void; min?: number; max?: number; step?: number; /** Smallest allowed distance between the thumbs. */ minGap?: number; format?: (n: number) => string; labels?: [string, string]; style?: object; }
+/** Two thumbs that never cross; each is its own slider for assistive tech. */
+export declare function RangeSlider(props: RangeSliderProps): JSX.Element;
+
+// ---- Rating.d.ts
+export interface RatingProps { value?: number; max?: number; onChange?: (v: number) => void; /** Display only: renders halves, not focusable. Default when no onChange. */ readOnly?: boolean; size?: number; /** Review count shown beside a display. */ count?: number; label?: string; style?: object; }
+/** A score out of N — interactive radio group, or a read-only display with halves. */
+export declare function Rating(props: RatingProps): JSX.Element;
+
+// ---- Select.d.ts
+export interface SelectOption { label: string; value: string; }
+
+export interface SelectProps {
+  label?: string;
+  value?: string;
+  options?: SelectOption[];
+  supporting?: string;
+  /** Error state — field, label and supporting text take the error role. */
+  error?: boolean;
+  /** Shown in place of `supporting` while `error` is set, and folded into the announced name. */
+  errorText?: string;
+  disabled?: boolean;
+  onChange?: (value: string) => void;
+  /** Shown in the field while nothing is selected. Default "Select". */
+  placeholder?: string;
+  /** Colour behind the notched label; default `surface`. */
+  labelBackground?: string;
+  style?: object;
+}
+
+/** Menu-backed select. Menu renders inline (RN has no portal in the base library). */
+export declare function Select(props: SelectProps): JSX.Element;
+
+// ---- ServiceSelect.d.ts
+export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string; }
+export interface ServiceSelectProps {
+  services: Service[];
+  selected?: string[];
+  onChange?: (ids: string[]) => void;
+  multiple?: boolean;
+  /** ISO 4217. Default BRL. */
+  currency?: string;
+  locale?: string;
+  showTotal?: boolean;
+  style?: object;
+}
+/** Service picker with a running duration and price total. */
+export declare function ServiceSelect(props: ServiceSelectProps): JSX.Element;
+export declare function formatDuration(minutes: number): string;
+
+// ---- SignaturePad.d.ts
+export interface SignaturePadProps {
+  /** Receives all strokes as one SVG path string ('' when cleared). */
+  onChange?: (svgPath: string) => void;
+  height?: number;
+  strokeWidth?: number;
+  label?: string;
+  /** Show a "Type instead" path — the accessible alternative. */
+  allowTyped?: boolean;
+  onTypeInstead?: () => void;
+  style?: object;
+}
+/** Handwritten signature over the SVG seam; no extra native dependency. */
+export declare function SignaturePad(props: SignaturePadProps): JSX.Element;
+
+// ---- Slider.d.ts
+export interface SliderProps {
+  value?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number) => void;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** Continuous slider with the Expressive bar handle. Tap-to-seek; wrap in PanResponder for native drag. */
+export declare function Slider(props: SliderProps): JSX.Element;
+
+// ---- StaffPicker.d.ts
+export interface StaffMember { id: string; name: string; src?: string; role?: string; unavailable?: string; }
+export interface StaffPickerProps {
+  staff: StaffMember[];
+  /** `null` is "Anyone available". */
+  selected?: string | null;
+  onSelect?: (id: string | null) => void;
+  lastStaffId?: string;
+  anyLabel?: string;
+  labels?: {firstFree?: string; yourLast?: string};
+  style?: object;
+}
+/** "Anyone" plus each professional; the client's last barber is marked, not moved. */
+export declare function StaffPicker(props: StaffPickerProps): JSX.Element;
+
+// ---- Switch.d.ts
+export interface SwitchProps {
+  value?: boolean;
+  disabled?: boolean;
+  /** Show a check glyph in the thumb when on. */
+  icons?: boolean;
+  onValueChange?: (value: boolean) => void;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** M3 switch — thumb grows 16→24dp between off and on, driven by a spring. */
+export declare function Switch(props: SwitchProps): JSX.Element;
+
+// ---- TextField.d.ts
+export interface TextFieldProps {
+  variant?: 'filled' | 'outlined';
+  label?: string;
+  value?: string;
+  placeholder?: string;
+  supporting?: string;
+  error?: boolean;
+  errorText?: string;
+  disabled?: boolean;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onChangeText?: (text: string) => void;
+  /** Runs alongside the internal focus handling that drives the floating label, not instead of it. */
+  onFocus?: (e: unknown) => void;
+  onBlur?: (e: unknown) => void;
+  keyboardType?: string;
+  secureTextEntry?: boolean;
+  multiline?: boolean;
+  /** Overrides `label` as the announced name. Only needed when the visible label is not the name. */
+  accessibilityLabel?: string;
+  /** Extra props for the underlying TextInput — keyboard handlers, ARIA state, autofill hints. Cannot
+   *  override `value`, the accessible name or the focus handlers, which the field owns. */
+  inputProps?: object;
+  /** Passed to the underlying input: what end-to-end tests address the field by. */
+  testID?: string;
+  /** Focusable and selectable, but not editable. */
+  readOnly?: boolean;
+  /** Fixed text before the value ("R$"). Shown once the label floats. */
+  prefix?: string;
+  /** Fixed text after the value ("kg", "/mês"). */
+  suffix?: string;
+  /** Caps the input and shows an "n/max" counter at the end of the supporting line. */
+  maxLength?: number;
+  /** Adds " *" to the label and `aria-required`. */
+  required?: boolean;
+  /** Colour behind the outlined label's notch. Default `surface`; pass the parent's colour on a card or dialog. */
+  labelBackground?: string;
+  /** Rows a multiline field starts with; it grows with its content. Default 3. */
+  numberOfLines?: number;
+  /** Adds a clear (×) button while the field has a value and is editable (needs `onChangeText`). */
+  clearable?: boolean;
+  /** Name of the clear button. Default "Clear". */
+  clearLabel?: string;
+  autoFocus?: boolean;
+  /** Autofill hint: 'email', 'name', 'tel', 'postal-code', 'one-time-code', 'current-password'… */
+  autoComplete?: string;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** Label of the keyboard's Enter key: 'done', 'next', 'go', 'search', 'send'. */
+  returnKeyType?: string;
+  onSubmitEditing?: (e: unknown) => void;
+  onKeyPress?: (e: unknown) => void;
+  style?: object;
+}
+
+/** Filled or outlined text field. The label floats on focus or value (M3 rule): inside a filled field,
+ *  notched into the outline of an outlined one. Focus is a 3dp indicator drawn as an overlay, so nothing
+ *  moves; hover darkens the indicator and adds the 8% state layer on filled fields. Disabled uses the M3
+ *  tokens (on-surface 38% content, 4% filled container, 12% outline), not a whole-field fade. Icons passed
+ *  without a `color` take the field's state colour. Supporting text is linked with aria-describedby. */
+export declare function TextField(props: TextFieldProps): JSX.Element;
+
+// ---- TimeSlotPicker.d.ts
+export interface TimeSlot { start: string; available?: boolean; }
+export interface TimeSlotPickerProps {
+  slots: TimeSlot[];
+  selected?: string;
+  onSelect?: (start: string) => void;
+  /** IANA zone of the SHOP, not the device. */
+  timeZone?: string;
+  locale?: string;
+  labels?: {morning?: string; afternoon?: string; evening?: string; none?: string};
+  style?: object;
+}
+/** Start times grouped by part of day; taken slots stay visible and disabled. */
+export declare function TimeSlotPicker(props: TimeSlotPickerProps): JSX.Element;
+
+// ---- WeekStrip.d.ts
+export interface WeekStripDay { date: string; availability?: 'open' | 'few' | 'full' | 'closed'; }
+export interface WeekStripProps { days: WeekStripDay[]; selected?: string; onSelect?: (date: string) => void; locale?: string; style?: object; }
+/** A horizontal strip of the next N days with an availability dot under each. */
+export declare function WeekStrip(props: WeekStripProps): JSX.Element;
+
+// ---- ChamferPanel.d.ts
+export interface ChamferPanelProps {
+  children?: React.ReactNode;
+  size?: 'sm' | 'md' | 'lg';
+  /** 'diagonal' cuts two corners; 'all' cuts four. */
+  corners?: 'diagonal' | 'all';
+  /** Stroke the bevel in the accent colour. A real stroke, not an overlay. */
+  edge?: boolean;
+  style?: object;
+}
+
+/**
+ * Panel with diagonal cut corners, drawn as an SVG polygon. Unlike the web version its
+ * `edge` is a real stroke.
+ */
+export declare function ChamferPanel(props: ChamferPanelProps): JSX.Element;
+
+// ---- DataReadout.d.ts
+export interface DataReadoutProps {
+  label?: string;
+  value?: string | number;
+  unit?: string;
+  trend?: {direction: 'up' | 'down'; label: string};
+  size?: 'sm' | 'md' | 'lg';
+  accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
+  /** Animate toward changes instead of snapping. Numeric values only. */
+  live?: boolean;
+  style?: object;
+}
+
+/**
+ * A live numeric value in the instrument-panel idiom. Needs `fontVariant: ['tabular-nums']`,
+ * not the CSS spelling.
+ */
+export declare function DataReadout(props: DataReadoutProps): JSX.Element;
+
+// ---- ElasticPress.d.ts
+export interface ElasticRowProps {
+  children?: React.ReactNode;
+  style?: object;
+}
+
+export declare function ElasticRow(props: ElasticRowProps): JSX.Element;
+
+/**
+ * Pressing a child scales it down and nudges its neighbours — a real `Animated.spring`
+ * here rather than the web's sampled easing.
+ */
+export declare function ElasticPress(props: ElasticRowProps): JSX.Element;
+
+// ---- GlassSurface.d.ts
+export interface GlassSurfaceProps {
+  children?: React.ReactNode;
+  /** Full spectral refraction edge instead of the subtle hairline. */
+  prism?: boolean;
+  /** Deep shadow plus a small glow, so the panel reads as hovering. */
+  float?: boolean;
+  /** 1–3. Offsets and shadows the panel so a stack reads as separate planes. */
+  layer?: 1 | 2 | 3;
+  /** Blur strength passed to the native view. Ignored by the fallback. */
+  intensity?: number;
+  style?: object;
+}
+
+/**
+ * Translucent container with a refraction edge. Blur needs `expo-blur` or
+ * `@react-native-community/blur` through the blur seam; without it the tint opacity rises to keep
+ * text readable.
+ */
+export declare function GlassSurface(props: GlassSurfaceProps): JSX.Element;
+
+// ---- NeonCard.d.ts
+export interface NeonCardProps {
+  children?: React.ReactNode;
+  accent?: 'primary' | 'secondary' | 'tertiary';
+  /** Mirror the diagonal — long corners on the other pair. */
+  alt?: boolean;
+  /** Render as a pressable, with a press that swaps the diagonal. */
+  interactive?: boolean;
+  onPress?: () => void;
+  style?: object;
+}
+
+/**
+ * Card with asymmetric corners and accent glow. Android has no coloured shadow, so it falls
+ * back to an accent border there.
+ */
+export declare function NeonCard(props: NeonCardProps): JSX.Element;
+
+// ---- VariableHeading.d.ts
+export interface VariableHeadingProps {
+  children?: React.ReactNode;
+  /** 'press' animates on touch; 'scroll' maps weight to scroll position; 'none' uses `axes`. */
+  trigger?: 'press' | 'scroll' | 'none';
+  /** Drive the axes yourself. On native only `wght` is honoured. */
+  axes?: {wght: number; wdth?: number; slnt?: number};
+  style?: object;
+}
+
+/**
+ * Display heading whose weight responds to interaction. On native this SNAPS between
+ * static weights — RN cannot reach a variable font axis; `wdth` and `slnt` are dropped rather than
+ * faked.
+ */
+export declare function VariableHeading(props: VariableHeadingProps): JSX.Element;
+
+// ---- Breadcrumbs.d.ts
+export interface Crumb { label: string; onPress?: () => void; }
+export interface BreadcrumbsProps {
+  /** The last item is the current page and is not pressable. */
+  items: Crumb[];
+  /** Past this, the middle collapses into an expandable "…". */
+  maxItems?: number;
+  style?: object;
+}
+/** The current page's place in a deep hierarchy. */
+export declare function Breadcrumbs(props: BreadcrumbsProps): JSX.Element;
+
+// ---- CommandPalette.d.ts
+export interface Command { id: string; label: string; group?: string; icon?: string; shortcut?: string; keywords?: string; run?: () => void; }
+export interface CommandPaletteProps { open: boolean; onClose?: () => void; commands: Command[]; placeholder?: string; emptyText?: string; style?: object; }
+/** ⌘K jump-to and run-a-command, with the combobox keyboard contract. */
+export declare function CommandPalette(props: CommandPaletteProps): JSX.Element | null;
+
+// ---- Menu.d.ts
+export interface MenuOption { key: string; label: string; icon?: React.ReactNode; trailing?: string; disabled?: boolean; divider?: boolean; }
+export interface MenuProps {
+  open?: boolean;
+  options?: MenuOption[];
+  onSelect?: (key: string) => void;
+  style?: object;
+}
+
+/** Menu surface (not the anchoring — render in a Modal or inline). Rounded, elevated, scrollable. */
+export declare function Menu(props: MenuProps): JSX.Element;
+
+// ---- NavigationBar.d.ts
+export interface NavDestination { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; }
+export interface NavigationBarProps {
+  destinations?: NavDestination[];
+  activeKey?: string;
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+/** Bottom navigation bar, 3–5 destinations. Wrap with the safe-area bottom inset — not self-positioning. */
+export declare function NavigationBar(props: NavigationBarProps): JSX.Element;
+
+// ---- NavigationDrawer.d.ts
+export interface DrawerItem { key: string; label: string; icon?: React.ReactNode; badge?: React.ReactNode; }
+export interface DrawerSection { header?: string; items: DrawerItem[]; }
+export interface NavigationDrawerProps {
+  sections?: DrawerSection[];
+  activeKey?: string;
+  onChange?: (key: string) => void;
+  headline?: string;
+  style?: object;
+}
+
+/** The drawer panel (not the modal scrim/slide — that is a Modal in your app). Full-width pill indicator. */
+export declare function NavigationDrawer(props: NavigationDrawerProps): JSX.Element;
+
+// ---- Pagination.d.ts
+export interface PaginationProps {
+  /** 1-based. */
+  page: number;
+  pageCount: number;
+  onChange?: (page: number) => void;
+  siblings?: number;
+  /** "Page 3 of 12" with arrows, for compact windows. */
+  compact?: boolean;
+  style?: object;
+}
+/** Page controls with a constant-width window, so buttons never move under the pointer. */
+export declare function Pagination(props: PaginationProps): JSX.Element;
+/** The page window Pagination draws: always 2·siblings + 5 slots once the set is long enough. */
+export declare function pageWindow(page: number, count: number, siblings?: number): (number | 'gap')[];
+
+// ---- SegmentedButton.d.ts
+export interface Segment { key: string; label?: string; icon?: string; }
+export interface SegmentedButtonProps {
+  segments?: Segment[];
+  selected?: string[];
+  multiSelect?: boolean;
+  disabled?: boolean;
+  onChange?: (selected: string[]) => void;
+  style?: object;
+}
+
+/** Connected row of 2–5 segments, single or multi select. Per-segment radius computed by index. */
+export declare function SegmentedButton(props: SegmentedButtonProps): JSX.Element;
+
+// ---- Stepper.d.ts
+export interface Step { label: string; supporting?: string; error?: boolean; }
+export interface StepperProps {
+  steps: Step[];
+  /** Index of the current step; earlier steps are complete. */
+  active: number;
+  orientation?: 'horizontal' | 'vertical';
+  /** Only completed steps and the current one are pressable. */
+  onStepPress?: (index: number) => void;
+  style?: object;
+}
+/** Progress through a fixed sequence — checkout, onboarding, a multi-page form. */
+export declare function Stepper(props: StepperProps): JSX.Element;
+
+// ---- Tabs.d.ts
+export interface TabItem { key: string; label: string; icon?: React.ReactNode; }
+export interface TabsProps {
+  variant?: 'primary' | 'secondary';
+  tabs?: TabItem[];
+  activeKey?: string;
+  scrollable?: boolean;
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+/** Primary (pill indicator) or secondary (full underline) tab bar. Indicator measured via onLayout. */
+export declare function Tabs(props: TabsProps): JSX.Element;
+
+// ---- TopAppBar.d.ts
+export interface TopAppBarProps {
+  /** `small`/`center` are 64dp with an inline title; `medium` 112dp and `large` 152dp stack it. */
+  variant?: 'small' | 'center' | 'medium' | 'large';
+  title?: string;
+  /** Usually a navigation IconButton — back or menu. */
+  leading?: React.ReactNode;
+  /** Action IconButtons, right-aligned. */
+  trailing?: React.ReactNode;
+  /** Content has scrolled under the bar: takes `surfaceContainer` instead of `surface`. */
+  scrolled?: boolean;
+  style?: object;
+}
+
+export declare function TopAppBar(props: TopAppBarProps): JSX.Element;
+
+// ---- BottomSheet.d.ts
+export interface BottomSheetProps {
+  open?: boolean;
+  /** `standard` coexists with the page (no scrim, no dismiss); `modal` blocks and owns focus. */
+  variant?: 'standard' | 'modal';
+  /** Shows the drag handle and receives 'expand' | 'collapse'. Omit and no handle renders. */
+  onHeightChange?: (intent: 'expand' | 'collapse') => void;
+  children?: React.ReactNode;
+  /** Optional sticky header row above the scrolling content. */
+  header?: React.ReactNode;
+  height?: number | string;
+  onDismiss?: () => void;
+  style?: object;
+}
+
+export declare function BottomSheet(props: BottomSheetProps): JSX.Element;
+
+// ---- SideSheet.d.ts
+export interface SideSheetProps {
+  open?: boolean;
+  /** `standard` coexists with the page (no scrim, no dismiss); `modal` blocks and owns focus. */
+  variant?: 'standard' | 'modal';
+  /** Clamped to the M3 256–400dp range; wider means you want a list-detail pane instead. */
+  width?: number;
+  headline?: string;
+  children?: React.ReactNode;
+  /** Action row pinned below a divider at the bottom of the sheet. */
+  actions?: React.ReactNode;
+  onDismiss?: () => void;
+  style?: object;
+}
+
+export declare function SideSheet(props: SideSheetProps): JSX.Element;
+
+// ---- ThemeProvider.d.ts
+import type {ReactNode} from 'react';
+
+export interface MdColorScheme {
+  primary: string; onPrimary: string; primaryContainer: string; onPrimaryContainer: string;
+  secondary: string; onSecondary: string; secondaryContainer: string; onSecondaryContainer: string;
+  tertiary: string; onTertiary: string; tertiaryContainer: string; onTertiaryContainer: string;
+  error: string; onError: string; errorContainer: string; onErrorContainer: string;
+  surface: string; onSurface: string; onSurfaceVariant: string; surfaceVariant: string;
+  surfaceDim: string; surfaceBright: string;
+  surfaceContainerLowest: string; surfaceContainerLow: string; surfaceContainer: string;
+  surfaceContainerHigh: string; surfaceContainerHighest: string;
+  outline: string; outlineVariant: string;
+  inverseSurface: string; inverseOnSurface: string; inversePrimary: string;
+  scrim: string; shadow: string;
+  [role: string]: string;
+}
+
+export interface MdTheme {
+  /** The resolved role map for the active brand and mode. */
+  colors: MdColorScheme;
+  shape: Record<string, number>;
+  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number}>;
+  elevation: Record<string, object>;
+  motion: {spring: Record<string, {damping: number; stiffness: number; mass: number}>; duration: Record<string, number>};
+  state: Record<string, number>;
+  typeface: {brand: string; plain: string; mono: string; variable: string};
+  mode: 'light' | 'dark';
+  themeSlug: string | null;
+  themeName: string;
+}
+
+interface ThemeProviderProps {
+  /** Brand slug from native/theme/themes.js. Omit for the baseline M3 scheme. */
+  theme?: string;
+  /** Pin the mode. Omit to follow the OS setting via useColorScheme. */
+  mode?: 'light' | 'dark';
+  children?: ReactNode;
+}
+
+/** Resolves a brand slug and a mode into one role map and hands it down through context. */
+export declare function ThemeProvider(props: ThemeProviderProps): JSX.Element;
+
+/** Read the resolved theme. Falls back to baseline light when no provider is mounted. */
+export declare function useTheme(): MdTheme;
+
+// ---- Calendar.d.ts
+/** A calendar event as the caller stores it. Times are ISO strings, epoch ms or Date; all-day uses day keys. */
+export interface CalendarEvent {
+  id: string | number;
+  title?: string;
+  /** ISO instant ('2026-11-11T12:00:00-03:00'), epoch ms, Date — or a day key ('2026-11-11') for all-day. */
+  start: string | number | Date;
+  /** Exclusive end. All-day: the day AFTER the last day ('2026-11-14' ends on the 13th). Defaults to 30 min / 1 day. */
+  end?: string | number | Date;
+  allDay?: boolean;
+  /** RFC 5545 rule: FREQ DAILY|WEEKLY|MONTHLY|YEARLY, INTERVAL, COUNT, UNTIL, BYDAY (2MO, -1FR), BYMONTHDAY (-1), BYMONTH, BYSETPOS, WKST. */
+  rrule?: string;
+  /** Occurrences removed from the series: ISO instants of their original start, or day keys for all-day series. */
+  exdates?: Array<string | number>;
+  /** Marks an override of one occurrence: the master's id plus the occurrence's ORIGINAL start. */
+  recurringEventId?: string | number;
+  originalStart?: string | number;
+  /** Wall-clock zone the series repeats in (IANA). Defaults to the calendar's `timeZone`. */
+  timeZone?: string;
+  calendarId?: string | number;
+  /** Hex colour or a role name ('primary' | 'secondary' | 'tertiary' | 'error'); overrides the calendar's. */
+  color?: string;
+  location?: string;
+  description?: string;
+  conferenceUrl?: string;
+  attendees?: Array<{ name?: string; email?: string; status?: 'accepted' | 'tentative' | 'declined' | 'needsAction' }>;
+  status?: 'confirmed' | 'tentative' | 'cancelled';
+  visibility?: 'public' | 'private';
+  /** Show as "Busy" with no details (someone else's private event). */
+  busyOnly?: boolean;
+  /** false = read-only: not draggable, no edit/delete. */
+  editable?: boolean;
+  /** Row in the resource timeline. */
+  resourceId?: string | number;
+  [extra: string]: unknown;
+}
+/** An event as rendered: the input plus resolved instants, day keys (end exclusive) and, for a series, its occurrence data. */
+export interface CalendarOccurrence extends CalendarEvent {
+  key: string; startMs: number; endMs: number; startKey: string; endKey: string; allDay: boolean;
+  recurringId?: string; originalStart?: string | number;
+}
+export type CalendarOp = { op: 'put'; event: CalendarEvent } | { op: 'del'; id: string | number };
+export type CalendarView = 'day' | 'days' | 'week' | 'workweek' | 'month' | 'year' | 'list' | 'timeline';
+
+export interface CalendarProps {
+  /** Controlled list. Pair with `onEventsChange`. */
+  events?: CalendarEvent[];
+  /** Uncontrolled initial list; the calendar keeps its own copy. */
+  defaultEvents?: CalendarEvent[];
+  /** Every change (and every lazy load) as the next full list plus the ops that produced it. */
+  onEventsChange?: (next: CalendarEvent[], info: { ops: CalendarOp[]; label: string }) => void;
+  /** Per-event persistence hooks. Return a rejected promise to roll the change back (optimistic UI). */
+  onEventCreate?: (event: CalendarEvent) => void | Promise<unknown>;
+  onEventChange?: (event: CalendarEvent, info: { previous: CalendarEvent; label: string }) => void | Promise<unknown>;
+  onEventDelete?: (event: CalendarEvent) => void | Promise<unknown>;
+  onEventClick?: (occurrence: CalendarOccurrence) => void;
+  /** Veto before a move/resize/edit is applied: return false (or a promise of false) to refuse. */
+  onBeforeEventChange?: (change: { event: CalendarOccurrence; patch: Partial<CalendarEvent>; scope: 'this' | 'following' | 'all' }) => boolean | void | Promise<boolean | void>;
+  /** Lazy loading by visible range; results are cached and the neighbouring periods prefetched. */
+  loadEvents?: (range: { start: string; end: string; startMs: number; endMs: number }) => Promise<CalendarEvent[]>;
+  calendars?: Array<{ id: string | number; name: string; color?: string }>;
+  /** Rows for the 'timeline' view; consecutive rows with the same `group` share a header. */
+  resources?: Array<{ id: string | number; name: string; group?: string; capacity?: string }>;
+  view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
+  /** Day key ('YYYY-MM-DD') the view is anchored on. */
+  date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
+  onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
+  /** BCP 47. 'pt-BR' (default) and 'en' strings ship; others format dates natively with English UI text unless `strings` is given. */
+  locale?: string;
+  /** IANA zone the grid is drawn in. Defaults to the browser's. */
+  timeZone?: string;
+  /** A second hour column, e.g. 'Europe/Lisbon'. Hidden on compact widths. */
+  secondaryTimeZone?: string;
+  /** 0 = Sunday. Defaults to the locale's first day. */
+  weekStart?: number;
+  /** Columns of the 'days' view (3 by default). */
+  days?: number;
+  hideWeekends?: boolean;
+  showWeekNumbers?: boolean;
+  /** Shaded outside these hours; also the window "next free slot" searches. */
+  businessHours?: { days: number[]; start: number; end: number };
+  /** Snap for drag, resize and keyboard moves (15). */
+  slotMinutes?: number;
+  /** Duration of a click-created event (60). */
+  defaultDuration?: number;
+  /** Pixels per hour (48); +/−, Ctrl+wheel and the toolbar zoom it between 24 and 144. */
+  hourHeight?: number;
+  /** Where the grid opens when today is not in view (8). */
+  scrollToHour?: number;
+  /** 'BR' (default for pt-BR) computes Brazilian national holidays, Easter-based ones included; a Map<dayKey, {name}> supplies your own; false hides them. */
+  holidays?: 'BR' | false | Map<string, { name: string; type?: string }>;
+  readOnly?: boolean;
+  sidebar?: boolean;
+  fab?: boolean;
+  /** Height of the whole component (720). */
+  height?: number | string;
+  density?: 'comfortable' | 'compact';
+  hour12?: boolean;
+  /** Override any UI string (see CAL_STRINGS in the source). */
+  strings?: Record<string, unknown>;
+  /** Replace the inside of a time-grid event. */
+  renderEvent?: (occurrence: CalendarOccurrence, info: { short: boolean }) => React.ReactNode;
+  /** Remember view, zoom, density, sidebar and hidden calendars in localStorage under this key. */
+  persistKey?: string;
+  /** Mirror view and date in location.hash (#cal=week/2026-11-11) for shareable links. */
+  syncUrl?: boolean;
+  /** Fixed "now" in epoch ms (tests, screenshots). */
+  now?: number;
+  reducedMotion?: boolean;
+  autoFocus?: boolean;
+  className?: string;
+  style?: object;
+  'aria-label'?: string;
+}
+/** Full calendar: day, N days, week, work week, month, year heat map, virtualised agenda list and resource timeline. */
+export declare function Calendar(props: CalendarProps): JSX.Element;
+
+/** The pure engine behind Calendar — dates and zones, RRULE, layout, natural language, ICS, free slots, edits. */
+export declare const CalendarCore: {
+  keyOf(ms: number, tz: string): string;
+  dayStart(key: string, tz: string): number;
+  fromZoned(y: number, m: number, d: number, h: number, mi: number, tz: string): number;
+  zoned(ms: number, tz: string): { y: number; m: number; d: number; h: number; mi: number; s: number; wd: number };
+  addDays(key: string, n: number): string;
+  viewDays(view: CalendarView, date: string, o?: { weekStart?: number; days?: number; hideWeekends?: boolean }): string[];
+  normalize(ev: CalendarEvent, tz: string): CalendarOccurrence;
+  expand(ev: CalendarOccurrence, fromMs: number, toMs: number, tz: string): CalendarOccurrence[];
+  prepare(events: CalendarEvent[], tz: string): unknown;
+  rangeIndex(prepared: unknown, fromMs: number, toMs: number, tz: string): { byDay: Map<string, CalendarOccurrence[]>; all: CalendarOccurrence[] };
+  describeRRule(rrule: string, locale?: string): string;
+  parseQuick(text: string, nowMs: number, tz: string): { title: string; allDay: boolean; startMs?: number; endMs?: number; startKey: string; location?: string; hasDate: boolean; hasTime: boolean } | null;
+  parseGoTo(text: string, todayKey: string): string | null;
+  nextFreeSlot(busy: Array<{ startMs: number; endMs: number }>, fromMs: number, minutes: number, o: { tz: string; start?: number; end?: number; days?: number[]; horizon?: number }): number | null;
+  holidaysBR(year: number): Map<string, { name: string; type: 'national' | 'optional' | 'observance' }>;
+  matchQuery(ev: CalendarEvent, query: string, calendars?: Record<string, { name: string }>): boolean;
+  toICS(events: CalendarEvent[], tz: string): string;
+  parseICS(text: string, tz: string): CalendarEvent[];
+  applyOps(events: CalendarEvent[], ops: CalendarOp[]): { next: CalendarEvent[]; inverse: CalendarOp[] };
+  editOccurrence(events: CalendarEvent[], occ: CalendarOccurrence, patch: Partial<CalendarEvent>, scope: 'this' | 'following' | 'all', tz: string): CalendarOp[];
+  deleteOccurrence(events: CalendarEvent[], occ: CalendarOccurrence, scope: 'this' | 'following' | 'all'): CalendarOp[];
+  eventColors(hex: string, mode: 'light' | 'dark'): { bg: string; fg: string; accent: string };
+  contrast(a: string, b: string): number;
+  [helper: string]: unknown;
+};

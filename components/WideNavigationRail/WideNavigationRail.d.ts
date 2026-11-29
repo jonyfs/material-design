@@ -1,0 +1,14 @@
+export interface RailItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; }
+
+export interface WideNavigationRailProps {
+  items?: RailItem[];
+  activeKey?: string;
+  expanded?: boolean;
+  header?: React.ReactNode;
+  onChange?: (key: string) => void;
+  style?: object;
+}
+
+export declare function WideNavigationRail(props: WideNavigationRailProps): JSX.Element;
+
+export declare const ModalWideNavigationRail: React.FC<WideNavigationRailProps>;
