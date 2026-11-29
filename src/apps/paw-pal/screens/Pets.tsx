@@ -39,8 +39,8 @@ export function Pets() {
               <PetShape pet={p} />
               <View style={{flex: 1}}>
                 <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{p.name}</Text>
-                <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{p.species} · {p.breed}</Text>
-                <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{ageLabel(p.months)} · {p.kg} kg</Text>
+                <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{p.species}{p.breed ? ` · ${p.breed}` : ''}</Text>
+                <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{ageLabel(p.months)}{p.kg ? ` · ${p.kg} kg` : ''}</Text>
               </View>
             </Pressable>
           </Card>
@@ -62,7 +62,7 @@ export function PetDetail({route}: {route: Route}) {
       <View style={{alignItems: 'center', gap: 4}}>
         <PetShape pet={p} size={96} />
         <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>{p.name}</Text>
-        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{p.species} · {p.breed} · {ageLabel(p.months)} · {p.kg} kg</Text>
+        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{[p.species, p.breed, ageLabel(p.months), p.kg ? `${p.kg} kg` : ''].filter(Boolean).join(' · ')}</Text>
       </View>
       <ColorSwatchPicker label="Tag color" swatches={SWATCHES} value={p.color} onChange={(v) => { update({color: v}); set({toast: `${p.name} tag color changed`}); }} />
       <SectionTitle>Vaccines</SectionTitle>
@@ -95,7 +95,7 @@ export function AddPet() {
     const months = Number(d.months);
     if (d.name.trim().length < 2) return set({petDraft: {...d, error: 'Enter a name with at least 2 letters'}});
     if (!(months > 0 && months < 400)) return set({petDraft: {...d, error: 'Enter the age in months, for example 18'}});
-    const pet: Pet = {id: `pet-${s.pets.length + 1}`, name: d.name.trim(), species: d.species, breed: 'Not set', months, kg: 1, color: d.color, shape: 'flower', vaccines: [], history: []};
+    const pet: Pet = {id: `pet-${s.pets.length + 1}`, name: d.name.trim(), species: d.species, breed: '', months, kg: 0, color: d.color, shape: 'flower', vaccines: [], history: []};
     set({pets: [...s.pets, pet], petDraft: {name: '', species: 'Dog', color: SWATCHES[0].value, months: '', error: ''}, toast: `${pet.name} added`});
     nav.back();
   };
