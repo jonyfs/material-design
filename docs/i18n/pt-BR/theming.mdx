@@ -39,4 +39,32 @@ no modo escuro.
 
 Os esquemas de cores são gerados a partir de `tokens/themes.json`. Não edite os arquivos gerados à mão.
 
+## Variantes de esquema
+
+`variant` escolhe a receita usada para gerar o esquema. O padrao, `tonalSpot`, e o esquema que os 101 temas ja
+trazem, entao nada muda se voce nao pedir.
+
+```jsx
+<ThemeProvider theme="periwinkle" variant="vibrant">...</ThemeProvider>
+<ThemeProvider seed="#ff5722" variant="expressive">...</ThemeProvider>
+```
+
+As variantes sao `tonalSpot`, `neutral`, `vibrant`, `expressive`, `fidelity`, `content`, `monochrome`,
+`rainbow` e `fruitSalad`. Elas sao geradas a partir de uma semente (a do tema ou a prop `seed`) com o codigo
+Apache-2.0 do material-color-utilities em `src/theme/vendor/material-color-utilities`. Claro, escuro e os tres
+niveis de contraste funcionam. Uma prop `scheme` sem semente nao tem de onde gerar, entao a variante e
+ignorada. A barra do Storybook tem o seletor Variant, e `Theme/Variants` mostra as nove variantes.
+
+> Mudanca de comportamento: antes desta versao, `contrast="medium"` e `contrast="high"` (e a preferencia de contraste do sistema) nao tinham efeito em apps empacotados e no Storybook, porque o motor de cor nunca era carregado. Agora eles reajustam os papeis de primeiro plano. O contraste padrao nao mudou.
+
+O motor de variantes e carregado sob demanda. Um bundle que nunca pede uma `variant` diferente da padrao nao o inclui; a primeira renderizacao que pede pinta o esquema padrao e repete quando o motor chega. Uma `variant` desconhecida ou uma `seed` que nao seja cor hex (`#rgb` ou `#rrggbb`, o canal alfa e descartado) registra um aviso e usa o esquema padrao.
+
+## Papeis de estado
+
+Todo tema tambem traz `success`, `warning` e `info`, cada um com cor `on`, container e `on` container:
+`colors.success`, `colors.onSuccess`, `colors.successContainer`, `colors.onSuccessContainer`, e o mesmo para
+`warning` e `info`. Sao harmonizados com a semente do tema e o texto sobre eles tem pelo menos 4,5:1 em claro,
+escuro e em todos os niveis de contraste. Rode `node scripts/generate-semantic-roles.mjs` para reescrever os
+arquivos estaticos; os testes falham se estiverem desatualizados.
+
 <LanguageSwitcher locale="pt-BR" page="theming" />

@@ -38,4 +38,35 @@ theme. Text inside a story must take its color from `useTheme()`, or it is unrea
 
 Color schemes are generated from `tokens/themes.json`. Do not hand-edit the generated files.
 
+## Scheme variants
+
+`variant` picks the recipe a scheme is generated with. The default, `tonalSpot`, is the scheme the 101 themes
+ship with, so nothing changes unless you ask.
+
+```jsx
+<ThemeProvider theme="periwinkle" variant="vibrant">...</ThemeProvider>
+<ThemeProvider seed="#ff5722" variant="expressive">...</ThemeProvider>
+```
+
+The variants are `tonalSpot`, `neutral`, `vibrant`, `expressive`, `fidelity`, `content`, `monochrome`,
+`rainbow` and `fruitSalad`. They are generated from a seed (the theme's own seed, or the `seed` prop) with
+the Apache-2.0 material-color-utilities code vendored in `src/theme/vendor/material-color-utilities`, and
+light, dark and the three contrast levels all work. A `scheme` prop with no seed has nothing to generate
+from, so the variant is ignored. The Storybook toolbar has a Variant switch, and `Theme/Variants` shows all
+nine variants in light and dark with the WCAG ratio of each swatch.
+
+> Behaviour change: before this release `contrast="medium"` and `contrast="high"` (and the OS contrast preference) had no effect in bundled apps and Storybook, because the colour engine was never loaded there. They now re-tone foreground roles. Standard contrast is unchanged.
+
+The variant engine is loaded on demand. A bundle that never asks for a non-default `variant` does not include it; the first render that does paints the default scheme and repeats once the engine has arrived. An unknown `variant` or a `seed` that is not a hex colour (`#rgb` or `#rrggbb`, an alpha channel is dropped) logs one warning and uses the default scheme.
+
+## Status roles
+
+Every theme also carries `success`, `warning` and `info`, each with an `on` color, a container and an
+`on` container: `colors.success`, `colors.onSuccess`, `colors.successContainer`,
+`colors.onSuccessContainer`, and the same for `warning` and `info`. They are harmonised with the theme
+seed and read at the same tones M3 uses for `error`, so text on them is at least 4.5:1 in light, dark and
+every contrast level. The web exports are `--md-sys-color-success`, `--md-sys-color-on-success`,
+`--md-sys-color-success-container` and so on. Run `node scripts/generate-semantic-roles.mjs` to rewrite the
+static files after changing the recipe; the unit tests fail if they are out of date.
+
 <LanguageSwitcher locale="en" page="theming" />

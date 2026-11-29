@@ -32,6 +32,12 @@ re-check it when dependencies change.
 Peer packages are installed by the application that uses this library, not shipped with it.
 Development-only packages are used to build the Storybook and are not part of the published package.
 
+## Vendored source
+
+| Code | Source | License | Notes |
+| --- | --- | --- | --- |
+| `src/theme/vendor/material-color-utilities` | [material-foundation/material-color-utilities](https://github.com/material-foundation/material-color-utilities) 0.4.0 (npm `@material/material-color-utilities`) | Apache-2.0 (Copyright 2021 Google LLC) | Compiled ES modules copied with their license headers; two import specifiers got a `.js` suffix. See `SOURCE.txt` and `LICENSE` in the folder. Vendored instead of added as a dependency because the package's extensionless imports do not load under `node --test`, and this repository's own `tokens/_hct.js` solver differs from the official one (up to 1 degree of hue, and many channel values at high chroma), which the Vibrant and Expressive variants need exactly. matugen (GPL-2.0) was not used. |
+
 ## Vendored agent skills
 
 | Skill | Source | License | Notes |
