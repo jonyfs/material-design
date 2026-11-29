@@ -12,12 +12,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
+      - name: Block Google Sans fonts
+        run: |
+          if git ls-files | grep -i -E 'google[-_ ]?sans|(^|/)GoogleSans[^/]*\.(ttf|otf|woff2?)$'; then
+            echo "Google Sans is proprietary and must not be committed (see ATTRIBUTION.md)."
+            exit 1
+          fi
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check:i18n
       - run: pnpm test
       - run: pnpm build-storybook
+      - name: Audit production dependencies (non-blocking)
+        run: pnpm audit --prod
+        continue-on-error: true

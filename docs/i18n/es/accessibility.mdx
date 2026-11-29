@@ -1,0 +1,26 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+import {LanguageSwitcher} from '../LanguageSwitcher';
+
+<Meta title="Docs/Español/Accesibilidad" id="docs-es-accessibility" />
+
+<LanguageSwitcher locale="es" page="accessibility" />
+
+# Accesibilidad
+
+La accesibilidad forma parte de la definición de terminado de cada componente.
+
+- Los controles solo con icono tienen una etiqueta de accesibilidad.
+- Las áreas táctiles miden al menos 48dp.
+- El foco es visible, y ningún significado depende solo del hover.
+- Hay tres niveles de contraste (standard, medium, high), y el tema sigue la preferencia de contraste del sistema.
+- Las animaciones respetan la preferencia de movimiento reducido (`prefers-reduced-motion` en la web,
+  `AccessibilityInfo` en el dispositivo).
+- Los helpers de foco en modales y roving focus están en `src/a11y.ts`. Solo actúan en la web, porque
+  en el dispositivo la plataforma ya se encarga.
+
+## Comprobar en Storybook
+
+El addon de accesibilidad se ejecuta en cada story. Cambia los elementos **Contrast** y **Mode** de la
+barra de herramientas para revisar cada combinación.
+
+<LanguageSwitcher locale="es" page="accessibility" />
