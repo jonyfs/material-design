@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, useRovingFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {spaceKeyHandler} from './space-key.js';
+import type {RovingKeyEvent} from '../../a11y';
 import {Avatar} from '../core/Avatar';
 import {Icon} from '../core/Icon';
 
@@ -35,17 +36,17 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
   const ids = [null, ...staff.map((p) => p.id)];
   /* ARIA radio group: one tab stop (the selected radio), arrows move focus and select. */
   const roving = useRovingFocus(ids.length, {active: Math.max(0, ids.indexOf(selected)), isDisabled: (i) => i > 0 && !!staff[i - 1]?.unavailable, onMove: (i) => onSelect?.(ids[i])});
-  const item = (id, name, node, sub, disabled) => {
+  const item = (id: string | null, name: string, node: React.ReactNode, sub: string | undefined, disabled: boolean) => {
     const on = selected === id;
     const idx = ids.indexOf(id);
-    const rv: any = roving(idx);
+    const rv = roving(idx);
     return (
       <Pressable
         key={id ?? 'any'}
         disabled={disabled}
         onPress={() => onSelect?.(id)}
         {...({ref: rv.ref, tabIndex: disabled ? -1 : rv.tabIndex, onFocus: rv.onFocus,
-          onKeyDown: (e: any) => { if (disabled) return; spaceKeyHandler(() => onSelect?.(id))(e); rv.onKeyDown(e); }} as object)}
+          onKeyDown: (e: RovingKeyEvent) => { if (disabled) return; spaceKeyHandler(() => onSelect?.(id))(e); rv.onKeyDown(e); }} as object)}
         accessibilityRole="radio"
         role="radio"
         aria-checked={on}

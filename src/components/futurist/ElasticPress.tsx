@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Animated, StyleSheet, Platform} from '../../rn';
 import {isDisabledTarget} from './press-target.js';
+import {nudgeFor} from './elastic-value.js';
 
 /**
  * The "connected mass" micro-interaction: pressing a child scales it down and nudges its neighbours
@@ -121,7 +122,7 @@ export function ElasticRow({children, style}: ElasticRowProps) {
           onTouchStart={() => setPressed(i)}
           style={{
             transform: [
-              {translateX: typeof values[i].interpolate === 'function' ? values[i].interpolate({inputRange: [-1, 0, 1], outputRange: [-6, 0, 6]}) : 0},
+              {translateX: nudgeFor(values[i])},
               {scale: pressed === i && !reduced ? 0.93 : 1},
             ],
           }}>

@@ -18,3 +18,6 @@ export function webStyle<T extends Record<string, unknown>>(style: T): WebStyle 
 export function webProps(props: Record<string, unknown>): object {
   return props;
 }
+
+/** The slice of a key event the form components read: React Native's `nativeEvent.key`, plus the web `preventDefault`. */
+export type KeyEvent = {nativeEvent: {key: string}; preventDefault?: () => void};
