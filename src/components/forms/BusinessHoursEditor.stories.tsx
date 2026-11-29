@@ -13,6 +13,7 @@ const meta = {
   argTypes: {disabled: {control: 'boolean'}},
   render: (args) => {
     const [v, setV] = React.useState(args.value);
+    React.useEffect(() => setV(args.value), [args.value]);
     return <BusinessHoursEditor {...args} value={v} onChange={setV} />;
   },
 } satisfies Meta<typeof BusinessHoursEditor>;
@@ -27,10 +28,17 @@ export const WithBreak: Story = {
 export const InvalidIntervals: Story = {
   args: {value: [day(true, [{start: '18:00', end: '09:00'}]), day(true, [{start: '09:00', end: '12:00'}, {start: '11:00', end: '15:00'}]), ...week.slice(2)]},
 };
-export const PortugueseLabels: Story = {
+export const CustomLabels: Story = {
   args: {
-    weekdays: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-    labels: {closed: 'Fechado', addBreak: 'Adicionar pausa', copy: 'Copiar para dias úteis'},
+    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    labels: {
+      closed: 'Day off',
+      addBreak: 'Add a pause',
+      copy: 'Apply to Monday to Friday',
+      endsBefore: 'End time is before start time',
+      overlaps: 'Overlaps another interval',
+      invalid: 'Enter a time as HH:MM',
+    },
   },
 };
 export const ReadOnly: Story = {args: {disabled: true}};
