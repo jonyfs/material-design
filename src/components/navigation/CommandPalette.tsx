@@ -37,8 +37,8 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   const id = React.useMemo(() => 'cmd' + ++uid, []);
   React.useEffect(() => { if (open) { setQ(''); setHi(0); } }, [open]);
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
-  const panelRef = React.useRef<any>(null);
-  const inputRef = React.useRef<any>(null);
+  const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
   if (!open) return null;
   const f = fold(q.trim());
