@@ -30,6 +30,13 @@ re-check it when dependencies change.
 Peer packages are installed by the application that uses this library, not shipped with it.
 Development-only packages are used to build the Storybook and are not part of the published package.
 
+## Vendored agent skills
+
+| Skill | Source | License | Notes |
+| --- | --- | --- | --- |
+| `.claude/skills/stories`, `.claude/skills/storybook-setup` | [storybookjs/storybook](https://github.com/storybookjs/storybook) tag `v10.6.9`, `code/lib/claude-plugin/skills` | MIT (Copyright (c) 2024 Storybook) | Copied verbatim; see `SOURCE.txt` and `LICENSE` in each folder. Pinned to the 10.6 line. |
+| `.claude/skills/pr-reviewer`, `pr-fixer`, `pr-merge-fixer` | [jonyfs/pr-reviewer-fixer](https://github.com/jonyfs/pr-reviewer-fixer) 0.27.0 | MIT | Installed with `install.sh`. |
+
 ## Fonts and icons
 
 | Asset | License | How it is used |

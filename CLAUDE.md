@@ -1,0 +1,38 @@
+# Project guide for AI agents
+
+React Native Material 3 Expressive library with a Storybook published to GitHub Pages.
+All files are written in English (the GitHub Pages docs also ship in pt-BR and es under `docs/i18n/`).
+
+## Commands
+
+```bash
+pnpm install
+pnpm storybook         # dev server on http://localhost:6006, MCP endpoint at /mcp
+pnpm build-storybook   # static build; CI runs this on every pull request
+pnpm test              # calendar-core unit tests (node:test)
+pnpm typecheck         # not in CI yet: about 120 inherited errors, do not add new ones
+```
+
+## Skills to use in this repo (use them without being asked)
+
+| When | Skill |
+| --- | --- |
+| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, pinned to 10.6; it runs `npx storybook skills stories` and follows that workflow) |
+| Looking up a component's props or usage | `npx storybook tools docs list` then `docs show` (needs the dev server and the MCP addon) |
+| Building or changing UI | `agent-skills:frontend-ui-engineering` |
+| Changing logic (calendar core, theme resolution, contrast) or fixing a bug | `agent-skills:test-driven-development`: write the failing test first |
+| Verifying a story really renders (console errors, accessibility, layout) | `agent-skills:browser-testing-with-devtools`, against the running Storybook |
+| Setting or protecting the quality bar (typecheck, contrast, coverage) | `agent-skills:constraint-driven-development`; never weaken a check to get green |
+| Checking tokens, color roles, shape, motion or a11y against the spec | `anthropic-skills:material-3` |
+| Visual polish and spacing review | `design-review` |
+| Dependencies, licenses, secrets, workflows | `agent-skills:security-and-hardening` |
+| Any pull request | `pr-reviewer`, then `pr-fixer`; conflicts go to `pr-merge-fixer`. They never merge. |
+
+## Rules that came out of reviews
+
+- Import platform primitives from `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
+- Every story file has a Default story, `tags: ['autodocs']` and argTypes for enums and booleans.
+- A control that changes nothing is a bug: if a story keeps its own state, resync it from args or drop the control.
+- Text inside a story must take its color from `useTheme()`, or it is unreadable in dark mode.
+- Do not put non-English text in stories or sample data.
+- Never commit Google Sans. Roboto is the fallback.

@@ -2,7 +2,17 @@ import type {StorybookConfig} from '@storybook/react-native-web-vite';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.@(ts|tsx)', '../docs/**/*.mdx'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-themes'],
+  addons: [
+    '@storybook/addon-docs',
+    '@storybook/addon-a11y',
+    '@storybook/addon-themes',
+    // Serves component docs and story tooling to AI agents at /mcp on the local dev server.
+    '@storybook/addon-mcp',
+  ],
+  // The component manifest feeds the MCP docs toolset. It also writes /manifests/*.json into the
+  // published site; those files contain component docs only.
+  features: {componentsManifest: true},
+  typescript: {reactDocgen: 'react-docgen-typescript'},
   framework: {name: '@storybook/react-native-web-vite', options: {}},
   viteFinal: async (config) => {
     // GitHub Pages serves the site under /<repo>/, so CI sets STORYBOOK_BASE=/material-design/.

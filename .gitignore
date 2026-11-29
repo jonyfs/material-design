@@ -11,3 +11,5 @@ coverage/
 *.woff2
 !public/fonts/roboto-*.woff2
 .claude/worktrees/
+__pycache__/
+*.pyc

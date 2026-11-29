@@ -1,0 +1,6 @@
+Vendored verbatim from https://github.com/storybookjs/storybook
+Path: code/lib/claude-plugin/skills/storybook-setup/SKILL.md
+Tag: v10.6.9
+Commit: deb929b1e1a943a37da82946fa11b42b983d704e
+License: MIT (see LICENSE in this folder)
+Update only by re-vendoring from a pinned tag; never from the default branch, which carries the Storybook 11 skills.
