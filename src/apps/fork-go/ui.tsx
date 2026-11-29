@@ -45,6 +45,11 @@ export function Choice({kind, label, hint, selected, onChange}: {kind: 'radio' |
 /** Snackbar bound to the app toast. Undo restores the last removed cart line. */
 export function Toast() {
   const [s, set] = useAppState<FgState>();
+  React.useEffect(() => {
+    if (!s.toast) return;
+    const id = setTimeout(() => set({toast: '', undo: null}), 6000);
+    return () => clearTimeout(id);
+  }, [s.toast, set]);
   return (
     <Snackbar inline open={!!s.toast} onDismiss={() => set({toast: '', undo: null})}
       action={s.undo ? {label: 'Undo', onPress: () => set({cart: [...s.cart, s.undo!], toast: '', undo: null})} : undefined}>
