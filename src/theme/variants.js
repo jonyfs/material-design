@@ -36,25 +36,11 @@ import {SchemeMonochrome} from './vendor/material-color-utilities/scheme/scheme_
 import {SchemeRainbow} from './vendor/material-color-utilities/scheme/scheme_rainbow.js';
 import {SchemeFruitSalad} from './vendor/material-color-utilities/scheme/scheme_fruit_salad.js';
 
-/** @typedef {'tonalSpot'|'neutral'|'vibrant'|'expressive'|'fidelity'|'content'|'monochrome'|'rainbow'|'fruitSalad'} Variant */
-/** @typedef {'light'|'dark'} Mode */
-/** @typedef {Record<string, string>} Roles */
-
-/** @type {readonly Variant[]} */
-export const VARIANTS = ['tonalSpot', 'neutral', 'vibrant', 'expressive', 'fidelity', 'content', 'monochrome', 'rainbow', 'fruitSalad'];
-
-/** @type {Record<Variant, string>} */
-export const VARIANT_LABELS = {
-  tonalSpot: 'Tonal Spot',
-  neutral: 'Neutral',
-  vibrant: 'Vibrant',
-  expressive: 'Expressive',
-  fidelity: 'Fidelity',
-  content: 'Content',
-  monochrome: 'Monochrome',
-  rainbow: 'Rainbow',
-  fruitSalad: 'Fruit Salad',
-};
+import {VARIANTS, VARIANT_LABELS} from './variant-names.js';
+export {VARIANTS, VARIANT_LABELS};
+/** @typedef {import('./variant-names.js').Variant} Variant */
+/** @typedef {import('./variant-names.js').Mode} Mode */
+/** @typedef {import('./variant-names.js').Roles} Roles */
 
 /** The role names read from the library, in the casing `useTheme().colors` already uses. */
 const ROLE_NAMES = /** @type {const} */ ([

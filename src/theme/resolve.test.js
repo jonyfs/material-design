@@ -10,11 +10,12 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import '../../tokens/_hct.js';
 import {catalogueSlugs, loadScheme, loadBaseline, digest} from './catalogue-node.js';
-import {resolveColors, BASELINE_SEED} from './resolve.js';
+import {resolveColors, BASELINE_SEED, loadVariantEngine} from './resolve.js';
 import {VARIANTS} from './variants.js';
 import {SEMANTIC_ROLES, SEMANTICS} from './semantic-roles.js';
 import {themeMeta} from './themes.js';
 
+await loadVariantEngine();
 const FULL = process.env.THEME_FULL === '1';
 const golden = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/default-golden.json', import.meta.url)), 'utf8'));
 const IGNORE = new Set(SEMANTIC_ROLES);

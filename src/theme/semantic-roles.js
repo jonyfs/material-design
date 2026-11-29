@@ -23,19 +23,12 @@ import {Blend} from './vendor/material-color-utilities/blend/blend.js';
 import {TonalPalette} from './vendor/material-color-utilities/palettes/tonal_palette.js';
 
 /** @typedef {'light'|'dark'} Mode */
-/** @typedef {'success'|'warning'|'info'} Semantic */
-
-/** @type {readonly Semantic[]} */
-export const SEMANTICS = ['success', 'warning', 'info'];
+import {SEMANTICS, SEMANTIC_ROLES} from './semantic-role-names.js';
+export {SEMANTICS, SEMANTIC_ROLES};
+/** @typedef {import('./semantic-role-names.js').Semantic} Semantic */
 
 /** Source colours before harmonising: Material green 800, amber 800-ish and blue 700. */
 export const SEMANTIC_SOURCES = /** @type {const} */ ({success: '#2e7d32', warning: '#f9a825', info: '#1976d2'});
-
-/** The twelve role names, in the order they are written to the exports. */
-export const SEMANTIC_ROLES = SEMANTICS.flatMap((name) => {
-  const Name = name[0].toUpperCase() + name.slice(1);
-  return [name, `on${Name}`, `${name}Container`, `on${Name}Container`];
-});
 
 const TONES = {
   light: {base: 40, on: 100, container: 90, onContainer: 10},

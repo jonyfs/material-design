@@ -23,7 +23,9 @@ import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 import {semanticRoles, SEMANTIC_ROLES, SEMANTICS} from '../src/theme/semantic-roles.js';
-import {resolveColors, BASELINE_SEED} from '../src/theme/resolve.js';
+import {resolveColors, BASELINE_SEED, loadVariantEngine} from '../src/theme/resolve.js';
+
+await loadVariantEngine();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK = process.argv.includes('--check');
