@@ -7,7 +7,7 @@ import React from 'react';
 import allThemes from './theme-schemes';
 import tokens, {palette} from './tokens';
 import {themeMeta} from './themes';
-import {resolveColors, BASELINE_SEED} from './resolve';
+import {resolveColors, needsEngine, loadVariantEngine, isEngineReady, BASELINE_SEED} from './resolve';
 /* The context lives in its own module so components can read the theme without importing this one:
    this module carries the hundred-scheme catalogue and the colour engine, and a static import is
    bundled whichever prop the caller passes. Re-exported below so every existing
@@ -44,7 +44,12 @@ const roleVar = (k) => '--md-sys-color-' + k.replace(/[A-Z]/g, (m) => '-' + m.to
  *
  * `variant` is one of tonalSpot (default, the catalogue's own scheme), neutral, vibrant, expressive,
  * fidelity, content, monochrome, rainbow, fruitSalad. It needs a seed: the named theme's, or `seed`; with
- * only a hand-built `scheme` there is nothing to generate from, so the variant is ignored.
+ * only a hand-built `scheme` there is nothing to generate from, so the variant is ignored. An unknown
+ * variant or an invalid seed is reported once with console.warn and the default scheme is used.
+ *
+ * The variant engine (the vendored material-color-utilities) is loaded with `import()` the first time a
+ * non-default variant is asked for, so a bundle that only uses the default does not pay for it. The first
+ * render with a variant paints the default scheme, then re-renders when the engine arrives.
  *
  * An app that ships one brand and already holds its scheme does not need this provider at all: it
  * renders `<ThemeContext.Provider value={…}>` from `ThemeContext.jsx` and never bundles the catalogue.
@@ -187,6 +192,20 @@ function useCascadeMode() {
   return cascade;
 }
 
+/**
+ * Every prop is optional.
+ *
+ * @typedef {object} ThemeProviderProps
+ * @property {string} [theme] a catalogue slug; without it the baseline scheme
+ * @property {{light: Record<string, string>, dark: Record<string, string>}} [scheme] a hand-built scheme
+ * @property {'light'|'dark'} [mode] pins the mode; without it the cascade, then the OS
+ * @property {'reduced'|'standard'|'medium'|'high'|string} [contrast] pins the contrast level; without it the OS
+ * @property {'tonalSpot'|'neutral'|'vibrant'|'expressive'|'fidelity'|'content'|'monochrome'|'rainbow'|'fruitSalad'|string} [variant] scheme variant, default tonalSpot
+ * @property {string} [seed] seed colour for a variant (#rgb or #rrggbb); defaults to the theme's own seed
+ * @property {import('react').ReactNode} [children]
+ */
+
+/** @param {ThemeProviderProps} props */
 export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, children}) {
   const os = useOsColorScheme();
   const cascade = useCascadeMode();
@@ -198,6 +217,21 @@ export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, chi
   // Same contract for contrast: an explicit prop pins, otherwise the OS preference decides.
   const level = contrast || osContrast;
   const reducedMotion = useReducedMotion();
+
+  /* The variant engine is pay-per-use: when this render asks for something only it can answer (a non-default
+     variant, or status roles on a scheme that lacks them) it is imported once, and the render repeats. */
+  const [engineReady, setEngineReady] = React.useState(isEngineReady);
+  const wantsEngine = React.useMemo(() => {
+    const b = scheme ? scheme[resolved] : theme && allThemes[theme] ? allThemes[theme][resolved] : palette[resolved];
+    const cs = scheme ? null : theme && allThemes[theme] ? themeMeta[theme]?.seed || null : BASELINE_SEED;
+    return needsEngine({base: b, mode: resolved, level, variant, seed, catalogueSeed: cs});
+  }, [theme, scheme, resolved, level, variant, seed, engineReady]);
+  React.useEffect(() => {
+    if (!wantsEngine || engineReady) return undefined;
+    let alive = true;
+    loadVariantEngine().then(() => alive && setEngineReady(true), () => {});
+    return () => { alive = false; };
+  }, [wantsEngine, engineReady]);
 
   const value = React.useMemo(() => {
     /* Three ways in, cheapest first.
@@ -228,7 +262,7 @@ export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, chi
       themeSlug: theme || null,
       themeName: theme && allThemes[theme] ? allThemes[theme].name : 'Material Design 3',
     };
-  }, [theme, scheme, resolved, level, variant, seed, reducedMotion]);
+  }, [theme, scheme, resolved, level, variant, seed, reducedMotion, engineReady]);
 
   const cssVars = React.useMemo(() => {
     if (!IS_WEB) return null;

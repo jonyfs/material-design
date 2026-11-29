@@ -5,7 +5,7 @@ import {View} from 'react-native';
 import {ThemeProvider} from '../src/theme/ThemeProvider';
 import {useTheme} from '../src/theme/ThemeContext';
 import {themeMeta} from '../src/theme/themes';
-import {VARIANTS, VARIANT_LABELS} from '../src/theme/variants';
+import {VARIANTS, VARIANT_LABELS} from '../src/theme/variant-names';
 
 const themeItems = Object.entries(themeMeta as Record<string, {name: string}>).map(([value, m]) => ({
   value,
