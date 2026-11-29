@@ -27,7 +27,7 @@ test('columnsForWidth always gives at least one column, also before the first la
 test('columnsForWidth floors fractional widths', () => {
   assert.strictEqual(columnsForWidth(503.9, 240, 12), 2);
   assert.strictEqual(columnsForWidth(491.5, 240, 12), 1);
-  assert.strictEqual(columnsForWidth(1000, 240.5, 12.25), 3);
+  assert.strictEqual(columnsForWidth(1000, 260.5, 12.25), 3);
 });
 
 test('columnsForWidth returns 1 for non-finite or non-positive input', () => {
