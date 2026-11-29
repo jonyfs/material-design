@@ -1,0 +1,36 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+import {LanguageSwitcher} from '../LanguageSwitcher';
+
+<Meta title="Docs/Español/Primeros pasos" id="docs-es-getting-started" />
+
+<LanguageSwitcher locale="es" page="getting-started" />
+
+# Primeros pasos
+
+Una biblioteca de componentes Material Design 3 Expressive para React Native, con este Storybook como
+documentación navegable. Incluye 100 componentes, 101 temas de color, modos claro y oscuro y tres
+niveles de contraste. El mismo código funciona en Android y iOS, y Storybook lo renderiza en la web.
+
+**Estado:** trabajo en curso. El paquete aún no está publicado en npm, así que por ahora se trabaja
+desde un clon del repositorio.
+
+## Ejecutar en local
+
+```bash
+pnpm install        # Node 24 o superior
+pnpm storybook      # http://localhost:6006
+pnpm test
+pnpm build-storybook
+```
+
+## Explorar
+
+- Usa la barra de herramientas para cambiar el **Theme**, el **Mode** (claro u oscuro) y el **Contrast** (standard, medium, high).
+- Cada componente tiene una story Default, una story por variante o estado y una página de docs generada automáticamente.
+- Lee las demás páginas de esta sección: Temas, Accesibilidad, Contribuir y Componentes.
+
+## Dónde está cada cosa
+
+- `src/theme`: ThemeProvider, tokens, color dinámico, contraste, 101 esquemas de color
+- `src/components`: Componentes por categoría
+- `.storybook/`: Configuración de Storybook con la barra de theme, mode y contrast

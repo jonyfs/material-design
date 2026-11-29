@@ -1,4 +1,5 @@
 import React from 'react';
+import './fonts.css';
 import type {Preview} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {ThemeProvider} from '../src/theme/ThemeProvider';

@@ -12,7 +12,7 @@ const meta = {
   title: 'Navigation/SegmentedButton',
   component: SegmentedButton,
   tags: ['autodocs'],
-  args: {segments, selected: ['week'], multiSelect: false, disabled: false},
+  args: {segments, selected: ['week'], accessibilityLabel: 'Calendar range', multiSelect: false, disabled: false},
   argTypes: {multiSelect: {control: 'boolean'}, disabled: {control: 'boolean'}},
   render: (args) => {
     const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
@@ -24,8 +24,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SingleSelect: Story = {};
-export const MultiSelect: Story = {args: {multiSelect: true, selected: ['day', 'month']}};
+export const Default: Story = {};
+export const MultiSelect: Story = {args: {multiSelect: true, accessibilityLabel: 'Visible ranges', selected: ['day', 'month']}};
 export const WithIcons: Story = {
   args: {
     segments: [
@@ -33,11 +33,12 @@ export const WithIcons: Story = {
       {key: 'grid', label: 'Grid', icon: 'grid_view'},
     ],
     selected: ['list'],
+    accessibilityLabel: 'View mode',
   },
 };
 /**
  * Icons with short labels. Every segment has a `label`: it is the segment's only accessible name, so an
- * icon-only segment would be an unnamed radio. The component has no separate accessible-name prop yet.
+ * icon-only segment would be an unnamed radio. The group itself is named by `accessibilityLabel`.
  * The selected segment shows a check in place of its icon.
  */
 export const IconsWithLabels: Story = {
@@ -48,6 +49,7 @@ export const IconsWithLabels: Story = {
       {key: 'right', label: 'Right', icon: 'format_align_right'},
     ],
     selected: ['left'],
+    accessibilityLabel: 'Text alignment',
   },
 };
 export const Disabled: Story = {args: {disabled: true}};

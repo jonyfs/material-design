@@ -1,6 +1,6 @@
 import React from 'react';
 import * as RN from '../../rn';
-import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Dimensions, Platform} from '../../rn';
+import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Dimensions, Platform, PanResponder} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
@@ -9,6 +9,9 @@ import {IconButton} from '../buttons/IconButton';
    exports through `module.exports`, which Metro, webpack and Vite hand to a default import. A second
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
+import SizeModule from '../../calendar/size-class';
+const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number};
+const {sizeClass, swipeDirection} = SZ;
 
 /**
  * Calendar — React Native.
@@ -25,7 +28,8 @@ import CalendarCoreModule from '../../calendar/calendar-core';
  * created by pressing the grid, which opens the quick-add sheet at the pressed slot.
  *
  * Layout: RN has no CSS grid and no `ResizeObserver`. Every grid is flex rows of fixed-width cells,
- * and the width comes from `onLayout`. Below 600 dp the week becomes three days, as on the web.
+ * and the width comes from `onLayout`. Size classes follow Material 3 (compact < 600 dp, medium 600-839, expanded >= 840). Below 600 dp the week
+ * becomes three days, the month shows dots instead of clipped titles, and a horizontal swipe moves a period.
  */
 
 /* ── the contract (mirrors components/Calendar/Calendar.d.ts) ───────────────────────────────── */
@@ -344,7 +348,7 @@ export function Calendar(props: CalendarProps) {
 
   /* width → size class. `onLayout` replaces the web's ResizeObserver; the first paint uses the window. */
   const [width, setWidth] = React.useState(() => Dimensions.get('window')?.width || 1200);
-  const size = width < 600 ? 'compact' : width < 1040 ? 'medium' : 'expanded';
+  const size = sizeClass(width) as 'compact' | 'medium' | 'expanded';
 
   /* view + date, controlled or not */
   const [viewS, setViewS] = React.useState<CalendarView>(defaultView);
@@ -632,6 +636,13 @@ export function Calendar(props: CalendarProps) {
     /* the width a view draws in: the component's, less the sidebar beside it */
     width: width - (showSidebar ? SIDEBAR_W : 0),
   };
+  /* swipe to the previous / next period on touch widths; the timeline scrolls sideways itself */
+  const goRef = React.useRef(go); goRef.current = go;
+  const swipe = React.useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_e: unknown, g: {dx: number; dy: number}) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
+    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, I18nManager.isRTL); if (d) goRef.current(d); },
+  }), []);
+  const canSwipe = size !== 'expanded' && effView !== 'timeline' && effView !== 'year';
   const views = ALL_VIEWS.filter((v) => v !== 'timeline' || resources.length);
   const viewLabel = (v: CalendarView) => (v === 'days' ? `${viewOpts.days} ${str(S, 'days')}` : str(S, v));
   const heightStyle = (typeof height === 'number' ? {height} : {height}) as {height: number};
@@ -682,7 +693,7 @@ export function Calendar(props: CalendarProps) {
         {showSidebar ? (
           <Sidebar {...shared} date={date} setDate={setDate} ws={ws} calendars={calendars} hidden={hidden} setHidden={setHidden} viewKeys={keys} P={P} />
         ) : null}
-        <Animated.View style={[styles.main, {opacity: fade, transform: [{translateX: slide}]}]}>
+        <Animated.View {...(canSwipe ? swipe.panHandlers : null)} style={[styles.main, {opacity: fade, transform: [{translateX: slide}]}]}>
           {['day', 'days', 'week', 'workweek'].includes(effView) ? (
             <TimeGrid {...shared} keys={keys} hourHeight={hourHeight} businessHours={businessHours} scrollToHour={scrollToHour}
               showWeekNumbers={showWeekNumbers} secondaryTimeZone={size === 'compact' ? undefined : secondaryTimeZone} />
@@ -1184,12 +1195,12 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                   return (
                     <Pressable key={o.key + row[0]} onPress={() => openEvent(o)} accessibilityRole="button" {...web({tabIndex: -1})}
                       accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined)}
-                      style={[styles.chipBar, {top: headH + b.lane * (chipH + 2), height: chipH, left: b.start * cellW + 2, width: b.span * cellW - 4, borderRadius: shape.extraSmall,
+                      style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, left: b.start * cellW + 2, width: b.span * cellW - 4, borderRadius: shape.extraSmall,
                         backgroundColor: filled ? (o.endMs < nowMs ? c.past : c.bg) : 'transparent'}]}>
                       {!filled ? <View style={[styles.dot, {backgroundColor: c.accent}]} /> : null}
-                      <Text numberOfLines={1} style={[typescale.labelSmall, {flexShrink: 1, color: filled ? c.fg : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
+                      {!filled && width < 600 ? null : <Text numberOfLines={1} style={[typescale.labelSmall, {flexShrink: 1, color: filled ? c.fg : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                         {!filled && width >= 600 ? fmt.time(o.startMs) + ' ' : ''}{o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
-                      </Text>
+                      </Text>}
                     </Pressable>
                   );
                 })}
