@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pageWindow, numberedRowWidth, numberedRowFits} from './paginationWindow.ts';
+import {pageWindow, numberedRowWidth, numberedRowFits} from './paginationWindow.js';
 
 test('window has constant length for large sets', () => {
   for (const p of [1, 2, 4, 10, 17, 19, 20]) assert.equal(pageWindow(p, 20).length, 7, 'page ' + p);

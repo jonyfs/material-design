@@ -3,9 +3,9 @@ import {View, Text, Pressable, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
-import {pageWindow, numberedRowFits} from './paginationWindow';
+import {pageWindow, numberedRowFits} from './paginationWindow.js';
 
-export {pageWindow, numberedRowWidth, numberedRowFits} from './paginationWindow';
+export {pageWindow, numberedRowWidth, numberedRowFits} from './paginationWindow.js';
 
 /**
  * Moving through a result set too long for one screen.
@@ -65,8 +65,8 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
   const nextIcon = rtl ? 'chevron_left' : 'chevron_right';
   const go = (p) => { if (p >= 1 && p <= pageCount && p !== page) onChange?.(p); };
 
-  const prev = <View style={styles.arrow}><IconButton variant="standard" icon={<Icon name={prevIcon} />} accessibilityLabel={L.previous} disabled={page <= 1} onPress={() => go(page - 1)} /></View>;
-  const next = <View style={styles.arrow}><IconButton variant="standard" icon={<Icon name={nextIcon} />} accessibilityLabel={L.next} disabled={page >= pageCount} onPress={() => go(page + 1)} /></View>;
+  const prev = <View style={styles.arrow}><IconButton variant="standard" style={styles.arrowButton} icon={<Icon name={prevIcon} />} accessibilityLabel={L.previous} disabled={page <= 1} onPress={() => go(page - 1)} /></View>;
+  const next = <View style={styles.arrow}><IconButton variant="standard" style={styles.arrowButton} icon={<Icon name={nextIcon} />} accessibilityLabel={L.next} disabled={page >= pageCount} onPress={() => go(page + 1)} /></View>;
 
   /* Seven 48dp targets are 430dp wide: wider than a 360dp phone. Rather than let the row overflow
      the screen, fall back to the summary form when the measured width cannot hold it. */
@@ -109,7 +109,9 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap', maxWidth: '100%', alignSelf: 'stretch'},
   /* 48dp target around a 40dp circle: hitSlop is ignored on the web, so the target is real layout. */
   num: {minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
-  /* IconButton is 40dp; the wrapper makes the arrow's slot 48dp so the row's width maths holds. */
+  /* The pressable itself is 48dp: IconButton's hitSlop is ignored on the web, so a 40dp button was a 40dp target. */
+  arrowButton: {width: 48, height: 48},
+  /* IconButton is 40dp by default; the wrapper keeps the arrow's slot 48dp so the row's width maths holds. */
   arrow: {width: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
   dot: {minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
   gap: {width: 24, textAlign: 'center'},
