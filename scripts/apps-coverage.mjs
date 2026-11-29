@@ -7,11 +7,13 @@ const DOC = 'docs/apps-research.md';
 // Fab, NavigationDrawer) or assumed in every app (Button, Card, Avatar, Divider).
 const SHELL = ['NavigationBar', 'WideNavigationRail', 'TopAppBar', 'Icon', 'Button', 'IconButton', 'Card', 'Avatar', 'Divider', 'Badge', 'Fab', 'NavigationDrawer'];
 
+// Files that live next to the components but are helpers, not components.
+const HELPERS = new Set(['ChartAxis', 'StoryText']);
 const category = new Map();
 for (const dir of readdirSync('src/components', {withFileTypes: true}).filter((d) => d.isDirectory())) {
   for (const f of readdirSync(`src/components/${dir.name}`)) {
     const m = f.match(/^([A-Z]\w*)\.tsx$/);
-    if (m && !f.endsWith('.stories.tsx')) category.set(m[1], dir.name);
+    if (m && !f.endsWith('.stories.tsx') && !HELPERS.has(m[1])) category.set(m[1], dir.name);
   }
 }
 
