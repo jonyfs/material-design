@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Calendar: the default `locale` is now `'en'` (was `'pt-BR'`). Pass `locale="pt-BR"` to keep the Portuguese strings; `pt-BR` and `en` dictionaries are unchanged. New `rtl` prop mirrors chevrons, swipe and arrow keys.
+
 ### Added
 - Imported the Material Design 3 Expressive system: theme provider, 101 color schemes, 100 components.
 - Storybook 10 with a theme, mode and contrast toolbar, published to GitHub Pages.
