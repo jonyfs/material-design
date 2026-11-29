@@ -1,0 +1,48 @@
+import React from 'react';
+import {Text, View} from 'react-native';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {SwipeableRow} from './SwipeableRow';
+
+const row = (
+  <View style={{padding: 16}}>
+    <Text>Swipe this row</Text>
+  </View>
+);
+
+const meta = {
+  title: 'Collections/SwipeableRow',
+  component: SwipeableRow,
+  tags: ['autodocs'],
+  args: {
+    children: row,
+    showMore: false,
+    actions: [{key: 'archive', label: 'Archive', icon: 'archive'}],
+  },
+  argTypes: {showMore: {control: 'boolean'}},
+} satisfies Meta<typeof SwipeableRow>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Destructive: Story = {
+  args: {actions: [{key: 'archive', label: 'Archive', icon: 'archive'}, {key: 'delete', label: 'Delete', icon: 'delete', destructive: true}]},
+};
+export const WithMore: Story = {args: {showMore: true}};
+export const StatefulActions: Story = {
+  render: (args) => {
+    const [log, setLog] = React.useState('No action yet');
+    return (
+      <View style={{gap: 12}}>
+        <SwipeableRow
+          {...args}
+          actions={[
+            {key: 'pin', label: 'Pin', icon: 'push_pin', onPress: () => setLog('Pinned')},
+            {key: 'delete', label: 'Delete', icon: 'delete', destructive: true, onPress: () => setLog('Deleted')},
+          ]}
+        />
+        <Text>{log}</Text>
+      </View>
+    );
+  },
+};
