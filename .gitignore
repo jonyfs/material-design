@@ -8,6 +8,9 @@ coverage/
 .env.*
 # Proprietary typeface: never redistributed (see ATTRIBUTION.md)
 **/google-sans*
+**/GoogleSans*
+**/Google*Sans*
+**/[Gg]oogle[-_ ]*[Ss]ans*
 *.woff2
 !public/fonts/roboto-*.woff2
 .claude/worktrees/
