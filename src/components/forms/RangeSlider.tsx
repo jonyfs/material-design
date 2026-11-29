@@ -28,36 +28,44 @@ export interface RangeSliderProps {
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], style}: RangeSliderProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  /* onChange lives in the ref too: the pan responders are created once, and a closure over the first
-     render's onChange would keep calling a stale handler after the parent re-renders. */
-  const ref = React.useRef({value, w, onChange});
-  ref.current = {value, w, onChange};
-  const snap = (n) => Math.round((n - min) / step) * step + min;
-  const set = (i, n) => {
-    const [lo, hi] = ref.current.value;
-    const v = snap(Math.min(max, Math.max(min, n)));
-    ref.current.onChange?.(i === 0 ? [Math.min(v, hi - minGap), hi] : [lo, Math.max(v, lo + minGap)]);
+  /* The pan responder is created once, so it must never close over props or state: everything it needs
+     (value, width, onChange, and min/max/step/minGap) is read from this ref, rewritten on every render.
+     `handlers` is rewritten the same way and the responder only forwards to it. */
+  const ref = React.useRef({value, w, onChange, min, max, step, minGap});
+  ref.current = {value, w, onChange, min, max, step, minGap};
+  const set = (i: number, n: number) => {
+    const {value: [lo, hi], min, max, step, minGap, onChange} = ref.current;
+    const v = Math.round((Math.min(max, Math.max(min, n)) - min) / step) * step + min;
+    onChange?.(i === 0 ? [Math.min(v, hi - minGap), hi] : [lo, Math.max(v, lo + minGap)]);
   };
-  const toVal = (px) => min + (Math.max(0, Math.min(ref.current.w, I18nManager.isRTL ? ref.current.w - px : px)) / (ref.current.w || 1)) * (max - min);
+  const toVal = (px: number) => {
+    const {w, min, max} = ref.current;
+    return min + (Math.max(0, Math.min(w, I18nManager.isRTL ? w - px : px)) / (w || 1)) * (max - min);
+  };
   /* One responder on the track. A press moves whichever thumb is NEARER, so grabbing anywhere on the
      track works and the thumbs never need their own hit areas — two overlapping responders fought over
      the gesture when the thumbs sat close together. */
   const grab = React.useRef(0);
-  const pan = React.useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e) => {
+  const handlers = React.useRef<any>({});
+  handlers.current = {
+    grant: (e: any) => {
       const v = toVal(e.nativeEvent.locationX ?? 0), [lo, hi] = ref.current.value;
       grab.current = Math.abs(v - lo) <= Math.abs(v - hi) ? 0 : 1;
       set(grab.current, v);
     },
-    onPanResponderMove: (e) => set(grab.current, toVal(e.nativeEvent.locationX ?? 0)),
+    move: (e: any) => set(grab.current, toVal(e.nativeEvent.locationX ?? 0)),
+  };
+  const pan = React.useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (e) => handlers.current.grant(e),
+    onPanResponderMove: (e) => handlers.current.move(e),
   }), []);
   const pct = (n) => ((n - min) / (max - min)) * 100;
   const keys = (i) => (e) => {
     const k = e.key || e.nativeEvent?.key, rtl = I18nManager.isRTL;
     const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? step : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -step : 0;
-    if (d) { e.preventDefault?.(); set(i, value[i] + d); }
+    if (d) { e.preventDefault?.(); set(i, ref.current.value[i] + d); }
   };
   return (
     <View style={style}>

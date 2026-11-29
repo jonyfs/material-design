@@ -14,9 +14,9 @@ const meta = {
     docs: {
       description: {
         component:
-          'Touch only. ElasticPress listens to `onTouchStart`, `onTouchEnd` and `onTouchCancel` and nothing else, ' +
-          'so a desktop mouse click does not spring it. To see the effect in Storybook, open the story on a touch ' +
-          'device, or turn on touch emulation in the browser devtools (device toolbar) and press the button.',
+          'Reacts to touch, mouse, pen and keyboard. On touch screens it uses the React Native touch events; on the ' +
+          'web it also listens to DOM pointer events and to Enter and Space, so pressing the button with a mouse or ' +
+          'a keyboard springs it too. Native builds use the touch path only. Reduced motion disables the animation.',
       },
     },
   },
@@ -34,7 +34,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Touch the button: it scales down and springs back. A single element, with no neighbour effect. Touch only. */
+/** Press the button: it scales down and springs back, with mouse, touch or the keyboard (Tab to focus, then Enter or Space). A single element, with no neighbour effect. */
 export const Default: Story = {
   render: (args) => (
     <ElasticPress {...args}>
@@ -43,7 +43,7 @@ export const Default: Story = {
   ),
 };
 
-/** Siblings in a row react to each other: touching one nudges the others outward. Touch only. */
+/** Siblings in a row react to each other: pressing one nudges the others outward. */
 export const Row: Story = {
   render: () => (
     <ElasticRow>
