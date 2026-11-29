@@ -20,7 +20,7 @@ export function Costs() {
   const invalid = L.parseBudget(s.budgetText) === null;
   const left = L.daysLeft(s.billDate);
   const bands = [{k: 'Off-peak, 22:00 to 06:00', h: [22, 23, 0, 1, 2, 3, 4, 5]}, {k: 'Standard, 06:00 to 17:00 and 21:00 to 22:00', h: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21]}, {k: 'Peak, 17:00 to 21:00', h: [17, 18, 19, 20]}];
-  const forecast = L.r2(e.monthSpent + (e.todayCost * left));
+  const forecast = L.r2(e.monthSpent + e.avgDay * (left + 1) - e.todayCost);
   return (
     <ScreenScroll maxWidth={720}>
       {state === 'over' ? <Banner tone="error" title="Over budget">Month to date is above your {f.money(s.budget)} budget. Raise the budget or move heavy use off the peak.</Banner>
@@ -29,7 +29,7 @@ export function Costs() {
         <LinearProgress value={Math.min(1, e.monthSpent / s.budget)} accessibilityLabel="Monthly budget used" />
       </Panel>
       <Select label="Tariff plan" value={s.plan} options={[{label: 'Time of use', value: 'tou'}, {label: 'Flat rate, $0.20 per kWh', value: 'flat'}]}
-        onChange={(v) => set({plan: v as S['plan']})} supporting={`Today's cost on this plan: ${f.money(e.todayCost)}`} />
+        onChange={(v) => set({plan: v as S['plan']})} supporting={`Cost so far today on this plan: ${f.money(e.todayCost)}`} />
       <TextField variant="outlined" label="Monthly budget" value={s.budgetText} keyboardType="decimal-pad" leading={<Text style={{color: colors.onSurfaceVariant}}>$</Text>}
         error={invalid} errorText="Enter a budget above zero" supporting="Applied as you type"
         onChangeText={(t) => { const v = L.parseBudget(t); set(v === null ? {budgetText: t} : {budgetText: t, budget: v}); }} />

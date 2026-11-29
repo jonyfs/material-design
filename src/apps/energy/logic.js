@@ -77,4 +77,9 @@ function daysLeft(iso) {
   return Math.max(0, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 5, 15)) / 86400000));
 }
 
-module.exports = {CATEGORIES, DEVICES, rateAt, sum, r2, hourlyKwh, costOf, windowKwh, byCategory, rangeSeries, budgetState, parseBudget, daysLeft};
+/** The demo clock reads 09:00, so "today so far" covers hours 0 to 9. */
+const NOW_HOUR = 9;
+const untilNow = (kwh) => kwh.slice(0, NOW_HOUR + 1);
+function forecastPeak(kwh) { const kw = Math.max(...kwh); return {hour: kwh.indexOf(kw), kw}; }
+
+module.exports = {NOW_HOUR, untilNow, forecastPeak, CATEGORIES, DEVICES, rateAt, sum, r2, hourlyKwh, costOf, windowKwh, byCategory, rangeSeries, budgetState, parseBudget, daysLeft};

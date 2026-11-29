@@ -12,7 +12,7 @@ import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Switch} from '../../../components/forms/Switch';
 import {Slider} from '../../../components/forms/Slider';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
-import {ALERTS, type S, type Alert} from '../data';
+import {useAlerts, type S, type Alert} from '../data';
 import {Deco, Panel} from '../ui';
 
 const ICON = {info: 'info', warning: 'warning', error: 'error'} as const;
@@ -21,6 +21,7 @@ export function Alerts() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<S>();
+  const ALERTS = useAlerts();
   const visible = ALERTS.filter((a) => !s.dismissed.includes(a.id));
   const unread = visible.filter((a) => !s.read.includes(a.id));
   const shown = s.alertFilter === 'unread' ? unread : visible;
@@ -60,6 +61,7 @@ export function AlertDetail({route}: {route: Route}) {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<S>();
+  const ALERTS = useAlerts();
   const a: Alert = ALERTS.find((x) => x.id === route.params?.id) ?? ALERTS[0];
   React.useEffect(() => { if (!s.read.includes(a.id)) set({read: [...s.read, a.id]}); }, [a.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

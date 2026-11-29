@@ -25,8 +25,8 @@ export function Usage() {
   const labels = s.range === 'day' ? HOURS : DAY_LABELS(range.length);
   const costs = s.range === 'day' ? range.map((v, h) => L.r2(v * L.rateAt(e.plan, h)))
     : Array.from({length: range.length}, (_, i) => L.costOf(L.hourlyKwh(e.devices, -(range.length - 1 - i)), e.plan));
-  const win = L.windowKwh(e.today, s.hours);
-  const winCost = L.r2(e.today.slice(s.hours[0], s.hours[1] + 1).reduce((a, v, i) => a + v * L.rateAt(e.plan, s.hours[0] + i), 0));
+  const win = L.windowKwh(e.sofar, s.hours);
+  const winCost = L.r2(e.sofar.slice(s.hours[0], s.hours[1] + 1).reduce((a, v, i) => a + v * L.rateAt(e.plan, s.hours[0] + i), 0));
   const waffle = cats.map((c) => ({label: c.label, value: Math.max(0.01, L.r2(L.sum(c.data)))}));
   const toggle = (c: string) => set({hidden: s.hidden.includes(c) ? s.hidden.filter((x) => x !== c) : [...s.hidden, c]});
   return (
