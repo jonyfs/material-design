@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View} from '../../rn';
 import {Radio} from './Radio';
 
 const meta = {
@@ -25,12 +26,15 @@ export const ErrorSelected: Story = {args: {error: true, selected: true}};
 export const Disabled: Story = {args: {disabled: true}};
 export const DisabledSelected: Story = {args: {disabled: true, selected: true}};
 export const Group: Story = {
-  render: () => {
+  argTypes: {selected: {control: false}},
+  render: (args) => {
     const [v, setV] = React.useState('b');
     return (
-      <div style={{display: 'flex', gap: 16}}>
-        {['a', 'b', 'c'].map((k) => <Radio key={k} selected={v === k} onSelect={() => setV(k)} accessibilityLabel={'Option ' + k} />)}
-      </div>
+      <View accessibilityRole="radiogroup" style={{flexDirection: 'row', gap: 16}}>
+        {['a', 'b', 'c'].map((k) => (
+          <Radio key={k} disabled={args.disabled} error={args.error} selected={v === k} onSelect={() => setV(k)} accessibilityLabel={'Option ' + k} />
+        ))}
+      </View>
     );
   },
 };
