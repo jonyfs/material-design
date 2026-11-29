@@ -58,5 +58,6 @@ export const select = unwrap<{
 }>(SelectModule);
 export const grid = unwrap<{
   keepWidth(prev: number, next: number | undefined): number;
-  gridColumns(width: number, minItem: number, gap: number): number;
+  columnsForWidth(width: number, minItem: number, gap: number): number;
+  itemLayout(width: number, minItem: number, gap: number): {ready: boolean; columns: number; itemWidth: number | null};
 }>(GridModule);
