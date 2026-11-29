@@ -33,7 +33,9 @@ The cache version comes from the build: `scripts/pwa-postbuild.mjs` hashes every
 | `sb-manager/*`, `sb-addons/*`, `sb-common-assets/*`, `pwa-register.js`, `pwa-core.js` | Network first (4 s timeout). These names do not change between builds but their bytes do, so cache first would pair an old runtime with a new `index.html`. The cached copy is only an offline fallback. |
 | Fonts (`*.woff2`, including the ~4 MB Material Symbols font) | Not precached. Cache first at runtime in a separate cache (`msb-fonts-v1`), capped at 8 entries, oldest evicted. |
 | `index.html`, `iframe.html?...` navigations | Network first, 4 s timeout, then cache (query ignored, one copy per path), then `offline.html`. |
-| `index.json`, `manifests/*`, anything else in scope | Network first, 4 s timeout, then cache. |
+| `index.json`, `manifests/*`, anything else in scope | Network first, 4 s timeout, then cache; a navigation to an uncached in-scope URL falls back to `offline.html`. |
+
+All network-first requests use `cache: 'no-cache'` (revalidate), because Pages sends `Cache-Control: max-age=600` and a default fetch could otherwise return the previous build's `index.html` or `iframe.html` for ten minutes, paired with the wrong hashed chunks. Precache requests use `cache: 'reload'`. At the 4 s timeout: with a copy in the current build's cache the copy is returned (and refreshed when the network answers); with nothing cached the worker keeps waiting for the network instead of failing the request. A 5xx from the origin falls back to the current build's copy when there is one.
 | `sw.js` | Never intercepted: always comes from the network so updates are noticed. |
 | Cross-origin, non-GET, range requests, other paths | Not intercepted, never cached. |
 

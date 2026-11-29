@@ -8,7 +8,8 @@ import {test} from 'node:test';
 import vm from 'node:vm';
 
 const pub = new URL('../.storybook/public/', import.meta.url);
-const swSource = readFileSync(new URL('sw.js', pub), 'utf8');
+// SW_SOURCE lets a maintainer run the suite against another copy of the worker (to see a test fail first).
+const swSource = readFileSync(process.env.SW_SOURCE ?? new URL('sw.js', pub), 'utf8');
 const coreSource = readFileSync(new URL('pwa-core.js', pub), 'utf8');
 const SCOPE = 'https://example.test/material-design/';
 
@@ -66,7 +67,7 @@ function boot(buildId, caches, network) {
     skipWaiting: () => {},
     addEventListener: (type, fn) => { handlers[type] = fn; },
     importScripts: () => vm.runInContext(coreSource, ctx),
-    fetch: (req) => network.fetch(req),
+    fetch: (req, init) => network.fetch(req, init),
   };
   ctx.self = ctx;
   vm.createContext(ctx);
@@ -77,27 +78,43 @@ function boot(buildId, caches, network) {
     handlers[type]({waitUntil: (x) => { p = x; }});
     return p;
   };
+  const raw = async (path, {navigate = false, destination = ''} = {}) => {
+    const req = {url: SCOPE + path, method: 'GET', headers: new Headers(), mode: navigate ? 'navigate' : 'cors', destination};
+    let responded;
+    handlers.fetch({request: req, respondWith: (p) => { responded = p; }});
+    return responded ? responded : null; // null: the worker did not intercept, the browser would use the network
+  };
   return {
+    core: ctx.PwaCore,
     install: () => waitable('install'),
     activate: () => waitable('activate'),
-    async fetch(path, {navigate = false, destination = ''} = {}) {
-      const req = {url: SCOPE + path, method: 'GET', headers: new Headers(), mode: navigate ? 'navigate' : 'cors', destination};
-      let responded;
-      handlers.fetch({request: req, respondWith: (p) => { responded = p; }});
-      if (!responded) return null; // worker did not intercept: the browser would hit the network itself
-      const res = await responded;
+    raw,
+    async fetch(path, opts) {
+      const p = raw(path, opts);
+      const res = await (await p);
+      if (res === null) return null;
       return res && res.ok !== false && res.status ? res.text() : res;
     },
   };
 }
 
+/** Fake origin. Like Pages it answers `Cache-Control: max-age=600`: a fetch in the default cache mode is
+ *  served from this fake HTTP cache once stored; `no-cache` and `reload` go to the origin. */
 function server(id) {
-  const state = {id, files: buildFiles(id), online: true};
-  state.fetch = async (req) => {
+  const state = {id, files: buildFiles(id), online: true, delayMs: 0, status: {}, httpCache: new Map(), log: []};
+  state.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    const mode = init.cache ?? req.cache ?? 'default';
+    state.log.push({url, mode});
     if (!state.online) throw new TypeError('offline');
-    const rel = new URL(req.url).pathname.slice('/material-design/'.length);
+    if (mode === 'default' && state.httpCache.has(url)) return state.httpCache.get(url).clone();
+    if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));
+    const rel = new URL(url).pathname.slice('/material-design/'.length);
+    const forced = state.status[rel];
     const body = state.files[rel];
-    return body === undefined ? new Response('nf', {status: 404}) : new Response(body, {status: 200});
+    const res = forced ? new Response('err', {status: forced}) : body === undefined ? new Response('nf', {status: 404}) : new Response(body, {status: 200});
+    if (res.status === 200) state.httpCache.set(url, res.clone());
+    return res;
   };
   state.deploy = (nextId) => { state.id = nextId; state.files = buildFiles(nextId); };
   return state;
@@ -184,4 +201,118 @@ test('non-GET, range and sw.js requests are not intercepted', async () => {
   const sw = boot('A', caches, server('A'));
   await sw.install();
   assert.equal(await sw.fetch('sw.js'), null);
+});
+
+test('W2: Pages max-age=600 never serves the previous build\'s documents or manager files', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  const a = boot('A', caches, net);
+  await a.install();
+  await a.activate();
+  // The user browses build A: its documents land in the (fake) HTTP cache.
+  await a.fetch('iframe.html?id=x', {navigate: true});
+  await a.fetch('', {navigate: true});
+  await a.fetch('sb-manager/runtime.js');
+  net.deploy('B');
+  const b = boot('B', caches, net);
+  await b.install();
+  await b.activate(); // the user pressed Reload
+  assert.equal(await b.fetch('iframe.html?id=x', {navigate: true}), '<iframe>B</iframe>');
+  assert.equal(await b.fetch('', {navigate: true}), '<html>B</html>');
+  assert.equal(await b.fetch('sb-manager/runtime.js'), 'B:sb-manager/runtime.js');
+  assert.equal(await b.fetch('index.json'), 'B:index.json');
+  // An unvisited hashed chunk of B loads from the network.
+  assert.equal(await b.fetch('assets/iframe-B.js'), 'B:iframe-chunk');
+});
+
+test('W2: precache fetches bypass the HTTP cache (cache: reload) and revalidating fetches use no-cache', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  const sw = boot('A', caches, net);
+  await sw.install();
+  assert.ok(net.log.length >= PRECACHE.length);
+  assert.ok(net.log.every((e) => e.mode === 'reload'), 'every precache request uses reload');
+  net.log.length = 0;
+  await sw.fetch('', {navigate: true});
+  await sw.fetch('sb-manager/runtime.js');
+  await sw.fetch('index.json');
+  assert.ok(net.log.length === 3 && net.log.every((e) => e.mode === 'no-cache'), JSON.stringify(net.log));
+});
+
+test('W1: a slow network with nothing cached is awaited, not failed at the timeout', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  net.files['project.json'] = 'A:project';
+  const sw = boot('A', caches, net);
+  await sw.install();
+  sw.core.NETWORK_TIMEOUT_MS = 20;
+  net.delayMs = 120;
+  const t0 = Date.now();
+  assert.equal(await sw.fetch('project.json?probe=1'), 'A:project');
+  assert.ok(Date.now() - t0 >= 100);
+});
+
+test('W1: a slow network with a cached copy answers from cache at the timeout, then refreshes it', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  net.files['project.json'] = 'A:project-v1';
+  const sw = boot('A', caches, net);
+  await sw.install();
+  await sw.fetch('project.json'); // warm the current build's cache
+  net.files['project.json'] = 'A:project-v2';
+  net.httpCache.clear();
+  sw.core.NETWORK_TIMEOUT_MS = 20;
+  net.delayMs = 150;
+  const t0 = Date.now();
+  assert.equal(await sw.fetch('project.json'), 'A:project-v1');
+  assert.ok(Date.now() - t0 < 120, 'answered at the timeout, not after the network');
+  await new Promise((r) => setTimeout(r, 250));
+  net.online = false;
+  assert.equal(await sw.fetch('project.json'), 'A:project-v2');
+});
+
+test('N1: a 5xx falls back to this build\'s copy when there is one, and is passed through when not', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  const sw = boot('A', caches, net);
+  await sw.install();
+  await sw.fetch('', {navigate: true}); // cached
+  net.status[''] = 503;
+  net.httpCache.clear();
+  assert.equal(await sw.fetch('', {navigate: true}), '<html>A</html>');
+  net.status['index.json'] = 503;
+  const res = await sw.raw('index.json');
+  assert.equal(res.status, 503);
+});
+
+test('install fails (old worker stays) when a precache file is missing', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  delete net.files['offline.html'];
+  const sw = boot('A', caches, net);
+  await assert.rejects(sw.install());
+});
+
+test('font cache is capped and old entries are evicted', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  const sw = boot('A', caches, net);
+  await sw.install();
+  for (let i = 0; i < 12; i++) {
+    net.files[`assets/f${i}.woff2`] = `font${i}`;
+    assert.equal(await sw.fetch(`assets/f${i}.woff2`), `font${i}`);
+  }
+  const keys = await (await caches.open('msb-fonts-v1')).keys();
+  assert.equal(keys.length, sw.core.FONT_MAX_ENTRIES);
+  assert.ok(keys.some((k) => k.url.endsWith('f11.woff2')) && !keys.some((k) => k.url.endsWith('f0.woff2')));
+});
+
+test('offline: an unvisited in-scope navigation shows offline.html, a failed asset is a network error', async () => {
+  const caches = new FakeCacheStorage();
+  const net = server('A');
+  const sw = boot('A', caches, net);
+  await sw.install();
+  net.online = false;
+  assert.equal(await sw.fetch('somewhere/unvisited.html', {navigate: true}), 'A:offline.html');
+  await assert.rejects(sw.fetch('assets/never-seen.js'));
 });

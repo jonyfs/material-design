@@ -77,23 +77,53 @@ function withTimeout(promise, ms) {
   });
 }
 
+// Network first. Requests bypass the HTTP cache (`no-cache` revalidates): Pages sends max-age=600, so a
+// default fetch could return the previous build's index.html or iframe.html for ten minutes and pair
+// it with the wrong hashed chunks.
 async function networkFirst(req, cacheName, ignoreSearch, offlineFallback) {
   // index.html and iframe.html?id=... differ only by query and share one body: keep one copy per path.
   const key = ignoreSearch ? stripSearch(req.url) : req;
+  const network = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'});
+  network.catch(() => {}); // a late rejection after the timeout must not be reported as unhandled
+  let res;
   try {
-    const res = await withTimeout(fetch(req), core.NETWORK_TIMEOUT_MS);
-    // Only successful responses refresh the cache; a 404/500 must not replace a good copy.
-    put(cacheName, key, res).catch(() => {});
-    return res;
+    res = await withTimeout(network, core.NETWORK_TIMEOUT_MS);
   } catch (err) {
     const hit = await matchCurrent(key);
-    if (hit) return hit;
-    if (offlineFallback) {
-      const offline = await matchCurrent(toUrl('offline.html'));
-      if (offline) return offline;
+    if (err && err.message === 'timeout') {
+      if (hit) {
+        // Slow network and we have a copy: answer now, refresh the copy when the network does answer.
+        network.then((late) => put(cacheName, key, late)).catch(() => {});
+        return hit;
+      }
+      // Slow network and nothing cached: keep waiting for the real answer instead of failing a
+      // request the network would have served.
+      try {
+        res = await network;
+      } catch (e) {
+        return fallback(null, offlineFallback);
+      }
+    } else {
+      return fallback(hit, offlineFallback);
     }
-    return Response.error();
   }
+  if (res.status >= 500) {
+    // The origin is up but broken: prefer this build's copy when we have one.
+    const hit = await matchCurrent(key);
+    if (hit) return hit;
+  }
+  // Only successful responses refresh the cache; a 404/500 must not replace a good copy.
+  put(cacheName, key, res).catch(() => {});
+  return res;
+}
+
+async function fallback(hit, offlineFallback) {
+  if (hit) return hit;
+  if (offlineFallback) {
+    const offline = await matchCurrent(toUrl('offline.html'));
+    if (offline) return offline;
+  }
+  return Response.error();
 }
 
 function stripSearch(href) {
@@ -116,6 +146,6 @@ function handle(kind, req) {
     case 'document':
       return networkFirst(req, names.pages, true, req.mode === 'navigate' || req.destination === 'iframe');
     default:
-      return networkFirst(req, names.pages, false, false);
+      return networkFirst(req, names.pages, false, req.mode === 'navigate');
   }
 }

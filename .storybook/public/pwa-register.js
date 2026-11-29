@@ -32,9 +32,17 @@
     return navigator.serviceWorker.getRegistrations().then(function (regs) {
       return Promise.all(regs.filter(function (r) { return r.scope === base.href; }).map(function (r) { return r.unregister(); }));
     }).then(function () {
-      return window.caches ? caches.keys().then(function (ks) {
-        return Promise.all(ks.filter(function (k) { return k.indexOf('msb-') === 0; }).map(function (k) { return caches.delete(k); }));
-      }) : null;
+      return deleteCaches().then(function () {
+        // The worker that still controls this page can write a cache after the first pass: sweep again.
+        setTimeout(deleteCaches, 3000);
+      });
+    });
+  }
+
+  function deleteCaches() {
+    if (!window.caches) return Promise.resolve();
+    return caches.keys().then(function (ks) {
+      return Promise.all(ks.filter(function (k) { return k.indexOf('msb-') === 0; }).map(function (k) { return caches.delete(k); }));
     });
   }
 
@@ -101,14 +109,17 @@
   function watch(reg) {
     // A worker may already be waiting (update found while the tab was closed or in the background).
     if (reg.waiting && navigator.serviceWorker.controller) promptUpdate(reg.waiting);
-    reg.addEventListener('updatefound', function () {
-      var w = reg.installing;
+    function track(w) {
       if (!w) return;
       w.addEventListener('statechange', function () {
         // "installed" with an active controller means this is an update, not the first install.
         if (w.state === 'installed' && navigator.serviceWorker.controller) promptUpdate(w);
       });
-    });
+    }
+    // A worker can already be installing when we get here (update started before the page loaded):
+    // `updatefound` will not fire again for it.
+    if (reg.installing) track(reg.installing);
+    reg.addEventListener('updatefound', function () { track(reg.installing); });
     // Check again whenever the tab becomes visible: long-lived tabs would otherwise never see a deploy.
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
