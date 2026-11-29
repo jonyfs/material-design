@@ -207,7 +207,7 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
           {series.map((s, si) => (
             <G key={si}>
               <Path d={stepPath(s.data)} fill="none" stroke={U.seriesColor(colors, si)} strokeWidth={2.5}
-                strokeLinejoin="miter" strokeDasharray={U.seriesDash(si) ? U.seriesDash(si).join(',') : undefined} />
+                strokeLinejoin="miter" strokeDasharray={U.seriesDash(si)?.join(',')} />
             </G>
           ))}
         </Svg>

@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
  * It lives here rather than in `chartUtils.js` on purpose: both readers are in this file, and a
  * cross-module helper would buy nothing while adding a scope binding that has to stay in step.
  */
-function centerTypeFor(size: number, typescale: Record<string, {fontSize: number}>) {
+function centerTypeFor(size: number, typescale: Record<string, {fontSize?: number}>) {
   const roleValue = typescale?.headlineSmall?.fontSize || 24;
   const roleLabel = typescale?.labelMedium?.fontSize || 12;
   const v = Math.max(13, Math.min(roleValue, Math.round(size * 0.15)));

@@ -292,7 +292,7 @@ export function RadialLineChart({series = [], axes = [], size = 190, max, title,
           const c = U.seriesColor(colors, si);
           // Closed: the loop is the reason to use this form.
           return <Path key={si} d={U.linePath(pts) + ' Z'} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
-            strokeDasharray={U.seriesDash(si) ? U.seriesDash(si).join(',') : undefined} />;
+            strokeDasharray={U.seriesDash(si)?.join(',')} />;
         })}
       </Svg>
       {axes.map((label, i) => {
