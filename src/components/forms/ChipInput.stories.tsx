@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ChipInput} from './ChipInput';
 
@@ -26,3 +27,11 @@ export const EmailValidation: Story = {
   args: {label: 'Recipients', value: ['ana@example.com'], placeholder: 'Add an email', validate: (t: string) => /^\S+@\S+\.\S+$/.test(t), supporting: 'Invalid emails are rejected'},
 };
 export const Disabled: Story = {args: {disabled: true}};
+
+export const InvalidEntries: Story = {
+  args: {label: 'Recipients', value: ['ana@example.com', 'not-an-email'], validate: (t: string) => /^\S+@\S+\.\S+$/.test(t)},
+};
+export const LongTagNarrow: Story = {
+  args: {label: 'Tags', value: ['a-single-tag-that-is-much-longer-than-the-field-is-wide', 'short']},
+  decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
+};

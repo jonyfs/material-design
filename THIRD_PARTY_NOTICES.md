@@ -56,6 +56,10 @@ Development-only packages are used to build the Storybook and are not part of th
 | [material-web](https://github.com/material-components/material-web) | Apache-2.0 | Material 3 token values v0.192, re-expressed. |
 | [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) | CC BY 4.0 | Text of [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), adapted by setting the contact method. |
 
+## Original work
+
+The PWA icon set in `.storybook/public/icons/` (`icon.svg`, `icon-maskable.svg` and the PNG, ICO and apple-touch files rendered from them) is original artwork made for this repository (a generated scalloped shape with a rotated rounded square and a dot, in the Material 3 baseline purple and pink). It uses no Google or Material Design logo, no third-party asset and no Google Sans. Licensed Apache-2.0 like the rest of the repository.
+
 ## Trademarks
 
 Material Design, Google, Google Sans, Roboto and Material Symbols are marks or assets of Google LLC.

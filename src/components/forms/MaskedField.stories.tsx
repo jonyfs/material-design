@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {MaskedField} from './MaskedField';
 
@@ -34,3 +35,10 @@ export const USZip: Story = {args: {format: 'zipUS', label: 'ZIP code'}};
 export const WithHelperText: Story = {args: {supporting: 'Digits only'}};
 export const Required: Story = {args: {required: true}};
 export const Disabled: Story = {args: {disabled: true, value: '12345678909'}};
+
+export const UKPostcode: Story = {args: {format: 'postcodeUK', label: 'Postcode'}};
+export const RequiredNarrow: Story = {
+  args: {format: 'card', label: 'Card number', required: true, labels: {required: 'Enter your card number'}},
+  decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
+};
+export const IBAN: Story = {args: {format: 'iban', label: 'IBAN', value: 'DE89370400440532013000'}};

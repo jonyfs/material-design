@@ -33,6 +33,10 @@ Requires Node 24 or newer and pnpm.
 | `docs/` | Reference notes, component contracts, research |
 | `.storybook/` | Storybook config with theme, mode and contrast toolbar |
 
+## Install as an app (PWA)
+
+The published Storybook can be installed from the browser's install button and works offline for pages you have visited. The service worker runs in production builds only; add `?nosw=1` to a URL to remove it. Details, caching strategy and risks: [docs/pwa.md](docs/pwa.md).
+
 ## Fonts
 
 The library does not import or ship any font. Load them in your app:

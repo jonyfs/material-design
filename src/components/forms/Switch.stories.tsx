@@ -23,3 +23,6 @@ export const On: Story = {args: {value: true}};
 export const WithIcons: Story = {args: {icons: true, value: true}};
 export const DisabledOff: Story = {args: {disabled: true}};
 export const DisabledOn: Story = {args: {disabled: true, value: true}};
+
+/** The accessible role, name and checked state are exposed to the DOM, not only to native. */
+export const Labelled: Story = {args: {accessibilityLabel: 'Email notifications', value: true}};

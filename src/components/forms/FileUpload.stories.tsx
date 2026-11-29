@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FileUpload, type UploadFile} from './FileUpload';
 
@@ -42,3 +43,11 @@ export const Default: Story = {};
 export const WithFiles: Story = {args: {files}};
 export const SingleFile: Story = {args: {multiple: false}};
 export const Disabled: Story = {args: {disabled: true}};
+
+export const LongFileNameNarrow: Story = {
+  args: {files: [
+    {key: 'l1', name: 'quarterly-financial-statement-final-reviewed-v12-signed.pdf', size: 2_400_000, status: 'done'},
+    {key: 'l2', name: 'scan-of-the-original-contract-with-all-annexes.png', size: 8_100_000, status: 'error', error: 'Larger than the 5 MB limit. Choose a smaller file.'},
+  ]},
+  decorators: [(Story) => <View style={{width: 300}}><Story /></View>],
+};

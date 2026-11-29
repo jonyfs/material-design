@@ -6,6 +6,7 @@ import FixturesModule from './fixtures-core';
 import KeysModule from './keys';
 import ValidateModule from './validate';
 import SelectModule from './select-core';
+import GridModule from './grid-core';
 
 const unwrap = <T,>(m: unknown): T => ((m as {default?: unknown}).default ?? m) as T;
 
@@ -55,3 +56,7 @@ export const select = unwrap<{
   shallowEqual(a: unknown, b: unknown): boolean;
   makeSnapshotGetter<S extends object, R>(store: Store<S>, selector: (s: S) => R, isEqual?: (a: R, b: R) => boolean): () => R;
 }>(SelectModule);
+export const grid = unwrap<{
+  keepWidth(prev: number, next: number | undefined): number;
+  gridColumns(width: number, minItem: number, gap: number): number;
+}>(GridModule);

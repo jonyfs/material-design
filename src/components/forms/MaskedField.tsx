@@ -21,8 +21,9 @@ import CF from './codeFormats';
  * without re-implementing the check.
  *
  * THE ERROR TEXT SAYS WHAT TO DO. "Invalid CPF" tells a user nothing they did not already suspect;
- * "CPF precisa de 11 dígitos e dígitos verificadores válidos" tells them where to look. Each format
- * carries its own wording, in its own language, in `codeFormats.js`.
+ * "A CPF has 11 digits and valid check digits" tells them where to look. Each format carries its own
+ * wording in `codeFormats.js`, in English; the Brazilian acronyms stay as proper names. Override the
+ * generic copy with `labels`.
  *
  * The formats with a real check digit actually verify it — see that file for why a mask alone is worth
  * little. `showExample` puts a correctly-formed value in the supporting line, which is faster to copy
@@ -43,6 +44,8 @@ export interface MaskedFieldProps {
   onChangeText?: (raw: string, formatted: string) => void;
   onValidChange?: (valid: boolean) => void;
   accessibilityLabel?: string;
+  /** Generic wording; format-specific hints live in `codeFormats.js`. */
+  labels?: {required?: string; example?: string};
   style?: object;
 }
 
@@ -53,7 +56,7 @@ const styles = StyleSheet.create({
 export function MaskedField({
   format = 'cpf', value = '', label, variant = 'outlined', supporting, showExample = true,
   disabled = false, required = false, leading, trailing,
-  onChangeText, onValidChange, accessibilityLabel, style,
+  onChangeText, onValidChange, accessibilityLabel, labels, style,
 }: MaskedFieldProps) {
   const spec = CF.FORMATS[format] || CF.FORMATS.cpf;
   const [text, setText] = React.useState(() => CF.format(format, value));
@@ -95,9 +98,9 @@ export function MaskedField({
         disabled={disabled}
         required={required}
         error={showError || emptyError}
-        errorText={emptyError ? 'Campo obrigatório.' : showError ? spec.hint : undefined}
+        errorText={emptyError ? (labels?.required ?? 'This field is required') : showError ? spec.hint : undefined}
         supporting={!showError && !emptyError
-          ? (supporting || (showExample && spec.example ? 'Ex.: ' + spec.example : undefined))
+          ? (supporting || (showExample && spec.example ? (labels?.example ?? 'Example') + ': ' + spec.example : undefined))
           : undefined}
         leading={leading}
         trailing={trailing}
