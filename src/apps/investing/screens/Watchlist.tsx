@@ -10,16 +10,18 @@ import {Snackbar} from '../../../components/collections/Snackbar';
 import {Autocomplete} from '../../../components/forms/Autocomplete';
 import {Sparkline} from '../../../components/charts/LineChart';
 import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {L, pct, usd, type S} from '../data';
+import {Banner} from '../../../components/collections/Banner';
+import {L, DEMO_NOTE, pct, usd, type S} from '../data';
 
 export function Watchlist() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<S>();
   const [q, setQ] = React.useState('');
-  const add = (code: string) => { setQ(''); if (!s.watch.includes(code)) set({watch: [...s.watch, code]}); };
+  const add = (code: string) => { setQ(''); if (!s.watch.includes(code)) set({watch: [...s.watch, code], dismissedWatch: null}); };
   return (
     <ScreenScroll maxWidth={720}>
+      <Banner tone="info" title="Demo data">{DEMO_NOTE}</Banner>
       <Autocomplete label="Add to watchlist" variant="outlined" value={q} onChangeText={setQ} minChars={1} emptyText="No instrument matches"
         options={L.INSTRUMENTS.filter((i) => !s.watch.includes(i.code)).map((i) => ({label: `${i.code} ${i.name}`, value: i.code, supporting: i.sector}))} onSelect={(o) => add(o.value)} />
       {s.watch.length === 0 ? (
@@ -42,7 +44,7 @@ export function Watchlist() {
           </List>
         </Card>
       )}
-      <Snackbar inline open={!!s.dismissedWatch} action={{label: 'Undo', onPress: () => s.dismissedWatch && set({watch: [...s.watch, s.dismissedWatch], dismissedWatch: null})}} onDismiss={() => set({dismissedWatch: null})}>
+      <Snackbar inline open={!!s.dismissedWatch} action={{label: 'Undo', onPress: () => s.dismissedWatch && set({watch: s.watch.includes(s.dismissedWatch) ? s.watch : [...s.watch, s.dismissedWatch], dismissedWatch: null})}} onDismiss={() => set({dismissedWatch: null})}>
         {s.dismissedWatch ? `${s.dismissedWatch} removed from the watchlist` : ''}
       </Snackbar>
     </ScreenScroll>

@@ -17,5 +17,5 @@ const sections: AppSection[] = [
 
 /** Fictional smart-home controller. Sections: Rooms, Devices, Scenes, Automations, Security. Details: a room, a device, an automation. */
 export function SmartHomeApp({width}: {width?: number}) {
-  return <AppShell name="Nest Nodes" sections={sections} screens={{room: RoomDetail, device: DeviceDetail, automation: AutomationForm}} initialState={initialState} width={width} />;
+  return <AppShell name="Hearth Hub" sections={sections} screens={{room: RoomDetail, device: DeviceDetail, automation: AutomationForm}} initialState={initialState} width={width} />;
 }
