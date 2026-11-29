@@ -68,3 +68,40 @@ test('parseQty accepts decimals and rejects junk', () => {
   assert.strictEqual(L.parseQty('-1'), null);
   assert.strictEqual(L.parseQty(''), null);
 });
+
+test('normalizeUnit converts kg to g and l to ml and leaves others alone', () => {
+  assert.deepStrictEqual(L.normalizeUnit(1.5, 'kg'), {qty: 1500, unit: 'g'});
+  assert.deepStrictEqual(L.normalizeUnit(2, 'l'), {qty: 2000, unit: 'ml'});
+  assert.deepStrictEqual(L.normalizeUnit(3, 'tsp'), {qty: 3, unit: 'tsp'});
+  assert.deepStrictEqual(L.normalizeUnit(2, ''), {qty: 2, unit: ''});
+});
+
+test('shoppingList: 1 kg of flour in the pantry covers 200 g needed', () => {
+  const rs = [{id: 'x', name: 'Bread', tags: [], minutes: 1, servings: 2, ingredients: [{name: 'flour', qty: 200, unit: 'g'}]}];
+  const plan = L.setMeal({}, '2026-06-15', 'dinner', {recipeId: 'x', servings: 2});
+  assert.deepStrictEqual(L.shoppingList(plan, rs, [{name: 'flour', qty: 1, unit: 'kg'}]), []);
+});
+
+test('shoppingList: names compare without case or spaces, units across kg and g', () => {
+  const rs = [{id: 'x', name: 'Bread', tags: [], minutes: 1, servings: 2, ingredients: [{name: 'Flour', qty: 1.5, unit: 'kg'}]}];
+  const plan = L.setMeal({}, '2026-06-15', 'dinner', {recipeId: 'x', servings: 2});
+  const list = L.shoppingList(plan, rs, [{name: ' flour ', qty: 500, unit: 'g'}]);
+  assert.deepStrictEqual(list.map((i) => [i.name, i.qty, i.unit]), [['flour', 1, 'kg']]);
+});
+
+test('shoppingList: a pantry row with no unit does not cover an ingredient in grams', () => {
+  const rs = [{id: 'x', name: 'Bread', tags: [], minutes: 1, servings: 2, ingredients: [{name: 'butter', qty: 50, unit: 'g'}]}];
+  const plan = L.setMeal({}, '2026-06-15', 'dinner', {recipeId: 'x', servings: 2});
+  assert.strictEqual(L.shoppingList(plan, rs, [{name: 'butter', qty: 2, unit: ''}])[0].qty, 50);
+});
+
+test('addToPantry merges the same item across units and keeps the first row unit', () => {
+  const p = [{key: 'a', name: 'flour', qty: 1, unit: 'kg', group: 'Dry goods'}];
+  const out = L.addToPantry(p, {name: 'Flour', qty: 500, unit: 'g'}, 'k2');
+  assert.strictEqual(out.length, 1);
+  assert.deepStrictEqual([out[0].qty, out[0].unit], [1.5, 'kg']);
+  const out2 = L.addToPantry(p, {name: 'oil', qty: 1, unit: 'l'}, 'k3');
+  assert.strictEqual(out2.length, 2);
+  assert.deepStrictEqual([out2[1].name, out2[1].unit, out2[1].key], ['oil', 'l', 'k3']);
+  assert.strictEqual(p[0].qty, 1);
+});

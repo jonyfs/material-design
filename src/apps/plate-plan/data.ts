@@ -20,8 +20,10 @@ const L = ((LogicModule as {default?: unknown}).default ?? LogicModule) as {
   paginate<T>(items: T[], page: number, size: number): {items: T[]; page: number; pageCount: number};
   slotCounts(p: Plan, days: string[]): Record<Slot, number>;
   parseQty(t: string): number | null;
+  normalizeUnit(qty: number, unit: string): {qty: number; unit: string};
+  addToPantry(p: PantryItem[], item: {name: string; qty: number; unit: string}, key: string, group?: string): PantryItem[];
 };
-export const {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty} = L;
+export const {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty, normalizeUnit, addToPantry} = L;
 
 const ing = (name: string, qty: number, unit = ''): Ingredient => ({name, qty, unit});
 export const recipes: Recipe[] = [

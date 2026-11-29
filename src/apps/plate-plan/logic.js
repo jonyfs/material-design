@@ -19,6 +19,22 @@ function clearMeal(plan, day, slot) {
   return Object.keys(rest).length ? {...others, [day]: rest} : others;
 }
 
+const UNITS = {g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000]};
+const cleanName = (n) => String(n).trim().toLowerCase();
+
+/** Converts kg to g and l to ml; every other unit (and no unit) stays as it is. */
+function normalizeUnit(qty, unit) {
+  const u = UNITS[unit];
+  return u ? {qty: round2(qty * u[1]), unit: u[0]} : {qty, unit};
+}
+
+/** A base quantity shown in the larger unit once it passes 1000. */
+function display(qty, unit) {
+  if (unit === 'g' && qty >= 1000) return {qty: round2(qty / 1000), unit: 'kg'};
+  if (unit === 'ml' && qty >= 1000) return {qty: round2(qty / 1000), unit: 'l'};
+  return {qty: round2(qty), unit};
+}
+
 /** Ingredients for every planned meal, merged by name and unit, minus what the pantry already holds. */
 function shoppingList(plan, recipes, pantry) {
   const need = new Map();
@@ -27,15 +43,27 @@ function shoppingList(plan, recipes, pantry) {
       const r = recipes.find((x) => x.id === meal.recipeId);
       if (!r) continue;
       for (const ing of r.ingredients) {
-        const key = `${ing.name}|${ing.unit}`;
-        const cur = need.get(key) || {name: ing.name, unit: ing.unit, qty: 0};
-        cur.qty = round2(cur.qty + scaleQty(ing.qty, r.servings, meal.servings));
+        const base = normalizeUnit(scaleQty(ing.qty, r.servings, meal.servings), ing.unit);
+        const key = `${cleanName(ing.name)}|${base.unit}`;
+        const cur = need.get(key) || {name: cleanName(ing.name), unit: base.unit, qty: 0};
+        cur.qty = round2(cur.qty + base.qty);
         need.set(key, cur);
       }
     }
   }
-  const have = (i) => pantry.filter((p) => p.name === i.name && p.unit === i.unit).reduce((n, p) => n + p.qty, 0);
-  return [...need.values()].map((i) => ({...i, qty: round2(i.qty - have(i))})).filter((i) => i.qty > 0);
+  const have = (i) => pantry.filter((p) => cleanName(p.name) === i.name && normalizeUnit(p.qty, p.unit).unit === i.unit)
+    .reduce((n, p) => n + normalizeUnit(p.qty, p.unit).qty, 0);
+  return [...need.values()].map((i) => ({name: i.name, ...display(round2(i.qty - have(i)), i.unit)})).filter((i) => i.qty > 0);
+}
+
+/** Adds an item to the pantry: the same name in a compatible unit grows the existing row, otherwise a new row. */
+function addToPantry(pantry, item, key, group = 'Other') {
+  const add = normalizeUnit(item.qty, item.unit);
+  const i = pantry.findIndex((p) => cleanName(p.name) === cleanName(item.name) && normalizeUnit(p.qty, p.unit).unit === add.unit);
+  if (i === -1) return [...pantry, {key, name: cleanName(item.name), qty: item.qty, unit: item.unit, group}];
+  const row = pantry[i];
+  const factor = (UNITS[row.unit] || [row.unit, 1])[1];
+  return pantry.map((p, n) => (n === i ? {...p, qty: round2(p.qty + add.qty / factor)} : p));
 }
 
 function filterRecipes(recipes, {query = '', tags = [], maxMinutes = Infinity} = {}) {
@@ -62,4 +90,4 @@ function parseQty(text) {
   return Number(t);
 }
 
-module.exports = {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty};
+module.exports = {normalizeUnit, addToPantry, SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty};
