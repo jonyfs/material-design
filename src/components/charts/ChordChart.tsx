@@ -284,7 +284,7 @@ export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 2
           {rows.map((r, ri) => (
             <Path key={ri} d={U.linePath(r.values.slice(0, n).map((v, i) => [x(i), y(i, v)]))}
               fill="none" stroke={U.seriesColor(colors, ri)} strokeWidth={2} strokeOpacity={0.75}
-              strokeDasharray={U.seriesDash(ri) ? U.seriesDash(ri).join(',') : undefined} />
+              strokeDasharray={U.seriesDash(ri)?.join(',')} />
           ))}
         </Svg>
       ) : null}

@@ -105,6 +105,10 @@ export function ticks(lo, hi, count = 4) {
  * none. A chart with no text alternative is invisible to a screen reader, and "chart" as a label is the
  * same as nothing — this at least carries the shape of the data.
  */
+/**
+ * @param {Array<{label?: string, data: number[]}>} series
+ * @param {{title?: string, unit?: string}} [options]
+ */
 export function summarise(series, {title, unit = ''} = {}) {
   const parts = series.map(s => {
     const d = s.data;

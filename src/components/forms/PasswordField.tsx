@@ -39,9 +39,9 @@ export interface PasswordFieldProps {
 }
 
 export const DEFAULT_RULES = [
-  {label: 'At least 10 characters', test: (v) => v.length >= 10},
-  {label: 'A number or a symbol', test: (v) => /[\d\W_]/.test(v)},
-  {label: 'Upper and lower case', test: (v) => /[a-z]/.test(v) && /[A-Z]/.test(v)},
+  {label: 'At least 10 characters', test: (v: string) => v.length >= 10},
+  {label: 'A number or a symbol', test: (v: string) => /[\d\W_]/.test(v)},
+  {label: 'Upper and lower case', test: (v: string) => /[a-z]/.test(v) && /[A-Z]/.test(v)},
 ];
 
 export function passwordStrength(v = '') {

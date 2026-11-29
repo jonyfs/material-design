@@ -41,12 +41,12 @@ export function OTPInput({
   error = false, errorText, label = 'Verification code', autoFocus, disabled, style,
 }: OTPInputProps) {
   const {colors, typescale, shape} = useTheme();
-  const ref = React.useRef(null);
+  const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
 
-  const clean = (t) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
-  const onText = (t) => {
+  const clean = (t: string) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
+  const onText = (t: string) => {
     const c = clean(t);
     onChangeText?.(c);
     if (c.length === length && fired.current !== c) { fired.current = c; onComplete?.(c); }

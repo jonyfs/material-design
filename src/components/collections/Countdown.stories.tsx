@@ -32,3 +32,5 @@ export const Default: Story = {render: (args) => <Running {...args} ms={120000} 
 export const Warning: Story = {render: (args) => <Running {...args} ms={20000} />};
 export const Expiring: Story = {render: (args) => <Running {...args} ms={5000} />};
 export const Elapsed: Story = {render: () => <ElapsedTimer since={Date.now() - 7 * 60000} />};
+/** `labels.timeUp` replaces the words announced when the countdown reaches zero. */
+export const CustomLabels: Story = {render: (args) => <Running {...args} ms={3000} labels={{timeUp: 'Hold released'}} />};

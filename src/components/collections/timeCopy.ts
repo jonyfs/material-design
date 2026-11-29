@@ -19,3 +19,34 @@ export function elapsedMark(minutes: number, every: number): number {
   const m = Math.max(0, Math.floor(minutes));
   return every > 0 ? m - (m % every) : m;
 }
+
+/** Words for a Timeline item's status, read as part of its accessible name. */
+export interface TimelineLabels { inProgress: string; done: string; upcoming: string; error: string; }
+export const TIMELINE_LABELS: TimelineLabels = {inProgress: 'in progress', done: 'done', upcoming: 'upcoming', error: 'error'};
+
+/** Accessible name of a Timeline item: time, title and the status word, blanks dropped. Missing or blank label keys fall back to English. */
+export function timelineItemLabel(
+  e: {time?: string; title: string; status?: 'done' | 'current' | 'upcoming' | 'error'},
+  labels?: Partial<TimelineLabels>,
+): string {
+  const L = {...TIMELINE_LABELS};
+  for (const k of Object.keys(TIMELINE_LABELS) as (keyof TimelineLabels)[]) {
+    const v = labels?.[k];
+    if (typeof v === 'string') L[k] = v;
+  }
+  const st = e.status || 'done';
+  const word = st === 'current' ? L.inProgress : L[st];
+  return [e.time, e.title, word].filter(Boolean).join(', ');
+}
+
+export interface CountdownLabels { timeUp: string; }
+export const COUNTDOWN_LABELS: CountdownLabels = {timeUp: 'Time is up'};
+
+/** Text for the polite live region: the announcement for the crossed mark, the time-up words at zero, else empty. */
+export function countdownLive(
+  secs: number, mark: number | undefined, announce: (s: number) => string, labels?: Partial<CountdownLabels>,
+): string {
+  if (secs > 0) return mark != null ? announce(mark) : '';
+  const v = labels?.timeUp;
+  return typeof v === 'string' ? v : COUNTDOWN_LABELS.timeUp;
+}

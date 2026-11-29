@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {blend, readableOn} from './chartText.js';
+import {webStyle} from '../../webStyle';
 
 /**
  * Grade — a data grid with charts inside its cells.
@@ -140,7 +141,7 @@ export function Grade({
                     <View style={{flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surfaceContainerHighest, overflow: 'hidden'}}>
                       <View style={{width: `${frac * 100}%`, height: '100%', backgroundColor: colors[c.accent || 'primary'] || colors.primary}} />
                     </View>
-                    <Text style={[typescale.labelMedium, {color: colors.onSurface, fontVariantNumeric: 'tabular-nums', minWidth: 44, textAlign: 'right'}]}>
+                    <Text style={[typescale.labelMedium, webStyle({color: colors.onSurface, fontVariantNumeric: 'tabular-nums', minWidth: 44, textAlign: 'right'})]}>
                       {formatCell(num, c, locale)}
                     </Text>
                   </View>
@@ -164,7 +165,7 @@ export function Grade({
                         with the number absolutely positioned below it, so the two read as separate things. */}
                     <View pointerEvents="none" style={{position: 'absolute', left: 4, right: 4, top: 2, bottom: 2, borderRadius: 6,
                       backgroundColor: accent, opacity: tint}} />
-                    <Text style={[typescale.labelMedium, {color: textColor, fontVariantNumeric: 'tabular-nums', textAlign: align}]}>
+                    <Text style={[typescale.labelMedium, webStyle({color: textColor, fontVariantNumeric: 'tabular-nums', textAlign: align})]}>
                       {formatCell(num, c, locale)}
                     </Text>
                   </View>

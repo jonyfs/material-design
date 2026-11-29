@@ -210,7 +210,7 @@ export function DensityChart({series = [], height = 180, fill = true, title, acc
               <G key={i}>
                 {fill ? <Path d={U.areaPath(d, pts, padT + ih)} fill={c} fillOpacity={0.22} /> : null}
                 <Path d={d} fill="none" stroke={c} strokeWidth={2.5}
-                  strokeDasharray={U.seriesDash(i) ? U.seriesDash(i).join(',') : undefined} />
+                  strokeDasharray={U.seriesDash(i)?.join(',')} />
               </G>
             );
           })}

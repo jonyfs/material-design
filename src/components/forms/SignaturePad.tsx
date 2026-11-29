@@ -32,8 +32,11 @@ export interface SignaturePadProps {
   style?: object;
 }
 
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-function toPath(strokes) {
+type Point = [number, number];
+type Stroke = Point[];
+
+const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+function toPath(strokes: Stroke[]) {
   return strokes.map((s) => {
     if (s.length === 1) return `M${s[0][0]} ${s[0][1]}l0.1 0`;
     let d = `M${s[0][0].toFixed(1)} ${s[0][1].toFixed(1)}`;
@@ -48,8 +51,8 @@ function toPath(strokes) {
 
 export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, labels, style}: SignaturePadProps) {
   const {colors, typescale, shape} = useTheme();
-  const [strokes, setStrokes] = React.useState([]);
-  const cur = React.useRef(null);
+  const [strokes, setStrokes] = React.useState<Stroke[]>([]);
+  const cur = React.useRef<Stroke | null>(null);
   const cb = React.useRef(onChange);
   cb.current = onChange;
   const pan = React.useMemo(() => PanResponder.create({
@@ -57,14 +60,16 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: (e) => {
       const {locationX: x, locationY: y} = e.nativeEvent;
-      cur.current = [[x, y]];
-      setStrokes((s) => [...s, cur.current]);
+      const stroke: Stroke = [[x, y]];
+      cur.current = stroke;
+      setStrokes((s) => [...s, stroke]);
     },
     onPanResponderMove: (e) => {
       const {locationX: x, locationY: y} = e.nativeEvent;
-      if (!cur.current) return;
-      cur.current.push([x, y]);
-      setStrokes((s) => [...s.slice(0, -1), [...cur.current]]);
+      const stroke = cur.current;
+      if (!stroke) return;
+      stroke.push([x, y]);
+      setStrokes((s) => [...s.slice(0, -1), [...stroke]]);
     },
     onPanResponderRelease: () => {
       cur.current = null;

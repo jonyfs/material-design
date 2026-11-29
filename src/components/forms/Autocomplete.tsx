@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps, type KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {TextField} from './TextField';
 
@@ -44,16 +45,16 @@ export interface AutocompleteProps {
   style?: object;
 }
 
-const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function defaultFilter(q: string, options: AutocompleteOption[]) {
   const f = fold(q.trim());
   if (!f) return options;
   /* Prefix matches first, then substring: typing "an" should put "Ana" above "Juliana". */
-  const starts = [], contains = [];
+  const starts: AutocompleteOption[] = [], contains: AutocompleteOption[] = [];
   for (const o of options) {
     const l = fold(o.label);
-    if (l.startsWith(f) || l.split(/\s+/).some((w) => w.startsWith(f))) starts.push(o);
+    if (l.startsWith(f) || l.split(/\s+/).some((w: string) => w.startsWith(f))) starts.push(o);
     else if (l.includes(f)) contains.push(o);
   }
   return starts.concat(contains);
@@ -76,13 +77,13 @@ export function Autocomplete({
   const blurTimer = React.useRef<any>(null);
   React.useEffect(() => () => clearTimeout(blurTimer.current), []);
 
-  const commit = (o) => {
+  const commit = (o: AutocompleteOption) => {
     onChangeText?.(o.label);
     onSelect?.(o);
     setOpen(false);
   };
 
-  const onKeyPress = (e) => {
+  const onKeyPress = (e: KeyEvent) => {
     const k = e.nativeEvent.key;
     if (k === 'ArrowDown') { e.preventDefault?.(); setOpen(true); setHi((h) => Math.min(results.length - 1, h + 1)); }
     else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(-1, h - 1)); }
@@ -95,7 +96,7 @@ export function Autocomplete({
 
   /* Bold the matched run. Matching runs on the folded string, but the slice is taken from the ORIGINAL
      label — `fold` preserves length for precomposed characters, so indices line up. */
-  const highlight = (labelText) => {
+  const highlight = (labelText: string) => {
     const f = fold(value.trim());
     const i = f ? fold(labelText).indexOf(f) : -1;
     if (i < 0) return labelText;
@@ -143,7 +144,7 @@ export function Autocomplete({
         />
         {showList ? (
           <View style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2]}>
-            <ScrollView style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" role="listbox" aria-label={label}>
+            <ScrollView style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox'})} aria-label={label}>
               {results.length ? results.map((o, i) => {
                 const on = i === hi;
                 return (

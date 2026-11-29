@@ -35,7 +35,7 @@ export const FiveDestinations: Story = {
 };
 
 const longLabels: NavDestination[] = [
-  {key: 'home', label: 'Home', icon: <Icon name="home" />, badge: <Badge count={3} label="3 new" />},
+  {key: 'home', label: 'Home', icon: <Icon name="home" />, badge: <Badge count={3} label="new" />},
   {key: 'orders', label: 'Orders and returns', icon: <Icon name="inventory_2" />},
   {key: 'messages', label: 'Messages', icon: <Icon name="mail" />},
   {key: 'account', label: 'Account settings', icon: <Icon name="person" />},
