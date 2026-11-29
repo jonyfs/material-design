@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   headline: {flex: 1},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
   body: {paddingHorizontal: 24, paddingBottom: 24},
-  footer: {borderTopWidth: 1, padding: 24, flexDirection: 'row', justifyContent: 'flex-end', gap: 8},
+  footer: {borderTopWidth: 1, padding: 24, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8},
 });
 
 export function SideSheet({

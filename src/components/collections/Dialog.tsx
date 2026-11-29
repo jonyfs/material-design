@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet, useModalFocus} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -27,9 +27,10 @@ export interface DialogProps {
 
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 24},
-  surface: {width: '100%', maxWidth: 560, minWidth: 280, borderRadius: 28, padding: 24},
+  surface: {width: '100%', maxWidth: 560, minWidth: 280, maxHeight: '100%', borderRadius: 28, padding: 24},
   headline: {marginBottom: 16},
-  actions: {flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 24},
+  body: {flexShrink: 1, minHeight: 0},
+  actions: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 24},
 });
 
 let dialogUid = 0;
@@ -60,9 +61,13 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
             {headline}
           </Text>
         ) : null}
-        {typeof children === 'string'
-          ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
-          : children}
+        {/* The body scrolls inside the surface so a long message or form never pushes the action row off
+            screen; headline and actions stay pinned. */}
+        <ScrollView style={styles.body}>
+          {typeof children === 'string'
+            ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
+            : children}
+        </ScrollView>
         {actions ? (
           <View style={[styles.actions, stackedActions ? {flexDirection: 'column', alignItems: 'stretch'} : null]}>
             {actions}

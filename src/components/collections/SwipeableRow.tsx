@@ -48,7 +48,7 @@ export function SwipeableRow({children, actions = [], showMore = false, style}: 
             tabIndex={open ? 0 : -1} accessibilityElementsHidden={!open}
             style={[styles.action, {backgroundColor: a.destructive ? colors.error : colors.secondaryContainer}]}>
             <Icon name={a.icon} size={22} color={a.destructive ? colors.onError : colors.onSecondaryContainer} />
-            <Text style={[typescale.labelSmall, {color: a.destructive ? colors.onError : colors.onSecondaryContainer}]}>{a.label}</Text>
+            <Text numberOfLines={2} style={[typescale.labelSmall, {textAlign: 'center', paddingHorizontal: 4, color: a.destructive ? colors.onError : colors.onSecondaryContainer}]}>{a.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -65,7 +65,7 @@ export function SwipeableRow({children, actions = [], showMore = false, style}: 
 const styles = StyleSheet.create({
   root: {overflow: 'hidden'},
   under: {position: 'absolute', top: 0, bottom: 0, end: 0, flexDirection: 'row'},
-  action: {width: W, alignItems: 'center', justifyContent: 'center', gap: 4},
+  action: {width: W, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4},
   front: {flexDirection: 'row', alignItems: 'center'},
   content: {flex: 1, minWidth: 0},
 });

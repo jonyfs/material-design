@@ -61,7 +61,7 @@ export function BottomSheet({
       accessibilityLabel={typeof header === 'string' ? header : undefined}
       style={[
         styles.surface,
-        {backgroundColor: colors.surfaceContainerLow, height},
+        {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%'},
         elevation.level1,
         style,
       ]}>

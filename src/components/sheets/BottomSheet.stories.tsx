@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View, Text} from '../../rn';
+import {View} from '../../rn';
+import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
 
@@ -24,13 +25,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const Content = () => <Text>Sheet content goes here.</Text>;
+const Content = () => <ThemedText>Choose how you want to share this album.</ThemedText>;
 
 function Demo(args: React.ComponentProps<typeof BottomSheet>) {
   const [open, setOpen] = React.useState(false);
   return (
     <Stage>
-      <Button onPress={() => setOpen(true)}>Open sheet</Button>
+      <Button onPress={() => setOpen(true)}>Share album</Button>
       <BottomSheet {...args} open={open} onDismiss={() => setOpen(false)}>
         <Content />
       </BottomSheet>
@@ -38,10 +39,11 @@ function Demo(args: React.ComponentProps<typeof BottomSheet>) {
   );
 }
 
+export const Default: Story = {render: (args) => <Demo {...args} />};
 export const Modal: Story = {render: (args) => <Demo {...args} />};
 export const Standard: Story = {args: {variant: 'standard'}, render: (args) => <Demo {...args} />};
 export const WithHandleAndHeader: Story = {
-  args: {onHeightChange: () => {}, header: <Text style={{fontSize: 22}}>Header</Text>},
+  args: {onHeightChange: () => {}, header: 'Share album'},
   render: (args) => <Demo {...args} />,
 };
 export const OpenInline: Story = {
@@ -50,6 +52,16 @@ export const OpenInline: Story = {
     <Stage>
       <BottomSheet {...args}>
         <Content />
+      </BottomSheet>
+    </Stage>
+  ),
+};
+export const TallContent: Story = {
+  args: {open: true, header: 'Share this album with people you choose', height: 900},
+  render: (args) => (
+    <Stage>
+      <BottomSheet {...args}>
+        {Array.from({length: 14}, (_, i) => <ThemedText key={i}>Contact {i + 1} can view and comment on this album.</ThemedText>)}
       </BottomSheet>
     </Stage>
   ),

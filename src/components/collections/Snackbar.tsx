@@ -44,8 +44,8 @@ const styles = StyleSheet.create({
   text: {flex: 1, paddingVertical: 12},
   trailing: {flexDirection: 'row', alignItems: 'center', gap: 4},
   multiTrailing: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4},
-  actionHit: {minHeight: 36, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
-  closeHit: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
+  closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function Snackbar({
@@ -64,7 +64,6 @@ export function Snackbar({
           onPress={action.onPress}
           accessibilityRole="button"
           accessibilityLabel={action.label}
-          hitSlop={{top: 6, bottom: 6, left: 0, right: 0}}
           style={styles.actionHit}>
           <Text style={[typescale.labelLarge, {color: colors.inversePrimary}]}>{action.label}</Text>
         </Pressable>
@@ -74,8 +73,7 @@ export function Snackbar({
           onPress={onDismiss}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          hitSlop={4}
-          style={styles.closeHit}>
+                    style={styles.closeHit}>
           <Text style={{color: colors.inverseOnSurface, fontSize: 18, lineHeight: 20}}>×</Text>
         </Pressable>
       ) : null}

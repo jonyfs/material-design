@@ -3,6 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {LinearProgress} from './LinearProgress';
+import {remainingAnnouncement, elapsedAnnouncement, elapsedMark} from './timeCopy';
 
 /**
  * Time running out — a slot held while the client finishes booking, an offer, a code's validity.
@@ -34,7 +35,7 @@ const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.
 
 export function Countdown({
   endsAt, duration, format = (t) => t, announceAt = [60, 10], icon = 'timer', warnBelow = 60,
-  announce = (s) => (s >= 60 ? Math.round(s / 60) + (s >= 120 ? ' minutes left' : ' minute left') : s + ' seconds left'),
+  announce = remainingAnnouncement,
   onExpired, style,
 }: CountdownProps) {
   const {colors, typescale} = useTheme();
@@ -79,14 +80,16 @@ export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery =
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
   const m = Math.max(0, Math.floor((now - start) / 60000));
-  const spoken = m - (m % announceEvery);
+  const spoken = elapsedMark(m, announceEvery);
+  /* The visible text has no label of its own, so its accessible name is exactly what is on screen. The
+     announcement lives in a separate hidden live region that changes only at the interval. */
   return (
-    <Text
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={spoken + ' minutes in'}
-      style={[typescale.labelLarge, {color: colors.onSurfaceVariant, fontVariant: ['tabular-nums']}, style]}>
-      {format(m)}
-    </Text>
+    <View>
+      <Text style={[typescale.labelLarge, {color: colors.onSurfaceVariant, fontVariant: ['tabular-nums']}, style]}>
+        {format(m)}
+      </Text>
+      <Text accessibilityLiveRegion="polite" style={styles.sr}>{elapsedAnnouncement(spoken)}</Text>
+    </View>
   );
 }
 
