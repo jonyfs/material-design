@@ -65,10 +65,11 @@ test('daysLeft counts from the fixed today (2026-06-15)', () => {
   assert.equal(L.daysLeft('2026-06-10'), 0);
 });
 
-test('untilNow keeps the hours up to and including the current one', () => {
+test('untilNow keeps the hours that have finished by the demo clock (09:00 counts hours 0 to 8)', () => {
   const kwh = Array.from({length: 24}, (_, i) => i);
-  assert.equal(L.untilNow(kwh).length, L.NOW_HOUR + 1);
-  assert.equal(L.untilNow(kwh)[L.NOW_HOUR], L.NOW_HOUR);
+  assert.equal(L.untilNow(kwh).length, L.NOW_HOUR);
+  assert.equal(L.untilNow(kwh)[L.NOW_HOUR - 1], L.NOW_HOUR - 1);
+  assert.equal(L.untilNow(kwh).includes(L.NOW_HOUR), false);
 });
 
 test('forecastPeak finds the busiest hour of the full day', () => {
