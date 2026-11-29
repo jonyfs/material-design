@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete} from './Autocomplete';
 
@@ -41,3 +42,8 @@ export const WithHelperText: Story = {args: {supporting: 'Pick a fruit from the 
 export const Error: Story = {args: {error: true, errorText: 'Select a valid option'}};
 export const Disabled: Story = {args: {disabled: true, value: 'Apple'}};
 export const NoResults: Story = {args: {value: 'zzz', emptyText: 'No matches'}};
+
+export const LongOptionsNarrow: Story = {
+  args: {value: 'a', options: [{label: 'An extremely long suggestion that has to wrap inside a narrow menu', value: 'x', supporting: 'Supporting text that is also fairly long'}, ...options]},
+  decorators: [(Story) => <View style={{width: 240, minHeight: 320}}><Story /></View>],
+};
