@@ -1,0 +1,42 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Badge} from '../core/Badge';
+import {Icon} from '../core/Icon';
+import {NavigationDrawer, type DrawerSection} from './NavigationDrawer';
+
+const sections: DrawerSection[] = [
+  {
+    items: [
+      {key: 'inbox', label: 'Inbox', icon: <Icon name="inbox" />, badge: <Badge count={24} label="unread messages" />},
+      {key: 'sent', label: 'Sent', icon: <Icon name="send" />},
+      {key: 'drafts', label: 'Drafts', icon: <Icon name="drafts" />},
+    ],
+  },
+  {
+    header: 'Labels',
+    items: [
+      {key: 'work', label: 'Work', icon: <Icon name="label" />},
+      {key: 'family', label: 'Family', icon: <Icon name="label" />},
+    ],
+  },
+];
+
+const meta = {
+  title: 'Navigation/NavigationDrawer',
+  component: NavigationDrawer,
+  tags: ['autodocs'],
+  args: {sections, activeKey: 'inbox', headline: 'Mail'},
+  argTypes: {activeKey: {control: 'text'}, headline: {control: 'text'}},
+  render: (args) => {
+    const [key, setKey] = React.useState(args.activeKey);
+    React.useEffect(() => setKey(args.activeKey), [args.activeKey]);
+    return <NavigationDrawer {...args} activeKey={key} onChange={setKey} />;
+  },
+} satisfies Meta<typeof NavigationDrawer>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const WithoutHeadline: Story = {args: {headline: undefined}};
+export const SingleSection: Story = {args: {sections: sections.slice(0, 1)}};

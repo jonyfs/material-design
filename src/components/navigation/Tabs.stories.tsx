@@ -1,0 +1,51 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Icon} from '../core/Icon';
+import {Tabs} from './Tabs';
+
+const tabs = [
+  {key: 'overview', label: 'Overview'},
+  {key: 'activity', label: 'Activity'},
+  {key: 'files', label: 'Files'},
+];
+
+const meta = {
+  title: 'Navigation/Tabs',
+  component: Tabs,
+  tags: ['autodocs'],
+  args: {variant: 'primary', tabs, activeKey: 'overview', scrollable: false},
+  argTypes: {
+    variant: {control: 'inline-radio', options: ['primary', 'secondary']},
+    scrollable: {control: 'boolean'},
+  },
+  render: (args) => {
+    const [key, setKey] = React.useState(args.activeKey);
+    React.useEffect(() => setKey(args.activeKey), [args.activeKey]);
+    return <Tabs {...args} activeKey={key} onChange={setKey} />;
+  },
+} satisfies Meta<typeof Tabs>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Primary: Story = {};
+export const Secondary: Story = {args: {variant: 'secondary'}};
+export const WithIcons: Story = {
+  args: {
+    tabs: [
+      {key: 'overview', label: 'Overview', icon: <Icon name="dashboard" size={24} />},
+      {key: 'activity', label: 'Activity', icon: <Icon name="bolt" size={24} />},
+      {key: 'files', label: 'Files', icon: <Icon name="folder" size={24} />},
+    ],
+  },
+};
+export const Scrollable: Story = {
+  args: {
+    scrollable: true,
+    tabs: ['Overview', 'Activity', 'Files', 'Members', 'Billing', 'Integrations', 'Audit log', 'Settings'].map((l) => ({
+      key: l.toLowerCase().replace(' ', '-'),
+      label: l,
+    })),
+    activeKey: 'overview',
+  },
+};
