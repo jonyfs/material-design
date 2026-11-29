@@ -33,9 +33,9 @@ export function Wallet() {
       </View>
       <SectionTitle>Saved cards</SectionTitle>
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-        {s.cards.map((c) => <Chip key={c.id} variant="input" icon="credit_card" label={`Card ending ${c.last4}`} onClose={() => set({cards: s.cards.filter((x) => x.id !== c.id), snack: `Card ending ${c.last4} removed`})} />)}
+        {s.cards.map((c) => <Chip key={c.id} variant="input" icon="credit_card" label={`Card ending ${c.last4}`} selected={s.defaultCard === c.id} onPress={() => set({defaultCard: c.id, snack: `Card ending ${c.last4} is now your default`})} onClose={() => set({cards: s.cards.filter((x) => x.id !== c.id), snack: `Card ending ${c.last4} removed`})} />)}
       </View>
-      {s.cards.length === 0 ? <Muted>No saved cards.</Muted> : null}
+      {s.cards.length === 0 ? <Muted>No saved cards.</Muted> : <Muted>Select a card to make it your default.</Muted>}
       <MaskedField format="card" label="Add a card" showExample supporting="Demo card: 4242 4242 4242 4242" value={s.newCard} onChangeText={(raw) => set({newCard: raw, cardMsg: null})} onValidChange={(v) => set({newCardValid: v})} />
       {s.cardMsg ? <Text style={[typescale.bodySmall, {color: colors.error}]}>{s.cardMsg}</Text> : null}
       <Button variant="outlined" size="m" onPress={addCard}>Save card</Button>
