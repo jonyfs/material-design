@@ -33,8 +33,18 @@ Requires Node 24 or newer and pnpm.
 | `docs/` | Reference notes, component contracts, research |
 | `.storybook/` | Storybook config with theme, mode and contrast toolbar |
 
-## Attribution and licenses
+## License and notices
 
-Apache-2.0. See [ATTRIBUTION.md](ATTRIBUTION.md). Material Design is Google's design language; this
-project implements it and is not affiliated with or endorsed by Google. Google Sans is proprietary
-and is not distributed here; Roboto is the fallback.
+| File | What it is |
+| --- | --- |
+| [LICENSE](LICENSE) | Apache License 2.0 |
+| [NOTICE](NOTICE) | Required attribution for derived material |
+| [ATTRIBUTION.md](ATTRIBUTION.md) | Where each input came from and how it was used |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licenses of dependencies, fonts and references |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 (CC BY 4.0) |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability privately |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to add a component and how reviews work |
+| [CITATION.cff](CITATION.cff) | How to cite this project |
+
+Material Design is Google's design language. This project implements it and is not affiliated with or
+endorsed by Google. Google Sans is proprietary and is not distributed here; Roboto is the fallback.

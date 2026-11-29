@@ -10,3 +10,4 @@ coverage/
 **/google-sans*
 *.woff2
 !public/fonts/roboto-*.woff2
+.claude/worktrees/

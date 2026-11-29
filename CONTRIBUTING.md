@@ -1,67 +1,55 @@
-# Working on this design system
+# Contributing
 
-## What is generated
+Thank you for helping. This repository is a Material Design 3 Expressive component library for
+React Native with a Storybook. By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Never hand-edit these — they are build output and `.gitignore`d:
+## Language
 
-    _ds_bundle.js  _ds_manifest.json  _adherence.oxlintrc.json  support.js
+**Every file in this repository is written in English**: code, comments, stories, docs, commit
+messages and pull request text. The documentation shown on the GitHub Pages site is the one exception:
+it is also published in Brazilian Portuguese (`pt-BR`) and Spanish (`es`). English is the source of
+truth; translations live under `docs/i18n/<locale>/`.
 
-And never hand-edit these — they are **derived from `tokens/themes.json`**:
+## Setup
 
-    tokens/themes.css                       tokens/contrast-high.css
-    tokens/themes.js                        native/theme/themes.js
-    native/theme/theme-schemes.js           native/theme/schemes/*.js
-    guidelines/themes-catalog.card.html     (the tile list only)
+```bash
+pnpm install        # Node 24 or newer
+pnpm storybook      # http://localhost:6006
+pnpm test
+pnpm build-storybook
+```
 
-Adding or renaming a palette means editing `themes.json` and regenerating all seven. Doing it by hand
-has failed four separate times in this project's history, because the metadata comments in
-`themes.css` are keyed by **seed hex** and not by slug: a rename pass that swaps quoted slugs cannot
-reach them, and its "file changed" log line reports success because the selectors did change. If you
-add one CI check, make it generate-and-diff over that list.
+## Adding or changing a component
 
-## Layout of the repository
+1. Branch from `main` (`feat/<name>` or `stories/<area>`).
+2. Component code lives in `src/components/<category>/<Name>.tsx`. Import platform primitives from
+   `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
+3. Read colors, shape, type and motion from `useTheme()`. React Native has no cascade, so a component
+   must not rely on inherited color.
+4. Add `<Name>.stories.tsx` next to it with `tags: ['autodocs']`, `argTypes` for enums and booleans,
+   a Default story and one story per meaningful variant or state.
+5. Meet the accessibility rules in the component's notes: labels on icon-only controls, 48dp touch
+   targets, visible focus, and no meaning carried by hover alone.
+6. Open a pull request. Keep it to one component family so it can be reviewed in one pass.
 
-    tokens/          CSS custom properties: colour, typescale, shape, elevation, motion, state,
-                     101 palettes, 3 contrast levels, the futurist layer, 20 future designs
-    components/      material.css — the vanilla CSS component layer
-    native/          React components against the RN→web shim in native/rn.jsx
-      components/    one directory per family: <Name>.tsx + <Name>.d.ts + <Name>.prompt.md
-      theme/         ThemeProvider, scheme data, per-palette scheme modules
-    guidelines/      reference cards: colour, elevation, motion, shape, spacing, states, themes
-    examples/        one titled block per component, four pages, 61 components
-    templates/       25 starting screens as Design Components (.dc.html)
-    ui_kits/         full-app demos: catalog site, native catalog, palette gallery
+## Generated files
 
-## Conventions the codebase holds to
+Do not hand-edit files derived from `tokens/themes.json` (the palette files under `src/theme` and
+`tokens/themes.*`). Change the source and regenerate. The old notes on this are kept in
+[docs/legacy/CONTRIBUTING-from-artifact.md](docs/legacy/CONTRIBUTING-from-artifact.md).
 
-**Everything is in English.** Names, hue labels, card titles, component docs, code comments, template
-UI copy. A design system is read by consumers who may not share a language with whoever wrote it. An
-accent-based grep is a spelling test and not a language test — `Compartilhar`, `ativo`, `folha` all
-pass it. Enumerate each user-facing string channel instead: `accessibilityLabel=`, `placeholder=`,
-`title=`, and bare JSX text nodes.
+## Review loop
 
-**A `numberOfLines={1}` clamp belongs only on a box that can compress.** The clamp compiles to
-`text-overflow: ellipsis`, and on a content-sized box flex settles the width at exactly max-content —
-slack is zero by construction, so any engine whose font metrics differ by a sub-pixel amount
-truncates text that fits. Chart axis labels with an explicit `width` keep the clamp because
-truncating them is the intent. Control labels that are one or two words by contract must not have it;
-seven were removed for that reason.
+Every pull request goes through three Agent Skills installed in `.claude/skills/`:
 
-**Measure, do not read.** `scrollWidth > clientWidth` reports clean on every one of the truncation
-defects above. The measurement that works is box width minus **ranged** text width
-(`Range.getBoundingClientRect()`), because `textAlign` moves glyphs inside a box whose rect never
-changes.
+- `pr-reviewer` reads the diff and publishes a `PASSED` or `BLOCKED` verdict.
+- `pr-fixer` fixes the findings, with a failing test first.
+- `pr-merge-fixer` resolves conflicts with `main`.
 
-**The `@dsCard` grid is a rasterized surface.** A layout that holds only because there is slack is a
-latent defect: three separate regressions here measured clean in the live DOM and broke under the
-rasterizer's intrinsic-width calculation. Content-sized flex items get `flex-shrink: 0`.
+They never merge. A maintainer makes the merge decision.
 
-**Declared card viewports are measured, not estimated.** Every `viewport="WxH"` should match the real
-content height; several were off by hundreds of pixels when first written.
+## Licensing of contributions
 
-## Contrast
-
-`tokens/_contrast-report.json` holds an audit of 23 role pairs across all theme scopes. Re-run it
-after any palette change. The `futurist` scope sits outside that run — it is hand-authored on
-absolute black rather than generated off a tonal ramp — and carries its own three contrast levels in
-`tokens/futurist.css`.
+By submitting a contribution you agree to license it under the Apache License 2.0 (see
+[LICENSE](LICENSE)). Do not copy code from a project with an incompatible license (for example GPL).
+Keep third-party notices up to date in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
