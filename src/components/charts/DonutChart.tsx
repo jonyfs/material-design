@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
  * It lives here rather than in `chartUtils.js` on purpose: both readers are in this file, and a
  * cross-module helper would buy nothing while adding a scope binding that has to stay in step.
  */
-function centerTypeFor(size: number, typescale: Record<string, {fontSize: number}>) {
+function centerTypeFor(size: number, typescale: Record<string, {fontSize?: number}>) {
   const roleValue = typescale?.headlineSmall?.fontSize || 24;
   const roleLabel = typescale?.labelMedium?.fontSize || 12;
   const v = Math.max(13, Math.min(roleValue, Math.round(size * 0.15)));
@@ -159,7 +159,7 @@ export function GaugeChart({
  * key.
  */
 export interface ChartLegendProps {
-  series?: {label?: string; value?: string}[];
+  series?: {label?: string; value?: string; /** Colour and dash slot; defaults to the entry's position. */ index?: number}[];
   distinguishBy?: 'color' | 'color+dash';
   style?: object;
 }
@@ -169,8 +169,9 @@ export function ChartLegend({series = [], distinguishBy = 'color+dash', style}: 
   return (
     <View style={[{flexDirection: 'row', flexWrap: 'wrap', gap: 16}, style]} accessibilityRole="list">
       {series.map((s, i) => {
-        const c = U.seriesColor(colors, i);
-        const dash = distinguishBy === 'color+dash' ? U.seriesDash(i) : null;
+        const slot = s.index ?? i;
+        const c = U.seriesColor(colors, slot);
+        const dash = distinguishBy === 'color+dash' ? U.seriesDash(slot) : null;
         return (
           <View key={i} accessibilityRole="listitem" style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
             <Svg width={18} height={10}>

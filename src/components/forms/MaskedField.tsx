@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import type {KeyboardTypeOptions} from 'react-native';
 import {TextField} from './TextField';
 import {useTheme} from '../../theme/ThemeProvider';
 import CF from './codeFormats';
@@ -72,7 +73,7 @@ export function MaskedField({
   const showError = !disabled && (touched || full) && raw.length > 0 && !valid;
   const emptyError = !disabled && touched && required && raw.length === 0;
 
-  const lastValid = React.useRef(null);
+  const lastValid = React.useRef<boolean | null>(null);
   React.useEffect(() => {
     const v = raw.length > 0 && valid;
     if (lastValid.current !== v) { lastValid.current = v; onValidChange?.(v); }
@@ -94,7 +95,7 @@ export function MaskedField({
         value={text}
         onChangeText={change}
         onBlur={() => setTouched(true)}
-        keyboardType={spec.keyboard}
+        keyboardType={spec.keyboard as KeyboardTypeOptions}
         disabled={disabled}
         required={required}
         error={showError || emptyError}

@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {CommandPalette, type Command} from './CommandPalette';
 import {narrow, narrowRtl} from './storyFrames';
@@ -64,3 +65,34 @@ const longCommands: Command[] = [
 /** A long command with a shortcut at 320dp: the label wraps and the shortcut keeps its box. */
 export const LongLabelNarrow: Story = {args: {commands: longCommands}, decorators: [narrow]};
 export const LongLabelNarrowRtl: Story = {args: {commands: longCommands}, decorators: [narrowRtl]};
+
+/** Focus returns to the trigger however the palette closes: Escape, a click on the scrim, Enter on an item and a mouse click on an item. After Enter it must stay closed. */
+export const FocusReturn: Story = {
+  ...Interactive,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open palette'});
+    const opened = async () => { await userEvent.click(trigger); return canvas.findByRole('combobox'); };
+    const closedWithFocusOnTrigger = async () => {
+      await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await new Promise((r) => setTimeout(r, 150)); // a reopen from a stray keypress would land here
+      expect(canvas.queryByRole('dialog')).toBeNull();
+      expect(trigger).toHaveFocus();
+    };
+    let field = await opened();
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await closedWithFocusOnTrigger();
+    await opened();
+    await userEvent.click(canvas.getByLabelText('Close command palette'));
+    await closedWithFocusOnTrigger();
+    field = await opened();
+    await userEvent.type(field, 'cre');
+    await userEvent.keyboard('{Enter}');
+    await closedWithFocusOnTrigger();
+    await opened();
+    await userEvent.click(await canvas.findByRole('option', {name: /Create project/}));
+    await closedWithFocusOnTrigger();
+  },
+};

@@ -16,3 +16,7 @@ coverage/
 .claude/worktrees/
 __pycache__/
 *.pyc
+
+# editor and sed backup leftovers
+*-E
+.!*

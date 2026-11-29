@@ -12,4 +12,16 @@ function swipeDirection(dx, dy, rtl) {
   return rtl ? -d : d;
 }
 
-module.exports = {sizeClass, swipeDirection};
+/** Icon names for the previous and next chevrons. They swap under RTL so each still points the way the page turns. */
+function chevronNames(rtl) {
+  return rtl ? {prev: 'chevron_right', next: 'chevron_left'} : {prev: 'chevron_left', next: 'chevron_right'};
+}
+
+/** Step for a horizontal arrow key: +1 toward the later date, -1 toward the earlier, 0 for any other key. Mirrored under RTL. */
+function arrowStep(key, rtl) {
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft') return 0;
+  const d = key === 'ArrowRight' ? 1 : -1;
+  return rtl ? -d : d;
+}
+
+module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep};

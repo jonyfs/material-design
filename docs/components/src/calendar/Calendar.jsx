@@ -111,7 +111,7 @@ function Calendar(props) {
   const {
     events: eventsProp, defaultEvents, onEventsChange, onEventCreate, onEventChange, onEventDelete, onEventClick, onBeforeEventChange, loadEvents,
     calendars: calendarsProp, resources = [], view: viewProp, defaultView = 'week', onViewChange, date: dateProp, defaultDate, onDateChange, onRangeChange,
-    locale = 'pt-BR', timeZone, secondaryTimeZone, weekStart, days: nDays = 3, hideWeekends: hideWeekendsProp = false, showWeekNumbers = true,
+    locale = 'en', timeZone, secondaryTimeZone, weekStart, days: nDays = 3, hideWeekends: hideWeekendsProp = false, showWeekNumbers = true,
     businessHours = { days: [1, 2, 3, 4, 5], start: 9, end: 18 }, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, scrollToHour = 8,
     holidays, readOnly = false, sidebar: sidebarProp = true, fab = true, height = 720, density: densityProp = 'comfortable', hour12, strings, renderEvent,
     persistKey, syncUrl = false, now: nowProp, reducedMotion, style, className, autoFocus,

@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {timelineItemLabel, type TimelineLabels} from './timeCopy';
 
 /**
  * What happened, in order — an order's progress, an appointment's history, an audit log.
@@ -15,9 +16,14 @@ import {Icon} from '../core/Icon';
  * not carried by the connecting line alone.
  */
 export interface TimelineEvent { key: string; title: string; time?: string; body?: string; icon?: string; status?: 'done' | 'current' | 'upcoming' | 'error'; }
-export interface TimelineProps { events: TimelineEvent[]; style?: object; }
+export interface TimelineProps {
+  events: TimelineEvent[];
+  /** Status words read in each item's accessible name. Defaults: 'in progress', 'done', 'upcoming', 'error'. An explicit '' drops the word. */
+  labels?: Partial<TimelineLabels>;
+  style?: object;
+}
 
-export function Timeline({events = [], style}: TimelineProps) {
+export function Timeline({events = [], labels, style}: TimelineProps) {
   const {colors, typescale} = useTheme();
   return (
     <View accessibilityRole="list" style={style}>
@@ -27,7 +33,7 @@ export function Timeline({events = [], style}: TimelineProps) {
         const tone = st === 'error' ? colors.error : st === 'upcoming' ? colors.outline : colors.primary;
         const filled = st === 'done' || st === 'error';
         return (
-          <View key={e.key} accessibilityRole="listitem" accessibilityLabel={[e.time, e.title, st === 'current' ? 'in progress' : st].filter(Boolean).join(', ')} style={styles.item}>
+          <View key={e.key} accessibilityRole="listitem" accessibilityLabel={timelineItemLabel(e, labels)} style={styles.item}>
             <View style={styles.rail}>
               <View style={[styles.node, {borderColor: tone, backgroundColor: filled ? tone : colors.surface,
                 borderWidth: st === 'current' ? 4 : 2}]}>

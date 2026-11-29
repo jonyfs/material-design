@@ -19,7 +19,7 @@ const meta = {
     showMore: false,
     actions: [{key: 'archive', label: 'Archive', icon: 'archive'}],
   },
-  argTypes: {showMore: {control: 'boolean'}},
+  argTypes: {showMore: {control: 'boolean'}, rtl: {control: 'boolean'}},
 } satisfies Meta<typeof SwipeableRow>;
 
 export default meta;
@@ -49,4 +49,9 @@ export const StatefulActions: Story = {
 };
 export const LongLabels: Story = {
   args: {actions: [{key: 'done', label: 'Mark as done', icon: 'check'}, {key: 'delete', label: 'Delete forever', icon: 'delete', destructive: true}]},
+};
+/** Right-to-left: drag toward the right to reveal the actions, which sit on the left. `rtl` mirrors the swipe; `dir="rtl"` on the wrapper mirrors the layout. */
+export const RightToLeft: Story = {
+  args: {rtl: true, actions: [{key: 'archive', label: 'Archive', icon: 'archive'}, {key: 'delete', label: 'Delete', icon: 'delete', destructive: true}]},
+  decorators: [(Story) => <View {...({dir: 'rtl'} as object)}><Story /></View>],
 };

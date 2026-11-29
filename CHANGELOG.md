@@ -7,7 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
-- Calendar: the default `locale` is now `'en'` (was `'pt-BR'`). Pass `locale="pt-BR"` to keep the Portuguese strings; `pt-BR` and `en` dictionaries are unchanged. New `rtl` prop mirrors chevrons, swipe and arrow keys.
+- Calendar: the default `locale` is now `'en'` (was `'pt-BR'`). Pass `locale="pt-BR"` to keep the Portuguese strings; `pt-BR` and `en` dictionaries are unchanged. Brazilian holidays are no longer the default: they were tied to the `pt-BR` default locale, so they now appear only with `locale="pt-BR"` or `holidays="BR"`. The web copy under `docs/components/src/calendar` now defaults to `'en'` too. New `rtl` prop mirrors chevrons, swipe and arrow keys.
 
 - Forms: `PasswordField` show/hide toggle now reports `accessibilityState.expanded` instead of `checked` (it discloses the value, it is not a checkbox). Breaking for anything that read `checked` from it; the package is unpublished (0.0.0).
 - Forms: default copy is now English everywhere. `MaskedField` says "This field is required" and "Example: ..." (was "Campo obrigatório." and "Ex.:"), and the Brazilian formats in `codeFormats.js` (CPF, CNPJ, CEP, phone, CNH, PIS/PASEP, voter ID, plate, CNJ, boleto) have English labels and hints. Pass `labels` to `MaskedField` to localise the generic copy.

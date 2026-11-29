@@ -5,7 +5,7 @@ Short rules for every component in this library. Reference implementation: `src/
 ## Where strings live
 
 - One dictionary per component (`CAL_STRINGS` style), English defaults, keyed by role (`save`, `reverted`), never inline in JSX.
-- Every component accepts a `labels` prop. Merge with `mergeLabels(defaults, labels)`: blank values and wrong types fall back to the default.
+- Every component accepts a `labels` prop. Merge with `mergeLabels(defaults, labels)`: `null`, `undefined` and wrong types fall back to the default; an explicit `''` is a deliberate blank and blanks the label.
 - Formatter keys take numbers or names and return the full sentence (`more: n => '+' + n + ' more'`), so other locales can reorder words.
 
 ## Writing rules
@@ -15,7 +15,7 @@ Short rules for every component in this library. Reference implementation: `src/
 3. Name the object when two actions can be confused: "Previous period", not "Previous".
 4. One term per concept. Event (not appointment), calendar, guest. Do not mix.
 5. Plurals and counts are formatted (`1 event`, `2 events`); never "event(s)".
-6. Dates and times come from `Intl`, never hand-built. Drop the year on compact widths when it is the current year (`trimYear`).
+6. Dates and times come from `Intl`, never hand-built. Drop the year on compact widths when it is the current year (`compactTitle`).
 7. No ellipsis on critical text (titles, dates, times, errors, action labels): wrap it or scroll. Ellipsis is allowed only for secondary text, always with the full text available (long press, details, or the accessible name).
 8. A trailing ellipsis means "in progress" ("Loading events…"), never truncation.
 
