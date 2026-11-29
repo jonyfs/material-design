@@ -18,7 +18,7 @@
     "build-storybook": "storybook build -o storybook-static",
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js"
+    "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js src/apps/_shared/layout.test.js src/apps/_shared/nav-core.test.js src/apps/_shared/store-core.test.js src/apps/_shared/fixtures-core.test.js"
   },
   "peerDependencies": {
     "react": "^19.3.0",
