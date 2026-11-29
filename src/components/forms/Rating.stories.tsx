@@ -7,7 +7,7 @@ const meta = {
   component: Rating,
   tags: ['autodocs'],
   args: {value: 3, max: 5, size: 24, label: 'Rating'},
-  argTypes: {value: {control: {type: 'range', min: 0, max: 5, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}},
+  argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}},
 } satisfies Meta<typeof Rating>;
 
 export default meta;
@@ -16,6 +16,7 @@ type Story = StoryObj<typeof meta>;
 export const Interactive: Story = {
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? 0);
+    React.useEffect(() => setV(args.value ?? 0), [args.value]);
     return <Rating {...args} value={v} onChange={setV} />;
   },
 };
