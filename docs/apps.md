@@ -84,3 +84,4 @@ export const Default: Story = {};
 - Screens must not depend on the shell width. Use `Grid` or `onLayout`, not `useWindowDimensions`, inside screens.
 - Touch targets the app owns are at least 48dp (use `Button size="m"` for primary actions); library controls follow their own size, see the accessibility status above. No horizontal page overflow at 360 wide.
 - Update the coverage table in `apps-research.md` if the component list of an app changes.
+- A snackbar with Undo belongs to one screen and one action: keep `toast: {screen, msg, undo?}` in the app state (see `coworking/toast.tsx`), show it only on its screen, drop it when that screen unmounts, and make Undo revert exactly that action and do nothing if the item is no longer in the expected state. Never share one `snack` string with a separate `undoId` or `lastAdded`.
