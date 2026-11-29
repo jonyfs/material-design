@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   surface: {minWidth: 220, maxWidth: '100%', gap: 2, alignSelf: 'flex-start'},
   group: {borderRadius: 16, paddingVertical: 4, overflow: 'hidden'},
   heading: {paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4},
-  item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 16, marginHorizontal: 4, borderRadius: 12},
+  item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 16, marginHorizontal: 4, marginVertical: 1, borderRadius: 12},
   check: {width: 24, height: 24, alignItems: 'center', justifyContent: 'center'},
 });
 

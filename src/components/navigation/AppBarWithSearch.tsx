@@ -89,7 +89,7 @@ export function ExpandedFullScreenSearchBar({
       {...webProps({role: 'dialog', 'aria-modal': true, 'aria-label': l.search})}
       style={[styles.full, {backgroundColor: colors.surfaceContainerHigh}, style]}>
       <View style={styles.head}>
-        <IconButton accessibilityLabel={l.back} icon={<Icon name="arrow_back" />} onPress={onClose} />
+        <IconButton size={48} accessibilityLabel={l.back} icon={<Icon name="arrow_back" />} onPress={onClose} />
         <TextInput
           ref={input}
           value={query}
@@ -102,7 +102,7 @@ export function ExpandedFullScreenSearchBar({
           cursorColor={colors.primary}
           style={[styles.field, {color: colors.onSurface}]}
         />
-        {query ? <IconButton accessibilityLabel={l.clear} icon={<Icon name="close" />} onPress={() => onQueryChange?.('')} /> : null}
+        {query ? <IconButton size={48} accessibilityLabel={l.clear} icon={<Icon name="close" />} onPress={() => onQueryChange?.('')} /> : null}
       </View>
       <View style={{height: 1, backgroundColor: colors.outlineVariant}} />
       <View style={{flex: 1}}>{children}</View>

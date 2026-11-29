@@ -8,10 +8,10 @@ import {rtl} from '../navigation/storyFrames';
 
 const actions = (
   <>
-    <IconButton accessibilityLabel="Bold" icon={<Icon name="format_bold" />} />
-    <IconButton accessibilityLabel="Italic" icon={<Icon name="format_italic" />} />
+    <IconButton size={48} accessibilityLabel="Bold" icon={<Icon name="format_bold" />} />
+    <IconButton size={48} accessibilityLabel="Italic" icon={<Icon name="format_italic" />} />
     <VerticalToolbarDivider />
-    <IconButton accessibilityLabel="Share" icon={<Icon name="share" />} />
+    <IconButton size={48} accessibilityLabel="Share" icon={<Icon name="share" />} />
   </>
 );
 
@@ -28,5 +28,5 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Vibrant: Story = {args: {vibrant: true}};
-export const WithFab: Story = {args: {fab: <Fab size="small" variant="primary" accessibilityLabel="Add" icon={<Icon name="add" />} />}};
+export const WithFab: Story = {args: {fab: <Fab size="medium" variant="primary" accessibilityLabel="Add" icon={<Icon name="add" />} />}};
 export const Rtl: Story = {decorators: [rtl]};

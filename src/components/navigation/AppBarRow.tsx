@@ -52,12 +52,12 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
     <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={[styles.row, style]}>
       {actions.slice(0, shown).map((a) => (
         <View key={a.key} style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
-          <IconButton accessibilityLabel={a.label} icon={a.icon} disabled={a.disabled} onPress={a.onPress} />
+          <IconButton size={48} accessibilityLabel={a.label} icon={a.icon} disabled={a.disabled} onPress={a.onPress} />
         </View>
       ))}
       {overflowing ? (
         <View style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
-          <IconButton
+          <IconButton size={48}
             accessibilityLabel={l.overflow}
             icon={<Icon name="more_vert" />}
             onPress={() => setOpen((o) => !o)}

@@ -1,14 +1,15 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text, ScrollView} from '../../rn';
+import {webProps} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {FlexibleTopAppBar} from './FlexibleTopAppBar';
 import {narrow, narrowRtl} from './storyFrames';
 
-const leading = <IconButton accessibilityLabel="Back" icon={<Icon name="arrow_back" />} onPress={() => {}} />;
-const trailing = <IconButton accessibilityLabel="Search" icon={<Icon name="search" />} onPress={() => {}} />;
+const leading = <IconButton size={48} accessibilityLabel="Back" icon={<Icon name="arrow_back" />} onPress={() => {}} />;
+const trailing = <IconButton size={48} accessibilityLabel="Search" icon={<Icon name="search" />} onPress={() => {}} />;
 
 const meta = {
   title: 'Navigation/FlexibleTopAppBar',
@@ -42,6 +43,7 @@ function Scrolling(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
     <View style={{height: 480, backgroundColor: colors.surface}}>
       <FlexibleTopAppBar {...args} scrollOffset={offset} />
       <ScrollView
+        {...webProps({tabIndex: 0, role: 'region', 'aria-label': 'Messages'})}
         scrollEventThrottle={16}
         onScroll={(e) => setOffset(e.nativeEvent.contentOffset.y)}>
         {Array.from({length: 24}, (_, i) => (

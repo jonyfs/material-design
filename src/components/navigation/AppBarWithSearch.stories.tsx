@@ -7,7 +7,7 @@ import {Icon} from '../core/Icon';
 import {AppBarWithSearch, ExpandedFullScreenSearchBar} from './AppBarWithSearch';
 import {narrow, narrowRtl} from './storyFrames';
 
-const trailing = <IconButton accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
+const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
 
 const meta = {
   title: 'Navigation/AppBarWithSearch',
