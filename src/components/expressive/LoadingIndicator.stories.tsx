@@ -1,0 +1,22 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {LoadingIndicator} from './LoadingIndicator';
+
+const meta = {
+  title: 'Expressive/LoadingIndicator',
+  component: LoadingIndicator,
+  tags: ['autodocs'],
+  args: {size: 48, contained: false},
+  argTypes: {
+    size: {control: {type: 'range', min: 24, max: 160, step: 4}},
+    contained: {control: 'boolean'},
+    color: {control: 'color'},
+  },
+} satisfies Meta<typeof LoadingIndicator>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Contained: Story = {args: {contained: true}};
+export const Large: Story = {args: {size: 120}};
+export const CustomColor: Story = {args: {color: '#d0021b'}};

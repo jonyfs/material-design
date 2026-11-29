@@ -1,0 +1,49 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {WideNavigationRail, ModalWideNavigationRail} from './WideNavigationRail';
+import {Icon} from '../core/Icon';
+import {IconButton} from '../buttons/IconButton';
+
+const items = [
+  {key: 'inbox', label: 'Inbox', icon: <Icon name="inbox" />},
+  {key: 'sent', label: 'Sent', icon: <Icon name="send" />},
+  {key: 'drafts', label: 'Drafts', icon: <Icon name="draft" />},
+  {key: 'trash', label: 'Trash', icon: <Icon name="delete" />},
+];
+
+const meta = {
+  title: 'Expressive/WideNavigationRail',
+  component: WideNavigationRail,
+  tags: ['autodocs'],
+  args: {items, activeKey: 'inbox', expanded: false},
+  argTypes: {
+    expanded: {control: 'boolean'},
+    activeKey: {control: 'select', options: items.map((i) => i.key)},
+    onChange: {action: 'change'},
+  },
+} satisfies Meta<typeof WideNavigationRail>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Collapsed: Story = {};
+export const Expanded: Story = {args: {expanded: true}};
+export const WithHeader: Story = {
+  args: {expanded: true, header: <IconButton variant="standard" icon={<Icon name="menu" />} accessibilityLabel="Menu" />},
+};
+export const Interactive: Story = {
+  render: (args) => {
+    const [key, setKey] = React.useState('inbox');
+    const [expanded, setExpanded] = React.useState(true);
+    return (
+      <WideNavigationRail
+        {...args}
+        activeKey={key}
+        expanded={expanded}
+        onChange={setKey}
+        header={<IconButton variant="standard" icon={<Icon name="menu" />} accessibilityLabel="Toggle rail" onPress={() => setExpanded((e) => !e)} />}
+      />
+    );
+  },
+};
+export const Modal: Story = {render: (args) => <ModalWideNavigationRail {...args} />};
