@@ -11,7 +11,7 @@ const meta = {
     variant: {control: 'select', options: ['full', 'inset', 'middle-inset']},
     vertical: {control: 'boolean'},
   },
-  decorators: [(Story) => <View style={{height: 120, width: 320}}><Story /></View>],
+  decorators: [(Story) => <View style={{height: 120, width: '100%', maxWidth: 320}}><Story /></View>],
 } satisfies Meta<typeof Divider>;
 
 export default meta;
