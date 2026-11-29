@@ -74,12 +74,20 @@ export function Toast() {
   return <Snackbar inline open={!!s.toast} onDismiss={() => set({toast: ''})}>{s.toast}</Snackbar>;
 }
 
-/** Wavy progress that fills the width of its parent. */
+/**
+ * Wavy progress that fills the width of its parent. The shared rn shim does not map `accessibilityValue`, so the
+ * value goes out as `aria-*` props (react-native-web and React Native both read them), and the component's own
+ * inner progressbar is hidden so the screen reader hears one bar, not two.
+ */
 export function Wavy({value, label}: {value: number; label: string}) {
   const [w, setW] = React.useState(280);
+  const now = Math.round(value * 100);
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min: 0, max: 100, now: Math.round(value * 100)}} onLayout={(e) => setW(Math.max(80, Math.floor(e.nativeEvent.layout.width)))} style={{width: '100%'}}>
-      <LinearWavyProgress value={value} width={w} />
+    <View accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={now} aria-valuetext={`${now} percent`}
+      onLayout={(e) => setW(Math.max(80, Math.floor(e.nativeEvent.layout.width)))} style={{width: '100%'}}>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+        <LinearWavyProgress value={value} width={w} />
+      </View>
     </View>
   );
 }
