@@ -6,8 +6,8 @@
  * `@react-native-community/blur` on bare React Native).
  *
  * The default here is NOT a blur on device: it is a plain translucent View. On the web it adds a
- * real CSS `backdrop-filter`. `hasNativeBlur` is false so GlassSurface raises its tint opacity;
- * a translucent panel with no blur over a busy backdrop is unreadable. To use a native blur, replace
+ * real CSS `backdrop-filter`. `hasNativeBlur` is false. GlassSurface does not branch on it: it floors
+ * its tint opacity for contrast at every intensity (see `glass.js`). To use a native blur, replace
  * `BlurView` and `hasNativeBlur` below with the library of your choice.
  */
 
@@ -25,7 +25,7 @@ export const BlurView = React.forwardRef<View, BlurProps>(function BlurFallback(
 ) {
   const web = Platform.OS === 'web';
   const webBlur = web
-    ? ({backdropFilter: `blur(${Math.round(intensity / 2)}px) saturate(150%)`} as object)
+    ? ({backdropFilter: `blur(${Math.round(intensity / 2)}px) saturate(150%)`, WebkitBackdropFilter: `blur(${Math.round(intensity / 2)}px) saturate(150%)`} as object)
     : null;
   return (
     <View ref={ref} style={[style, webBlur]} {...rest}>

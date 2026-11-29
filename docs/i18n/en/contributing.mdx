@@ -1,0 +1,28 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+import {LanguageSwitcher} from '../LanguageSwitcher';
+
+<Meta title="Docs/English/Contributing" id="docs-english-contributing" />
+
+<LanguageSwitcher locale="en" page="contributing" />
+
+# Contributing
+
+This is a summary. The full guide is `CONTRIBUTING.md` in the repository.
+
+## Language
+
+Every file in the repository is written in English. This documentation is the one exception: it is
+also published in Brazilian Portuguese (`pt-BR`) and Spanish (`es`). English is the source of truth.
+Translations live under `docs/i18n/<locale>/`, and `pnpm check:i18n` fails when a page is missing in
+a language.
+
+## Adding a component
+
+1. Branch from `main`.
+2. Put the component in `src/components/<category>/<Name>.tsx`. Import platform primitives from
+   `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly.
+3. Read colors, shape, type and motion from `useTheme()`.
+4. Add `<Name>.stories.tsx` with `tags: ['autodocs']`, `argTypes` for enums and booleans, and a Default story.
+5. Open a pull request. Every pull request goes through review; a maintainer decides the merge.
+
+<LanguageSwitcher locale="en" page="contributing" />

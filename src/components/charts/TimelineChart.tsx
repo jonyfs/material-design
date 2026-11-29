@@ -196,6 +196,12 @@ export interface BigNumberChartProps {
   label?: string;
   delta?: number;
   deltaUnit?: string;
+  /**
+   * Words after the delta, for the direction. The default is English (`above` / `below`) and the chart
+   * ships no translations, so pass your app's own words from its i18n layer, for example
+   * `deltaWords={{up: t('chart.above'), down: t('chart.below')}}`. Both keys are required.
+   */
+  deltaWords?: {up: string; down: string};
   improveWhen?: 'up' | 'down';
   trend?: number[];
   unit?: string;
@@ -211,7 +217,7 @@ export interface BigNumberChartProps {
  * greyscale; and `improveWhen` is required for the chart to judge at all — for churn or cost a decrease is
  * good, and hard-coding up-is-green is how a dashboard ends up congratulating itself on rising costs.
  */
-export function BigNumberChart({value, label, delta, deltaUnit = '%', improveWhen, trend = [], unit = '', accessibilityLabel, style}: BigNumberChartProps) {
+export function BigNumberChart({value, label, delta, deltaUnit = '%', deltaWords = {up: 'above', down: 'below'}, improveWhen, trend = [], unit = '', accessibilityLabel, style}: BigNumberChartProps) {
   const {colors, typescale} = useTheme();
   const dir = delta == null ? null : delta >= 0 ? 'up' : 'down';
   const good = improveWhen && dir ? (improveWhen === dir) : null;
@@ -236,7 +242,7 @@ export function BigNumberChart({value, label, delta, deltaUnit = '%', improveWhe
       </View>
       {delta != null ? (
         <Text style={[typescale.labelMedium, {color: deltaColour}]}>
-          {dir === 'up' ? '↑' : '↓'} {Math.abs(delta)}{deltaUnit} {dir === 'up' ? 'acima' : 'abaixo'}
+          {dir === 'up' ? '↑' : '↓'} {Math.abs(delta)}{deltaUnit} {dir === 'up' ? deltaWords.up : deltaWords.down}
         </Text>
       ) : null}
     </View>

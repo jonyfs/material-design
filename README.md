@@ -33,6 +33,15 @@ Requires Node 24 or newer and pnpm.
 | `docs/` | Reference notes, component contracts, research |
 | `.storybook/` | Storybook config with theme, mode and contrast toolbar |
 
+## Fonts
+
+The library does not import or ship any font. Load them in your app:
+
+- Icons: `Icon` and the components that draw glyphs use the family `Material Symbols Outlined` on web (`MaterialSymbolsOutlined` on native). Install `material-symbols` (Apache-2.0) and `import 'material-symbols/outlined.css'`, or link the font from Google Fonts.
+- `VariableHeading`: uses the family `Roboto Flex` on web. Install `@fontsource-variable/roboto-flex` (OFL-1.1) and declare a face named `Roboto Flex` that points at its `full-normal` files, as `.storybook/fonts.css` does.
+
+Storybook loads both from `.storybook/fonts.css`, imported by `.storybook/preview.tsx`.
+
 ## License and notices
 
 | File | What it is |
