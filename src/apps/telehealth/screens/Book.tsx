@@ -16,6 +16,7 @@ import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f} from 
 import {clinicians, services, logic, isoDay, serviceNames, staffName} from '../data';
 import {emptyDraft, type ClinicState} from '../state';
 import {KV, Muted} from '../ui';
+import {undoVisit, useToast} from '../toast';
 
 const STEPS = [{label: 'Service'}, {label: 'Who'}, {label: 'Time'}, {label: 'Review'}];
 const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
@@ -27,7 +28,7 @@ export function Book() {
   const [tried, setTried] = React.useState(false);
   const [typed, setTyped] = React.useState(false);
   const d = s.draft;
-  const setDraft = (p: Partial<typeof d>) => set({draft: {...d, ...p}, submitted: false});
+  const setDraft = (p: Partial<typeof d>) => set({draft: {...d, ...p}});
   const staffId = d.staff ?? clinicians[0].id;
   const booked = s.visits.filter((v) => v.staffId === staffId && v.status !== 'cancelled').map((v) => v.start);
   const slots = logic.daySlots(d.day, staffId, booked);
@@ -42,11 +43,11 @@ export function Book() {
     const id = `v${s.visits.length + 1}`;
     set({
       visits: [...s.visits, {id, start: d.slot, staffId, serviceIds: d.services, reason: d.reason, status: 'scheduled', signed: true, files: d.files.length}],
-      draft: emptyDraft(), step: 0, snack: `Visit booked with ${staffName(staffId)}`, undoId: id, submitted: true,
+      draft: emptyDraft(), step: 0, toast: {screen: 'book', msg: `Visit booked with ${staffName(staffId)}`, undo: {kind: 'book', id}},
     });
     setTried(false);
   };
-  const undo = () => set({visits: s.visits.filter((v) => v.id !== s.undoId), snack: null, undoId: null, submitted: false});
+  const {toast, clear} = useToast('book');
   const pick = () => {
     const n = d.files.length + 1;
     const file: UploadFile = {key: `f${n}`, name: `demo-note-${n}.pdf`, size: 48000 * n, status: 'done'};
@@ -112,8 +113,8 @@ export function Book() {
             <Button variant="filled" size="m" onPress={confirm}>Confirm visit</Button>
           )}
         </View>
-        <Snackbar inline open={s.submitted && !!s.snack} action={{label: 'Undo', onPress: undo}} onDismiss={() => set({submitted: false})}>{s.snack ?? ''}</Snackbar>
-        {s.submitted ? <Button variant="text" size="m" onPress={() => nav.select('visits')}>View my visits</Button> : null}
+        <Snackbar inline open={!!toast} action={{label: 'Undo', onPress: () => undoVisit(s, set)}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
+        {toast ? <Button variant="text" size="m" onPress={() => nav.select('visits')}>View my visits</Button> : null}
       </ScreenScroll>
     </View>
   );

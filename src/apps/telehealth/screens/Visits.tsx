@@ -13,6 +13,7 @@ import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared'
 import {NOW, clinicians, patient, serviceNames, staffName} from '../data';
 import type {ClinicState} from '../state';
 import {Muted} from '../ui';
+import {undoVisit, useToast} from '../toast';
 
 export function Visits() {
   const {colors, typescale} = useTheme();
@@ -23,7 +24,7 @@ export function Visits() {
     .filter((v) => (upcoming ? v.status !== 'done' && v.status !== 'cancelled' && v.start >= NOW : v.status === 'done' || v.status === 'cancelled' || v.start < NOW))
     .filter((v) => !s.filterStaff || v.staffId === s.filterStaff)
     .sort((a, b) => (upcoming ? a.start.localeCompare(b.start) : b.start.localeCompare(a.start)));
-  const restore = () => set({visits: s.visits.map((v) => (v.id === s.cancelId ? {...v, status: 'scheduled'} : v)), cancelId: null});
+  const {toast, clear} = useToast('visits');
   return (
     <View style={{flex: 1}}>
       <ScreenScroll maxWidth={720}>
@@ -46,7 +47,7 @@ export function Visits() {
             ) : null}
           </View>
         ))}
-        <Snackbar inline open={!!s.cancelId} action={{label: 'Undo', onPress: restore}} onDismiss={() => set({cancelId: null})}>Visit cancelled</Snackbar>
+        <Snackbar inline open={!!toast} action={{label: 'Undo', onPress: () => undoVisit(s, set)}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
       </ScreenScroll>
       <SideSheet open={s.filterOpen} variant="modal" width={320} headline="Filter visits" onDismiss={() => set({filterOpen: false})}
         actions={<Button variant="text" size="m" onPress={() => set({filterStaff: null, filterOpen: false})}>Clear</Button>}>

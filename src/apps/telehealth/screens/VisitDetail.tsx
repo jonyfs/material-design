@@ -18,7 +18,7 @@ export function VisitDetail({route}: {route: Route}) {
   const open = v.status === 'scheduled' || v.status === 'confirmed';
   const allowed = open && logic.canCancel(v.start, NOW);
   const cancel = () => {
-    set({visits: s.visits.map((x) => (x.id === v.id ? {...x, status: 'cancelled'} : x)), cancelId: v.id});
+    set({visits: s.visits.map((x) => (x.id === v.id ? {...x, status: 'cancelled'} : x)), toast: {screen: 'visits', msg: 'Visit cancelled', undo: {kind: 'cancel', id: v.id, was: v.status as 'scheduled' | 'confirmed'}}});
     setAsk(false);
     nav.back();
   };
