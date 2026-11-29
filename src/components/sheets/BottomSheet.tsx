@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
 
 /**
@@ -51,6 +52,7 @@ export function BottomSheet({
   const [expanded, setExpanded] = React.useState(false);
   const modal = variant === 'modal';
   useModalFocus(open && modal, {ref: surface, onDismiss});
+  const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   if (!open) return null;
 
   const sheet = (
@@ -84,7 +86,7 @@ export function BottomSheet({
             : header}
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{children}</ScrollView>
     </View>
   );
 

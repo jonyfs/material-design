@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {dialogMaxHeight} from './dialogSizing';
+import {useScrollableBody} from '../useScrollableBody';
 
 /**
  * Dialog — a centred surface over a scrim, with optional icon, headline, body and an action row.
@@ -42,8 +43,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
   const {height: windowHeight} = useWindowDimensions();
-  const [box, setBox] = React.useState({view: 0, content: 0});
-  const scrolls = box.content > box.view + 1;
+  const bodyProps = useScrollableBody(bodyLabel ?? headline ?? 'Dialog content');
   const hid = React.useMemo(() => 'md-dialog-' + ++dialogUid, []);
   /* Was `role="alert"` with no modal behaviour: focus stayed behind the scrim, Tab walked the page
      underneath and the scrim's "Dismiss" was the first tab stop. Now a dialog: focus moves in, Tab is
@@ -69,13 +69,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
         ) : null}
         {/* The body scrolls inside the surface so a long message or form never pushes the action row off
             screen; headline and actions stay pinned. */}
-        {/* A region that scrolls must be reachable by keyboard (axe scrollable-region-focusable), and a
-            focusable region needs a name; both only while the content really overflows. */}
-        <ScrollView
-          style={styles.body}
-          onLayout={(e) => { const h = e.nativeEvent.layout.height; setBox((b) => (b.view === h ? b : {...b, view: h})); }}
-          onContentSizeChange={(_w, h) => setBox((b) => (b.content === h ? b : {...b, content: h}))}
-          {...(scrolls ? {tabIndex: 0, accessibilityRole: 'region' as any, accessibilityLabel: bodyLabel ?? headline ?? 'Dialog content'} : null)}>
+        <ScrollView style={styles.body} {...bodyProps}>
           {typeof children === 'string'
             ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
             : children}
