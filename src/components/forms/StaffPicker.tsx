@@ -39,6 +39,9 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
         disabled={disabled}
         onPress={() => onSelect?.(id)}
         accessibilityRole="radio"
+        role="radio"
+        aria-checked={on}
+        aria-disabled={disabled || undefined}
         accessibilityState={{checked: on, disabled}}
         accessibilityLabel={name + (sub ? ', ' + sub : '')}
         style={[styles.item, disabled ? {opacity: 0.38} : null]}>

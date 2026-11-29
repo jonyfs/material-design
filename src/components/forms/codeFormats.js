@@ -217,8 +217,8 @@ export const FORMATS = {
   zipUS:    {mask: '#####-####', keyboard: 'numeric', validate: shape(/^\d{5}(-\d{4})?$/), label: 'ZIP code', hint: 'Five digits, or ZIP+4.', example: '94103', checkDigit: false},
   ssnUS:    {mask: '###-##-####', keyboard: 'numeric', label: 'SSN', example: '123-45-6789', checkDigit: false,
              validate: (v) => { const d2 = digits(v); return d2.length === 9 && !/^000|^666|^9/.test(d2) && d2.slice(3, 5) !== '00' && d2.slice(5) !== '0000'; },
-             hint: 'Not a issuable SSN — area, group and serial cannot be zero.'},
-  postcodeUK: {mask: '********', keyboard: 'default', validate: shape(/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i), label: 'Postcode', hint: 'UK postcode, e.g. SW1A 1AA.', example: 'SW1A 1AA', checkDigit: false},
+             hint: 'Not an issuable SSN — area, group and serial cannot be zero.'},
+  postcodeUK: {mask: (raw) => { const n = Math.min(7, Math.max(String(raw).length, 1)); return n <= 4 ? '*'.repeat(n) : '*'.repeat(n - 3) + ' ***'; }, keyboard: 'default', validate: shape(/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i), label: 'Postcode', hint: 'UK postcode, e.g. SW1A 1AA.', example: 'SW1A 1AA', checkDigit: false},
 };
 
 /** Raw characters for a format — digits for numeric masks, alphanumerics otherwise. */

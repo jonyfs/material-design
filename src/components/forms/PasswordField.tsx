@@ -22,6 +22,8 @@ export interface PasswordFieldProps {
   label?: string;
   mode?: 'current' | 'new';
   /** Shown as a checklist in `new` mode. */
+  /** Wording, so the field can be translated. Defaults are English. */
+  labels?: {show?: string; hide?: string; strength?: [string, string, string, string]};
   rules?: {label: string; test: (v: string) => boolean}[];
   error?: boolean;
   errorText?: string;
@@ -48,12 +50,12 @@ export function passwordStrength(v = '') {
   return Math.min(4, s);
 }
 
-export function PasswordField({value = '', onChangeText, label = 'Password', mode = 'current', rules = DEFAULT_RULES, error, errorText, supporting, disabled = false, required, autoFocus, onSubmitEditing, variant = 'outlined', style}: PasswordFieldProps) {
+export function PasswordField({value = '', onChangeText, label = 'Password', mode = 'current', rules = DEFAULT_RULES, error, errorText, supporting, labels, disabled = false, required, autoFocus, onSubmitEditing, variant = 'outlined', style}: PasswordFieldProps) {
   const {colors, typescale} = useTheme();
   const [show, setShow] = React.useState(false);
   const score = passwordStrength(value);
   const TONE = [colors.outlineVariant, colors.error, colors.tertiary, colors.secondary, colors.primary];
-  const WORD = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+  const WORD = ['', ...(labels?.strength ?? ['Weak', 'Fair', 'Good', 'Strong'])];
   return (
     <View style={style}>
       <TextField
@@ -71,8 +73,8 @@ export function PasswordField({value = '', onChangeText, label = 'Password', mod
         errorText={errorText}
         inputProps={{secureTextEntry: !show, autoComplete: mode === 'new' ? 'new-password' : 'current-password', autoCapitalize: 'none', autoCorrect: false}}
         trailing={
-          <Pressable onPress={() => setShow((s) => !s)} disabled={disabled} accessibilityRole="button" accessibilityLabel={show ? 'Hide password' : 'Show password'}
-            accessibilityState={{checked: show}} hitSlop={12}>
+          <Pressable onPress={() => setShow((s) => !s)} disabled={disabled} accessibilityRole="button" accessibilityLabel={show ? (labels?.hide ?? 'Hide password') : (labels?.show ?? 'Show password')}
+            accessibilityState={{expanded: show}} hitSlop={12}>
             <Icon name={show ? 'visibility_off' : 'visibility'} size={24} color={disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant} />
           </Pressable>
         }

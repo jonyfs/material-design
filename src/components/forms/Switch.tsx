@@ -44,6 +44,11 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       onPress={() => onValueChange?.(!value)}
       disabled={disabled}
       accessibilityRole="switch"
+      /* react-native-web 0.21 reads `role` and `aria-*`, not `accessibilityRole`/`accessibilityState`,
+         so without these the DOM node has no role or aria-checked. Native reads the props around them. */
+      role="switch"
+      aria-checked={value}
+      aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: value, disabled}}
       hitSlop={8}

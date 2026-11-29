@@ -43,6 +43,8 @@ export interface MaskedFieldProps {
   onChangeText?: (raw: string, formatted: string) => void;
   onValidChange?: (valid: boolean) => void;
   accessibilityLabel?: string;
+  /** Generic wording; format-specific hints live in `codeFormats.js`. */
+  labels?: {required?: string; example?: string};
   style?: object;
 }
 
@@ -53,7 +55,7 @@ const styles = StyleSheet.create({
 export function MaskedField({
   format = 'cpf', value = '', label, variant = 'outlined', supporting, showExample = true,
   disabled = false, required = false, leading, trailing,
-  onChangeText, onValidChange, accessibilityLabel, style,
+  onChangeText, onValidChange, accessibilityLabel, labels, style,
 }: MaskedFieldProps) {
   const spec = CF.FORMATS[format] || CF.FORMATS.cpf;
   const [text, setText] = React.useState(() => CF.format(format, value));
@@ -95,9 +97,9 @@ export function MaskedField({
         disabled={disabled}
         required={required}
         error={showError || emptyError}
-        errorText={emptyError ? 'Campo obrigatório.' : showError ? spec.hint : undefined}
+        errorText={emptyError ? (labels?.required ?? 'This field is required') : showError ? spec.hint : undefined}
         supporting={!showError && !emptyError
-          ? (supporting || (showExample && spec.example ? 'Ex.: ' + spec.example : undefined))
+          ? (supporting || (showExample && spec.example ? (labels?.example ?? 'Example') + ': ' + spec.example : undefined))
           : undefined}
         leading={leading}
         trailing={trailing}
