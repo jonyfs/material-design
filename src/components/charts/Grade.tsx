@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {blend, readableOn} from './chartText.js';
 
 /**
  * Grade — a data grid with charts inside its cells.
@@ -70,6 +71,8 @@ export interface GradeProps {
   height?: number;
   zebra?: boolean;
   title?: string;
+  /** Shown in place of the rows when there are none. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -86,7 +89,7 @@ const colMin = (c: GradeColumn) => c.width || (c.render === 'bar' ? 120 : c.rend
 
 export function Grade({
   locale, columns = [], rows = [], sortKey, sortDir = 'desc', onSort, onRowPress,
-  height, zebra = true, title, style,
+  height, zebra = true, title, emptyText = 'No rows to show', style,
 }: GradeProps) {
   const {colors, typescale} = useTheme();
 
@@ -109,7 +112,10 @@ export function Grade({
   const body = (
     <View accessibilityRole="rowgroup">
       {rows.length === 0 ? (
-        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, paddingVertical: 24, textAlign: 'center'}]}>No rows to show</Text>
+        /* Inside a row and a cell: a rowgroup may only own rows, so a bare Text there is invalid ARIA. */
+        <View accessibilityRole="row">
+          <Text accessibilityRole="cell" style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, paddingVertical: 24, textAlign: 'center'}]}>{emptyText}</Text>
+        </View>
       ) : null}
       {rows.map((r, ri) => {
         const inner = (
@@ -146,13 +152,19 @@ export function Grade({
                 const frac = Math.max(0, Math.min(1, (num - lo) / ((hi - lo) || 1)));
                 /* Tint carries magnitude and the number stays legible on top, so the cell never depends on
                    colour alone — the same rule the charts follow for series. */
+                const accent = colors[c.accent || 'primary'] || colors.primary;
+                const rowBg = zebra && ri % 2 === 1 ? colors.surfaceContainerHigh : colors.surface;
+                const tint = 0.14 + 0.72 * frac;
+                /* The text colour follows the tinted background: onSurface on a strong tint dropped under 4.5:1
+                   (axe color-contrast), so the colour is picked for the blended cell, in light, dark and high contrast. */
+                const textColor = readableOn(blend(accent, rowBg, tint), [colors.onSurface]);
                 return (
                   <View key={c.key} accessibilityRole="cell" style={[...cellStyle, {justifyContent: 'center', minHeight: 32}]}>
                     {/* The tint fills the cell and sits behind the number. It used to be an empty 6px strip
                         with the number absolutely positioned below it, so the two read as separate things. */}
                     <View pointerEvents="none" style={{position: 'absolute', left: 4, right: 4, top: 2, bottom: 2, borderRadius: 6,
-                      backgroundColor: colors[c.accent || 'primary'] || colors.primary, opacity: 0.14 + 0.72 * frac}} />
-                    <Text style={[typescale.labelMedium, {color: colors.onSurface, fontVariantNumeric: 'tabular-nums', textAlign: align}]}>
+                      backgroundColor: accent, opacity: tint}} />
+                    <Text style={[typescale.labelMedium, {color: textColor, fontVariantNumeric: 'tabular-nums', textAlign: align}]}>
                       {formatCell(num, c, locale)}
                     </Text>
                   </View>
