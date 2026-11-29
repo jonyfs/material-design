@@ -31,6 +31,12 @@ export const SmallMultiplesIndependent: Story = {render: () => <SmallMultiplesCh
 export const SmallMultiplesEmpty: Story = {render: () => <SmallMultiplesChart panels={[]} />};
 export const BigNumber: Story = {render: () => <BigNumberChart value="12,480" label="Active users" delta={8.2} improveWhen="up" trend={[3, 4, 4, 6, 5, 7, 8]} />};
 export const BigNumberWorse: Story = {render: () => <BigNumberChart value={320} unit="ms" label="p95 latency" delta={14} improveWhen="down" trend={[2, 3, 3, 4, 6, 5, 7]} />};
+/** The direction words default to English. Pass `deltaWords` to localize them, e.g. from your i18n layer:
+ * `deltaWords={{up: t('chart.above'), down: t('chart.below')}}`. The words here are just a different pair. */
+export const BigNumberCustomWords: Story = {
+  parameters: {docs: {description: {story: 'The direction words default to English (above / below). The chart ships no translations: pass `deltaWords={{up: t("chart.above"), down: t("chart.below")}}` from your own i18n layer.'}}},
+  render: () => <BigNumberChart value="12,480" label="Active users" delta={8.2} improveWhen="up" deltaWords={{up: 'higher', down: 'lower'}} trend={[3, 4, 4, 6, 5, 7, 8]} />,
+};
 export const BigNumberEmpty: Story = {render: () => <BigNumberChart />};
 export const RadialLine: Story = {render: () => <RadialLineChart series={radarSeries} axes={radarAxes} title="Radial line" />};
 export const RadialLineEmpty: Story = {render: () => <RadialLineChart series={[]} axes={[]} />};

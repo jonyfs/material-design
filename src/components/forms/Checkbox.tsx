@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 
@@ -49,6 +50,7 @@ export function Checkbox({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: indeterminate ? 'mixed' : checked, disabled}}
       hitSlop={4}
+      {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onChange?.(!checked))} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
       <View
         style={[

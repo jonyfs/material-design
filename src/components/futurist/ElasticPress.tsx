@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Animated, StyleSheet, Platform} from '../../rn';
+import {isDisabledTarget} from './press-target.js';
 
 /**
  * The "connected mass" micro-interaction: pressing a child scales it down and nudges its neighbours
@@ -48,7 +49,7 @@ function useWebPress(
     const down = (e: Event) => cb.current.onDown(e.target as Element);
     const up = () => cb.current.onUp();
     const key = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && !e.repeat;
-    const keyDown = (e: Event) => { if (key(e as KeyboardEvent)) down(e); };
+    const keyDown = (e: Event) => { if (key(e as KeyboardEvent) && !isDisabledTarget(e.target)) down(e); };
     const keyUp = (e: Event) => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') up(); };
     node.addEventListener('pointerdown', down);
     node.addEventListener('keydown', keyDown);

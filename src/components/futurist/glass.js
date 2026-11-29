@@ -11,32 +11,69 @@
 
 const TARGET = 4.5;
 
-function channel(hex, i) {
-  const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+const NAMED = {
+  black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255],
+  gray: [128, 128, 128], grey: [128, 128, 128], silver: [192, 192, 192], yellow: [255, 255, 0],
+  orange: [255, 165, 0], purple: [128, 0, 128],
+};
+
+/**
+ * Parses a CSS colour to [r, g, b] bytes. Accepts #rgb, #rrggbb, #rrggbbaa, rgb()/rgba() with comma or
+ * space separators (alpha is ignored: the tint layer supplies its own opacity), and a few named colours.
+ * Returns null for anything else (hsl(), var(), unknown names) rather than guessing.
+ * @param {unknown} input
+ * @returns {[number, number, number] | null}
+ */
+export function parseColor(input) {
+  if (typeof input !== 'string') return null;
+  const v = input.trim().toLowerCase();
+  if (NAMED[v]) return NAMED[v];
+  let m = /^#([0-9a-f]{3})$/.exec(v);
+  if (m) return [0, 1, 2].map((i) => parseInt(m[1][i] + m[1][i], 16));
+  m = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/.exec(v);
+  if (m) return [0, 1, 2].map((i) => parseInt(m[1].slice(i * 2, i * 2 + 2), 16));
+  m = /^rgba?\(\s*(\d{1,3}(?:\.\d+)?)\s*[,\s]\s*(\d{1,3}(?:\.\d+)?)\s*[,\s]\s*(\d{1,3}(?:\.\d+)?)\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/.exec(v);
+  if (m) {
+    const rgb = [m[1], m[2], m[3]].map((x) => Number(x));
+    return rgb.every((x) => x >= 0 && x <= 255) ? rgb.map(Math.round) : null;
+  }
+  return null;
+}
+
+function lin(c8) {
+  const c = c8 / 255;
   return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
-function luminance(hex) {
-  return 0.2126 * channel(hex, 0) + 0.7152 * channel(hex, 1) + 0.0722 * channel(hex, 2);
+function luminance([r, g, b]) {
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
+/** WCAG contrast ratio of two CSS colours; NaN when either cannot be parsed. */
 export function contrastRatio(a, b) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  const pa = parseColor(a), pb = parseColor(b);
+  if (!pa || !pb) return NaN;
+  const [hi, lo] = [luminance(pa), luminance(pb)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Linear-sRGB-agnostic blend in sRGB, matching how the browser composites an alpha layer. */
+/** Blend in sRGB, matching how the browser composites an alpha layer over a grey backdrop. */
 function blend(tint, opacity, backdropByte) {
-  return '#' + [0, 1, 2].map((i) => {
-    const t = parseInt(tint.slice(1 + i * 2, 3 + i * 2), 16);
-    return Math.round(t * opacity + backdropByte * (1 - opacity)).toString(16).padStart(2, '0');
-  }).join('');
+  return tint.map((t) => Math.round(t * opacity + backdropByte * (1 - opacity)));
 }
 
 function worstContrast(fg, tint, opacity) {
-  return Math.min(contrastRatio(fg, blend(tint, opacity, 0)), contrastRatio(fg, blend(tint, opacity, 255)));
+  const ratio = (px) => (luminance(fg) > luminance(px) ? luminance(fg) + 0.05 : luminance(px) + 0.05)
+    / (luminance(fg) > luminance(px) ? luminance(px) + 0.05 : luminance(fg) + 0.05);
+  return Math.min(ratio(blend(tint, opacity, 0)), ratio(blend(tint, opacity, 255)));
 }
 
-/** Smallest opacity (to 0.01) that keeps `fg` at TARGET over both extreme backdrops. */
-function contrastFloor(fg, tint) {
+/**
+ * Smallest opacity (to 0.01) that keeps `fg` at TARGET over both extreme backdrops.
+ * Fallback: if either colour cannot be parsed the floor is 1 (fully opaque tint), the one setting
+ * whose legibility does not depend on knowing the colours.
+ */
+function contrastFloor(fgCss, tintCss) {
+  const fg = parseColor(fgCss), tint = parseColor(tintCss);
+  if (!fg || !tint) return 1;
   for (let o = 0; o <= 1.0001; o += 0.01) {
     if (worstContrast(fg, tint, o) >= TARGET) return Math.min(1, Math.ceil(o * 100 - 1e-9) / 100);
   }
@@ -45,7 +82,7 @@ function contrastFloor(fg, tint) {
 
 /**
  * @param {number} intensity 0-100
- * @param {{fg: string, tint: string}} colors text colour and tint colour as #rrggbb
+ * @param {{fg: string, tint: string}} colors text and tint colours: hex, rgb()/rgba() or a basic name (see parseColor)
  * @returns {{blur: number, opacity: number}} blur radius in px and tint opacity 0-1
  */
 export function glassLayers(intensity, {fg, tint}) {

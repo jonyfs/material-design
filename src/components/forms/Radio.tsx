@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -47,6 +48,7 @@ export function Radio({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: selected, disabled}}
       hitSlop={4}
+      {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onSelect?.())} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
       <View style={[styles.ring, {borderColor: error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant}]}>
         {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}

@@ -190,7 +190,11 @@ export interface BigNumberChartProps {
   label?: string;
   delta?: number;
   deltaUnit?: string;
-  /** Words after the delta, for the direction. Defaults to English; pass your locale's. */
+  /**
+   * Words after the delta, for the direction. The default is English (`above` / `below`) and the chart
+   * ships no translations, so pass your app's own words from its i18n layer, for example
+   * `deltaWords={{up: t('chart.above'), down: t('chart.below')}}`. Both keys are required.
+   */
   deltaWords?: {up: string; down: string};
   improveWhen?: 'up' | 'down';
   trend?: number[];
