@@ -27,7 +27,7 @@ export function Overview() {
           {`Expected ${e.peakKw.toFixed(2)} kW at ${peakLabel}.`}
         </Banner>
       ) : null}
-      {s.bannerOpen && s.alertsOn ? (
+      {s.bannerOpen && s.alertsOn && !(e.peakKw > s.threshold) ? (
         <Banner tone="warning" title="Evening peak starts at 17:00" onDismiss={() => set({bannerOpen: false})}
           actions={[{label: 'See alerts', onPress: () => nav.select('alerts')}]}>
           The time-of-use plan charges $0.34 per kWh until 21:00.
