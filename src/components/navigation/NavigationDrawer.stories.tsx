@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationDrawer, type DrawerSection} from './NavigationDrawer';
+import {narrow, narrowRtl} from './storyFrames';
 
 const sections: DrawerSection[] = [
   {
@@ -40,3 +41,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const WithoutHeadline: Story = {args: {headline: undefined}};
 export const SingleSection: Story = {args: {sections: sections.slice(0, 1)}};
+
+const longSections: DrawerSection[] = [
+  {items: [
+    {key: 'inbox', label: 'Inbox and priority conversations from people you work with every day', icon: <Icon name="inbox" />, badge: <Badge count={128} label="unread messages" />},
+    {key: 'scheduled', label: 'Scheduled', icon: <Icon name="schedule" />},
+  ]},
+];
+/** A label long enough to wrap, with a badge, in a 320dp column: the item grows past 56dp and the badge keeps its place. */
+export const LongLabelNarrow: Story = {args: {sections: longSections, activeKey: 'inbox'}, decorators: [narrow]};
+export const LongLabelNarrowRtl: Story = {args: {sections: longSections, activeKey: 'inbox'}, decorators: [narrowRtl]};

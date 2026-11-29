@@ -52,7 +52,7 @@ export function TopAppBar({
   const bg = scrolled ? colors.surfaceContainer : colors.surface;
 
   return (
-    <View style={[styles.bar, {height: HEIGHT[variant], backgroundColor: bg}, style]}>
+    <View style={[styles.bar, {minHeight: HEIGHT[variant], backgroundColor: bg}, style]}>
       <View style={styles.row}>
         <View style={styles.slot}>{leading}</View>
         {!stacked && title ? (
@@ -74,7 +74,7 @@ export function TopAppBar({
       {stacked && title ? (
         <Text
           accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={2}
           style={[
             variant === 'large' ? typescale.headlineMedium : typescale.headlineSmall,
             styles.stackedTitle,

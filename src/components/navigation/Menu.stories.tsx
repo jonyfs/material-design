@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text} from 'react-native';
 import {Icon} from '../core/Icon';
 import {Menu, type MenuOption} from './Menu';
+import {narrow, narrowRtl} from './storyFrames';
 
 const options: MenuOption[] = [
   {key: 'edit', label: 'Edit', icon: <Icon name="edit" size={20} />, trailing: '⌘E'},
@@ -42,3 +43,11 @@ export const Interactive: Story = {
     );
   },
 };
+
+const longOptions: MenuOption[] = [
+  {key: 'move', label: 'Move to another workspace and keep the sharing settings', icon: <Icon name="drive_file_move" size={20} />, trailing: '⌘⇧M'},
+  {key: 'copy', label: 'Copy link', icon: <Icon name="link" size={20} />, trailing: '⌘L'},
+];
+/** A long label with a shortcut at 320dp: the label wraps, the shortcut keeps its width, and the row grows instead of clipping. */
+export const LongLabelNarrow: Story = {args: {options: longOptions}, decorators: [narrow]};
+export const LongLabelNarrowRtl: Story = {args: {options: longOptions}, decorators: [narrowRtl]};
