@@ -16,6 +16,7 @@
   "scripts": {
     "storybook": "storybook dev -p 6006 --host 127.0.0.1 --exact-port",
     "build-storybook": "storybook build -o storybook-static",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js"
   },
