@@ -19,4 +19,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Dot: Story = {args: {count: undefined, label: 'new activity'}};
 export const Capped: Story = {args: {count: 1200, max: 99}};
-export const TextCount: Story = {args: {count: 'new', label: undefined}};
+export const TextCount: Story = {args: {count: 'New', label: undefined}};
+export const Large: Story = {args: {count: 123456, max: 99999, label: 'unread messages'}};
+export const LongText: Story = {args: {count: 'Updated just now', label: undefined}};

@@ -15,16 +15,16 @@ import {PasswordField} from '../components/forms/PasswordField';
 import {Slider} from '../components/forms/Slider';
 import {Switch} from '../components/forms/Switch';
 import {TopAppBar} from '../components/navigation/TopAppBar';
-import {Glyph, ScreenFrame, ScreenNav, SectionLabel, Stat, row} from './ScreenFrame';
+import {Glyph, ScreenFrame, ScreenNav, SectionLabel, Stat, row, useScreenLayout, type ScreenProps} from './ScreenFrame';
 
 const useT = () => useTheme();
 
-export function AuthLoginScreen() {
+export function AuthLoginScreen({device}: ScreenProps) {
   const {colors, typescale} = useT();
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   return (
-    <ScreenFrame>
+    <ScreenFrame device={device}>
       <View style={{padding: 24, gap: 20, paddingTop: 56}}>
         <Icon name="lock" size={40} color={colors.primary} />
         <Text accessibilityRole="header" style={[typescale.headlineMedium, {color: colors.onSurface}]}>Welcome back</Text>
@@ -42,12 +42,12 @@ export function AuthLoginScreen() {
   );
 }
 
-export function WeatherNowScreen() {
+export function WeatherNowScreen({device}: ScreenProps) {
   const {colors, typescale} = useT();
   const hours: [string, string, string][] = [['Now', 'cloud', '23'], ['3 PM', 'wb_sunny', '25'], ['4 PM', 'wb_sunny', '26'], ['5 PM', 'cloud', '24'], ['6 PM', 'rainy', '21'], ['7 PM', 'rainy', '19']];
   const days = [['Tomorrow', 'wb_sunny', '27 / 18'], ['Wednesday', 'cloud', '24 / 17'], ['Thursday', 'rainy', '20 / 15'], ['Friday', 'wb_sunny', '25 / 16']];
   return (
-    <ScreenFrame>
+    <ScreenFrame device={device}>
       <TopAppBar variant="small" title="Lisbon" trailing={<IconButton icon={<Glyph name="search" />} accessibilityLabel="Search city" />} />
       <View style={{alignItems: 'center', gap: 4, paddingVertical: 16}}>
         <Icon name="cloud" size={64} color={colors.primary} />
@@ -55,7 +55,7 @@ export function WeatherNowScreen() {
         <Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant}]}>Partly cloudy · High 26° Low 18°</Text>
       </View>
       <SectionLabel>Hourly forecast</SectionLabel>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 20, gap: 20}}>
+      <ScrollView horizontal style={{flexGrow: 0}} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 20, gap: 20}}>
         {hours.map(([t, i, d]) => (
           <View key={t} style={{alignItems: 'center', gap: 6, minWidth: 48}}>
             <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{t}</Text>
@@ -77,17 +77,17 @@ export function WeatherNowScreen() {
   );
 }
 
-export function MusicPlayerScreen() {
+export function MusicPlayerScreen({device}: ScreenProps) {
   const {colors, typescale, shape} = useT();
   const [pos, setPos] = useState(84);
   const [playing, setPlaying] = useState(true);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
   const queue = [['Low Tide', 'Harbor Quartet'], ['Night Ferry', 'Sol Ensemble'], ['Paper Lanterns', 'Mira Vale']];
   return (
-    <ScreenFrame>
+    <ScreenFrame device={device}>
       <TopAppBar variant="center" title="Now playing" leading={<IconButton icon={<Glyph name="keyboard_arrow_down" />} accessibilityLabel="Close player" />} />
       <View style={{alignItems: 'center', padding: 24, gap: 20}}>
-        <View style={{width: 280, height: 280, borderRadius: shape.extraLarge, backgroundColor: colors.primaryContainer, alignItems: 'center', justifyContent: 'center'}}>
+        <View style={{width: '100%', maxWidth: 280, aspectRatio: 1, borderRadius: shape.extraLarge, backgroundColor: colors.primaryContainer, alignItems: 'center', justifyContent: 'center'}}>
           <Icon name="album" size={120} color={colors.onPrimaryContainer} />
         </View>
         <View style={{alignSelf: 'stretch'}}>
@@ -113,11 +113,14 @@ export function MusicPlayerScreen() {
   );
 }
 
-export function ChatThreadScreen() {
+export function ChatThreadScreen({device}: ScreenProps) {
   const {colors, typescale, shape} = useT();
+  const {expanded} = useScreenLayout(device);
   const msgs: [boolean, string][] = [[false, 'Hi! Confirming your appointment tomorrow at 2:15 PM. All good?'], [true, 'Perfect, confirmed!'], [false, 'Great. Bring a reference photo if you have a cut in mind.'], [true, 'I will, see you tomorrow']];
-  return (
-    <ScreenFrame footer={<View style={{padding: 12}}><TextField variant="outlined" label="Message" trailing={<Icon name="send" size={22} color={colors.primary} />} /></View>}>
+  const threads = [['Lucas Silveira', 'Great. Bring a reference photo'], ['Mira Vale', 'See you at the studio'], ['Harbor Quartet', 'Setlist is attached'], ['Sol Ensemble', 'Thanks for the update']];
+  const composer = <View style={{padding: 12}}><TextField variant="outlined" label="Message" trailing={<Icon name="send" size={22} color={colors.primary} />} /></View>;
+  const thread = (
+    <>
       <TopAppBar variant="small" title="Lucas Silveira" leading={<Avatar name="Lucas Silveira" size="s" status="online" />} trailing={<IconButton icon={<Glyph name="call" />} accessibilityLabel="Call" />} />
       <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, textAlign: 'center', padding: 12}]}>Online now</Text>
       <View style={{paddingHorizontal: 16, gap: 8}}>
@@ -128,19 +131,35 @@ export function ChatThreadScreen() {
         ))}
         <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant, alignSelf: 'flex-end'}]}>9:41 AM</Text>
       </View>
+    </>
+  );
+  if (!expanded) return <ScreenFrame device={device} footer={composer}>{thread}</ScreenFrame>;
+  // Expanded: conversation list beside the open thread, composer pinned to the bottom of the thread pane.
+  return (
+    <ScreenFrame device={device}>
+      <View style={{flex: 1, flexDirection: 'row'}}>
+        <View style={{width: 320, borderRightWidth: 1, borderRightColor: colors.outlineVariant}}>
+          <TopAppBar variant="small" title="Messages" />
+          <List>{threads.map(([n, m]) => <ListItem key={n} headline={n} supporting={m} leading={<Avatar name={n} size="s" />} />)}</List>
+        </View>
+        <View style={{flex: 1, justifyContent: 'space-between'}}>
+          <View>{thread}</View>
+          {composer}
+        </View>
+      </View>
     </ScreenFrame>
   );
 }
 
-export function SmartHomeScreen() {
+export function SmartHomeScreen({device}: ScreenProps) {
   const {colors, typescale} = useT();
   const [lights, setLights] = useState(true);
   const [lock, setLock] = useState(true);
   const [temp, setTemp] = useState(21);
   return (
-    <ScreenFrame footer={<ScreenNav active="home" items={[{key: 'home', label: 'Home', icon: 'home'}, {key: 'rooms', label: 'Rooms', icon: 'meeting_room'}, {key: 'energy', label: 'Energy', icon: 'bolt'}]} />}>
+    <ScreenFrame device={device} footer={<ScreenNav active="home" items={[{key: 'home', label: 'Home', icon: 'home'}, {key: 'rooms', label: 'Rooms', icon: 'meeting_room'}, {key: 'energy', label: 'Energy', icon: 'bolt'}]} />}>
       <TopAppBar variant="large" title="My home" />
-      <View style={[row.r, row.pad, {gap: 8, paddingBottom: 8}]}>
+      <View style={[row.r, row.pad, {gap: 8, paddingBottom: 8, flexWrap: 'wrap'}]}>
         <Chip variant="filter" label="Living room" selected />
         <Chip variant="filter" label="Kitchen" />
         <Chip variant="filter" label="Bedroom" />
@@ -167,23 +186,38 @@ export function SmartHomeScreen() {
   );
 }
 
-export function FinanceOverviewScreen() {
+export function FinanceOverviewScreen({device}: ScreenProps) {
   const {colors, typescale} = useT();
+  const {expanded} = useScreenLayout(device);
   const tx = [['Grocery market', 'Today', '-$64.20', 'shopping_cart'], ['Salary', 'Yesterday', '+$3,100.00', 'payments'], ['Streaming plan', 'Mon', '-$12.99', 'movie'], ['Train pass', 'Sun', '-$48.00', 'train']];
-  return (
-    <ScreenFrame footer={<ScreenNav active="overview" items={[{key: 'overview', label: 'Overview', icon: 'dashboard'}, {key: 'cards', label: 'Cards', icon: 'credit_card'}, {key: 'activity', label: 'Activity', icon: 'receipt_long'}]} />}>
-      <TopAppBar variant="small" title="Overview" />
-      <View style={{padding: 20, gap: 12}}>
-        <Card variant="filled" style={{padding: 20, gap: 4, backgroundColor: colors.primaryContainer}}>
-          <Text style={[typescale.labelMedium, {color: colors.onPrimaryContainer}]}>Total balance</Text>
-          <Text style={[typescale.displaySmall, {color: colors.onPrimaryContainer}]}>$48,230</Text>
-        </Card>
-        <View style={[row.r, {gap: 8}]}><Stat label="Income this month" value="$12,400" /><Stat label="Spend this month" value="$7,180" /></View>
-        <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>Budget used: 58%</Text>
-        <LinearProgress value={0.58} accessibilityLabel="Budget used" />
-      </View>
+  const summary = (
+    <View style={{padding: 20, gap: 12}}>
+      <Card variant="filled" style={{padding: 20, gap: 4, backgroundColor: colors.primaryContainer}}>
+        <Text style={[typescale.labelMedium, {color: colors.onPrimaryContainer}]}>Total balance</Text>
+        <Text style={[typescale.displaySmall, {color: colors.onPrimaryContainer}]}>$48,230</Text>
+      </Card>
+      <View style={[row.r, {gap: 8}]}><Stat label="Income this month" value="$12,400" /><Stat label="Spend this month" value="$7,180" /></View>
+      <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>Budget used: 58%</Text>
+      <LinearProgress value={0.58} accessibilityLabel="Budget used" />
+    </View>
+  );
+  const recent = (
+    <>
       <SectionLabel>Recent transactions</SectionLabel>
       <List>{tx.map(([h, s, a, i]) => <ListItem key={h} headline={h} supporting={s} leading={<Glyph name={i} />} trailing={<Text style={[typescale.labelLarge, {color: colors.onSurface}]}>{a}</Text>} />)}</List>
+    </>
+  );
+  return (
+    <ScreenFrame device={device} footer={<ScreenNav active="overview" items={[{key: 'overview', label: 'Overview', icon: 'dashboard'}, {key: 'cards', label: 'Cards', icon: 'credit_card'}, {key: 'activity', label: 'Activity', icon: 'receipt_long'}]} />}>
+      <TopAppBar variant="small" title="Overview" />
+      {expanded ? (
+        <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+          <View style={{flex: 1}}>{summary}</View>
+          <View style={{flex: 1.4}}>{recent}</View>
+        </View>
+      ) : (
+        <>{summary}{recent}</>
+      )}
     </ScreenFrame>
   );
 }
