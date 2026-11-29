@@ -1,0 +1,22 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Badge} from './Badge';
+
+const meta = {
+  title: 'Core/Badge',
+  component: Badge,
+  tags: ['autodocs'],
+  args: {count: 3, label: 'unread messages'},
+  argTypes: {
+    count: {control: 'number'},
+    max: {control: 'number'},
+    label: {control: 'text'},
+  },
+} satisfies Meta<typeof Badge>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Dot: Story = {args: {count: undefined, label: 'new activity'}};
+export const Capped: Story = {args: {count: 1200, max: 99}};
+export const TextCount: Story = {args: {count: 'new', label: undefined}};
