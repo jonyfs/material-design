@@ -27,6 +27,17 @@ const config: StorybookConfig = {
     config.resolve.alias = Array.isArray(alias)
       ? [...alias, ...Object.entries(extra).map(([find, replacement]) => ({find, replacement}))]
       : {...(alias ?? {}), ...extra};
+    // react-native-svg's web shapes (web/WebShape -> lib/SvgTouchableMixin) keep an Android-only
+    // `require('../fabric/NativeSvgSoundModule')`, which imports `TurboModuleRegistry` from
+    // react-native. react-native-web has no such export. vite-plugin-rnw already sets
+    // `shimMissingExports` for `build` (that is why build-storybook works), but not for the dev
+    // dependency optimizer, so `storybook dev` failed with MISSING_EXPORT. Give the optimizer the
+    // same setting; the branch never runs on web.
+    config.optimizeDeps = config.optimizeDeps ?? {};
+    config.optimizeDeps.rolldownOptions = {
+      ...(config.optimizeDeps.rolldownOptions ?? {}),
+      shimMissingExports: true,
+    };
     return config;
   },
 };
