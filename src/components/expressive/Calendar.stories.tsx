@@ -119,7 +119,7 @@ export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, def
 export const NarrowWidth: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [narrow]};
 /** Right-to-left: the `rtl` prop mirrors chevrons, swipe and arrow keys; `dir="rtl"` on the wrapper mirrors the layout. */
 export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week', rtl: true}, decorators: [fillRtl], ...viewport('mobile1')};
-/** Day view at 320 dp: the long date title wraps to two lines instead of being cut off. */
+/** Day view at 320 dp: the long date title is shortened by `compactTitle` (the year is dropped when it is the current one) so it fits on one line. */
 export const DayNarrow: Story = {args: {height: '100%', defaultView: 'day'}, decorators: [narrow]};
 /** Month at phone size with the FAB: the last week row stays clear of the button. */
 export const MonthFabClearance: Story = {args: {height: 640, defaultView: 'month', fab: true}, decorators: [narrow]};

@@ -42,6 +42,8 @@ const { Calendar, ThemeProvider } = window.MaterialDesign_910b13;
 - **Search** (`/`) filters every view. It accepts `com:` `local:` `cal:` `status:` (`with:` `at:` in English), ignores accents, and Enter opens the results as a list with the matched words highlighted.
 - **Status**: tentative events are striped with a dashed border, cancelled ones are struck through, past ones fade toward the surface while staying legible, read-only ones show a lock, `busyOnly` ones show only "Ocupado". Status always comes with a word or icon, never colour alone.
 - **Time**: the grid is drawn in `timeZone`. A series repeats in its own `timeZone` across DST. `secondaryTimeZone` adds a second hour column. Brazilian holidays (Easter-based ones included) mark their days by default for `pt-BR`.
+- **Locale and direction**: `locale` defaults to `'en'` (`DEFAULT_LOCALE`); pass `locale="pt-BR"` for the Portuguese strings and Brazilian holidays (`holidays="BR"` turns them on for any locale, `false` turns them off). The `rtl` prop mirrors the previous/next chevrons, swipe direction and horizontal arrow keys. It defaults to `I18nManager.isRTL`; on the web set it together with `dir="rtl"` on a parent.
+- **Empty hint**: when a day or range has no events, the empty state adds the hint "Use New event to add one." only when the New event button exists (`fab` on and `readOnly` off), so it never points at a missing control.
 - **Other tools**: "Próximo horário livre" (F) finds the next free 30 minutes inside `businessHours`. The overflow menu exports and imports `.ics` and prints.
 
 ## Keyboard
