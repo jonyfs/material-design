@@ -13,7 +13,7 @@ const sections: AppSection[] = [
   {id: 'book', label: 'Book a Visit', icon: 'event_available', screen: Book, title: 'Book a visit'},
   {id: 'visits', label: 'Visits', icon: 'calendar_month', screen: Visits},
   {id: 'records', label: 'Records', icon: 'folder_shared', screen: Records},
-  {id: 'messages', label: 'Messages', icon: 'chat', screen: Messages, badge: 1},
+  {id: 'messages', label: 'Messages', icon: 'chat', screen: Messages},
 ];
 
 /** Fictional telehealth app. Sections: Home, Book a Visit, Visits, Records, Messages. Details: visit, record, thread. */

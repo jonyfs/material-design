@@ -15,7 +15,7 @@ import {SignaturePad} from '../../../components/forms/SignaturePad';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f} from '../../_shared';
 import {clinicians, services, logic, isoDay, serviceNames, staffName} from '../data';
 import {emptyDraft, type ClinicState} from '../state';
-import {KV, Muted, Fit360} from '../ui';
+import {KV, Muted} from '../ui';
 
 const STEPS = [{label: 'Service'}, {label: 'Who'}, {label: 'Time'}, {label: 'Review'}];
 const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
@@ -73,7 +73,7 @@ export function Book() {
         {s.step === 2 ? (
           <>
             <SectionTitle>Pick a day</SectionTitle>
-            <Fit360><DatePicker locale="en-US" value={d.day} month={5} year={2026} isDayDisabled={(x) => x < isoDay(1) || isWeekend(x)} onChange={(sel) => sel.start && setDraft({day: sel.start, slot: undefined})} /></Fit360>
+            <DatePicker locale="en-US" value={d.day} month={5} year={2026} isDayDisabled={(x) => x < isoDay(1) || isWeekend(x)} onChange={(sel) => sel.start && setDraft({day: sel.start, slot: undefined})} />
             <SectionTitle>Pick a time</SectionTitle>
             <TimeSlotPicker locale="en-US" slots={slots} selected={d.slot} timeZone="UTC" onSelect={(slot) => setDraft({slot})} />
           </>

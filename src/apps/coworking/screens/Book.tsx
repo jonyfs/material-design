@@ -12,7 +12,7 @@ import {TimeSlotPicker} from '../../../components/forms/TimeSlotPicker';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f} from '../../_shared';
 import {fmtH, isoAt, logic, today} from '../data';
 import type {DeskState} from '../state';
-import {Fit360, KV, Muted} from '../ui';
+import {KV, Muted} from '../ui';
 import {undoOf, useToast} from '../toast';
 
 const toDec = (v: {hour: number; minute: number; period: string}) => (v.hour % 12) + (v.period === 'PM' ? 12 : 0) + (v.minute >= 30 ? 0.5 : 0);
@@ -40,9 +40,7 @@ export function Book() {
       <ScreenScroll maxWidth={640}>
         <Select label="Space" value={space.id} options={s.spaces.filter((x) => x.bookable).map((x) => ({label: `${x.name} (${x.type})`, value: x.id}))} onChange={(v) => setBook({space: v})} />
         <SectionTitle>Day</SectionTitle>
-        <Fit360>
-          <DatePicker locale="en-US" value={b.day} month={5} year={2026} isDayDisabled={(d) => d < today || !logic.openOn(s.hours, d)} onChange={(sel) => sel.start && setBook({day: sel.start})} />
-        </Fit360>
+        <DatePicker locale="en-US" value={b.day} month={5} year={2026} isDayDisabled={(d) => d < today || !logic.openOn(s.hours, d)} onChange={(sel) => sel.start && setBook({day: sel.start})} />
         {!win ? <Banner tone="warning" title="Closed that day">Desk Hub is closed on this day. Pick another date.</Banner> : null}
         <SectionTitle>Quick pick, one hour</SectionTitle>
         <TimeSlotPicker locale="en-US" timeZone="UTC" selected={isoAt(b.day, b.start)} slots={win ? Array.from({length: Math.max(0, Math.floor(win.close - win.open))}, (_, i) => ({start: isoAt(b.day, win.open + i), available: slots.includes(win.open + i)})) : []}
@@ -53,10 +51,8 @@ export function Book() {
           <Button variant={b.picker === 'end' ? 'filled' : 'tonal'} size="m" icon={<Icon name="schedule" />} onPress={() => setBook({picker: b.picker === 'end' ? null : 'end'})}>{`End ${fmtH(b.end)}`}</Button>
         </View>
         {b.picker ? (
-          <Fit360>
-            <TimePicker {...toPicker(b.picker === 'start' ? b.start : b.end)} onCancel={() => setBook({picker: null})}
+          <TimePicker {...toPicker(b.picker === 'start' ? b.start : b.end)} onCancel={() => setBook({picker: null})}
               onConfirm={(v) => setBook({[b.picker as 'start']: toDec(v), picker: null})} />
-          </Fit360>
         ) : null}
         <View>
           <KV k="Space" v={space.name} />

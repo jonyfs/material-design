@@ -18,6 +18,7 @@ export function Home() {
   const nav = useAppNav();
   const [s, set] = useAppState<ClinicState>();
   const next = s.visits.filter((v) => v.status !== 'cancelled' && v.status !== 'done' && v.start >= NOW).sort((a, b) => a.start.localeCompare(b.start))[0];
+  const unread = s.threads.reduce((a, t) => a + t.unread, 0);
   const [demoOpen, setDemoOpen] = React.useState(true);
   const [series, setSeries] = React.useState<'now' | 'last'>('now');
   return (
@@ -35,6 +36,9 @@ export function Home() {
           <Button variant="tonal" size="m" icon={<Icon name="chat" />} onPress={() => nav.select('messages')}>Messages</Button>
         </View>
       </Card>
+      {unread > 0 ? (
+        <Banner tone="info" icon="mark_email_unread" title={`${unread} unread message${unread === 1 ? '' : 's'}`} actions={[{label: 'Open messages', onPress: () => nav.select('messages')}]}>Your care team replied.</Banner>
+      ) : null}
       <SectionTitle>Next visit</SectionTitle>
       {next ? (
         <AppointmentCard start={next.start} minutes={30} timeZone="UTC" client={{name: patient.name}} services={serviceNames(next.serviceIds)}
