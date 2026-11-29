@@ -195,18 +195,18 @@ const shape = (re) => (v) => re.test(String(v || '').trim());
  */
 export const FORMATS = {
   // ── Brasil
-  cpf:      {mask: '###.###.###-##', keyboard: 'numeric', validate: cpfValid, label: 'CPF', hint: 'CPF precisa de 11 dígitos e dígitos verificadores válidos.', example: '123.456.789-09'},
-  cnpj:     {mask: '##.###.###/####-##', keyboard: 'numeric', validate: cnpjValid, label: 'CNPJ', hint: 'CNPJ precisa de 14 dígitos e dígitos verificadores válidos.', example: '11.222.333/0001-81'},
-  cep:      {mask: '#####-###', keyboard: 'numeric', validate: (v) => digits(v).length === 8, label: 'CEP', hint: 'CEP tem 8 dígitos.', example: '01310-100', checkDigit: false},
-  phoneBR:  {mask: (raw) => (String(raw).length > 10 ? '(##) #####-####' : '(##) ####-####'), keyboard: 'phone-pad', validate: (v) => [10, 11].includes(digits(v).length), label: 'Telefone', hint: 'Telefone com DDD, 10 ou 11 dígitos.', example: '(11) 98765-4321', checkDigit: false},
-  cnh:      {mask: '###########', keyboard: 'numeric', validate: cnhValid, label: 'CNH', hint: 'Número de CNH inválido.', example: '02650306461'},
-  pis:      {mask: '###.#####.##-#', keyboard: 'numeric', validate: pisValid, label: 'PIS/PASEP', hint: 'PIS/PASEP inválido.', example: '120.12345.67-2'},
-  tituloEleitor: {mask: '#### #### ####', keyboard: 'numeric', validate: tituloValid, label: 'Título de eleitor', hint: 'Título de eleitor inválido.', example: '1234 5678 0191'},
-  placa:    {mask: (raw) => (/^[A-Z]{3}\d[A-Z]/i.test(String(raw)) ? '*******' : '***-****'), keyboard: 'default', label: 'Placa', example: 'ABC1D23', checkDigit: false,
+  cpf:      {mask: '###.###.###-##', keyboard: 'numeric', validate: cpfValid, label: 'CPF (Brazilian taxpayer ID)', hint: 'A CPF has 11 digits and valid check digits.', example: '123.456.789-09'},
+  cnpj:     {mask: '##.###.###/####-##', keyboard: 'numeric', validate: cnpjValid, label: 'CNPJ (Brazilian company ID)', hint: 'A CNPJ has 14 digits and valid check digits.', example: '11.222.333/0001-81'},
+  cep:      {mask: '#####-###', keyboard: 'numeric', validate: (v) => digits(v).length === 8, label: 'CEP (Brazilian postal code)', hint: 'A CEP has 8 digits.', example: '01310-100', checkDigit: false},
+  phoneBR:  {mask: (raw) => (String(raw).length > 10 ? '(##) #####-####' : '(##) ####-####'), keyboard: 'phone-pad', validate: (v) => [10, 11].includes(digits(v).length), label: 'Phone number (Brazil)', hint: 'Enter the area code plus 8 or 9 digits.', example: '(11) 98765-4321', checkDigit: false},
+  cnh:      {mask: '###########', keyboard: 'numeric', validate: cnhValid, label: 'CNH (Brazilian driver licence)', hint: 'Check the CNH number: it has 11 digits and valid check digits.', example: '02650306461'},
+  pis:      {mask: '###.#####.##-#', keyboard: 'numeric', validate: pisValid, label: 'PIS/PASEP (Brazilian worker ID)', hint: 'Check the PIS/PASEP number: it has 11 digits and valid check digits.', example: '120.12345.67-2'},
+  tituloEleitor: {mask: '#### #### ####', keyboard: 'numeric', validate: tituloValid, label: 'Voter registration number (Brazil)', hint: 'Check the voter registration number: it has 12 digits and valid check digits.', example: '1234 5678 0191'},
+  placa:    {mask: (raw) => (/^[A-Z]{3}\d[A-Z]/i.test(String(raw)) ? '*******' : '***-****'), keyboard: 'default', label: 'Licence plate (Brazil)', example: 'ABC1D23', checkDigit: false,
              validate: (v) => /^[A-Z]{3}-?\d{4}$/.test(alnum(v).replace(/^([A-Z]{3})/, '$1')) || /^[A-Z]{3}\d[A-Z]\d{2}$/.test(alnum(v)),
-             hint: 'Placa antiga (ABC-1234) ou Mercosul (ABC1D23).'},
-  processoCNJ: {mask: '#######-##.####.#.##.####', keyboard: 'numeric', validate: cnjValid, label: 'Processo (CNJ)', hint: 'Número CNJ inválido — confira os dígitos verificadores.', example: '0001327-64.2018.8.26.0158'},
-  boleto:   {mask: '#####.##### #####.###### #####.###### # ##############', keyboard: 'numeric', validate: boletoValid, label: 'Linha digitável', hint: 'Linha digitável inválida.', example: ''},
+             hint: 'Use the old format (ABC-1234) or the Mercosur format (ABC1D23).'},
+  processoCNJ: {mask: '#######-##.####.#.##.####', keyboard: 'numeric', validate: cnjValid, label: 'Court case number (CNJ, Brazil)', hint: 'Check the CNJ case number: its check digits do not match.', example: '0001327-64.2018.8.26.0158'},
+  boleto:   {mask: '#####.##### #####.###### #####.###### # ##############', keyboard: 'numeric', validate: boletoValid, label: 'Boleto payment line (Brazil)', hint: 'Check the payment line: its check digits do not match.', example: ''},
 
   // ── International
   iban:     {mask: (raw) => Array.from({length: Math.ceil(Math.min(34, Math.max(4, String(raw).length)) / 4)}, () => '****').join(' '), keyboard: 'default', validate: ibanValid, label: 'IBAN', hint: 'IBAN fails its mod-97 check.', example: 'DE89 3704 0044 0532 0130 00'},
@@ -218,7 +218,7 @@ export const FORMATS = {
   ssnUS:    {mask: '###-##-####', keyboard: 'numeric', label: 'SSN', example: '123-45-6789', checkDigit: false,
              validate: (v) => { const d2 = digits(v); return d2.length === 9 && !/^000|^666|^9/.test(d2) && d2.slice(3, 5) !== '00' && d2.slice(5) !== '0000'; },
              hint: 'Not an issuable SSN — area, group and serial cannot be zero.'},
-  postcodeUK: {mask: (raw) => { const n = Math.min(7, Math.max(String(raw).length, 1)); return n <= 4 ? '*'.repeat(n) : '*'.repeat(n - 3) + ' ***'; }, keyboard: 'default', validate: shape(/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i), label: 'Postcode', hint: 'UK postcode, e.g. SW1A 1AA.', example: 'SW1A 1AA', checkDigit: false},
+  postcodeUK: {mask: (raw) => { const r = String(raw); const n = Math.min(7, Math.max(r.length, 1)); /* The inward code is always 3 characters, so the space goes 3 from the end, but only once the value is a complete postcode: spacing a partial one moves characters under the cursor. */ return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/i.test(r) ? '*'.repeat(n - 3) + ' ***' : '*'.repeat(n); }, keyboard: 'default', validate: shape(/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i), label: 'Postcode', hint: 'UK postcode, e.g. SW1A 1AA.', example: 'SW1A 1AA', checkDigit: false},
 };
 
 /** Raw characters for a format — digits for numeric masks, alphanumerics otherwise. */

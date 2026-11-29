@@ -21,8 +21,9 @@ import CF from './codeFormats';
  * without re-implementing the check.
  *
  * THE ERROR TEXT SAYS WHAT TO DO. "Invalid CPF" tells a user nothing they did not already suspect;
- * "CPF precisa de 11 dígitos e dígitos verificadores válidos" tells them where to look. Each format
- * carries its own wording, in its own language, in `codeFormats.js`.
+ * "A CPF has 11 digits and valid check digits" tells them where to look. Each format carries its own
+ * wording in `codeFormats.js`, in English; the Brazilian acronyms stay as proper names. Override the
+ * generic copy with `labels`.
  *
  * The formats with a real check digit actually verify it — see that file for why a mask alone is worth
  * little. `showExample` puts a correctly-formed value in the supporting line, which is faster to copy

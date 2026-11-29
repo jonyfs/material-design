@@ -21,9 +21,11 @@ export interface PasswordFieldProps {
   onChangeText?: (v: string) => void;
   label?: string;
   mode?: 'current' | 'new';
-  /** Shown as a checklist in `new` mode. */
-  /** Wording, so the field can be translated. Defaults are English. */
+  /** Wording, so the field can be translated: the show/hide toggle names and the four strength words
+   *  (weak to strong). Defaults are English. The toggle's state is `accessibilityState.expanded`
+   *  (it discloses the value), not `checked`. */
   labels?: {show?: string; hide?: string; strength?: [string, string, string, string]};
+  /** Shown as a checklist in `new` mode. */
   rules?: {label: string; test: (v: string) => boolean}[];
   error?: boolean;
   errorText?: string;

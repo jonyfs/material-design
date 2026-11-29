@@ -24,8 +24,22 @@ test('formatting an example is a fixed point', () => {
   }
 });
 
-test('non-Brazilian formats carry English hints', () => {
-  for (const key of ['iban', 'card', 'imei', 'isbn', 'gtin', 'zipUS', 'ssnUS', 'postcodeUK']) {
-    assert.doesNotMatch(CF.FORMATS[key].hint, /[áéíóúãõç]/i, key);
+test('every label and hint is English: no accented Portuguese text', () => {
+  for (const [key, f] of Object.entries(CF.FORMATS)) {
+    assert.doesNotMatch(f.label + ' ' + f.hint, /[\u00C0-\u00FF]/, key);
+    assert.doesNotMatch(f.hint, /\b(inválid|precisa|dígitos|número)\w*/i, key);
   }
+});
+
+test('UK postcode formatting is stable while typing: the space appears only once the inward code is complete', () => {
+  const full = 'SW1A1AA';
+  for (let n = 1; n <= full.length; n++) {
+    const out = CF.format('postcodeUK', full.slice(0, n));
+    assert.equal(out.replace(' ', ''), full.slice(0, n), 'characters never move: ' + out);
+    if (n < full.length) assert.ok(!out.includes(' '), 'no space before the code is complete: "' + out + '"');
+  }
+  assert.equal(CF.format('postcodeUK', 'sw1a1aa'), 'SW1A 1AA');
+  assert.equal(CF.format('postcodeUK', 'M11AE'), 'M1 1AE');
+  assert.equal(CF.format('postcodeUK', 'EC1A1BB'), 'EC1A 1BB');
+  assert.equal(CF.format('postcodeUK', 'SW1A 1AA'), 'SW1A 1AA');
 });
