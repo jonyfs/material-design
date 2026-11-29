@@ -37,7 +37,7 @@ export function Home() {
         </View>
       </Card>
       {unread > 0 ? (
-        <Banner tone="info" icon="mark_email_unread" title={`${unread} unread message${unread === 1 ? '' : 's'}`} actions={[{label: 'Open messages', onPress: () => nav.select('messages')}]}>Your care team replied.</Banner>
+        <Button variant="tonal" size="m" icon={<Icon name="mark_email_unread" />} onPress={() => nav.select('messages')}>{`${unread} unread message${unread === 1 ? '' : 's'}`}</Button>
       ) : null}
       <SectionTitle>Next visit</SectionTitle>
       {next ? (
