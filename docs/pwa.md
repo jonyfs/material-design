@@ -28,13 +28,16 @@ The cache version comes from the build: `scripts/pwa-postbuild.mjs` hashes every
 
 | Request | Strategy |
 | --- | --- |
-| Shell: `index.html`, `iframe.html`, `offline.html`, manifest, icons, manager bundles, the iframe entry chunk and its CSS | Precached on install (about 11 MB, mostly the manager runtime). |
-| `assets/*`, `sb-manager/*`, `sb-addons/*` | Cache first. Safe because the cache is per build and Vite hashes asset names. |
+| Shell: `index.html`, `iframe.html`, `offline.html`, manifest, icons, manager bundles, the iframe entry chunk and its CSS | Precached on install (about 7 MB, mostly the manager runtime). Precache requests use `cache: 'reload'`, so every deploy makes each returning user download that ~7 MB once, in the background, before the update prompt appears. |
+| `assets/*` (Vite content-hashed names) | Cache first, read from the current build's caches only. A name identifies its bytes, so a hit is always correct. |
+| `sb-manager/*`, `sb-addons/*`, `sb-common-assets/*`, `pwa-register.js`, `pwa-core.js` | Network first (4 s timeout). These names do not change between builds but their bytes do, so cache first would pair an old runtime with a new `index.html`. The cached copy is only an offline fallback. |
 | Fonts (`*.woff2`, including the ~4 MB Material Symbols font) | Not precached. Cache first at runtime in a separate cache (`msb-fonts-v1`), capped at 8 entries, oldest evicted. |
 | `index.html`, `iframe.html?...` navigations | Network first, 4 s timeout, then cache (query ignored, one copy per path), then `offline.html`. |
 | `index.json`, `manifests/*`, anything else in scope | Network first, 4 s timeout, then cache. |
 | `sw.js` | Never intercepted: always comes from the network so updates are noticed. |
 | Cross-origin, non-GET, range requests, other paths | Not intercepted, never cached. |
+
+Every cache lookup reads the current build's caches only (never `caches.match()`, which reads all caches), so a worker never serves another build's bytes.
 
 Only complete `200` same-origin responses are stored (no `206`, no opaque, no redirects, no errors).
 
@@ -54,7 +57,8 @@ GitHub Pages serves `sw.js` from the site base, so the default scope is that dir
 
 ## Risks
 
-- **Stale content.** Shell documents are network first, so online users get fresh pages; assets are cache first but keyed to the build, so a deploy cannot mix old chunks with a new shell. A tab left open across a deploy keeps its old chunks until reloaded, which the update prompt is for.
+- **Mixed builds.** Guaranteed: while online, the HTML, the manager runtime and addons, and the hashed chunks it references all come from the network, so after a deploy a returning user gets one consistent build (the new one) even before pressing Reload; nothing is served from another build's cache. Not guaranteed: offline fallbacks are whatever the current worker cached, and `pwa-register.js` and the worker itself switch to the new build only after Reload. A tab left open across a deploy keeps its already loaded files until reloaded, which the update prompt is for.
+- **Data cost.** Each deploy costs every returning user a ~7 MB background download (the precache is fetched with `cache: 'reload'`).
 - **Storage.** About 11 MB precached plus visited chunks (the iframe entry alone is 1.8 MB) and up to 8 font files. Browsers may evict it under storage pressure; the site then simply loads from the network.
 - **Offline coverage.** A story's chunk is cached when first opened, so offline works for what you have visited, not for unvisited stories. `index.json` is cached after first load, so the sidebar works offline.
 - **Debugging confusion.** If a change "does not show", check the worker (`?nosw=1`) before debugging code.

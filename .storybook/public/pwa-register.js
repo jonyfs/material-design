@@ -94,7 +94,7 @@
   function promptUpdate(worker) {
     card('pwa-update', 'New version available.', [
       {label: 'Reload', primary: true, onClick: function () { worker.postMessage({type: 'SKIP_WAITING'}); }},
-      {label: 'Later', aria: 'Dismiss the update notice', onClick: function (el) { el.remove(); }},
+      {label: 'Later', aria: 'Later: dismiss the update notice', onClick: function (el) { el.remove(); }},
     ], true);
   }
 
@@ -161,7 +161,7 @@
         ev.prompt();
         ev.userChoice.catch(function () {});
       }},
-      {label: 'Not now', aria: 'Dismiss the install suggestion', onClick: function (el) { el.remove(); safeSet('pwa:install-dismissed', String(Date.now())); }},
+      {label: 'Not now', aria: 'Not now: dismiss the install suggestion', onClick: function (el) { el.remove(); safeSet('pwa:install-dismissed', String(Date.now())); }},
     ], false);
   }
 

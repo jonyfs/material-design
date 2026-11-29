@@ -41,7 +41,9 @@ test('classify: strategy per URL', () => {
   assert.equal(c(SCOPE + 'index.json'), 'data');
   assert.equal(c(SCOPE + 'manifests/components.json'), 'data');
   assert.equal(c(SCOPE + 'assets/iframe-abc.js'), 'asset');
-  assert.equal(c(SCOPE + 'sb-manager/runtime.js'), 'asset');
+  assert.equal(c(SCOPE + 'sb-manager/runtime.js'), 'live'); // fixed name, bytes change per build
+  assert.equal(c(SCOPE + 'sb-addons/docs-1/manager-bundle.js'), 'live');
+  assert.equal(c(SCOPE + 'pwa-register.js'), 'live');
   assert.equal(c(SCOPE + 'assets/material-symbols-outlined-x.woff2'), 'font');
   assert.equal(c(SCOPE + 'icons/icon-192.png'), 'shell');
   assert.equal(c(SCOPE + 'offline.html'), 'shell');
@@ -50,6 +52,12 @@ test('classify: strategy per URL', () => {
   assert.equal(c(SCOPE + 'assets/a.js', 'GET', true), 'bypass');
   assert.equal(c('https://cdn.example/lib.js'), 'bypass');
   assert.equal(c('https://jonyfs.github.io/other/x.js'), 'bypass');
+});
+
+test('lookupCaches: only the current build plus the shared font cache', () => {
+  const l = core.lookupCaches('B');
+  assert.ok(l.every((n) => /-B$/.test(n) || n === core.FONT_CACHE));
+  assert.ok(!l.some((n) => n.endsWith('-A')));
 });
 
 test('isCacheable: only complete same-origin 200s', () => {

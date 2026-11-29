@@ -51,12 +51,20 @@ async function put(cacheName, req, res) {
   }
 }
 
+// Reads only this build's caches. caches.match() would also read other builds' caches, and unhashed
+// files such as sb-manager/runtime.js would then come from an older build than the page.
+async function matchCurrent(key) {
+  for (const name of core.lookupCaches(BUILD_ID)) {
+    if (!(await caches.has(name))) continue;
+    const hit = await (await caches.open(name)).match(key);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 async function cacheFirst(cacheName, req) {
-  const hit = await caches.match(req, {cacheName});
+  const hit = await matchCurrent(req);
   if (hit) return hit;
-  // Precached entries live in the shell cache, runtime ones in the assets cache.
-  const any = await caches.match(req);
-  if (any) return any;
   const res = await fetch(req);
   await put(cacheName, req, res);
   return res;
@@ -78,10 +86,10 @@ async function networkFirst(req, cacheName, ignoreSearch, offlineFallback) {
     put(cacheName, key, res).catch(() => {});
     return res;
   } catch (err) {
-    const hit = await caches.match(key);
+    const hit = await matchCurrent(key);
     if (hit) return hit;
     if (offlineFallback) {
-      const offline = await caches.match(toUrl('offline.html'));
+      const offline = await matchCurrent(toUrl('offline.html'));
       if (offline) return offline;
     }
     return Response.error();
@@ -103,6 +111,8 @@ function handle(kind, req) {
       return cacheFirst(names.assets, req);
     case 'font':
       return cacheFirst(names.fonts, req);
+    case 'live':
+      return networkFirst(req, names.shell, false, false);
     case 'document':
       return networkFirst(req, names.pages, true, req.mode === 'navigate' || req.destination === 'iframe');
     default:
