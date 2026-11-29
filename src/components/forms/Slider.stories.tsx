@@ -22,3 +22,5 @@ export const Default: Story = {};
 export const Stepped: Story = {args: {step: 10, value: 50}};
 export const CustomRange: Story = {args: {min: -10, max: 10, value: 0}};
 export const Disabled: Story = {args: {disabled: true}};
+/** `valueText` is what a screen reader says instead of the bare number. */
+export const WithSpokenValue: Story = {args: {value: 50, accessibilityLabel: 'Volume', valueText: 'Half volume'}};

@@ -30,6 +30,8 @@ export interface SliderProps {
   onSlidingStart?: (value: number) => void;
   onSlidingComplete?: (value: number) => void;
   accessibilityLabel?: string;
+  /** Spoken value when the number alone is not enough, e.g. "40 percent" or "3 of 5 stars". */
+  valueText?: string;
   style?: object;
 }
 
@@ -41,10 +43,11 @@ const styles = StyleSheet.create({
 
 export function Slider({
   value = 0, min = 0, max = 100, step, disabled = false,
-  onValueChange, onSlidingStart, onSlidingComplete, accessibilityLabel, style,
+  onValueChange, onSlidingStart, onSlidingComplete, accessibilityLabel, valueText, style,
 }: SliderProps) {
   const {colors} = useTheme();
   const [width, setWidth] = React.useState(0);
+  const spoken = valueText;
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
 
   /* Every value the gesture needs, in a ref: PanResponder is created once, so anything it closes over
@@ -120,7 +123,16 @@ export function Slider({
       focusable={!disabled}
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{min, max, now: value}}
+      accessibilityValue={{min, max, now: value, text: spoken}}
+      /* react-native-web 0.21 does not map accessibilityRole="adjustable" or accessibilityValue to the
+         DOM, so the slider role and its value are stated in ARIA terms as well. */
+      role="slider"
+      aria-label={accessibilityLabel}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={spoken}
+      aria-disabled={disabled || undefined}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
       <View style={[styles.track, {backgroundColor: colors.secondaryContainer}]} pointerEvents="none">
         <View style={{width: width * pct, height: '100%', backgroundColor: colors.primary}} />
