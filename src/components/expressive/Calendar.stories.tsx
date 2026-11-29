@@ -50,6 +50,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** English by default; pass `locale="pt-BR"` for the Portuguese strings. */
+export const Default: Story = {};
 export const Week: Story = {};
 export const Day: Story = {args: {defaultView: 'day'}};
 export const WorkWeek: Story = {args: {defaultView: 'workweek'}};
@@ -115,8 +117,14 @@ export const LongTitles: Story = {args: {height: '100%', events: longEvents, def
 export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, defaultView: 'month'}, decorators: [fill], ...viewport('mobile1')};
 /** 320 dp wide: toolbar, view picker and grid stay inside the container. */
 export const NarrowWidth: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [narrow]};
-/** Right-to-left: arrows, title and swipe direction mirror. */
-export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fillRtl], ...viewport('mobile1')};
+/** Right-to-left: the `rtl` prop mirrors chevrons, swipe and arrow keys; `dir="rtl"` on the wrapper mirrors the layout. */
+export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week', rtl: true}, decorators: [fillRtl], ...viewport('mobile1')};
+/** Day view at 320 dp: the long date title wraps to two lines instead of being cut off. */
+export const DayNarrow: Story = {args: {height: '100%', defaultView: 'day'}, decorators: [narrow]};
+/** Month at phone size with the FAB: the last week row stays clear of the button. */
+export const MonthFabClearance: Story = {args: {height: 640, defaultView: 'month', fab: true}, decorators: [narrow]};
+/** No create control (`fab={false}`): the empty state does not point at one. */
+export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('mobile1')};
 /** Dark mode: text takes its color from the theme. */
 export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('mobile1'), globals: {mode: 'dark', viewport: {value: 'mobile1', isRotated: false}}};
 /** Empty state: says what is missing and what to do next. */

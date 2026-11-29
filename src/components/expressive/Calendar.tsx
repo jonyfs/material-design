@@ -15,9 +15,10 @@ const {sizeClass, swipeDirection} = SZ;
 import CopyModule from '../../calendar/calendar-copy';
 const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule) as {
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
-  trimYear(title: string, year: number): string; bottomInset(fab: boolean): number;
+  compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
+  bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
 };
-const {mergeLabels, trimYear, bottomInset} = CP;
+const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE} = CP;
 
 /**
  * Calendar — React Native.
@@ -86,8 +87,10 @@ export interface CalendarProps {
   view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
   onRangeChange?: (range: {view: CalendarView; start: string; end: string; startMs: number; endMs: number}) => void;
-  /** BCP 47. 'pt-BR' (default) and 'en' strings ship; others format dates natively with English UI text unless `strings` is given. */
+  /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; any other locale formats dates natively with English UI text unless `strings` is given. */
   locale?: string;
+  /** Mirror chevrons, swipe and arrow keys for right-to-left layouts. Defaults to the platform's `I18nManager.isRTL`; on the web set it together with `dir="rtl"` on a parent. */
+  rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the runtime's. */
   timeZone?: string;
   /** A second hour column. Hidden on compact widths. */
@@ -254,6 +257,10 @@ function useFormat(locale: string, tz: string, hour12?: boolean) {
       full: (k: string) => cap(f.full.format(at(k))),
       med: (k: string) => cap(f.med.format(at(k))),
       range: (a: string, b: string) => (a === b ? f.range.format(at(a)) : fr.formatRange ? fr.formatRange(at(a), at(b)) : `${f.range.format(at(a))} – ${f.range.format(at(b))}`),
+      monthYearCompact: (k: string, cy: number) => cap(compactTitle(locale, {month: 'long', year: 'numeric'}, at(k), undefined, cy)),
+      /* the phone toolbar leaves ~90dp for the title at 320dp: short weekday and month wrap to two lines, long ones need three */
+      fullCompact: (k: string, cy: number) => cap(compactTitle(locale, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}, at(k), undefined, cy)).replace('.', ''),
+      rangeCompact: (a: string, b: string, cy: number) => compactTitle(locale, {day: 'numeric', month: 'short', year: 'numeric'}, at(a), a === b ? undefined : at(b), cy),
       wdNames: (ws: number) => Array.from({length: 7}, (_, i) => f.wd.format(new Date(Date.UTC(2023, 0, 1 + ((i + ws) % 7), 12))).replace('.', '')),
     };
   }, [locale, tz, hour12]);
@@ -320,7 +327,7 @@ export function Calendar(props: CalendarProps) {
   const {
     events: eventsProp, defaultEvents, onEventsChange, onEventCreate, onEventChange, onEventDelete, onEventClick, onBeforeEventChange, loadEvents,
     calendars: calendarsProp, resources = [], view: viewProp, defaultView = 'week', onViewChange, date: dateProp, defaultDate, onDateChange, onRangeChange,
-    locale = 'pt-BR', timeZone, secondaryTimeZone, weekStart, firstDayOfWeek, days: nDays = 3, hideWeekends = false, showWeekNumbers = true,
+    locale = DEFAULT_LOCALE, rtl: rtlProp, timeZone, secondaryTimeZone, weekStart, firstDayOfWeek, days: nDays = 3, hideWeekends = false, showWeekNumbers = true,
     businessHours = {days: [1, 2, 3, 4, 5], start: 9, end: 18}, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, scrollToHour = 8,
     holidays, readOnly = false, sidebar = true, fab = true, height = 720, density = 'comfortable', hour12, strings, labels, renderEvent,
     now: nowProp, reducedMotion, autoFocus, className, style, testID,
@@ -344,7 +351,7 @@ export function Calendar(props: CalendarProps) {
   const fmt = useFormat(locale, tz, hour12);
   const osReduced = useOsReducedMotion();
   const still = reducedMotion ?? osReduced;
-  const rtl = I18nManager.isRTL;
+  const rtl = rtlProp ?? I18nManager.isRTL;
 
   /* clock */
   const [nowS, setNowS] = React.useState(() => Date.now());
@@ -633,14 +640,21 @@ export function Calendar(props: CalendarProps) {
     if (effView === 'list') return fmt.monthYear(date);
     return fmt.range(firstKey, lastKey);
   })();
-  /* a phone has no room for the year when it is this year; the full date stays in the screen-reader label */
-  const shownTitle = size === 'compact' ? trimYear(title, Number(today.slice(0, 4))).replace(/ – /g, '\u00a0–\u00a0') : title;
+  /* a phone has no room for the year when it is this year; the full date stays in the screen-reader label.
+     The title is formatted again without its year option, never cut as text, so every locale keeps its grammar. */
+  const shownTitle = size === 'compact' ? (() => {
+    const cy = Number(today.slice(0, 4));
+    const out = effView === 'month' || effView === 'list' ? fmt.monthYearCompact(date, cy)
+      : effView === 'day' || effView === 'timeline' ? fmt.fullCompact(date, cy)
+      : effView === 'year' ? title : fmt.rangeCompact(firstKey, lastKey, cy);
+    return out.replace(/ – /g, '\u00a0–\u00a0');
+  })() : title;
   const fabShown = fab && !readOnly;
 
   const showSidebar = sidebar && size === 'expanded';
   const SIDEBAR_W = 256;
   const shared: Shared = {
-    S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl,
+    S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl, fabShown,
     canEdit, openEvent, openQuick, openDay, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
     /* the width a view draws in: the component's, less the sidebar beside it */
     width: width - (showSidebar ? SIDEBAR_W : 0),
@@ -648,9 +662,10 @@ export function Calendar(props: CalendarProps) {
   };
   /* swipe to the previous / next period on touch widths; the timeline scrolls sideways itself */
   const goRef = React.useRef(go); goRef.current = go;
+  const rtlRef = React.useRef(rtl); rtlRef.current = rtl;
   const swipe = React.useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_e: unknown, g: {dx: number; dy: number}) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
-    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, I18nManager.isRTL); if (d) goRef.current(d); },
+    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, rtlRef.current); if (d) goRef.current(d); },
   }), []);
   const canSwipe = size !== 'expanded' && effView !== 'timeline' && effView !== 'year';
   const views = ALL_VIEWS.filter((v) => v !== 'timeline' || resources.length);
@@ -711,7 +726,7 @@ export function Calendar(props: CalendarProps) {
         </View>
       ) : null}
       {/* view picker: a radio group with one roving stop; scrolls sideways on a phone */}
-      <ViewPicker views={views} view={view} label={str(S, 'views')} viewLabel={viewLabel} onChange={setView} />
+      <ViewPicker rtl={rtl} views={views} view={view} label={str(S, 'views')} viewLabel={viewLabel} onChange={setView} />
       <View style={styles.body}>
         {showSidebar ? (
           <Sidebar {...shared} date={date} setDate={setDate} ws={ws} calendars={calendars} hidden={hidden} setHidden={setHidden} viewKeys={keys} P={P} />
@@ -794,19 +809,18 @@ interface Shared {
   S: Strings; fmt: Fmt; tz: string; today: string; nowMs: number; idx: Index; visible: (o: Occ) => boolean;
   colorsFor: (o: CalendarEvent) => {bg: string; fg: string; accent: string; past: string};
   calMap: Record<string, {name: string; color: string}>; selected: string | null; density: 'comfortable' | 'compact';
-  holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean;
+  holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean; fabShown: boolean;
   canEdit: (o: Occ | null) => boolean; openEvent: (o: Occ, from?: Focusable) => void; openQuick: (s: number, e: number, allDay?: boolean, resourceId?: string | number) => void;
   openDay: (k: string) => void; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
   setSelected: (k: string | null) => void; inset: number; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
 }
 
 /* ── small pieces ────────────────────────────────────────────────────────────────────────────── */
-function ViewPicker({views, view, label, viewLabel, onChange}: {views: CalendarView[]; view: CalendarView; label: string; viewLabel: (v: CalendarView) => string; onChange: (v: CalendarView) => void}) {
+function ViewPicker({rtl, views, view, label, viewLabel, onChange}: {rtl: boolean; views: CalendarView[]; view: CalendarView; label: string; viewLabel: (v: CalendarView) => string; onChange: (v: CalendarView) => void}) {
   const {colors, shape, typescale} = useTheme();
   const refs = React.useRef<Focusable[]>([]);
   const at = Math.max(0, views.indexOf(view));
   const onKey = (i: number) => (e: KeyEvent) => {
-    const rtl = I18nManager.isRTL;
     const d = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
     if (!d) return;
     e.preventDefault(); e.stopPropagation?.();
@@ -1010,7 +1024,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEvent(o, refs.current[id]); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); requestDelete(o); return; }
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation?.(); nudge(o, 'move', e.key === 'ArrowDown' ? 1 : -1); return; }
-    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation?.(); nudge(o, 'move', (e.key === 'ArrowRight') !== I18nManager.isRTL ? 1 : -1, 'day'); return; }
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation?.(); nudge(o, 'move', (e.key === 'ArrowRight') !== props.rtl ? 1 : -1, 'day'); return; }
     if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); nudge(o, 'resize', e.key === 'ArrowDown' ? 1 : -1); return; }
     const d = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key as string];
     if (!d) return;
@@ -1157,7 +1171,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
     if (!keys.includes(k) || k.slice(0, 7) !== month) setDate(k, k > date ? 1 : -1);
   };
   const onKey = (k: string) => (e: KeyEvent) => {
-    const rtl = I18nManager.isRTL;
+    const rtl = props.rtl;
     const step = ({ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[e.key];
     if (step) { e.preventDefault(); e.stopPropagation?.(); moveTo(CC.addDays(k, step)); return; }
     if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const wd = (CC.weekday(k) - ws + 7) % 7; moveTo(CC.addDays(k, e.key === 'Home' ? -wd : 6 - wd)); return; }
@@ -1174,7 +1188,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
           </View>
         ))}
       </View>
-      <View style={{flex: 1}} onLayout={(e: {nativeEvent: {layout: {height: number}}}) => { const h = Math.floor(e.nativeEvent.layout.height / 6); if (h > 0 && h !== cellH) setCellH(Math.max(TARGET, h)); }}>
+      <View style={{flex: 1, marginBottom: props.inset}} onLayout={(e: {nativeEvent: {layout: {height: number}}}) => { const h = Math.floor(e.nativeEvent.layout.height / 6); if (h > 0 && h !== cellH) setCellH(Math.max(TARGET, h)); }}>
         {rows.map((row) => {
           const occs = CC.queryKeys(idx, row).filter(visible);
           const bars = CC.layoutBars(occs, row);
@@ -1313,7 +1327,7 @@ function ListView(props: Shared & {date: string; query: string}) {
     return (
       <View style={styles.empty}>
         <Text style={[typescale.titleMedium, {color: colors.onSurface, textAlign: 'center'}]}>{str(S, 'noEvents')}</Text>
-        {!props.readOnly ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, textAlign: 'center', marginTop: 4}]}>{str(S, 'noEventsHint')}</Text> : null}
+        {showEmptyHint({fab: props.fabShown, readOnly: props.readOnly}) ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, textAlign: 'center', marginTop: 4}]}>{str(S, 'noEventsHint')}</Text> : null}
       </View>
     );
   }
@@ -1434,8 +1448,8 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
     <View style={[styles.sidebar, {borderEndColor: colors.outlineVariant}]}>
       <View style={styles.row}>
         <Text style={[typescale.titleSmall, {flex: 1, color: colors.onSurface, alignSelf: 'center'}]}>{fmt.monthYear(mini)}</Text>
-        <IconButton icon={<Icon name={I18nManager.isRTL ? 'chevron_right' : 'chevron_left'} />} accessibilityLabel={str(S, 'prev')} onPress={() => setMini(CC.shiftDate('month', mini, -1))} />
-        <IconButton icon={<Icon name={I18nManager.isRTL ? 'chevron_left' : 'chevron_right'} />} accessibilityLabel={str(S, 'next')} onPress={() => setMini(CC.shiftDate('month', mini, 1))} />
+        <IconButton icon={<Icon name={props.rtl ? 'chevron_right' : 'chevron_left'} />} accessibilityLabel={str(S, 'prev')} onPress={() => setMini(CC.shiftDate('month', mini, -1))} />
+        <IconButton icon={<Icon name={props.rtl ? 'chevron_left' : 'chevron_right'} />} accessibilityLabel={str(S, 'next')} onPress={() => setMini(CC.shiftDate('month', mini, 1))} />
       </View>
       <View style={[styles.wrap, {width: cell * 7}]}>
         {fmt.wdNames(ws).map((n, i) => <Text key={'h' + i} style={[typescale.labelSmall, {width: cell, textAlign: 'center', color: colors.onSurfaceVariant}]}>{n.slice(0, 1)}</Text>)}

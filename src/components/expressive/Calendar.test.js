@@ -99,7 +99,7 @@ const one = (tree, name) => { const hits = all(tree, named(name)); expect(hits, 
 /* ── fixtures ─────────────────────────────────────────────────────────────────────────────────── */
 const TZ = 'America/Sao_Paulo';
 const NOW = Date.parse('2026-11-14T15:00:00Z'); // 12:00 in São Paulo
-const base = {timeZone: TZ, now: NOW, defaultDate: '2026-11-14', reducedMotion: true};
+const base = {timeZone: TZ, now: NOW, defaultDate: '2026-11-14', reducedMotion: true, locale: 'pt-BR'};
 const EVENTS = [
   {id: 'cut', title: 'Corte', start: '2026-11-14T13:00:00Z', end: '2026-11-14T14:00:00Z', calendarId: 'work', location: 'Centro', resourceId: 'c1'},
   {id: 'beard', title: 'Barba', start: '2026-11-12T17:00:00Z', end: '2026-11-12T17:30:00Z', calendarId: 'work', status: 'tentative'},
@@ -162,7 +162,10 @@ describe('week start', () => {
 
 /* ── locale ───────────────────────────────────────────────────────────────────────────────────── */
 describe('locale', () => {
-  it('pt-BR is the default: month name, weekdays and UI words', () => {
+  it('the default locale is English; pt-BR is opt-in', () => {
+    const d = text(html({view: 'month', locale: undefined, weekStart: 0}));
+    expect(d).toContain('November 2026');
+    expect(d).toContain('Today');
     const w = text(html({view: 'month'}));
     expect(w).toContain('Novembro de 2026');
     expect(w).toContain('Hoje');
