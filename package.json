@@ -17,7 +17,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js"
+    "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js src/calendar/calendar-copy.test.js"
   },
   "peerDependencies": {
     "react": "^19.3.0",
