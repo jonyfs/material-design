@@ -5,7 +5,7 @@ const {streak, goalPct, kcal, weekTotals, clampRange} = require('./logic');
 test('streak counts consecutive active days ending today', () => {
   assert.equal(streak([0, -1, -2, -4]), 3);
 });
-test('streak is zero when today is not active and yesterday is the start', () => {
+test('streak survives a quiet today when yesterday is active, and is zero after a gap', () => {
   assert.equal(streak([-1, -2]), 2);
   assert.equal(streak([-3]), 0);
   assert.equal(streak([]), 0);
@@ -30,4 +30,8 @@ test('clampRange keeps ordered values inside bounds with a minimum gap', () => {
   assert.deepEqual(clampRange([40, 20], 0, 120, 10), [20, 40]);
   assert.deepEqual(clampRange([-5, 200], 0, 120, 10), [0, 120]);
   assert.deepEqual(clampRange([50, 52], 0, 120, 10), [50, 60]);
+});
+
+test('clampRange never returns a low end below min when the span is narrower than the gap', () => {
+  assert.deepEqual(clampRange([0, 5], 0, 5, 10), [0, 5]);
 });

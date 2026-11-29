@@ -28,7 +28,7 @@ function clampRange([a, b], min, max, gap) {
   let lo = Math.max(min, Math.min(a, b));
   let hi = Math.min(max, Math.max(a, b));
   if (hi - lo < gap) { if (lo + gap <= max) hi = lo + gap; else lo = hi - gap; }
-  return [lo, hi];
+  return [Math.max(min, lo), hi];
 }
 
 module.exports = {streak, goalPct, kcal, weekTotals, clampRange};

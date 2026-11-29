@@ -3,7 +3,7 @@ import {View, Text} from '../../../rn';
 import {useTheme} from '../../../theme/ThemeContext';
 import {Card} from '../../../components/core/Card';
 import {Button} from '../../../components/buttons/Button';
-import {CircularProgress} from '../../../components/collections/CircularProgress';
+import {GoalRing} from '../ring';
 import {Slider} from '../../../components/forms/Slider';
 import {RangeSlider} from '../../../components/forms/RangeSlider';
 import {ScreenScroll, SectionTitle, Grid, useAppState} from '../../_shared';
@@ -25,7 +25,7 @@ export function Goals() {
       <Grid minItem={220}>
         {rings.map((r) => (
           <Card key={r.k} variant="outlined" style={{padding: 16, alignItems: 'center', gap: 8}}>
-            <CircularProgress value={r.pct / 100} size={96} strokeWidth={10} accessibilityLabel={`${r.k}: ${r.pct} percent`} />
+            <GoalRing pct={r.pct} size={96} strokeWidth={10} label={r.k} />
             <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{r.k}</Text>
             <Muted>{r.note}</Muted>
           </Card>
@@ -40,7 +40,7 @@ export function Goals() {
       <SectionTitle>Target heart rate zone</SectionTitle>
       <RangeSlider value={s.hr} min={90} max={200} step={5} minGap={10} format={(n) => `${n} bpm`} labels={['Zone low', 'Zone high']}
         onChange={(v) => set({hr: logic.clampRange(v, 90, 200, 10)})} />
-      <Muted>Pulse Track highlights workouts that stay inside this zone.</Muted>
+      <Muted>{`Workouts with an average heart rate between ${s.hr[0]} and ${s.hr[1]} bpm are marked In zone in Workouts.`}</Muted>
       <Button variant="outlined" size="m" onPress={() => set({stepGoal: initialState.stepGoal, weekGoal: initialState.weekGoal, hr: initialState.hr})}>Reset goals</Button>
     </ScreenScroll>
   );

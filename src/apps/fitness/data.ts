@@ -29,6 +29,8 @@ export function hrSeries(w: Workout) {
   return Array.from({length: 8}, (_, i) => Math.round(base + Math.sin(i / 1.5) * 12 + f.int(rr, -4, 4)));
 }
 
+export const avgHr = (w: Workout) => { const h = hrSeries(w); return Math.round(h.reduce((a, b) => a + b, 0) / h.length); };
+
 /** Points for the hexbin chart: hour of day (x) against minutes (y). */
 export const hexPoints = Array.from({length: 120}, (_, i) => ({x: 5 + Math.round(r() * 16) + (i % 3 === 0 ? 2 : 0), y: 10 + Math.round(r() * 60)}));
 

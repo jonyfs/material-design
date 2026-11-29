@@ -6,7 +6,7 @@ import {Icon} from '../../../components/core/Icon';
 import {Button} from '../../../components/buttons/Button';
 import {Chip} from '../../../components/collections/Chip';
 import {Snackbar} from '../../../components/collections/Snackbar';
-import {CircularProgress} from '../../../components/collections/CircularProgress';
+import {GoalRing} from '../ring';
 import {Countdown} from '../../../components/collections/Countdown';
 import {GlassSurface} from '../../../components/futurist/GlassSurface';
 import {DataReadout} from '../../../components/futurist/DataReadout';
@@ -39,7 +39,7 @@ export function Today() {
           <Placeholder seed="pulse-hero" height={320} radius={28} />
           <View style={{position: 'absolute', left: 12, right: 12, top: 12, bottom: 12, justifyContent: 'center'}}>
             <GlassSurface style={{padding: 16, alignItems: 'center', gap: 12}}>
-              <CircularProgress value={pct / 100} size={132} strokeWidth={12} accessibilityLabel={`${METRICS[s.metric].label}: ${pct} percent of the daily goal`} />
+              <GoalRing pct={pct} size={132} strokeWidth={12} label={`${METRICS[s.metric].label}: percent of the daily goal`} />
               <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>{`${value.toLocaleString('en-US')} ${METRICS[s.metric].unit}`}</Text>
               <Text style={[typescale.bodySmall, {color: colors.onSurface}]}>{`${pct}% of today's goal`}</Text>
             </GlassSurface>

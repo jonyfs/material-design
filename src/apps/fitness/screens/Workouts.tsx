@@ -13,7 +13,7 @@ import {Slider} from '../../../components/forms/Slider';
 import {ButtonGroup} from '../../../components/expressive/ButtonGroup';
 import {FabMenu} from '../../../components/expressive/FabMenu';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f, type Route} from '../../_shared';
-import {TYPES, ICON, INTENSITY, hrSeries, logic, type WType} from '../data';
+import {TYPES, ICON, INTENSITY, avgHr, hrSeries, logic, type WType} from '../data';
 import {logWorkout, undoLog} from '../actions';
 import type {FitState} from '../state';
 import {KV, Muted, Deco} from '../ui';
@@ -40,7 +40,7 @@ export function Workouts() {
           <Card variant="outlined">
             <List>
               {list.map((w) => (
-                <ListItem key={w.id} headline={`${w.type}, ${w.minutes} min`} supporting={`${f.relativeDay(f.daysFromAnchor(w.day))} · ${INTENSITY[w.intensity]} · ${logic.kcal(w.minutes, w.intensity)} kcal`}
+                <ListItem key={w.id} headline={`${w.type}, ${w.minutes} min`} supporting={`${f.relativeDay(f.daysFromAnchor(w.day))} · ${INTENSITY[w.intensity]} · ${logic.kcal(w.minutes, w.intensity)} kcal${avgHr(w) >= s.hr[0] && avgHr(w) <= s.hr[1] ? ' · In zone' : ''}`}
                   leading={<Deco><Icon name={ICON[w.type]} /></Deco>} onPress={() => nav.push({screen: 'workout', params: {id: w.id}, title: `${w.type} workout`})} />
               ))}
             </List>
@@ -82,6 +82,7 @@ export function WorkoutDetail({route}: {route: Route}) {
         {key: 'c', title: 'Cool down', time: '5 min', status: 'done', icon: 'spa'},
       ]} />
       <Button variant="tonal" size="m" icon={<Icon name="replay" />} onPress={() => { logWorkout(s, set, w.type); }}>Repeat today</Button>
+      <Snackbar inline open={!!s.snack} action={s.lastAdded ? {label: 'Undo', onPress: () => undoLog(s, set)} : undefined} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
     </ScreenScroll>
   );
 }
