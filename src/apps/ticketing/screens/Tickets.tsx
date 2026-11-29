@@ -44,17 +44,17 @@ export function TicketDetail({route}: {route: Route}) {
   const e = eventById(t.eventId);
   const open = s.menuFor === t.id;
   const act = (k: string) => {
-    if (k === 'refund') { set({tickets: s.tickets.map((x) => (x.id === t.id ? {...x, status: 'refunded'} : x)), balance: s.balance + 25, menuFor: null, snack: 'Ticket refunded to your wallet'}); nav.back(); return; }
+    if (k === 'refund') { set({tickets: s.tickets.map((x) => (x.id === t.id ? {...x, status: 'refunded'} : x)), balance: Math.round((s.balance + t.paid) * 100) / 100, menuFor: null, snack: `Ticket refunded: ${f.money(t.paid)} back in your wallet`}); nav.back(); return; }
     if (k === 'used') { set({tickets: s.tickets.map((x) => (x.id === t.id ? {...x, status: 'used'} : x)), menuFor: null}); return; }
     set({menuFor: null, snack: 'Ticket link copied (demo)'});
   };
   return (
     <ScreenScroll maxWidth={520}>
-      <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 10}}>
         <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface, flexShrink: 1}]}>{e.title}</Text>
         <View>
           <IconButton accessibilityLabel="Ticket actions" icon={<Icon name="more_vert" />} onPress={() => set({menuFor: open ? null : t.id})} />
-          <View style={{position: 'absolute', end: 0, top: 48, zIndex: 5}}>
+          <View style={{position: 'absolute', end: 0, top: 48, zIndex: 20}}>
             <Menu open={open} accessibilityLabel="Ticket actions" onDismiss={() => set({menuFor: null})} onSelect={act}
               options={[{key: 'share', label: 'Share ticket'}, {key: 'used', label: 'Mark as used', disabled: t.status !== 'valid'}, {key: 'refund', label: 'Refund ticket', disabled: t.status !== 'valid'}]} />
           </View>

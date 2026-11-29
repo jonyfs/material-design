@@ -10,7 +10,7 @@ export interface GateState {
 export const emptyCheckout = (): Checkout => ({open: false, step: 0, name: '', email: '', card: '', cardValid: false, signature: '', typed: false, tried: false});
 export const initialState: GateState = {
   selected: 'e1', q: '', cat: null, view: 'list', cart: {}, promo: null, promoText: '', promoError: null,
-  checkout: emptyCheckout(), holdEnd: null, tickets: [{id: 't0', eventId: 'e2', tier: 'ga', code: logic.ticketCode('e2', 0), status: 'valid'}], seq: 1, snack: null, undoIds: [],
+  checkout: emptyCheckout(), holdEnd: null, tickets: [{id: 't0', eventId: 'e2', tier: 'ga', code: logic.ticketCode('e2', 0), status: 'valid', paid: 27.5, holder: 'You', email: 'you@example.com'}], seq: 1, snack: null, undoIds: [],
   balance: 60, topup: 20, cards: [{id: 'c1', last4: '4242'}], newCard: '', newCardValid: false, cardMsg: null,
   checkins: {a1: true}, scanCode: '', scanMsg: null, menuFor: null,
 };

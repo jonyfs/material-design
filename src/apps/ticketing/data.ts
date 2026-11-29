@@ -39,5 +39,18 @@ export const when = (e: EventItem) => `${f.formatDay(f.daysFromAnchor(e.day))}, 
 
 export const calendarEvents = events.map((e) => ({id: e.id, title: e.title, start: f.daysFromAnchor(e.day, e.hour - 9).toISOString(), end: f.daysFromAnchor(e.day, e.hour - 6).toISOString()}));
 
-export interface Ticket { id: string; eventId: string; tier: string; code: string; status: 'valid' | 'used' | 'refunded' }
+export interface Ticket { id: string; eventId: string; tier: string; code: string; status: 'valid' | 'used' | 'refunded'; paid: number; holder: string; email: string }
 export const attendees = f.people(8, 'gate-attendees').map((p, i) => ({id: `a${i}`, name: p.name, email: p.email, tier: i % 3 === 0 ? 'VIP' : 'General admission', code: logic.ticketCode('e1', i + 10)}));
+
+/** Seats left per tier: the base stock minus tickets that are not refunded. Buying lowers it, refund or undo restores it. */
+export function tiersLeft(e: EventItem, tickets: Ticket[]): Tier[] {
+  return e.tiers.map((t) => ({...t, left: Math.max(0, t.left - tickets.filter((k) => k.eventId === e.id && k.tier === t.id && k.status !== 'refunded').length)}));
+}
+
+export interface Attendee { id: string; name: string; email: string; tier: string; code: string }
+/** Seeded guest list plus every ticket bought for the organizer's event (Night Jazz Harbor). */
+export function allAttendees(tickets: Ticket[]): Attendee[] {
+  const bought = tickets.filter((t) => t.eventId === 'e1' && t.status !== 'refunded').map((t) => ({id: t.id, name: t.holder, email: t.email, tier: t.tier === 'vip' ? 'VIP' : 'General admission', code: t.code}));
+  return [...attendees, ...bought];
+}
+export const BASE_REVENUE = 4280;

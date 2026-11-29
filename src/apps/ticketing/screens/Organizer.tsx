@@ -9,7 +9,7 @@ import {DataReadout} from '../../../components/futurist/DataReadout';
 import {SegmentedList} from '../../../components/expressive/SegmentedList';
 import {TextField} from '../../../components/forms/TextField';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
-import {attendees} from '../data';
+import {BASE_REVENUE, allAttendees} from '../data';
 import type {GateState} from '../state';
 import {Deco, KV, Muted} from '../ui';
 
@@ -17,6 +17,8 @@ export function Organizer() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<GateState>();
+  const attendees = allAttendees(s.tickets);
+  const revenue = BASE_REVENUE + s.tickets.filter((t) => t.eventId === 'e1' && t.status !== 'refunded').reduce((a, t) => a + t.paid, 0);
   const inCount = attendees.filter((a) => s.checkins[a.id]).length;
   const scan = () => {
     const code = s.scanCode.trim().toUpperCase();
@@ -30,7 +32,7 @@ export function Organizer() {
     <ScreenScroll maxWidth={760}>
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
         <DataReadout label="Checked in" value={inCount} unit={`of ${attendees.length}`} accent="primary" />
-        <DataReadout label="Revenue" value="$4,280" accent="secondary" trend={{direction: 'up', label: '+12% this week'}} />
+        <DataReadout label="Revenue" value={`$${Math.round(revenue).toLocaleString('en-US')}`} accent="secondary" trend={{direction: 'up', label: '+12% this week'}} />
       </View>
       <LinearProgress value={inCount / attendees.length} accessibilityLabel="Check-in progress" />
       <SectionTitle>Check in by code</SectionTitle>
@@ -48,7 +50,7 @@ export function Organizer() {
 export function AttendeeDetail({route}: {route: Route}) {
   const {colors, typescale} = useTheme();
   const [s, set] = useAppState<GateState>();
-  const a = attendees.find((x) => x.id === route.params?.id) ?? attendees[0];
+  const a = allAttendees(s.tickets).find((x) => x.id === route.params?.id) ?? allAttendees(s.tickets)[0];
   const inn = !!s.checkins[a.id];
   return (
     <ScreenScroll maxWidth={520}>

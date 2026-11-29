@@ -15,7 +15,7 @@ import {MaskedField} from '../../../components/forms/MaskedField';
 import {SignaturePad} from '../../../components/forms/SignaturePad';
 import {TextField} from '../../../components/forms/TextField';
 import {ScreenScroll, SectionTitle, Placeholder, useAppNav, useAppState, fixtures as f} from '../../_shared';
-import {eventById, logic, when} from '../data';
+import {eventById, logic, tiersLeft, when} from '../data';
 import {emptyCheckout, type GateState} from '../state';
 import {Muted, KV} from '../ui';
 
@@ -23,7 +23,8 @@ export function EventPage() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<GateState>();
-  const e = eventById(s.selected);
+  const e0 = eventById(s.selected);
+  const e = {...e0, tiers: tiersLeft(e0, s.tickets)};
   const q = logic.quote(e.tiers, s.cart, s.promo);
   const co = s.checkout;
   const patchCo = (p: Partial<typeof co>) => set({checkout: {...co, ...p}});
@@ -48,7 +49,7 @@ export function EventPage() {
     if (errs.card) return;
     const ids: string[] = [];
     const made = e.tiers.flatMap((t) => Array.from({length: s.cart[t.id] || 0}, () => t.id));
-    const tickets = made.map((tier, i) => { const id = `t${s.seq + i + 1}`; ids.push(id); return {id, eventId: e.id, tier, code: logic.ticketCode(e.id, s.seq + i), status: 'valid' as const}; });
+    const tickets = made.map((tier, i) => { const id = `t${s.seq + i + 1}`; ids.push(id); return {id, eventId: e.id, tier, code: logic.ticketCode(e.id, s.seq + i), status: 'valid' as const, paid: Math.round(q.total / q.count * 100) / 100, holder: co.name.trim(), email: co.email.trim()}; });
     set({tickets: [...s.tickets, ...tickets], seq: s.seq + made.length, cart: {}, promo: null, promoText: '', checkout: emptyCheckout(), holdEnd: null, undoIds: ids, snack: `Order placed: ${made.length} ticket${made.length === 1 ? '' : 's'}`});
   };
   const undo = () => set({tickets: s.tickets.filter((t) => !s.undoIds.includes(t.id)), undoIds: [], snack: 'Order cancelled'});
