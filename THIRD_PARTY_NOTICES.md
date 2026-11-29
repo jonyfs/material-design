@@ -23,6 +23,8 @@ re-check it when dependencies change.
 | react-native-svg | 15.16.1 | development only | MIT |
 | react-native-web | 0.21.4 | development only | MIT |
 | storybook | 10.6.9 | development only | MIT |
+| material-symbols | ^0.49.0 | development only (Storybook fonts) | Apache-2.0 |
+| @fontsource-variable/roboto-flex | ^5.3.0 | development only (Storybook fonts) | OFL-1.1 |
 | typescript | 5.9.3 | development only | Apache-2.0 |
 | vite | 8.4.0 | development only | MIT |
 | vitest | 5.1.2 | development only | MIT |
@@ -42,7 +44,8 @@ Development-only packages are used to build the Storybook and are not part of th
 | Asset | License | How it is used |
 | --- | --- | --- |
 | Roboto | Apache-2.0 | Loaded from Google Fonts at runtime. It is the fallback body and display face. |
-| Material Symbols Outlined | Apache-2.0 | Loaded from Google Fonts at runtime as the icon font. |
+| Material Symbols Outlined | Apache-2.0 | Icon font. Storybook bundles it from the `material-symbols` npm package (Apache-2.0); the library itself does not ship or import it. |
+| Roboto Flex | SIL Open Font License 1.1 | Variable font for `VariableHeading`. Storybook bundles it from `@fontsource-variable/roboto-flex` (OFL-1.1); the library itself does not ship or import it. |
 | Nunito Sans | SIL Open Font License 1.1 | Bundled by Storybook for its own interface in the built site. Not used by the components. |
 | Google Sans, Google Sans Mono | Proprietary (Google only) | **Not distributed.** The font files are excluded from the repository and git ignores them. See [ATTRIBUTION.md](ATTRIBUTION.md). |
 
