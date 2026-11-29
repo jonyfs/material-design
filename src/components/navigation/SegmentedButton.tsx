@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet, useRovingFocus} from '../../rn';
+import {spaceKeyHandler} from '../forms/space-key.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
@@ -21,6 +22,8 @@ export interface SegmentedButtonProps {
   multiSelect?: boolean;
   disabled?: boolean;
   onChange?: (selected: string[]) => void;
+  /** Accessible name of the group (for example "Time range"). Without it the group is announced with no name. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -30,7 +33,7 @@ const styles = StyleSheet.create({
 });
 
 export function SegmentedButton({
-  segments = [], selected = [], multiSelect = false, disabled = false, onChange, style,
+  segments = [], selected = [], multiSelect = false, disabled = false, onChange, accessibilityLabel, style,
 }: SegmentedButtonProps) {
   const {colors, shape, typescale} = useTheme();
 
@@ -50,6 +53,9 @@ export function SegmentedButton({
       /* Cast through `Role`: 'group' is in RN's `Role` union and react-native-web renders it, but not in
          the `AccessibilityRole` union this prop is typed with. The value is unchanged. */
       accessibilityRole={(multiSelect ? 'group' : 'radiogroup') as Role as AccessibilityRole}
+      role={multiSelect ? 'group' : 'radiogroup'}
+      aria-label={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel}
       style={[styles.row, disabled ? {opacity: 0.38} : null, style]}>
       {segments.map((s, i) => {
         const on = selected.includes(s.key);
@@ -64,15 +70,23 @@ export function SegmentedButton({
                five segments are five unrelated actions with no indication that picking one drops
                another. */
             accessibilityRole={multiSelect ? 'checkbox' : 'radio'}
-            /* `checked` only in the single-select branch: `aria-selected` is not a supported attribute on
-               role="radio", and emitting both leaves the div carrying one that does not belong there. */
+            /* `checked` rather than `selected`: `aria-selected` is not a supported attribute on
+               role="radio". */
             accessibilityState={{checked: on, disabled}}
-            /* react-native-web 0.21 does not turn `accessibilityState.checked` into `aria-checked`, and
-               role="radio"/"checkbox" requires it: axe reported aria-required-attr on every segment. */
-            aria-checked={on}
+            /* react-native-web 0.21 does not emit `aria-checked` from `accessibilityState.checked`, so it is set
+               explicitly below (role radio/checkbox requires it). Set once, here only. */
             accessibilityLabel={s.accessibilityLabel ?? s.label}
+            role={multiSelect ? 'checkbox' : 'radio'}
+            aria-checked={on}
+            aria-disabled={disabled}
             disabled={disabled}
             {...(multiSelect ? {} : roving(i))}
+            /* Space toggles on the web (Pressable only does Enter for these roles; Enter stays with Pressable so
+               it does not fire twice). Composed after the roving spread so arrow-key handling is kept. */
+            {...(disabled ? null : ({onKeyDown: (e: any) => {
+              spaceKeyHandler(() => toggle(s.key))(e);
+              if (!multiSelect) (roving(i) as any).onKeyDown?.(e);
+            }} as object))}
             style={[
               styles.seg,
               {

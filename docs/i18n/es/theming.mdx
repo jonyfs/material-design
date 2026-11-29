@@ -1,0 +1,42 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+import {LanguageSwitcher} from '../LanguageSwitcher';
+
+<Meta title="Docs/Español/Temas" id="docs-es-theming" />
+
+<LanguageSwitcher locale="es" page="theming" />
+
+# Temas
+
+React Native no tiene cascada, así que los componentes nunca heredan el color. Leen colores, forma,
+tipografía y movimiento desde `useTheme()`.
+
+## ThemeProvider
+
+```jsx
+import {ThemeProvider} from 'src/theme/ThemeProvider';
+
+<ThemeProvider theme="periwinkle" mode="dark" contrast="high">
+  <App />
+</ThemeProvider>
+```
+
+- `theme` elige uno de los 101 temas de color. Sin él, se usa el tema baseline.
+- `mode` es `light` o `dark`. Un `mode` explícito lo fija; sin él, el provider sigue al sistema.
+- `contrast` es `standard`, `medium` o `high`. Sin él, el provider sigue la preferencia de contraste del sistema.
+
+## Leer el tema
+
+```jsx
+const t = useTheme();
+<Text style={{color: t.colors.onSurface}}>Hola</Text>
+```
+
+## En Storybook
+
+La barra de herramientas define theme, mode y contrast de forma global, y la superficie de la story
+se pinta con el tema activo. El texto dentro de una story debe tomar su color de `useTheme()`, o será
+ilegible en modo oscuro.
+
+Los esquemas de color se generan a partir de `tokens/themes.json`. No edites a mano los archivos generados.
+
+<LanguageSwitcher locale="es" page="theming" />

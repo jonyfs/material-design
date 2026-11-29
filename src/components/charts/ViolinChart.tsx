@@ -38,9 +38,15 @@ function kde(data: number[], steps = 48, bandwidth?: number) {
 
 export interface DistGroup { label?: string; data: number[]; }
 
+/** Axis labels default to each group's own `label`, so one place names a group. An explicit `labels` wins. */
+function groupLabels(groups: DistGroup[]): string[] {
+  return groups.some(g => g.label) ? groups.map(g => g.label || '') : [];
+}
+
 export interface ViolinChartProps {
   groups?: DistGroup[];
   height?: number;
+  /** Axis labels under each group. Defaults to the groups' own `label`. */
   labels?: string[];
   showMedian?: boolean;
   title?: string;
@@ -53,8 +59,9 @@ export interface ViolinChartProps {
  * The median line stays, because a violin without one shows shape and loses the summary a reader needs
  * to compare groups at a glance.
  */
-export function ViolinChart({groups = [], height = 200, labels = [], showMedian = true, title, accessibilityLabel, style}: ViolinChartProps) {
+export function ViolinChart({groups = [], height = 200, labels: labelsProp, showMedian = true, title, accessibilityLabel, style}: ViolinChartProps) {
   const {colors, typescale} = useTheme();
+  const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
   const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
@@ -216,6 +223,7 @@ export function DensityChart({series = [], height = 180, fill = true, title, acc
 export interface BeeswarmChartProps {
   groups?: DistGroup[];
   height?: number;
+  /** Axis labels under each group. Defaults to the groups' own `label`. */
   labels?: string[];
   radius?: number;
   title?: string;
@@ -230,8 +238,9 @@ export interface BeeswarmChartProps {
  * Use it under a few hundred points; past that the swarm saturates and a violin reads better. Offsets
  * alternate left and right so the column stays centred instead of drifting to one side.
  */
-export function BeeswarmChart({groups = [], height = 200, labels = [], radius = 3.5, title, accessibilityLabel, style}: BeeswarmChartProps) {
+export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, radius = 3.5, title, accessibilityLabel, style}: BeeswarmChartProps) {
   const {colors, typescale} = useTheme();
+  const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
   const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);

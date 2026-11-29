@@ -73,3 +73,7 @@ tiles in `guidelines/themes-catalog.card.html`.
 That fan-out is the main drift risk in this repository: the metadata comments in `themes.css` are
 keyed by **seed**, not by slug, so an edit that renames slugs cannot reach them and reports success
 anyway. If you add CI, a generate-and-diff check on these six is the highest-value gate.
+
+## Screen examples
+
+The layouts in `src/screens/` derive from the screen templates of the Claude Design artifact for this design system, rewritten for React Native. See `docs/screens.md`.

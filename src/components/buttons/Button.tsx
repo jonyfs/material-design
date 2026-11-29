@@ -67,11 +67,13 @@ type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
 const styles = StyleSheet.create({
-  root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start'},
-  content: {flexDirection: 'row', alignItems: 'center'},
+  /* `maxWidth: '100%'` + `minWidth: 0`: a button sized to its content must never outgrow its
+     container, or a long label overflows into the neighbouring column and gets clipped. */
+  root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%', minWidth: 0},
+  content: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0},
   /* Cast because `whiteSpace` is CSS, not an RN style key, so `TextStyle` rejects it. It stays: RN
      ignores it and the web shim needs it (see the note on the label below). */
-  label: {fontWeight: '500', textAlign: 'center', flexShrink: 0, whiteSpace: 'nowrap'} as TextStyle,
+  label: {fontWeight: '500', textAlign: 'center', flexShrink: 1, minWidth: 0} as TextStyle,
 });
 
 export function Button({
@@ -129,8 +131,9 @@ export function Button({
       style={({pressed}) => [
         styles.root,
         {
-          height: s.height,
+          minHeight: s.height,
           paddingHorizontal: s.paddingHorizontal,
+          paddingVertical: 4, // breathing room once a long label wraps to a second line
           borderRadius: radius,
           backgroundColor: disabled ? 'transparent' : skin.container,
         },
@@ -179,7 +182,13 @@ export function Button({
                  metric broke "Continuar com Google" onto two lines while its siblings stayed on one.
                  `whiteSpace: nowrap` on the label pins the line count without reintroducing the
                  ellipsis pair — a single-line control should be single-line by declaration, not by
-                 luck of measurement. RN ignores the property; the web shim is where it matters. */
+                 luck of measurement. RN ignores the property; the web shim is where it matters.
+
+                 REVISED: nowrap plus an unshrinkable label made a long label ("Continue with your
+                 organisation account") overflow the button on a 360dp screen and get clipped by the
+                 parent. The root is content-sized (`alignSelf: flex-start`) so the label only
+                 shrinks when the container is genuinely narrower than the text; then it wraps
+                 inside the pill and the pill grows (`minHeight`, not `height`). Nothing is cut. */
               <Text
                 style={[styles.label, {fontSize: s.fontSize, lineHeight: s.fontSize * 1.45, color: disabled ? colors.onSurface : skin.content}]}>
                 {children}

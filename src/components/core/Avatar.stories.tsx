@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View} from '../../rn';
 import {Avatar, AvatarGroup} from './Avatar';
 
 const photo =
@@ -31,6 +32,26 @@ export const IconFallback: Story = {args: {name: '', icon: 'person'}};
 export const Rounded: Story = {args: {shape: 'rounded'}};
 export const WithStatus: Story = {args: {status: 'online'}};
 export const Large: Story = {args: {size: 'xl', status: 'busy'}};
+
+export const Default: Story = {};
+export const Anonymous: Story = {args: {name: '', icon: 'person', status: 'offline'}};
+export const SingleWord: Story = {args: {name: 'Marina'}};
+export const LongName: Story = {args: {name: 'Maria da Conceicao de Albuquerque Montenegro', size: 'xs'}};
+export const Rtl: Story = {
+  args: {status: 'online', size: 'xl'},
+  decorators: [(Story) => <View style={{direction: 'rtl', width: 120} as object}><Story /></View>],
+};
+
+export const GroupOverflowRtl: Story = {
+  render: () => (
+    <View style={{direction: 'rtl'} as object}>
+      <AvatarGroup
+        max={2}
+        people={Array.from({length: 120}, (_, i) => ({name: 'Person ' + i}))}
+      />
+    </View>
+  ),
+};
 
 export const Group: Story = {
   render: () => (

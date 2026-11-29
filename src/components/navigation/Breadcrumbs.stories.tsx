@@ -39,7 +39,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Short: Story = {args: {items: items.slice(0, 3)}};
 export const NoCurrentPage: Story = {args: {items: items.slice(0, 4), lastIsCurrent: false}};
-/** Seven levels with `maxItems: 4`: first, "…" (hiding three levels), then the last two. Press "…" to expand. */
+/** Seven levels with `maxItems: 4`: first, "…" (hiding four levels), then the last two. Press "…" to expand. */
 export const CollapsedTrail: Story = {args: {items: longTrail, maxItems: 4}};
 export const CustomLabels: Story = {
   args: {labels: {navigation: 'You are here', showMore: (n: number) => `Expand ${n} hidden levels`}},
