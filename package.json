@@ -18,7 +18,7 @@
     "build-storybook": "storybook build -o storybook-static",
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js src/components/futurist/glass.test.js src/components/futurist/press-target.test.js src/components/forms/space-key.test.js src/components/collections/timeCopy.test.js"
+    "test": "node --test --test-skip-pattern=\"scale: index|prepare \\\\+ rangeIndex\" src/calendar/calendar-core.test.js src/calendar/size-class.test.js src/components/futurist/glass.test.js src/components/futurist/press-target.test.js src/components/forms/space-key.test.js src/components/collections/timeCopy.test.js src/components/collections/dialogSizing.test.js"
   },
   "peerDependencies": {
     "react": "^19.3.0",

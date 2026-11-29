@@ -1,6 +1,7 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {dialogMaxHeight} from './dialogSizing';
 
 /**
  * Dialog — a centred surface over a scrim, with optional icon, headline, body and an action row.
@@ -22,12 +23,14 @@ export interface DialogProps {
   actions?: React.ReactNode;
   stackedActions?: boolean;
   onDismiss?: () => void;
+  /** Accessible name of the scrollable body when it overflows. Defaults to the headline. */
+  bodyLabel?: string;
   style?: object;
 }
 
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 24},
-  surface: {width: '100%', maxWidth: 560, minWidth: 280, maxHeight: '100%', borderRadius: 28, padding: 24},
+  surface: {width: '100%', maxWidth: 560, minWidth: 280, borderRadius: 28, padding: 24},
   headline: {marginBottom: 16},
   body: {flexShrink: 1, minHeight: 0},
   actions: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 24},
@@ -35,9 +38,12 @@ const styles = StyleSheet.create({
 
 let dialogUid = 0;
 
-export function Dialog({open = false, icon, headline, children, actions, stackedActions = false, onDismiss, style}: DialogProps) {
+export function Dialog({open = false, icon, headline, children, actions, stackedActions = false, onDismiss, bodyLabel, style}: DialogProps) {
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
+  const {height: windowHeight} = useWindowDimensions();
+  const [box, setBox] = React.useState({view: 0, content: 0});
+  const scrolls = box.content > box.view + 1;
   const hid = React.useMemo(() => 'md-dialog-' + ++dialogUid, []);
   /* Was `role="alert"` with no modal behaviour: focus stayed behind the scrim, Tab walked the page
      underneath and the scrim's "Dismiss" was the first tab stop. Now a dialog: focus moves in, Tab is
@@ -54,7 +60,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
         accessibilityRole={'dialog' as any}
         accessibilityViewIsModal
         aria-labelledby={headline ? hid : undefined}
-        style={[styles.surface, {backgroundColor: colors.surfaceContainerHigh}, elevation.level3, style]}>
+        style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, style]}>
         {icon ? <View style={{alignItems: 'center', marginBottom: 16}}>{icon}</View> : null}
         {headline ? (
           <Text nativeID={hid} style={[typescale.headlineSmall, styles.headline, {color: colors.onSurface, textAlign: icon ? 'center' : undefined}]}>
@@ -63,7 +69,13 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
         ) : null}
         {/* The body scrolls inside the surface so a long message or form never pushes the action row off
             screen; headline and actions stay pinned. */}
-        <ScrollView style={styles.body}>
+        {/* A region that scrolls must be reachable by keyboard (axe scrollable-region-focusable), and a
+            focusable region needs a name; both only while the content really overflows. */}
+        <ScrollView
+          style={styles.body}
+          onLayout={(e) => { const h = e.nativeEvent.layout.height; setBox((b) => (b.view === h ? b : {...b, view: h})); }}
+          onContentSizeChange={(_w, h) => setBox((b) => (b.content === h ? b : {...b, content: h}))}
+          {...(scrolls ? {tabIndex: 0, accessibilityRole: 'region' as any, accessibilityLabel: bodyLabel ?? headline ?? 'Dialog content'} : null)}>
           {typeof children === 'string'
             ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
             : children}

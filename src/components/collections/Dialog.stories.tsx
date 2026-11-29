@@ -16,11 +16,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function Demo(props: React.ComponentProps<typeof Dialog>) {
-  const [open, setOpen] = React.useState(false);
+function Demo({initialOpen = false, ...props}: React.ComponentProps<typeof Dialog> & {initialOpen?: boolean}) {
+  const [open, setOpen] = React.useState(initialOpen);
   const close = () => setOpen(false);
   return (
-    <View style={{height: 560, position: 'relative', overflow: 'hidden'}}>
+    <View style={{position: 'relative'}}>
       <Button onPress={() => setOpen(true)}>Open dialog</Button>
       <Dialog
         {...props}
@@ -34,6 +34,8 @@ function Demo(props: React.ComponentProps<typeof Dialog>) {
 }
 
 export const Default: Story = {render: (args) => <Demo {...args} />};
+/** An open dialog in a container that is only as tall as its trigger: the surface must keep its content height. */
+export const InAutoHeightContainer: Story = {render: (args) => <Demo {...args} initialOpen />};
 export const StackedActions: Story = {args: {stackedActions: true}, render: (args) => <Demo {...args} />};
 export const LongContent: Story = {
   args: {headline: 'Discard this draft and all of its attached comments?', children: [LONG, LONG, LONG, LONG, LONG, LONG, LONG].join(' ')},

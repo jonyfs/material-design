@@ -81,6 +81,18 @@ export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery =
   React.useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
   const m = Math.max(0, Math.floor((now - start) / 60000));
   const spoken = elapsedMark(m, announceEvery);
+  /* The announcement is spoken once, when the interval mark changes, then cleared. A permanent hidden
+     string sits in the reading order next to the visible time and is read twice ("5 min", "5 minutes
+     elapsed"). The region exists empty first, so the later text is a change that screen readers speak. */
+  const [live, setLive] = React.useState('');
+  const lastMark = React.useRef(spoken);
+  React.useEffect(() => {
+    if (lastMark.current === spoken) return;
+    lastMark.current = spoken;
+    setLive(elapsedAnnouncement(spoken));
+    const id = setTimeout(() => setLive(''), 4000);
+    return () => clearTimeout(id);
+  }, [spoken]);
   /* The visible text has no label of its own, so its accessible name is exactly what is on screen. The
      announcement lives in a separate hidden live region that changes only at the interval. */
   return (
@@ -88,7 +100,7 @@ export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery =
       <Text style={[typescale.labelLarge, {color: colors.onSurfaceVariant, fontVariant: ['tabular-nums']}, style]}>
         {format(m)}
       </Text>
-      <Text accessibilityLiveRegion="polite" style={styles.sr}>{elapsedAnnouncement(spoken)}</Text>
+      <Text accessibilityLiveRegion="polite" style={styles.sr}>{live}</Text>
     </View>
   );
 }

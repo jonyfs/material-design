@@ -29,6 +29,8 @@ export interface SnackbarProps {
   children?: React.ReactNode;
   action?: {label: string; onPress?: () => void};
   showClose?: boolean;
+  /** Accessible name of the close button. */
+  closeLabel?: string;
   onDismiss?: () => void;
   multiline?: boolean;
   /** Sit in the layout rather than pinned to the bottom — for previews and embedded use. */
@@ -49,7 +51,7 @@ const styles = StyleSheet.create({
 });
 
 export function Snackbar({
-  open = true, children, action, showClose = false, onDismiss, multiline = false, inline = false, style,
+  open = true, children, action, showClose = false, closeLabel = 'Close', onDismiss, multiline = false, inline = false, style,
 }: SnackbarProps) {
   const {colors, elevation, typescale} = useTheme();
   /* The live region must exist BEFORE its text arrives, or screen readers skip the announcement: an
@@ -72,8 +74,8 @@ export function Snackbar({
         <Pressable
           onPress={onDismiss}
           accessibilityRole="button"
-          accessibilityLabel="Close"
-                    style={styles.closeHit}>
+          accessibilityLabel={closeLabel}
+          style={styles.closeHit}>
           <Text style={{color: colors.inverseOnSurface, fontSize: 18, lineHeight: 20}}>×</Text>
         </Pressable>
       ) : null}
