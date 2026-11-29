@@ -41,7 +41,7 @@ export function MealPlan() {
       <WeekStrip days={days.map((d) => {
         const n = SLOTS.filter((k) => s.plan[d]?.[k]).length;
         return {date: d, availability: n === 0 ? 'open' : n === 3 ? 'full' : 'few'};
-      })} selected={s.day} onSelect={(d) => set({day: d})} locale="en" />
+      })} selected={s.day} onSelect={(d) => set({day: d, calDate: d})} locale="en" />
       <SegmentedButton accessibilityLabel="Plan view" segments={[{key: 'day', label: 'Day'}, {key: 'month', label: 'Month'}]} selected={[s.view]} onChange={(k) => k[0] && set({view: k[0]})} />
       {s.view === 'day' ? (
         <>
@@ -67,7 +67,7 @@ export function MealPlan() {
           })}
         </>
       ) : (
-        <Calendar view={s.calView} onViewChange={(v) => set({calView: v})} date={s.calDate} onDateChange={(d) => set({calDate: d})} now={NOW} events={events} readOnly height={440} locale="en" holidays={false}
+        <Calendar view={s.calView} onViewChange={(v) => set({calView: v})} date={s.calDate} onDateChange={(d) => set({calDate: d, day: days.includes(d) ? d : s.day})} now={NOW} events={events} readOnly height={440} locale="en" holidays={false}
           onEventClick={(o) => nav.push({screen: 'recipe', params: {id: String(o.recipeId)}, title: String(o.title)})} />
       )}
       <SectionTitle>This week</SectionTitle>
