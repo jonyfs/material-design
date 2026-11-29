@@ -3,6 +3,9 @@ import LayoutModule from './layout';
 import NavModule from './nav-core';
 import StoreModule from './store-core';
 import FixturesModule from './fixtures-core';
+import KeysModule from './keys';
+import ValidateModule from './validate';
+import SelectModule from './select-core';
 
 const unwrap = <T,>(m: unknown): T => ((m as {default?: unknown}).default ?? m) as T;
 
@@ -37,3 +40,18 @@ export interface Store<S extends object> {
 }
 export const store = unwrap<{createStore<S extends object>(initial: S): Store<S>}>(StoreModule);
 export const fixtures = unwrap<typeof FixturesModule>(FixturesModule);
+
+/** The parts of a web keydown event the shell reads. */
+export interface KeyLike {
+  key?: string; altKey?: boolean; defaultPrevented?: boolean; target?: unknown;
+  preventDefault?: () => void;
+}
+export const keys = unwrap<{shouldGoBack(e: KeyLike | undefined): boolean}>(KeysModule);
+export const validate = unwrap<{
+  validateShell(sections: unknown): string[];
+  assertRegistered(route: unknown, screens: Record<string, unknown> | undefined): void;
+}>(ValidateModule);
+export const select = unwrap<{
+  shallowEqual(a: unknown, b: unknown): boolean;
+  makeSnapshotGetter<S extends object, R>(store: Store<S>, selector: (s: S) => R, isEqual?: (a: R, b: R) => boolean): () => R;
+}>(SelectModule);

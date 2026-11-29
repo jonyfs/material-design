@@ -56,3 +56,11 @@ test('tonePair is stable and maps to a Material container role', () => {
   assert.deepStrictEqual(f.tonePair('Ana Lima'), f.tonePair('Ana Lima'));
   assert.ok(['primary', 'secondary', 'tertiary'].includes(f.tonePair('Ana Lima').role));
 });
+
+test('people(n) gives distinct names too, for any seed, up to the size of the name pool', () => {
+  for (const seed of ['a', 'b', 'c', 'team', 'lumen-contacts', 'x1', 'x2', 'x3', 'x4', 'x5']) {
+    const list = f.people(60, seed);
+    assert.strictEqual(new Set(list.map((p) => p.name)).size, 60, `names repeat for seed ${seed}`);
+    assert.strictEqual(new Set(list.map((p) => p.id)).size, 60);
+  }
+});

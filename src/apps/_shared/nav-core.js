@@ -2,6 +2,9 @@
 
 /** @param {string[]} sections */
 function initNav(sections) {
+  if (!Array.isArray(sections) || sections.length === 0) throw new Error('initNav needs at least one section id.');
+  const dup = sections.find((id, i) => sections.indexOf(id) !== i);
+  if (dup !== undefined) throw new Error(`initNav: duplicate section id "${dup}".`);
   const stacks = {};
   sections.forEach((id) => { stacks[id] = []; });
   return {section: sections[0], stacks};

@@ -24,7 +24,7 @@ test('no-op updates keep the same state reference and do not notify', () => {
   assert.strictEqual(calls, 0);
 });
 
-test('reset restores a fresh copy of the initial state', () => {
+test('reset restores the initial state', () => {
   const s = createStore({n: 1});
   s.setState({n: 5});
   s.reset();

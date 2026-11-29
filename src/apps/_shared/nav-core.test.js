@@ -47,3 +47,18 @@ test('replace swaps the top route; reset clears the stack', () => {
   s = navReducer(s, {type: 'reset'});
   assert.strictEqual(currentRoute(s), null);
 });
+
+test('initNav fails loudly on no sections or duplicate ids instead of returning a broken state', () => {
+  assert.throws(() => initNav([]), /at least one section/);
+  assert.throws(() => initNav(undefined), /at least one section/);
+  assert.throws(() => initNav(['a', 'a']), /duplicate section id "a"/);
+});
+
+test('replace on an empty stack pushes; select of an unknown section is ignored; reset clears', () => {
+  let s = navReducer(init(), {type: 'replace', route: {screen: 'x'}});
+  assert.deepStrictEqual(currentRoute(s), {screen: 'x'});
+  assert.strictEqual(navReducer(s, {type: 'select', section: 'nope'}), s);
+  s = navReducer(s, {type: 'reset'});
+  assert.strictEqual(canGoBack(s), false);
+  assert.strictEqual(navReducer(s, {type: 'reset'}), s);
+});

@@ -1,5 +1,9 @@
 /* Pure layout helpers for the app shell, free of React so node:test can cover them. */
-const {sizeClass} = require('../../calendar/size-class');
+
+/** Material 3 window size classes: compact < 600dp, medium 600-839, expanded >= 840. Copied here so the apps do not depend on src/calendar. */
+function sizeClass(width) {
+  return width < 600 ? 'compact' : width < 840 ? 'medium' : 'expanded';
+}
 
 /** Container widths used by the `device` story arg. `auto` fills the canvas. */
 const DEVICE_WIDTHS = {phone: 360, tablet: 768, desktop: 1280};

@@ -51,10 +51,13 @@ function person(seed) {
   };
 }
 
-/** n distinct people; ids are made unique by index even if names collide. */
+/** n distinct people: unique ids, and unique names while the name pool allows (FIRST x LAST combinations). */
 function people(n, seed = 'people') {
+  const names = new Set();
   return Array.from({length: n}, (_, i) => {
-    const p = person(`${seed}:${i}`);
+    let p = person(`${seed}:${i}`);
+    for (let k = 1; names.has(p.name) && k <= 200; k++) p = person(`${seed}:${i}~${k}`);
+    names.add(p.name);
     return {...p, id: `${p.id}-${i}`};
   });
 }

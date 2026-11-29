@@ -1,5 +1,5 @@
 import React from 'react';
-import {View} from '../../rn';
+import {View, Platform, type ViewStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {layout, type Device} from './core';
 
@@ -41,13 +41,15 @@ export function AppFrame({device = 'auto', children}: {device?: Device; children
   const w = layout.deviceWidth(device);
   const h = layout.deviceHeight(device);
   const fixed = w !== undefined;
+  // `auto` fills the canvas: CSS calc() on the web, the parent's height elsewhere.
+  const fill: ViewStyle = Platform.OS === 'web' ? ({height: 'calc(100vh - 48px)'} as unknown as ViewStyle) : {flex: 1};
   return (
     <View
       style={[
         {backgroundColor: colors.surface, borderColor: colors.outlineVariant, borderWidth: 1, overflow: 'hidden', alignSelf: 'center', width: '100%'},
         fixed
           ? {maxWidth: w, height: h, borderRadius: device === 'phone' ? shape.extraLarge : shape.large}
-          : ({height: 'calc(100vh - 48px)', borderRadius: shape.medium} as any),
+          : {...fill, borderRadius: shape.medium},
       ]}>
       {React.Children.map(children, (c) => (React.isValidElement(c) && fixed ? React.cloneElement(c as React.ReactElement<any>, {width: w}) : c))}
     </View>
