@@ -12,6 +12,11 @@ const config: StorybookConfig = {
   // The component manifest feeds the MCP docs toolset. It also writes /manifests/*.json into the
   // published site; those files contain component docs only.
   features: {componentsManifest: true},
+  // PWA files (sw.js, manifest, icons, offline page) are copied to the root of the build. See docs/pwa.md.
+  staticDirs: ['./public'],
+  // The service worker is registered by production builds only, so dev caching can never bite.
+  managerHead: (head, {configType}) =>
+    configType === 'PRODUCTION' ? `${head}\n<meta name="pwa-sw" content="register">` : head,
   typescript: {reactDocgen: 'react-docgen-typescript'},
   framework: {name: '@storybook/react-native-web-vite', options: {}},
   viteFinal: async (config) => {
