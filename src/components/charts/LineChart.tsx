@@ -26,6 +26,10 @@ import {ChartLegend} from './DonutChart';
  */
 export interface ChartSeries { label?: string; data: number[]; }
 export interface LineChartProps {
+  /** Text shown when there is no data. */
+  emptyText?: string;
+  /** Name used for unlabelled series: "Series 1", "Series 2"... */
+  seriesLabel?: string;
   series?: ChartSeries[];
   labels?: string[];
   height?: number;
@@ -50,7 +54,7 @@ const styles = StyleSheet.create({
 export function LineChart({
   series = [], labels = [], height = 180, area = false, curve = 'linear', points = false,
   grid = true, axis = true, baseline, distinguishBy = 'color+dash', unit = '', title,
-  accessibilityLabel, style,
+  emptyText = 'No data to show', seriesLabel = 'Series', accessibilityLabel, style,
 }: LineChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
@@ -106,11 +110,11 @@ export function LineChart({
           pitch={innerW / Math.max(1, labels.length - 1)} xAt={i => x(i)} containerWidth={w} />
       ) : null}
       {w > 0 && !nPts ? (
-        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} /></View>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View>
       ) : null}
       {series.length > 1 ? (
         <ChartLegend style={{marginTop: 12}} distinguishBy={distinguishBy}
-          series={series.map((s, i) => ({label: s.label || `Series ${i + 1}`}))} />
+          series={series.map((s, i) => ({label: s.label || `${seriesLabel} ${i + 1}`}))} />
       ) : null}
     </View>
   );

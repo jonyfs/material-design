@@ -19,6 +19,10 @@ const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 export interface TimeSeries { label?: string; data: number[]; }
 
 export interface StackedAreaChartProps {
+  /** Text shown when there is no data. */
+  emptyText?: string;
+  /** Name used for unlabelled series: "Series 1", "Series 2"... */
+  seriesLabel?: string;
   series?: TimeSeries[];
   labels?: string[];
   height?: number;
@@ -38,7 +42,7 @@ export interface StackedAreaChartProps {
  * deliberately throws the total away. Only the bottom band sits on a flat baseline, so only its shape is
  * read accurately — which is why the largest, steadiest series belongs at the bottom.
  */
-export function StackedAreaChart({series = [], labels = [], height = 180, normalise = false, curve = 'smooth', title, unit = '', accessibilityLabel, style}: StackedAreaChartProps) {
+export function StackedAreaChart({series = [], labels = [], height = 180, normalise = false, curve = 'smooth', title, unit = '', emptyText = 'No data to show', seriesLabel = 'Series', accessibilityLabel, style}: StackedAreaChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 38, padR = 8, padT = 10, padB = 4;
@@ -81,8 +85,8 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
         <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
           xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
-      {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} /></View> : null}
-      {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `Series ${i + 1}`}))} /> : null}
+      {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View> : null}
+      {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `${seriesLabel} ${i + 1}`}))} /> : null}
     </View>
   );
 }

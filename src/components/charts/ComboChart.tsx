@@ -17,6 +17,11 @@ import {ChartLegend} from './DonutChart';
 const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 
 export interface ComboChartProps {
+  /** Text shown when there is no data. */
+  emptyText?: string;
+  /** Legend names used when `bars.label` / `line.label` are missing. */
+  barsLabel?: string;
+  lineLabel?: string;
   labels?: string[];
   bars?: {label?: string; data: number[]};
   line?: {label?: string; data: number[]};
@@ -36,7 +41,7 @@ export interface ComboChartProps {
  * scales are computed independently and each axis is drawn in its own series colour, so which line
  * belongs to which axis is never a guess.
  */
-export function ComboChart({labels = [], bars, line, height = 180, lineUnit = '', barUnit = '', title, accessibilityLabel, style}: ComboChartProps) {
+export function ComboChart({labels = [], bars, line, height = 180, lineUnit = '', barUnit = '', title, emptyText = 'No data to show', barsLabel = 'Bars', lineLabel = 'Line', accessibilityLabel, style}: ComboChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padT = 12, padB = 4;
@@ -78,11 +83,11 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
         <XAxisLabels labels={labels} plotWidth={iw} pitch={slot} xAt={i => padL + slot * i + slot / 2} containerWidth={w} />
       ) : null}
       {w > 0 && !bd.length && !ld.length ? (
-        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} /></View>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View>
       ) : null}
       {bd.length || ld.length ? (
         <ChartLegend style={{marginTop: 12}} distinguishBy="color+dash"
-          series={[{label: bars?.label || 'Bars'}, {label: line?.label || 'Line'}]} />
+          series={[{label: bars?.label || barsLabel}, {label: line?.label || lineLabel}]} />
       ) : null}
     </View>
   );
