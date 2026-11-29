@@ -1,0 +1,34 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {WeekStrip, type WeekStripDay} from './WeekStrip';
+
+const days: WeekStripDay[] = [
+  {date: '2030-01-14', availability: 'open'},
+  {date: '2030-01-15', availability: 'few'},
+  {date: '2030-01-16', availability: 'full'},
+  {date: '2030-01-17', availability: 'open'},
+  {date: '2030-01-18', availability: 'open'},
+  {date: '2030-01-19', availability: 'few'},
+  {date: '2030-01-20', availability: 'closed'},
+  {date: '2030-01-21', availability: 'open'},
+];
+
+const meta = {
+  title: 'Forms/WeekStrip',
+  component: WeekStrip,
+  tags: ['autodocs'],
+  args: {days, locale: 'en-US'},
+  argTypes: {locale: {control: 'select', options: ['en-US', 'en-GB', 'pt-BR']}},
+  render: (args) => {
+    const [sel, setSel] = React.useState<string | undefined>(args.selected);
+    return <WeekStrip {...args} selected={sel} onSelect={setSel} />;
+  },
+} satisfies Meta<typeof WeekStrip>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Preselected: Story = {args: {selected: '2030-01-17'}};
+export const Portuguese: Story = {args: {locale: 'pt-BR'}};
+export const AllOpen: Story = {args: {days: days.map((d) => ({...d, availability: 'open' as const}))}};

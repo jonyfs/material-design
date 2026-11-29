@@ -1,0 +1,25 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Switch} from './Switch';
+
+const meta = {
+  title: 'Forms/Switch',
+  component: Switch,
+  tags: ['autodocs'],
+  args: {value: false, disabled: false, icons: false, accessibilityLabel: 'Notifications'},
+  argTypes: {value: {control: 'boolean'}, disabled: {control: 'boolean'}, icons: {control: 'boolean'}},
+  render: (args) => {
+    const [v, setV] = React.useState(!!args.value);
+    React.useEffect(() => setV(!!args.value), [args.value]);
+    return <Switch {...args} value={v} onValueChange={setV} />;
+  },
+} satisfies Meta<typeof Switch>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const On: Story = {args: {value: true}};
+export const WithIcons: Story = {args: {icons: true, value: true}};
+export const DisabledOff: Story = {args: {disabled: true}};
+export const DisabledOn: Story = {args: {disabled: true, value: true}};

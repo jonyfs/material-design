@@ -1,0 +1,30 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {TimeSlotPicker} from './TimeSlotPicker';
+
+const slots = ['09:00', '09:30', '10:00', '10:30', '11:30', '13:00', '14:30', '15:00', '17:30', '18:00', '19:30'].map((t, i) => ({
+  start: '2030-01-15T' + t + ':00Z',
+  available: i % 4 !== 3,
+}));
+
+const meta = {
+  title: 'Forms/TimeSlotPicker',
+  component: TimeSlotPicker,
+  tags: ['autodocs'],
+  args: {slots, timeZone: 'UTC', locale: 'en-GB'},
+  argTypes: {timeZone: {control: 'select', options: ['UTC', 'America/Sao_Paulo', 'America/New_York']}, locale: {control: 'select', options: ['en-GB', 'en-US', 'pt-BR']}},
+  render: (args) => {
+    const [sel, setSel] = React.useState<string | undefined>(args.selected);
+    return <TimeSlotPicker {...args} selected={sel} onSelect={setSel} />;
+  },
+} satisfies Meta<typeof TimeSlotPicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Preselected: Story = {args: {selected: slots[2].start}};
+export const AmericanLocale: Story = {args: {locale: 'en-US'}};
+export const ShopTimeZone: Story = {args: {timeZone: 'America/Sao_Paulo'}};
+export const MorningAndAfternoonOnly: Story = {args: {slots: slots.slice(0, 8)}};
+export const Empty: Story = {args: {slots: []}};
