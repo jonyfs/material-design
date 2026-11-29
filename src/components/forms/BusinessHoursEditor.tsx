@@ -33,7 +33,7 @@ export interface BusinessHoursEditorProps {
 }
 
 const RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const mins = (t) => (RE.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : NaN);
+const mins = (t: string) => (RE.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : NaN);
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** Per-interval problems for one day, or null when valid. Exported so the server can share the rule. */
@@ -49,11 +49,11 @@ export function validateDay(day: DayHours): (null | 'invalid' | 'endsBefore' | '
   });
 }
 
-function TimeBox({value, onChangeText, label, error, disabled = false}) {
+function TimeBox({value, onChangeText, label, error, disabled = false}: {value: string; onChangeText: (t: string) => void; label: string; error: boolean; disabled?: boolean}) {
   const {colors, typescale, shape} = useTheme();
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
-  const fmt = (t) => { const d = t.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
+  const fmt = (t: string) => { const d = t.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
   return (
     <TextInput
       value={value}
@@ -83,8 +83,8 @@ function TimeBox({value, onChangeText, label, error, disabled = false}) {
 export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labels = {}, disabled = false, style}: BusinessHoursEditorProps) {
   const {colors, typescale} = useTheme();
   const L = {closed: 'Closed', addBreak: 'Add break', copy: 'Copy to weekdays', endsBefore: 'Ends before it starts', overlaps: 'Overlaps the previous interval', invalid: 'Use HH:MM', ...labels};
-  const set = (i, d) => onChange?.(value.map((x, k) => (k === i ? d : x)));
-  const copyToWeekdays = (i) => onChange?.(value.map((x, k) => (k < 5 ? {open: value[i].open, intervals: value[i].intervals.map((iv) => ({...iv}))} : x)));
+  const set = (i: number, d: DayHours) => onChange?.(value.map((x, k) => (k === i ? d : x)));
+  const copyToWeekdays = (i: number) => onChange?.(value.map((x, k) => (k < 5 ? {open: value[i].open, intervals: value[i].intervals.map((iv) => ({...iv}))} : x)));
   return (
     <View style={[styles.root, style]}>
       {value.map((day, i) => {

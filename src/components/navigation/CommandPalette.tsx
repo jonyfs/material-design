@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, TextInput, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
 
 /**
@@ -38,15 +39,15 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   if (!open) return null;
   const f = fold(q.trim());
   const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
-  const runAt = (i) => { const c = list[i]; if (c) { onClose?.(); c.run?.(); } };
-  const onKey = (e) => {
+  const runAt = (i: number) => { const c = list[i]; if (c) { onClose?.(); c.run?.(); } };
+  const onKey = (e: {nativeEvent: {key: string}; preventDefault?: () => void}) => {
     const k = e.nativeEvent.key;
     if (k === 'ArrowDown') { e.preventDefault?.(); setHi((h) => Math.min(list.length - 1, h + 1)); }
     else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(0, h - 1)); }
     else if (k === 'Enter') runAt(hi);
     else if (k === 'Escape') onClose?.();
   };
-  let last = null;
+  let last: string | null | undefined = null;
   return (
     <View style={[styles.scrim, {backgroundColor: 'rgba(0,0,0,.32)'}]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close command palette" tabIndex={-1} />
@@ -62,7 +63,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
           <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>Esc</Text>
         </View>
-        <ScrollView nativeID={id} role={list.length ? 'listbox' : undefined} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
+        <ScrollView nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {
             const head = !f && c.group && c.group !== last ? c.group : null;
             last = c.group;
