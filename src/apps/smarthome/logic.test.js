@@ -1,0 +1,66 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('./logic');
+
+test('to24 and fmt convert 12 hour clock values', () => {
+  assert.equal(L.to24(12, 'AM'), 0);
+  assert.equal(L.to24(12, 'PM'), 12);
+  assert.equal(L.to24(7, 'PM'), 19);
+  assert.equal(L.fmt(19 * 60 + 5), '7:05 PM');
+  assert.equal(L.fmt(0), '12:00 AM');
+});
+
+test('applyScene sets on/level only for devices the scene names', () => {
+  const devices = L.initialDevices();
+  const scene = {id: 'x', name: 'X', changes: {lamp: {on: true, level: 30}, door: {locked: true}}};
+  const next = L.applyScene(devices, scene);
+  assert.equal(next.lamp.on, true);
+  assert.equal(next.lamp.level, 30);
+  assert.equal(next.door.locked, true);
+  assert.equal(next.fan.on, devices.fan.on);
+});
+
+test('applyScene is pure', () => {
+  const devices = L.initialDevices();
+  const copy = JSON.stringify(devices);
+  L.applyScene(devices, L.SCENES[0]);
+  assert.equal(JSON.stringify(devices), copy);
+});
+
+test('nextRun: later today, tomorrow, and weekday skipping', () => {
+  const a = {time: 18 * 60, days: [1, 2, 3, 4, 5]};
+  assert.deepEqual(L.nextRun(a, 1, 9 * 60), {dayOffset: 0, minutes: 18 * 60});
+  assert.deepEqual(L.nextRun(a, 1, 19 * 60), {dayOffset: 1, minutes: 18 * 60});
+});
+
+test('nextRun skips the weekend for a weekday automation', () => {
+  const a = {time: 8 * 60, days: [1, 2, 3, 4, 5]};
+  const r = L.nextRun(a, 5, 9 * 60);
+  assert.equal(r.dayOffset, 3);
+});
+
+test('nextRun returns null with no days', () => {
+  assert.equal(L.nextRun({time: 60, days: []}, 1, 0), null);
+});
+
+test('conflicts: same minute and an overlapping device', () => {
+  const a = {id: 'a', time: 600, days: [1], devices: ['lamp'], enabled: true};
+  const b = {id: 'b', time: 600, days: [1, 2], devices: ['lamp', 'fan'], enabled: true};
+  const c = {id: 'c', time: 600, days: [3], devices: ['lamp'], enabled: true};
+  assert.deepEqual(L.conflicts([a, b, c]).map((p) => p.join('+')), ['a+b']);
+  assert.deepEqual(L.conflicts([a, {...b, enabled: false}]), []);
+});
+
+test('validateAutomation requires a name and a day and a device', () => {
+  assert.deepEqual(L.validateAutomation({name: '', days: [1], devices: ['lamp']}), ['Name the automation.']);
+  assert.deepEqual(L.validateAutomation({name: 'Wake', days: [], devices: ['lamp']}), ['Pick at least one day.']);
+  assert.deepEqual(L.validateAutomation({name: 'Wake', days: [1], devices: []}), ['Pick at least one device.']);
+  assert.deepEqual(L.validateAutomation({name: 'Wake', days: [1], devices: ['lamp']}), []);
+});
+
+test('roomSummary counts devices on', () => {
+  const d = L.initialDevices();
+  const s = L.roomSummary(d, 'Living room');
+  assert.equal(s.total, L.DEVICE_LIST.filter((x) => x.room === 'Living room').length);
+  assert.ok(s.on <= s.total);
+});
