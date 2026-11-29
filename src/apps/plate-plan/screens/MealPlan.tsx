@@ -67,7 +67,7 @@ export function MealPlan() {
           })}
         </>
       ) : (
-        <Calendar view="month" date={TODAY} now={NOW} events={events} readOnly height={440} locale="en" holidays={false}
+        <Calendar view={s.calView} onViewChange={(v) => set({calView: v})} date={s.calDate} onDateChange={(d) => set({calDate: d})} now={NOW} events={events} readOnly height={440} locale="en" holidays={false}
           onEventClick={(o) => nav.push({screen: 'recipe', params: {id: String(o.recipeId)}, title: String(o.title)})} />
       )}
       <SectionTitle>This week</SectionTitle>

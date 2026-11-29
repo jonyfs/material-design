@@ -5,6 +5,7 @@ import {Radio} from '../../components/forms/Radio';
 import {Checkbox} from '../../components/forms/Checkbox';
 import {Snackbar} from '../../components/collections/Snackbar';
 import {useAppState} from '../_shared';
+import type {CalendarView} from '../../components/expressive/Calendar';
 import type {Plan, PantryItem, ListItem, Slot} from './data';
 
 export interface PpState {
@@ -12,7 +13,7 @@ export interface PpState {
   ratings: Record<string, number>;
   plan: Plan; day: string; view: string;
   addSlot: Slot | null; pickText: string; pickId: string; pickServings: number; pickError: string;
-  pantry: PantryItem[]; pantryText: string; pantryQty: number; pantryError: string;
+  pantry: PantryItem[]; pantryText: string; pantryQty: number; pantryUnit: string; calView: CalendarView; calDate: string; pantryError: string;
   checked: string[]; extras: ListItem[]; extraName: string; extraQty: string; extraError: string; clearOpen: boolean;
   cooked: Record<string, number[]>; toast: string;
 }
