@@ -17,7 +17,7 @@ import {clinicians, services, logic, isoDay, serviceNames, staffName} from '../d
 import {emptyDraft, type ClinicState} from '../state';
 import {KV, Muted, Fit360} from '../ui';
 
-const STEPS = [{label: 'Service'}, {label: 'Clinician'}, {label: 'Time'}, {label: 'Confirm'}];
+const STEPS = [{label: 'Service'}, {label: 'Who'}, {label: 'Time'}, {label: 'Review'}];
 const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
 
 export function Book() {
