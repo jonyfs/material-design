@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {activateOnSpace} from './keyboard.js';
 
 /**
  * Choose a start time from what is actually free.
@@ -53,6 +54,7 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                     key={s.start}
                     disabled={!free}
                     onPress={() => onSelect?.(s.start)}
+                    {...({onKeyDown: free ? activateOnSpace(() => onSelect?.(s.start)) : undefined} as object)}
                     accessibilityRole="radio"
                     role="radio"
                     aria-checked={on}

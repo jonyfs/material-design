@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {activateOnSpace} from './keyboard.js';
 import {Avatar} from '../core/Avatar';
 import {Icon} from '../core/Icon';
 
@@ -38,6 +39,7 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
         key={id ?? 'any'}
         disabled={disabled}
         onPress={() => onSelect?.(id)}
+        {...({onKeyDown: disabled ? undefined : activateOnSpace(() => onSelect?.(id))} as object)}
         accessibilityRole="radio"
         role="radio"
         aria-checked={on}
