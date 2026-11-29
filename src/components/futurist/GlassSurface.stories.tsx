@@ -4,21 +4,6 @@ import {Text, View} from 'react-native';
 import {ThemeProvider, useTheme} from '../../theme/ThemeProvider';
 import {GlassSurface} from './GlassSurface';
 
-/** Bright stripes behind a panel, so the blur has detail to act on. */
-const STRIPES = ['#00e5ff', '#ff4fa3', '#2bff88', '#ffd84d', '#a77bff', '#00e5ff', '#ff4fa3', '#2bff88'];
-function Backdrop({children}: {children: React.ReactNode}) {
-  return (
-    <View style={{maxWidth: 400, padding: 20}}>
-      <View style={[{position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, flexDirection: 'row'}]}>
-        {STRIPES.map((c, i) => (
-          <View key={i} style={{flex: 1, backgroundColor: i % 2 ? '#000' : c}} />
-        ))}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /** Child text in the theme's on-surface role, so it follows the contrast toolbar. */
 function Label({children}: {children: React.ReactNode}) {
   const {colors} = useTheme();
@@ -30,6 +15,18 @@ const meta = {
   component: GlassSurface,
   tags: ['autodocs'],
   args: {prism: false, float: false, intensity: 40},
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Known gap: the `intensity` control has no visible effect in this Storybook. On the web the blur is a ' +
+          'CSS `backdrop-filter` on the tint layer, and that same layer paints an opaque background ' +
+          '(`surfaceContainerHigh`) at 86% opacity, because no native blur is installed (`hasNativeBlur` is false ' +
+          'in `src/blur.tsx`). The opaque background covers the blurred backdrop, so only the tint shows. Making ' +
+          'the blur visible needs a change in the component, tracked as debt on the pull request.',
+      },
+    },
+  },
   argTypes: {
     prism: {control: 'boolean'},
     float: {control: 'boolean'},
@@ -76,23 +73,3 @@ export const Layers: Story = {
   ),
 };
 
-/**
- * Drag the `intensity` control: the stripes behind the panel blur more or less.
- *
- * Two things in the component hide the blur in the other stories, and this story works around both:
- * the root paints an opaque scrim under the glass (its contrast guarantee), and the blur is a CSS
- * `backdrop-filter`, which blurs only what is behind the panel. So this story overrides the root
- * background to transparent through `style` and puts stripes behind it. Without a native blur the
- * component also raises its tint to 86% opacity, so the effect stays subtle. Text contrast is not
- * guaranteed in this story.
- */
-export const Intensity: Story = {
-  args: {intensity: 100},
-  render: (args) => (
-    <Backdrop>
-      <GlassSurface {...args} style={{maxWidth: 360, backgroundColor: 'transparent'}}>
-        <Label>Blur strength follows the intensity control</Label>
-      </GlassSurface>
-    </Backdrop>
-  ),
-};
