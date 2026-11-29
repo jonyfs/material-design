@@ -40,8 +40,8 @@ const styles = StyleSheet.create({
   plain: {minHeight: 24, maxWidth: 200, borderRadius: 4, paddingHorizontal: 8, justifyContent: 'center'},
   rich: {maxWidth: 320, minWidth: 200, borderRadius: 12, padding: 16},
   subhead: {marginBottom: 4},
-  actions: {flexDirection: 'row', gap: 8, marginTop: 12, marginStart: -12},
-  actionHit: {minHeight: 40, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
+  actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginStart: -12},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
 });
 
 export function Tooltip({

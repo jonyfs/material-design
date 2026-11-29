@@ -77,3 +77,7 @@ anyway. If you add CI, a generate-and-diff check on these six is the highest-val
 ## Screen examples
 
 The layouts in `src/screens/` derive from the screen templates of the Claude Design artifact for this design system, rewritten for React Native. See `docs/screens.md`.
+
+## PWA icons
+
+The app icons in `.storybook/public/icons/` are original work for this repository, drawn from scratch in SVG with the Material 3 baseline colours (Apache-2.0). They are not the Material Design brand mark.

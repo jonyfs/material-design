@@ -29,6 +29,8 @@ export interface SnackbarProps {
   children?: React.ReactNode;
   action?: {label: string; onPress?: () => void};
   showClose?: boolean;
+  /** Accessible name of the close button. */
+  closeLabel?: string;
   onDismiss?: () => void;
   multiline?: boolean;
   /** Sit in the layout rather than pinned to the bottom — for previews and embedded use. */
@@ -44,12 +46,12 @@ const styles = StyleSheet.create({
   text: {flex: 1, paddingVertical: 12},
   trailing: {flexDirection: 'row', alignItems: 'center', gap: 4},
   multiTrailing: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4},
-  actionHit: {minHeight: 36, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
-  closeHit: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
+  closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function Snackbar({
-  open = true, children, action, showClose = false, onDismiss, multiline = false, inline = false, style,
+  open = true, children, action, showClose = false, closeLabel = 'Close', onDismiss, multiline = false, inline = false, style,
 }: SnackbarProps) {
   const {colors, elevation, typescale} = useTheme();
   /* The live region must exist BEFORE its text arrives, or screen readers skip the announcement: an
@@ -64,7 +66,6 @@ export function Snackbar({
           onPress={action.onPress}
           accessibilityRole="button"
           accessibilityLabel={action.label}
-          hitSlop={{top: 6, bottom: 6, left: 0, right: 0}}
           style={styles.actionHit}>
           <Text style={[typescale.labelLarge, {color: colors.inversePrimary}]}>{action.label}</Text>
         </Pressable>
@@ -73,8 +74,7 @@ export function Snackbar({
         <Pressable
           onPress={onDismiss}
           accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={4}
+          accessibilityLabel={closeLabel}
           style={styles.closeHit}>
           <Text style={{color: colors.inverseOnSurface, fontSize: 18, lineHeight: 20}}>×</Text>
         </Pressable>

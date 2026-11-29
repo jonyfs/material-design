@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Breadcrumbs} from './Breadcrumbs';
+import {narrow, narrowRtl} from './storyFrames';
 
 const go = () => {};
 const items = [
@@ -43,3 +44,12 @@ export const CollapsedTrail: Story = {args: {items: longTrail, maxItems: 4}};
 export const CustomLabels: Story = {
   args: {labels: {navigation: 'You are here', showMore: (n: number) => `Expand ${n} hidden levels`}},
 };
+
+const longCrumbs = [
+  {label: 'Home', onPress: go},
+  {label: 'Documentation for developers', onPress: go},
+  {label: 'Getting started with the command line tools'},
+];
+/** Long crumbs at 320dp wrap inside the row instead of running off the screen. */
+export const LongLabelsNarrow: Story = {args: {items: longCrumbs}, decorators: [narrow]};
+export const LongLabelsNarrowRtl: Story = {args: {items: longCrumbs}, decorators: [narrowRtl]};

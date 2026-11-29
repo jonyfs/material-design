@@ -28,3 +28,11 @@ export const WithError: Story = {
     ],
   },
 };
+export const LongText: Story = {
+  args: {
+    events: [
+      {key: '1', title: 'Your order was received and is waiting for payment confirmation', time: '09:00 AM', status: 'done'},
+      {key: '2', title: 'Package handed to the carrier at the regional sorting facility', time: 'Yesterday, 11:30 AM', body: 'The carrier will email a tracking link as soon as the package leaves the facility.', status: 'current'},
+    ],
+  },
+};

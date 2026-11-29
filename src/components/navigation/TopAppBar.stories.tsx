@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {TopAppBar} from './TopAppBar';
+import {narrow, narrowRtl} from './storyFrames';
 
 const leading = <IconButton accessibilityLabel="Back" icon={<Icon name="arrow_back" />} onPress={() => {}} />;
 const trailing = (
@@ -34,3 +35,10 @@ export const Large: Story = {args: {variant: 'large'}};
 export const Scrolled: Story = {args: {scrolled: true}};
 /** `null`, not `undefined`, empties the slots: an explicit null overrides the meta default unambiguously. */
 export const TitleOnly: Story = {args: {leading: null, trailing: null}};
+
+const longTitle = 'Quarterly planning notes for the whole product team';
+/** A title longer than the bar: small and centered bars truncate on one line, medium and large wrap to two and the bar grows. */
+export const LongTitleSmall: Story = {args: {title: longTitle}, decorators: [narrow]};
+export const LongTitleCenter: Story = {args: {title: longTitle, variant: 'center'}, decorators: [narrow]};
+export const LongTitleMedium: Story = {args: {title: longTitle, variant: 'medium'}, decorators: [narrow]};
+export const LongTitleLargeRtl: Story = {args: {title: longTitle, variant: 'large'}, decorators: [narrowRtl]};

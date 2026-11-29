@@ -29,9 +29,15 @@ function Demo(props: React.ComponentProps<typeof Tooltip>) {
   );
 }
 
+export const Default: Story = {render: (args) => <Demo {...args} />};
 export const Plain: Story = {render: (args) => <Demo {...args} />};
 export const Top: Story = {args: {placement: 'top'}, render: (args) => <Demo {...args} />};
 export const Rich: Story = {
   args: {variant: 'rich', subhead: 'Favorites', children: 'Saved items appear in your library.', actions: [{label: 'Learn more'}]},
   render: (args) => <Demo {...args} />,
 };
+export const LongRich: Story = {
+  args: {variant: 'rich', subhead: 'Why am I seeing this suggestion?', children: 'Suggestions are based on the items you saved most recently and on what people with similar libraries opened this week.', actions: [{label: 'Manage suggestions'}, {label: 'Turn off'}]},
+  render: (args) => <Demo {...args} />,
+};
+export const LongPlain: Story = {args: {children: 'Add this item to your favorites list'}, render: (args) => <Demo {...args} />};

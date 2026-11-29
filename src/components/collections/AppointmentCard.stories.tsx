@@ -32,3 +32,6 @@ export const Done: Story = {args: {status: 'done'}};
 export const NoShow: Story = {args: {status: 'noShow'}};
 export const Cancelled: Story = {args: {status: 'cancelled'}};
 export const Pressable: Story = {args: {onPress: () => {}}};
+export const LongText: Story = {
+  args: {client: {name: 'Maria Fernanda de Albuquerque Lopez'}, services: ['Haircut and styling', 'Deep conditioning treatment', 'Beard trim'], staff: 'Ana Carolina', status: 'inService', onPress: () => {}},
+};

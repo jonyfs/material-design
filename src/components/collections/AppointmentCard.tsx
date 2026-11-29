@@ -30,17 +30,17 @@ export interface AppointmentCardProps {
   onPress?: () => void;
   trailing?: React.ReactNode;
   /** Overrides for the status names and connecting words, for non-English apps. */
-  labels?: Partial<Record<AppointmentStatus, string>> & {to?: string; with?: string};
+  labels?: Partial<Record<AppointmentStatus, string>> & {to?: string; with?: string; min?: string};
   style?: object;
 }
 
-const LABEL = {scheduled: 'Scheduled', confirmed: 'Confirmed', inService: 'In the chair', done: 'Done', noShow: 'No-show', cancelled: 'Cancelled'};
+const LABEL = {scheduled: 'Scheduled', confirmed: 'Confirmed', inService: 'In progress', done: 'Done', noShow: 'No-show', cancelled: 'Cancelled'};
 
 export function AppointmentCard({
   start, minutes, client, services = [], staff, status = 'scheduled', price, currency = 'BRL',
   timeZone, locale, onPress, trailing, labels = {}, style,
 }: AppointmentCardProps) {
-  const LB = {...LABEL, to: 'to', with: 'with', ...labels};
+  const LB = {...LABEL, to: 'to', with: 'with', min: '{n} min', ...labels};
   const {colors, typescale, shape} = useTheme();
   const time = new Intl.DateTimeFormat(locale, {hour: '2-digit', minute: '2-digit', timeZone});
   const s = new Date(start), e = new Date(s.getTime() + minutes * 60000);
@@ -71,7 +71,7 @@ export function AppointmentCard({
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, quiet ? {opacity: 0.72} : null, style]}>
       <View style={styles.time}>
         <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{time.format(s)}</Text>
-        <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{minutes} min</Text>
+        <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{LB.min.replace('{n}', String(minutes))}</Text>
       </View>
       <View style={[styles.rule, {backgroundColor: live ? colors.primary : colors.outlineVariant}]} />
       <Avatar name={client.name} src={client.src} size="m" />
@@ -87,7 +87,7 @@ export function AppointmentCard({
       </View>
       <View style={styles.end}>
         <View style={[styles.chip, {backgroundColor: chip[0], borderRadius: shape.small}]}>
-          <Text style={[typescale.labelMedium, {color: chip[1]}]}>{LB[status]}</Text>
+          <Text numberOfLines={1} style={[typescale.labelMedium, {color: chip[1]}]}>{LB[status]}</Text>
         </View>
         {money ? <Text style={[typescale.labelLarge, {color: fg, fontVariant: ['tabular-nums']}]}>{money}</Text> : null}
         {trailing}
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
   rule: {width: 3, alignSelf: 'stretch', borderRadius: 2},
   text: {flex: 1, minWidth: 0, gap: 2},
   meta: {flexDirection: 'row', alignItems: 'center', gap: 4},
-  end: {alignItems: 'flex-end', gap: 6},
+  end: {alignItems: 'flex-end', gap: 6, flexShrink: 0, maxWidth: '40%'},
   chip: {paddingHorizontal: 8, paddingVertical: 3},
 });
