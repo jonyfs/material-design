@@ -38,10 +38,13 @@ export function Pay() {
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 16}}>
         {contacts.map((c) => (
           <Pressable key={c.id} style={{alignItems: 'center', gap: 4, width: 72}} accessibilityRole="button"
-            accessibilityState={{selected: s.payee === c.id}} accessibilityLabel={`${c.initials} ${c.first}`} accessibilityHint={`Send money to ${c.name}`}
+            accessibilityState={{selected: s.payee === c.id}} accessibilityHint={`Send money to ${c.name}`}
             onPress={() => set({payee: c.id, sent: false})}>
-            <Avatar name={c.name} size="l" />
-            <Text numberOfLines={1} style={[typescale.labelMedium, {color: s.payee === c.id ? colors.primary : colors.onSurface}]}>{/* the leading space keeps the visible text (initials + first name) equal to the accessible name */}{' '}{c.first}</Text>
+            {/* decorative: the button is named by its visible first name, computed from content */}
+            <View aria-hidden>
+              <Avatar name={c.name} size="l" />
+            </View>
+            <Text numberOfLines={1} style={[typescale.labelMedium, {color: s.payee === c.id ? colors.primary : colors.onSurface}]}>{c.first}</Text>
           </Pressable>
         ))}
       </View>

@@ -60,7 +60,7 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Combo chart'}. ${bars?.label || 'bars'} ${bd[0]}${barUnit} to ${bd[n - 1]}${barUnit} on the left axis; ${line?.label || 'line'} ${ld[0]}${lineUnit} to ${ld[n - 1]}${lineUnit} on the right.`}>
+      accessibilityLabel={accessibilityLabel || T.comboAriaLabel({title, bars, line, barUnit, lineUnit})}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {bTicks.map((t, i) => (
@@ -87,7 +87,7 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
       ) : null}
       {bd.length || ld.length ? (
         <ChartLegend style={{marginTop: 12}} distinguishBy="color+dash"
-          series={[{label: bars?.label || barsLabel}, {label: line?.label || lineLabel}]} />
+          series={T.comboLegendSeries({bars, line}, barsLabel, lineLabel)} />
       ) : null}
     </View>
   );

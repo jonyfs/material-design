@@ -66,6 +66,8 @@ export interface CalendarProps {
   onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
   /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; others format dates natively with English UI text unless `strings` is given. */
   locale?: string;
+  /** Mirror the previous/next chevrons, swipe direction and horizontal arrow keys. Defaults to `I18nManager.isRTL`. On the web also set `dir="rtl"` on a parent so the layout mirrors. */
+  rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the browser's. */
   timeZone?: string;
   /** A second hour column, e.g. 'Europe/Lisbon'. Hidden on compact widths. */

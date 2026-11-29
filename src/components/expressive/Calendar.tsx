@@ -10,8 +10,8 @@ import {IconButton} from '../buttons/IconButton';
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
-const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number};
-const {sizeClass, swipeDirection} = SZ;
+const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number};
+const {sizeClass, swipeDirection, chevronNames, arrowStep} = SZ;
 import CopyModule from '../../calendar/calendar-copy';
 const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule) as {
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
@@ -701,8 +701,8 @@ export function Calendar(props: CalendarProps) {
           )}
         </Pressable>
         )}
-        <IconButton size={48} icon={<Icon name={rtl ? 'chevron_right' : 'chevron_left'} size={24} />} accessibilityLabel={str(S, 'prev')} onPress={() => go(-1)} />
-        <IconButton size={48} icon={<Icon name={rtl ? 'chevron_left' : 'chevron_right'} size={24} />} accessibilityLabel={str(S, 'next')} onPress={() => go(1)} />
+        <IconButton size={48} icon={<Icon name={chevronNames(rtl).prev} size={24} />} accessibilityLabel={str(S, 'prev')} onPress={() => go(-1)} />
+        <IconButton size={48} icon={<Icon name={chevronNames(rtl).next} size={24} />} accessibilityLabel={str(S, 'next')} onPress={() => go(1)} />
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" accessibilityLabel={title} numberOfLines={size === 'compact' ? 2 : 1}
           style={[size === 'compact' ? typescale.titleMedium : typescale.titleLarge, {flex: 1, minWidth: 0, color: colors.onSurface, marginStart: 4}]}>{shownTitle}</Text>
         {loading ? (size === 'compact'
@@ -821,7 +821,7 @@ function ViewPicker({rtl, views, view, label, viewLabel, onChange}: {rtl: boolea
   const refs = React.useRef<Focusable[]>([]);
   const at = Math.max(0, views.indexOf(view));
   const onKey = (i: number) => (e: KeyEvent) => {
-    const d = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
+    const d = arrowStep(e.key, rtl);
     if (!d) return;
     e.preventDefault(); e.stopPropagation?.();
     const n = (i + d + views.length) % views.length;
@@ -1172,7 +1172,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
   };
   const onKey = (k: string) => (e: KeyEvent) => {
     const rtl = props.rtl;
-    const step = ({ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[e.key];
+    const step = ({ArrowLeft: arrowStep('ArrowLeft', rtl), ArrowRight: arrowStep('ArrowRight', rtl), ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[e.key];
     if (step) { e.preventDefault(); e.stopPropagation?.(); moveTo(CC.addDays(k, step)); return; }
     if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const wd = (CC.weekday(k) - ws + 7) % 7; moveTo(CC.addDays(k, e.key === 'Home' ? -wd : 6 - wd)); return; }
     if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); e.stopPropagation?.(); moveTo(CC.shiftDate('month', k, e.key === 'PageUp' ? -1 : 1)); return; }
@@ -1448,8 +1448,8 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
     <View style={[styles.sidebar, {borderEndColor: colors.outlineVariant}]}>
       <View style={styles.row}>
         <Text style={[typescale.titleSmall, {flex: 1, color: colors.onSurface, alignSelf: 'center'}]}>{fmt.monthYear(mini)}</Text>
-        <IconButton icon={<Icon name={props.rtl ? 'chevron_right' : 'chevron_left'} />} accessibilityLabel={str(S, 'prev')} onPress={() => setMini(CC.shiftDate('month', mini, -1))} />
-        <IconButton icon={<Icon name={props.rtl ? 'chevron_left' : 'chevron_right'} />} accessibilityLabel={str(S, 'next')} onPress={() => setMini(CC.shiftDate('month', mini, 1))} />
+        <IconButton icon={<Icon name={chevronNames(props.rtl).prev} />} accessibilityLabel={str(S, 'prev')} onPress={() => setMini(CC.shiftDate('month', mini, -1))} />
+        <IconButton icon={<Icon name={chevronNames(props.rtl).next} />} accessibilityLabel={str(S, 'next')} onPress={() => setMini(CC.shiftDate('month', mini, 1))} />
       </View>
       <View style={[styles.wrap, {width: cell * 7}]}>
         {fmt.wdNames(ws).map((n, i) => <Text key={'h' + i} style={[typescale.labelSmall, {width: cell, textAlign: 'center', color: colors.onSurfaceVariant}]}>{n.slice(0, 1)}</Text>)}
