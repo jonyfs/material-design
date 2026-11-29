@@ -3,6 +3,9 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Circle, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
+import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Line and area chart — the general time-series shape.
@@ -49,17 +52,18 @@ export function LineChart({
   grid = true, axis = true, baseline, distinguishBy = 'color+dash', unit = '', title,
   accessibilityLabel, style,
 }: LineChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors} = useTheme();
   const [w, setW] = React.useState(0);
-  const padL = axis ? 38 : 4, padR = 4, padT = 8, padB = 4;
-  const innerW = Math.max(0, w - padL - padR);
-  const innerH = Math.max(0, height - padT - padB);
-
+  const padR = 12, padT = 8, padB = 4;
   const zeroed = baseline ? baseline === 'zero' : area;
   const [lo, hi] = U.extent(series.length ? series : [{data: [0, 1]}], {baseline: zeroed});
-  const x = U.scale(0, Math.max(1, (series[0]?.data.length || 2) - 1), padL, padL + innerW);
-  const y = U.scale(lo, hi, padT + innerH, padT);
   const gridTicks = U.ticks(lo, hi, 4);
+  const padL = axis ? Math.max(28, T.tickLabelWidth(gridTicks.map(t => T.formatTick(t, {unit})), 6.4)) : 4;
+  const innerW = Math.max(0, w - padL - padR);
+  const innerH = Math.max(0, height - padT - padB);
+  const nPts = series[0]?.data.length || 0;
+  const x = U.scale(0, Math.max(1, (nPts || 2) - 1), padL, padL + innerW);
+  const y = U.scale(lo, hi, padT + innerH, padT);
 
   return (
     <View
@@ -96,12 +100,17 @@ export function LineChart({
           })}
         </Svg>
       ) : null}
-      {axis && labels.length ? (
-        <View style={styles.axisRow} pointerEvents="none">
-          {labels.map((l, i) => (
-            <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>
-          ))}
-        </View>
+      {axis && grid && w > 0 && nPts ? <YAxisLabels ticks={gridTicks} toY={y} gutter={padL} unit={unit} /> : null}
+      {axis && labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={innerW}
+          pitch={innerW / Math.max(1, labels.length - 1)} xAt={i => x(i)} containerWidth={w} />
+      ) : null}
+      {w > 0 && !nPts ? (
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} /></View>
+      ) : null}
+      {series.length > 1 ? (
+        <ChartLegend style={{marginTop: 12}} distinguishBy={distinguishBy}
+          series={series.map((s, i) => ({label: s.label || `Series ${i + 1}`}))} />
       ) : null}
     </View>
   );

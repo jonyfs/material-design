@@ -3,6 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import {ChartEmpty} from './ChartAxis';
 
 /**
  * Radial comparison — radar and polar area.
@@ -30,6 +31,7 @@ export interface RadarChartProps {
 export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, fill = true, title, accessibilityLabel, style}: RadarChartProps) {
   const {colors, typescale} = useTheme();
   const n = axes.length;
+  if (!n) return <View style={[{width: size}, style]}><ChartEmpty height={Math.min(size, 120)} /></View>;
   const cx = size / 2, cy = size / 2;
   const longest = axes.reduce((m, a) => Math.max(m, String(a || '').length), 0);
   const band = Math.min(size * 0.26, Math.max(16, longest * 5.6 + 6));
@@ -79,12 +81,15 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
         const cos = Math.cos(angle(i));
         const side = cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center';
         const w = Math.max(28, band + 8);
+        /* A long axis name wraps to a second line instead of ending in an ellipsis; the box is centred
+           on the spoke tip either way. */
+        const oneLine = String(label).length * 5.6 <= w - 4;
         return (
-          <Text key={i} numberOfLines={1} pointerEvents="none"
+          <Text key={i} numberOfLines={2} pointerEvents="none"
             style={[typescale.labelSmall, {
               position: 'absolute', width: w,
               left: p[0] + (cos > 0.3 ? 4 : cos < -0.3 ? -w - 4 : -w / 2),
-              top: p[1] - 8,
+              top: p[1] - (oneLine ? 8 : 16),
               textAlign: side === 'center' ? 'center' : side,
               color: colors.onSurfaceVariant,
             }]}>{label}</Text>

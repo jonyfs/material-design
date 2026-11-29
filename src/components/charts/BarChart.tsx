@@ -3,6 +3,9 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
+import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Bar chart — vertical or horizontal, grouped or stacked.
@@ -44,9 +47,6 @@ export function BarChart({
      names are drawn in it. `padL` reserved 72px unconditionally while the label block was gated `!horiz`,
      which meant the one orientation that needs labels was structurally unable to render them — 28% of the
      plot area given to nothing. Labels now render there, and with none the gutter drops to 8px. */
-  const padL = horiz ? (labels.length ? 72 : 8) : 38, padR = 8, padT = 8, padB = 4;
-  const innerW = Math.max(0, w - padL - padR);
-  const innerH = Math.max(0, height - padT - padB);
   const n = series[0]?.data.length || 0;
 
   // Stacked compares totals, grouped compares the largest single bar — different extents.
@@ -55,6 +55,10 @@ export function BarChart({
     : series;
   const [lo, hi] = U.extent(totals.length ? totals : [{data: [0, 1]}], {baseline: true});
   const gridTicks = U.ticks(lo, hi, 4);
+  const padT = 8, padR = 8, padB = 4;
+  const padL = horiz ? (labels.length ? 72 : 8) : Math.max(28, T.tickLabelWidth(gridTicks.map(t => T.formatTick(t, {unit})), 6.4));
+  const innerW = Math.max(0, w - padL - padR);
+  const innerH = Math.max(0, height - padT - padB);
   const r = shape.extraSmall ?? 4;
 
   const bars = [];
@@ -118,12 +122,19 @@ export function BarChart({
           ))}
         </View>
       ) : null}
-      {!horiz && labels.length ? (
-        <View style={styles.axisRow} pointerEvents="none">
-          {labels.map((l, i) => (
-            <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>
-          ))}
-        </View>
+      {!horiz && grid && w > 0 ? (
+        <YAxisLabels ticks={gridTicks} toY={U.scale(lo, hi, padT + innerH, padT)} gutter={padL} unit={unit} />
+      ) : null}
+      {!horiz && labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={innerW} pitch={innerW / Math.max(1, labels.length)}
+          xAt={i => padL + (i + 0.5) * (innerW / Math.max(1, labels.length))} containerWidth={w} />
+      ) : null}
+      {w > 0 && !n ? (
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} /></View>
+      ) : null}
+      {series.length > 1 ? (
+        <ChartLegend style={{marginTop: 12}} distinguishBy={'color'}
+          series={series.map((s, i) => ({label: s.label || `Series ${i + 1}`}))} />
       ) : null}
     </View>
   );

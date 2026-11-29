@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FunnelChart, WaterfallChart, SankeyChart, TreemapChart} from './FunnelChart';
 import {funnelStages, waterfallSteps, sankeyLinks, treemapNodes, longLabels} from './sampleData';
@@ -30,3 +31,8 @@ export const SankeyEmpty: Story = {render: () => <SankeyChart links={[]} />};
 export const Treemap: Story = {render: () => <TreemapChart nodes={treemapNodes} title="Revenue by platform" />};
 export const TreemapManyPoints: Story = {render: () => <TreemapChart nodes={Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 100 - i * 2}))} height={320} />};
 export const TreemapEmpty: Story = {render: () => <TreemapChart nodes={[]} />};
+
+/** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
+export const Narrow: Story = {
+  render: (args) => <View style={{width: 240}}><FunnelChart {...args} /></View>,
+};

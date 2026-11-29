@@ -70,7 +70,7 @@ export interface TimePickerProps {
 }
 
 const styles = StyleSheet.create({
-  card: {width: 328, padding: 24, borderRadius: 28, gap: 20},
+  card: {width: '100%', maxWidth: 328, padding: 24, borderRadius: 28, gap: 20},
   readout: {flexDirection: 'row', alignItems: 'center', gap: 8},
   unit: {width: 96, height: 80, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
   colon: {fontSize: 56, lineHeight: 64},

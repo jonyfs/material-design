@@ -80,6 +80,10 @@ const styles = StyleSheet.create({
   cell: {paddingHorizontal: 8},
 });
 
+/** Narrowest a column may get before the grid scrolls sideways: numbers and bars must never be cut with an
+ *  ellipsis ("$125…" reads as a different number), so they get room for a grouped figure; text can truncate. */
+const colMin = (c: GradeColumn) => c.width || (c.render === 'bar' ? 120 : c.render === 'number' || c.render === 'heat' ? 84 : 112);
+
 export function Grade({
   locale, columns = [], rows = [], sortKey, sortDir = 'desc', onSort, onRowPress,
   height, zebra = true, title, style,
@@ -104,6 +108,9 @@ export function Grade({
 
   const body = (
     <View accessibilityRole="rowgroup">
+      {rows.length === 0 ? (
+        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, paddingVertical: 24, textAlign: 'center'}]}>No rows to show</Text>
+      ) : null}
       {rows.map((r, ri) => {
         const inner = (
           /* `row` on every body row and `cell` on every value — the header was the only part exposed, so a
@@ -117,7 +124,7 @@ export function Grade({
               const num = Number(raw) || 0;
               const numeric = c.render === 'number' || c.render === 'bar' || c.render === 'heat';
               const align = c.align || (numeric ? 'right' : 'left');
-              const cellStyle = [styles.cell, {width: c.width, flex: c.width ? undefined : 1}];
+              const cellStyle = [styles.cell, {width: c.width, flex: c.width ? undefined : 1, minWidth: colMin(c)}];
 
               if (c.render === 'bar') {
                 const [lo, hi] = extents[c.key] || [0, 1];
@@ -140,11 +147,12 @@ export function Grade({
                 /* Tint carries magnitude and the number stays legible on top, so the cell never depends on
                    colour alone — the same rule the charts follow for series. */
                 return (
-                  <View key={c.key} accessibilityRole="cell" style={cellStyle}>
-                    <View style={{alignSelf: align === 'right' ? 'flex-end' : 'flex-start', paddingHorizontal: 8, paddingVertical: 3,
-                      borderRadius: 6, backgroundColor: colors[c.accent || 'primary'] || colors.primary, opacity: 0.14 + 0.72 * frac}} />
-                    <Text style={[typescale.labelMedium, {position: 'absolute', left: 8, right: 8, top: 4,
-                      color: colors.onSurface, fontVariantNumeric: 'tabular-nums', textAlign: align}]}>
+                  <View key={c.key} accessibilityRole="cell" style={[...cellStyle, {justifyContent: 'center', minHeight: 32}]}>
+                    {/* The tint fills the cell and sits behind the number. It used to be an empty 6px strip
+                        with the number absolutely positioned below it, so the two read as separate things. */}
+                    <View pointerEvents="none" style={{position: 'absolute', left: 4, right: 4, top: 2, bottom: 2, borderRadius: 6,
+                      backgroundColor: colors[c.accent || 'primary'] || colors.primary, opacity: 0.14 + 0.72 * frac}} />
+                    <Text style={[typescale.labelMedium, {color: colors.onSurface, fontVariantNumeric: 'tabular-nums', textAlign: align}]}>
                       {formatCell(num, c, locale)}
                     </Text>
                   </View>
@@ -153,7 +161,7 @@ export function Grade({
 
 
               return (
-                <Text key={c.key} numberOfLines={1} accessibilityRole="cell"
+                <Text key={c.key} numberOfLines={numeric ? 1 : 2} accessibilityRole="cell"
                   style={[...cellStyle, typescale.bodyMedium, {
                     color: colors.onSurface, textAlign: align,
                     ...(numeric ? {fontVariantNumeric: 'tabular-nums'} : null),
@@ -176,6 +184,8 @@ export function Grade({
 
   return (
     <View style={[styles.root, style]} accessibilityRole="table" accessibilityLabel={title}>
+     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}}>
+      <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}}>
       <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]} accessibilityRole="row">
         {columns.map(c => {
           const numeric = c.render === 'number' || c.render === 'bar' || c.render === 'heat';
@@ -195,17 +205,19 @@ export function Grade({
               aria-sort={sorted ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}
               accessibilityLabel={`${c.label || c.key}, ${sorted ? (sortDir === 'desc' ? 'sorted descending' : 'sorted ascending') : 'not sorted'}`}
               hitSlop={{top: 8, bottom: 8, left: 0, right: 0}}
-              style={[styles.cell, {width: c.width, flex: c.width ? undefined : 1}]}>
+              style={[styles.cell, {width: c.width, flex: c.width ? undefined : 1, minWidth: colMin(c)}]}>
               {label}
             </Pressable>
           ) : (
-            <View key={c.key} accessibilityRole="columnheader" style={[styles.cell, {width: c.width, flex: c.width ? undefined : 1}]}>
+            <View key={c.key} accessibilityRole="columnheader" style={[styles.cell, {width: c.width, flex: c.width ? undefined : 1, minWidth: colMin(c)}]}>
               {label}
             </View>
           );
         })}
       </View>
       {height ? <ScrollView style={{height}} accessibilityRole="rowgroup">{body}</ScrollView> : body}
+      </View>
+     </ScrollView>
     </View>
   );
 }

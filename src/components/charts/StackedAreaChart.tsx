@@ -3,6 +3,9 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
+import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Time shapes — stacked area, stream, step, range band, calendar heatmap.
@@ -73,11 +76,13 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 6}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {w > 0 && n ? <YAxisLabels ticks={U.ticks(0, hi, 4)} toY={sy} gutter={padL} unit={normalise ? '%' : unit} /> : null}
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
+      {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} /></View> : null}
+      {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `Series ${i + 1}`}))} /> : null}
     </View>
   );
 }
@@ -134,10 +139,9 @@ export function StreamGraph({series = [], labels = [], height = 180, title, acce
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 4}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -204,10 +208,9 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
           ))}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 6}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -262,10 +265,9 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
           {band?.mid ? <Path d={U.smoothPath(band.mid.map((v, i) => [sx(i), sy(v)]))} fill="none" stroke={c} strokeWidth={2} /> : null}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 6}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
     </View>
   );

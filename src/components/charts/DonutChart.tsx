@@ -172,7 +172,7 @@ export function ChartLegend({series = [], distinguishBy = 'color+dash', style}: 
         const c = U.seriesColor(colors, i);
         const dash = distinguishBy === 'color+dash' ? U.seriesDash(i) : null;
         return (
-          <View key={i} style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+          <View key={i} accessibilityRole="listitem" style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
             <Svg width={18} height={10}>
               <Path d="M1 5 L17 5" stroke={c} strokeWidth={3} strokeLinecap="round"
                 strokeDasharray={dash ? dash.join(',') : undefined} />
