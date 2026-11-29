@@ -1,11 +1,12 @@
 import React from 'react';
-import {Text, View} from 'react-native';
+import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SwipeableRow} from './SwipeableRow';
+import {ThemedText} from './StoryText';
 
 const row = (
   <View style={{padding: 16}}>
-    <Text>Swipe this row</Text>
+    <ThemedText>Swipe this row to reveal actions</ThemedText>
   </View>
 );
 
@@ -41,8 +42,11 @@ export const StatefulActions: Story = {
             {key: 'delete', label: 'Delete', icon: 'delete', destructive: true, onPress: () => setLog('Deleted')},
           ]}
         />
-        <Text>{log}</Text>
+        <ThemedText>{log}</ThemedText>
       </View>
     );
   },
+};
+export const LongLabels: Story = {
+  args: {actions: [{key: 'done', label: 'Mark as done', icon: 'check'}, {key: 'delete', label: 'Delete forever', icon: 'delete', destructive: true}]},
 };
