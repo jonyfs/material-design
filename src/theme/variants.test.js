@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {VARIANTS, VARIANT_LABELS, generateVariant, harmonizeHex} from './variants.js';
 
 const reference = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/mcu-reference.json', import.meta.url)), 'utf8'));
+/** @type {import('./variants.js').Variant[]} */
 const NON_DEFAULT = VARIANTS.filter((v) => v !== 'tonalSpot');
 
 test('the nine variants are listed, tonalSpot first and as the default', () => {
@@ -18,7 +19,7 @@ test('the nine variants are listed, tonalSpot first and as the default', () => {
 });
 
 test('known seed -> known roles: Vibrant and Content match the official library, light and dark', () => {
-  for (const variant of ['vibrant', 'content']) {
+  for (const variant of /** @type {const} */ (['vibrant', 'content'])) {
     for (const mode of /** @type {const} */ (['light', 'dark'])) {
       const expected = reference.schemes['#6750A4'][variant][mode]['0'];
       const actual = generateVariant('#6750A4', variant, mode, 0);

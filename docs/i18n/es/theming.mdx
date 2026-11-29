@@ -39,4 +39,28 @@ ilegible en modo oscuro.
 
 Los esquemas de color se generan a partir de `tokens/themes.json`. No edites a mano los archivos generados.
 
+## Variantes de esquema
+
+`variant` elige la receta con la que se genera el esquema. El valor por defecto, `tonalSpot`, es el esquema
+que ya traen los 101 temas, asi que nada cambia si no lo pides.
+
+```jsx
+<ThemeProvider theme="periwinkle" variant="vibrant">...</ThemeProvider>
+<ThemeProvider seed="#ff5722" variant="expressive">...</ThemeProvider>
+```
+
+Las variantes son `tonalSpot`, `neutral`, `vibrant`, `expressive`, `fidelity`, `content`, `monochrome`,
+`rainbow` y `fruitSalad`. Se generan a partir de una semilla (la del tema o la prop `seed`) con el codigo
+Apache-2.0 de material-color-utilities en `src/theme/vendor/material-color-utilities`. Funcionan en claro,
+oscuro y los tres niveles de contraste. Una prop `scheme` sin semilla no tiene de donde generar, asi que la
+variante se ignora. La barra de Storybook tiene el selector Variant, y `Theme/Variants` muestra las nueve.
+
+## Roles de estado
+
+Cada tema tambien trae `success`, `warning` y `info`, cada uno con color `on`, contenedor y `on` contenedor:
+`colors.success`, `colors.onSuccess`, `colors.successContainer`, `colors.onSuccessContainer`, y lo mismo para
+`warning` e `info`. Se armonizan con la semilla del tema y el texto sobre ellos tiene al menos 4,5:1 en claro,
+oscuro y todos los niveles de contraste. Ejecuta `node scripts/generate-semantic-roles.mjs` para reescribir los
+archivos estaticos; las pruebas fallan si estan desactualizados.
+
 <LanguageSwitcher locale="es" page="theming" />

@@ -5,6 +5,7 @@ import {View} from 'react-native';
 import {ThemeProvider} from '../src/theme/ThemeProvider';
 import {useTheme} from '../src/theme/ThemeContext';
 import {themeMeta} from '../src/theme/themes';
+import {VARIANTS, VARIANT_LABELS} from '../src/theme/variants';
 
 const themeItems = Object.entries(themeMeta as Record<string, {name: string}>).map(([value, m]) => ({
   value,
@@ -32,14 +33,19 @@ const preview: Preview = {
       description: 'Contrast level',
       toolbar: {title: 'Contrast', icon: 'contrast', items: [{value: 'standard', title: 'Standard'}, {value: 'medium', title: 'Medium'}, {value: 'high', title: 'High'}], dynamicTitle: true},
     },
+    variant: {
+      description: 'Scheme variant, generated from the theme seed (Tonal Spot is the shipped scheme)',
+      toolbar: {title: 'Variant', icon: 'beaker', items: VARIANTS.map((value) => ({value, title: VARIANT_LABELS[value]})), dynamicTitle: true},
+    },
   },
-  initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard'},
+  initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot'},
   decorators: [
     (Story, ctx) => (
       <ThemeProvider
         theme={ctx.globals.theme === 'baseline' ? undefined : ctx.globals.theme}
         mode={ctx.globals.mode}
-        contrast={ctx.globals.contrast}>
+        contrast={ctx.globals.contrast}
+        variant={ctx.globals.variant}>
         <Surface>
           <Story />
         </Surface>

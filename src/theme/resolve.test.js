@@ -20,6 +20,8 @@ const golden = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/def
 const IGNORE = new Set(SEMANTIC_ROLES);
 const MODES = /** @type {const} */ (['light', 'dark']);
 const LEVELS = ['reduced', 'standard', 'medium', 'high'];
+/** @type {Record<string, {seed: string}>} */
+const META = themeMeta;
 const H = /** @type {any} */ (globalThis).MDHct;
 
 /** WCAG-style contrast of two hexes, with M3's tone-based ratio (the same helper the specimen cards use). */
@@ -48,7 +50,7 @@ test('default output is identical to main: every theme, both modes, every contra
   for (const [slug, scheme] of /** @type {[string, any][]} */ (targets)) {
     for (const mode of MODES) {
       for (const level of LEVELS) {
-        const colors = resolveColors({base: scheme[mode], mode, level, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : themeMeta[slug]?.seed});
+        const colors = resolveColors({base: scheme[mode], mode, level, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : META[slug]?.seed});
         assert.equal(digest(colors, IGNORE), golden.themes[slug][mode][level], `${slug} ${mode} ${level}`);
         n++;
       }
@@ -61,7 +63,7 @@ test('every theme carries the twelve status roles, as #rrggbb', async () => {
   for (const slug of ['baseline', ...catalogueSlugs()]) {
     const scheme = slug === 'baseline' ? await loadBaseline() : await loadScheme(slug);
     for (const mode of MODES) {
-      const c = resolveColors({base: scheme[mode], mode, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : themeMeta[slug]?.seed});
+      const c = resolveColors({base: scheme[mode], mode, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : META[slug]?.seed});
       for (const k of SEMANTIC_ROLES) assert.match(c[k], /^#[0-9a-f]{6}$/, `${slug} ${mode} ${k}`);
     }
   }
@@ -73,7 +75,7 @@ test('status roles: text on role containers and fills is at least 4.5:1, every t
     const scheme = slug === 'baseline' ? await loadBaseline() : await loadScheme(slug);
     for (const mode of MODES) {
       for (const level of LEVELS) {
-        const c = resolveColors({base: scheme[mode], mode, level, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : themeMeta[slug]?.seed});
+        const c = resolveColors({base: scheme[mode], mode, level, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : META[slug]?.seed});
         for (const [fg, bg] of STATUS_PAIRS) check(c, fg, bg, 4.5, `${slug} ${mode} ${level}`);
         // Reading the fill itself as a graphic against the surface needs 3:1.
         for (const s of SEMANTICS) check(c, s, 'surface', level === 'reduced' ? 1.5 : 3, `${slug} ${mode} ${level}`);
@@ -100,7 +102,7 @@ test('variants: every variant x mode x contrast level resolves with the catalogu
     ['onErrorContainer', 'errorContainer'], ['onSurface', 'surface'], ['onSurfaceVariant', 'surfaceVariant'], ['inverseOnSurface', 'inverseSurface']];
   const baseline = await loadBaseline();
   for (const slug of slugs) {
-    const seed = themeMeta[slug].seed;
+    const seed = META[slug].seed;
     for (const variant of VARIANTS) {
       for (const mode of MODES) {
         for (const level of ['standard', 'medium', 'high']) {
@@ -116,8 +118,8 @@ test('variants: every variant x mode x contrast level resolves with the catalogu
 
 test('variant "tonalSpot" and an omitted variant leave a catalogue scheme untouched', async () => {
   const iris = await loadScheme('iris');
-  const plain = resolveColors({base: iris.light, mode: 'light', catalogueSeed: themeMeta.iris.seed});
-  const tonal = resolveColors({base: iris.light, mode: 'light', variant: 'tonalSpot', seed: themeMeta.iris.seed});
+  const plain = resolveColors({base: iris.light, mode: 'light', catalogueSeed: META.iris.seed});
+  const tonal = resolveColors({base: iris.light, mode: 'light', variant: 'tonalSpot', seed: META.iris.seed});
   assert.equal(digest(plain, IGNORE), digest(tonal, IGNORE));
   assert.equal(digest(plain, IGNORE), digest(iris.light, IGNORE));
 });
@@ -130,7 +132,7 @@ test('a non-default variant without a seed (a hand-built scheme) is ignored rath
 
 test('a non-default variant changes the colours', async () => {
   const iris = await loadScheme('iris');
-  const vibrant = resolveColors({base: iris.dark, mode: 'dark', variant: 'vibrant', catalogueSeed: themeMeta.iris.seed});
+  const vibrant = resolveColors({base: iris.dark, mode: 'dark', variant: 'vibrant', catalogueSeed: META.iris.seed});
   assert.notEqual(vibrant.primaryContainer, iris.dark.primaryContainer);
 });
 
