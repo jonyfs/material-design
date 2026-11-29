@@ -26,6 +26,8 @@ export interface SignaturePadProps {
   label?: string;
   /** Show a "Type instead" path for people who cannot draw. */
   allowTyped?: boolean;
+  /** Wording, so the pad can be translated. Defaults are English. */
+  labels?: {hint?: string; typeInstead?: string; clear?: string; empty?: string; signed?: string};
   onTypeInstead?: () => void;
   style?: object;
 }
@@ -44,7 +46,7 @@ function toPath(strokes) {
   }).join('');
 }
 
-export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, style}: SignaturePadProps) {
+export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, labels, style}: SignaturePadProps) {
   const {colors, typescale, shape} = useTheme();
   const [strokes, setStrokes] = React.useState([]);
   const cur = React.useRef(null);
@@ -71,25 +73,26 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
   }), []);
   const clear = () => { setStrokes([]); onChange?.(''); };
   const empty = !strokes.length;
+  const L = {hint: 'Sign here', typeInstead: 'Type instead', clear: 'Clear', empty: 'empty. Draw with a finger or stylus', signed: 'signed', ...labels};
   return (
     <View style={style}>
       <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
       <View
         {...pan.panHandlers}
         accessibilityRole="image"
-        accessibilityLabel={label + (empty ? ', empty. Draw with a finger or stylus' : ', signed')}
+        accessibilityLabel={label + ', ' + (empty ? L.empty : L.signed)}
         style={[styles.pad, {height, borderRadius: shape.medium, borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest}]}>
         <View pointerEvents="none" style={[styles.base, {borderTopColor: colors.outlineVariant}]} />
         {empty ? (
-          <Text pointerEvents="none" style={[typescale.bodyMedium, styles.hint, {color: colors.onSurfaceVariant}]}>Sign here</Text>
+          <Text pointerEvents="none" style={[typescale.bodyMedium, styles.hint, {color: colors.onSurfaceVariant}]}>{L.hint}</Text>
         ) : null}
         <Svg width="100%" height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={toPath(strokes)} stroke={colors.onSurface} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
       <View style={styles.actions}>
-        {allowTyped ? <Button variant="text" onPress={onTypeInstead}>Type instead</Button> : <View />}
-        <Button variant="text" disabled={empty} onPress={clear}>Clear</Button>
+        {allowTyped ? <Button variant="text" onPress={onTypeInstead}>{L.typeInstead}</Button> : <View />}
+        <Button variant="text" disabled={empty} onPress={clear}>{L.clear}</Button>
       </View>
     </View>
   );
