@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {Button} from '../buttons/Button';
 import {CommandPalette, type Command} from './CommandPalette';
+import {narrow, narrowRtl} from './storyFrames';
 
 const commands: Command[] = [
   {id: 'home', label: 'Go to Dashboard', group: 'Go to', icon: 'home', shortcut: 'G D'},
@@ -16,7 +17,7 @@ const meta = {
   title: 'Navigation/CommandPalette',
   component: CommandPalette,
   tags: ['autodocs'],
-  args: {open: true, commands, placeholder: 'Search or jump to…', emptyText: 'No commands match'},
+  args: {open: true, commands, placeholder: 'Search commands', emptyText: 'No matching commands'},
   argTypes: {
     open: {control: 'boolean'},
     placeholder: {control: 'text'},
@@ -55,3 +56,11 @@ export const Interactive: Story = {
     );
   },
 };
+
+const longCommands: Command[] = [
+  {id: 'a', label: 'Go to the billing dashboard and review last month’s unpaid invoices', group: 'Go to', icon: 'receipt_long', shortcut: 'G B'},
+  {id: 'b', label: 'Create project', group: 'Create', icon: 'add', shortcut: '⌘⇧N'},
+];
+/** A long command with a shortcut at 320dp: the label wraps and the shortcut keeps its box. */
+export const LongLabelNarrow: Story = {args: {commands: longCommands}, decorators: [narrow]};
+export const LongLabelNarrowRtl: Story = {args: {commands: longCommands}, decorators: [narrowRtl]};

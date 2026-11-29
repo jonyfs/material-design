@@ -23,8 +23,8 @@ export interface MenuProps {
 }
 
 const styles = StyleSheet.create({
-  surface: {minWidth: 200, paddingVertical: 8, borderRadius: 4, overflow: 'hidden', alignSelf: 'flex-start'},
-  item: {flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, paddingHorizontal: 12},
+  surface: {minWidth: 200, maxWidth: '100%', paddingVertical: 8, borderRadius: 4, overflow: 'hidden', alignSelf: 'flex-start'},
+  item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 12},
   divider: {height: 1, marginVertical: 8},
 });
 
@@ -48,8 +48,8 @@ export function Menu({open = true, options = [], onSelect, onDismiss, accessibil
               accessibilityRole="menuitem"
               style={({hovered}: any) => [styles.item, hovered && !o.disabled ? {backgroundColor: colors.onSurface + '14'} : null, o.disabled ? {opacity: 0.38} : null]}>
               {o.icon}
-              <Text style={[typescale.labelLarge, {flex: 1, color: colors.onSurface}]}>{o.label}</Text>
-              {o.trailing ? <Text style={[typescale.labelLarge, {color: colors.onSurfaceVariant}]}>{o.trailing}</Text> : null}
+              <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: colors.onSurface}]}>{o.label}</Text>
+              {o.trailing ? <Text style={[typescale.labelLarge, {flexShrink: 0, color: colors.onSurfaceVariant}]}>{o.trailing}</Text> : null}
             </Pressable>
             {o.divider ? <View role="separator" style={[styles.divider, {backgroundColor: colors.surfaceVariant}]} /> : null}
           </View>

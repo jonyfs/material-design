@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
   panel: {width: '100%', maxWidth: 360, paddingHorizontal: 12, paddingVertical: 12, alignSelf: 'stretch'},
   headline: {paddingHorizontal: 16, paddingVertical: 16},
   header: {paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8},
-  item: {flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingHorizontal: 16, borderRadius: 28},
+  item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 28},
 });
 
 export function NavigationDrawer({sections = [], activeKey, onChange, headline, style}: NavigationDrawerProps) {
@@ -53,7 +53,7 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
                 accessibilityState={{selected: on}}
                 style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                 {tintIcon(it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
-                <Text style={[typescale.labelLarge, {flex: 1, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
+                <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
                 {it.badge}
               </Pressable>
             );

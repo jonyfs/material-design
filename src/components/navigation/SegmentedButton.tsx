@@ -12,7 +12,9 @@ import {Icon} from '../core/Icon';
  * merging in CSS, so the per-segment radius is computed by index here. A selected segment shows a
  * check and takes the secondary-container fill.
  */
-export interface Segment { key: string; label?: string; icon?: string; }
+/** `label` is the visible text; an icon-only segment must pass `accessibilityLabel` instead, or it is an
+ *  unnamed radio. When both are set, the accessible name is `accessibilityLabel`. */
+export interface Segment { key: string; label?: string; icon?: string; accessibilityLabel?: string; }
 export interface SegmentedButtonProps {
   segments?: Segment[];
   selected?: string[];
@@ -23,8 +25,8 @@ export interface SegmentedButtonProps {
 }
 
 const styles = StyleSheet.create({
-  row: {flexDirection: 'row', alignSelf: 'flex-start'},
-  seg: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, paddingHorizontal: 12, borderTopWidth: 1, borderBottomWidth: 1},
+  row: {flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
+  seg: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, flexShrink: 1, minWidth: 0, paddingVertical: 4, paddingHorizontal: 12, borderTopWidth: 1, borderBottomWidth: 1},
 });
 
 export function SegmentedButton({
@@ -65,12 +67,9 @@ export function SegmentedButton({
             /* `checked` only in the single-select branch: `aria-selected` is not a supported attribute on
                role="radio", and emitting both leaves the div carrying one that does not belong there. */
             accessibilityState={{checked: on, disabled}}
-            accessibilityLabel={s.label}
+            accessibilityLabel={s.accessibilityLabel ?? s.label}
             disabled={disabled}
             {...(multiSelect ? {} : roving(i))}
-            /* 40dp tall against a 48dp minimum. Vertical only — the segments are flush by design, so
-               horizontal slop would overlap the neighbour it shares a border with. */
-            hitSlop={{top: 4, bottom: 4, left: 0, right: 0}}
             style={[
               styles.seg,
               {
@@ -92,7 +91,7 @@ export function SegmentedButton({
                 spare. Segment labels are one short word by contract, so the clamp protected nothing.
                 Chart axis labels keep their clamp: those have an explicit `width` and truncating them
                 IS the intent — the defect only exists where the box is content-sized. */}
-            {s.label ? <Text style={[typescale.labelLarge, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{s.label}</Text> : null}
+            {s.label ? <Text style={[typescale.labelLarge, {flexShrink: 1, textAlign: 'center', color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{s.label}</Text> : null}
           </Pressable>
         );
       })}

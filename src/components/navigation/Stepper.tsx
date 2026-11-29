@@ -50,8 +50,8 @@ export function Stepper({steps = [], active = 0, orientation = 'horizontal', onS
                 : <Text style={[typescale.labelMedium, {color: ink}]}>{i + 1}</Text>}
             </View>
             <View style={vertical ? styles.vText : styles.hText}>
-              <Text style={[current ? typescale.titleSmall : typescale.bodyMedium, {color: err ? colors.error : current ? colors.onSurface : colors.onSurfaceVariant}]}>{s.label}</Text>
-              {s.supporting ? <Text style={[typescale.bodySmall, {color: err ? colors.error : colors.onSurfaceVariant}]}>{s.supporting}</Text> : null}
+              <Text style={[current ? typescale.titleSmall : typescale.bodyMedium, !vertical && {textAlign: 'center'}, {color: err ? colors.error : current ? colors.onSurface : colors.onSurfaceVariant}]}>{s.label}</Text>
+              {s.supporting ? <Text style={[typescale.bodySmall, !vertical && {textAlign: 'center'}, {color: err ? colors.error : colors.onSurfaceVariant}]}>{s.supporting}</Text> : null}
             </View>
           </View>
         );
@@ -61,9 +61,10 @@ export function Stepper({steps = [], active = 0, orientation = 'horizontal', onS
               <View style={[vertical ? styles.vLine : styles.hLine, {backgroundColor: i <= active ? colors.primary : colors.outlineVariant}]} />
             ) : null}
             <View
+              style={styles.cell}
               accessibilityRole="listitem"
               aria-current={current ? 'step' : undefined}
-              accessibilityLabel={'Step ' + (i + 1) + ', ' + s.label + ', ' + state}>
+              accessibilityLabel={'Step ' + (i + 1) + ', ' + s.label + (s.supporting ? ', ' + s.supporting : '') + ', ' + state}>
               {reachable ? (
                 <Pressable onPress={() => onStepPress(i)} accessibilityRole="button" style={styles.press}>{node}</Pressable>
               ) : node}
@@ -76,16 +77,17 @@ export function Stepper({steps = [], active = 0, orientation = 'horizontal', onS
 }
 
 const styles = StyleSheet.create({
-  row: {flexDirection: 'row', alignItems: 'flex-start'},
+  row: {flexDirection: 'row', alignItems: 'flex-start', maxWidth: '100%'},
+  cell: {flexShrink: 1, minWidth: 0},
   col: {flexDirection: 'column'},
-  hItem: {alignItems: 'center', gap: 8, maxWidth: 140},
+  hItem: {alignItems: 'center', gap: 8, maxWidth: 140, minWidth: 0},
   vItem: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
-  hText: {alignItems: 'center'},
+  hText: {alignItems: 'center', minWidth: 0},
   vText: {flex: 1, minWidth: 0, paddingTop: 2, gap: 2},
   dot: {width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center'},
   /* The horizontal connector sits at the dot's vertical centre (12dp) and grows to fill the space
      between items, so the line length adapts to the label widths instead of being a fixed gap. */
   hLine: {flex: 1, height: 1, marginTop: 12, marginHorizontal: 8, minWidth: 16},
   vLine: {width: 1, minHeight: 20, marginStart: 11.5, marginVertical: 4},
-  press: {borderRadius: 8},
+  press: {borderRadius: 8, minHeight: 48, minWidth: 48, justifyContent: 'center'},
 });
