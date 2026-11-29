@@ -41,7 +41,7 @@ export function Backlog() {
   };
   return (
     <WithOverlay overlay={
-      <SideSheet open={s.sheet} variant="modal" width={340} headline="Backlog filters" onDismiss={() => set({sheet: false})}
+      <SideSheet open={s.sheet} variant="modal" width={280} headline="Backlog filters" onDismiss={() => set({sheet: false})}
         actions={<><Button variant="text" size="m" onPress={() => set({assignee: 'all', labels: []})}>Reset</Button><Button variant="filled" size="m" onPress={() => set({sheet: false})}>Done</Button></>}>
         <View style={{gap: 16}}>
           <Select label="Assignee" value={s.assignee} options={ASSIGNEES} onChange={(v) => set({assignee: v})} />

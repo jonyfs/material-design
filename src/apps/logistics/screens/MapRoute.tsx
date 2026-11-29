@@ -10,8 +10,8 @@ import {Timeline} from '../../../components/collections/Timeline';
 import {Select} from '../../../components/forms/Select';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, useAppState} from '../../_shared';
-import {Panel, WithOverlay, Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, useAppState} from '../../_shared';
+import {Panel, WithOverlay} from '../../energy/ui';
 import {L, VEHICLES, hubName, mins, type S} from '../data';
 
 /** Token-coloured schematic of the hub network: no map tiles. Hubs are 48dp buttons laid over the drawing. */
@@ -71,7 +71,7 @@ export function MapRoute() {
   const extra = route && open ? route.km - open.km : 0;
   return (
     <WithOverlay overlay={
-      <SideSheet open={s.sheet} variant="modal" width={320} headline="Route options" onDismiss={() => set({sheet: false})}
+      <SideSheet open={s.sheet} variant="modal" width={280} headline="Route options" onDismiss={() => set({sheet: false})}
         actions={<><Button variant="text" size="m" onPress={() => set({closed: []})}>Reopen all</Button><Button variant="filled" size="m" onPress={() => set({sheet: false})}>Done</Button></>}>
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>Close a hub to plan around it.</Text>
         <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12}}>

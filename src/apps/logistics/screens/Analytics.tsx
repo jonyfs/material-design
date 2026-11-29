@@ -6,8 +6,8 @@ import {BarChart} from '../../../components/charts/BarChart';
 import {HexbinChart} from '../../../components/charts/HexbinChart';
 import {TimelineChart} from '../../../components/charts/TimelineChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, useAppState, fixtures as f} from '../../_shared';
-import {Panel, Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, useAppState, fixtures as f} from '../../_shared';
+import {Panel} from '../../energy/ui';
 import {L, dayLabels, deliveriesPerDay, effStatus, type S} from '../data';
 
 export function Analytics() {

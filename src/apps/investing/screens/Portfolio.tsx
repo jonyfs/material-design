@@ -10,8 +10,8 @@ import {Grade} from '../../../components/charts/Grade';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {NeonCard} from '../../../components/futurist/NeonCard';
 import {VariableHeading} from '../../../components/futurist/VariableHeading';
-import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {Panel, ScrubStrip, Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, useAppNav, useAppState} from '../../_shared';
+import {Panel, ScrubStrip} from '../../energy/ui';
 import {L, DEMO_NOTE, SPAN_DAYS, pct, usd, type S} from '../data';
 
 export function Portfolio() {

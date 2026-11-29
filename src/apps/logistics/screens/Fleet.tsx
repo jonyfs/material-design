@@ -10,8 +10,8 @@ import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Menu} from '../../../components/navigation/Menu';
 import {ScatterChart} from '../../../components/charts/ScatterChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel, Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
+import {Panel} from '../../energy/ui';
 import {L, VEHICLES, hubName, type S, type Vehicle} from '../data';
 
 export function Fleet() {

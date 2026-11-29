@@ -63,18 +63,3 @@ export function WithOverlay({children, overlay}: {children: React.ReactNode; ove
   return <View style={{flex: 1}}>{children}{overlay}</View>;
 }
 
-/**
- * Same API as the shell's `Grid`, but it keeps the last non-zero width. The shell's Grid drops to zero children when its
- * section is hidden (compact layout with a detail open), so on Back the cards remount and the focus that the shell
- * returns to the invoking button is lost. Keeping the width keeps the nodes.
- */
-export function Grid({children, minItem = 240, gap = 12}: {children: React.ReactNode; minItem?: number; gap?: number}) {
-  const [w, setW] = React.useState(0);
-  const cols = Math.max(1, Math.floor((w + gap) / (minItem + gap)));
-  const items = React.Children.toArray(children);
-  return (
-    <View onLayout={(e) => { const n = e.nativeEvent.layout.width; if (n > 0) setW(n); }} style={{flexDirection: 'row', flexWrap: 'wrap', gap}}>
-      {w > 0 ? items.map((c, i) => <View key={i} style={{width: (w - gap * (cols - 1)) / cols}}>{c}</View>) : null}
-    </View>
-  );
-}

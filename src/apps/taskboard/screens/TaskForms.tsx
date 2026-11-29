@@ -11,8 +11,7 @@ import {Select} from '../../../components/forms/Select';
 import {TextField} from '../../../components/forms/TextField';
 import {Breadcrumbs} from '../../../components/navigation/Breadcrumbs';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
-import {Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
 import {L, TEAM, member, epicName, TODAY_DAY, type S, type Task} from '../data';
 
 export function TaskDetail({route}: {route: Route}) {

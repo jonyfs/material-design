@@ -16,8 +16,8 @@ import {Select} from '../../../components/forms/Select';
 import {Tabs} from '../../../components/navigation/Tabs';
 import {CommandPalette} from '../../../components/navigation/CommandPalette';
 import {Toolbar} from '../../../components/expressive/Toolbar';
-import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {Deco, WithOverlay, Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, useAppNav, useAppState} from '../../_shared';
+import {Deco, WithOverlay} from '../../energy/ui';
 import {L, ASSIGNEES, member, TODAY_DAY, epicName, type S, type Task} from '../data';
 
 export function TaskCard({t, onMove, labels = [], onLabel}: {t: Task; onMove?: (dir: number) => void; labels?: string[]; onLabel?: (l: string) => void}) {

@@ -14,8 +14,7 @@ import {GlassSurface} from '../../../components/futurist/GlassSurface';
 import {NeonCard} from '../../../components/futurist/NeonCard';
 import {ChamferPanel} from '../../../components/futurist/ChamferPanel';
 import {VariableHeading} from '../../../components/futurist/VariableHeading';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
-import {Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
 import {L, KIND_ICON, DEVICE_BY_ID, stateText, SWATCHES, type S, type Dev} from '../data';
 import {ShapeIcon, PowerSwitch, Deco, useDeviceSetter} from '../ui';
 

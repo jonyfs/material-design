@@ -16,8 +16,8 @@ import {StackedAreaChart} from '../../../components/charts/StackedAreaChart';
 import {LineChart} from '../../../components/charts/LineChart';
 import {CirclePackChart} from '../../../components/charts/CirclePackChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel, Deco, Grid} from '../../energy/ui';
+import {Grid, ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
+import {Panel, Deco} from '../../energy/ui';
 import {L, TEAM, member, epicName, TODAY_DAY, type S} from '../data';
 
 export function Timeline() {

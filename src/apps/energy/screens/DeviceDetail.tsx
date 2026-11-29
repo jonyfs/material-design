@@ -6,8 +6,7 @@ import {LineChart} from '../../../components/charts/LineChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {Select} from '../../../components/forms/Select';
 import {Card} from '../../../components/core/Card';
-import {ScreenScroll, useAppState, fixtures as f, type Route} from '../../_shared';
-import {Grid} from '../ui';
+import {Grid, ScreenScroll, useAppState, fixtures as f, type Route} from '../../_shared';
 import {L, HOURS, useDevices, type S} from '../data';
 
 export function DeviceDetail({route}: {route: Route}) {
