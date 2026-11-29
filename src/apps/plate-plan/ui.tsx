@@ -13,7 +13,7 @@ export interface PpState {
   ratings: Record<string, number>;
   plan: Plan; day: string; view: string;
   addSlot: Slot | null; pickText: string; pickId: string; pickServings: number; pickError: string;
-  pantry: PantryItem[]; pantryText: string; pantryQty: number; pantryUnit: string; calView: CalendarView; calDate: string; pantryError: string;
+  pantry: PantryItem[]; pantryText: string; pantrySeq: number; pantryQty: number; pantryUnit: string; calView: CalendarView; calDate: string; pantryError: string;
   checked: string[]; extras: ListItem[]; extraName: string; extraQty: string; extraError: string; clearOpen: boolean;
   cooked: Record<string, number[]>; toast: string;
 }

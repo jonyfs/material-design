@@ -9,7 +9,7 @@ import {Dialog} from '../../../components/collections/Dialog';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {LinearProgress} from '../../../components/collections/LinearProgress';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
-import {recipes, shoppingList, parseQty, addToPantry, fmtQty, type ListItem, type PantryItem} from '../data';
+import {recipes, shoppingList, parseQty, addPantryItem, fmtQty, type ListItem, type PantryItem} from '../data';
 import {Choice, Toast, type PpState} from '../ui';
 
 const keyOf = (i: {name: string; unit: string}) => `${i.name}|${i.unit}`;
@@ -37,10 +37,10 @@ export function Shopping() {
     set({extras: [...s.extras, {name, unit: '', qty}], extraName: '', extraQty: '', extraError: '', toast: `${name} added to the list`});
   };
   const toPantry = () => {
-    let next: PantryItem[] = s.pantry;
-    for (const d of done) next = addToPantry(next, d, `p-${next.length + 1}-${d.name}`);
+    let next = {pantry: s.pantry as PantryItem[], seq: s.pantrySeq};
+    for (const d of done) next = addPantryItem(next, d);
     const gone = done.map(keyOf);
-    set({pantry: next, extras: s.extras.filter((e) => !gone.includes(keyOf(e))), checked: s.checked.filter((k) => !gone.includes(k)), toast: `${done.length} ${done.length === 1 ? 'item' : 'items'} moved to your pantry`});
+    set({pantry: next.pantry, pantrySeq: next.seq, extras: s.extras.filter((e) => !gone.includes(keyOf(e))), checked: s.checked.filter((k) => !gone.includes(k)), toast: `${done.length} ${done.length === 1 ? 'item' : 'items'} moved to your pantry`});
   };
   return (
     <View style={{flex: 1}}>

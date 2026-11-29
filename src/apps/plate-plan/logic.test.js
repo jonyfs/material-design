@@ -95,13 +95,50 @@ test('shoppingList: a pantry row with no unit does not cover an ingredient in gr
   assert.strictEqual(L.shoppingList(plan, rs, [{name: 'butter', qty: 2, unit: ''}])[0].qty, 50);
 });
 
-test('addToPantry merges the same item across units and keeps the first row unit', () => {
+test('addToPantry keeps base units: rows end up in g or ml and merge across units', () => {
   const p = [{key: 'a', name: 'flour', qty: 1, unit: 'kg', group: 'Dry goods'}];
   const out = L.addToPantry(p, {name: 'Flour', qty: 500, unit: 'g'}, 'k2');
   assert.strictEqual(out.length, 1);
-  assert.deepStrictEqual([out[0].qty, out[0].unit], [1.5, 'kg']);
+  assert.deepStrictEqual([out[0].qty, out[0].unit], [1500, 'g']);
   const out2 = L.addToPantry(p, {name: 'oil', qty: 1, unit: 'l'}, 'k3');
   assert.strictEqual(out2.length, 2);
-  assert.deepStrictEqual([out2[1].name, out2[1].unit, out2[1].key], ['oil', 'l', 'k3']);
+  assert.deepStrictEqual([out2[1].name, out2[1].qty, out2[1].unit, out2[1].key], ['oil', 1000, 'ml', 'k3']);
   assert.strictEqual(p[0].qty, 1);
+});
+
+test('addToPantry: 4 g added to 1 kg is not lost, 250 ml to 1 l either', () => {
+  const kg = [{key: 'a', name: 'flour', qty: 1, unit: 'kg', group: 'x'}];
+  assert.deepStrictEqual(L.addToPantry(kg, {name: 'flour', qty: 4, unit: 'g'}, 'n')[0].qty, 1004);
+  const l = [{key: 'a', name: 'milk', qty: 1000, unit: 'ml', group: 'x'}];
+  assert.deepStrictEqual(L.addToPantry(l, {name: 'milk', qty: 250, unit: 'ml'}, 'n')[0].qty, 1250);
+  assert.deepStrictEqual(L.addToPantry([{key: 'a', name: 'milk', qty: 1, unit: 'l', group: 'x'}], {name: 'milk', qty: 250, unit: 'ml'}, 'n')[0].qty, 1250);
+});
+
+test('addToPantry: repeated small additions do not drift', () => {
+  let p = [{key: 'a', name: 'salt', qty: 0, unit: 'g', group: 'x'}];
+  for (let i = 0; i < 30; i++) p = L.addToPantry(p, {name: 'salt', qty: 0.1, unit: 'g'}, `k${i}`);
+  assert.strictEqual(p[0].qty, 3);
+  let q = [{key: 'a', name: 'rice', qty: 1, unit: 'kg', group: 'x'}];
+  for (let i = 0; i < 3; i++) q = L.addToPantry(q, {name: 'rice', qty: 4, unit: 'g'}, `k${i}`);
+  assert.strictEqual(q[0].qty, 1012);
+});
+
+test('display shows kg and l from 1000 with up to 3 decimals and keeps small values in g and ml', () => {
+  assert.deepStrictEqual(L.display(1004, 'g'), {qty: 1.004, unit: 'kg'});
+  assert.deepStrictEqual(L.display(999, 'g'), {qty: 999, unit: 'g'});
+  assert.deepStrictEqual(L.display(1250, 'ml'), {qty: 1.25, unit: 'l'});
+  assert.deepStrictEqual(L.display(2, ''), {qty: 2, unit: ''});
+  assert.deepStrictEqual(L.display(0.5, ''), {qty: 0.5, unit: ''});
+});
+
+test('addPantryItem uses a counter, so keys stay unique after a delete', () => {
+  let st = {pantry: [], seq: 1};
+  st = L.addPantryItem(st, {name: 'a', qty: 1, unit: 'ml'});
+  st = L.addPantryItem(st, {name: 'b', qty: 1, unit: ''});
+  st = {...st, pantry: st.pantry.filter((r) => r.name !== 'a')};
+  st = L.addPantryItem(st, {name: 'a', qty: 1, unit: ''});
+  const keys = st.pantry.map((r) => r.key);
+  assert.strictEqual(new Set(keys).size, keys.length);
+  assert.strictEqual(keys.length, 2);
+  assert.ok(st.seq > 3);
 });

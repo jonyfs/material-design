@@ -21,9 +21,11 @@ const L = ((LogicModule as {default?: unknown}).default ?? LogicModule) as {
   slotCounts(p: Plan, days: string[]): Record<Slot, number>;
   parseQty(t: string): number | null;
   normalizeUnit(qty: number, unit: string): {qty: number; unit: string};
+  display(qty: number, unit: string): {qty: number; unit: string};
+  addPantryItem(s: {pantry: PantryItem[]; seq: number}, item: {name: string; qty: number; unit: string}, group?: string): {pantry: PantryItem[]; seq: number};
   addToPantry(p: PantryItem[], item: {name: string; qty: number; unit: string}, key: string, group?: string): PantryItem[];
 };
-export const {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty, normalizeUnit, addToPantry} = L;
+export const {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty, normalizeUnit, addToPantry, addPantryItem, display} = L;
 
 const ing = (name: string, qty: number, unit = ''): Ingredient => ({name, qty, unit});
 export const recipes: Recipe[] = [

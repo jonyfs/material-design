@@ -28,10 +28,10 @@ function normalizeUnit(qty, unit) {
   return u ? {qty: round2(qty * u[1]), unit: u[0]} : {qty, unit};
 }
 
-/** A base quantity shown in the larger unit once it passes 1000. */
+/** A base quantity (g, ml) shown in kg or l from 1000 up, with up to 3 decimals. Only for display: stored quantities stay in base units. */
 function display(qty, unit) {
-  if (unit === 'g' && qty >= 1000) return {qty: round2(qty / 1000), unit: 'kg'};
-  if (unit === 'ml' && qty >= 1000) return {qty: round2(qty / 1000), unit: 'l'};
+  if (unit === 'g' && qty >= 1000) return {qty: Math.round(qty) / 1000, unit: 'kg'};
+  if (unit === 'ml' && qty >= 1000) return {qty: Math.round(qty) / 1000, unit: 'l'};
   return {qty: round2(qty), unit};
 }
 
@@ -56,14 +56,23 @@ function shoppingList(plan, recipes, pantry) {
   return [...need.values()].map((i) => ({name: i.name, ...display(round2(i.qty - have(i)), i.unit)})).filter((i) => i.qty > 0);
 }
 
-/** Adds an item to the pantry: the same name in a compatible unit grows the existing row, otherwise a new row. */
+const round6 = (n) => Math.round(n * 1e6) / 1e6;
+
+/** Adds an item to the pantry. Rows are kept in base units (g, ml, pieces): the same name in a compatible unit grows the existing row, otherwise a new row. */
 function addToPantry(pantry, item, key, group = 'Other') {
   const add = normalizeUnit(item.qty, item.unit);
   const i = pantry.findIndex((p) => cleanName(p.name) === cleanName(item.name) && normalizeUnit(p.qty, p.unit).unit === add.unit);
-  if (i === -1) return [...pantry, {key, name: cleanName(item.name), qty: item.qty, unit: item.unit, group}];
-  const row = pantry[i];
-  const factor = (UNITS[row.unit] || [row.unit, 1])[1];
-  return pantry.map((p, n) => (n === i ? {...p, qty: round2(p.qty + add.qty / factor)} : p));
+  if (i === -1) return [...pantry, {key, name: cleanName(item.name), qty: add.qty, unit: add.unit, group}];
+  return pantry.map((p, n) => {
+    if (n !== i) return p;
+    const have = normalizeUnit(p.qty, p.unit);
+    return {...p, qty: round6(have.qty + add.qty), unit: have.unit};
+  });
+}
+
+/** State step used by the Pantry screens: every add takes the next number of a counter that never goes back, so keys stay unique after deletes. */
+function addPantryItem(state, item, group) {
+  return {pantry: addToPantry(state.pantry, item, `p-${state.seq}`, group), seq: state.seq + 1};
 }
 
 function filterRecipes(recipes, {query = '', tags = [], maxMinutes = Infinity} = {}) {
@@ -90,4 +99,4 @@ function parseQty(text) {
   return Number(t);
 }
 
-module.exports = {normalizeUnit, addToPantry, SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty};
+module.exports = {normalizeUnit, display, addToPantry, addPantryItem, SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty};

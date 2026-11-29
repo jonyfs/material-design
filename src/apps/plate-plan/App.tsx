@@ -22,7 +22,7 @@ const initialState: PpState = {
   ratings: {},
   plan: initialPlan, day: TODAY, view: 'day',
   addSlot: null, pickText: '', pickId: '', pickServings: 2, pickError: '',
-  pantry: initialPantry, pantryText: '', pantryQty: 1, pantryUnit: '', calView: 'month', calDate: TODAY, pantryError: '',
+  pantry: initialPantry, pantryText: '', pantrySeq: 7, pantryQty: 1, pantryUnit: '', calView: 'month', calDate: TODAY, pantryError: '',
   checked: [], extras: [], extraName: '', extraQty: '', extraError: '', clearOpen: false,
   cooked: {}, toast: '',
 };
