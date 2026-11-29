@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
   /* `minWidth: 0` so the label can shrink inside its share rather than forcing the item wider than
      its flex basis, and 4dp of inset so a long label ends at a gap instead of against its neighbour.
      Stacked labels have the full item width, so this is headroom rather than a rescue. */
-  item: {flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingHorizontal: 4},
+  item: {flex: 1, minWidth: 0, flexDirection: 'column-reverse', alignItems: 'center', gap: 4, paddingHorizontal: 4},
   pill: {width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -48,16 +48,17 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
             accessibilityState={{selected: on}}
             accessibilityLabel={navItemLabel(d.label, d.badge, d.badgeLabel)}
             style={styles.item}>
-            <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
-              {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
-              {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
-            </View>
+            {/* The label comes first in the DOM and `column-reverse` draws it below the pill, so the visible text reads "Label 3" and the accessible name "Label, 3 new" contains it (WCAG 2.5.3). */}
             {/* No `numberOfLines` clamp: it compiles to `text-overflow: ellipsis` on a box that
                 flex-shrink settles at exactly content width, so a sub-pixel metric difference
                 truncated a label that fits. A 2px padding allowance raises that threshold (slack
                 0 → 4, measured) but does not remove it; dropping the clamp does. One short word
                 by contract — the clamp bought nothing. */}
             <Text style={[typescale.labelMedium, {color: on ? colors.onSurface : colors.onSurfaceVariant}]}>{d.label}</Text>
+            <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+              {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
+              {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
+            </View>
           </Pressable>
         );
       })}

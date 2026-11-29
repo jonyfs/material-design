@@ -38,9 +38,9 @@ export function Pay() {
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 16}}>
         {contacts.map((c) => (
           <Pressable key={c.id} style={{alignItems: 'center', gap: 4, width: 72}} accessibilityRole="button"
-            accessibilityState={{selected: s.payee === c.id}} accessibilityLabel={c.first} accessibilityHint={`Send money to ${c.name}`}
+            accessibilityState={{selected: s.payee === c.id}} accessibilityHint={`Send money to ${c.name}`}
             onPress={() => set({payee: c.id, sent: false})}>
-            {/* decorative: the visible first name below is the button's accessible name */}
+            {/* decorative: the button is named by its visible first name, computed from content */}
             <View aria-hidden>
               <Avatar name={c.name} size="l" />
             </View>
