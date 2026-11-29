@@ -30,7 +30,7 @@ export interface TabsProps {
 
 const styles = StyleSheet.create({
   bar: {flexDirection: 'row', position: 'relative'},
-  tab: {flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4, flexDirection: 'row'},
+  tab: {flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4, flexDirection: 'row'},
   indicator: {position: 'absolute', bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3},
 });
 
@@ -78,9 +78,9 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             accessibilityState={{selected: on}}
             /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
             tabIndex={on ? 0 : -1}
-            style={[styles.tab, scrollable ? {flex: 0} : null]}>
+            style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>
             {t.icon}
-            <Text style={[typescale.titleSmall, {color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
+            <Text style={[typescale.titleSmall, {flexShrink: scrollable ? 0 : 1, textAlign: 'center', color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
           </Pressable>
         );
       })}

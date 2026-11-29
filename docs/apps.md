@@ -1,0 +1,75 @@
+# Apps in Storybook
+
+Mini "complete applications" under `Apps/<Name>`: each simulates a business model with several navigable sections, works on phone, tablet and desktop, and is built from this library's components so visitors can learn by example. The 20 planned apps, their batches and the component coverage matrix are in [apps-research.md](apps-research.md). The reference implementation is `src/apps/neobank`.
+
+## Folder layout
+
+```
+src/apps/<slug>/
+  App.tsx              # exports <Name>App; declares sections, detail screens, initial state
+  data.ts              # fixtures built from src/apps/_shared fixtures
+  screens/*.tsx        # one file per section or detail screen
+  <Name>.stories.tsx   # title 'Apps/<Name>', Default story, tags ['autodocs']
+```
+
+Shared code lives in `src/apps/_shared` (import from `../_shared`):
+
+| Export | Purpose |
+| --- | --- |
+| `AppShell({name, sections, screens, initialState, width})` | Throws a clear error for 0 or 1 sections, more than 5, duplicate or empty ids, or a section without `screen`. Adaptive navigation: compact = top app bar + NavigationBar (FAB floats above); medium = WideNavigationRail; expanded (840+) = permanent NavigationDrawer and list-detail pane. Measures its own container width. |
+| `AppSection` | `{id, label, icon, badge?, screen, title?, fab?, actions?}`; `icon` is a Material Symbols name. |
+| `useAppNav()` | `{section, route, layout, canGoBack, select, push, back, replace}`. `push({screen, params, title})` opens a detail: full screen on compact and medium, right pane on expanded; it throws if `screen` is not registered in `screens`, so `canGoBack` never points at an invisible route. Each section keeps its own stack. Focus moves to the detail on push and returns to the invoking element on back (web). The section stays mounted while a detail is open, so its scroll position survives. Escape or Alt+Left goes back (web), except when the key comes from an input, textarea, select, contenteditable or combobox, from inside an open dialog, menu or listbox, or after another widget already handled it. |
+| `useAppState<S, R>(selector?)` | Returns `[value, setState, store]`. One store per app instance, seeded by `initialState`. A selector may return a fresh object or array: the result keeps its reference while it is shallow-equal to the previous one (pass `isEqual` for a deeper compare). `actions` and `fab` `onPress` receive the `AppNav`. |
+| `ScreenScroll`, `SectionTitle`, `Grid`, `Placeholder` | Screen scaffolding. `Grid` measures its own width, so it works in a narrow pane. `Placeholder` is a token-colored SVG image (no external images). |
+| `fixtures` | Seeded generators: `rng, pick, int, amount, money, person, people, company, address, daysFromAnchor, formatDay, formatTime, relativeDay`. "Today" is fixed at 2026-06-15; never use `Date.now()`. |
+| `AppFrame`, `appArgs`, `appArgTypes`, `appParameters` | Story helpers: `device` arg (`auto`, `phone` 360x640, `tablet` 768x1024, `desktop` 1280x800) and viewport presets. Theme, mode and contrast follow the toolbar. |
+
+Pure logic (`layout.js`, `nav-core.js`, `store-core.js`, `fixtures-core.js`, `keys.js`, `validate.js`, `select-core.js`) is CommonJS with `node:test` tests next to it. Add new pure helpers the same way, test first: `pnpm test` discovers every `src/**/*.test.js` by glob, so no `package.json` edit is needed.
+
+## Web-first, native-ready status
+
+The apps are built and verified on the web (Storybook with react-native-web). Nothing has been run on a device or simulator. What is web-only today:
+
+| Part | Web | Native |
+| --- | --- | --- |
+| Safe-area padding (notch, home indicator) | CSS `env(safe-area-inset-*)`, applied through `webStyle()` | Not applied: wrap the app in a safe-area view of your choice |
+| Keyboard back (Escape, Alt+Left) | `onKeyDown` on the root, attached only on web | Not attached: use the hardware back button handler of your navigator |
+| Focus on push and back | Moves DOM focus (`activeNode`, `focusNode` in `focus.ts`) | No-op: screen-reader focus is not moved |
+| `AppFrame` `device="auto"` | `calc(100vh - 48px)` | `flex: 1` of the parent |
+| Layout, navigation state, store, fixtures, screens | Shared | Plain React Native primitives from `src/rn`; same code |
+
+Treat any new web-only style or DOM call the same way: guard it with `Platform.OS === 'web'` and add a row here.
+
+## Accessibility status
+
+Measured with axe-core 4.14.1 on the five Neobank sections: 360 wide light and dark, 1280 wide light and 1280 wide dark with high contrast. The app-owned parts are clean; what remains comes from library components or the Storybook iframe:
+
+- Library gaps, not fixed here: `Switch` exposes `role="switch"` without `aria-checked` (axe `aria-required-attr`, critical, on Cards and Profile); the inline `Banner` (Home) uses `aria-live` with `role="region"` (`aria-allowed-role`, minor). Fix them in the component, with its own test, not in an app.
+- Storybook iframe rules (`landmark-one-main`, `page-has-heading-one`, `region`) come from the story page, not the app.
+- Touch targets: library controls are below 48dp. Measured at 360: `Button` size `s` 40px high, `SegmentedButton` 40px, `IconButton` 40x40 (extended by `hitSlop` to a 48 target), `Switch` 52x32 (`hitSlop` 8), `Chip` 32px. The apps own these choices: primary actions use `Button size="m"` (56px) and contact buttons are 72px wide. Library minimum sizes are tracked as library debt.
+- Not measured: the open `Snackbar` on Pay, screen-reader output, Tab order with real key events, RTL visuals.
+
+## Story template
+
+```tsx
+const meta = {
+  title: 'Apps/<Name>', tags: ['autodocs'],
+  parameters: appParameters, argTypes: appArgTypes, args: appArgs,
+  render: (args: {device: Device}) => <AppFrame device={args.device}><NameApp /></AppFrame>,
+} satisfies Meta<{device: Device}>;
+export const Default: Story = {};
+```
+
+## Rules
+
+- English only, including data, labels and comments. No non-English text in stories or sample data.
+- Fictional data only: names from `fixtures`, `example.com` style domains, invented company names. No real people, brands, logos or product names, and no Google Sans.
+- No external images, fonts or CDN. Use `Placeholder`, `Avatar` and `Icon`.
+- Import platform primitives from `src/rn`, `src/svg`, `src/blur`, never from `react-native` in app code.
+- Text colors come from `useTheme()`; test every app in dark mode and high contrast.
+- Every interactive element has an accessible name that contains its visible text (axe `label-content-name-mismatch`); icon-only buttons need `accessibilityLabel`. Do not rely on color alone.
+- Copy follows the M3 writing guidance: sentence case, short verbs on buttons ("Send money"), no exclamation marks, errors say what to do next.
+- A control must change something visible: wire it to `useAppState` or drop it. An action that opens a screen, a toggle that changes a chart, and an Undo that reverts all count; a button with an empty handler does not.
+- Screens must not depend on the shell width. Use `Grid` or `onLayout`, not `useWindowDimensions`, inside screens.
+- Touch targets the app owns are at least 48dp (use `Button size="m"` for primary actions); library controls follow their own size, see the accessibility status above. No horizontal page overflow at 360 wide.
+- Update the coverage table in `apps-research.md` if the component list of an app changes.

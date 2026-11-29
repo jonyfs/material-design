@@ -39,8 +39,8 @@ type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
 const styles = StyleSheet.create({
-  root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start'},
-  label: {fontSize: 14, lineHeight: 20, fontWeight: '500'},
+  root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
+  label: {fontSize: 14, lineHeight: 20, fontWeight: '500', flexShrink: 1, minWidth: 0},
 });
 
 export function Fab({
@@ -70,13 +70,16 @@ export function Fab({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || rest['aria-label'] || label}
+      /* Small is 40dp: extend the target to the 48dp minimum without changing layout. */
+      hitSlop={dim < 48 ? Math.ceil((48 - dim) / 2) : undefined}
       {...rest}
       style={({pressed}) => [
         styles.root,
         {
-          height: dim,
+          minHeight: dim,
           minWidth: dim,
           paddingHorizontal: label ? 20 : 0,
+          paddingVertical: label ? 8 : 0,
           borderRadius: radius,
           backgroundColor: skin.container,
         },
@@ -86,7 +89,7 @@ export function Fab({
       {({pressed, hovered, focused}: PressState) => (
         <>
           <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: label ? 12 : 0}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: label ? 12 : 0, flexShrink: 1, minWidth: 0}}>
             {tinted}
             {/* No clamp: the extended FAB's label is content-sized like Chip's and Button's, so the
                 ellipsis can only fire spuriously. `Button` was fixed and `Fab` was missed in the same

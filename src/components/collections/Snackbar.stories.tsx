@@ -8,7 +8,7 @@ const meta = {
   title: 'Collections/Snackbar',
   component: Snackbar,
   tags: ['autodocs'],
-  args: {children: 'Message archived', inline: true, multiline: false, showClose: false},
+  args: {children: 'Conversation archived', inline: true, multiline: false, showClose: false},
   argTypes: {
     multiline: {control: 'boolean'},
     showClose: {control: 'boolean'},
@@ -34,5 +34,9 @@ export const WithAction: Story = {args: {action: {label: 'Undo'}}, render: (args
 export const WithClose: Story = {args: {action: {label: 'Undo'}, showClose: true}, render: (args) => <Demo {...args} />};
 export const Multiline: Story = {
   args: {multiline: true, action: {label: 'Retry'}, children: 'Could not sync your changes. Check your connection and try again.'},
+  render: (args) => <Demo {...args} />,
+};
+export const LongMessage: Story = {
+  args: {multiline: true, showClose: true, action: {label: 'Undo'}, children: 'Conversation archived. It will stay in All mail and can be found by searching, but it will no longer appear in your inbox.'},
   render: (args) => <Demo {...args} />,
 };

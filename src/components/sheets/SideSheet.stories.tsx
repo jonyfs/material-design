@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View, Text} from '../../rn';
+import {View} from '../../rn';
+import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {SideSheet} from './SideSheet';
 
@@ -29,18 +30,19 @@ function Demo(args: React.ComponentProps<typeof SideSheet>) {
   const [open, setOpen] = React.useState(false);
   return (
     <Stage>
-      <Button onPress={() => setOpen(true)}>Open side sheet</Button>
+      <Button onPress={() => setOpen(true)}>Show filters</Button>
       <SideSheet {...args} open={open} onDismiss={() => setOpen(false)}>
-        <Text>Sheet content goes here.</Text>
+        <ThemedText>Choose which results to show.</ThemedText>
       </SideSheet>
     </Stage>
   );
 }
 
+export const Default: Story = {render: (args) => <Demo {...args} />};
 export const Modal: Story = {render: (args) => <Demo {...args} />};
 export const Standard: Story = {args: {variant: 'standard'}, render: (args) => <Demo {...args} />};
 export const WithActions: Story = {
-  args: {actions: <Button variant="text">Done</Button>},
+  args: {actions: <><Button variant="text">Clear filters</Button><Button variant="text">Apply filters</Button></>},
   render: (args) => <Demo {...args} />,
 };
 export const OpenInline: Story = {
@@ -48,7 +50,17 @@ export const OpenInline: Story = {
   render: (args) => (
     <Stage>
       <SideSheet {...args}>
-        <Text>Sheet content goes here.</Text>
+        <ThemedText>Choose which results to show.</ThemedText>
+      </SideSheet>
+    </Stage>
+  ),
+};
+export const LongHeadlineAndContent: Story = {
+  args: {open: true, headline: 'Filter the list of all projects by owner, status and due date', actions: <><Button variant="text">Clear filters</Button><Button variant="text">Apply filters</Button></>},
+  render: (args) => (
+    <Stage>
+      <SideSheet {...args}>
+        {Array.from({length: 20}, (_, i) => <ThemedText key={i}>Owner {i + 1}</ThemedText>)}
       </SideSheet>
     </Stage>
   ),

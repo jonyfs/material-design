@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
 
 /**
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
   headline: {flex: 1},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
   body: {paddingHorizontal: 24, paddingBottom: 24},
-  footer: {borderTopWidth: 1, padding: 24, flexDirection: 'row', justifyContent: 'flex-end', gap: 8},
+  footer: {borderTopWidth: 1, padding: 24, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8},
 });
 
 export function SideSheet({
@@ -58,6 +59,7 @@ export function SideSheet({
   const surface = React.useRef(null);
   const modal = variant === 'modal';
   useModalFocus(open && modal, {ref: surface, onDismiss});
+  const bodyProps = useScrollableBody(headline ?? 'Side sheet content');
   if (!open) return null;
   const w = Math.max(256, Math.min(400, width));
 
@@ -83,7 +85,7 @@ export function SideSheet({
           ) : null}
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{children}</ScrollView>
       {actions ? (
         <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{actions}</View>
       ) : null}

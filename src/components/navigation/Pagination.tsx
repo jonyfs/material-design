@@ -3,6 +3,9 @@ import {View, Text, Pressable, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {pageWindow, numberedRowFits} from './paginationWindow.js';
+
+export {pageWindow, numberedRowWidth, numberedRowFits} from './paginationWindow.js';
 
 /**
  * Moving through a result set too long for one screen.
@@ -27,45 +30,59 @@ export interface PaginationProps {
   pageCount: number;
   onChange?: (page: number) => void;
   siblings?: number;
+  /** Always show "Page 3 of 12" plus arrows. Without it the control still falls back to this form
+   *  by itself when the numbered row does not fit the width it was given. */
   compact?: boolean;
+  /** The words the control says. An app passes its own translations. */
+  labels?: Partial<PaginationLabels>;
   style?: object;
 }
 
-/** 1-based page window with 'gap' markers. Exported for tables that render their own page controls. */
-export function pageWindow(page: number, count: number, siblings = 1): (number | 'gap')[] {
-  /* Constant length by construction: 2·siblings + 5 slots in every position. The first version kept
-     first/last/current/siblings and collapsed whatever was left, which measured 4, 5, 6 or 7 slots
-     depending on the page — so the buttons moved under the pointer, the exact thing the comment above
-     promised they would not do. Near an edge, the window now EXTENDS into the slot a gap would have used. */
-  const span = siblings * 2 + 5;
-  if (count <= span) return Array.from({length: count}, (_, i) => i + 1);
-  const run = (a, b) => Array.from({length: b - a + 1}, (_, i) => a + i);
-  if (page <= siblings + 3) return [...run(1, siblings * 2 + 3), 'gap', count];
-  if (page >= count - siblings - 2) return [1, 'gap', ...run(count - siblings * 2 - 2, count)];
-  return [1, 'gap', ...run(page - siblings, page + siblings), 'gap', count];
+export interface PaginationLabels {
+  navigation: string;
+  previous: string;
+  next: string;
+  /** Visible text and name of a numbered button. */
+  page: (page: number) => string;
+  /** The compact summary. A function because word order is the language's. */
+  summary: (page: number, pageCount: number) => string;
 }
 
-export function Pagination({page, pageCount, onChange, siblings = 1, compact = false, style}: PaginationProps) {
+const DEFAULT_LABELS: PaginationLabels = {
+  navigation: 'Pagination',
+  previous: 'Previous page',
+  next: 'Next page',
+  page: (p) => 'Page ' + p,
+  summary: (p, n) => 'Page ' + p + ' of ' + n,
+};
+
+export function Pagination({page, pageCount, onChange, siblings = 1, compact = false, labels, style}: PaginationProps) {
   const {colors, typescale} = useTheme();
+  const L = {...DEFAULT_LABELS, ...labels};
+  const [avail, setAvail] = React.useState<number | undefined>(undefined);
   const rtl = I18nManager.isRTL;
   const prevIcon = rtl ? 'chevron_right' : 'chevron_left';
   const nextIcon = rtl ? 'chevron_left' : 'chevron_right';
   const go = (p) => { if (p >= 1 && p <= pageCount && p !== page) onChange?.(p); };
 
-  const prev = <IconButton variant="standard" icon={<Icon name={prevIcon} />} accessibilityLabel="Previous page" disabled={page <= 1} onPress={() => go(page - 1)} />;
-  const next = <IconButton variant="standard" icon={<Icon name={nextIcon} />} accessibilityLabel="Next page" disabled={page >= pageCount} onPress={() => go(page + 1)} />;
+  const prev = <View style={styles.arrow}><IconButton variant="standard" style={styles.arrowButton} icon={<Icon name={prevIcon} />} accessibilityLabel={L.previous} disabled={page <= 1} onPress={() => go(page - 1)} /></View>;
+  const next = <View style={styles.arrow}><IconButton variant="standard" style={styles.arrowButton} icon={<Icon name={nextIcon} />} accessibilityLabel={L.next} disabled={page >= pageCount} onPress={() => go(page + 1)} /></View>;
 
-  if (compact) {
+  /* Seven 48dp targets are 430dp wide: wider than a 360dp phone. Rather than let the row overflow
+     the screen, fall back to the summary form when the measured width cannot hold it. */
+  const inline = !compact && numberedRowFits(avail, page, pageCount, siblings);
+  const measure = (e: {nativeEvent: {layout: {width: number}}}) => setAvail(e.nativeEvent.layout.width);
+  if (!inline) {
     return (
-      <View accessibilityRole="navigation" accessibilityLabel="Pagination" style={[styles.row, style]}>
+      <View accessibilityRole="navigation" accessibilityLabel={L.navigation} onLayout={measure} style={[styles.row, style]}>
         {prev}
-        <Text style={[typescale.bodyMedium, styles.count, {color: colors.onSurface}]}>Page {page} of {pageCount}</Text>
+        <Text style={[typescale.bodyMedium, styles.count, {color: colors.onSurface}]}>{L.summary(page, pageCount)}</Text>
         {next}
       </View>
     );
   }
   return (
-    <View accessibilityRole="navigation" accessibilityLabel="Pagination" style={[styles.row, style]}>
+    <View accessibilityRole="navigation" accessibilityLabel={L.navigation} onLayout={measure} style={[styles.row, style]}>
       {prev}
       {pageWindow(page, pageCount, siblings).map((p, i) => p === 'gap' ? (
         <Text key={'g' + i} accessibilityElementsHidden aria-hidden style={[typescale.bodyMedium, styles.gap, {color: colors.onSurfaceVariant}]}>…</Text>
@@ -74,11 +91,13 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
           key={p}
           onPress={() => go(p)}
           accessibilityRole="button"
-          accessibilityLabel={'Page ' + p}
+          accessibilityLabel={L.page(p)}
           aria-current={p === page ? 'page' : undefined}
           accessibilityState={{selected: p === page}}
-          style={[styles.num, p === page ? {backgroundColor: colors.secondaryContainer} : null]}>
-          <Text style={[typescale.labelLarge, {color: p === page ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
+          style={styles.num}>
+          <View style={[styles.dot, p === page ? {backgroundColor: colors.secondaryContainer} : null]}>
+            <Text style={[typescale.labelLarge, {color: p === page ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
+          </View>
         </Pressable>
       ))}
       {next}
@@ -87,8 +106,14 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
 }
 
 const styles = StyleSheet.create({
-  row: {flexDirection: 'row', alignItems: 'center', gap: 2, flexWrap: 'nowrap'},
-  num: {minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
-  gap: {width: 32, textAlign: 'center'},
-  count: {paddingHorizontal: 12},
+  row: {flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap', maxWidth: '100%', alignSelf: 'stretch'},
+  /* 48dp target around a 40dp circle: hitSlop is ignored on the web, so the target is real layout. */
+  num: {minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
+  /* The pressable itself is 48dp: IconButton's hitSlop is ignored on the web, so a 40dp button was a 40dp target. */
+  arrowButton: {width: 48, height: 48},
+  /* IconButton is 40dp by default; the wrapper keeps the arrow's slot 48dp so the row's width maths holds. */
+  arrow: {width: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
+  dot: {minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
+  gap: {width: 24, textAlign: 'center'},
+  count: {paddingHorizontal: 12, flexShrink: 1, textAlign: 'center'},
 });

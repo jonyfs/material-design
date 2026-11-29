@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Image, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from './Icon';
+import {initialsFor, avatarName, peopleLabel} from './core-text.js';
 
 /**
  * A person or account, as an image, initials or an icon — in that order of preference.
@@ -40,16 +41,9 @@ const ROLES = [
   ['tertiaryContainer', 'onTertiaryContainer'],
 ];
 
-/** Two letters: first and last word. A single word gives one letter rather than two from the same word,
- *  which reads as an abbreviation of something else ("Ma" for Marina). */
-export function initialsFor(name = '') {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  if (!w.length) return '';
-  const pick = (s) => Array.from(s)[0] || '';
-  return (w.length === 1 ? pick(w[0]) : pick(w[0]) + pick(w[w.length - 1])).toUpperCase();
-}
+export {initialsFor};
 
-function hash(s) {
+function hash(s: string) {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h);
@@ -78,7 +72,7 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel={(name || 'Account') + (status ? ', ' + status : '')}
+      accessibilityLabel={avatarName(name, status)}
       style={[{width: d, height: d}, style]}>
       <View style={[styles.face, {width: d, height: d, borderRadius: radius, backgroundColor: colors[bg]}]}>{body}</View>
       {status ? (
@@ -112,7 +106,7 @@ export function AvatarGroup({people = [], max = 4, size = 's', style}: AvatarGro
   return (
     <View
       accessibilityRole="list"
-      accessibilityLabel={people.length + (people.length === 1 ? ' person' : ' people')}
+      accessibilityLabel={peopleLabel(people.length)}
       style={[styles.group, style]}>
       {shown.map((p, i) => (
         <View key={(p.name || '') + i} style={[ring, i ? {marginStart: -Math.round(d * 0.28)} : null]}>
@@ -122,7 +116,7 @@ export function AvatarGroup({people = [], max = 4, size = 's', style}: AvatarGro
       {rest > 0 ? (
         <View
           accessibilityLabel={'and ' + rest + ' more'}
-          style={[ring, styles.face, {marginStart: -Math.round(d * 0.28), width: d + 4, height: d + 4, backgroundColor: colors.surfaceContainerHighest}]}>
+          style={[ring, styles.face, {marginStart: -Math.round(d * 0.28), minWidth: d + 4, height: d + 4, paddingHorizontal: 4, backgroundColor: colors.surfaceContainerHighest}]}>
           <Text style={{fontSize: FONT[size] - 1, fontWeight: '500', color: colors.onSurfaceVariant}}>+{rest}</Text>
         </View>
       ) : null}
