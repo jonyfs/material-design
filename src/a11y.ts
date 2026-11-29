@@ -203,7 +203,7 @@ export function useRovingFocus(
     go(i, d);
   };
   return (i: number) => ({
-    tabIndex: i === current ? 0 : -1,
+    tabIndex: i === current ? (0 as const) : (-1 as const),
     ref: (el: any) => {
       refs.current[i] = el;
     },
