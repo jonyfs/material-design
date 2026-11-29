@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {OTPInput} from './OTPInput';
 
@@ -30,3 +31,8 @@ export const Alphanumeric: Story = {args: {alphanumeric: true}};
 export const Secure: Story = {args: {secure: true, value: '1234'}};
 export const Error: Story = {args: {error: true, errorText: 'The code is incorrect', value: '123456'}};
 export const Disabled: Story = {args: {disabled: true}};
+/** Eight cells in a 300dp column: the cells shrink and the error wraps, the page never scrolls sideways. */
+export const NarrowEightCells: Story = {
+  args: {length: 8, error: true, errorText: 'That code has expired. Request a new one and try again.', value: '1234'},
+  decorators: [(Story) => <View style={{width: 300}}><Story /></View>],
+};

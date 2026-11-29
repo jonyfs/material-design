@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
 
@@ -29,3 +30,8 @@ export const WithValue: Story = {args: {value: 'coloring'}};
 export const WithHelperText: Story = {args: {supporting: 'Choose the service to book'}};
 export const Error: Story = {args: {error: true, errorText: 'A service is required'}};
 export const Disabled: Story = {args: {disabled: true, value: 'haircut'}};
+
+export const LongOptionNarrow: Story = {
+  args: {label: 'Service', value: 'long', options: [{label: 'Full colour treatment with toner, deep conditioning and blow dry', value: 'long'}, ...options]},
+  decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
+};

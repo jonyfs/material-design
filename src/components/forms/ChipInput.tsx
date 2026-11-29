@@ -25,10 +25,12 @@ export interface ChipInputProps {
   /** M3 disabled: outline at on-surface 12%, text and chips at 38%, remove buttons hidden. */
   disabled?: boolean;
   supporting?: string;
+  /** Said under the field while any entry fails `validate`, so the problem is not only a colour. */
+  invalidText?: string;
   style?: object;
 }
 
-export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, disabled = false, supporting, style}: ChipInputProps) {
+export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, invalidText = 'Fix the highlighted entries', disabled = false, supporting, style}: ChipInputProps) {
   const {colors, typescale, shape} = useTheme();
   const [text, setText] = React.useState('');
   const [armed, setArmed] = React.useState(false);
@@ -36,6 +38,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
   const [hovered, setHovered] = React.useState(false);
   const inputRef = React.useRef<any>(null);
   const dim = withAlpha(colors.onSurface, 0.38);
+  const anyBad = validate ? value.some((t) => !validate(t)) : false;
   const full = max != null && value.length >= max;
   const add = (raw) => {
     const parts = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
@@ -69,8 +72,8 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
           return (
             <View key={t + i} style={[styles.chip, {borderRadius: shape.small,
               backgroundColor: disabled ? withAlpha(colors.onSurface, 0.12) : bad ? colors.errorContainer : sel ? colors.secondaryContainer : colors.surfaceContainerHigh,
-              borderColor: sel ? colors.primary : 'transparent'}]}>
-              <Text style={[typescale.labelLarge, {color: disabled ? dim : bad ? colors.onErrorContainer : colors.onSurface}]}>{t}</Text>
+              borderColor: sel ? colors.primary : 'transparent', maxWidth: '100%'}]}>
+              <Text numberOfLines={1} style={[typescale.labelLarge, {flexShrink: 1, color: disabled ? dim : bad ? colors.onErrorContainer : colors.onSurface}]}>{t}</Text>
               {disabled ? null : <Pressable onPress={() => remove(i)} accessibilityRole="button" accessibilityLabel={'Remove ' + t} hitSlop={14}>
                 <Icon name="close" size={16} color={bad ? colors.onErrorContainer : colors.onSurfaceVariant} />
               </Pressable>}
@@ -95,9 +98,9 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
           />
         ) : null}
       </View>
-      {supporting || max != null ? (
+      {supporting || anyBad || max != null ? (
         <View style={{flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16}}>
-          <Text style={[typescale.bodySmall, {flex: 1, color: disabled ? dim : colors.onSurfaceVariant}]}>{supporting || ''}</Text>
+          <Text accessibilityLiveRegion={anyBad ? 'polite' : undefined} style={[typescale.bodySmall, {flex: 1, color: disabled ? dim : anyBad ? colors.error : colors.onSurfaceVariant}]}>{anyBad ? invalidText : supporting || ''}</Text>
           {max != null ? <Text aria-hidden style={[typescale.bodySmall, {color: disabled ? dim : colors.onSurfaceVariant, fontVariant: ['tabular-nums']}]}>{value.length}/{max}</Text> : null}
         </View>
       ) : null}

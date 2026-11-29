@@ -1,4 +1,5 @@
 import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
@@ -42,3 +43,19 @@ export const PrefixAndSuffix: Story = {args: {label: 'Amount', prefix: '$', suff
 export const WithIcons: Story = {args: {label: 'Search', leading: <Icon name="search" />, trailing: <Icon name="mic" />}};
 export const Multiline: Story = {args: {label: 'Message', multiline: true, numberOfLines: 4, maxLength: 200}};
 export const Password: Story = {args: {label: 'Password', secureTextEntry: true}};
+
+const LONG = 'Name as it appears on your government-issued photo identification document';
+/** A label and an error far longer than the field: the label truncates on one line, the error wraps. */
+export const LongLabelAndError: Story = {
+  args: {label: LONG, error: true, errorText: 'Enter the name exactly as printed on the document, including any middle names', value: 'Jane'},
+  decorators: [(Story) => <View style={{width: 280}}><Story /></View>],
+};
+export const LongValueWithCounter: Story = {args: {label: 'Bio', value: 'A very long single line of text that keeps going past the width of the field', maxLength: 120, supporting: 'Shown on your public profile'}};
+export const NarrowRequired: Story = {
+  args: {label: 'Email address for receipts', required: true, supporting: 'We never share it'},
+  decorators: [(Story) => <View style={{width: 220}}><Story /></View>],
+};
+export const RightToLeft: Story = {
+  args: {label: 'Search', value: 'Query', leading: <Icon name="search" />, clearable: true, supporting: 'Mirrors in right-to-left'},
+  decorators: [(Story) => <View {...({dir: 'rtl'} as object)} style={{direction: 'rtl'} as object}><Story /></View>],
+};

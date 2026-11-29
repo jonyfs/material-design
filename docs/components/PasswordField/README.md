@@ -10,3 +10,5 @@
 Don't show rules on sign-in: they're noise for the owner and a hint for someone guessing.
 
 Pass your own `rules` to match your backend; the meter scores length and variety regardless.
+
+The show/hide toggle is a disclosure, so it reports `expanded` (not `checked`) in its accessibility state. Pass `labels` to translate the toggle names and the four strength words.
