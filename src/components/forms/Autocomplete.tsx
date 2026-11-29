@@ -34,6 +34,8 @@ export interface AutocompleteProps {
   /** Replaces the built-in filter, e.g. for a server-side search. Receives the query, returns options. */
   filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
   emptyText?: string;
+  /** Name of the clear button. Default "Clear". */
+  clearLabel?: string;
   supporting?: string;
   error?: boolean;
   errorText?: string;
@@ -61,7 +63,7 @@ let uid = 0;
 
 export function Autocomplete({
   label, value = '', options = [], onChangeText, onSelect, freeSolo = true, minChars = 1, maxResults = 8,
-  filter = defaultFilter, emptyText = 'No matches', supporting, error, errorText, disabled, variant = 'outlined', style,
+  filter = defaultFilter, emptyText = 'No matches', clearLabel = 'Clear', supporting, error, errorText, disabled, variant = 'outlined', style,
 }: AutocompleteProps) {
   const {colors, typescale, elevation, shape} = useTheme();
   const id = React.useMemo(() => 'ac' + ++uid, []);
@@ -123,7 +125,7 @@ export function Autocomplete({
             <Pressable
               onPress={() => { onChangeText?.(''); setOpen(true); }}
               accessibilityRole="button"
-              accessibilityLabel="Clear"
+              accessibilityLabel={clearLabel}
               hitSlop={12}
               style={styles.clear}>
               <Icon name="close" size={20} color={colors.onSurfaceVariant} />
