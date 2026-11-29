@@ -9,13 +9,18 @@
 
 /** 1200 -> "1.2k", 2500000 -> "2.5M", 0.1+0.2 -> "0.3". A short unit ("%", "k") is appended. */
 export function formatTick(v, {unit = ''} = {}) {
+  const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+  const sign = v < 0 ? -1 : 1;
   const abs = Math.abs(v);
-  let n = v, suffix = '';
-  if (abs >= 1e9) { n = v / 1e9; suffix = 'B'; }
-  else if (abs >= 1e6) { n = v / 1e6; suffix = 'M'; }
-  else if (abs >= 1e3) { n = v / 1e3; suffix = 'k'; }
-  const body = String(+n.toFixed(abs >= 1e3 ? 1 : 2));
-  return body + suffix + unit;
+  // pick the largest unit the value reaches; if it rounds up to 1000 of that unit, use the next one
+  for (let i = 0; i < units.length; i++) {
+    const [size, suffix] = units[i];
+    if (abs < size) continue;
+    let n = +(abs / size).toFixed(1);
+    if (n >= 1000 && i > 0) return String(sign * +(abs / units[i - 1][0]).toFixed(1)) + units[i - 1][1] + unit;
+    return String(sign * n) + suffix + unit;
+  }
+  return String(+v.toFixed(2)) + unit;
 }
 
 /** Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot. */
@@ -60,13 +65,48 @@ export function truncateLabel(text, max) {
  */
 export function placeLabels(centers, boxW, total, lanes = 2) {
   const lastRight = new Array(lanes).fill(-Infinity);
-  return centers.map((c, i) => {
-    const lane = i % lanes;
-    const left = Math.max(0, Math.min(total - boxW, c - boxW / 2));
+  const result = new Array(centers.length);
+  // Walk left to right whatever the input order (stable for equal positions); lanes follow the sorted order.
+  const order = centers.map((c, i) => i).sort((a, b) => centers[a] - centers[b] || a - b);
+  order.forEach((idx, rank) => {
+    const lane = rank % lanes;
+    const left = Math.max(0, Math.min(total - boxW, centers[idx] - boxW / 2));
     const show = left >= lastRight[lane] + 4;
     if (show) lastRight[lane] = left + boxW;
-    return {left, show};
+    result[idx] = {left, show};
   });
+  return result;
 }
 
-export default {formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels};
+const hex = (c) => {
+  const h = String(c).replace('#', '');
+  const f = h.length === 3 ? h.replace(/./g, '$&$&') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+};
+
+/** Colour `fg` painted at `alpha` over opaque `bg` (both "#rrggbb"), as "#rrggbb". */
+export function blend(fg, bg, alpha) {
+  const a = hex(fg), b = hex(bg);
+  return '#' + a.map((v, i) => Math.round(v * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+}
+
+/** WCAG 2.x contrast ratio of two "#rrggbb" colours, 1 to 21. */
+export function contrastRatio(c1, c2) {
+  const lum = (c) => {
+    const [r, g, b] = hex(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [hi, lo] = [lum(c1), lum(c2)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * The first of `preferred` that reads at `min` contrast on `bg`; otherwise the better of black and white
+ * (one of them always reaches 4.5). Lets a tinted cell keep its text legible whatever the tint is.
+ */
+export function readableOn(bg, preferred, min = 4.5) {
+  for (const c of preferred) if (contrastRatio(c, bg) >= min) return c;
+  return contrastRatio('#000000', bg) >= contrastRatio('#ffffff', bg) ? '#000000' : '#ffffff';
+}
+
+export default {formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
