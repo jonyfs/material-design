@@ -12,6 +12,7 @@ export const logic = unwrap<{
   ticketCode(eventId: string, n: number): string;
   filterEvents<T extends {title: string; cat: string}>(e: T[], text: string, cat: string | null): T[];
   MAX_PER_ORDER: number;
+  splitTotal(prices: number[], total: number): number[];
 }>(logicModule);
 
 export const CATS = ['Music', 'Food', 'Sport', 'Arts'] as const;

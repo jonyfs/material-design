@@ -26,7 +26,7 @@ export function Organizer() {
     if (!code) return set({scanMsg: 'Enter a ticket code'});
     if (!a) return set({scanMsg: `No ticket with code ${code}`});
     if (s.checkins[a.id]) return set({scanMsg: `${a.name} is already checked in`});
-    set({checkins: {...s.checkins, [a.id]: true}, scanMsg: `Checked in ${a.name}`, scanCode: ''});
+    set({checkins: {...s.checkins, [a.id]: true}, tickets: s.tickets.map((t) => (t.id === a.id && t.status === 'valid' ? {...t, status: 'used'} : t)), scanMsg: `Checked in ${a.name}`, scanCode: ''});
   };
   return (
     <ScreenScroll maxWidth={760}>
@@ -64,7 +64,7 @@ export function AttendeeDetail({route}: {route: Route}) {
         <KV k="Ticket type" v={a.tier} />
         <KV k="Ticket code" v={a.code} />
       </View>
-      <Button variant={inn ? 'outlined' : 'filled'} size="m" onPress={() => set({checkins: {...s.checkins, [a.id]: !inn}})}>{inn ? 'Undo check in' : 'Check in'}</Button>
+      <Button variant={inn ? 'outlined' : 'filled'} size="m" onPress={() => set({checkins: {...s.checkins, [a.id]: !inn}, tickets: s.tickets.map((t) => (t.id === a.id ? {...t, status: inn ? (t.status === 'used' ? 'valid' : t.status) : (t.status === 'valid' ? 'used' : t.status)} : t))})}>{inn ? 'Undo check in' : 'Check in'}</Button>
     </ScreenScroll>
   );
 }

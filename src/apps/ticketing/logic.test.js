@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {quote, applyPromo, canAdd, ticketCode, filterEvents} = require('./logic');
+const {quote, applyPromo, canAdd, ticketCode, filterEvents, splitTotal} = require('./logic');
 
 const tiers = [{id: 'ga', price: 40, left: 10}, {id: 'vip', price: 120, left: 2}];
 
@@ -42,4 +42,15 @@ test('filterEvents matches text and category', () => {
   assert.deepEqual(filterEvents(ev, 'jazz', null).map((e) => e.id), [1]);
   assert.deepEqual(filterEvents(ev, '', 'Food').map((e) => e.id), [2]);
   assert.equal(filterEvents(ev, 'zzz', null).length, 0);
+});
+
+test('splitTotal shares the total in proportion to ticket prices and sums exactly', () => {
+  assert.deepEqual(splitTotal([40, 80, 80], 200), [40, 80, 80]);
+  assert.deepEqual(splitTotal([40, 80, 80], 220), [44, 88, 88]);
+  const s = splitTotal([10, 10, 10], 100);
+  assert.deepEqual(s, [33.33, 33.33, 33.34]);
+  assert.equal(Math.round(s.reduce((a, b) => a + b, 0) * 100) / 100, 100);
+});
+test('splitTotal of nothing is empty', () => {
+  assert.deepEqual(splitTotal([], 50), []);
 });

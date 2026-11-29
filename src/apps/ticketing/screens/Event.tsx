@@ -18,6 +18,7 @@ import {ScreenScroll, SectionTitle, Placeholder, useAppNav, useAppState, fixture
 import {eventById, logic, tiersLeft, when} from '../data';
 import {emptyCheckout, type GateState} from '../state';
 import {Muted, KV} from '../ui';
+import {undoOrder, useToast} from '../toast';
 
 export function EventPage() {
   const {colors, typescale} = useTheme();
@@ -26,6 +27,7 @@ export function EventPage() {
   const e0 = eventById(s.selected);
   const e = {...e0, tiers: tiersLeft(e0, s.tickets)};
   const q = logic.quote(e.tiers, s.cart, s.promo);
+  const {toast, clear} = useToast('event');
   const co = s.checkout;
   const patchCo = (p: Partial<typeof co>) => set({checkout: {...co, ...p}});
   const setQty = (id: string, v: number) => set({cart: {...s.cart, [id]: v}});
@@ -47,12 +49,18 @@ export function EventPage() {
     if (co.step === 1 && errs.sig) return;
     if (co.step === 1) return patchCo({step: 2, tried: false});
     if (errs.card) return;
+    // Seats may have gone while the sheet was open: re-check against the current stock before charging.
+    const stock = tiersLeft(eventById(s.selected), s.tickets);
+    if (stock.some((t) => (s.cart[t.id] || 0) > t.left)) {
+      set({cart: Object.fromEntries(stock.map((t) => [t.id, Math.min(s.cart[t.id] || 0, t.left)])), checkout: emptyCheckout(), holdEnd: null, toast: {screen: 'event', msg: 'Not enough seats left. Your cart was updated.'}});
+      return;
+    }
     const ids: string[] = [];
-    const made = e.tiers.flatMap((t) => Array.from({length: s.cart[t.id] || 0}, () => t.id));
-    const tickets = made.map((tier, i) => { const id = `t${s.seq + i + 1}`; ids.push(id); return {id, eventId: e.id, tier, code: logic.ticketCode(e.id, s.seq + i), status: 'valid' as const, paid: Math.round(q.total / q.count * 100) / 100, holder: co.name.trim(), email: co.email.trim()}; });
-    set({tickets: [...s.tickets, ...tickets], seq: s.seq + made.length, cart: {}, promo: null, promoText: '', checkout: emptyCheckout(), holdEnd: null, undoIds: ids, snack: `Order placed: ${made.length} ticket${made.length === 1 ? '' : 's'}`});
+    const made = e.tiers.flatMap((t) => Array.from({length: s.cart[t.id] || 0}, () => t));
+    const shares = logic.splitTotal(made.map((t) => t.price), q.total);
+    const tickets = made.map((t, i) => { const id = `t${s.seq + i + 1}`; ids.push(id); return {id, eventId: e.id, tier: t.id, code: logic.ticketCode(e.id, s.seq + i), status: 'valid' as const, paid: shares[i], holder: co.name.trim(), email: co.email.trim()}; });
+    set({tickets: [...s.tickets, ...tickets], seq: s.seq + made.length, cart: {}, promo: null, promoText: '', checkout: emptyCheckout(), holdEnd: null, toast: {screen: 'event', msg: `Order placed: ${made.length} ticket${made.length === 1 ? '' : 's'}`, undo: {kind: 'order', ids}}});
   };
-  const undo = () => set({tickets: s.tickets.filter((t) => !s.undoIds.includes(t.id)), undoIds: [], snack: 'Order cancelled'});
   const tierName = (id: string) => e.tiers.find((t) => t.id === id)?.name ?? id;
   return (
     <View style={{flex: 1}}>
@@ -90,12 +98,13 @@ export function EventPage() {
           <KV k="Total" v={f.money(q.total)} />
         </View>
         <Button variant="filled" size="m" disabled={q.count === 0} onPress={openCheckout}>{q.count ? `Checkout, ${f.money(q.total)}` : 'Choose tickets'}</Button>
-        <Snackbar inline open={!!s.snack} action={s.undoIds.length ? {label: 'Undo', onPress: undo} : {label: 'Tickets', onPress: () => { set({snack: null}); nav.select('tickets'); }}} onDismiss={() => set({snack: null, undoIds: []})}>{s.snack ?? ''}</Snackbar>
+        <Snackbar inline open={!!toast} action={toast?.undo ? {label: 'Undo', onPress: () => undoOrder(s, set)} : {label: 'Dismiss', onPress: clear}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
+        {toast?.undo ? <Button variant="text" size="m" onPress={() => nav.select('tickets')}>View my tickets</Button> : null}
       </ScreenScroll>
       <BottomSheet open={co.open} variant="modal" height="85%" onDismiss={() => set({checkout: emptyCheckout(), holdEnd: null})}
         header={<View style={{paddingHorizontal: 24, paddingBottom: 8, gap: 8}}>
           <Text accessibilityRole="header" style={[typescale.titleLarge, {color: colors.onSurface}]}>Checkout</Text>
-          {s.holdEnd ? <Countdown endsAt={s.holdEnd} duration={600} warnBelow={60} onExpired={() => set({checkout: emptyCheckout(), holdEnd: null, snack: 'Seat hold expired. Choose your tickets again.', undoIds: []})} /> : null}
+          {s.holdEnd ? <Countdown endsAt={s.holdEnd} duration={600} warnBelow={60} onExpired={() => set({checkout: emptyCheckout(), holdEnd: null, toast: {screen: 'event', msg: 'Seat hold expired. Choose your tickets again.'}})} /> : null}
         </View>}>
         <View style={{padding: 24, gap: 16}}>
           <Stepper steps={[{label: 'Details'}, {label: 'Waiver'}, {label: 'Pay'}]} active={co.step} />

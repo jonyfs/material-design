@@ -14,10 +14,12 @@ import {ScreenScroll, SectionTitle, Placeholder, useAppNav, useAppState, fixture
 import {eventById, when} from '../data';
 import type {GateState} from '../state';
 import {KV, Muted} from '../ui';
+import {useToast} from '../toast';
 
 export function Tickets() {
   const nav = useAppNav();
   const [s, set] = useAppState<GateState>();
+  const {toast, clear} = useToast('tickets');
   const mine = s.tickets.filter((t) => t.status !== 'refunded');
   return (
     <ScreenScroll maxWidth={720}>
@@ -30,7 +32,7 @@ export function Tickets() {
             items={mine.map((t) => { const e = eventById(t.eventId); return {headline: e.title, supporting: `${when(e)} · ${t.tier === 'vip' ? 'VIP' : 'General admission'} · ${t.status === 'used' ? 'Used' : 'Valid'}`}; })} />
         </>
       )}
-      <Snackbar inline open={!!s.snack} action={{label: 'Dismiss', onPress: () => set({snack: null})}} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
+      <Snackbar inline open={!!toast} action={{label: 'Dismiss', onPress: clear}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
     </ScreenScroll>
   );
 }
@@ -39,14 +41,15 @@ export function TicketDetail({route}: {route: Route}) {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<GateState>();
+  const {toast: tt, clear: clearT} = useToast('ticket');
   const t = s.tickets.find((x) => x.id === route.params?.id) ?? s.tickets[0];
   if (!t) return <ScreenScroll><Muted>This ticket is no longer available.</Muted></ScreenScroll>;
   const e = eventById(t.eventId);
   const open = s.menuFor === t.id;
   const act = (k: string) => {
-    if (k === 'refund') { set({tickets: s.tickets.map((x) => (x.id === t.id ? {...x, status: 'refunded'} : x)), balance: Math.round((s.balance + t.paid) * 100) / 100, menuFor: null, snack: `Ticket refunded: ${f.money(t.paid)} back in your wallet`}); nav.back(); return; }
+    if (k === 'refund') { set({tickets: s.tickets.map((x) => (x.id === t.id ? {...x, status: 'refunded'} : x)), balance: Math.round((s.balance + t.paid) * 100) / 100, menuFor: null, toast: {screen: 'tickets', msg: `Ticket refunded: ${f.money(t.paid)} credited to your wallet`}}); nav.back(); return; }
     if (k === 'used') { set({tickets: s.tickets.map((x) => (x.id === t.id ? {...x, status: 'used'} : x)), menuFor: null}); return; }
-    set({menuFor: null, snack: 'Ticket link copied (demo)'});
+    set({menuFor: null, toast: {screen: 'ticket', msg: 'Ticket link copied (demo)'}});
   };
   return (
     <ScreenScroll maxWidth={520}>
@@ -71,7 +74,8 @@ export function TicketDetail({route}: {route: Route}) {
         <KV k="Type" v={t.tier === 'vip' ? 'VIP' : 'General admission'} />
       </View>
       {t.status === 'used' ? <Banner tone="info">This ticket was scanned at the gate.</Banner> : null}
-      <Button variant="tonal" size="m" onPress={() => { set({selected: e.id}); nav.select('event'); }}>View event</Button>
+      <Button variant="tonal" size="m" onPress={() => { set({selected: e.id, cart: {}, promo: null, promoText: '', promoError: null}); nav.select('event'); }}>View event</Button>
+      <Snackbar inline open={!!tt} action={{label: 'Dismiss', onPress: clearT}} onDismiss={clearT}>{tt?.msg ?? ''}</Snackbar>
     </ScreenScroll>
   );
 }
