@@ -18,6 +18,15 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Block Google Sans fonts
+        run: |
+          if git ls-files | grep -i -E 'google[-_ ]?sans|(^|/)GoogleSans[^/]*\.(ttf|otf|woff2?)$'; then
+            echo "Google Sans is proprietary and must not be committed (see ATTRIBUTION.md)."
+            exit 1
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build-storybook
+      - name: Audit production dependencies (non-blocking)
+        run: pnpm audit --prod
+        continue-on-error: true
