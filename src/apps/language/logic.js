@@ -15,7 +15,7 @@ function xpFor(correct, total, streakDays) {
 
 /** Leitner boxes 1..5. */
 function nextBox(box, correct) { return correct ? Math.min(5, box + 1) : 1; }
-function intervalDays(box) { return [1, 2, 4, 8, 16][box - 1]; }
+function intervalDays(box) { return [1, 2, 4, 8, 16][Math.min(5, Math.max(1, Math.round(box || 1))) - 1]; }
 function isDue(card) { return card.due <= 0; }
 
 function sortRows(rows, key, dir) {

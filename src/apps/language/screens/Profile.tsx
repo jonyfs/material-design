@@ -13,7 +13,8 @@ import {VariableHeading} from '../../../components/futurist/VariableHeading';
 import {ScreenScroll, SectionTitle, useAppState, fixtures as f, type Route} from '../../_shared';
 import {achievements, board} from '../data';
 import type {LingoState} from '../state';
-import {Deco, KV, Muted} from '../ui';
+import {Deco, KV, Muted, Stat} from '../ui';
+import {Snackbar} from '../../../components/collections/Snackbar';
 
 export function Profile() {
   const {colors, typescale} = useTheme();
@@ -29,8 +30,8 @@ export function Profile() {
         <Deco><Avatar name={s.name} size="xl" /></Deco>
         <VariableHeading trigger="press" axes={{wght: 700}} style={[typescale.headlineMedium, {color: colors.onSurface}]}>{s.name}</VariableHeading>
         <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center'}}>
-          <Chip variant="assist" icon="bolt" label={`${s.xp} XP`} />
-          <Chip variant="assist" icon="local_fire_department" label={`${s.streak} day streak`} />
+          <Stat icon="bolt" text={`${s.xp} XP`} />
+          <Stat icon="local_fire_department" text={`${s.streak} day streak`} />
         </View>
       </View>
       <SectionTitle>Daily goal</SectionTitle>
@@ -40,12 +41,13 @@ export function Profile() {
       <ExpressiveTextField label="Name" labelPosition="above" value={s.nameDraft} error={!!s.nameError} errorText={s.nameError ?? undefined} onChangeText={(t) => set({nameDraft: t, nameError: null})} />
       <Button variant="filled" size="m" onPress={save}>Save name</Button>
       <SectionTitle>Achievements</SectionTitle>
-      <Carousel variant="uncontained" label="Achievements"
+      <Carousel variant="uncontained" label="Achievements" onSelect={(_, i) => set({snack: `${achievements[i].label}: ${achievements[i].supporting}. ${s.earned.includes(achievements[i].key) ? 'Earned' : 'Not earned yet'}`})}
         items={achievements.map((a) => ({key: a.key, label: a.label, supporting: s.earned.includes(a.key) ? 'Earned' : 'Locked', media: (
           <View style={{flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: s.earned.includes(a.key) ? colors.primaryContainer : colors.surfaceContainerHigh}}>
             <MaterialShape name={a.shape} size={64} color={s.earned.includes(a.key) ? colors.primary : colors.outline} />
           </View>
         )}))} />
+      <Snackbar inline open={!!s.snack} action={{label: 'Dismiss', onPress: () => set({snack: null})}} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
     </ScreenScroll>
   );
 }

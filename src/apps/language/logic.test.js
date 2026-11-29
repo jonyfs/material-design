@@ -39,3 +39,9 @@ test('sortRows orders by key and direction without mutating', () => {
   assert.deepEqual(sortRows(rows, 'n', 'asc').map((r) => r.n), ['a', 'b']);
   assert.equal(rows[0].n, 'b');
 });
+
+test('intervalDays clamps boxes outside 1 to 5 to the nearest interval', () => {
+  assert.equal(intervalDays(0), 1);
+  assert.equal(intervalDays(9), 16);
+  assert.equal(intervalDays(undefined), 1);
+});

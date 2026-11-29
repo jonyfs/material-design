@@ -16,7 +16,7 @@ import {VariableHeading} from '../../../components/futurist/VariableHeading';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
 import {achievements, logic, questionsFor, units} from '../data';
 import type {LingoState} from '../state';
-import {Muted} from '../ui';
+import {Muted, Stat} from '../ui';
 
 function useStart() {
   const nav = useAppNav();
@@ -36,8 +36,8 @@ export function Learn() {
       <Card variant="filled" style={{padding: 20, gap: 8, backgroundColor: colors.tertiaryContainer}}>
         <VariableHeading trigger="press" axes={{wght: 800}} style={[typescale.headlineMedium, {color: colors.onTertiaryContainer}]}>Hello, Zelani</VariableHeading>
         <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-          <Chip variant="assist" icon="bolt" label={`${s.xp} XP`} />
-          <Chip variant="assist" icon="local_fire_department" label={`${s.streak} day streak`} />
+          <Stat icon="bolt" text={`${s.xp} XP`} />
+          <Stat icon="local_fire_department" text={`${s.streak} day streak`} />
         </View>
         <Text style={[typescale.bodyMedium, {color: colors.onTertiaryContainer}]}>Zelani is an invented language, made for this demo.</Text>
       </Card>

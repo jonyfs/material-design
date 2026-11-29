@@ -11,12 +11,15 @@ import {Muted} from '../ui';
 
 export function Board() {
   const nav = useAppNav();
+  const [w, setW] = React.useState(400);
+  const narrow = w < 440;
   const [s, set] = useAppState<LingoState>();
   const mult = s.scope === 'week' ? 1 : 6;
   const rows = [...board.map((b) => ({...b, xp: b.xp * mult})), {id: 'you', name: 'You', xp: s.xp * (s.scope === 'week' ? 1 : 3), streak: s.streak, league: 'Silver'}];
   const sorted = logic.sortRows(rows, s.boardSort, s.boardDir).map((r, i) => ({...r, rank: i + 1}));
   return (
     <ScreenScroll maxWidth={820}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} />
       <View style={{flexDirection: 'row', gap: 8}}>
         <Chip variant="filter" label="This week" selected={s.scope === 'week'} onPress={() => set({scope: 'week'})} />
         <Chip variant="filter" label="All time" selected={s.scope === 'all'} onPress={() => set({scope: 'all'})} />
@@ -24,7 +27,7 @@ export function Board() {
       <SectionTitle>Standings</SectionTitle>
       <Card variant="outlined" style={{padding: 8}}>
         <Grade title="Leaderboard" sortKey={s.boardSort} sortDir={s.boardDir} onSort={(k, d) => set({boardSort: k, boardDir: d})} zebra
-          columns={[{key: 'rank', label: '#', render: 'number', width: 44}, {key: 'name', label: 'Learner', render: 'text', width: 150}, {key: 'xp', label: 'XP', render: 'bar', width: 140, accent: 'primary'}, {key: 'streak', label: 'Streak', render: 'number', width: 70}]}
+          columns={narrow ? [{key: 'rank', label: '#', render: 'number', width: 36}, {key: 'name', label: 'Learner', render: 'text', width: 140}, {key: 'xp', label: 'XP', render: 'number', width: 90}] : [{key: 'rank', label: '#', render: 'number', width: 44}, {key: 'name', label: 'Learner', render: 'text', width: 150}, {key: 'xp', label: 'XP', render: 'bar', width: 140, accent: 'primary'}, {key: 'streak', label: 'Streak', render: 'number', width: 70}]}
           rows={sorted} onRowPress={(r) => nav.push({screen: 'learner', params: {id: r.id}, title: String(r.name)})} />
       </Card>
       <Muted>Select a row to see a learner profile. Sort by any column header.</Muted>
