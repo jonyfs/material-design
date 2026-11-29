@@ -65,7 +65,7 @@ export function BarChart({
   const innerH = Math.max(0, height - padT - padB);
   const r = shape.extraSmall ?? 4;
 
-  const bars = [];
+  const bars: React.ReactNode[] = [];
   if (n && w > 0) {
     const slot = (horiz ? innerH : innerW) / n;
     const groupPad = slot * 0.22;

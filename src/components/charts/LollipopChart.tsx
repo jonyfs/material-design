@@ -208,7 +208,7 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
             return (
               <G key={si}>
                 <Path d={U.linePath(pts)} fill="none" stroke={c} strokeWidth={2.5} strokeLinecap="round"
-                  strokeDasharray={U.seriesDash(si) ? U.seriesDash(si).join(',') : undefined} />
+                  strokeDasharray={U.seriesDash(si)?.join(',')} />
                 {pts.map((p, i) => <Circle key={i} cx={p[0]} cy={p[1]} r={4} fill={colors.surface} stroke={c} strokeWidth={2.5} />)}
               </G>
             );

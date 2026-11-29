@@ -70,7 +70,7 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
             <G key={si}>
               {fill ? <Path d={d} fill={c} fillOpacity={0.18} /> : null}
               <Path d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
-                strokeDasharray={U.seriesDash(si) ? U.seriesDash(si).join(',') : undefined} />
+                strokeDasharray={U.seriesDash(si)?.join(',')} />
               {pts.map((p, i) => <Circle key={i} cx={p[0]} cy={p[1]} r={2.5} fill={c} />)}
             </G>
           );

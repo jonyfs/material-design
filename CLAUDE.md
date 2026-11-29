@@ -10,7 +10,7 @@ pnpm install           # run first: every command below needs node_modules
 pnpm storybook         # dev server on http://127.0.0.1:6006 (fixed port, --exact-port), MCP at /mcp
 pnpm build-storybook   # static build; CI runs this on every pull request
 pnpm test              # calendar-core unit tests (node:test)
-pnpm typecheck         # not in CI yet: about 120 inherited errors, do not add new ones
+pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
 ```
 
 Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006, so a silent port change breaks the MCP link. If 6006 is busy, free it. Run Storybook CLI tools with `pnpm exec storybook ...` (after `pnpm install`), not a global install.
