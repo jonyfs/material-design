@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {LineChart, AreaChart, Sparkline} from './LineChart';
 import {revenueSeries, months, manyPointsSeries, manyLabels, sparkData} from './sampleData';
@@ -41,3 +42,14 @@ export const SparklineDefault: Story = {render: () => <Sparkline data={sparkData
 export const SparklineLine: Story = {render: () => <Sparkline data={sparkData} area={false} width={160} height={48} accent="tertiary" />};
 export const SparklineError: Story = {render: () => <Sparkline data={[14, 12, 13, 9, 8, 6, 7, 4]} accent="error" />};
 export const SparklineEmpty: Story = {render: () => <Sparkline data={[]} />};
+
+/** Locks the narrow case: labels thin out and the y gutter holds, instead of every label wrapping or overlapping. */
+export const Narrow: Story = {
+  render: (args) => <View style={{width: 240}}><LineChart {...args} /></View>,
+};
+/** Large values print compactly (1.2k, not 1200) so the gutter stays small. */
+export const LargeValues: Story = {args: {series: revenueSeries.map(s => ({...s, data: s.data.map(v => v * 1000)})), labels: months, unit: ''}};
+/** Right-to-left: the plot keeps its data order while the surrounding layout mirrors. */
+export const RightToLeft: Story = {
+  render: (args) => <View style={{direction: 'rtl'}}><LineChart {...args} /></View>,
+};

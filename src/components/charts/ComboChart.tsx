@@ -3,6 +3,9 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
+import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Dual-encoding and range shapes — combo, Cleveland dot plot, floating bars, step area, 100% bar.
@@ -14,6 +17,11 @@ import U from './chartUtils';
 const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 
 export interface ComboChartProps {
+  /** Text shown when there is no data. */
+  emptyText?: string;
+  /** Legend names used when `bars.label` / `line.label` are missing. */
+  barsLabel?: string;
+  lineLabel?: string;
   labels?: string[];
   bars?: {label?: string; data: number[]};
   line?: {label?: string; data: number[]};
@@ -33,14 +41,17 @@ export interface ComboChartProps {
  * scales are computed independently and each axis is drawn in its own series colour, so which line
  * belongs to which axis is never a guess.
  */
-export function ComboChart({labels = [], bars, line, height = 180, lineUnit = '', barUnit = '', title, accessibilityLabel, style}: ComboChartProps) {
+export function ComboChart({labels = [], bars, line, height = 180, lineUnit = '', barUnit = '', title, emptyText = 'No data to show', barsLabel = 'Bars', lineLabel = 'Line', accessibilityLabel, style}: ComboChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const padL = 36, padR = 36, padT = 12, padB = labels.length ? 20 : 6;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
+  const padT = 12, padB = 4;
   const bd = bars?.data || [], ld = line?.data || [];
   const n = Math.max(bd.length, ld.length, 1);
   const bHi = Math.max(1, ...bd), lLo = Math.min(...ld, 0), lHi = Math.max(1, ...ld);
+  const bTicks = U.ticks(0, bHi, 4), lTicks = U.ticks(lLo, lHi, 4);
+  const padL = Math.max(28, T.tickLabelWidth(bTicks.map(t => T.formatTick(t, {unit: barUnit})), 6.4));
+  const padR = Math.max(28, T.tickLabelWidth(lTicks.map(t => T.formatTick(t, {unit: lineUnit})), 6.4));
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const syB = U.scale(0, bHi, padT + ih, padT);
   const syL = U.scale(lLo, lHi, padT + ih, padT);
   const slot = iw / n;
@@ -52,7 +63,7 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
       accessibilityLabel={accessibilityLabel || `${title || 'Combo chart'}. ${bars?.label || 'bars'} ${bd[0]}${barUnit} to ${bd[n - 1]}${barUnit} on the left axis; ${line?.label || 'line'} ${ld[0]}${lineUnit} to ${ld[n - 1]}${lineUnit} on the right.`}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {U.ticks(0, bHi, 4).map((t, i) => (
+          {bTicks.map((t, i) => (
             <SvgLine key={i} x1={padL} y1={syB(t)} x2={padL + iw} y2={syB(t)} stroke={colors.outlineVariant} strokeWidth={1} />
           ))}
           {bd.map((v, i) => (
@@ -66,10 +77,17 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
           ))}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row'}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
-        </View>
+      {w > 0 && bd.length ? <YAxisLabels ticks={bTicks} toY={syB} gutter={padL} unit={barUnit} /> : null}
+      {w > 0 && ld.length ? <YAxisLabels ticks={lTicks} toY={syL} gutter={padR} unit={lineUnit} side="right" /> : null}
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={slot} xAt={i => padL + slot * i + slot / 2} containerWidth={w} />
+      ) : null}
+      {w > 0 && !bd.length && !ld.length ? (
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View>
+      ) : null}
+      {bd.length || ld.length ? (
+        <ChartLegend style={{marginTop: 12}} distinguishBy="color+dash"
+          series={[{label: bars?.label || barsLabel}, {label: line?.label || lineLabel}]} />
       ) : null}
     </View>
   );
