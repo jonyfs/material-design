@@ -3,7 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {LinearProgress} from './LinearProgress';
-import {remainingAnnouncement, elapsedAnnouncement, elapsedMark} from './timeCopy';
+import {remainingAnnouncement, elapsedAnnouncement, elapsedMark, countdownLive, type CountdownLabels} from './timeCopy';
 
 /**
  * Time running out — a slot held while the client finishes booking, an offer, a code's validity.
@@ -26,6 +26,8 @@ export interface CountdownProps {
   announceAt?: number[];
   announce?: (secondsLeft: number) => string;
   warnBelow?: number;
+  /** Words for the live region. Default `{timeUp: 'Time is up'}`. */
+  labels?: Partial<CountdownLabels>;
   onExpired?: () => void;
   icon?: string | null;
   style?: object;
@@ -35,7 +37,7 @@ const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); retu
 
 export function Countdown({
   endsAt, duration, format = (t) => t, announceAt = [60, 10], icon = 'timer', warnBelow = 60,
-  announce = remainingAnnouncement,
+  announce = remainingAnnouncement, labels,
   onExpired, style,
 }: CountdownProps) {
   const {colors, typescale} = useTheme();
@@ -49,7 +51,7 @@ export function Countdown({
   const warn = secs <= warnBelow;
   /* The live text is the LAST threshold crossed, so it changes exactly once per mark. */
   const mark = [...announceAt].sort((a, b) => a - b).find((m) => secs <= m);
-  const live = secs > 0 && mark != null ? announce(mark) : secs === 0 ? 'Time is up' : '';
+  const live = countdownLive(secs, mark, announce, labels);
   return (
     <View style={[styles.root, style]}>
       <View style={styles.row}>

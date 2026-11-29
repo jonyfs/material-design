@@ -21,3 +21,25 @@ test('elapsedMark rounds down to the interval', () => {
   assert.equal(elapsedMark(4, 5), 0);
   assert.equal(elapsedMark(7, 0), 7);
 });
+
+import {timelineItemLabel, countdownLive} from './timeCopy.ts';
+
+test('timeline label: English defaults, current reads "in progress"', () => {
+  assert.equal(timelineItemLabel({time: '09:00', title: 'Packed', status: 'done'}), '09:00, Packed, done');
+  assert.equal(timelineItemLabel({title: 'Out', status: 'current'}), 'Out, in progress');
+  assert.equal(timelineItemLabel({title: 'Failed', status: 'error'}), 'Failed, error');
+  assert.equal(timelineItemLabel({title: 'Next', status: 'upcoming'}), 'Next, upcoming');
+  assert.equal(timelineItemLabel({title: 'No status'}), 'No status, done');
+});
+test('timeline label: labels override words; an explicit blank drops the word', () => {
+  assert.equal(timelineItemLabel({title: 'Saiu', status: 'current'}, {inProgress: 'em andamento'}), 'Saiu, em andamento');
+  assert.equal(timelineItemLabel({title: 'Ok', status: 'done'}, {done: ''}), 'Ok');
+  assert.equal(timelineItemLabel({title: 'Ok', status: 'error'}, {done: 'x'}), 'Ok, error');
+});
+test('countdown live: mark text while running, time up at zero, overridable', () => {
+  const announce = (m) => m + ' left';
+  assert.equal(countdownLive(30, 60, announce), '60 left');
+  assert.equal(countdownLive(300, undefined, announce), '');
+  assert.equal(countdownLive(0, 10, announce), 'Time is up');
+  assert.equal(countdownLive(0, 10, announce, {timeUp: 'Tempo esgotado'}), 'Tempo esgotado');
+});

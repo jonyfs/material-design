@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, TextInput, Pressable, ScrollView, StyleSheet} from '../../rn';
+import {View, Text, TextInput, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
@@ -36,6 +36,10 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   const [hi, setHi] = React.useState(0);
   const id = React.useMemo(() => 'cmd' + ++uid, []);
   React.useEffect(() => { if (open) { setQ(''); setHi(0); } }, [open]);
+  /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
+  const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
   if (!open) return null;
   const f = fold(q.trim());
   const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
@@ -44,20 +48,25 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
     const k = e.nativeEvent.key;
     if (k === 'ArrowDown') { e.preventDefault?.(); setHi((h) => Math.min(list.length - 1, h + 1)); }
     else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(0, h - 1)); }
-    else if (k === 'Enter') runAt(hi);
+    else if (k === 'Enter') {
+      /* Cancel the key's default action: runAt closes the palette and useModalFocus hands focus back to the trigger inside this
+         keydown, so without it the browser delivers the same Enter to the trigger and its onPress opens an empty palette again. */
+      e.preventDefault?.();
+      runAt(hi);
+    }
     else if (k === 'Escape') onClose?.();
   };
   let last: string | null | undefined = null;
   return (
     <View style={[styles.scrim, {backgroundColor: 'rgba(0,0,0,.32)'}]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close command palette" tabIndex={-1} />
-      <View accessibilityRole="dialog" aria-modal aria-label="Command palette"
+      <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label="Command palette"
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>
         <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]}>
           <Icon name="search" size={22} color={colors.onSurfaceVariant} />
           {/* No ring: the palette is modal, this is its only field and it is focused on open; the
               header's divider and the caret mark it. A 3dp ring inside the header doubled the frame. */}
-          <TextInput autoFocus focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); }} onKeyPress={onKey}
+          <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); }} onKeyPress={onKey}
             placeholder={placeholder} placeholderTextColor={colors.onSurfaceVariant}
             role="combobox" aria-expanded aria-controls={id} aria-activedescendant={list[hi] ? id + '-' + hi : undefined}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />

@@ -1,5 +1,6 @@
 import React from 'react';
 import type {ScrollViewProps} from '../rn';
+import {contentOverflows} from './scrollRule';
 
 /**
  * Props for a ScrollView whose content may overflow. A region that scrolls must be reachable by keyboard
@@ -8,7 +9,7 @@ import type {ScrollViewProps} from '../rn';
  */
 export function useScrollableBody(label: string): ScrollViewProps {
   const [box, setBox] = React.useState({view: 0, content: 0});
-  const scrolls = box.content > box.view + 1;
+  const scrolls = contentOverflows(box.view, box.content);
   return {
     onLayout: (e: {nativeEvent: {layout: {height: number}}}) => {
       const h = e.nativeEvent.layout.height;
