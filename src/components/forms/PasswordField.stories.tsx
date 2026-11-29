@@ -13,9 +13,11 @@ const meta = {
     disabled: {control: 'boolean'},
     error: {control: 'boolean'},
     required: {control: 'boolean'},
+    rules: {control: false},
   },
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? '');
+    React.useEffect(() => setV(args.value ?? ''), [args.value]);
     return <PasswordField {...args} value={v} onChangeText={setV} />;
   },
 } satisfies Meta<typeof PasswordField>;
@@ -27,8 +29,8 @@ export const Default: Story = {};
 export const Filled: Story = {args: {variant: 'filled'}};
 export const NewPassword: Story = {args: {mode: 'new', label: 'New password', value: 'Abc12345'}};
 export const CustomRules: Story = {
-  args: {mode: 'new', label: 'New password', rules: [{label: 'At least 6 characters', test: (v: string) => v.length >= 6}, {label: 'Contains a digit', test: (v: string) => /\d/.test(v)}]},
+  args: {mode: 'new', label: 'New password', rules: [{label: 'At least 12 characters', test: (v: string) => v.length >= 12}, {label: 'Contains a digit', test: (v: string) => /\d/.test(v)}]},
 };
 export const WithHelperText: Story = {args: {supporting: 'Use the password from your last login'}};
-export const Error: Story = {args: {error: true, errorText: 'Incorrect password', value: 'wrong'}};
+export const Error: Story = {args: {error: true, errorText: 'Incorrect email or password', value: 'wrong'}};
 export const Disabled: Story = {args: {disabled: true}};
