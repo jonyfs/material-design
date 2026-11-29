@@ -9,8 +9,7 @@ import {EmptyState} from '../../../components/collections/EmptyState';
 import {LinearProgress} from '../../../components/collections/LinearProgress';
 import {Timeline} from '../../../components/collections/Timeline';
 import {Rating} from '../../../components/forms/Rating';
-import {FlowGrid} from '../grid';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f, type Route} from '../../_shared';
+import {ScreenScroll, Grid, SectionTitle, useAppNav, useAppState, fixtures as f, type Route} from '../../_shared';
 import {stagesFor, nextStage, addLine, money, type Order} from '../data';
 import {Toast, type FgState} from '../ui';
 
@@ -25,7 +24,7 @@ export function Orders() {
     <ScreenScroll maxWidth={720}>
       <Tabs tabs={[{key: 'active', label: 'Active'}, {key: 'past', label: 'Past'}]} activeKey={s.ordersTab} onChange={(k) => set({ordersTab: k})} />
       {list.length ? (
-        <FlowGrid minItem={300}>
+        <Grid minItem={300}>
           {list.map((o) => {
             const st = stagesFor(o.mode)[o.stage];
             return (
@@ -38,7 +37,7 @@ export function Orders() {
               </Card>
             );
           })}
-        </FlowGrid>
+        </Grid>
       ) : (
         <EmptyState icon="receipt_long" headline={s.ordersTab === 'active' ? 'No active orders' : 'No past orders yet'} body="When you order, it shows up here."
           action={{label: 'Find something to eat', onPress: () => nav.select('discover')}} />

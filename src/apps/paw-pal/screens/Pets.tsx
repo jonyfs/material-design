@@ -9,8 +9,7 @@ import {MaterialShape} from '../../../components/expressive/MaterialShape';
 import {ColorSwatchPicker} from '../../../components/forms/ColorSwatchPicker';
 import {Select} from '../../../components/forms/Select';
 import {TextField} from '../../../components/forms/TextField';
-import {FlowGrid} from '../grid';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, Grid, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
 import {SWATCHES, SPECIES, ageLabel, vaccineStatus, dayLabel, type Pet} from '../data';
 import {Deco, Toast, type PawState} from '../ui';
 
@@ -32,7 +31,7 @@ export function Pets() {
         </Banner>
       ) : null}
       <SectionTitle>Your pets</SectionTitle>
-      <FlowGrid minItem={240}>
+      <Grid minItem={240}>
         {s.pets.map((p) => (
           <Card key={p.id} variant="outlined">
             <Pressable accessibilityRole="button" onPress={() => nav.push({screen: 'pet', params: {id: p.id}, title: p.name})} style={{flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, minHeight: 88}}>
@@ -45,7 +44,7 @@ export function Pets() {
             </Pressable>
           </Card>
         ))}
-      </FlowGrid>
+      </Grid>
       <Toast />
     </ScreenScroll>
   );

@@ -12,8 +12,7 @@ import {EmptyState} from '../../../components/collections/EmptyState';
 import {Rating} from '../../../components/forms/Rating';
 import {TextField} from '../../../components/forms/TextField';
 import {SideSheet} from '../../../components/sheets/SideSheet';
-import {FlowGrid} from '../grid';
-import {ScreenScroll, SectionTitle, Placeholder, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, Grid, SectionTitle, Placeholder, useAppNav, useAppState, type Route} from '../../_shared';
 import {products, CATEGORIES, applyCode, shopTotals, money} from '../data';
 import {Toast, type PawState} from '../ui';
 
@@ -45,7 +44,7 @@ export function Shop() {
           <Chip variant="assist" icon="shopping_cart" label={`Cart (${count})`} onPress={() => set({cartOpen: true})} />
         </View>
         {list.length ? (
-          <FlowGrid minItem={200}>
+          <Grid minItem={200}>
             {list.map((p) => (
               <Card key={p.id} variant="outlined" style={{overflow: 'hidden'}}>
                 <Pressable accessibilityRole="button" onPress={() => nav.push({screen: 'product', params: {id: p.id}, title: p.name})} style={{minHeight: 48}}>
@@ -61,7 +60,7 @@ export function Shop() {
                 </View>
               </Card>
             ))}
-          </FlowGrid>
+          </Grid>
         ) : <EmptyState variant="noResults" headline="Nothing found" body="Try another word or category." action={{label: 'Clear search', onPress: () => set({shopQuery: '', shopCat: 'All'})}} />}
         <Toast />
       </ScreenScroll>
