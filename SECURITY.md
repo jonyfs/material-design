@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-This project is pre-1.0. Only the latest commit on `main` and the latest tagged release receive fixes.
+No version has been released yet: the package is private and at `0.0.0`. Only the latest commit on `main` receives fixes. This section will list supported versions once a release is published.
 
 ## Reporting a vulnerability
 
@@ -13,8 +13,8 @@ Report it privately through GitHub: go to the repository's **Security** tab and 
 (https://github.com/jonyfs/material-design/security/advisories/new). Include what you found, how to
 reproduce it and which version or commit it affects.
 
-You can expect an acknowledgement within a few days. Fixes are published as a patch release with
-credit to the reporter, unless you prefer to stay anonymous.
+You can expect an acknowledgement within a few days. Fixes land on `main`, with
+credit to the reporter unless you prefer to stay anonymous.
 
 ## Scope
 

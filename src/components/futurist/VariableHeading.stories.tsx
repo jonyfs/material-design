@@ -17,10 +17,9 @@ const meta = {
     docs: {
       description: {
         component:
-          'Known gap: this Storybook does not load the Roboto Flex variable font. The heading sets ' +
-          '`fontVariationSettings`, but without a variable face the browser falls back to a static font, so the ' +
-          '`wdth` and `slnt` axes do nothing and `wght` only lands on the fallback\'s nearest weight. The stories ' +
-          'show the API and the triggers, not the axis motion. Loading the font is tracked as debt on the pull request.',
+          'Needs the Roboto Flex variable font to show the `wght`, `wdth` and `slnt` axes. This Storybook loads it from ' +
+          '`@fontsource-variable/roboto-flex` (see `.storybook/fonts.css`). In your own app, load the same font under the ' +
+          'family name `Roboto Flex`, otherwise the heading falls back to a static font.',
       },
     },
   },

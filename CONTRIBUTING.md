@@ -7,14 +7,14 @@ React Native with a Storybook. By taking part you agree to the [Code of Conduct]
 
 **Every file in this repository is written in English**: code, comments, stories, docs, commit
 messages and pull request text. The documentation shown on the GitHub Pages site is the one exception:
-it is also published in Brazilian Portuguese (`pt-BR`) and Spanish (`es`). English is the source of
-truth; translations live under `docs/i18n/<locale>/`.
+it may also be translated. English is the source of truth; translations live in
+`docs/i18n/<locale>/`.
 
 ## Setup
 
 ```bash
 pnpm install        # Node 24 or newer
-pnpm storybook      # http://localhost:6006
+pnpm storybook      # http://127.0.0.1:6006 (fixed port)
 pnpm test
 pnpm build-storybook
 ```
@@ -35,7 +35,7 @@ pnpm build-storybook
 ## Generated files
 
 Do not hand-edit files derived from `tokens/themes.json` (the palette files under `src/theme` and
-`tokens/themes.*`). Change the source and regenerate. The old notes on this are kept in
+`tokens/themes.*`). Change the source and update the derived files. The old notes on this are kept in
 [docs/legacy/CONTRIBUTING-from-artifact.md](docs/legacy/CONTRIBUTING-from-artifact.md).
 
 ## Review loop
