@@ -17,10 +17,12 @@ import {TYPES, ICON, INTENSITY, avgHr, hrSeries, logic, type WType} from '../dat
 import {logWorkout, undoLog} from '../actions';
 import type {FitState} from '../state';
 import {KV, Muted, Deco} from '../ui';
+import {useToast} from '../toast';
 
 export function Workouts() {
   const nav = useAppNav();
   const [s, set] = useAppState<FitState>();
+  const {toast, clear} = useToast('workouts');
   const list = s.workouts.filter((w) => !s.filter || w.type === s.filter).sort((a, b) => (s.sort === 'new' ? b.day - a.day : b.minutes - a.minutes));
   return (
     <View style={{flex: 1}}>
@@ -46,12 +48,12 @@ export function Workouts() {
             </List>
           </Card>
         )}
-        <Snackbar inline open={!!s.snack} action={s.lastAdded ? {label: 'Undo', onPress: () => undoLog(s, set)} : undefined} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
+        <Snackbar inline open={!!toast} action={toast?.undo ? {label: 'Undo', onPress: () => undoLog(s, set)} : {label: 'Dismiss', onPress: clear}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
         <View style={{height: 220}} />
       </ScreenScroll>
       <View style={{position: 'absolute', end: 16, bottom: 16}}>
         <FabMenu open={s.fabOpen} icon={<Icon name="add" />} closeIcon={<Icon name="close" />} onToggle={() => set({fabOpen: !s.fabOpen})}
-          items={TYPES.slice(0, 4).map((k) => ({key: k, label: `Log ${k.toLowerCase()}`, icon: <Icon name={ICON[k]} />, onPress: () => logWorkout(s, set, k as WType)}))} />
+          items={TYPES.slice(0, 4).map((k) => ({key: k, label: `Log ${k.toLowerCase()}`, icon: <Icon name={ICON[k]} />, onPress: () => logWorkout(s, set, k as WType, 'workouts')}))} />
       </View>
     </View>
   );
@@ -60,6 +62,7 @@ export function Workouts() {
 export function WorkoutDetail({route}: {route: Route}) {
   const {colors, typescale} = useTheme();
   const [s, set] = useAppState<FitState>();
+  const {toast: dt, clear: dclear} = useToast('workout');
   const w = s.workouts.find((x) => x.id === route.params?.id) ?? s.workouts[0];
   const hr = hrSeries(w);
   const setIntensity = (v: number) => set({workouts: s.workouts.map((x) => (x.id === w.id ? {...x, intensity: Math.round(v) as 1 | 2 | 3} : x))});
@@ -81,8 +84,8 @@ export function WorkoutDetail({route}: {route: Route}) {
         {key: 'b', title: 'Main set', time: `${w.minutes - 10} min`, status: 'done', icon: 'bolt'},
         {key: 'c', title: 'Cool down', time: '5 min', status: 'done', icon: 'spa'},
       ]} />
-      <Button variant="tonal" size="m" icon={<Icon name="replay" />} onPress={() => { logWorkout(s, set, w.type); }}>Repeat today</Button>
-      <Snackbar inline open={!!s.snack} action={s.lastAdded ? {label: 'Undo', onPress: () => undoLog(s, set)} : undefined} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
+      <Button variant="tonal" size="m" icon={<Icon name="replay" />} onPress={() => { logWorkout(s, set, w.type, 'workout'); }}>Repeat today</Button>
+      <Snackbar inline open={!!dt} action={dt?.undo ? {label: 'Undo', onPress: () => undoLog(s, set)} : {label: 'Dismiss', onPress: dclear}} onDismiss={dclear}>{dt?.msg ?? ''}</Snackbar>
     </ScreenScroll>
   );
 }

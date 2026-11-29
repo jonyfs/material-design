@@ -19,6 +19,7 @@ import {TYPES, ICON, logic, type WType} from '../data';
 import {logWorkout, undoLog} from '../actions';
 import {todayStats, type FitState} from '../state';
 import {Muted} from '../ui';
+import {useToast} from '../toast';
 
 const METRICS = {steps: {label: 'Steps', unit: 'steps'}, kcal: {label: 'Calories', unit: 'kcal'}, min: {label: 'Minutes', unit: 'min'}} as const;
 
@@ -26,6 +27,7 @@ export function Today() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<FitState>();
+  const {toast, clear} = useToast('today');
   const t = todayStats(s.workouts);
   const goals = {steps: s.stepGoal, kcal: 1900, min: Math.round(s.weekGoal / 5)};
   const value = {steps: t.steps, kcal: t.kcal, min: t.min}[s.metric];
@@ -61,15 +63,15 @@ export function Today() {
         </View>
         <SectionTitle>Quick log</SectionTitle>
         <View>
-          <SplitButton label="Log a run" icon={<Icon name="directions_run" />} open={s.splitOpen} onPress={() => logWorkout(s, set, 'Run')} onToggle={() => set({splitOpen: !s.splitOpen})} />
+          <SplitButton label="Log a run" icon={<Icon name="directions_run" />} open={s.splitOpen} onPress={() => logWorkout(s, set, 'Run', 'today')} onToggle={() => set({splitOpen: !s.splitOpen})} />
           <Menu open={s.splitOpen} accessibilityLabel="Choose a workout type" options={TYPES.map((k) => ({key: k, label: k, icon: <Icon name={ICON[k]} />}))}
-            onSelect={(k) => logWorkout(s, set, k as WType)} onDismiss={() => set({splitOpen: false})} />
+            onSelect={(k) => logWorkout(s, set, k as WType, 'today')} onDismiss={() => set({splitOpen: false})} />
         </View>
         <SectionTitle>Rest timer</SectionTitle>
         <Card variant="outlined" style={{padding: 16, gap: 12}}>
           {s.restEnd ? (
             <>
-              <Countdown endsAt={s.restEnd} duration={60} warnBelow={10} onExpired={() => set({restEnd: null, snack: 'Rest is over. Next set.'})} />
+              <Countdown endsAt={s.restEnd} duration={60} warnBelow={10} onExpired={() => set({restEnd: null, toast: {screen: 'today', msg: 'Rest is over. Next set.'}})} />
               <Button variant="outlined" size="m" onPress={() => set({restEnd: null})}>Stop timer</Button>
             </>
           ) : (
@@ -79,7 +81,7 @@ export function Today() {
             </>
           )}
         </Card>
-        <Snackbar inline open={!!s.snack} action={s.lastAdded ? {label: 'Undo', onPress: () => undoLog(s, set)} : undefined} onDismiss={() => set({snack: null})}>{s.snack ?? ''}</Snackbar>
+        <Snackbar inline open={!!toast} action={toast?.undo ? {label: 'Undo', onPress: () => undoLog(s, set)} : {label: 'Dismiss', onPress: clear}} onDismiss={clear}>{toast?.msg ?? ''}</Snackbar>
       </ScreenScroll>
     </View>
   );

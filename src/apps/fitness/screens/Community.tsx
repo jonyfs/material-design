@@ -12,15 +12,17 @@ import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '..
 import {challenges, feed, friends, globals} from '../data';
 import type {FitState} from '../state';
 import {Deco, KV, Muted} from '../ui';
+import {useToast} from '../toast';
 
 export function Community() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<FitState>();
+  const {toast, clear} = useToast('community');
   const board = (s.board === 'friends' ? friends : globals).slice().sort((a, b) => b.week - a.week);
   const toggle = (id: string, name: string) => {
     const on = s.joined.includes(id);
-    set({joined: on ? s.joined.filter((x) => x !== id) : [...s.joined, id], snack: on ? `Left ${name}` : `Joined ${name}`, lastAdded: null});
+    set({joined: on ? s.joined.filter((x) => x !== id) : [...s.joined, id], toast: {screen: 'community', msg: on ? `Left ${name}` : `Joined ${name}`}});
   };
   return (
     <ScreenScroll maxWidth={760}>
@@ -52,7 +54,7 @@ export function Community() {
       })}
       <SectionTitle>Friend activity</SectionTitle>
       <Timeline events={feed} />
-      <Snackbar inline open={!!s.snack && !s.lastAdded} onDismiss={() => set({snack: null})} action={{label: 'Dismiss', onPress: () => set({snack: null})}}>{s.snack ?? ''}</Snackbar>
+      <Snackbar inline open={!!toast} onDismiss={clear} action={{label: 'Dismiss', onPress: clear}}>{toast?.msg ?? ''}</Snackbar>
     </ScreenScroll>
   );
 }
