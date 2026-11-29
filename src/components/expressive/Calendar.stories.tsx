@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View} from '../../rn';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -71,3 +72,22 @@ export const Controlled: Story = {
     return <Calendar {...args} view={view} onViewChange={(v) => setView(v === 'month' ? 'month' : 'week')} />;
   },
 };
+
+/* ── one story per Material 3 window size class ──────────────────────────────────────────────────
+   The Calendar reads its own width (onLayout), so each story only has to give it a viewport. The
+   wrapper fills the preview, which is why `height` is '100%' here: a fixed 640 overflows a phone. */
+const fill = (Story: React.ComponentType) => (
+  <View style={{height: '100vh', marginTop: -24, marginBottom: -24, marginStart: -24, marginEnd: -24, padding: 8} as never}><Story /></View>
+);
+const viewport = (value: string) => ({globals: {viewport: {value, isRotated: false}}});
+
+/** Compact (< 600 dp): three days, month as dots, swipe to move a period, no sidebar. */
+export const PhoneCompact: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('mobile1')};
+/** Compact month: dots instead of clipped titles; tap a day to open it. */
+export const PhoneMonth: Story = {args: {height: '100%', defaultView: 'month'}, decorators: [fill], ...viewport('mobile1')};
+/** Compact agenda: the list view is the natural phone layout. */
+export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], ...viewport('mobile1')};
+/** Medium (600 to 839 dp): full week, zoom controls, no sidebar. */
+export const TabletMedium: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('tablet')};
+/** Expanded (>= 840 dp): mini month and calendar list in a side panel beside the grid. */
+export const DesktopExpanded: Story = {args: {height: '100%', defaultView: 'week', sidebar: true}, decorators: [fill], ...viewport('desktop')};
