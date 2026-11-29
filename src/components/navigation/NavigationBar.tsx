@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
+import {navItemLabel} from './navCopy';
 
 /**
  * Bottom navigation bar — 3–5 top-level destinations.
@@ -14,7 +15,7 @@ import {tintIcon} from '../tintIcon';
  * Destinations take React nodes for icon and activeIcon rather than names, so the caller controls the
  * filled/outlined pairing — RN cannot reach the FILL axis to derive it.
  */
-export interface NavDestination { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; }
+export interface NavDestination { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; /** What the badge says in the accessible name, e.g. '3 new'. Derived from a `Badge` element's `count` and `label` when omitted; '' leaves it out. */ badgeLabel?: string; }
 export interface NavigationBarProps {
   destinations?: NavDestination[];
   activeKey?: string;
@@ -45,7 +46,7 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
             onPress={() => onChange?.(d.key)}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
-            accessibilityLabel={d.label}
+            accessibilityLabel={navItemLabel(d.label, d.badge, d.badgeLabel)}
             style={styles.item}>
             <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
               {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}

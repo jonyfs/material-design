@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {CommandPalette, type Command} from './CommandPalette';
 import {narrow, narrowRtl} from './storyFrames';
@@ -64,3 +65,23 @@ const longCommands: Command[] = [
 /** A long command with a shortcut at 320dp: the label wraps and the shortcut keeps its box. */
 export const LongLabelNarrow: Story = {args: {commands: longCommands}, decorators: [narrow]};
 export const LongLabelNarrowRtl: Story = {args: {commands: longCommands}, decorators: [narrowRtl]};
+
+/** Focus returns to the trigger after Escape and after a click on the scrim. The play function fails if it lands on the page body. */
+export const FocusReturn: Story = {
+  ...Interactive,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open palette'});
+    await userEvent.click(trigger);
+    const field = await canvas.findByRole('combobox');
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.click(trigger);
+    await canvas.findByRole('dialog');
+    await userEvent.click(canvas.getByLabelText('Close command palette'));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
