@@ -28,10 +28,10 @@ function normalizeUnit(qty, unit) {
   return u ? {qty: round2(qty * u[1]), unit: u[0]} : {qty, unit};
 }
 
-/** A base quantity (g, ml) shown in kg or l from 1000 up, with up to 3 decimals. Only for display: stored quantities stay in base units. */
+/** A base quantity (g, ml) shown in kg or l from 1000 up, with 0.1 g or ml precision. Only for display: stored quantities stay in base units. */
 function display(qty, unit) {
-  if (unit === 'g' && qty >= 1000) return {qty: Math.round(qty) / 1000, unit: 'kg'};
-  if (unit === 'ml' && qty >= 1000) return {qty: Math.round(qty) / 1000, unit: 'l'};
+  if (unit === 'g' && qty >= 1000) return {qty: Math.round(qty * 10) / 10000, unit: 'kg'};
+  if (unit === 'ml' && qty >= 1000) return {qty: Math.round(qty * 10) / 10000, unit: 'l'};
   return {qty: round2(qty), unit};
 }
 
@@ -70,10 +70,20 @@ function addToPantry(pantry, item, key, group = 'Other') {
   });
 }
 
-/** State step used by the Pantry screens: every add takes the next number of a counter that never goes back, so keys stay unique after deletes. */
+/**
+ * State step used by the Pantry and Shopping screens. It takes and returns the app state fields (`pantry`, `pantrySeq`),
+ * so the screens spread the result straight into the store and the counter can not land in a field nobody reads.
+ * Every add takes the next number of a counter that never goes back, so keys stay unique after deletes.
+ */
 function addPantryItem(state, item, group) {
-  return {pantry: addToPantry(state.pantry, item, `p-${state.seq}`, group), seq: state.seq + 1};
+  return {pantry: addToPantry(state.pantry, item, `p-${state.pantrySeq}`, group), pantrySeq: state.pantrySeq + 1};
 }
+
+function setPantryQty(pantry, key, qty) { return pantry.map((r) => (r.key === key ? {...r, qty} : r)); }
+function removePantryRow(pantry, key) { return pantry.filter((r) => r.key !== key); }
+
+/** Largest value a row stepper accepts: never below the row's own quantity, so the first Decrease cannot clamp. */
+function stepperMax(qty) { return Math.max(99999, Math.ceil(qty)); }
 
 function filterRecipes(recipes, {query = '', tags = [], maxMinutes = Infinity} = {}) {
   const q = query.trim().toLowerCase();
@@ -99,4 +109,4 @@ function parseQty(text) {
   return Number(t);
 }
 
-module.exports = {normalizeUnit, display, addToPantry, addPantryItem, SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty};
+module.exports = {normalizeUnit, display, addToPantry, addPantryItem, setPantryQty, removePantryRow, stepperMax, SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty};

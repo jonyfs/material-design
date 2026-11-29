@@ -22,10 +22,13 @@ const L = ((LogicModule as {default?: unknown}).default ?? LogicModule) as {
   parseQty(t: string): number | null;
   normalizeUnit(qty: number, unit: string): {qty: number; unit: string};
   display(qty: number, unit: string): {qty: number; unit: string};
-  addPantryItem(s: {pantry: PantryItem[]; seq: number}, item: {name: string; qty: number; unit: string}, group?: string): {pantry: PantryItem[]; seq: number};
+  addPantryItem(s: {pantry: PantryItem[]; pantrySeq: number}, item: {name: string; qty: number; unit: string}, group?: string): {pantry: PantryItem[]; pantrySeq: number};
+  setPantryQty(p: PantryItem[], key: string, qty: number): PantryItem[];
+  removePantryRow(p: PantryItem[], key: string): PantryItem[];
+  stepperMax(qty: number): number;
   addToPantry(p: PantryItem[], item: {name: string; qty: number; unit: string}, key: string, group?: string): PantryItem[];
 };
-export const {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty, normalizeUnit, addToPantry, addPantryItem, display} = L;
+export const {SLOTS, scaleQty, weekDays, setMeal, clearMeal, shoppingList, filterRecipes, paginate, slotCounts, parseQty, normalizeUnit, addToPantry, addPantryItem, setPantryQty, removePantryRow, stepperMax, display} = L;
 
 const ing = (name: string, qty: number, unit = ''): Ingredient => ({name, qty, unit});
 export const recipes: Recipe[] = [

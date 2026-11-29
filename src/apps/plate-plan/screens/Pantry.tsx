@@ -10,7 +10,7 @@ import {NumberStepper} from '../../../components/forms/NumberStepper';
 import {Accordion} from '../../../components/collections/Accordion';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
-import {ALL_INGREDIENTS, PANTRY_GROUPS, addPantryItem, display, fmtQty} from '../data';
+import {ALL_INGREDIENTS, PANTRY_GROUPS, addPantryItem, setPantryQty, removePantryRow, stepperMax, display, fmtQty} from '../data';
 import {Toast, type PpState} from '../ui';
 
 export function Pantry() {
@@ -21,7 +21,7 @@ export function Pantry() {
     const name = s.pantryText.trim().toLowerCase();
     if (!name) return set({pantryError: 'Type or pick an ingredient'});
     set({
-      ...addPantryItem({pantry: s.pantry, seq: s.pantrySeq}, {name, qty: s.pantryQty, unit: s.pantryUnit}),
+      ...addPantryItem(s, {name, qty: s.pantryQty, unit: s.pantryUnit}),
       pantryText: '', pantryQty: 1, pantryUnit: '', pantryError: '', toast: `${name} added to your pantry`,
     });
   };
@@ -46,8 +46,8 @@ export function Pantry() {
                     <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{p.name}</Text>
                     <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{fmtQty(display(p.qty, p.unit))}</Text>
                   </View>
-                  <NumberStepper label={`Quantity of ${p.name}`} value={p.qty} min={1} max={99999} step={p.unit === 'g' || p.unit === 'ml' ? 50 : 1} onChange={(v) => set({pantry: s.pantry.map((x) => (x.key === p.key ? {...x, qty: v} : x))})} />
-                  <IconButton icon={<Icon name="delete" />} accessibilityLabel={`Remove ${p.name}`} onPress={() => set({pantry: s.pantry.filter((x) => x.key !== p.key), toast: `${p.name} removed`})} />
+                  <NumberStepper label={`Quantity of ${p.name}`} value={p.qty} min={1} max={stepperMax(p.qty)} step={p.unit === 'g' || p.unit === 'ml' ? 50 : 1} onChange={(v) => set({pantry: setPantryQty(s.pantry, p.key, v)})} />
+                  <IconButton icon={<Icon name="delete" />} accessibilityLabel={`Remove ${p.name}`} onPress={() => set({pantry: removePantryRow(s.pantry, p.key), toast: `${p.name} removed`})} />
                 </View>
               ))}
             </View>

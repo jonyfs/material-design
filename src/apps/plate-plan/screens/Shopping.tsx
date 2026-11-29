@@ -37,10 +37,10 @@ export function Shopping() {
     set({extras: [...s.extras, {name, unit: '', qty}], extraName: '', extraQty: '', extraError: '', toast: `${name} added to the list`});
   };
   const toPantry = () => {
-    let next = {pantry: s.pantry as PantryItem[], seq: s.pantrySeq};
+    let next = {pantry: s.pantry as PantryItem[], pantrySeq: s.pantrySeq};
     for (const d of done) next = addPantryItem(next, d);
     const gone = done.map(keyOf);
-    set({pantry: next.pantry, pantrySeq: next.seq, extras: s.extras.filter((e) => !gone.includes(keyOf(e))), checked: s.checked.filter((k) => !gone.includes(k)), toast: `${done.length} ${done.length === 1 ? 'item' : 'items'} moved to your pantry`});
+    set({pantry: next.pantry, pantrySeq: next.pantrySeq, extras: s.extras.filter((e) => !gone.includes(keyOf(e))), checked: s.checked.filter((k) => !gone.includes(k)), toast: `${done.length} ${done.length === 1 ? 'item' : 'items'} moved to your pantry`});
   };
   return (
     <View style={{flex: 1}}>

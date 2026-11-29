@@ -131,14 +131,40 @@ test('display shows kg and l from 1000 with up to 3 decimals and keeps small val
   assert.deepStrictEqual(L.display(0.5, ''), {qty: 0.5, unit: ''});
 });
 
-test('addPantryItem uses a counter, so keys stay unique after a delete', () => {
-  let st = {pantry: [], seq: 1};
-  st = L.addPantryItem(st, {name: 'a', qty: 1, unit: 'ml'});
-  st = L.addPantryItem(st, {name: 'b', qty: 1, unit: ''});
-  st = {...st, pantry: st.pantry.filter((r) => r.name !== 'a')};
-  st = L.addPantryItem(st, {name: 'a', qty: 1, unit: ''});
+test('addPantryItem works on the app state shape, so spreading its result keeps the counter', () => {
+  // The screen does set({...addPantryItem(state, item)}): the result must carry the same field names as the state.
+  let st = {pantry: [], pantrySeq: 7, other: 'kept'};
+  st = {...st, ...L.addPantryItem(st, {name: 'a', qty: 1, unit: 'ml'})};
+  assert.strictEqual(st.pantrySeq, 8);
+  st = {...st, ...L.addPantryItem(st, {name: 'a', qty: 1, unit: ''})};
+  assert.strictEqual(st.pantrySeq, 9);
+  assert.strictEqual(st.other, 'kept');
+  assert.deepStrictEqual(st.pantry.map((r) => r.key), ['p-7', 'p-8']);
+});
+
+test('two adds after a delete keep unique keys, and an edit or a delete hits exactly one row', () => {
+  let st = {pantry: [{key: 'p1', name: 'big', qty: 99999, unit: 'g', group: 'Other'}, {key: 'p2', name: 'rice', qty: 1004, unit: 'g', group: 'Other'}], pantrySeq: 7};
+  st = {...st, ...L.addPantryItem(st, {name: 'a', qty: 1, unit: 'ml'})};
+  st = {...st, ...L.addPantryItem(st, {name: 'b', qty: 1, unit: ''})};
+  st = {...st, pantry: L.removePantryRow(st.pantry, 'p-7')};
+  st = {...st, ...L.addPantryItem(st, {name: 'a', qty: 1, unit: ''})};
   const keys = st.pantry.map((r) => r.key);
   assert.strictEqual(new Set(keys).size, keys.length);
-  assert.strictEqual(keys.length, 2);
-  assert.ok(st.seq > 3);
+  const edited = L.setPantryQty(st.pantry, 'p-9', 51);
+  assert.deepStrictEqual(edited.filter((r) => r.qty === 51).map((r) => r.key), ['p-9']);
+  assert.strictEqual(edited.find((r) => r.name === 'rice').qty, 1004);
+  assert.strictEqual(edited.find((r) => r.name === 'big').qty, 99999);
+  assert.strictEqual(L.removePantryRow(edited, 'p-9').length, edited.length - 1);
+  assert.ok(L.removePantryRow(edited, 'p-9').every((r) => r.key !== 'p-9'));
+});
+
+test('display keeps 0.1 g precision: 1000.4 g is 1.0004 kg, not 1 kg', () => {
+  assert.deepStrictEqual(L.display(1000.4, 'g'), {qty: 1.0004, unit: 'kg'});
+  assert.deepStrictEqual(L.display(1004, 'g'), {qty: 1.004, unit: 'kg'});
+});
+
+test('stepperMax never clamps a row below its own quantity', () => {
+  assert.strictEqual(L.stepperMax(250), 99999);
+  assert.strictEqual(L.stepperMax(100000), 100000);
+  assert.strictEqual(L.stepperMax(250000.4), 250001);
 });
