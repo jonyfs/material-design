@@ -15,6 +15,7 @@ const meta = {
   argTypes: {timeZone: {control: 'select', options: ['UTC', 'America/Sao_Paulo', 'America/New_York']}, locale: {control: 'select', options: ['en-GB', 'en-US', 'pt-BR']}},
   render: (args) => {
     const [sel, setSel] = React.useState<string | undefined>(args.selected);
+    React.useEffect(() => setSel(args.selected), [args.selected]);
     return <TimeSlotPicker {...args} selected={sel} onSelect={setSel} />;
   },
 } satisfies Meta<typeof TimeSlotPicker>;
@@ -28,3 +29,4 @@ export const AmericanLocale: Story = {args: {locale: 'en-US'}};
 export const ShopTimeZone: Story = {args: {timeZone: 'America/Sao_Paulo'}};
 export const MorningAndAfternoonOnly: Story = {args: {slots: slots.slice(0, 8)}};
 export const Empty: Story = {args: {slots: []}};
+export const NothingFree: Story = {args: {slots: slots.map((s) => ({...s, available: false}))}};
