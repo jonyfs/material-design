@@ -12,10 +12,11 @@ const meta = {
   title: 'Forms/ServiceSelect',
   component: ServiceSelect,
   tags: ['autodocs'],
-  args: {services, selected: ['cut'], multiple: true, currency: 'USD', showTotal: true},
+  args: {services, selected: ['cut'], multiple: true, currency: 'USD', locale: 'en-US', showTotal: true},
   argTypes: {multiple: {control: 'boolean'}, showTotal: {control: 'boolean'}, currency: {control: 'select', options: ['USD', 'EUR', 'BRL']}},
   render: (args) => {
     const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
+    React.useEffect(() => setSel(args.selected ?? []), [args.selected]);
     return <ServiceSelect {...args} selected={sel} onChange={setSel} />;
   },
 } satisfies Meta<typeof ServiceSelect>;
