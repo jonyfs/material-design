@@ -16,11 +16,11 @@ import {Select} from '../../../components/forms/Select';
 import {Tabs} from '../../../components/navigation/Tabs';
 import {CommandPalette} from '../../../components/navigation/CommandPalette';
 import {Toolbar} from '../../../components/expressive/Toolbar';
-import {ScreenScroll, Grid, useAppNav, useAppState} from '../../_shared';
-import {Deco, WithOverlay} from '../../energy/ui';
+import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
+import {Deco, WithOverlay, Grid} from '../../energy/ui';
 import {L, ASSIGNEES, member, TODAY_DAY, epicName, type S, type Task} from '../data';
 
-export function TaskCard({t, onMove}: {t: Task; onMove?: (dir: number) => void}) {
+export function TaskCard({t, onMove, labels = [], onLabel}: {t: Task; onMove?: (dir: number) => void; labels?: string[]; onLabel?: (l: string) => void}) {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const idx = L.COLUMNS.findIndex((c) => c.id === t.status);
@@ -31,7 +31,7 @@ export function TaskCard({t, onMove}: {t: Task; onMove?: (dir: number) => void})
         <Button variant="text" size="m" style={{flexShrink: 1}} onPress={() => nav.push({screen: 'task', params: {id: t.id}, title: t.id})}>{`${t.id} ${t.title}`}</Button>
       </View>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-        <Chip variant="assist" label={t.labels[0]} />
+        <Chip variant="filter" label={t.labels[0]} selected={labels.includes(t.labels[0])} onPress={() => onLabel?.(t.labels[0])} />
         <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{`${t.points} ${t.points === 1 ? 'point' : 'points'} · ${epicName(t.epic)}`}</Text>
       </View>
       {onMove ? (
@@ -88,7 +88,7 @@ export function Board() {
         {col.length === 0 ? (
           <EmptyState compact variant="noResults" headline="Nothing in this column" body="Move a task here, or clear the filters." action={{label: 'Clear filters', onPress: () => set({labels: [], assignee: 'all', query: ''})}} />
         ) : (
-          <Grid minItem={280}>{col.map((t) => <TaskCard key={t.id} t={t} onMove={(d) => move(t.id, d)} />)}</Grid>
+          <Grid minItem={280}>{col.map((t) => <TaskCard key={t.id} t={t} labels={s.labels} onMove={(d) => move(t.id, d)} onLabel={(l) => set({labels: s.labels.includes(l) ? s.labels.filter((x) => x !== l) : [...s.labels, l]})} />)}</Grid>
         )}
         <Snackbar inline open={!!s.undo} action={{label: 'Undo', onPress: () => s.undo && set({tasks: s.undo.tasks, order: s.undo.order, undo: null})}} onDismiss={() => set({undo: null})}>{s.undo?.message ?? ''}</Snackbar>
       </ScreenScroll>

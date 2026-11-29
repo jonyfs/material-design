@@ -14,7 +14,8 @@ import {LinearProgress} from '../../../components/collections/LinearProgress';
 import {Timeline} from '../../../components/collections/Timeline';
 import {TimelineChart} from '../../../components/charts/TimelineChart';
 import {Snackbar} from '../../../components/collections/Snackbar';
-import {ScreenScroll, Grid, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
+import {Grid} from '../../energy/ui';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {L, PAGE_SIZE, hubName, effStatus, mins, type S, type Shipment} from '../data';
 

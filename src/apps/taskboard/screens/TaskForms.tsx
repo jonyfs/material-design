@@ -11,7 +11,8 @@ import {Select} from '../../../components/forms/Select';
 import {TextField} from '../../../components/forms/TextField';
 import {Breadcrumbs} from '../../../components/navigation/Breadcrumbs';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, Grid, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
+import {Grid} from '../../energy/ui';
 import {L, TEAM, member, epicName, TODAY_DAY, type S, type Task} from '../data';
 
 export function TaskDetail({route}: {route: Route}) {
@@ -31,7 +32,7 @@ export function TaskDetail({route}: {route: Route}) {
         <DataReadout label="Owner" value={member(t.assignee).first} size="sm" accent="tertiary" />
       </Grid>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Epic: ${epicName(t.epic)}`}</Text>
-      <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>{t.labels.map((l) => <Chip key={l} variant="assist" label={l} />)}</View>
+      <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Labels: ${t.labels.join(', ')}`}</Text>
       {s.note ? <Banner tone="warning" onDismiss={() => set({note: null})}>{s.note}</Banner> : null}
       <Checkbox checked={t.status === 'done'} accessibilityLabel={`${t.id} is done`} onChange={(c) => { let tasks = s.tasks; for (let i = 0; i < 4 && tasks.find((x) => x.id === t.id)!.status !== (c ? 'done' : 'todo'); i++) { const r = L.moveTask(tasks, t.id, c ? 1 : -1, TODAY_DAY); if (r.error) break; tasks = r.tasks; } set({tasks}); }} />
       <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>Mark as done</Text>

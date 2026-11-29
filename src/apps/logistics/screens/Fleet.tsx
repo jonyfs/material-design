@@ -10,8 +10,8 @@ import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Menu} from '../../../components/navigation/Menu';
 import {ScatterChart} from '../../../components/charts/ScatterChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, Grid, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel} from '../../energy/ui';
+import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
+import {Panel, Grid} from '../../energy/ui';
 import {L, VEHICLES, hubName, type S, type Vehicle} from '../data';
 
 export function Fleet() {
@@ -35,12 +35,13 @@ export function Fleet() {
       </Panel>
       <Grid minItem={260}>
         {list.map((v) => (
-          <Card key={v.id} variant="outlined" style={{padding: 16, gap: 8}} onPress={() => nav.push({screen: 'vehicle', params: {id: v.id}, title: v.name})}>
+          <Card key={v.id} variant="outlined" style={{padding: 16, gap: 8}}>
             <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{v.name}</Text>
             <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${v.driver.name} · at ${hubName(v.at)}`}</Text>
             <LinearProgress value={v.load / 100} accessibilityLabel={`${v.name} load ${v.load} percent`} />
             <View style={{flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap'}}>
-              <Chip variant="assist" label={statusOf(v)} />
+              <Chip variant="filter" label={statusOf(v)} selected={s.fleetFilter === statusOf(v)} onPress={() => set({fleetFilter: s.fleetFilter === statusOf(v) ? 'All' : statusOf(v)})} />
+              <Button variant="text" size="m" onPress={() => nav.push({screen: 'vehicle', params: {id: v.id}, title: v.name})}>{`Open ${v.name}`}</Button>
               <Button variant="text" size="m" onPress={() => set({menu: s.menu === v.id ? null : v.id})}>{`Actions for ${v.name}`}</Button>
             </View>
             <Menu open={s.menu === v.id} accessibilityLabel={`${v.name} actions`} onDismiss={() => set({menu: null})}

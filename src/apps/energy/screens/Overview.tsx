@@ -8,9 +8,9 @@ import {LineChart} from '../../../components/charts/LineChart';
 import {DonutChart} from '../../../components/charts/DonutChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {GlassSurface} from '../../../components/futurist/GlassSurface';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, fixtures as f} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f} from '../../_shared';
 import {L, HOURS, useEnergy, type S} from '../data';
-import {Panel, ScrubStrip} from '../ui';
+import {Panel, ScrubStrip, Grid} from '../ui';
 
 export function Overview() {
   const {colors, typescale} = useTheme();

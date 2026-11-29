@@ -9,9 +9,9 @@ import {StackedAreaChart} from '../../../components/charts/StackedAreaChart';
 import {ComboChart} from '../../../components/charts/ComboChart';
 import {WaffleChart} from '../../../components/charts/WaffleChart';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, Grid, useAppState, fixtures as f} from '../../_shared';
+import {ScreenScroll, useAppState, fixtures as f} from '../../_shared';
 import {L, HOURS, useEnergy, type S} from '../data';
-import {Panel} from '../ui';
+import {Panel, Grid} from '../ui';
 
 const DAY_LABELS = (n: number) => Array.from({length: n}, (_, i) => f.formatDay(f.daysFromAnchor(-(n - 1 - i))).split(',')[1].trim());
 

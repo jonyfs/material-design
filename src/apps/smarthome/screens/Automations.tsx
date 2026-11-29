@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text} from '../../../rn';
 import {useTheme} from '../../../theme/ThemeContext';
+import {IconButton} from '../../../components/buttons/IconButton';
+import {Icon} from '../../../components/core/Icon';
 import {Card} from '../../../components/core/Card';
 import {Button} from '../../../components/buttons/Button';
 import {Banner} from '../../../components/collections/Banner';
@@ -40,8 +42,7 @@ export function Automations() {
           <List>
             {s.autos.map((a) => (
               <ListItem key={a.id} headline={a.name} supporting={`${L.fmt(a.time)} · ${a.days.length === 7 ? 'Every day' : a.days.map((d) => DAYS[d]).join(', ')} · ${summary(a)}`}
-                trailing={<Switch value={a.enabled} accessibilityLabel={`${a.name} enabled`} onValueChange={(v) => set({autos: s.autos.map((x) => (x.id === a.id ? {...x, enabled: v} : x))})} />}
-                onPress={() => nav.push({screen: 'automation', params: {id: a.id}, title: a.name})} />
+                trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><Switch value={a.enabled} accessibilityLabel={`${a.name} enabled`} onValueChange={(v) => set({autos: s.autos.map((x) => (x.id === a.id ? {...x, enabled: v} : x))})} /><IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Edit ${a.name}`} onPress={() => nav.push({screen: 'automation', params: {id: a.id}, title: a.name})} /></View>} />
             ))}
           </List>
         </Card>

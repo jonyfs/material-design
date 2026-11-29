@@ -33,8 +33,10 @@ export function Watchlist() {
               return (
                 <ListItem key={code} headline={`${code} ${i.name}`} supporting={`${usd(L.price(code))} · ${pct(ch)}`}
                   leading={<Sparkline data={L.candles(code, 30).map((c) => c.c)} width={64} height={32} accent={ch >= 0 ? 'primary' : 'error'} accessibilityLabel={`${code} 30 day trend`} />}
-                  trailing={<IconButton icon={<Icon name="close" />} accessibilityLabel={`Remove ${code}`} onPress={() => set({watch: s.watch.filter((c) => c !== code), dismissedWatch: code})} />}
-                  onPress={() => nav.push({screen: 'instrument', params: {code}, title: code})} />
+                  trailing={<View style={{flexDirection: 'row', gap: 4}}>
+                    <IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${code}`} onPress={() => nav.push({screen: 'instrument', params: {code}, title: code})} />
+                    <IconButton icon={<Icon name="close" />} accessibilityLabel={`Remove ${code}`} onPress={() => set({watch: s.watch.filter((c) => c !== code), dismissedWatch: code})} />
+                  </View>} />
               );
             })}
           </List>

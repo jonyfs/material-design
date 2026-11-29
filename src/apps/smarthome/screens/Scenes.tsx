@@ -5,7 +5,8 @@ import {Button} from '../../../components/buttons/Button';
 import {Banner} from '../../../components/collections/Banner';
 import {NeonCard} from '../../../components/futurist/NeonCard';
 import {ElasticPress} from '../../../components/futurist/ElasticPress';
-import {ScreenScroll, SectionTitle, Grid, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
+import {Grid} from '../../energy/ui';
 import {L, type S} from '../data';
 import {ShapeIcon} from '../ui';
 

@@ -6,8 +6,8 @@ import {Chip} from '../../../components/collections/Chip';
 import {ToggleButton} from '../../../components/expressive/ToggleButton';
 import {CandlestickChart} from '../../../components/charts/CandlestickChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {ScreenScroll, Grid, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel} from '../../energy/ui';
+import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
+import {Panel, Grid} from '../../energy/ui';
 import {L, CANDLE_DAYS, pct, usd, type S} from '../data';
 
 export function Instrument({route}: {route: Route}) {
@@ -23,7 +23,7 @@ export function Instrument({route}: {route: Route}) {
   return (
     <ScreenScroll maxWidth={640}>
       <Text accessibilityRole="header" style={[typescale.titleLarge, {color: colors.onSurface}]}>{`${code} ${i.name}`}</Text>
-      <Chip variant="assist" label={i.sector} />
+      <Chip variant="suggestion" label={`See ${i.sector} instruments`} icon="filter_alt" onPress={() => { set({sector: i.sector}); nav.select('markets'); }} />
       <Grid minItem={120}>
         <DataReadout label="Price" value={usd(L.price(code))} size="sm" trend={{direction: ch >= 0 ? 'up' : 'down', label: pct(ch)}} />
         <DataReadout label="High" value={usd(hi)} size="sm" accent="secondary" />

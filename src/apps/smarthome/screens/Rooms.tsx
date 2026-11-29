@@ -1,6 +1,9 @@
 import React from 'react';
 import {View, Text} from '../../../rn';
 import {useTheme} from '../../../theme/ThemeContext';
+import {IconButton} from '../../../components/buttons/IconButton';
+import {Icon} from '../../../components/core/Icon';
+import {Button} from '../../../components/buttons/Button';
 import {Card} from '../../../components/core/Card';
 import {Banner} from '../../../components/collections/Banner';
 import {List, ListItem} from '../../../components/collections/List';
@@ -11,7 +14,8 @@ import {GlassSurface} from '../../../components/futurist/GlassSurface';
 import {NeonCard} from '../../../components/futurist/NeonCard';
 import {ChamferPanel} from '../../../components/futurist/ChamferPanel';
 import {VariableHeading} from '../../../components/futurist/VariableHeading';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
+import {Grid} from '../../energy/ui';
 import {L, KIND_ICON, DEVICE_BY_ID, stateText, SWATCHES, type S, type Dev} from '../data';
 import {ShapeIcon, PowerSwitch, Deco, useDeviceSetter} from '../ui';
 
@@ -44,7 +48,7 @@ export function Rooms() {
         {L.ROOMS.map((r) => {
           const sum = L.roomSummary(s.devices, r);
           return (
-            <NeonCard key={r} interactive accent="secondary" style={{padding: 16}} onPress={() => nav.push({screen: 'room', params: {room: r}, title: r})}>
+            <NeonCard key={r} accent="secondary" style={{padding: 16, gap: 8}}>
               <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
                 <ShapeIcon icon={ROOM_ICON[r]} shape={r === 'Kitchen' ? 'clover8' : r === 'Bedroom' ? 'burst' : 'cookie4'} />
                 <View style={{flexShrink: 1}}>
@@ -52,6 +56,7 @@ export function Rooms() {
                   <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${sum.on} of ${sum.total} active`}</Text>
                 </View>
               </View>
+              <Button variant="tonal" size="m" onPress={() => nav.push({screen: 'room', params: {room: r}, title: r})}>{`Open ${r}`}</Button>
             </NeonCard>
           );
         })}
@@ -73,7 +78,7 @@ export function RoomDetail({route}: {route: Route}) {
         <List>
           {list.map((d) => (
             <ListItem key={d.id} headline={d.name} supporting={stateText(d.kind, devices[d.id])} leading={<Deco><ShapeIcon icon={KIND_ICON[d.kind]} size={40} /></Deco>}
-              trailing={<PowerSwitch id={d.id} />} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} />
+              trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><PowerSwitch id={d.id} /><IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${d.name}`} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} /></View>} />
           ))}
         </List>
       </Card>

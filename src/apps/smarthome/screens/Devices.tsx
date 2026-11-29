@@ -1,5 +1,7 @@
 import React from 'react';
 import {View} from '../../../rn';
+import {IconButton} from '../../../components/buttons/IconButton';
+import {Icon} from '../../../components/core/Icon';
 import {Card} from '../../../components/core/Card';
 import {Chip} from '../../../components/collections/Chip';
 import {List, ListItem} from '../../../components/collections/List';
@@ -23,7 +25,7 @@ export function Devices() {
           <List>
             {list.map((d) => (
               <ListItem key={d.id} headline={d.name} supporting={`${d.room} · ${stateText(d.kind, devices[d.id])}`} leading={<Deco><ShapeIcon icon={KIND_ICON[d.kind]} size={40} /></Deco>}
-                trailing={<PowerSwitch id={d.id} />} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} />
+                trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><PowerSwitch id={d.id} /><IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${d.name}`} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} /></View>} />
             ))}
           </List>
         </Card>
