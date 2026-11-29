@@ -159,7 +159,7 @@ export function GaugeChart({
  * key.
  */
 export interface ChartLegendProps {
-  series?: {label?: string; value?: string}[];
+  series?: {label?: string; value?: string; /** Colour and dash slot; defaults to the entry's position. */ index?: number}[];
   distinguishBy?: 'color' | 'color+dash';
   style?: object;
 }
@@ -169,8 +169,9 @@ export function ChartLegend({series = [], distinguishBy = 'color+dash', style}: 
   return (
     <View style={[{flexDirection: 'row', flexWrap: 'wrap', gap: 16}, style]} accessibilityRole="list">
       {series.map((s, i) => {
-        const c = U.seriesColor(colors, i);
-        const dash = distinguishBy === 'color+dash' ? U.seriesDash(i) : null;
+        const slot = s.index ?? i;
+        const c = U.seriesColor(colors, slot);
+        const dash = distinguishBy === 'color+dash' ? U.seriesDash(slot) : null;
         return (
           <View key={i} accessibilityRole="listitem" style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
             <Svg width={18} height={10}>

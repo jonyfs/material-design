@@ -78,19 +78,30 @@ export function placeLabels(centers, boxW, total, lanes = 2) {
   return result;
 }
 
-const hex = (c) => {
-  const h = String(c).replace('#', '');
-  const f = h.length === 3 ? h.replace(/./g, '$&$&') : h.slice(0, 6);
-  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
-};
+/** [r, g, b] (0-255) of "#rgb", "#rrggbb", "rgb(...)" or "rgba(...)" (alpha is ignored: the colour is read as opaque), else null. */
+export function parseColor(c) {
+  const s = String(c ?? '').trim();
+  let m = /^#([0-9a-f]{3})$/i.exec(s);
+  if (m) return [...m[1]].map((h) => parseInt(h + h, 16));
+  m = /^#([0-9a-f]{6})$/i.exec(s);
+  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  m = /^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/i.exec(s);
+  if (m) {
+    const v = [m[1], m[2], m[3]].map(Number);
+    return v.every((n) => n <= 255) ? v : null;
+  }
+  return null;
+}
 
-/** Colour `fg` painted at `alpha` over opaque `bg` (both "#rrggbb"), as "#rrggbb". */
+const hex = (c) => parseColor(c) ?? [0, 0, 0];
+
+/** Colour `fg` painted at `alpha` over opaque `bg` (both #rgb, #rrggbb, rgb() or rgba()), as "#rrggbb". */
 export function blend(fg, bg, alpha) {
   const a = hex(fg), b = hex(bg);
   return '#' + a.map((v, i) => Math.round(v * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
 }
 
-/** WCAG 2.x contrast ratio of two "#rrggbb" colours, 1 to 21. */
+/** WCAG 2.x contrast ratio of two colours (#rgb, #rrggbb, rgb() or rgba()), 1 to 21. */
 export function contrastRatio(c1, c2) {
   const lum = (c) => {
     const [r, g, b] = hex(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
@@ -105,8 +116,21 @@ export function contrastRatio(c1, c2) {
  * (one of them always reaches 4.5). Lets a tinted cell keep its text legible whatever the tint is.
  */
 export function readableOn(bg, preferred, min = 4.5) {
+  if (!parseColor(bg)) {
+    /* A background we cannot read (a named colour, var(), hsl()) has no measurable contrast: keep the caller's first choice. */
+    if (typeof process === 'undefined' || process.env?.NODE_ENV !== 'production') console.warn(`readableOn: cannot read background "${bg}"; accepted: #rgb, #rrggbb, rgb(), rgba(). Using the first preferred colour.`);
+    return preferred[0] ?? '#000000';
+  }
   for (const c of preferred) if (contrastRatio(c, bg) >= min) return c;
   return contrastRatio('#000000', bg) >= contrastRatio('#ffffff', bg) ? '#000000' : '#ffffff';
 }
 
-export default {formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
+/** Legend entries for the series a ComboChart really draws, each with the colour index it is drawn in (bars 0, line 1). */
+export function comboLegendSeries({bars, line} = {}, barsLabel = 'Bars', lineLabel = 'Line') {
+  const out = [];
+  if (bars?.data?.length) out.push({label: bars.label || barsLabel, index: 0});
+  if (line?.data?.length) out.push({label: line.label || lineLabel, index: 1});
+  return out;
+}
+
+export default {parseColor, comboLegendSeries, formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
