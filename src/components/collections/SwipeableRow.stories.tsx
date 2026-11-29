@@ -19,7 +19,7 @@ const meta = {
     showMore: false,
     actions: [{key: 'archive', label: 'Archive', icon: 'archive'}],
   },
-  argTypes: {showMore: {control: 'boolean'}},
+  argTypes: {showMore: {control: 'boolean'}, rtl: {control: 'boolean'}},
 } satisfies Meta<typeof SwipeableRow>;
 
 export default meta;

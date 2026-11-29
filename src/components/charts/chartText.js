@@ -93,10 +93,21 @@ export function parseColor(c) {
   return null;
 }
 
+const warned = new Set();
+/** Dev warning, once per (where, colour), so a chart that redraws on every frame does not flood the console. */
+function warnOnce(where, c, rest) {
+  if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') return;
+  const key = where + '|' + String(c);
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(`${where}: cannot read colour "${c}"; accepted: #rgb, #rrggbb, rgb(), rgba(). ${rest}`);
+}
+
 const hex = (c) => parseColor(c) ?? [0, 0, 0];
 
 /** Colour `fg` painted at `alpha` over opaque `bg` (both #rgb, #rrggbb, rgb() or rgba()), as "#rrggbb". */
 export function blend(fg, bg, alpha) {
+  for (const c of [fg, bg]) if (!parseColor(c)) warnOnce('blend', c, 'Reading it as black.');
   const a = hex(fg), b = hex(bg);
   return '#' + a.map((v, i) => Math.round(v * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
 }
@@ -118,7 +129,7 @@ export function contrastRatio(c1, c2) {
 export function readableOn(bg, preferred, min = 4.5) {
   if (!parseColor(bg)) {
     /* A background we cannot read (a named colour, var(), hsl()) has no measurable contrast: keep the caller's first choice. */
-    if (typeof process === 'undefined' || process.env?.NODE_ENV !== 'production') console.warn(`readableOn: cannot read background "${bg}"; accepted: #rgb, #rrggbb, rgb(), rgba(). Using the first preferred colour.`);
+    warnOnce('readableOn', bg, 'Using the first preferred colour.');
     return preferred[0] ?? '#000000';
   }
   for (const c of preferred) if (contrastRatio(c, bg) >= min) return c;
@@ -133,4 +144,18 @@ export function comboLegendSeries({bars, line} = {}, barsLabel = 'Bars', lineLab
   return out;
 }
 
-export default {parseColor, comboLegendSeries, formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
+/**
+ * Accessible name of a ComboChart: title, then one clause per drawn series, so no clause or separator dangles.
+ * @param {{title?: string, bars?: {data?: number[], label?: string}, line?: {data?: number[], label?: string}, barUnit?: string, lineUnit?: string}} [o]
+ */
+export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} = {}) {
+  const bd = bars?.data || [], ld = line?.data || [];
+  const parts = [`${title || 'Combo chart'}.`];
+  const clauses = [];
+  if (bd.length) clauses.push(`${bars.label || 'bars'} ${bd[0]}${barUnit} to ${bd[bd.length - 1]}${barUnit} on the left axis`);
+  if (ld.length) clauses.push(`${line.label || 'line'} ${ld[0]}${lineUnit} to ${ld[ld.length - 1]}${lineUnit} on the right axis`);
+  if (clauses.length) parts.push(clauses.join('; ') + '.');
+  return parts.join(' ');
+}
+
+export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};

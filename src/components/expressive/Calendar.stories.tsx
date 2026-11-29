@@ -35,6 +35,7 @@ const meta = {
     defaultView: {control: 'select', options: ['day', 'days', 'week', 'workweek', 'month', 'year', 'list', 'timeline']},
     density: {control: 'select', options: ['comfortable', 'compact']},
     hour12: {control: 'boolean'},
+    rtl: {control: 'boolean'},
     hideWeekends: {control: 'boolean'},
     showWeekNumbers: {control: 'boolean'},
     readOnly: {control: 'boolean'},

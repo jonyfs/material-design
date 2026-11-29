@@ -140,7 +140,7 @@ test('readableOn falls back to the first preferred colour, with a dev warning, o
   console.warn = (m) => seen.push(m);
   try {
     assert.equal(readableOn('not-a-colour', ['#123456']), '#123456');
-    assert.equal(readableOn('not-a-colour', []), '#000000');
+    assert.equal(readableOn('not-a-colour-b', []), '#000000');
   } finally { console.warn = orig; }
   assert.equal(seen.length, 2);
   assert.match(seen[0], /readableOn/);
@@ -150,4 +150,31 @@ test('comboLegendSeries lists only the drawn series and keeps their colour index
   assert.deepEqual(comboLegendSeries({bars: {data: [1], label: 'Sales'}}, 'Bars', 'Line'), [{label: 'Sales', index: 0}]);
   assert.deepEqual(comboLegendSeries({line: {data: [2], label: 'Rate'}}, 'Bars', 'Line'), [{label: 'Rate', index: 1}]);
   assert.deepEqual(comboLegendSeries({bars: {data: []}, line: {data: []}}, 'Bars', 'Line'), []);
+});
+
+import {comboAriaLabel, blend as blend2, readableOn as readable2} from './chartText.js';
+
+test('comboAriaLabel: no dangling separator when only bars or only a line is drawn', () => {
+  const both = comboAriaLabel({title: 'Orders', bars: {data: [1, 5], label: 'Orders'}, line: {data: [2, 9], label: 'Rate'}, barUnit: '', lineUnit: '%'});
+  assert.equal(both, 'Orders. Orders 1 to 5 on the left axis; Rate 2% to 9% on the right axis.');
+  const bars = comboAriaLabel({title: 'Orders', bars: {data: [1, 5]}});
+  assert.equal(bars, 'Orders. bars 1 to 5 on the left axis.');
+  assert.ok(!/;\s*$/.test(bars));
+  const line = comboAriaLabel({line: {data: [2, 9]}, lineUnit: '%'});
+  assert.equal(line, 'Combo chart. line 2% to 9% on the right axis.');
+});
+test('readableOn warns once per unreadable colour', () => {
+  const seen = []; const orig = console.warn; console.warn = (m) => seen.push(m);
+  try {
+    readable2('not-a-colour-1', ['#123456']); readable2('not-a-colour-1', ['#123456']); readable2('not-a-colour-2', ['#123456']);
+  } finally { console.warn = orig; }
+  assert.equal(seen.length, 2);
+});
+test('blend warns once for an unreadable colour and still returns a colour', () => {
+  const seen = []; const orig = console.warn; console.warn = (m) => seen.push(m);
+  let out;
+  try { out = blend2('nope-fg', '#ffffff', 0.5); blend2('nope-fg', '#ffffff', 0.5); } finally { console.warn = orig; }
+  assert.match(out, /^#[0-9a-f]{6}$/);
+  assert.equal(seen.length, 1);
+  assert.match(seen[0], /blend/);
 });
