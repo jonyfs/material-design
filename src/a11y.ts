@@ -10,6 +10,9 @@ import {AccessibilityInfo, I18nManager} from 'react-native';
 
 type AnyRef = {current: any};
 
+/** The slice of a DOM keyboard event the roving hook reads. */
+export type RovingKeyEvent = {key: string; preventDefault: () => void};
+
 /** Reduced motion, read once per animation start. `globalThis.__mdReducedMotion` forces it either way. */
 export function prefersReducedMotion(): boolean {
   const forced = (globalThis as any).__mdReducedMotion;
@@ -171,6 +174,8 @@ export function useRovingFocus(
     refs.current[i]?.focus?.();
     onMove?.(i);
   };
+  /* `any` on purpose: on the web the handler receives the DOM KeyboardEvent (`e.key`), while React Native's
+     typings describe `onKeyDown` with a different event shape. See RovingKeyEvent for what is read. */
   const keyDown = (i: number) => (e: any) => {
     const rtl = I18nManager.isRTL;
     const h = orientation !== 'vertical';
@@ -203,7 +208,7 @@ export function useRovingFocus(
     go(i, d);
   };
   return (i: number) => ({
-    tabIndex: i === current ? 0 : -1,
+    tabIndex: i === current ? (0 as const) : (-1 as const),
     ref: (el: any) => {
       refs.current[i] = el;
     },

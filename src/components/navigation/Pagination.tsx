@@ -63,7 +63,7 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
   const rtl = I18nManager.isRTL;
   const prevIcon = rtl ? 'chevron_right' : 'chevron_left';
   const nextIcon = rtl ? 'chevron_left' : 'chevron_right';
-  const go = (p) => { if (p >= 1 && p <= pageCount && p !== page) onChange?.(p); };
+  const go = (p: number) => { if (p >= 1 && p <= pageCount && p !== page) onChange?.(p); };
 
   const prev = <View style={styles.arrow}><IconButton variant="standard" style={styles.arrowButton} icon={<Icon name={prevIcon} />} accessibilityLabel={L.previous} disabled={page <= 1} onPress={() => go(page - 1)} /></View>;
   const next = <View style={styles.arrow}><IconButton variant="standard" style={styles.arrowButton} icon={<Icon name={nextIcon} />} accessibilityLabel={L.next} disabled={page >= pageCount} onPress={() => go(page + 1)} /></View>;

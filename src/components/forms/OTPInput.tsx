@@ -41,12 +41,12 @@ export function OTPInput({
   error = false, errorText, label = 'Verification code', autoFocus, disabled, style,
 }: OTPInputProps) {
   const {colors, typescale, shape} = useTheme();
-  const ref = React.useRef(null);
+  const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
 
-  const clean = (t) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
-  const onText = (t) => {
+  const clean = (t: string) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
+  const onText = (t: string) => {
     const c = clean(t);
     onChangeText?.(c);
     if (c.length === length && fired.current !== c) { fired.current = c; onComplete?.(c); }
@@ -112,11 +112,13 @@ export function OTPInput({
 }
 
 const styles = StyleSheet.create({
-  root: {alignSelf: 'flex-start', position: 'relative'},
+  root: {alignSelf: 'flex-start', position: 'relative', maxWidth: '100%'},
   /* A code reads left to right in every locale; mirrored under RTL the first digit typed landed in the
      right-most cell. */
-  row: {flexDirection: 'row', gap: 8, direction: 'ltr'},
-  cell: {width: 48, height: 56, alignItems: 'center', justifyContent: 'center'},
+  row: {flexDirection: 'row', gap: 8, direction: 'ltr', maxWidth: '100%'},
+  /* 48 wide when there is room; shrinks (never below 28) so six cells plus gaps fit a 360dp phone with
+     16dp gutters instead of scrolling the page sideways. The whole row is the tap target. */
+  cell: {width: 48, flexShrink: 1, minWidth: 28, height: 56, alignItems: 'center', justifyContent: 'center'},
   caret: {position: 'absolute', width: 2, height: 24},
   input: {position: 'absolute', top: 0, start: 0, end: 0, height: 56, opacity: 0.01, fontSize: 1},
   err: {marginTop: 6},

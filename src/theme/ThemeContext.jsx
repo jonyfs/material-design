@@ -43,7 +43,7 @@ export const FALLBACK_THEME = Object.freeze({
  * `...typescale.labelLarge` spread type-checks in a strict app without a cast at every call site.
  *
  * @typedef {typeof tokens & {
- *   typescale: Record<keyof typeof tokens.typescale, import('react-native').TextStyle>,
+ *   typescale: Record<keyof typeof tokens.typescale, import('react-native').TextStyle> & {brand?: import('react-native').TextStyle, mono?: import('react-native').TextStyle},
  *   colors: typeof palette.light,
  *   mode: 'light' | 'dark',
  *   themeSlug: string | null,

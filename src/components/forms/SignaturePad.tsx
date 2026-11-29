@@ -26,12 +26,17 @@ export interface SignaturePadProps {
   label?: string;
   /** Show a "Type instead" path for people who cannot draw. */
   allowTyped?: boolean;
+  /** Wording, so the pad can be translated. Defaults are English. */
+  labels?: {hint?: string; typeInstead?: string; clear?: string; empty?: string; signed?: string};
   onTypeInstead?: () => void;
   style?: object;
 }
 
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-function toPath(strokes) {
+type Point = [number, number];
+type Stroke = Point[];
+
+const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+function toPath(strokes: Stroke[]) {
   return strokes.map((s) => {
     if (s.length === 1) return `M${s[0][0]} ${s[0][1]}l0.1 0`;
     let d = `M${s[0][0].toFixed(1)} ${s[0][1].toFixed(1)}`;
@@ -44,10 +49,10 @@ function toPath(strokes) {
   }).join('');
 }
 
-export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, style}: SignaturePadProps) {
+export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, labels, style}: SignaturePadProps) {
   const {colors, typescale, shape} = useTheme();
-  const [strokes, setStrokes] = React.useState([]);
-  const cur = React.useRef(null);
+  const [strokes, setStrokes] = React.useState<Stroke[]>([]);
+  const cur = React.useRef<Stroke | null>(null);
   const cb = React.useRef(onChange);
   cb.current = onChange;
   const pan = React.useMemo(() => PanResponder.create({
@@ -55,14 +60,16 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: (e) => {
       const {locationX: x, locationY: y} = e.nativeEvent;
-      cur.current = [[x, y]];
-      setStrokes((s) => [...s, cur.current]);
+      const stroke: Stroke = [[x, y]];
+      cur.current = stroke;
+      setStrokes((s) => [...s, stroke]);
     },
     onPanResponderMove: (e) => {
       const {locationX: x, locationY: y} = e.nativeEvent;
-      if (!cur.current) return;
-      cur.current.push([x, y]);
-      setStrokes((s) => [...s.slice(0, -1), [...cur.current]]);
+      const stroke = cur.current;
+      if (!stroke) return;
+      stroke.push([x, y]);
+      setStrokes((s) => [...s.slice(0, -1), [...stroke]]);
     },
     onPanResponderRelease: () => {
       cur.current = null;
@@ -71,25 +78,26 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
   }), []);
   const clear = () => { setStrokes([]); onChange?.(''); };
   const empty = !strokes.length;
+  const L = {hint: 'Sign here', typeInstead: 'Type instead', clear: 'Clear', empty: 'empty. Draw with a finger or stylus', signed: 'signed', ...labels};
   return (
     <View style={style}>
       <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
       <View
         {...pan.panHandlers}
         accessibilityRole="image"
-        accessibilityLabel={label + (empty ? ', empty. Draw with a finger or stylus' : ', signed')}
+        accessibilityLabel={label + ', ' + (empty ? L.empty : L.signed)}
         style={[styles.pad, {height, borderRadius: shape.medium, borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest}]}>
         <View pointerEvents="none" style={[styles.base, {borderTopColor: colors.outlineVariant}]} />
         {empty ? (
-          <Text pointerEvents="none" style={[typescale.bodyMedium, styles.hint, {color: colors.onSurfaceVariant}]}>Sign here</Text>
+          <Text pointerEvents="none" style={[typescale.bodyMedium, styles.hint, {color: colors.onSurfaceVariant}]}>{L.hint}</Text>
         ) : null}
         <Svg width="100%" height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={toPath(strokes)} stroke={colors.onSurface} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
       <View style={styles.actions}>
-        {allowTyped ? <Button variant="text" onPress={onTypeInstead}>Type instead</Button> : <View />}
-        <Button variant="text" disabled={empty} onPress={clear}>Clear</Button>
+        {allowTyped ? <Button variant="text" onPress={onTypeInstead}>{L.typeInstead}</Button> : <View />}
+        <Button variant="text" disabled={empty} onPress={clear}>{L.clear}</Button>
       </View>
     </View>
   );

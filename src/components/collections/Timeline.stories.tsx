@@ -36,3 +36,7 @@ export const LongText: Story = {
     ],
   },
 };
+/** `labels` replaces the status words read in each item's accessible name (screen readers read "Out for delivery, underway"). */
+export const CustomLabels: Story = {
+  args: {labels: {inProgress: 'underway', done: 'finished', upcoming: 'queued', error: 'failed'}},
+};

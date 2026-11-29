@@ -20,11 +20,18 @@ Shared code lives in `src/apps/_shared` (import from `../_shared`):
 | `AppSection` | `{id, label, icon, badge?, screen, title?, fab?, actions?}`; `icon` is a Material Symbols name. |
 | `useAppNav()` | `{section, route, layout, canGoBack, select, push, back, replace}`. `push({screen, params, title})` opens a detail: full screen on compact and medium, right pane on expanded; it throws if `screen` is not registered in `screens`, so `canGoBack` never points at an invisible route. Each section keeps its own stack. Focus moves to the detail on push and returns to the invoking element on back (web). The section stays mounted while a detail is open, so its scroll position survives. Escape or Alt+Left goes back (web), except when the key comes from an input, textarea, select, contenteditable or combobox, from inside an open dialog, menu or listbox, or after another widget already handled it. |
 | `useAppState<S, R>(selector?)` | Returns `[value, setState, store]`. One store per app instance, seeded by `initialState`. A selector may return a fresh object or array: the result keeps its reference while it is shallow-equal to the previous one (pass `isEqual` for a deeper compare). `actions` and `fab` `onPress` receive the `AppNav`. |
-| `ScreenScroll`, `SectionTitle`, `Grid`, `Placeholder` | Screen scaffolding. `Grid` measures its own width, so it works in a narrow pane. `Placeholder` is a token-colored SVG image (no external images). |
 | `fixtures` | Seeded generators: `rng, pick, int, amount, money, person, people, company, address, daysFromAnchor, formatDay, formatTime, relativeDay`. "Today" is fixed at 2026-06-15; do not use `Date.now()` for data or render output (a timer started inside a press handler is the one exception, see Accessibility status). |
+| `ScreenScroll`, `SectionTitle`, `Grid`, `Placeholder` | Screen scaffolding. `Grid` measures its own width, so it works in a narrow pane, and it keeps its items mounted (with the last measured width) while its section is hidden behind a pushed detail, so focus returns to the opener on back (before the first measure the items are mounted but invisible, so there is no stacked first paint); do not copy local grid workarounds. `Placeholder` is a token-colored SVG image (no external images). |
 | `AppFrame`, `appArgs`, `appArgTypes`, `appParameters` | Story helpers: `device` arg (`auto`, `phone` 360x640, `tablet` 768x1024, `desktop` 1280x800) and viewport presets. Theme, mode and contrast follow the toolbar. |
 
-Pure logic (`layout.js`, `nav-core.js`, `store-core.js`, `fixtures-core.js`, `keys.js`, `validate.js`, `select-core.js`) is CommonJS with `node:test` tests next to it. Add new pure helpers the same way, test first: `pnpm test` discovers every `src/**/*.test.js` by glob, so no `package.json` edit is needed.
+Shell rules worth knowing:
+
+- `fab.onPress(nav: AppNav)` and `actions[].onPress(nav: AppNav)` both receive the navigation API, so a button can `nav.push(...)` or `nav.select(...)` without a hook.
+- `actions` are hidden while a detail is pushed full screen (compact and medium); the detail owns the app bar then. On expanded layouts the detail is a side pane and the section's actions stay.
+- The `fab` is hidden while any route is open (`route` is set), in every layout, so it never floats over a detail.
+- `validateShell` throws in production builds too, not only in development. A bad `sections` array (0 or 1 sections, more than 5, empty or duplicate ids, missing `screen`) cannot be rendered into a coherent navigation, so failing at once with a clear message beats a blank or half-working app that only a release build would show.
+
+Pure logic (`layout.js`, `nav-core.js`, `store-core.js`, `fixtures-core.js`, `keys.js`, `validate.js`, `select-core.js`, `grid-core.js`) is CommonJS with `node:test` tests next to it. Add new pure helpers the same way, test first: `pnpm test` discovers every `src/**/*.test.js` by glob, so no `package.json` edit is needed.
 
 ## Web-first, native-ready status
 

@@ -113,3 +113,68 @@ test('readableOn keeps text at 4.5:1 on every heat tint, light and dark', () => 
 test('readableOn prefers the theme text colour when it already reads', () => {
   assert.equal(readableOn('#fef7ff', ['#1d1b20']), '#1d1b20');
 });
+
+import {parseColor, comboLegendSeries} from './chartText.js';
+
+test('parseColor accepts #rgb, #rrggbb, rgb() and rgba()', () => {
+  assert.deepEqual(parseColor('#fff'), [255, 255, 255]);
+  assert.deepEqual(parseColor('#1d1b20'), [29, 27, 32]);
+  assert.deepEqual(parseColor('rgb(255, 0, 128)'), [255, 0, 128]);
+  assert.deepEqual(parseColor('rgba(0,0,0,.5)'), [0, 0, 0]);
+  assert.deepEqual(parseColor('rgb(0 128 255 / 40%)'), [0, 128, 255]);
+});
+test('parseColor returns null for anything else', () => {
+  assert.equal(parseColor('red'), null);
+  assert.equal(parseColor('#12'), null);
+  assert.equal(parseColor(undefined), null);
+  assert.equal(parseColor('rgb(300, 0, 0)'), null);
+});
+test('readableOn works with #rgb and rgb() backgrounds', () => {
+  assert.equal(readableOn('#fff', ['#1d1b20']), '#1d1b20');
+  assert.equal(readableOn('rgb(0, 0, 0)', ['#1d1b20']), '#ffffff');
+  assert.equal(readableOn('rgba(254, 247, 255, 1)', ['#1d1b20']), '#1d1b20');
+});
+test('readableOn falls back to the first preferred colour, with a dev warning, on an unreadable background', () => {
+  const seen = [];
+  const orig = console.warn;
+  console.warn = (m) => seen.push(m);
+  try {
+    assert.equal(readableOn('not-a-colour', ['#123456']), '#123456');
+    assert.equal(readableOn('not-a-colour-b', []), '#000000');
+  } finally { console.warn = orig; }
+  assert.equal(seen.length, 2);
+  assert.match(seen[0], /readableOn/);
+});
+test('comboLegendSeries lists only the drawn series and keeps their colour index', () => {
+  assert.deepEqual(comboLegendSeries({bars: {data: [1]}, line: {data: [2]}}, 'Bars', 'Line'), [{label: 'Bars', index: 0}, {label: 'Line', index: 1}]);
+  assert.deepEqual(comboLegendSeries({bars: {data: [1], label: 'Sales'}}, 'Bars', 'Line'), [{label: 'Sales', index: 0}]);
+  assert.deepEqual(comboLegendSeries({line: {data: [2], label: 'Rate'}}, 'Bars', 'Line'), [{label: 'Rate', index: 1}]);
+  assert.deepEqual(comboLegendSeries({bars: {data: []}, line: {data: []}}, 'Bars', 'Line'), []);
+});
+
+import {comboAriaLabel, blend as blend2, readableOn as readable2} from './chartText.js';
+
+test('comboAriaLabel: no dangling separator when only bars or only a line is drawn', () => {
+  const both = comboAriaLabel({title: 'Orders', bars: {data: [1, 5], label: 'Orders'}, line: {data: [2, 9], label: 'Rate'}, barUnit: '', lineUnit: '%'});
+  assert.equal(both, 'Orders. Orders 1 to 5 on the left axis; Rate 2% to 9% on the right axis.');
+  const bars = comboAriaLabel({title: 'Orders', bars: {data: [1, 5]}});
+  assert.equal(bars, 'Orders. bars 1 to 5 on the left axis.');
+  assert.ok(!/;\s*$/.test(bars));
+  const line = comboAriaLabel({line: {data: [2, 9]}, lineUnit: '%'});
+  assert.equal(line, 'Combo chart. line 2% to 9% on the right axis.');
+});
+test('readableOn warns once per unreadable colour', () => {
+  const seen = []; const orig = console.warn; console.warn = (m) => seen.push(m);
+  try {
+    readable2('not-a-colour-1', ['#123456']); readable2('not-a-colour-1', ['#123456']); readable2('not-a-colour-2', ['#123456']);
+  } finally { console.warn = orig; }
+  assert.equal(seen.length, 2);
+});
+test('blend warns once for an unreadable colour and still returns a colour', () => {
+  const seen = []; const orig = console.warn; console.warn = (m) => seen.push(m);
+  let out;
+  try { out = blend2('nope-fg', '#ffffff', 0.5); blend2('nope-fg', '#ffffff', 0.5); } finally { console.warn = orig; }
+  assert.match(out, /^#[0-9a-f]{6}$/);
+  assert.equal(seen.length, 1);
+  assert.match(seen[0], /blend/);
+});

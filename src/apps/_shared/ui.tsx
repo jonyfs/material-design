@@ -1,8 +1,8 @@
 import React from 'react';
-import {View, Text} from '../../rn';
+import {View, Text, Platform, type ViewStyle} from '../../rn';
 import {Svg, Rect, Circle, Defs, LinearGradient, Stop} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
-import {fixtures} from './core';
+import {fixtures, grid} from './core';
 
 /** Section heading inside a screen. */
 export function SectionTitle({children, action}: {children: string; action?: React.ReactNode}) {
@@ -18,11 +18,16 @@ export function SectionTitle({children, action}: {children: string; action?: Rea
 /** Responsive grid that measures ITS OWN width, so it works in a narrow list pane and on a wide screen alike. */
 export function Grid({children, minItem = 240, gap = 12}: {children: React.ReactNode; minItem?: number; gap?: number}) {
   const [w, setW] = React.useState(0);
-  const cols = Math.max(1, Math.floor((w + gap) / (minItem + gap)));
+  const {ready, itemWidth} = grid.itemLayout(w, minItem, gap);
   const items = React.Children.toArray(children);
+  // Items are always mounted. A hidden section (display: none while a detail is open) reports width 0:
+  // keep the last positive width instead, or the items unmount and focus has nothing to return to.
+  // Before the first positive width the items stay mounted but invisible (and unfocusable on the web), so the
+  // stacked one-column first paint never shows.
+  const pending: ViewStyle = Platform.OS === 'web' ? ({visibility: 'hidden'} as unknown as ViewStyle) : {opacity: 0};
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{flexDirection: 'row', flexWrap: 'wrap', gap}}>
-      {w > 0 ? items.map((c, i) => <View key={i} style={{width: (w - gap * (cols - 1)) / cols}}>{c}</View>) : null}
+    <View onLayout={(e) => setW((prev) => grid.keepWidth(prev, e.nativeEvent.layout.width))} style={{flexDirection: 'row', flexWrap: 'wrap', gap}}>
+      {items.map((c, i) => <View key={i} style={[{width: ready ? itemWidth! : '100%'}, ready ? null : pending]}>{c}</View>)}
     </View>
   );
 }
