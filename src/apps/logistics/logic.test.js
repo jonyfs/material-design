@@ -72,3 +72,17 @@ test('statusCounts adds up to the total', () => {
   const c = L.statusCounts(L.SHIPMENTS);
   assert.equal(Object.values(c).reduce((a, b) => a + b, 0), L.SHIPMENTS.length);
 });
+
+test('nextPending skips delivered, assigned and non-pending shipments', () => {
+  const list = [{id: 'a', status: 'Pending'}, {id: 'b', status: 'Pending'}, {id: 'c', status: 'In transit'}, {id: 'd', status: 'Pending'}];
+  assert.equal(L.nextPending(list, [], []).id, 'a');
+  assert.equal(L.nextPending(list, ['a'], []).id, 'b');
+  assert.equal(L.nextPending(list, ['a'], ['b']).id, 'd');
+  assert.equal(L.nextPending(list, ['a', 'b', 'd'], []), undefined);
+});
+
+test('planRoute: same hub is an error, closed destination is an error, otherwise a route', () => {
+  assert.match(L.planRoute('h1', 'h1', []).error, /different/);
+  assert.match(L.planRoute('h1', 'h6', ['h6']).error, /closed/);
+  assert.ok(L.planRoute('h1', 'h6', []).route.km > 0);
+});

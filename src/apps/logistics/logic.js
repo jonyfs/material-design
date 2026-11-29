@@ -92,4 +92,15 @@ function filterShipments(list, {status, query}) {
 const exceptionsOf = (list) => list.filter((s) => s.problem && s.status !== 'Delivered');
 function statusCounts(list) { const c = {}; for (const st of STATUSES) c[st] = 0; for (const s of list) c[s.status]++; return c; }
 
-module.exports = {HUBS, EDGES, hub, edgeKm, shortestPath, etaMinutes, positionAlong, paginate, STATUSES, PROBLEMS, SHIPMENTS, filterShipments, exceptionsOf, statusCounts};
+/** First pending shipment that is not already assigned to a van and has not been marked delivered. */
+function nextPending(list, assignedIds, deliveredIds) {
+  return list.find((s) => s.status === 'Pending' && !assignedIds.includes(s.id) && !deliveredIds.includes(s.id));
+}
+function planRoute(from, to, closed) {
+  if (from === to) return {error: 'Pick two different hubs.'};
+  if (closed.includes(from) || closed.includes(to)) return {error: 'The start or the end hub is closed. Reopen it in Route options.'};
+  const route = shortestPath(from, to, closed);
+  return route ? {route} : {error: 'Every path is closed. Reopen a hub in Route options.'};
+}
+
+module.exports = {nextPending, planRoute, HUBS, EDGES, hub, edgeKm, shortestPath, etaMinutes, positionAlong, paginate, STATUSES, PROBLEMS, SHIPMENTS, filterShipments, exceptionsOf, statusCounts};

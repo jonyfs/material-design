@@ -23,7 +23,7 @@ export function Fleet() {
   const list = VEHICLES.filter((v) => s.fleetFilter === 'All' || statusOf(v) === s.fleetFilter);
   const act = (v: Vehicle, key: string) => {
     set({menu: null});
-    if (key === 'assign') { const next = L.SHIPMENTS.find((x) => x.status === 'Pending' && !Object.values(s.assigned).includes(x.id)); if (next) { set({assigned: {...s.assigned, [v.id]: next.id}, vehicles: {...s.vehicles, [v.id]: 'Moving'}}); setNote(`${next.id} assigned to ${v.name}`); } else setNote('No pending shipments left'); }
+    if (key === 'assign') { const next = L.nextPending(L.SHIPMENTS, Object.values(s.assigned), s.delivered); if (next) { set({assigned: {...s.assigned, [v.id]: next.id}, vehicles: {...s.vehicles, [v.id]: 'Moving'}}); setNote(`${next.id} assigned to ${v.name}`); } else setNote('No pending shipments left'); }
     if (key === 'idle') { set({vehicles: {...s.vehicles, [v.id]: 'Idle'}}); setNote(`${v.name} is idle`); }
     if (key === 'service') { const out = statusOf(v) === 'Out of service'; set({vehicles: {...s.vehicles, [v.id]: out ? 'Idle' : 'Out of service'}}); setNote(`${v.name} ${out ? 'is back in service' : 'is out of service'}`); }
   };

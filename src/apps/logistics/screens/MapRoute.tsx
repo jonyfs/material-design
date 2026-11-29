@@ -64,7 +64,8 @@ function Schematic({s, set, path}: {s: S; set: (p: Partial<S>) => void; path: st
 export function MapRoute() {
   const {colors, typescale} = useTheme();
   const [s, set] = useAppState<S>();
-  const route = L.shortestPath(s.from, s.to, s.closed);
+  const plan = L.planRoute(s.from, s.to, s.closed) as {route?: {path: string[]; km: number}; error?: string};
+  const route = plan.route ?? null;
   const open = L.shortestPath(s.from, s.to);
   const options = L.HUBS.map((h) => ({label: h.name, value: h.id}));
   const speed = 55;
@@ -88,7 +89,7 @@ export function MapRoute() {
           <Button variant="tonal" size="m" onPress={() => set({sheet: true})}>{`Route options${s.closed.length ? `, ${s.closed.length} closed` : ''}`}</Button>
           <Button variant="text" size="m" onPress={() => set({from: s.to, to: s.from})}>Swap</Button>
         </View>
-        {!route ? <Banner tone="error" title="No route">{s.from === s.to ? 'Pick two different hubs.' : 'Every path is closed. Reopen a hub in Route options.'}</Banner> : extra > 0 ? <Banner tone="warning" title="Detour">{`Closed hubs add ${extra} km.`}</Banner> : null}
+        {!route ? <Banner tone="error" title="No route">{plan.error}</Banner> : extra > 0 ? <Banner tone="warning" title="Detour">{`Closed hubs add ${extra} km.`}</Banner> : null}
         <Schematic s={s} set={set} path={route?.path ?? []} />
         <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>Schematic, not to scale. Press a hub for details. Squares are moving vans.</Text>
         {route ? (
