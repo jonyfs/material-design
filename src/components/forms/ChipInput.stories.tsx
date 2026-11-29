@@ -7,9 +7,10 @@ const meta = {
   component: ChipInput,
   tags: ['autodocs'],
   args: {label: 'Tags', value: ['design', 'react'], disabled: false},
-  argTypes: {disabled: {control: 'boolean'}, max: {control: 'number'}},
+  argTypes: {disabled: {control: 'boolean'}, max: {control: 'number'}, validate: {control: false}},
   render: (args) => {
     const [v, setV] = React.useState<string[]>(args.value ?? []);
+    React.useEffect(() => setV(args.value ?? []), [args.value]);
     return <ChipInput {...args} value={v} onChange={setV} />;
   },
 } satisfies Meta<typeof ChipInput>;
