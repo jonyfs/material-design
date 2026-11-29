@@ -1,0 +1,33 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {ComboChart, DotPlotChart, RangeBarChart, StepAreaChart, NormalizedBarChart} from './ComboChart';
+import {comboBars, comboLine, comboLabels, dotRows, rangeRows, revenueSeries, months, quarterSeries, quarters} from './sampleData';
+
+const meta = {
+  title: 'Charts/ComboChart',
+  component: ComboChart,
+  tags: ['autodocs'],
+  args: {labels: comboLabels, bars: comboBars, line: comboLine, height: 180, lineUnit: '%', barUnit: '', title: 'Orders and conversion'},
+  argTypes: {
+    height: {control: {type: 'number', min: 100, max: 480, step: 10}},
+    lineUnit: {control: 'text'},
+    barUnit: {control: 'text'},
+    title: {control: 'text'},
+  },
+} satisfies Meta<typeof ComboChart>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const BarsOnly: Story = {args: {line: undefined}};
+export const Empty: Story = {args: {labels: [], bars: undefined, line: undefined}};
+
+export const DotPlot: Story = {render: () => <DotPlotChart rows={dotRows} seriesLabels={['2024', '2025']} unit="%" title="Satisfaction by team" />};
+export const DotPlotEmpty: Story = {render: () => <DotPlotChart rows={[]} />};
+export const RangeBar: Story = {render: () => <RangeBarChart rows={rangeRows} unit="°C" title="Daily temperature range" />};
+export const RangeBarEmpty: Story = {render: () => <RangeBarChart rows={[]} />};
+export const StepArea: Story = {render: () => <StepAreaChart series={revenueSeries} labels={months} title="Plan changes" />};
+export const StepAreaEmpty: Story = {render: () => <StepAreaChart series={[]} labels={[]} />};
+export const NormalizedBar: Story = {render: () => <NormalizedBarChart series={quarterSeries} labels={quarters} title="Mix by quarter" />};
+export const NormalizedBarHorizontal: Story = {render: () => <NormalizedBarChart series={quarterSeries} labels={quarters} orientation="horizontal" />};
+export const NormalizedBarEmpty: Story = {render: () => <NormalizedBarChart series={[]} labels={[]} />};

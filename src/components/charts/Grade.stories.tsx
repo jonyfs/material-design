@@ -1,0 +1,31 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Grade} from './Grade';
+import {gradeColumns, gradeRows} from './sampleData';
+
+const meta = {
+  title: 'Charts/Grade',
+  component: Grade,
+  tags: ['autodocs'],
+  args: {columns: gradeColumns, rows: gradeRows, locale: 'en-US', zebra: true, sortKey: 'revenue', sortDir: 'desc', title: 'Top accounts'},
+  argTypes: {
+    sortDir: {control: 'select', options: ['asc', 'desc']},
+    sortKey: {control: 'select', options: ['name', 'revenue', 'share', 'growth']},
+    zebra: {control: 'boolean'},
+    height: {control: {type: 'number', min: 100, max: 600, step: 10}},
+    locale: {control: 'select', options: ['en-US', 'en-GB', 'de-DE', 'ja-JP']},
+    title: {control: 'text'},
+    onSort: {action: 'sort'},
+    onRowPress: {action: 'rowPress'},
+  },
+} satisfies Meta<typeof Grade>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Plain: Story = {args: {zebra: false, sortKey: undefined}};
+export const ScrollingHeight: Story = {args: {height: 140}};
+export const ManyRows: Story = {args: {height: 320, rows: Array.from({length: 60}, (_, i) => ({name: `Customer ${i + 1}`, revenue: 120000 - i * 1500, share: 40 - (i % 40), growth: (i % 25) - 6}))}};
+export const LongText: Story = {args: {rows: gradeRows.map((r, i) => ({...r, name: ['Enterprise subscriptions (annual)', 'Self-serve monthly plans', 'Professional services and onboarding', 'Marketplace partner commissions', 'Hardware accessories'][i]}))}};
+export const Euro: Story = {args: {locale: 'de-DE', columns: gradeColumns.map(c => (c.currency ? {...c, currency: 'EUR'} : c))}};
+export const Empty: Story = {args: {rows: []}};

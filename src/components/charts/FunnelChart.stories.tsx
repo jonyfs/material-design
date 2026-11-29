@@ -1,0 +1,32 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {FunnelChart, WaterfallChart, SankeyChart, TreemapChart} from './FunnelChart';
+import {funnelStages, waterfallSteps, sankeyLinks, treemapNodes, longLabels} from './sampleData';
+
+const meta = {
+  title: 'Charts/FunnelChart',
+  component: FunnelChart,
+  tags: ['autodocs'],
+  args: {stages: funnelStages, height: 220, showRate: true, title: 'Signup funnel'},
+  argTypes: {
+    height: {control: {type: 'number', min: 100, max: 480, step: 10}},
+    showRate: {control: 'boolean'},
+    title: {control: 'text'},
+  },
+} satisfies Meta<typeof FunnelChart>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const WithoutRates: Story = {args: {showRate: false}};
+export const LongLabels: Story = {args: {stages: longLabels.map((label, i) => ({label, value: 1000 - i * 180}))}};
+export const Empty: Story = {args: {stages: []}};
+
+export const Waterfall: Story = {render: () => <WaterfallChart steps={waterfallSteps} title="Monthly recurring revenue bridge" />};
+export const WaterfallEmpty: Story = {render: () => <WaterfallChart steps={[]} />};
+export const Sankey: Story = {render: () => <SankeyChart links={sankeyLinks} title="Visitor flow" />};
+export const SankeyWide: Story = {render: () => <SankeyChart links={sankeyLinks} nodeWidth={24} height={300} />};
+export const SankeyEmpty: Story = {render: () => <SankeyChart links={[]} />};
+export const Treemap: Story = {render: () => <TreemapChart nodes={treemapNodes} title="Revenue by platform" />};
+export const TreemapManyPoints: Story = {render: () => <TreemapChart nodes={Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 100 - i * 2}))} height={320} />};
+export const TreemapEmpty: Story = {render: () => <TreemapChart nodes={[]} />};
