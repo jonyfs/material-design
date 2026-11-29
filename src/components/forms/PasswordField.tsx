@@ -76,7 +76,7 @@ export function PasswordField({value = '', onChangeText, label = 'Password', mod
         inputProps={{secureTextEntry: !show, autoComplete: mode === 'new' ? 'new-password' : 'current-password', autoCapitalize: 'none', autoCorrect: false}}
         trailing={
           <Pressable onPress={() => setShow((s) => !s)} disabled={disabled} accessibilityRole="button" accessibilityLabel={show ? (labels?.hide ?? 'Hide password') : (labels?.show ?? 'Show password')}
-            accessibilityState={{expanded: show}} hitSlop={12}>
+            accessibilityState={{expanded: show}} aria-expanded={show} hitSlop={12}>
             <Icon name={show ? 'visibility_off' : 'visibility'} size={24} color={disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant} />
           </Pressable>
         }

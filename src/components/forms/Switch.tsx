@@ -2,7 +2,7 @@ import React from 'react';
 import {Pressable, View, Animated, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
-import {activateOnSpace} from './keyboard.js';
+import {spaceKeyHandler} from './space-key.js';
 
 /**
  * M3 switch — a 52×32 track with a thumb that grows from 16dp (off) to 24dp (on), and to 28dp while
@@ -53,7 +53,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: value, disabled}}
       hitSlop={8}
-      {...({onKeyDown: activateOnSpace(() => !disabled && onValueChange?.(!value))} as object)}
+      {...({onKeyDown: spaceKeyHandler(() => !disabled && onValueChange?.(!value))} as object)}
       style={[disabled ? {opacity: 0.38} : null, style]}>
       <View style={[styles.track, {backgroundColor: trackColor, borderWidth: value ? 0 : 2, borderColor: colors.outline}]}>
         <Animated.View

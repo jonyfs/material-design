@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
-import {activateOnSpace} from './keyboard.js';
+import {spaceKeyHandler} from './space-key.js';
 
 /**
  * Choose a start time from what is actually free.
@@ -34,8 +34,8 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
   const {colors, typescale, shape} = useTheme();
   const fmt = React.useMemo(() => new Intl.DateTimeFormat(locale, {hour: '2-digit', minute: '2-digit', timeZone}), [locale, timeZone]);
   const hourOf = React.useMemo(() => new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone}), [timeZone]);
-  const L = {morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', none: 'Nothing free', taken: 'taken', ...labels};
-  const groups = {morning: [], afternoon: [], evening: []};
+  const L: Record<string, string> = {morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', none: 'Nothing free', taken: 'taken', ...labels};
+  const groups: Record<string, any[]> = {morning: [], afternoon: [], evening: []};
   for (const s of slots) {
     const h = Number(hourOf.format(new Date(s.start)));
     (h < 12 ? groups.morning : h < 18 ? groups.afternoon : groups.evening).push(s);
@@ -54,7 +54,7 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                     key={s.start}
                     disabled={!free}
                     onPress={() => onSelect?.(s.start)}
-                    {...({onKeyDown: free ? activateOnSpace(() => onSelect?.(s.start)) : undefined} as object)}
+                    {...({onKeyDown: free ? spaceKeyHandler(() => onSelect?.(s.start)) : undefined} as object)}
                     accessibilityRole="radio"
                     role="radio"
                     aria-checked={on}
