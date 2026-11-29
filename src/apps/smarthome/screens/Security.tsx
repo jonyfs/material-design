@@ -10,7 +10,7 @@ import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Switch} from '../../../components/forms/Switch';
 import {ChamferPanel} from '../../../components/futurist/ChamferPanel';
 import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
-import {type S} from '../data';
+import {L, type S} from '../data';
 import {Panel} from '../ui';
 
 const MODES = {off: 'Disarmed', home: 'Home', away: 'Away'} as const;
@@ -21,7 +21,8 @@ export function Security() {
   const choose = (mode: S['arm']) => {
     if (mode === s.arm || s.arming) return;
     set({arming: true});
-    setTimeout(() => set({arm: mode, arming: false, events: [{id: `e-${mode}-${s.events.length}`, title: `System set to ${MODES[mode].toLowerCase()}`, time: 'Today, now', status: 'done' as const}, ...s.events].slice(0, 6)}), 700);
+    const ev = L.allocId(s.eventSeq, 'ev');
+    setTimeout(() => set({arm: mode, arming: false, eventSeq: ev.seq, events: [{id: ev.id, title: `System set to ${MODES[mode].toLowerCase()}`, time: 'Today, now', status: 'done' as const}, ...s.events].slice(0, 6)}), 700);
   };
   return (
     <ScreenScroll maxWidth={720}>

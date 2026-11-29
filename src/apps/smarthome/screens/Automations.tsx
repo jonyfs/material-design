@@ -60,7 +60,7 @@ export function AutomationForm({route}: {route: Route}) {
   const [s, set] = useAppState<S>();
   const id = String(route.params?.id ?? 'new');
   const existing = s.autos.find((a) => a.id === id);
-  const [draft, setDraft] = React.useState<Auto>(existing ?? {id: L.nextAutoId(s.autos), name: '', time: 8 * 60, days: [], devices: [], enabled: true});
+  const [draft, setDraft] = React.useState<Auto>(existing ?? {id: 'new', name: '', time: 8 * 60, days: [], devices: [], enabled: true});
   const [errors, setErrors] = React.useState<string[]>([]);
   const h = Math.floor(draft.time / 60), m = draft.time % 60;
   const toggle = (list: (string | number)[], v: string | number) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -68,7 +68,8 @@ export function AutomationForm({route}: {route: Route}) {
     const errs = L.validateAutomation(draft);
     setErrors(errs);
     if (errs.length) return;
-    set({autos: existing ? s.autos.map((a) => (a.id === id ? draft : a)) : [...s.autos, draft]});
+    if (existing) set({autos: s.autos.map((a) => (a.id === id ? draft : a))});
+    else { const r = L.allocId(s.autoSeq); set({autos: [...s.autos, {...draft, id: r.id}], autoSeq: r.seq}); }
     nav.back();
   };
   return (

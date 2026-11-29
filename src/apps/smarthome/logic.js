@@ -87,6 +87,7 @@ function restoreSnapshot(devices, snap) {
   for (const id of Object.keys(snap)) next[id] = {...snap[id]};
   return next;
 }
-function nextAutoId(list) { return `au${list.reduce((m, a) => Math.max(m, Number(String(a.id).replace(/\D/g, '')) || 0), 0) + 1}`; }
+/** Monotonic ids: the counter lives in state and only goes up, so a deleted id is never reused (Undo can bring it back). */
+function allocId(seq, prefix = 'au') { return {id: `${prefix}${seq + 1}`, seq: seq + 1}; }
 
-module.exports = {sceneSnapshot, restoreSnapshot, nextAutoId, ROOMS, DEVICE_LIST, SCENES, initialDevices, applyScene, to24, fmt, nextRun, conflicts, validateAutomation, roomSummary};
+module.exports = {sceneSnapshot, restoreSnapshot, allocId, ROOMS, DEVICE_LIST, SCENES, initialDevices, applyScene, to24, fmt, nextRun, conflicts, validateAutomation, roomSummary};

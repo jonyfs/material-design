@@ -9,9 +9,11 @@ export interface Auto { id: string; name: string; time: number; days: number[]; 
 export interface S {
   devices: Record<string, Dev>;
   scene: string | null;
+  /** The earlier state of the devices a scene changed. Cleared by any manual device change, so Undo only exists while the home still matches the scene. */
   prev: Record<string, Dev> | null;
-  /** Devices changed by hand after a scene: Undo is gone once the home no longer matches the scene. */
   autos: Auto[];
+  autoSeq: number;
+  eventSeq: number;
   arm: 'off' | 'home' | 'away';
   arming: boolean;
   kind: string;
@@ -29,6 +31,7 @@ export const initialState: S = {
     {id: 'au2', name: 'Evening lights', time: 18 * 60 + 30, days: [0, 1, 2, 3, 4, 5, 6], devices: ['lamp', 'ceiling'], enabled: true},
     {id: 'au3', name: 'Lights out', time: 23 * 60, days: [0, 1, 2, 3, 4, 5, 6], devices: ['lamp', 'ceiling', 'strip'], enabled: false, scene: 'night'},
   ],
+  autoSeq: 3, eventSeq: 4,
   arm: 'home', arming: false, kind: 'All', removedAuto: null, windowOpen: true,
   events: [
     {id: 'e1', title: 'Front door locked', time: 'Today, 08:12', status: 'done'},

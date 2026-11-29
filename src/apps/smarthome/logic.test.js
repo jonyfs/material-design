@@ -87,8 +87,25 @@ test('sceneSnapshot keeps the earliest state when scenes are chained', () => {
   assert.ok(s2.fan);
 });
 
-test('nextAutoId never reuses an id, even after deletes', () => {
-  assert.equal(L.nextAutoId([{id: 'au1'}, {id: 'au3'}]), 'au4');
-  assert.equal(L.nextAutoId([]), 'au1');
-  assert.equal(L.nextAutoId([{id: 'au10'}, {id: 'au2'}]), 'au11');
+test('allocId never reuses an id: create, delete the highest, create, undo the delete', () => {
+  let seq = 3;
+  let autos = [{id: 'au1'}, {id: 'au2'}, {id: 'au3'}];
+  const removed = autos.pop();
+  let r = L.allocId(seq); seq = r.seq; autos.push({id: r.id});
+  assert.notEqual(r.id, removed.id);
+  autos.push(removed);
+  assert.equal(new Set(autos.map((a) => a.id)).size, autos.length);
+  assert.equal(L.allocId(seq).id, 'au5');
+});
+
+test('allocId keeps counting past ids the list already holds', () => {
+  assert.equal(L.allocId(0).id, 'au1');
+  assert.equal(L.allocId(7).seq, 8);
+});
+
+test('event ids from the same counter never repeat when the list is capped', () => {
+  let seq = 0; const ids = [];
+  for (let i = 0; i < 12; i++) { const r = L.allocId(seq, 'ev'); seq = r.seq; ids.push(r.id); }
+  assert.equal(new Set(ids).size, 12);
+  assert.ok(ids[0].startsWith('ev'));
 });
