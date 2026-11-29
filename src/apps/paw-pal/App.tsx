@@ -9,8 +9,8 @@ import {initialPets, initialTasks, initialVisits, initialPosts, SWATCHES} from '
 import type {PawState} from './ui';
 
 const sections: AppSection[] = [
-  {id: 'pets', label: 'Pets', icon: 'pets', screen: Pets, title: 'Paw Pal', fab: {icon: 'add', label: 'Add pet', onPress: (nav) => nav.push({screen: 'addpet', title: 'New pet'})}},
-  {id: 'care', label: 'Care Schedule', icon: 'event_available', screen: Care, title: 'Care schedule', fab: {icon: 'add_task', label: 'Add task', onPress: (nav) => nav.push({screen: 'task', title: 'New task'})}},
+  {id: 'pets', label: 'Pets', icon: 'pets', screen: Pets, title: 'Paw Pal'},
+  {id: 'care', label: 'Care Schedule', icon: 'event_available', screen: Care, title: 'Care schedule'},
   {id: 'vet', label: 'Vet Visits', icon: 'medical_services', screen: Vet, title: 'Vet visits'},
   {id: 'shop', label: 'Shop', icon: 'storefront', screen: Shop},
   {id: 'community', label: 'Community', icon: 'forum', screen: Community, badge: true},

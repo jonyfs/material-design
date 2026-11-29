@@ -3,6 +3,8 @@ import {View, Text, Pressable} from '../../../rn';
 import {useTheme} from '../../../theme/ThemeContext';
 import {Card} from '../../../components/core/Card';
 import {Button} from '../../../components/buttons/Button';
+import {Fab} from '../../../components/buttons/Fab';
+import {Icon} from '../../../components/core/Icon';
 import {Banner} from '../../../components/collections/Banner';
 import {Timeline} from '../../../components/collections/Timeline';
 import {MaterialShape} from '../../../components/expressive/MaterialShape';
@@ -23,6 +25,7 @@ export function Pets() {
   const [s] = useAppState<PawState>();
   const alerts = s.pets.flatMap((p) => p.vaccines.map((v) => ({p, v, st: vaccineStatus(v.last, v.interval, 0)}))).filter((x) => x.st.status !== 'ok');
   return (
+    <View style={{flex: 1}}>
     <ScreenScroll maxWidth={880}>
       {alerts.length ? (
         <Banner tone={alerts.some((a) => a.st.status === 'overdue') ? 'error' : 'warning'} title={`${alerts.length} ${alerts.length === 1 ? 'vaccine needs' : 'vaccines need'} attention`}
@@ -46,7 +49,12 @@ export function Pets() {
         ))}
       </Grid>
       <Toast />
+      <View style={{height: 72}} />
     </ScreenScroll>
+    {/* The action lives in the screen, not in the shell fab: the shell hides its fab while a screen is open, which
+        would remove the element that should get focus back. This one stays mounted (the section is only hidden). */}
+    <Fab variant="primary" icon={<Icon name="add" />} accessibilityLabel="Add pet" style={{position: 'absolute', end: 16, bottom: 16}} onPress={() => nav.push({screen: 'addpet', title: 'New pet'})} />
+    </View>
   );
 }
 

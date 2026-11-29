@@ -3,6 +3,8 @@ import {View, Text} from '../../../rn';
 import {useTheme} from '../../../theme/ThemeContext';
 import {Card} from '../../../components/core/Card';
 import {Button} from '../../../components/buttons/Button';
+import {Fab} from '../../../components/buttons/Fab';
+import {Icon} from '../../../components/core/Icon';
 import {Tabs} from '../../../components/navigation/Tabs';
 import {CircularProgress} from '../../../components/collections/CircularProgress';
 import {EmptyState} from '../../../components/collections/EmptyState';
@@ -25,6 +27,7 @@ export function Care() {
   const firstOpen = list.findIndex((t) => !t.done);
   const petName = (id: string) => s.pets.find((p) => p.id === id)?.name ?? '';
   return (
+    <View style={{flex: 1}}>
     <ScreenScroll maxWidth={680}>
       <Tabs tabs={DAYS} activeKey={s.careDay} onChange={(k) => set({careDay: k})} />
       <Select label="Pet" value={s.carePet} options={[{label: 'All pets', value: 'all'}, ...s.pets.map((p) => ({label: p.name, value: p.id}))]} onChange={(v) => set({carePet: v})} />
@@ -46,7 +49,12 @@ export function Care() {
         </>
       ) : <EmptyState icon="event_available" headline="Nothing scheduled" body="Add a task to keep feeding, walks and treatments on track." action={{label: 'Add a task', onPress: () => nav.push({screen: 'task', title: 'New task'})}} />}
       <Toast />
+      <View style={{height: 72}} />
     </ScreenScroll>
+    {/* The action lives in the screen, not in the shell fab: the shell hides its fab while a screen is open, which
+        would remove the element that should get focus back. This one stays mounted (the section is only hidden). */}
+    <Fab variant="primary" icon={<Icon name="add_task" />} accessibilityLabel="Add task" style={{position: 'absolute', end: 16, bottom: 16}} onPress={() => nav.push({screen: 'task', title: 'New task'})} />
+    </View>
   );
 }
 
