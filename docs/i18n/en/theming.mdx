@@ -55,6 +55,10 @@ light, dark and the three contrast levels all work. A `scheme` prop with no seed
 from, so the variant is ignored. The Storybook toolbar has a Variant switch, and `Theme/Variants` shows all
 nine variants in light and dark with the WCAG ratio of each swatch.
 
+> Behaviour change: before this release `contrast="medium"` and `contrast="high"` (and the OS contrast preference) had no effect in bundled apps and Storybook, because the colour engine was never loaded there. They now re-tone foreground roles. Standard contrast is unchanged.
+
+The variant engine is loaded on demand. A bundle that never asks for a non-default `variant` does not include it; the first render that does paints the default scheme and repeats once the engine has arrived. An unknown `variant` or a `seed` that is not a hex colour (`#rgb` or `#rrggbb`, an alpha channel is dropped) logs one warning and uses the default scheme.
+
 ## Status roles
 
 Every theme also carries `success`, `warning` and `info`, each with an `on` color, a container and an

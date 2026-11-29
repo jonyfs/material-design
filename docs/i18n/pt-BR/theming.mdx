@@ -55,6 +55,10 @@ Apache-2.0 do material-color-utilities em `src/theme/vendor/material-color-utili
 niveis de contraste funcionam. Uma prop `scheme` sem semente nao tem de onde gerar, entao a variante e
 ignorada. A barra do Storybook tem o seletor Variant, e `Theme/Variants` mostra as nove variantes.
 
+> Mudanca de comportamento: antes desta versao, `contrast="medium"` e `contrast="high"` (e a preferencia de contraste do sistema) nao tinham efeito em apps empacotados e no Storybook, porque o motor de cor nunca era carregado. Agora eles reajustam os papeis de primeiro plano. O contraste padrao nao mudou.
+
+O motor de variantes e carregado sob demanda. Um bundle que nunca pede uma `variant` diferente da padrao nao o inclui; a primeira renderizacao que pede pinta o esquema padrao e repete quando o motor chega. Uma `variant` desconhecida ou uma `seed` que nao seja cor hex (`#rgb` ou `#rrggbb`, o canal alfa e descartado) registra um aviso e usa o esquema padrao.
+
 ## Papeis de estado
 
 Todo tema tambem traz `success`, `warning` e `info`, cada um com cor `on`, container e `on` container:
