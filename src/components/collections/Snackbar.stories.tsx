@@ -1,0 +1,38 @@
+import React from 'react';
+import {View} from 'react-native';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Button} from '../buttons/Button';
+import {Snackbar} from './Snackbar';
+
+const meta = {
+  title: 'Collections/Snackbar',
+  component: Snackbar,
+  tags: ['autodocs'],
+  args: {children: 'Message archived', inline: true, multiline: false, showClose: false},
+  argTypes: {
+    multiline: {control: 'boolean'},
+    showClose: {control: 'boolean'},
+    inline: {control: 'boolean'},
+  },
+} satisfies Meta<typeof Snackbar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+function Demo(props: React.ComponentProps<typeof Snackbar>) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <View style={{gap: 16}}>
+      <Button onPress={() => setOpen(true)}>Show snackbar</Button>
+      <Snackbar {...props} open={open} onDismiss={() => setOpen(false)} />
+    </View>
+  );
+}
+
+export const Default: Story = {render: (args) => <Demo {...args} />};
+export const WithAction: Story = {args: {action: {label: 'Undo'}}, render: (args) => <Demo {...args} />};
+export const WithClose: Story = {args: {action: {label: 'Undo'}, showClose: true}, render: (args) => <Demo {...args} />};
+export const Multiline: Story = {
+  args: {multiline: true, action: {label: 'Retry'}, children: 'Could not sync your changes. Check your connection and try again.'},
+  render: (args) => <Demo {...args} />,
+};
