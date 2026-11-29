@@ -10,7 +10,7 @@ import {TextField} from '../../../components/forms/TextField';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
-import {placeById, setQty, totals, money, PROMOS, SIZES, EXTRAS, type Order, type Line} from '../data';
+import {placeById, setQty, totals, money, applyPromo, SIZES, EXTRAS, type Order, type Line} from '../data';
 import {Choice, Toast, type FgState} from '../ui';
 
 const label = (k: string) => SIZES.find((x) => x.key === k)?.label ?? EXTRAS.find((x) => x.key === k)?.label ?? k;
@@ -26,16 +26,15 @@ export function Cart() {
     if (qty > 0) return set({cart: setQty(s.cart, l.key, qty)});
     set({cart: setQty(s.cart, l.key, 0), undo: l, toast: `${l.name} removed`});
   };
-  const applyPromo = () => {
-    const code = s.promoInput.trim().toUpperCase();
-    if (PROMOS[code]) set({promo: code, promoMsg: `${code} applied: ${Math.round(PROMOS[code] * 100)}% off`});
-    else set({promo: '', promoMsg: code ? 'That code is not valid. Check it and try again.' : 'Enter a code first.'});
+  const onApply = () => {
+    const r = applyPromo(s.promo, s.promoInput);
+    set({promo: r.code, promoMsg: r.message, promoBad: !r.ok});
   };
   const place_ = () => {
     if (s.mode === 'delivery' && s.address.trim().length < 5) return set({addressError: 'Enter a delivery address with at least 5 characters'});
     const id = `FG-${1043 + s.orders.length - 2}`;
     const order: Order = {id, placeId: place.id, place: place.name, lines: s.cart, total: t.total, mode: s.mode, stage: 0, day: 0, rated: 0};
-    set({orders: [order, ...s.orders], cart: [], promo: '', promoInput: '', promoMsg: '', addressError: '', ordersTab: 'active', toast: '', undo: null});
+    set({orders: [order, ...s.orders], cart: [], promo: '', promoInput: '', promoMsg: '', promoBad: false, addressError: '', ordersTab: 'active', toast: '', undo: null});
     nav.select('orders');
     nav.push({screen: 'order', params: {id}, title: `Order ${id}`});
   };
@@ -82,9 +81,9 @@ export function Cart() {
       <SegmentedButton accessibilityLabel="Tip" segments={[0, 10, 15, 20].map((n) => ({key: String(n), label: n ? `${n}%` : 'None'}))} selected={[String(s.tipPct)]} onChange={(k) => k[0] && set({tipPct: Number(k[0])})} />
       <SectionTitle>Promo code</SectionTitle>
       <View style={{flexDirection: 'row', gap: 8, alignItems: 'flex-start'}}>
-        <View style={{flex: 1}}><TextField variant="outlined" label="Code" value={s.promoInput} onChangeText={(v) => set({promoInput: v, promoMsg: ''})} autoCapitalize="characters"
-          error={!!s.promoMsg && !s.promo} errorText={s.promo ? undefined : s.promoMsg} supporting={s.promo ? s.promoMsg : undefined} /></View>
-        <Button variant="tonal" size="m" onPress={applyPromo}>Apply</Button>
+        <View style={{flex: 1}}><TextField variant="outlined" label="Code" value={s.promoInput} onChangeText={(v) => set({promoInput: v, promoMsg: '', promoBad: false})} autoCapitalize="characters"
+          error={s.promoBad} errorText={s.promoBad ? s.promoMsg : undefined} supporting={!s.promoBad && s.promo ? s.promoMsg : undefined} /></View>
+        <Button variant="tonal" size="m" onPress={onApply}>Apply</Button>
       </View>
       <Card variant="filled" style={{padding: 16, gap: 6}}>
         {([['Subtotal', t.subtotal], ['Discount', -t.discount], ['Delivery fee', t.fee], ['Tax', t.tax], ['Tip', t.tip]] as [string, number][]).filter(([k, v]) => v !== 0 || k === 'Subtotal').map(([k, v]) => (

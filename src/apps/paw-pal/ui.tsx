@@ -14,7 +14,7 @@ export interface PawState {
   book: {petId: string; services: string[]; staff: string | null; day: string; time: string; error: string};
   taskDraft: {title: string; petId: string; time: string; every: string; error: string};
   petDraft: {name: string; species: string; color: string; months: string; error: string};
-  cart: CartLine[]; cartOpen: boolean; promo: string; promoInput: string; promoMsg: string; shopCat: string; shopQuery: string;
+  cart: CartLine[]; cartOpen: boolean; promo: string; promoInput: string; promoMsg: string; promoBad: boolean; shopCat: string; shopQuery: string;
   posts: Post[]; postText: string; postError: string; topic: string; guideBanner: boolean;
   toast: string;
 }

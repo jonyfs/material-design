@@ -18,9 +18,10 @@ const L = ((LogicModule as {default?: unknown}).default ?? LogicModule) as {
   shopTotals(cart: {price: number; qty: number}[], code: string): {subtotal: number; shipping: number; discount: number; total: number};
   checkUpload(file: {name: string; size: number}, maxMB: number): string | null;
   ageLabel(months: number): string;
+  applyCode(current: string, input: string): {code: string; ok: boolean; message: string};
   CODES: Record<string, number>;
 };
-export const {occursOn, tasksOn, toggleDone, vaccineStatus, freeSlots, shopTotals, checkUpload, ageLabel, CODES} = L;
+export const {occursOn, tasksOn, toggleDone, vaccineStatus, freeSlots, shopTotals, checkUpload, ageLabel, applyCode, CODES} = L;
 
 export const SWATCHES = [
   {value: '#6750A4', name: 'Violet'}, {value: '#00796B', name: 'Teal'}, {value: '#B26A00', name: 'Amber'},

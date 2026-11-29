@@ -14,7 +14,7 @@ import {TextField} from '../../../components/forms/TextField';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {FlowGrid} from '../grid';
 import {ScreenScroll, SectionTitle, Placeholder, useAppNav, useAppState, type Route} from '../../_shared';
-import {products, CATEGORIES, CODES, shopTotals, money} from '../data';
+import {products, CATEGORIES, applyCode, shopTotals, money} from '../data';
 import {Toast, type PawState} from '../ui';
 
 function addToCart(s: PawState, id: string) {
@@ -32,8 +32,8 @@ export function Shop() {
   const count = s.cart.reduce((n, l) => n + l.qty, 0);
   const t = shopTotals(s.cart, s.promo);
   const applyPromo = () => {
-    const code = s.promoInput.trim().toUpperCase();
-    set(CODES[code] ? {promo: code, promoMsg: `${code} applied: ${CODES[code] * 100}% off`} : {promo: '', promoMsg: code ? 'That code is not valid. Check it and try again.' : 'Enter a code first.'});
+    const r = applyCode(s.promo, s.promoInput);
+    set({promo: r.code, promoMsg: r.message, promoBad: !r.ok});
   };
   const setQty = (id: string, qty: number) => set({cart: s.cart.flatMap((l) => (l.id !== id ? [l] : qty > 0 ? [{...l, qty}] : []))});
   return (
@@ -66,7 +66,7 @@ export function Shop() {
         <Toast />
       </ScreenScroll>
       <SideSheet open={s.cartOpen} variant="modal" headline="Your cart" onDismiss={() => set({cartOpen: false})} width={340}
-        actions={s.cart.length ? <Button variant="filled" size="m" onPress={() => set({cart: [], promo: '', promoInput: '', promoMsg: '', cartOpen: false, toast: `Order placed, ${money(t.total)} total`})}>{`Checkout · ${money(t.total)}`}</Button> : undefined}>
+        actions={s.cart.length ? <Button variant="filled" size="m" onPress={() => set({cart: [], promo: '', promoInput: '', promoMsg: '', promoBad: false, cartOpen: false, toast: `Order placed, ${money(t.total)} total`})}>{`Checkout · ${money(t.total)}`}</Button> : undefined}>
         {s.cart.length ? (
           <View style={{gap: 8}}>
             {s.cart.map((l) => (
@@ -81,7 +81,7 @@ export function Shop() {
               </View>
             ))}
             <Divider />
-            <TextField variant="outlined" label="Promo code" value={s.promoInput} onChangeText={(v) => set({promoInput: v, promoMsg: ''})} error={!!s.promoMsg && !s.promo} errorText={s.promo ? undefined : s.promoMsg} supporting={s.promo ? s.promoMsg : 'Try PAWS10'} />
+            <TextField variant="outlined" label="Promo code" value={s.promoInput} onChangeText={(v) => set({promoInput: v, promoMsg: '', promoBad: false})} error={s.promoBad} errorText={s.promoBad ? s.promoMsg : undefined} supporting={!s.promoBad ? (s.promo ? s.promoMsg : 'Try PAWS10') : undefined} />
             <Button variant="tonal" size="m" onPress={applyPromo}>Apply code</Button>
             <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>Subtotal {money(t.subtotal)}{t.discount ? ` · Discount -${money(t.discount)}` : ''} · {t.shipping ? `Shipping ${money(t.shipping)}` : 'Free shipping'}</Text>
           </View>

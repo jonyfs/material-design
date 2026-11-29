@@ -14,9 +14,10 @@ const L = ((LogicModule as {default?: unknown}).default ?? LogicModule) as {
   totals(c: Cart, o: {mode?: string; fee?: number; tipPct?: number; promo?: string}): Totals;
   filterPlaces(p: Place[], o: {query?: string; cuisines?: string[]; veg?: boolean; maxMinutes?: number}): Place[];
   nextStage(stage: number, count: number): number;
+  applyPromo(current: string, input: string): {code: string; ok: boolean; message: string};
   PROMOS: Record<string, number>;
 };
-export const {addLine, setQty, totals, filterPlaces, nextStage, PROMOS} = L;
+export const {addLine, setQty, totals, filterPlaces, nextStage, applyPromo, PROMOS} = L;
 
 const item = (id: string, name: string, blurb: string, price: number, section: string, veg = false): MenuItem => ({id, name, blurb, price, section, veg});
 

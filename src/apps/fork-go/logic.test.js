@@ -58,3 +58,9 @@ test('nextStage clamps at the last stage', () => {
   assert.strictEqual(L.nextStage(0, 4), 1);
   assert.strictEqual(L.nextStage(3, 4), 3);
 });
+
+test('applyPromo keeps an applied code when a later one is invalid', () => {
+  assert.deepStrictEqual(L.applyPromo('WELCOME10', 'nope'), {code: 'WELCOME10', ok: false, message: 'That code is not valid. Check it and try again.'});
+  assert.deepStrictEqual(L.applyPromo('WELCOME10', '  '), {code: 'WELCOME10', ok: false, message: 'Enter a code first.'});
+  assert.deepStrictEqual(L.applyPromo('', 'welcome10'), {code: 'WELCOME10', ok: true, message: 'WELCOME10 applied: 10% off'});
+});

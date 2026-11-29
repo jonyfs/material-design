@@ -18,7 +18,7 @@ const sections: AppSection[] = [
 ];
 
 const initialState: FgState = {
-  cart: [], placeId: 'cedar', mode: 'delivery', tipPct: 10, promo: '', promoInput: '', promoMsg: '',
+  cart: [], placeId: 'cedar', mode: 'delivery', tipPct: 10, promo: '', promoInput: '', promoMsg: '', promoBad: false,
   address: addresses[0].line, leaveAtDoor: false, addressError: '',
   query: '', cuisines: [], veg: false, fast: false, promoBanner: true,
   favorites: [], menuTab: 'Mains', menuOpen: false,

@@ -13,7 +13,7 @@ export function Deco({children}: {children: React.ReactNode}) {
 }
 
 export interface FgState {
-  cart: Line[]; placeId: string; mode: 'delivery' | 'pickup'; tipPct: number; promo: string; promoInput: string; promoMsg: string;
+  cart: Line[]; placeId: string; mode: 'delivery' | 'pickup'; tipPct: number; promo: string; promoInput: string; promoMsg: string; promoBad: boolean;
   address: string; leaveAtDoor: boolean; addressError: string;
   query: string; cuisines: string[]; veg: boolean; fast: boolean; promoBanner: boolean;
   favorites: string[]; menuTab: string; menuOpen: boolean;

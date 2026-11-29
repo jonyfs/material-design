@@ -34,6 +34,14 @@ function filterPlaces(places, {query = '', cuisines = [], veg = false, maxMinute
     && (!cuisines.length || cuisines.includes(p.cuisine)) && (!veg || p.veg) && p.minutes <= maxMinutes);
 }
 
+/** Applies a promo code. An invalid or empty input never clears a code that is already applied. */
+function applyPromo(current, input) {
+  const code = String(input).trim().toUpperCase();
+  if (!code) return {code: current, ok: false, message: 'Enter a code first.'};
+  if (!PROMOS[code]) return {code: current, ok: false, message: 'That code is not valid. Check it and try again.'};
+  return {code, ok: true, message: `${code} applied: ${Math.round(PROMOS[code] * 100)}% off`};
+}
+
 function nextStage(stage, count) { return Math.min(stage + 1, count - 1); }
 
-module.exports = {addLine, setQty, totals, filterPlaces, nextStage, PROMOS};
+module.exports = {addLine, setQty, totals, filterPlaces, nextStage, applyPromo, PROMOS};

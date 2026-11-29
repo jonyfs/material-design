@@ -22,7 +22,7 @@ const initialState: PawState = {
   book: {petId: 'biscuit', services: [], staff: null, day: '1', time: '', error: ''},
   taskDraft: {title: '', petId: 'biscuit', time: '08:00', every: '1', error: ''},
   petDraft: {name: '', species: 'Dog', color: SWATCHES[0].value, months: '', error: ''},
-  cart: [], cartOpen: false, promo: '', promoInput: '', promoMsg: '', shopCat: 'All', shopQuery: '',
+  cart: [], cartOpen: false, promo: '', promoInput: '', promoMsg: '', promoBad: false, shopCat: 'All', shopQuery: '',
   posts: initialPosts, postText: '', postError: '', topic: 'All', guideBanner: true,
   toast: '',
 };
