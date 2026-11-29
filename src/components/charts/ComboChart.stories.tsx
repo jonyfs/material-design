@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ComboChart, DotPlotChart, RangeBarChart, StepAreaChart, NormalizedBarChart} from './ComboChart';
 import {comboBars, comboLine, comboLabels, dotRows, rangeRows, revenueSeries, months, quarterSeries, quarters} from './sampleData';
@@ -31,3 +32,8 @@ export const StepAreaEmpty: Story = {render: () => <StepAreaChart series={[]} la
 export const NormalizedBar: Story = {render: () => <NormalizedBarChart series={quarterSeries} labels={quarters} title="Mix by quarter" />};
 export const NormalizedBarHorizontal: Story = {render: () => <NormalizedBarChart series={quarterSeries} labels={quarters} orientation="horizontal" />};
 export const NormalizedBarEmpty: Story = {render: () => <NormalizedBarChart series={[]} labels={[]} />};
+
+/** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
+export const Narrow: Story = {
+  render: (args) => <View style={{width: 240}}><ComboChart {...args} /></View>,
+};

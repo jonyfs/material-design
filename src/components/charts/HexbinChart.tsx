@@ -283,7 +283,7 @@ export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent 
   const {colors, typescale} = useTheme();
   const labelW = 52;
   const n = nodes.length;
-  const size = n * (cell + gap) - gap;
+  const size = Math.max(0, n * (cell + gap) - gap);
   const idx = new Map(nodes.map((k, i) => [k, i]));
   const grid = nodes.map(() => new Array(n).fill(0));
   let peak = 1;

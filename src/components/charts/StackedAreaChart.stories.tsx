@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {StackedAreaChart, StreamGraph, StepLineChart, RangeAreaChart, CalendarHeatmap} from './StackedAreaChart';
 import {stackedSeries, stackedLabels, rangeBand, months, calendarValues, manyPointsSeries, manyLabels} from './sampleData';
@@ -35,3 +36,8 @@ export const RangeAreaEmpty: Story = {render: () => <RangeAreaChart labels={[]} 
 export const Calendar: Story = {render: () => <CalendarHeatmap values={calendarValues} weeks={26} title="Contributions" />};
 export const CalendarMondayStart: Story = {render: () => <CalendarHeatmap values={calendarValues} weeks={20} cell={16} startWeekday={1} accent="tertiary" />};
 export const CalendarEmpty: Story = {render: () => <CalendarHeatmap values={[]} />};
+
+/** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
+export const Narrow: Story = {
+  render: (args) => <View style={{width: 240}}><StackedAreaChart {...args} /></View>,
+};

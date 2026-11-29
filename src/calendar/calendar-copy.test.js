@@ -1,0 +1,68 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint} = require('./calendar-copy');
+
+test('mergeLabels: later sources win, null and wrong types are ignored', () => {
+  const base = {save: 'Save', more: (n) => `+${n} more`};
+  const out = mergeLabels(base, {save: 'Keep', more: 'oops'}, {extra: 'x'}, null, undefined);
+  assert.strictEqual(out.save, 'Keep');
+  assert.strictEqual(out.more(2), '+2 more');
+  assert.strictEqual(out.extra, 'x');
+});
+
+test('bottomInset reserves room for the FAB so it never covers the last row', () => {
+  assert.strictEqual(bottomInset(true), 88);
+  assert.strictEqual(bottomInset(false), 0);
+});
+
+const d = (s) => new Date(`${s}T12:00:00Z`);
+const MONTH = {month: 'long', year: 'numeric'};
+const RANGE = {day: 'numeric', month: 'short', year: 'numeric'};
+const DAY = {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'};
+/* ICU puts thin or no-break spaces around the dash; compare on plain spaces */
+const n = (s) => s.replace(/[\s\u202f\u2009]+/g, ' ');
+
+test('compactTitle: the current year is dropped, in every locale, without leaving a dangling word', () => {
+  const cases = {
+    'pt-BR': {month: 'novembro', range: '12 – 18 de nov.'},
+    es: {month: 'noviembre', range: '12–18 nov'},
+    ja: {month: '11月', range: '11/12～11/18'},
+    en: {month: 'November', range: 'Nov 12 – 18'},
+  };
+  for (const [loc, want] of Object.entries(cases)) {
+    assert.strictEqual(n(compactTitle(loc, MONTH, d('2026-11-12'), undefined, 2026)), want.month, `${loc} month`);
+    assert.strictEqual(n(compactTitle(loc, RANGE, d('2026-11-12'), d('2026-11-18'), 2026)), want.range, `${loc} range`);
+  }
+});
+
+test('compactTitle: a year that is not the current one, or a range across two years, keeps the full title', () => {
+  for (const loc of ['pt-BR', 'es', 'ja', 'en']) {
+    assert.match(compactTitle(loc, MONTH, d('2025-11-12'), undefined, 2026), /2025/, loc);
+    assert.match(compactTitle(loc, RANGE, d('2026-12-28'), d('2027-01-03'), 2026), /2027/, loc);
+  }
+});
+
+test('compactTitle: no title ends in a connector word', () => {
+  for (const loc of ['pt-BR', 'es', 'en']) {
+    for (const o of [MONTH, RANGE, DAY]) {
+      const s = compactTitle(loc, o, d('2026-11-12'), undefined, 2026);
+      assert.doesNotMatch(s, /\b(de|del|of)\s*$/i, `${loc}: ${s}`);
+    }
+  }
+});
+
+test('the default locale is English', () => {
+  assert.strictEqual(DEFAULT_LOCALE, 'en');
+});
+
+test('mergeLabels: an explicit empty string is a deliberate blank', () => {
+  const out = mergeLabels({save: 'Save', more: (n) => `+${n}`}, {save: '', more: ''});
+  assert.strictEqual(out.save, '');
+  assert.strictEqual(typeof out.more, 'function');
+});
+
+test('the empty-state hint only shows when a control to create an event exists', () => {
+  assert.strictEqual(showEmptyHint({fab: true, readOnly: false}), true);
+  assert.strictEqual(showEmptyHint({fab: false, readOnly: false}), false);
+  assert.strictEqual(showEmptyHint({fab: true, readOnly: true}), false);
+});

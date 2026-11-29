@@ -3,6 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
 
 /**
  * Narrative and summary shapes — timeline, Lorenz curve, small multiples, KPI, radial line.
@@ -59,11 +60,16 @@ export function TimelineChart({events = [], min, max, height = 120, ticks = [], 
           ))}
         </Svg>
       ) : null}
-      {events.map((e, i) => (
-        <Text key={i} numberOfLines={1} pointerEvents="none"
-          style={[typescale.labelSmall, {position: 'absolute', width: 84, textAlign: 'center',
-            left: sx(e.at) - 42, top: i % 2 ? midY + 18 : midY - 34, color: colors.onSurfaceVariant}]}>{e.label}</Text>
-      ))}
+      {/* Labels stay inside the container and a label that would print over its neighbour is dropped
+          (the mark and the accessible description keep it); nothing runs off the edge or collides. */}
+      {(() => {
+        const boxes = T.placeLabels(events.map(e => sx(e.at)), 84, w);
+        return events.map((e, i) => boxes[i].show ? (
+          <Text key={i} numberOfLines={1} pointerEvents="none"
+            style={[typescale.labelSmall, {position: 'absolute', width: 84, textAlign: 'center',
+              left: boxes[i].left, top: i % 2 ? midY + 18 : midY - 34, color: colors.onSurfaceVariant}]}>{e.label}</Text>
+        ) : null);
+      })()}
     </View>
   );
 }

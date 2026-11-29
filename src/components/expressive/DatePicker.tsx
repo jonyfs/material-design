@@ -89,7 +89,7 @@ function civil(v: string | Date | undefined): Civil | null {
 const keyOf = (c: Civil | null) => (c ? iso(c.y, c.m, c.d) : null);
 
 const styles = StyleSheet.create({
-  card: {width: 360, padding: 12, borderRadius: 28, gap: 8},
+  card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: 28, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
   nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4},
   dowRow: {flexDirection: 'row', paddingHorizontal: 8},
@@ -117,7 +117,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
   const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});
   const [entry, setEntry] = React.useState(mode);
-  const cellW = (360 - 24) / 7;
+  /* Cells follow the card's measured width, so the grid fits a 312px column instead of overflowing 360. */
+  const [cardW, setCardW] = React.useState(360);
+  const cellW = (Math.min(cardW, 360) - 24) / 7;
   const first = ((Math.trunc(firstDayOfWeek) % 7) + 7) % 7;
 
   const fmt = React.useMemo(() => ({
@@ -183,7 +185,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   };
 
   return (
-    <View style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
+    <View onLayout={(e: any) => setCardW(e.nativeEvent.layout.width)} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
       <View style={styles.head}>
         <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
           {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}

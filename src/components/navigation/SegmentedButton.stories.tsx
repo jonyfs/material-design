@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
+import {narrow, narrowRtl} from './storyFrames';
 
 const segments = [
   {key: 'day', label: 'Day'},
@@ -37,8 +38,8 @@ export const WithIcons: Story = {
   },
 };
 /**
- * Icons with short labels. Every segment has a `label`: it is the segment's only accessible name, so an
- * icon-only segment would be an unnamed radio. The group itself is named by `accessibilityLabel`.
+ * Icons with short labels. Every segment has a `label`; an icon-only segment must pass a per-segment
+ * `accessibilityLabel` instead, or it is an unnamed radio. The group is named by `accessibilityLabel`.
  * The selected segment shows a check in place of its icon.
  */
 export const IconsWithLabels: Story = {
@@ -53,3 +54,23 @@ export const IconsWithLabels: Story = {
   },
 };
 export const Disabled: Story = {args: {disabled: true}};
+
+/** Icon-only segments name themselves with `accessibilityLabel`; nothing is visible but the glyph. */
+export const IconOnly: Story = {
+  args: {
+    segments: [
+      {key: 'list', icon: 'list', accessibilityLabel: 'List view'},
+      {key: 'grid', icon: 'grid_view', accessibilityLabel: 'Grid view'},
+    ],
+    selected: ['list'],
+  },
+};
+const longSegments = [
+  {key: 'today', label: 'Today'},
+  {key: 'this-week', label: 'This week'},
+  {key: 'this-month', label: 'This month'},
+  {key: 'custom', label: 'Custom range'},
+];
+/** Four two-word segments at 320dp: segments shrink and their labels wrap, so the group never leaves the screen. */
+export const LongLabelsNarrow: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrow]};
+export const LongLabelsNarrowRtl: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrowRtl]};

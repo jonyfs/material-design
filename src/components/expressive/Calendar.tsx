@@ -12,6 +12,13 @@ import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
 const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number};
 const {sizeClass, swipeDirection} = SZ;
+import CopyModule from '../../calendar/calendar-copy';
+const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule) as {
+  mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
+  compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
+  bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
+};
+const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE} = CP;
 
 /**
  * Calendar — React Native.
@@ -80,8 +87,10 @@ export interface CalendarProps {
   view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
   onRangeChange?: (range: {view: CalendarView; start: string; end: string; startMs: number; endMs: number}) => void;
-  /** BCP 47. 'pt-BR' (default) and 'en' strings ship; others format dates natively with English UI text unless `strings` is given. */
+  /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; any other locale formats dates natively with English UI text unless `strings` is given. */
   locale?: string;
+  /** Mirror chevrons, swipe and arrow keys for right-to-left layouts. Defaults to the platform's `I18nManager.isRTL`; on the web set it together with `dir="rtl"` on a parent. */
+  rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the runtime's. */
   timeZone?: string;
   /** A second hour column. Hidden on compact widths. */
@@ -197,23 +206,23 @@ const CAL_STRINGS: Record<'pt-BR' | 'en', Record<string, unknown>> = {
     announceMove: ((t, w) => `${t} movido para ${w}`) as Fn2, announceResize: ((t, w) => `${t} agora termina ${w}`) as Fn2, announceCreate: ((t, w) => `${t} criado ${w}`) as Fn2,
   },
   en: {
-    today: 'Today', prev: 'Previous', next: 'Next', day: 'Day', week: 'Week', workweek: 'Work week', days: 'days', month: 'Month', year: 'Year', list: 'List', timeline: 'Resources',
-    views: 'View', search: 'Search events', newEvent: 'New event', quickHint: 'e.g. lunch with Ana tuesday 12pm @Downtown', more: ((n) => `+${n} more`) as Fn1, events: ((n) => (n === 1 ? '1 event' : `${n} events`)) as Fn1,
-    allDay: 'All day', untitled: '(no title)', busy: 'Busy', save: 'Save', cancel: 'Cancel', close: 'Close', duplicate: 'Duplicate', delete: 'Delete',
+    today: 'Today', prev: 'Previous period', next: 'Next period', day: 'Day', week: 'Week', workweek: 'Work week', days: 'days', month: 'Month', year: 'Year', list: 'List', timeline: 'Resources',
+    views: 'Calendar view', search: 'Search events', newEvent: 'New event', quickHint: 'e.g. Lunch with Ana Tuesday 12pm @Downtown', more: ((n) => `+${n} more`) as Fn1, events: ((n) => (n === 1 ? '1 event' : `${n} events`)) as Fn1,
+    allDay: 'All day', untitled: 'Untitled event', busy: 'Busy', save: 'Save', cancel: 'Cancel', close: 'Close', duplicate: 'Duplicate', delete: 'Delete',
     calendar: 'Calendar', location: 'Location', status: 'Status', confirmed: 'Confirmed', tentative: 'Tentative', cancelled: 'Cancelled',
-    scopeTitle: 'Recurring event', scopeEdit: 'Apply to which events?', scopeDelete: 'Delete which events?', scopeThis: 'This event', scopeFollowing: 'This and following events', scopeAll: 'All events',
-    readOnly: 'Read only', noEvents: 'No events',
-    moved: 'Event moved', resized: 'Duration changed', created: 'Event created', deleted: 'Event deleted', duplicated: 'Event duplicated',
-    undo: 'Undo', undone: 'Undone', reverted: 'Could not save — change reverted',
+    scopeTitle: 'Recurring event', scopeEdit: 'Which events do you want to change?', scopeDelete: 'Which events do you want to delete?', scopeThis: 'This event', scopeFollowing: 'This and following events', scopeAll: 'All events',
+    readOnly: 'Read-only', noEvents: 'No events to show',
+    moved: 'Event moved', resized: 'Event duration changed', created: 'Event created', deleted: 'Event deleted', duplicated: 'Event duplicated',
+    undo: 'Undo', undone: 'Change undone', reverted: 'Could not save the change. It was reverted.',
     calendars: 'Calendars', week_short: 'W', weekNumber: ((n) => `Week ${n}`) as Fn1, holiday: 'Holiday',
-    zoomIn: 'Zoom in', zoomOut: 'Zoom out', loading: 'Loading…',
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', loading: 'Loading events…',
     now: 'Now', recurring: 'Recurring', heat: 'Event density', resource: 'Resource', dayView: ((d: string) => `Open ${d}`) as unknown,
     announceMove: ((t, w) => `${t} moved to ${w}`) as Fn2, announceResize: ((t, w) => `${t} now ends ${w}`) as Fn2, announceCreate: ((t, w) => `${t} created ${w}`) as Fn2,
   },
 };
 const NATIVE_STRINGS: Record<'pt-BR' | 'en', Record<string, string>> = {
-  'pt-BR': {moveLater: 'Mover para depois', moveEarlier: 'Mover para antes', longer: 'Aumentar duração', shorter: 'Diminuir duração', noResources: 'Nenhum recurso', closeSearch: 'Fechar busca'},
-  en: {moveLater: 'Move later', moveEarlier: 'Move earlier', longer: 'Make longer', shorter: 'Make shorter', noResources: 'No resources', closeSearch: 'Close search'},
+  'pt-BR': {moveLater: 'Mover para depois', moveEarlier: 'Mover para antes', longer: 'Aumentar duração', shorter: 'Diminuir duração', noResources: 'Nenhum recurso', closeSearch: 'Fechar busca', scopeEditTitle: 'Editar evento recorrente', scopeDeleteTitle: 'Excluir evento recorrente', noEventsHint: 'Use Novo evento para adicionar um.', loadingLabel: 'Carregando eventos'},
+  en: {moveLater: 'Move later', moveEarlier: 'Move earlier', longer: 'Make longer', shorter: 'Make shorter', noResources: 'No resources', closeSearch: 'Close search', scopeEditTitle: 'Edit recurring event', scopeDeleteTitle: 'Delete recurring event', noEventsHint: 'Use New event to add one.', loadingLabel: 'Loading events'},
 };
 interface Strings {
   [k: string]: unknown;
@@ -248,6 +257,10 @@ function useFormat(locale: string, tz: string, hour12?: boolean) {
       full: (k: string) => cap(f.full.format(at(k))),
       med: (k: string) => cap(f.med.format(at(k))),
       range: (a: string, b: string) => (a === b ? f.range.format(at(a)) : fr.formatRange ? fr.formatRange(at(a), at(b)) : `${f.range.format(at(a))} – ${f.range.format(at(b))}`),
+      monthYearCompact: (k: string, cy: number) => cap(compactTitle(locale, {month: 'long', year: 'numeric'}, at(k), undefined, cy)),
+      /* the phone toolbar leaves ~90dp for the title at 320dp: short weekday and month wrap to two lines, long ones need three */
+      fullCompact: (k: string, cy: number) => cap(compactTitle(locale, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}, at(k), undefined, cy)).replace('.', ''),
+      rangeCompact: (a: string, b: string, cy: number) => compactTitle(locale, {day: 'numeric', month: 'short', year: 'numeric'}, at(a), a === b ? undefined : at(b), cy),
       wdNames: (ws: number) => Array.from({length: 7}, (_, i) => f.wd.format(new Date(Date.UTC(2023, 0, 1 + ((i + ws) % 7), 12))).replace('.', '')),
     };
   }, [locale, tz, hour12]);
@@ -314,7 +327,7 @@ export function Calendar(props: CalendarProps) {
   const {
     events: eventsProp, defaultEvents, onEventsChange, onEventCreate, onEventChange, onEventDelete, onEventClick, onBeforeEventChange, loadEvents,
     calendars: calendarsProp, resources = [], view: viewProp, defaultView = 'week', onViewChange, date: dateProp, defaultDate, onDateChange, onRangeChange,
-    locale = 'pt-BR', timeZone, secondaryTimeZone, weekStart, firstDayOfWeek, days: nDays = 3, hideWeekends = false, showWeekNumbers = true,
+    locale = DEFAULT_LOCALE, rtl: rtlProp, timeZone, secondaryTimeZone, weekStart, firstDayOfWeek, days: nDays = 3, hideWeekends = false, showWeekNumbers = true,
     businessHours = {days: [1, 2, 3, 4, 5], start: 9, end: 18}, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, scrollToHour = 8,
     holidays, readOnly = false, sidebar = true, fab = true, height = 720, density = 'comfortable', hour12, strings, labels, renderEvent,
     now: nowProp, reducedMotion, autoFocus, className, style, testID,
@@ -324,7 +337,7 @@ export function Calendar(props: CalendarProps) {
   const mode: 'light' | 'dark' = theme.mode === 'dark' ? 'dark' : 'light';
   const tz = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const pt = /^pt/i.test(locale);
-  const S = React.useMemo(() => ({...CAL_STRINGS[pt ? 'pt-BR' : 'en'], ...NATIVE_STRINGS[pt ? 'pt-BR' : 'en'], ...(labels || {}), ...(strings || {})}) as Strings, [pt, labels, strings]);
+  const S = React.useMemo(() => mergeLabels({...CAL_STRINGS[pt ? 'pt-BR' : 'en'], ...NATIVE_STRINGS[pt ? 'pt-BR' : 'en']}, labels, strings) as Strings, [pt, labels, strings]);
   const ws = React.useMemo(() => {
     const given = weekStart ?? firstDayOfWeek;
     if (given != null) return ((Math.trunc(given) % 7) + 7) % 7;
@@ -338,7 +351,7 @@ export function Calendar(props: CalendarProps) {
   const fmt = useFormat(locale, tz, hour12);
   const osReduced = useOsReducedMotion();
   const still = reducedMotion ?? osReduced;
-  const rtl = I18nManager.isRTL;
+  const rtl = rtlProp ?? I18nManager.isRTL;
 
   /* clock */
   const [nowS, setNowS] = React.useState(() => Date.now());
@@ -627,20 +640,32 @@ export function Calendar(props: CalendarProps) {
     if (effView === 'list') return fmt.monthYear(date);
     return fmt.range(firstKey, lastKey);
   })();
+  /* a phone has no room for the year when it is this year; the full date stays in the screen-reader label.
+     The title is formatted again without its year option, never cut as text, so every locale keeps its grammar. */
+  const shownTitle = size === 'compact' ? (() => {
+    const cy = Number(today.slice(0, 4));
+    const out = effView === 'month' || effView === 'list' ? fmt.monthYearCompact(date, cy)
+      : effView === 'day' || effView === 'timeline' ? fmt.fullCompact(date, cy)
+      : effView === 'year' ? title : fmt.rangeCompact(firstKey, lastKey, cy);
+    return out.replace(/ – /g, '\u00a0–\u00a0');
+  })() : title;
+  const fabShown = fab && !readOnly;
 
   const showSidebar = sidebar && size === 'expanded';
   const SIDEBAR_W = 256;
   const shared: Shared = {
-    S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl,
+    S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl, fabShown,
     canEdit, openEvent, openQuick, openDay, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
     /* the width a view draws in: the component's, less the sidebar beside it */
     width: width - (showSidebar ? SIDEBAR_W : 0),
+    inset: bottomInset(fabShown),
   };
   /* swipe to the previous / next period on touch widths; the timeline scrolls sideways itself */
   const goRef = React.useRef(go); goRef.current = go;
+  const rtlRef = React.useRef(rtl); rtlRef.current = rtl;
   const swipe = React.useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_e: unknown, g: {dx: number; dy: number}) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
-    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, I18nManager.isRTL); if (d) goRef.current(d); },
+    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, rtlRef.current); if (d) goRef.current(d); },
   }), []);
   const canSwipe = size !== 'expanded' && effView !== 'timeline' && effView !== 'year';
   const views = ALL_VIEWS.filter((v) => v !== 'timeline' || resources.length);
@@ -657,6 +682,16 @@ export function Calendar(props: CalendarProps) {
       style={[styles.root, heightStyle, {backgroundColor: colors.surface, borderRadius: shape.large}, style]}>
       {/* toolbar */}
       <View style={[styles.toolbar, {borderBottomColor: colors.outlineVariant}]}>
+        {size === 'compact' ? (
+          <Pressable ref={(n: unknown) => { todayBtn.current = n as Focusable; }} onPress={goToday} accessibilityRole="button" accessibilityLabel={`${str(S, 'today')}, ${fmt.full(today)}`}
+            style={[styles.target, {width: 48, alignItems: 'center'}]}>
+            {({pressed}: PressState) => (
+              <View style={[styles.todayIcon, {borderRadius: shape.full, backgroundColor: pressed ? colors.surfaceContainerHighest : 'transparent'}]}>
+                <Icon name="today" size={24} color={colors.primary} />
+              </View>
+            )}
+          </Pressable>
+        ) : (
         <Pressable ref={(n: unknown) => { todayBtn.current = n as Focusable; }} onPress={goToday} accessibilityRole="button" accessibilityLabel={`${str(S, 'today')}, ${fmt.full(today)}`}
           style={styles.target}>
           {({pressed}: PressState) => (
@@ -665,18 +700,21 @@ export function Calendar(props: CalendarProps) {
             </View>
           )}
         </Pressable>
-        <IconButton icon={<Icon name={rtl ? 'chevron_right' : 'chevron_left'} />} accessibilityLabel={str(S, 'prev')} onPress={() => go(-1)} />
-        <IconButton icon={<Icon name={rtl ? 'chevron_left' : 'chevron_right'} />} accessibilityLabel={str(S, 'next')} onPress={() => go(1)} />
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={1}
-          style={[size === 'compact' ? typescale.titleMedium : typescale.titleLarge, {flex: 1, color: colors.onSurface, marginStart: 4}]}>{title}</Text>
-        {loading ? <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{str(S, 'loading')}</Text> : null}
+        )}
+        <IconButton size={48} icon={<Icon name={rtl ? 'chevron_right' : 'chevron_left'} size={24} />} accessibilityLabel={str(S, 'prev')} onPress={() => go(-1)} />
+        <IconButton size={48} icon={<Icon name={rtl ? 'chevron_left' : 'chevron_right'} size={24} />} accessibilityLabel={str(S, 'next')} onPress={() => go(1)} />
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" accessibilityLabel={title} numberOfLines={size === 'compact' ? 2 : 1}
+          style={[size === 'compact' ? typescale.titleMedium : typescale.titleLarge, {flex: 1, minWidth: 0, color: colors.onSurface, marginStart: 4}]}>{shownTitle}</Text>
+        {loading ? (size === 'compact'
+          ? <Icon name="sync" size={20} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'loadingLabel')} />
+          : <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{str(S, 'loading')}</Text>) : null}
         {size !== 'compact' && ['day', 'days', 'week', 'workweek'].includes(effView) ? (
           <>
-            <IconButton icon={<Icon name="remove" />} accessibilityLabel={str(S, 'zoomOut')} disabled={hourHeight <= 24} onPress={() => setHourHeight((h) => clamp(h - 12, 24, 144))} />
-            <IconButton icon={<Icon name="add" />} accessibilityLabel={str(S, 'zoomIn')} disabled={hourHeight >= 144} onPress={() => setHourHeight((h) => clamp(h + 12, 24, 144))} />
+            <IconButton size={48} icon={<Icon name="remove" size={24} />} accessibilityLabel={str(S, 'zoomOut')} disabled={hourHeight <= 24} onPress={() => setHourHeight((h) => clamp(h - 12, 24, 144))} />
+            <IconButton size={48} icon={<Icon name="add" size={24} />} accessibilityLabel={str(S, 'zoomIn')} disabled={hourHeight >= 144} onPress={() => setHourHeight((h) => clamp(h + 12, 24, 144))} />
           </>
         ) : null}
-        <IconButton icon={<Icon name="search" />} selected={searchOpen || !!query} accessibilityLabel={str(S, 'search')} onPress={() => setSearchOpen((o) => !o)} />
+        <IconButton size={48} icon={<Icon name="search" size={24} />} selected={searchOpen || !!query} accessibilityLabel={str(S, 'search')} onPress={() => setSearchOpen((o) => !o)} />
       </View>
       {searchOpen ? (
         <View style={[styles.searchRow, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.full}]}>
@@ -684,11 +722,11 @@ export function Calendar(props: CalendarProps) {
           <TextInput value={query} onChangeText={setQuery} placeholder={str(S, 'search')} placeholderTextColor={colors.onSurfaceVariant} autoFocus
             accessibilityLabel={str(S, 'search')} returnKeyType="search" onSubmitEditing={() => { if (query) setView('list'); }}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
-          <IconButton icon={<Icon name="close" />} accessibilityLabel={str(S, 'closeSearch')} onPress={() => { setSearchOpen(false); setQuery(''); }} />
+          <IconButton size={48} icon={<Icon name="close" size={24} />} accessibilityLabel={str(S, 'closeSearch')} onPress={() => { setSearchOpen(false); setQuery(''); }} />
         </View>
       ) : null}
       {/* view picker: a radio group with one roving stop; scrolls sideways on a phone */}
-      <ViewPicker views={views} view={view} label={str(S, 'views')} viewLabel={viewLabel} onChange={setView} />
+      <ViewPicker rtl={rtl} views={views} view={view} label={str(S, 'views')} viewLabel={viewLabel} onChange={setView} />
       <View style={styles.body}>
         {showSidebar ? (
           <Sidebar {...shared} date={date} setDate={setDate} ws={ws} calendars={calendars} hidden={hidden} setHidden={setHidden} viewKeys={keys} P={P} />
@@ -739,8 +777,8 @@ export function Calendar(props: CalendarProps) {
       ) : null}
 
       {scopeAsk ? (
-        <Sheet label={str(S, 'scopeTitle')} onDismiss={() => setScopeAsk(null)}>
-          <Text style={[typescale.titleLarge, {color: colors.onSurface}]}>{str(S, 'scopeTitle')}</Text>
+        <Sheet label={str(S, scopeAsk.kind === 'delete' ? 'scopeDeleteTitle' : 'scopeEditTitle')} onDismiss={() => setScopeAsk(null)}>
+          <Text style={[typescale.titleLarge, {color: colors.onSurface}]}>{str(S, scopeAsk.kind === 'delete' ? 'scopeDeleteTitle' : 'scopeEditTitle')}</Text>
           <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{str(S, scopeAsk.kind === 'delete' ? 'scopeDelete' : 'scopeEdit')}</Text>
           {(['this', 'following', 'all'] as Scope[]).map((sc) => (
             <TextAction key={sc} label={str(S, sc === 'this' ? 'scopeThis' : sc === 'following' ? 'scopeFollowing' : 'scopeAll')} onPress={() => resolveScope(sc)} block />
@@ -751,8 +789,8 @@ export function Calendar(props: CalendarProps) {
 
       {/* behind a sheet the snackbar would cover its actions; it waits (its timer still runs) */}
       {snack && !quick && !scopeAsk && !openOcc ? (
-        <View accessibilityLiveRegion="polite" style={[styles.snack, elevation.level3, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
-          <Text style={[typescale.bodyMedium, {flex: 1, color: colors.inverseOnSurface}]}>{snack.label}</Text>
+        <View accessibilityLiveRegion="polite" style={[styles.snack, fabShown ? null : {end: 16}, elevation.level3, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
+          <Text style={[typescale.bodyMedium, {flex: 1, minWidth: 0, color: colors.inverseOnSurface}]}>{snack.label}</Text>
           {snack.undo ? (
             <Pressable onPress={() => { setSnack(null); undo(); }} accessibilityRole="button" style={styles.snackAction}>
               <Text style={[typescale.labelLarge, {color: colors.inversePrimary}]}>{str(S, 'undo')}</Text>
@@ -771,19 +809,18 @@ interface Shared {
   S: Strings; fmt: Fmt; tz: string; today: string; nowMs: number; idx: Index; visible: (o: Occ) => boolean;
   colorsFor: (o: CalendarEvent) => {bg: string; fg: string; accent: string; past: string};
   calMap: Record<string, {name: string; color: string}>; selected: string | null; density: 'comfortable' | 'compact';
-  holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean;
+  holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean; fabShown: boolean;
   canEdit: (o: Occ | null) => boolean; openEvent: (o: Occ, from?: Focusable) => void; openQuick: (s: number, e: number, allDay?: boolean, resourceId?: string | number) => void;
   openDay: (k: string) => void; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
-  setSelected: (k: string | null) => void; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
+  setSelected: (k: string | null) => void; inset: number; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
 }
 
 /* ── small pieces ────────────────────────────────────────────────────────────────────────────── */
-function ViewPicker({views, view, label, viewLabel, onChange}: {views: CalendarView[]; view: CalendarView; label: string; viewLabel: (v: CalendarView) => string; onChange: (v: CalendarView) => void}) {
+function ViewPicker({rtl, views, view, label, viewLabel, onChange}: {rtl: boolean; views: CalendarView[]; view: CalendarView; label: string; viewLabel: (v: CalendarView) => string; onChange: (v: CalendarView) => void}) {
   const {colors, shape, typescale} = useTheme();
   const refs = React.useRef<Focusable[]>([]);
   const at = Math.max(0, views.indexOf(view));
   const onKey = (i: number) => (e: KeyEvent) => {
-    const rtl = I18nManager.isRTL;
     const d = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
     if (!d) return;
     e.preventDefault(); e.stopPropagation?.();
@@ -836,7 +873,8 @@ function Sheet({label, onDismiss, children}: {label: string; onDismiss: () => vo
       <View accessibilityViewIsModal accessibilityRole={'dialog' as never} accessibilityLabel={label}
         style={[styles.sheet, elevation.level1, {backgroundColor: colors.surfaceContainerLow, borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge}]}>
         <View style={[styles.handle, {backgroundColor: colors.onSurfaceVariant}]} />
-        {children}
+        {/* long titles, descriptions and large font scales scroll inside the sheet instead of being cut off */}
+        <ScrollView style={{flexShrink: 1}} contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>{children}</ScrollView>
       </View>
     </View>
   );
@@ -853,7 +891,7 @@ function Details({S, fmt, occ, colorsFor, calName, locale, canEdit, onClose, onD
     <Sheet label={occ.busyOnly ? str(S, 'busy') : (occ.title || str(S, 'untitled'))} onDismiss={onClose}>
       <View style={styles.detailsHead}>
         <View style={{width: 16, height: 16, marginTop: 6, borderRadius: shape.extraSmall, backgroundColor: c.accent}} />
-        <Text accessibilityRole="header" style={[typescale.headlineSmall, {flex: 1, color: colors.onSurface, textDecorationLine: occ.status === 'cancelled' ? 'line-through' : 'none'}]}>
+        <Text accessibilityRole="header" style={[typescale.headlineSmall, {flex: 1, minWidth: 0, color: colors.onSurface, textDecorationLine: occ.status === 'cancelled' ? 'line-through' : 'none'}]}>
           {occ.busyOnly ? str(S, 'busy') : (occ.title || str(S, 'untitled'))}
         </Text>
         <IconButton icon={<Icon name="close" />} accessibilityLabel={str(S, 'close')} onPress={onClose} />
@@ -879,7 +917,7 @@ function Line({icon, text}: {icon: string; text: string}) {
   return (
     <View style={styles.line}>
       <Icon name={icon} size={20} color={colors.onSurfaceVariant} />
-      <Text style={[typescale.bodyMedium, {flex: 1, color: colors.onSurface}]}>{text}</Text>
+      <Text style={[typescale.bodyMedium, {flex: 1, minWidth: 0, color: colors.onSurface}]}>{text}</Text>
     </View>
   );
 }
@@ -986,7 +1024,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEvent(o, refs.current[id]); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); requestDelete(o); return; }
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation?.(); nudge(o, 'move', e.key === 'ArrowDown' ? 1 : -1); return; }
-    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation?.(); nudge(o, 'move', (e.key === 'ArrowRight') !== I18nManager.isRTL ? 1 : -1, 'day'); return; }
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation?.(); nudge(o, 'move', (e.key === 'ArrowRight') !== props.rtl ? 1 : -1, 'day'); return; }
     if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); nudge(o, 'resize', e.key === 'ArrowDown' ? 1 : -1); return; }
     const d = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key as string];
     if (!d) return;
@@ -1045,7 +1083,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
         </View>
       ) : null}
       {/* the hours */}
-      <ScrollView ref={scroller as never} style={{flex: 1}} onContentSizeChange={place} onLayout={place} contentContainerStyle={{flexDirection: 'row', height: 24 * hourHeight}}>
+      <ScrollView ref={scroller as never} style={{flex: 1}} onContentSizeChange={place} onLayout={place} contentContainerStyle={{flexDirection: 'row', height: 24 * hourHeight + props.inset}}>
         <View style={{width: gutter, flexDirection: 'row'}}>
           {secondaryTimeZone ? (
             <View style={{width: 48}}>
@@ -1099,7 +1137,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
               </Pressable>
             ))}
             {k === today ? (
-              <View pointerEvents="none" accessibilityLabel={`${str(S, 'now')} ${fmt.time(nowMs)}`} style={[styles.now, {top: nowTop - 1, backgroundColor: colors.error}]}>
+              <View pointerEvents="none" accessibilityRole="img" accessibilityLabel={`${str(S, 'now')} ${fmt.time(nowMs)}`} style={[styles.now, {top: nowTop - 1, backgroundColor: colors.error}]}>
                 <View style={[styles.nowDot, {backgroundColor: colors.error}]} />
               </View>
             ) : null}
@@ -1133,7 +1171,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
     if (!keys.includes(k) || k.slice(0, 7) !== month) setDate(k, k > date ? 1 : -1);
   };
   const onKey = (k: string) => (e: KeyEvent) => {
-    const rtl = I18nManager.isRTL;
+    const rtl = props.rtl;
     const step = ({ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[e.key];
     if (step) { e.preventDefault(); e.stopPropagation?.(); moveTo(CC.addDays(k, step)); return; }
     if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const wd = (CC.weekday(k) - ws + 7) % 7; moveTo(CC.addDays(k, e.key === 'Home' ? -wd : 6 - wd)); return; }
@@ -1150,7 +1188,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
           </View>
         ))}
       </View>
-      <View style={{flex: 1}} onLayout={(e: {nativeEvent: {layout: {height: number}}}) => { const h = Math.floor(e.nativeEvent.layout.height / 6); if (h > 0 && h !== cellH) setCellH(Math.max(TARGET, h)); }}>
+      <View style={{flex: 1, marginBottom: props.inset}} onLayout={(e: {nativeEvent: {layout: {height: number}}}) => { const h = Math.floor(e.nativeEvent.layout.height / 6); if (h > 0 && h !== cellH) setCellH(Math.max(TARGET, h)); }}>
         {rows.map((row) => {
           const occs = CC.queryKeys(idx, row).filter(visible);
           const bars = CC.layoutBars(occs, row);
@@ -1233,7 +1271,7 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
   const monthW = (width - 16) / perRow - 8;
   const cell = Math.floor(monthW / 7);
   return (
-    <ScrollView style={{flex: 1}} contentContainerStyle={[styles.yearGrid, {padding: 8}]} accessibilityLabel={str(S, 'heat')}>
+    <ScrollView style={{flex: 1}} contentContainerStyle={[styles.yearGrid, {padding: 8, paddingBottom: 8 + props.inset}]} accessibilityLabel={str(S, 'heat')}>
       {Array.from({length: 12}, (_, m) => {
         const first = `${y}-${String(m + 1).padStart(2, '0')}-01`;
         const lead = (CC.weekday(first) - ws + 7) % 7;
@@ -1286,13 +1324,18 @@ function ListView(props: Shared & {date: string; query: string}) {
   const startRow = rows.find((r) => r.type === 'header' && r.dayKey >= date);
   React.useEffect(() => { const y = startRow ? startRow.top : 0; setScrollY(y); scroller.current?.scrollTo?.({y, animated: false}); }, [date, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows.length) {
-    return <View style={styles.empty}><Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant}]}>{str(S, 'noEvents')}</Text></View>;
+    return (
+      <View style={styles.empty}>
+        <Text style={[typescale.titleMedium, {color: colors.onSurface, textAlign: 'center'}]}>{str(S, 'noEvents')}</Text>
+        {showEmptyHint({fab: props.fabShown, readOnly: props.readOnly}) ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, textAlign: 'center', marginTop: 4}]}>{str(S, 'noEventsHint')}</Text> : null}
+      </View>
+    );
   }
   return (
     <ScrollView ref={scroller as never} style={{flex: 1}} scrollEventThrottle={16}
       onLayout={(e: {nativeEvent: {layout: {height: number}}}) => setVh(e.nativeEvent.layout.height || 600)}
       onScroll={(e: {nativeEvent: {contentOffset: {y: number}}}) => setScrollY(e.nativeEvent.contentOffset.y)}
-      contentContainerStyle={{height: rows.total}}>
+      contentContainerStyle={{height: rows.total + props.inset}}>
       {rows.slice(a, b).map((r) => (r.type === 'header' ? (
         <View key={'h' + r.dayKey} accessibilityRole="header" style={[styles.listHead, {top: r.top, height: r.height, backgroundColor: colors.surface}]}>
           <Text style={[typescale.titleSmall, {color: r.dayKey === today ? colors.primary : colors.onSurface}]}>
@@ -1405,8 +1448,8 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
     <View style={[styles.sidebar, {borderEndColor: colors.outlineVariant}]}>
       <View style={styles.row}>
         <Text style={[typescale.titleSmall, {flex: 1, color: colors.onSurface, alignSelf: 'center'}]}>{fmt.monthYear(mini)}</Text>
-        <IconButton icon={<Icon name={I18nManager.isRTL ? 'chevron_right' : 'chevron_left'} />} accessibilityLabel={str(S, 'prev')} onPress={() => setMini(CC.shiftDate('month', mini, -1))} />
-        <IconButton icon={<Icon name={I18nManager.isRTL ? 'chevron_left' : 'chevron_right'} />} accessibilityLabel={str(S, 'next')} onPress={() => setMini(CC.shiftDate('month', mini, 1))} />
+        <IconButton icon={<Icon name={props.rtl ? 'chevron_right' : 'chevron_left'} />} accessibilityLabel={str(S, 'prev')} onPress={() => setMini(CC.shiftDate('month', mini, -1))} />
+        <IconButton icon={<Icon name={props.rtl ? 'chevron_left' : 'chevron_right'} />} accessibilityLabel={str(S, 'next')} onPress={() => setMini(CC.shiftDate('month', mini, 1))} />
       </View>
       <View style={[styles.wrap, {width: cell * 7}]}>
         {fmt.wdNames(ws).map((n, i) => <Text key={'h' + i} style={[typescale.labelSmall, {width: cell, textAlign: 'center', color: colors.onSurfaceVariant}]}>{n.slice(0, 1)}</Text>)}
@@ -1444,6 +1487,7 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
 const styles = StyleSheet.create({
   root: {overflow: 'hidden', minHeight: 320},
   toolbar: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, minHeight: 56},
+  todayIcon: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center'},
   todayBtn: {height: 40, paddingHorizontal: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginEnd: 4},
   searchRow: {flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 8, marginBottom: 4, paddingStart: 16, minHeight: 48},
   input: {flex: 1, paddingVertical: 8, minHeight: 48},
@@ -1477,12 +1521,13 @@ const styles = StyleSheet.create({
   empty: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24},
   sidebar: {width: 256, padding: 12, borderEndWidth: StyleSheet.hairlineWidth},
   fab: {position: 'absolute', end: 16, bottom: 16, width: 56, height: 56, alignItems: 'center', justifyContent: 'center'},
-  sheet: {position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingBottom: 24, paddingTop: 8, gap: 12, maxHeight: '80%'},
+  sheet: {position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 8, maxHeight: '85%'},
+  sheetBody: {paddingHorizontal: 24, paddingBottom: 24, gap: 12},
   handle: {alignSelf: 'center', width: 32, height: 4, borderRadius: 2, opacity: 0.4, marginBottom: 8},
   detailsHead: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
   line: {flexDirection: 'row', alignItems: 'center', gap: 12},
   field: {borderWidth: 1, paddingHorizontal: 16},
-  actions: {flexDirection: 'row', justifyContent: 'flex-end', gap: 8},
+  actions: {flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8},
   action: {minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row'},
   /* A real 48 dp hit area around a smaller visual. `hitSlop` would do it on device, but react-native-web
      does not extend the DOM hit area with it, and the app ships web first. */

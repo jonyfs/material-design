@@ -29,7 +29,7 @@ export interface CommandPaletteProps {
 const fold = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let uid = 0;
 
-export function CommandPalette({open, onClose, commands = [], placeholder = 'Search or jump to…', emptyText = 'No commands match', style}: CommandPaletteProps) {
+export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', style}: CommandPaletteProps) {
   const {colors, typescale, shape, elevation} = useTheme();
   const [q, setQ] = React.useState('');
   const [hi, setHi] = React.useState(0);
@@ -49,7 +49,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   let last = null;
   return (
     <View style={[styles.scrim, {backgroundColor: 'rgba(0,0,0,.32)'}]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close command palette" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close command palette" tabIndex={-1} />
       <View accessibilityRole="dialog" aria-modal aria-label="Command palette"
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>
         <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]}>
@@ -62,7 +62,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
           <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>Esc</Text>
         </View>
-        <ScrollView nativeID={id} role="listbox" style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
+        <ScrollView nativeID={id} role={list.length ? 'listbox' : undefined} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {
             const head = !f && c.group && c.group !== last ? c.group : null;
             last = c.group;
@@ -73,7 +73,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
                 <Pressable nativeID={id + '-' + i} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => setHi(i)}
                   style={[styles.row, {borderRadius: shape.medium}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                   {c.icon ? <Icon name={c.icon} size={20} color={on ? colors.onSecondaryContainer : colors.onSurfaceVariant} /> : null}
-                  <Text style={[typescale.bodyLarge, {flex: 1, color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{c.label}</Text>
+                  <Text style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{c.label}</Text>
                   {c.shortcut ? <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{c.shortcut}</Text> : null}
                 </Pressable>
               </React.Fragment>
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   panel: {width: '92%', maxWidth: 560, overflow: 'hidden'},
   head: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56, borderBottomWidth: 1},
   input: {flex: 1, paddingVertical: 12},
-  kbd: {borderWidth: 1, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontVariant: ['tabular-nums']},
-  group: {paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5},
-  row: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44},
+  kbd: {flexShrink: 0, borderWidth: 1, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontVariant: ['tabular-nums']},
+  group: {paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4},
+  row: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 6, minHeight: 48},
 });

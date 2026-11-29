@@ -23,7 +23,8 @@ export interface ChipProps {
 }
 
 const styles = StyleSheet.create({
-  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start'},
+  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
+  label: {flexShrink: 1},
 });
 
 export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, style}: ChipProps) {
@@ -36,9 +37,9 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
     return (
       <View style={[styles.chip, skin, disabled ? {opacity: 0.38} : null, style]}>
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
-          hitSlop={{top: 8, bottom: 8, left: 0, right: 0}} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8}}>
+          hitSlop={{top: 8, bottom: 8, left: 0, right: 0}} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
-          <Text style={[typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+          <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
         </Pressable>
         <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Remove ' + label} hitSlop={15} style={{borderRadius: 9}}>
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
@@ -75,7 +76,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           ellipsis fired on labels that fit and the raster read "Desi…", "Engineeri…". A chip label is
           one or two short words by contract and the box can never be compressed below content width,
           so the clamp could only ever fire spuriously. */}
-      <Text style={[typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
       {variant === 'input' && onClose ? (
         /* hitSlop 15, not 8: the glyph is 18dp, so 8 reaches 34 and the M3 minimum is 48. The close
            affordance is the smallest target in the library and was the one still under it. */

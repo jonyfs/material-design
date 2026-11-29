@@ -106,6 +106,6 @@ export function Breadcrumbs({items = [], maxItems = 4, lastIsCurrent = true, lab
    costs row height, which is the target's whole point; the padding stays for the focus ring. */
 const styles = StyleSheet.create({
   row: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 4},
-  cell: {flexDirection: 'row', alignItems: 'center', gap: 4, marginEnd: 4},
+  cell: {flexDirection: 'row', alignItems: 'center', gap: 4, marginEnd: 4, maxWidth: '100%', flexShrink: 1, minWidth: 0},
   link: {minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 2, borderRadius: 4},
 });

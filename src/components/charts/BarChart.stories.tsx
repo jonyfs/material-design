@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BarChart} from './BarChart';
 import {quarterSeries, quarters, longLabels, manyPointsSeries, manyLabels} from './sampleData';
@@ -26,3 +27,14 @@ export const Horizontal: Story = {args: {orientation: 'horizontal', height: 220}
 export const LongLabels: Story = {args: {orientation: 'horizontal', series: [{label: 'Revenue', data: [88, 71, 55, 38, 21]}], labels: longLabels, height: 260}};
 export const ManyPoints: Story = {args: {series: manyPointsSeries, labels: manyLabels, grid: false, title: 'Daily active users'}};
 export const Empty: Story = {args: {series: [], labels: []}};
+
+/** Locks the narrow case: labels thin out and the y gutter holds, instead of every label wrapping or overlapping. */
+export const Narrow: Story = {
+  render: (args) => <View style={{width: 240}}><BarChart {...args} /></View>,
+};
+/** Large values print compactly (1.2k, not 1200) so the gutter stays small. */
+export const LargeValues: Story = {args: {series: quarterSeries.map(s => ({...s, data: s.data.map(v => v * 1000)})), labels: quarters, unit: ''}};
+/** Right-to-left: the plot keeps its data order while the surrounding layout mirrors. */
+export const RightToLeft: Story = {
+  render: (args) => <View style={{direction: 'rtl'}}><BarChart {...args} /></View>,
+};

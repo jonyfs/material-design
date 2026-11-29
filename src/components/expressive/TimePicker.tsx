@@ -20,7 +20,7 @@ function UnitInput({value, min, max, label, onCommit}: {value: number; min: numb
     if (draft != null) { const n = parseInt(draft, 10); if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n))); setDraft(null); }
   };
   return (
-    <View style={{alignItems: 'center', gap: 6}}>
+    <View style={{alignItems: 'center', gap: 6, flexShrink: 1, flexGrow: 1, flexBasis: 0, minWidth: 0, maxWidth: 96}}>
       <TextInput
         value={draft ?? pad(value)}
         onChangeText={(t: string) => setDraft(t.replace(/\D/g, '').slice(0, 2))}
@@ -33,7 +33,7 @@ function UnitInput({value, min, max, label, onCommit}: {value: number; min: numb
         focusRing={false}
         cursorColor={colors.primary}
         accessibilityLabel={label}
-        style={{width: 96, height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: 8, fontVariant: ['tabular-nums'],
+        style={{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: 8, fontVariant: ['tabular-nums'],
           borderWidth: focused ? 2 : 0, borderColor: colors.primary,
           backgroundColor: focused ? colors.primaryContainer : colors.surfaceContainerHighest,
           color: focused ? colors.onPrimaryContainer : colors.onSurface}} />
@@ -70,13 +70,14 @@ export interface TimePickerProps {
 }
 
 const styles = StyleSheet.create({
-  card: {width: 328, padding: 24, borderRadius: 28, gap: 20},
-  readout: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  unit: {width: 96, height: 80, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
-  colon: {fontSize: 56, lineHeight: 64},
-  period: {marginStart: 8, borderRadius: 8, overflow: 'hidden', borderWidth: 1},
+  card: {width: '100%', maxWidth: 328, padding: 24, borderRadius: 28, gap: 20},
+  readout: {flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch'},
+  unit: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 96, height: 80, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
+  colon: {fontSize: 56, lineHeight: 64, flexShrink: 0},
+  period: {flexShrink: 0, borderRadius: 8, overflow: 'hidden', borderWidth: 1},
   periodBtn: {width: 52, height: 40, alignItems: 'center', justifyContent: 'center'},
-  dial: {width: 256, height: 256, borderRadius: 128, alignSelf: 'center'},
+  /* Width follows the card (up to 256) and the ticks are placed in percent, so the dial never forces a sideways scroll on a narrow screen. */
+  dial: {width: '100%', maxWidth: 256, aspectRatio: 1, borderRadius: 128, alignSelf: 'center'},
   tick: {position: 'absolute', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -141,7 +142,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
                 accessibilityRole="button" accessibilityState={{selected: on}} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
-                style={[styles.tick, {left: 128 + Math.cos(a) * 100 - 20, top: 128 + Math.sin(a) * 100 - 20, backgroundColor: on ? colors.primary : 'transparent'}]}>
+                style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 <Text style={{fontSize: 16, color: on ? colors.onPrimary : colors.onSurface}}>{pad(v)}</Text>
               </Pressable>
             );

@@ -315,7 +315,7 @@ export interface ScatterMatrixChartProps {
 export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap = 4, title, accessibilityLabel, style}: ScatterMatrixChartProps) {
   const {colors, typescale} = useTheme();
   const n = dimensions.length;
-  const size = n * (cell + gap) - gap;
+  const size = Math.max(0, n * (cell + gap) - gap);   // no dimensions: a negative width is an invalid <svg>
   const extents = dimensions.map((_, i) => {
     const col = rows.map(r => r[i] ?? 0);
     return [Math.min(...col), Math.max(...col)];

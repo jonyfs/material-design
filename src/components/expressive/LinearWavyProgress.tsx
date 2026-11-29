@@ -57,11 +57,13 @@ export interface LinearWavyProgressProps {
   wavelength?: number;
   thickness?: number;
   width?: number;
+  /** Names the bar for screen readers. Defaults to "Progress", or "Loading" when indeterminate. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
 export function LinearWavyProgress({
-  value, amplitude = 3, wavelength = 26, thickness = 4, width = 320, style,
+  value, amplitude = 3, wavelength = 26, thickness = 4, width = 320, accessibilityLabel, style,
 }: LinearWavyProgressProps) {
   const {colors} = useTheme();
   const indeterminate = value === undefined || value === null;
@@ -82,6 +84,7 @@ export function LinearWavyProgress({
   return (
     <View
       accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel || (indeterminate ? 'Loading' : 'Progress')}
       accessibilityValue={indeterminate ? undefined : {min: 0, max: 100, now: Math.round((value as number) * 100)}}
       style={style}>
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
@@ -117,12 +120,14 @@ export interface CircularWavyProgressProps {
   amplitude?: number;
   lobes?: number;
   thickness?: number;
+  /** Names the bar for screen readers. Defaults to "Progress", or "Loading" when indeterminate. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
 /** A scalloped ring whose wave flattens as it fills. */
 export function CircularWavyProgress({
-  value, size = 48, amplitude = 2.5, lobes = 10, thickness = 4, style,
+  value, size = 48, amplitude = 2.5, lobes = 10, thickness = 4, accessibilityLabel, style,
 }: CircularWavyProgressProps) {
   const {colors} = useTheme();
   const indeterminate = value === undefined || value === null;
@@ -146,6 +151,7 @@ export function CircularWavyProgress({
   return (
     <View
       accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel || (indeterminate ? 'Loading' : 'Progress')}
       accessibilityValue={indeterminate ? undefined : {min: 0, max: 100, now: Math.round((value as number) * 100)}}
       style={[{width: size, height: size}, style]}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>

@@ -64,7 +64,7 @@ export interface CalendarProps {
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
   onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
-  /** BCP 47. 'pt-BR' (default) and 'en' strings ship; others format dates natively with English UI text unless `strings` is given. */
+  /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; others format dates natively with English UI text unless `strings` is given. */
   locale?: string;
   /** IANA zone the grid is drawn in. Defaults to the browser's. */
   timeZone?: string;

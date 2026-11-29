@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TimelineChart, LorenzCurveChart, SmallMultiplesChart, BigNumberChart, RadialLineChart} from './TimelineChart';
 import {timelineEvents, incomeValues, smallPanels, radarAxes, radarSeries} from './sampleData';
@@ -40,3 +41,8 @@ export const BigNumberCustomWords: Story = {
 export const BigNumberEmpty: Story = {render: () => <BigNumberChart />};
 export const RadialLine: Story = {render: () => <RadialLineChart series={radarSeries} axes={radarAxes} title="Radial line" />};
 export const RadialLineEmpty: Story = {render: () => <RadialLineChart series={[]} axes={[]} />};
+
+/** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
+export const Narrow: Story = {
+  render: (args) => <View style={{width: 240}}><TimelineChart {...args} /></View>,
+};
