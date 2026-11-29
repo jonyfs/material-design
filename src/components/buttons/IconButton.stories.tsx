@@ -7,7 +7,7 @@ const meta = {
   title: 'Buttons/IconButton',
   component: IconButton,
   tags: ['autodocs'],
-  args: {variant: 'standard', icon: <Icon name="favorite" />, accessibilityLabel: 'Favorite'},
+  args: {variant: 'standard', icon: <Icon name="favorite" />, accessibilityLabel: 'Add to favorites'},
   argTypes: {
     variant: {control: 'select', options: ['standard', 'filled', 'tonal', 'outlined']},
     disabled: {control: 'boolean'},
