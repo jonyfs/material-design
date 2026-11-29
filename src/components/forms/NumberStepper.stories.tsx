@@ -10,6 +10,7 @@ const meta = {
   argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, disabled: {control: 'boolean'}},
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? 0);
+    React.useEffect(() => setV(args.value ?? 0), [args.value]);
     return <NumberStepper {...args} value={v} onChange={setV} />;
   },
 } satisfies Meta<typeof NumberStepper>;

@@ -16,6 +16,7 @@ const meta = {
   },
   render: (args) => {
     const [code, setCode] = React.useState(args.value ?? '');
+    React.useEffect(() => setCode(args.value ?? ''), [args.value]);
     return <OTPInput {...args} value={code} onChangeText={setCode} />;
   },
 } satisfies Meta<typeof OTPInput>;

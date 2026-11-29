@@ -25,6 +25,7 @@ const meta = {
   },
   render: (args) => {
     const [text, setText] = React.useState(args.value ?? '');
+    React.useEffect(() => setText(args.value ?? ''), [args.value]);
     return <Autocomplete {...args} value={text} onChangeText={setText} onSelect={(o) => setText(o.label)} />;
   },
 } satisfies Meta<typeof Autocomplete>;

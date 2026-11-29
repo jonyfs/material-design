@@ -21,6 +21,7 @@ const meta = {
   argTypes: {locale: {control: 'select', options: ['en-US', 'en-GB', 'pt-BR']}},
   render: (args) => {
     const [sel, setSel] = React.useState<string | undefined>(args.selected);
+    React.useEffect(() => setSel(args.selected), [args.selected]);
     return <WeekStrip {...args} selected={sel} onSelect={setSel} />;
   },
 } satisfies Meta<typeof WeekStrip>;

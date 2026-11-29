@@ -10,6 +10,7 @@ const meta = {
   argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, disabled: {control: 'boolean'}},
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? 0);
+    React.useEffect(() => setV(args.value ?? 0), [args.value]);
     return <Slider {...args} value={v} onValueChange={setV} />;
   },
 } satisfies Meta<typeof Slider>;

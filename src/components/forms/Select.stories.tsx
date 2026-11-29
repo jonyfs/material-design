@@ -16,6 +16,7 @@ const meta = {
   argTypes: {disabled: {control: 'boolean'}, error: {control: 'boolean'}},
   render: (args) => {
     const [v, setV] = React.useState(args.value);
+    React.useEffect(() => setV(args.value), [args.value]);
     return <Select {...args} value={v} onChange={setV} />;
   },
 } satisfies Meta<typeof Select>;

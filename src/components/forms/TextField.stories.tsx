@@ -21,6 +21,7 @@ const meta = {
   },
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? '');
+    React.useEffect(() => setV(args.value ?? ''), [args.value]);
     return <TextField {...args} value={v} onChangeText={setV} />;
   },
 } satisfies Meta<typeof TextField>;

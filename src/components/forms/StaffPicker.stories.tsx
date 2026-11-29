@@ -16,6 +16,7 @@ const meta = {
   args: {staff, selected: null, anyLabel: 'Anyone'},
   render: (args) => {
     const [sel, setSel] = React.useState<string | null>(args.selected ?? null);
+    React.useEffect(() => setSel(args.selected ?? null), [args.selected]);
     return <StaffPicker {...args} selected={sel} onSelect={setSel} />;
   },
 } satisfies Meta<typeof StaffPicker>;

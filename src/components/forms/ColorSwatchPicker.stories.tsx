@@ -15,6 +15,7 @@ const meta = {
   argTypes: {size: {control: {type: 'range', min: 24, max: 64, step: 4}}},
   render: (args) => {
     const [v, setV] = React.useState(args.value);
+    React.useEffect(() => setV(args.value), [args.value]);
     return <ColorSwatchPicker {...args} value={v} onChange={setV} />;
   },
 } satisfies Meta<typeof ColorSwatchPicker>;
