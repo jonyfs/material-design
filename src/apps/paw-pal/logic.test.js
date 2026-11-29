@@ -67,3 +67,26 @@ test('ageLabel: months under two years, years after', () => {
   assert.strictEqual(L.ageLabel(25), '2 years');
   assert.strictEqual(L.ageLabel(12), '1 year');
 });
+
+test('ageLabel pluralises months and years at the edges', () => {
+  assert.strictEqual(L.ageLabel(1), '1 month');
+  assert.strictEqual(L.ageLabel(2), '2 months');
+  assert.strictEqual(L.ageLabel(11), '11 months');
+  assert.strictEqual(L.ageLabel(12), '1 year');
+  assert.strictEqual(L.ageLabel(13), '13 months');
+  assert.strictEqual(L.ageLabel(24), '2 years');
+  assert.strictEqual(L.ageLabel(25), '2 years');
+});
+
+test('vaccineStatus boundaries: day 0 and day 30 are soon, day 31 ok, day -1 overdue', () => {
+  assert.strictEqual(L.vaccineStatus(-365, 365, 0).status, 'soon');
+  assert.strictEqual(L.vaccineStatus(-335, 365, 0).status, 'soon');
+  assert.strictEqual(L.vaccineStatus(-334, 365, 0).status, 'ok');
+  assert.strictEqual(L.vaccineStatus(-366, 365, 0).status, 'overdue');
+});
+
+test('applyCode keeps an applied code when a later one is invalid', () => {
+  assert.deepStrictEqual(L.applyCode('PAWS10', 'nope'), {code: 'PAWS10', ok: false, message: 'That code is not valid. Check it and try again.'});
+  assert.deepStrictEqual(L.applyCode('PAWS10', ''), {code: 'PAWS10', ok: false, message: 'Enter a code first.'});
+  assert.deepStrictEqual(L.applyCode('', ' paws10 '), {code: 'PAWS10', ok: true, message: 'PAWS10 applied: 10% off'});
+});

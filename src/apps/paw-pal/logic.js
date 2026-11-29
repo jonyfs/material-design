@@ -38,6 +38,14 @@ function shopTotals(cart, code) {
   return {subtotal, shipping, discount, total: round2(subtotal - discount + shipping)};
 }
 
+/** Applies a promo code. An invalid or empty input never clears a code that is already applied. */
+function applyCode(current, input) {
+  const code = String(input).trim().toUpperCase();
+  if (!code) return {code: current, ok: false, message: 'Enter a code first.'};
+  if (!CODES[code]) return {code: current, ok: false, message: 'That code is not valid. Check it and try again.'};
+  return {code, ok: true, message: `${code} applied: ${Math.round(CODES[code] * 100)}% off`};
+}
+
 function checkUpload(file, maxMB) {
   if (!/\.(pdf|png|jpe?g)$/i.test(file.name)) return 'Choose a PDF or an image (PNG or JPG).';
   if (file.size > maxMB * 1024 * 1024) return `That file is over ${maxMB} MB. Choose a smaller one.`;
@@ -45,9 +53,9 @@ function checkUpload(file, maxMB) {
 }
 
 function ageLabel(months) {
-  if (months < 24 && months !== 12) return `${months} months`;
+  if (months < 24 && months !== 12) return `${months} ${months === 1 ? 'month' : 'months'}`;
   const y = Math.floor(months / 12);
   return `${y} ${y === 1 ? 'year' : 'years'}`;
 }
 
-module.exports = {occursOn, tasksOn, toggleDone, vaccineStatus, freeSlots, shopTotals, checkUpload, ageLabel, CODES};
+module.exports = {occursOn, tasksOn, toggleDone, vaccineStatus, freeSlots, shopTotals, checkUpload, ageLabel, applyCode, CODES};
