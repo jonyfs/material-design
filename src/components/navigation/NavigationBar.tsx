@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
   /* `minWidth: 0` so the label can shrink inside its share rather than forcing the item wider than
      its flex basis, and 4dp of inset so a long label ends at a gap instead of against its neighbour.
      Stacked labels have the full item width, so this is headroom rather than a rescue. */
-  item: {flex: 1, minWidth: 0, flexDirection: 'column-reverse', alignItems: 'center', gap: 4, paddingHorizontal: 4},
+  item: {flex: 1, minWidth: 0, flexDirection: 'column-reverse', justifyContent: 'flex-end', alignItems: 'center', gap: 4, paddingHorizontal: 4},
   pill: {width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -55,7 +55,10 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
                 0 → 4, measured) but does not remove it; dropping the clamp does. One short word
                 by contract — the clamp bought nothing. */}
             <Text style={[typescale.labelMedium, {color: on ? colors.onSurface : colors.onSurfaceVariant}]}>{d.label}</Text>
-            {/* A badge's count sits next to the label with no whitespace, so assistive checks read the visible text as "Home3". This empty absolute node adds the space, so it reads "Home 3" and the name "Home, 3 new" contains it. */}
+            {/* Why this empty node exists: the badge count is drawn right after the label with no whitespace between them, so the
+                visible text reads "Home3" to a name-in-label check (axe label-content-name-mismatch, WCAG 2.5.3) and the accessible name
+                "Home, 3 new" does not contain it. This absolute, empty Text puts the space back ("Home 3"); it takes no room and is not
+                announced. Measured with axe 4.14: removing it brings the violation back. */}
             {d.badge ? <Text style={{position: 'absolute'}}>{' '}</Text> : null}
             <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
               {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
