@@ -10,8 +10,20 @@ const meta = {
   argTypes: {checked: {control: 'boolean'}, indeterminate: {control: 'boolean'}, disabled: {control: 'boolean'}, error: {control: 'boolean'}},
   render: (args) => {
     const [c, setC] = React.useState(!!args.checked);
+    const [ind, setInd] = React.useState(!!args.indeterminate);
     React.useEffect(() => setC(!!args.checked), [args.checked]);
-    return <Checkbox {...args} checked={c} onChange={setC} />;
+    React.useEffect(() => setInd(!!args.indeterminate), [args.indeterminate]);
+    return (
+      <Checkbox
+        {...args}
+        checked={c}
+        indeterminate={ind}
+        onChange={(next) => {
+          setInd(false);
+          setC(next);
+        }}
+      />
+    );
   },
 } satisfies Meta<typeof Checkbox>;
 
