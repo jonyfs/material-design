@@ -17,11 +17,17 @@ const meta = {
   argTypes: {multiple: {control: 'boolean'}, disabled: {control: 'boolean'}, maxSizeMB: {control: 'number'}},
   render: (args) => {
     const [list, setList] = React.useState<UploadFile[]>(args.files ?? []);
+    React.useEffect(() => setList(args.files ?? []), [args.files]);
     return (
       <FileUpload
         {...args}
         files={list}
-        onPick={() => setList((l) => [...l, {key: String(Date.now()), name: 'file-' + (l.length + 1) + '.pdf', size: 120_000, status: 'done'}])}
+        onPick={() =>
+          setList((l) => {
+            const f: UploadFile = {key: String(Date.now()), name: 'file-' + (l.length + 1) + '.pdf', size: 120_000, status: 'done'};
+            return args.multiple ? [...l, f] : [f];
+          })
+        }
         onRemove={(k) => setList((l) => l.filter((f) => f.key !== k))}
         onRetry={(k) => setList((l) => l.map((f) => (f.key === k ? {...f, status: 'done', error: undefined} : f)))}
       />
