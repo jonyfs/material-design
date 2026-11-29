@@ -17,7 +17,7 @@ export function pageWindow(page: number, count: number, siblings = 1): (number |
 /** Width in dp of the numbered row: two 48dp arrows plus `slots` 48dp buttons or 24dp gaps. */
 export function numberedRowWidth(page: number, count: number, siblings = 1): number {
   const items = pageWindow(page, count, siblings);
-  return 96 + items.reduce((w, p) => w + (p === 'gap' ? 24 : 48), 0);
+  return 96 + items.reduce<number>((w, p) => w + (p === 'gap' ? 24 : 48), 0);
 }
 
 /** True when the numbered row fits `available` dp. Unknown width (before first layout) fits. */

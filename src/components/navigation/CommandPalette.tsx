@@ -49,7 +49,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   let last = null;
   return (
     <View style={[styles.scrim, {backgroundColor: 'rgba(0,0,0,.32)'}]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close command palette" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close command palette" tabIndex={-1} />
       <View accessibilityRole="dialog" aria-modal aria-label="Command palette"
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>
         <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]}>
@@ -62,7 +62,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
           <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>Esc</Text>
         </View>
-        <ScrollView nativeID={id} role="listbox" style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
+        <ScrollView nativeID={id} role={list.length ? 'listbox' : undefined} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {
             const head = !f && c.group && c.group !== last ? c.group : null;
             last = c.group;

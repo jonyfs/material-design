@@ -26,7 +26,7 @@ export interface SegmentedButtonProps {
 
 const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
-  seg: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, flexShrink: 1, minWidth: 0, paddingVertical: 4, paddingHorizontal: 12, borderTopWidth: 1, borderBottomWidth: 1},
+  seg: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, minWidth: 48, flexShrink: 1, paddingVertical: 4, paddingHorizontal: 12, borderTopWidth: 1, borderBottomWidth: 1},
 });
 
 export function SegmentedButton({
@@ -67,6 +67,9 @@ export function SegmentedButton({
             /* `checked` only in the single-select branch: `aria-selected` is not a supported attribute on
                role="radio", and emitting both leaves the div carrying one that does not belong there. */
             accessibilityState={{checked: on, disabled}}
+            /* react-native-web 0.21 does not turn `accessibilityState.checked` into `aria-checked`, and
+               role="radio"/"checkbox" requires it: axe reported aria-required-attr on every segment. */
+            aria-checked={on}
             accessibilityLabel={s.accessibilityLabel ?? s.label}
             disabled={disabled}
             {...(multiSelect ? {} : roving(i))}

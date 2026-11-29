@@ -65,13 +65,13 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
   const nextIcon = rtl ? 'chevron_left' : 'chevron_right';
   const go = (p) => { if (p >= 1 && p <= pageCount && p !== page) onChange?.(p); };
 
-  const prev = <IconButton variant="standard" icon={<Icon name={prevIcon} />} accessibilityLabel={L.previous} disabled={page <= 1} onPress={() => go(page - 1)} />;
-  const next = <IconButton variant="standard" icon={<Icon name={nextIcon} />} accessibilityLabel={L.next} disabled={page >= pageCount} onPress={() => go(page + 1)} />;
+  const prev = <View style={styles.arrow}><IconButton variant="standard" icon={<Icon name={prevIcon} />} accessibilityLabel={L.previous} disabled={page <= 1} onPress={() => go(page - 1)} /></View>;
+  const next = <View style={styles.arrow}><IconButton variant="standard" icon={<Icon name={nextIcon} />} accessibilityLabel={L.next} disabled={page >= pageCount} onPress={() => go(page + 1)} /></View>;
 
   /* Seven 48dp targets are 430dp wide: wider than a 360dp phone. Rather than let the row overflow
      the screen, fall back to the summary form when the measured width cannot hold it. */
   const inline = !compact && numberedRowFits(avail, page, pageCount, siblings);
-  const measure = (e) => setAvail(e.nativeEvent.layout.width);
+  const measure = (e: {nativeEvent: {layout: {width: number}}}) => setAvail(e.nativeEvent.layout.width);
   if (!inline) {
     return (
       <View accessibilityRole="navigation" accessibilityLabel={L.navigation} onLayout={measure} style={[styles.row, style]}>
@@ -109,6 +109,8 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap', maxWidth: '100%', alignSelf: 'stretch'},
   /* 48dp target around a 40dp circle: hitSlop is ignored on the web, so the target is real layout. */
   num: {minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
+  /* IconButton is 40dp; the wrapper makes the arrow's slot 48dp so the row's width maths holds. */
+  arrow: {width: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
   dot: {minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
   gap: {width: 24, textAlign: 'center'},
   count: {paddingHorizontal: 12, flexShrink: 1, textAlign: 'center'},

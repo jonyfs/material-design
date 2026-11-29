@@ -78,9 +78,9 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             accessibilityState={{selected: on}}
             /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
             tabIndex={on ? 0 : -1}
-            style={[styles.tab, scrollable ? {flex: 0} : null]}>
+            style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>
             {t.icon}
-            <Text style={[typescale.titleSmall, {flexShrink: 1, textAlign: 'center', color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
+            <Text style={[typescale.titleSmall, {flexShrink: scrollable ? 0 : 1, textAlign: 'center', color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
           </Pressable>
         );
       })}
