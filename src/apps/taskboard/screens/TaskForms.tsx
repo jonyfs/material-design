@@ -20,7 +20,7 @@ export function TaskDetail({route}: {route: Route}) {
   const [s, set] = useAppState<S>();
   const t = s.tasks.find((x) => x.id === route.params?.id) ?? s.tasks[0];
   const col = L.COLUMNS.find((c) => c.id === t.status)!;
-  const move = (d: number) => { const r = L.moveTask(s.tasks, t.id, d, TODAY_DAY); set(r.error ? {note: r.error} : {tasks: r.tasks, note: null}); };
+  const move = (d: number) => { const r = L.moveTask(s.tasks, t.id, d, TODAY_DAY); set(r.error ? {note: r.error} : {tasks: r.tasks, note: null, last: null}); };
   return (
     <ScreenScroll maxWidth={560}>
       <Breadcrumbs items={[{label: 'Board', onPress: () => nav.back()}, {label: t.id}]} />
@@ -33,7 +33,7 @@ export function TaskDetail({route}: {route: Route}) {
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Epic: ${epicName(t.epic)}`}</Text>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Labels: ${t.labels.join(', ')}`}</Text>
       {s.note ? <Banner tone="warning" onDismiss={() => set({note: null})}>{s.note}</Banner> : null}
-      <Checkbox checked={t.status === 'done'} accessibilityLabel={`${t.id} is done`} onChange={(c) => { let tasks = s.tasks; for (let i = 0; i < 4 && tasks.find((x) => x.id === t.id)!.status !== (c ? 'done' : 'todo'); i++) { const r = L.moveTask(tasks, t.id, c ? 1 : -1, TODAY_DAY); if (r.error) break; tasks = r.tasks; } set({tasks}); }} />
+      <Checkbox checked={t.status === 'done'} accessibilityLabel={`Mark as done, ${t.id}`} onChange={(c) => { let tasks = s.tasks; for (let i = 0; i < 4 && tasks.find((x) => x.id === t.id)!.status !== (c ? 'done' : 'todo'); i++) { const r = L.moveTask(tasks, t.id, c ? 1 : -1, TODAY_DAY); if (r.error) { set({note: r.error}); return; } tasks = r.tasks; } set({tasks, note: null, last: null}); }} />
       <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>Mark as done</Text>
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
         <Button variant="tonal" size="m" disabled={t.status === 'todo'} onPress={() => move(-1)}>Move back</Button>
@@ -55,7 +55,7 @@ export function NewTask() {
     if (errs.length) return;
     const id = L.nextId(s.tasks);
     const task: Task = {id, title: d.title.trim(), status: 'todo', points: d.points, assignee: d.assignee, labels: d.labels.length ? d.labels : ['feature'], epic: d.epic, doneDay: null};
-    set({tasks: [...s.tasks, task], order: [...s.order, id], column: 'todo', note: null});
+    set({tasks: [...s.tasks, task], order: [...s.order, id], column: 'todo', note: null, last: null});
     nav.back();
   };
   return (

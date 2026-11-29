@@ -33,11 +33,13 @@ export function Backlog() {
   const ids = ranked.map((t) => t.id);
   const list = L.filterTasks(ranked, {assignee: s.assignee, labels: s.labels});
   const total = list.reduce((a, t) => a + t.points, 0);
-  const shift = (id: string, dir: number) => set({order: L.reorder(ids, id, dir)});
+  const vis = list.map((t) => t.id);
+  const shift = (id: string, dir: number) => set({order: L.reorderVisible(ids, vis, id, dir), last: null});
   const start = () => {
     let tasks = s.tasks, err: string | undefined;
-    for (const id of s.picked) { const r = L.moveTask(tasks, id, 1, TODAY_DAY); if (r.error) { err = r.error; break; } tasks = r.tasks; }
-    set({tasks, picked: err ? s.picked.filter((id) => tasks.find((t) => t.id === id)?.status === 'todo') : [], note: err ?? null});
+    const picked = s.picked.filter((id) => vis.includes(id));
+    for (const id of picked) { const r = L.moveTask(tasks, id, 1, TODAY_DAY); if (r.error) { err = r.error; break; } tasks = r.tasks; }
+    set({tasks, last: null, picked: err ? picked.filter((id) => tasks.find((t) => t.id === id)?.status === 'todo') : s.picked.filter((id) => !vis.includes(id)), note: err ?? null});
   };
   return (
     <WithOverlay overlay={
@@ -53,7 +55,7 @@ export function Backlog() {
         {s.note ? <Banner tone="warning" onDismiss={() => set({note: null})}>{s.note}</Banner> : null}
         <View style={{flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap'}}>
           <Button variant="tonal" size="m" onPress={() => set({sheet: true})}>{`Filters${s.labels.length || s.assignee !== 'all' ? ' on' : ''}`}</Button>
-          <Button variant="filled" size="m" disabled={s.picked.length === 0} onPress={start}>{`Start ${s.picked.length} selected`}</Button>
+          <Button variant="filled" size="m" disabled={s.picked.filter((id) => vis.includes(id)).length === 0} onPress={start}>{`Start ${s.picked.filter((id) => vis.includes(id)).length} selected`}</Button>
           <Button variant="text" size="m" onPress={() => set({menu: s.menu === 'bulk' ? null : 'bulk'})}>Selection menu</Button>
         </View>
         <Menu open={s.menu === 'bulk'} accessibilityLabel="Selection menu" onDismiss={() => set({menu: null})}
@@ -63,7 +65,6 @@ export function Backlog() {
         {list.length === 0 ? <EmptyState compact variant="noResults" headline="The backlog is empty" body="Nothing matches the filters." action={{label: 'Reset filters', onPress: () => set({assignee: 'all', labels: []})}} /> : (
           <Card variant="outlined">
             {list.map((t, i) => {
-              const rank = ids.indexOf(t.id);
               return (
                 <View key={t.id}>
                   {i > 0 ? <Divider /> : null}
@@ -74,8 +75,8 @@ export function Backlog() {
                       <Button variant="text" size="m" align="start" onPress={() => nav.push({screen: 'task', params: {id: t.id}, title: t.id})}>{`${t.id} ${t.title}`}</Button>
                       <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant, paddingStart: 12}]}>{`${t.points} ${t.points === 1 ? 'point' : 'points'} · ${t.labels[0]}`}</Text>
                     </View>
-                    <IconButton icon={<Icon name="arrow_upward" />} disabled={rank === 0} accessibilityLabel={`Move ${t.id} up`} onPress={() => shift(t.id, -1)} />
-                    <IconButton icon={<Icon name="arrow_downward" />} disabled={rank === ids.length - 1} accessibilityLabel={`Move ${t.id} down`} onPress={() => shift(t.id, 1)} />
+                    <IconButton icon={<Icon name="arrow_upward" />} disabled={vis.indexOf(t.id) === 0} accessibilityLabel={`Move ${t.id} up`} onPress={() => shift(t.id, -1)} />
+                    <IconButton icon={<Icon name="arrow_downward" />} disabled={vis.indexOf(t.id) === vis.length - 1} accessibilityLabel={`Move ${t.id} down`} onPress={() => shift(t.id, 1)} />
                   </View>
                 </View>
               );

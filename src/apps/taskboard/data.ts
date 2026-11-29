@@ -9,6 +9,7 @@ export const TEAM = raw.TEAM as Member[];
 export const L = {
   ...raw,
   seedTasks: () => raw.seedTasks() as Task[],
+  undoMove: (tasks: Task[], last: NonNullable<S['last']>) => raw.undoMove(tasks as never, last) as {tasks: Task[]; error?: string},
   moveTask: (tasks: Task[], id: string, dir: number, day: number | null = null) => raw.moveTask(tasks as never, id, dir, day as never) as {tasks: Task[]; error?: string},
   filterTasks: (tasks: Task[], f: {assignee?: string; labels?: string[]; query?: string; hideDone?: boolean}) => raw.filterTasks(tasks as never, f) as unknown as Task[],
 };
@@ -28,7 +29,7 @@ export interface S {
   menu: string | null;
   picked: string[];
   note: string | null;
-  undo: {tasks: Task[]; order: string[]; message: string} | null;
+  last: {id: string; from: string; to: string; prevDone: number | null} | null;
   milestones: Milestone[];
   zoom: 'month' | 'quarter';
   range: 'epic' | 'label';
@@ -37,7 +38,7 @@ export interface S {
 const tasks0 = L.seedTasks();
 export const initialState: S = {
   tasks: tasks0, order: tasks0.filter((t) => t.status === 'todo').map((t) => t.id), assignee: 'all', labels: [], query: '', column: 'todo', palette: false, sheet: false, menu: null, picked: [],
-  note: null, undo: null, zoom: 'quarter', range: 'epic', hideDone: false,
+  note: null, last: null, zoom: 'quarter', range: 'epic', hideDone: false,
   milestones: [
     {id: 'm1', epic: 'e1', label: 'Onboarding beta', week: 3}, {id: 'm2', epic: 'e1', label: 'Onboarding launch', week: 9},
     {id: 'm3', epic: 'e2', label: 'Invoice migration', week: 5}, {id: 'm4', epic: 'e2', label: 'Legacy shutdown', week: 11},

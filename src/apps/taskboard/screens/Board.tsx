@@ -55,7 +55,13 @@ export function Board() {
     const r = L.moveTask(s.tasks, id, dir, TODAY_DAY);
     if (r.error) return set({note: r.error});
     const to = r.tasks.find((t) => t.id === id)!.status;
-    set({tasks: r.tasks, undo: {tasks: s.tasks, order: s.order, message: `${id} moved to ${L.COLUMNS.find((c) => c.id === to)!.label}`}, note: null});
+    const before = s.tasks.find((t) => t.id === id)!;
+    set({tasks: r.tasks, last: {id, from: before.status, to, prevDone: before.doneDay}, note: null});
+  };
+  const undo = () => {
+    if (!s.last) return;
+    const r = L.undoMove(s.tasks, s.last);
+    set(r.error ? {note: r.error, last: null} : {tasks: r.tasks, last: null, note: null});
   };
   const commands = [
     {id: 'new', label: 'Create a task', group: 'Actions', icon: 'add', run: () => nav.push({screen: 'new-task', title: 'New task'})},
@@ -70,7 +76,7 @@ export function Board() {
         <Toolbar>
           <Button variant="text" size="m" onPress={() => nav.push({screen: 'new-task', title: 'New task'})}>New task</Button>
           <Button variant="text" size="m" onPress={() => set({palette: true})}>Quick actions</Button>
-          <Button variant="text" size="m" disabled={!s.undo} onPress={() => s.undo && set({tasks: s.undo.tasks, order: s.undo.order, undo: null})}>Undo move</Button>
+          <Button variant="text" size="m" disabled={!s.last} onPress={undo}>Undo move</Button>
         </Toolbar>
         <Grid minItem={220}>
           <Select label="Assignee" value={s.assignee} options={ASSIGNEES} onChange={(v) => set({assignee: v})} />
@@ -90,7 +96,7 @@ export function Board() {
         ) : (
           <Grid minItem={280}>{col.map((t) => <TaskCard key={t.id} t={t} labels={s.labels} onMove={(d) => move(t.id, d)} onLabel={(l) => set({labels: s.labels.includes(l) ? s.labels.filter((x) => x !== l) : [...s.labels, l]})} />)}</Grid>
         )}
-        <Snackbar inline open={!!s.undo} action={{label: 'Undo', onPress: () => s.undo && set({tasks: s.undo.tasks, order: s.undo.order, undo: null})}} onDismiss={() => set({undo: null})}>{s.undo?.message ?? ''}</Snackbar>
+        <Snackbar inline open={!!s.last} action={{label: 'Undo', onPress: undo}} onDismiss={() => set({last: null})}>{s.last ? `${s.last.id} moved to ${L.COLUMNS.find((c) => c.id === s.last!.to)!.label}` : ''}</Snackbar>
       </ScreenScroll>
     </WithOverlay>
   );

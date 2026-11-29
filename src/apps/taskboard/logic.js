@@ -52,6 +52,7 @@ function filterTasks(tasks, {assignee, labels, query, hideDone} = {}) {
 
 /** Remaining points per day 0..days: a straight ideal line and the actual line from tasks' doneDay. */
 function burndown(tasks, days) {
+  if (!(days > 0)) { const rest = tasks.reduce((s, x) => s + x.points, 0); return {ideal: [rest], actual: [rest]}; }
   const total = tasks.reduce((s, t) => s + t.points, 0);
   const ideal = Array.from({length: days + 1}, (_, d) => Math.round((total * (days - d)) / days * 100) / 100);
   const actual = Array.from({length: days + 1}, (_, d) => total - tasks.filter((t) => t.status === 'done' && t.doneDay !== null && t.doneDay <= d).reduce((s, t) => s + t.points, 0));
@@ -76,4 +77,29 @@ function nextId(tasks) {
   return `T-${tasks.reduce((m, t) => Math.max(m, Number(t.id.split('-')[1])), 0) + 1}`;
 }
 
-module.exports = {COLUMNS, WIP_LIMIT, EPICS, LABELS, TEAM, seedTasks, moveTask, reorder, filterTasks, burndown, epicProgress, validateTask, nextId};
+/** Move `id` one step up or down among the VISIBLE ids by swapping places with that neighbour in the full list. */
+function reorderVisible(ids, visible, id, dir) {
+  const vi = visible.indexOf(id), vj = vi + dir;
+  if (vi < 0 || vj < 0 || vj >= visible.length) return ids;
+  const a = ids.indexOf(id), b = ids.indexOf(visible[vj]);
+  if (a < 0 || b < 0) return ids;
+  const next = [...ids];
+  [next[a], next[b]] = [next[b], next[a]];
+  return next;
+}
+
+/** Undo exactly one move: only that task changes, and only if it is still where the move left it. */
+function undoMove(tasks, last) {
+  const t = tasks.find((x) => x.id === last.id);
+  if (!t) return {tasks, error: 'That task no longer exists.'};
+  if (t.status !== last.to) return {tasks, error: 'This task was moved again, so the move cannot be undone.'};
+  if (last.from === 'doing' && tasks.filter((x) => x.status === 'doing').length >= WIP_LIMIT) return {tasks, error: `In progress is at its limit of ${WIP_LIMIT}. Finish something first.`};
+  return {tasks: tasks.map((x) => (x.id === last.id ? {...x, status: last.from, doneDay: last.prevDone} : x))};
+}
+
+function shiftMilestone(list, id, d, maxWeek = 13) {
+  return list.map((m) => (m.id === id ? {...m, week: Math.max(0, Math.min(maxWeek, m.week + d))} : m));
+}
+const visibleWeeks = (zoom) => (zoom === 'month' ? 5 : 14);
+
+module.exports = {reorderVisible, undoMove, shiftMilestone, visibleWeeks, COLUMNS, WIP_LIMIT, EPICS, LABELS, TEAM, seedTasks, moveTask, reorder, filterTasks, burndown, epicProgress, validateTask, nextId};

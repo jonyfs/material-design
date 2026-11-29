@@ -81,3 +81,49 @@ test('seed tasks are fictional, deterministic and spread over all columns', () =
   for (const c of L.COLUMNS) assert.ok(a.some((x) => x.status === c.id), c.id);
   assert.ok(a.filter((x) => x.status === 'doing').length <= L.WIP_LIMIT);
 });
+
+test('reorderVisible swaps with the visible neighbour, not the neighbour in the full list', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  assert.deepEqual(L.reorderVisible(ids, ['a', 'c'], 'c', -1), ['c', 'b', 'a', 'd']);
+  assert.deepEqual(L.reorderVisible(ids, ['a', 'c'], 'a', -1), ids);
+  assert.deepEqual(L.reorderVisible(ids, ['a', 'c', 'd'], 'c', 1), ['a', 'b', 'd', 'c']);
+  assert.deepEqual(L.reorderVisible(ids, ['a'], 'zz', 1), ids);
+});
+
+test('undoMove restores only the moved task, and only while it is still where the move left it', () => {
+  const tasks = [t('a', 'review'), t('b', 'todo')];
+  const moved = L.moveTask(tasks, 'a', 1, 5).tasks;
+  const last = {id: 'a', from: 'review', to: 'done', prevDone: null};
+  const withB = L.moveTask(moved, 'b', 1, 5).tasks;
+  const back = L.undoMove(withB, last);
+  assert.equal(back.tasks.find((x) => x.id === 'a').status, 'review');
+  assert.equal(back.tasks.find((x) => x.id === 'a').doneDay, null);
+  assert.equal(back.tasks.find((x) => x.id === 'b').status, 'doing');
+  const moved2 = L.moveTask(moved, 'a', -1, 6).tasks;
+  assert.match(L.undoMove(moved2, last).error, /moved again/);
+  assert.equal(L.undoMove([...withB, t('new', 'todo')], last).tasks.length, 3);
+});
+
+test('undoMove respects the WIP limit', () => {
+  const full = [t('a', 'doing'), t('b', 'doing'), t('c', 'doing'), t('d', 'doing'), t('e', 'review')];
+  const last = {id: 'e', from: 'doing', to: 'review', prevDone: null};
+  assert.match(L.undoMove(full, last).error, /limit/i);
+});
+
+test('burndown with zero days does not divide by zero', () => {
+  const b = L.burndown([t('a', 'todo', {points: 4})], 0);
+  assert.deepEqual(b.ideal, [4]);
+  assert.deepEqual(b.actual, [4]);
+});
+
+test('shiftMilestone clamps to the weeks of the quarter', () => {
+  const ms = [{id: 'm', week: 0}, {id: 'n', week: 13}];
+  assert.equal(L.shiftMilestone(ms, 'm', -1).find((x) => x.id === 'm').week, 0);
+  assert.equal(L.shiftMilestone(ms, 'n', 1).find((x) => x.id === 'n').week, 13);
+  assert.equal(L.shiftMilestone(ms, 'm', 1).find((x) => x.id === 'm').week, 1);
+});
+
+test('visibleWeeks: the first view shows weeks 1 to 5', () => {
+  assert.equal(L.visibleWeeks('month'), 5);
+  assert.equal(L.visibleWeeks('quarter'), 14);
+});

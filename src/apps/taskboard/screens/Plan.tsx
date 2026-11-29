@@ -23,9 +23,9 @@ import {L, TEAM, member, epicName, TODAY_DAY, type S} from '../data';
 export function Timeline() {
   const {colors, typescale} = useTheme();
   const [s, set] = useAppState<S>();
-  const max = s.zoom === 'month' ? 5 : 13;
+  const max = L.visibleWeeks(s.zoom) - 1;
   const shown = s.milestones.filter((m) => m.week <= max);
-  const shift = (id: string, d: number) => set({milestones: s.milestones.map((m) => (m.id === id ? {...m, week: Math.max(0, Math.min(13, m.week + d))} : m))});
+  const shift = (id: string, d: number) => set({milestones: L.shiftMilestone(s.milestones, id, d) as S['milestones']});
   return (
     <ScreenScroll maxWidth={900}>
       <SegmentedButton accessibilityLabel="Zoom" segments={[{key: 'month', label: 'First 5 weeks'}, {key: 'quarter', label: 'Quarter'}]} selected={[s.zoom]} onChange={(k) => k[0] && set({zoom: k[0] as S['zoom']})} />
