@@ -12,7 +12,7 @@ const sections: AppSection[] = [
   {id: 'devices', label: 'Devices', icon: 'devices_other', screen: Devices},
   {id: 'scenes', label: 'Scenes', icon: 'auto_awesome', screen: Scenes},
   {id: 'automations', label: 'Automations', icon: 'schedule', screen: Automations},
-  {id: 'security', label: 'Security', icon: 'shield', screen: Security, badge: true},
+  {id: 'security', label: 'Security', icon: 'shield', screen: Security},
 ];
 
 /** Fictional smart-home controller. Sections: Rooms, Devices, Scenes, Automations, Security. Details: a room, a device, an automation. */

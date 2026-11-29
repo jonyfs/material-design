@@ -10,7 +10,7 @@ import {ScatterChart} from '../../../components/charts/ScatterChart';
 import {Grade} from '../../../components/charts/Grade';
 import {CommandPalette} from '../../../components/navigation/CommandPalette';
 import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {Panel, WithOverlay} from '../../energy/ui';
+import {Panel, WithOverlay} from '../../_shared';
 import {L, DEMO_NOTE, ret90, volatility, type S} from '../data';
 
 export function Markets() {

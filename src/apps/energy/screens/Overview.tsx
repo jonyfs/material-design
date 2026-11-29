@@ -10,7 +10,7 @@ import {DataReadout} from '../../../components/futurist/DataReadout';
 import {GlassSurface} from '../../../components/futurist/GlassSurface';
 import {Grid, ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f} from '../../_shared';
 import {L, HOURS, useEnergy, type S} from '../data';
-import {Panel, ScrubStrip} from '../ui';
+import {Panel, ScrubStrip} from '../../_shared';
 
 export function Overview() {
   const {colors, typescale} = useTheme();

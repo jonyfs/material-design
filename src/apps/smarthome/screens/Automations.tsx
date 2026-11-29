@@ -42,7 +42,7 @@ export function Automations() {
           <List>
             {s.autos.map((a) => (
               <ListItem key={a.id} headline={a.name} supporting={`${L.fmt(a.time)} · ${a.days.length === 7 ? 'Every day' : a.days.map((d) => DAYS[d]).join(', ')} · ${summary(a)}`}
-                trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><Switch value={a.enabled} accessibilityLabel={`${a.name} enabled`} onValueChange={(v) => set({autos: s.autos.map((x) => (x.id === a.id ? {...x, enabled: v} : x))})} /><IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Edit ${a.name}`} onPress={() => nav.push({screen: 'automation', params: {id: a.id}, title: a.name})} /></View>} />
+                trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><Switch value={a.enabled} accessibilityLabel={`${a.name} enabled`} onValueChange={(v) => set({autos: s.autos.map((x) => (x.id === a.id ? {...x, enabled: v} : x))})} /><IconButton size={48} icon={<Icon name="chevron_right" />} accessibilityLabel={`Edit ${a.name}`} onPress={() => nav.push({screen: 'automation', params: {id: a.id}, title: a.name})} /></View>} />
             ))}
           </List>
         </Card>

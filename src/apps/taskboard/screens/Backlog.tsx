@@ -16,7 +16,7 @@ import {Select} from '../../../components/forms/Select';
 import {Menu} from '../../../components/navigation/Menu';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {Deco, WithOverlay} from '../../energy/ui';
+import {Deco, WithOverlay} from '../../_shared';
 import {L, ASSIGNEES, member, TODAY_DAY, type S, type Task} from '../data';
 
 export function backlogOf(s: S): Task[] {
@@ -75,8 +75,8 @@ export function Backlog() {
                       <Button variant="text" size="m" align="start" onPress={() => nav.push({screen: 'task', params: {id: t.id}, title: t.id})}>{`${t.id} ${t.title}`}</Button>
                       <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant, paddingStart: 12}]}>{`${t.points} ${t.points === 1 ? 'point' : 'points'} · ${t.labels[0]}`}</Text>
                     </View>
-                    <IconButton icon={<Icon name="arrow_upward" />} disabled={vis.indexOf(t.id) === 0} accessibilityLabel={`Move ${t.id} up`} onPress={() => shift(t.id, -1)} />
-                    <IconButton icon={<Icon name="arrow_downward" />} disabled={vis.indexOf(t.id) === vis.length - 1} accessibilityLabel={`Move ${t.id} down`} onPress={() => shift(t.id, 1)} />
+                    <IconButton size={48} icon={<Icon name="arrow_upward" />} disabled={vis.indexOf(t.id) === 0} accessibilityLabel={`Move ${t.id} up`} onPress={() => shift(t.id, -1)} />
+                    <IconButton size={48} icon={<Icon name="arrow_downward" />} disabled={vis.indexOf(t.id) === vis.length - 1} accessibilityLabel={`Move ${t.id} down`} onPress={() => shift(t.id, 1)} />
                   </View>
                 </View>
               );

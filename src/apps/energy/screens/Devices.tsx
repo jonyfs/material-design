@@ -12,7 +12,7 @@ import {Dialog} from '../../../components/collections/Dialog';
 import {Switch} from '../../../components/forms/Switch';
 import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
 import {L, ROOMS, useDevices, type S} from '../data';
-import {Deco, WithOverlay} from '../ui';
+import {Deco, WithOverlay} from '../../_shared';
 
 export function Devices() {
   const {colors, typescale} = useTheme();
@@ -49,7 +49,7 @@ export function Devices() {
           {shown.map((d) => (
             <ListItem key={d.id} headline={d.name} supporting={`${d.room} · ${d.watts} W · ${d.on ? 'On' : 'Off'}`}
               leading={<Deco><Icon name={d.category === 'Lighting' ? 'lightbulb' : d.category === 'Heating' ? 'mode_heat' : d.category === 'Cooling' ? 'ac_unit' : d.category === 'Electronics' ? 'tv' : 'local_laundry_service'} /></Deco>}
-              trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><Switch value={d.on} accessibilityLabel={`${d.name} power`} onValueChange={(v) => flip(d.id, d.name, v)} /><IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${d.name}`} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} /></View>} />
+              trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><Switch value={d.on} accessibilityLabel={`${d.name} power`} onValueChange={(v) => flip(d.id, d.name, v)} /><IconButton size={48} icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${d.name}`} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} /></View>} />
           ))}
         </List>
       </Card>

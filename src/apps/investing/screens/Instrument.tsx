@@ -7,7 +7,7 @@ import {ToggleButton} from '../../../components/expressive/ToggleButton';
 import {CandlestickChart} from '../../../components/charts/CandlestickChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {Grid, ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel} from '../../energy/ui';
+import {Panel} from '../../_shared';
 import {L, CANDLE_DAYS, pct, usd, type S} from '../data';
 
 export function Instrument({route}: {route: Route}) {

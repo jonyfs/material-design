@@ -13,7 +13,7 @@ import {Switch} from '../../../components/forms/Switch';
 import {Slider} from '../../../components/forms/Slider';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
 import {useAlerts, type S, type Alert} from '../data';
-import {Deco, Panel} from '../ui';
+import {Deco, Panel} from '../../_shared';
 
 const ICON = {info: 'info', warning: 'warning', error: 'error'} as const;
 

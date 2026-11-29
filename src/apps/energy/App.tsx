@@ -13,7 +13,7 @@ const sections: AppSection[] = [
   {id: 'usage', label: 'Usage', icon: 'monitoring', screen: Usage},
   {id: 'devices', label: 'Devices', icon: 'devices', screen: Devices},
   {id: 'costs', label: 'Costs', icon: 'payments', screen: Costs},
-  {id: 'alerts', label: 'Alerts', icon: 'notifications', screen: Alerts, badge: true},
+  {id: 'alerts', label: 'Alerts', icon: 'notifications', screen: Alerts},
 ];
 
 /** Fictional household energy dashboard. Sections: Overview, Usage, Devices, Costs, Alerts. Details: a device, an alert. */

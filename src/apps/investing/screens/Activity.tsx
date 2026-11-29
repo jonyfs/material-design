@@ -10,7 +10,7 @@ import {EmptyState} from '../../../components/collections/EmptyState';
 import {Timeline} from '../../../components/collections/Timeline';
 import {Banner} from '../../../components/collections/Banner';
 import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
-import {Deco} from '../../energy/ui';
+import {Deco} from '../../_shared';
 import {L, DEMO_NOTE, usd, reverseOrder, type S} from '../data';
 
 export function Activity() {

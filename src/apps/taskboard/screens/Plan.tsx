@@ -17,7 +17,7 @@ import {LineChart} from '../../../components/charts/LineChart';
 import {CirclePackChart} from '../../../components/charts/CirclePackChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {Grid, ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel, Deco} from '../../energy/ui';
+import {Panel, Deco} from '../../_shared';
 import {L, TEAM, member, epicName, TODAY_DAY, type S} from '../data';
 
 export function Timeline() {
@@ -44,8 +44,8 @@ export function Timeline() {
             {s.milestones.filter((m) => m.epic === e.id).map((m) => (
               <View key={m.id} style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
                 <Text style={[typescale.bodyMedium, {color: colors.onSurface, flex: 1}]}>{`${m.label}, week ${m.week + 1}`}</Text>
-                <IconButton icon={<Icon name="remove" />} disabled={m.week === 0} accessibilityLabel={`Move ${m.label} one week earlier`} onPress={() => shift(m.id, -1)} />
-                <IconButton icon={<Icon name="add" />} disabled={m.week === 13} accessibilityLabel={`Move ${m.label} one week later`} onPress={() => shift(m.id, 1)} />
+                <IconButton size={48} icon={<Icon name="remove" />} disabled={m.week === 0} accessibilityLabel={`Move ${m.label} one week earlier`} onPress={() => shift(m.id, -1)} />
+                <IconButton size={48} icon={<Icon name="add" />} disabled={m.week === 13} accessibilityLabel={`Move ${m.label} one week later`} onPress={() => shift(m.id, 1)} />
               </View>
             ))}
           </Card>

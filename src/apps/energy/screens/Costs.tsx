@@ -10,7 +10,7 @@ import {TextField} from '../../../components/forms/TextField';
 import {DatePicker} from '../../../components/expressive/DatePicker';
 import {ScreenScroll, useAppState, fixtures as f} from '../../_shared';
 import {L, useEnergy, type S} from '../data';
-import {Panel} from '../ui';
+import {Panel} from '../../_shared';
 
 export function Costs() {
   const {colors, typescale} = useTheme();

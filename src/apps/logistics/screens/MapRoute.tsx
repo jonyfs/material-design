@@ -11,7 +11,7 @@ import {Select} from '../../../components/forms/Select';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {Grid, ScreenScroll, useAppState} from '../../_shared';
-import {Panel, WithOverlay} from '../../energy/ui';
+import {Panel, WithOverlay} from '../../_shared';
 import {L, VEHICLES, hubName, mins, type S} from '../data';
 
 /** Token-coloured schematic of the hub network: no map tiles. Hubs are 48dp buttons laid over the drawing. */

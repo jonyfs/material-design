@@ -12,7 +12,7 @@ import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {ElasticPress} from '../../../components/futurist/ElasticPress';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {WithOverlay} from '../../energy/ui';
+import {WithOverlay} from '../../_shared';
 import {L, DEMO_NOTE, usd, reverseOrder, nextOrderId, type S, type Order} from '../data';
 
 export function Trade() {

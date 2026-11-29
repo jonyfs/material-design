@@ -77,7 +77,7 @@ export function RoomDetail({route}: {route: Route}) {
         <List>
           {list.map((d) => (
             <ListItem key={d.id} headline={d.name} supporting={stateText(d.kind, devices[d.id])} leading={<Deco><ShapeIcon icon={KIND_ICON[d.kind]} size={40} /></Deco>}
-              trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><PowerSwitch id={d.id} /><IconButton icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${d.name}`} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} /></View>} />
+              trailing={<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}><PowerSwitch id={d.id} /><IconButton size={48} icon={<Icon name="chevron_right" />} accessibilityLabel={`Open ${d.name}`} onPress={() => nav.push({screen: 'device', params: {id: d.id}, title: d.name})} /></View>} />
           ))}
         </List>
       </Card>

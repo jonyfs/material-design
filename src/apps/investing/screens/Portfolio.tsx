@@ -11,7 +11,7 @@ import {DataReadout} from '../../../components/futurist/DataReadout';
 import {NeonCard} from '../../../components/futurist/NeonCard';
 import {VariableHeading} from '../../../components/futurist/VariableHeading';
 import {Grid, ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {Panel, ScrubStrip} from '../../energy/ui';
+import {Panel, ScrubStrip} from '../../_shared';
 import {L, DEMO_NOTE, SPAN_DAYS, pct, usd, type S} from '../data';
 
 export function Portfolio() {

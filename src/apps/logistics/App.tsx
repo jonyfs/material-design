@@ -12,7 +12,7 @@ const sections: AppSection[] = [
   {id: 'map', label: 'Map & Route', icon: 'route', screen: MapRoute, title: 'Map and route'},
   {id: 'fleet', label: 'Fleet', icon: 'local_shipping', screen: Fleet},
   {id: 'analytics', label: 'Analytics', icon: 'bar_chart', screen: Analytics},
-  {id: 'exceptions', label: 'Exceptions', icon: 'warning', screen: Exceptions, badge: true},
+  {id: 'exceptions', label: 'Exceptions', icon: 'warning', screen: Exceptions},
 ];
 
 /** Fictional logistics tracker. Sections: Shipments, Map & Route, Fleet, Analytics, Exceptions. Details: a shipment, a vehicle. */

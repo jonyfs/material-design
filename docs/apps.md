@@ -74,23 +74,24 @@ export const Default: Story = {};
 - Touch targets the app owns are at least 48dp (use `Button size="m"` for primary actions); library controls follow their own size, see the accessibility status above. No horizontal page overflow at 360 wide.
 - Update the coverage table in `apps-research.md` if the component list of an app changes.
 
-## Batch C notes (Energy, Investing, Smart home, Logistics, Project management)
+## Batch C notes (Energy, Investing, Smart home (Hearth Hub), Logistics, Project management)
+
+`Deco`, `Panel`, `ScrubStrip` and `WithOverlay` live in `_shared` (`extras.tsx`). Shell tab badges are static in `AppShell`, so Batch C shows none rather than a fake count; a derived badge needs shell support.
 
 Slugs: `energy`, `investing`, `smarthome`, `logistics`, `taskboard` (story titles `Apps/Energy dashboard`, `Apps/Investing`, `Apps/Smart home`, `Apps/Logistics tracking`, `Apps/Project management`). Each has a pure `logic.js` with a `logic.test.js`, a `package.json` with `{"type": "commonjs"}` (the repo root is ESM), and bridges it with the same `unwrap` interop as `_shared/core.ts`.
 
 Patterns worth copying:
 
-- A screen with a dialog, side sheet or command palette renders the overlay as a sibling of `ScreenScroll` (`WithOverlay` in `energy/ui.tsx`), so the scrim covers the whole screen instead of the scrolled content.
+- A screen with a dialog, side sheet or command palette renders the overlay as a sibling of `ScreenScroll` (`WithOverlay` in `_shared`), so the scrim covers the whole screen instead of the scrolled content.
 - Do not put a Switch or an IconButton inside a `ListItem` that has `onPress` (axe `nested-interactive`). Keep the row passive and add an explicit "Open" IconButton next to the control.
-- Decorative avatars and icons are wrapped in `Deco` (`aria-hidden`) so a row's accessible name equals its visible text. No leading-space trick.
-- Charts have a visible one-line summary plus an `accessibilityLabel`. `ScrubStrip` (`energy/ui.tsx`) puts a `ChartTooltip` on keyboard-reachable blocks under a chart, because the charts do not take a selection callback.
-- `Grid` in `energy/ui.tsx` keeps its last non-zero width. The shell's `Grid` drops its children when the section is hidden (compact layout with a detail open), so on Back the cards remount and the focus the shell returns to the invoking button is lost.
+- Decorative avatars and icons are wrapped in `Deco` (`_shared`) (`aria-hidden`) so a row's accessible name equals its visible text. No leading-space trick.
+- Charts have a visible one-line summary plus an `accessibilityLabel`. `ScrubStrip` (`_shared`) puts a `ChartTooltip` on keyboard-reachable blocks under a chart, because the charts do not take a selection callback.
 - Investing is simulated: every screen with prices or orders says "Demo data, not financial advice", codes look like `CW-01` (no real ticker format), and order buttons say "simulated".
 
 Library and shell gaps found (not fixed here):
 
 - `Switch`: `role="switch"` without `aria-checked` (known). `NumberStepper` and `RangeSlider`: `role="slider"` without `aria-valuenow`. `Grade`: `role="table"` and `row` with button children (`aria-required-children`, `aria-required-parent`). `Banner`: `role="region"` on a `section` (`aria-allowed-role`). `Select`: name is the label, visible text is the value (`label-content-name-mismatch`). `NumberStepper` slider contains focusable buttons (`nested-interactive`).
 - Some futurist/expressive components log `Animated: useNativeDriver is not supported` once per load on web (seen on Smart home).
-- Shell: a `fab` renders its label vertically in the medium `WideNavigationRail` (768 wide), so Board and Automations use an in-screen "New" button instead. Shell `Grid` remount, described above.
+- Shell: a `fab` renders its label vertically in the medium `WideNavigationRail` (768 wide), so Board and Automations use an in-screen "New" button instead.
 - `DatePicker` highlights "today" from the real clock (`new Date()`); the apps pass `month` and `year`, but the highlight can still differ from the fixed 2026-06-15.
 - `node scripts/apps-coverage.mjs --check` already fails on origin/main because `ChartAxis` and `StoryText` are counted as components (helpers, not components).

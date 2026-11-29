@@ -7,7 +7,7 @@ import {Switch} from '../../components/forms/Switch';
 import {useAppState} from '../_shared';
 import {DEVICE_BY_ID, isOn, type S, type Dev} from './data';
 
-export {Deco, Panel} from '../energy/ui';
+export {Deco, Panel} from '../_shared';
 
 /** Icon on a Material shape. Decorative: hidden from assistive tech. */
 export function ShapeIcon({icon, shape = 'cookie4', size = 48}: {icon: string; shape?: string; size?: number}) {

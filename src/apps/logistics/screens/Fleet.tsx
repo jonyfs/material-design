@@ -11,7 +11,7 @@ import {Menu} from '../../../components/navigation/Menu';
 import {ScatterChart} from '../../../components/charts/ScatterChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {Grid, ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
-import {Panel} from '../../energy/ui';
+import {Panel} from '../../_shared';
 import {L, VEHICLES, hubName, type S, type Vehicle} from '../data';
 
 export function Fleet() {

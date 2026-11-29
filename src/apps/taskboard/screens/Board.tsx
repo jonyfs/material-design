@@ -17,7 +17,7 @@ import {Tabs} from '../../../components/navigation/Tabs';
 import {CommandPalette} from '../../../components/navigation/CommandPalette';
 import {Toolbar} from '../../../components/expressive/Toolbar';
 import {Grid, ScreenScroll, useAppNav, useAppState} from '../../_shared';
-import {Deco, WithOverlay} from '../../energy/ui';
+import {Deco, WithOverlay} from '../../_shared';
 import {L, ASSIGNEES, member, TODAY_DAY, epicName, type S, type Task} from '../data';
 
 export function TaskCard({t, onMove, labels = [], onLabel}: {t: Task; onMove?: (dir: number) => void; labels?: string[]; onLabel?: (l: string) => void}) {
@@ -36,8 +36,8 @@ export function TaskCard({t, onMove, labels = [], onLabel}: {t: Task; onMove?: (
       </View>
       {onMove ? (
         <View style={{flexDirection: 'row', gap: 4, justifyContent: 'flex-end'}}>
-          <IconButton variant="tonal" icon={<Icon name="arrow_back" />} disabled={idx === 0} accessibilityLabel={`Move ${t.id} to ${L.COLUMNS[Math.max(0, idx - 1)].label}`} onPress={() => onMove(-1)} />
-          <IconButton variant="tonal" icon={<Icon name="arrow_forward" />} disabled={idx === L.COLUMNS.length - 1} accessibilityLabel={`Move ${t.id} to ${L.COLUMNS[Math.min(3, idx + 1)].label}`} onPress={() => onMove(1)} />
+          <IconButton size={48} variant="tonal" icon={<Icon name="arrow_back" />} disabled={idx === 0} accessibilityLabel={`Move ${t.id} to ${L.COLUMNS[Math.max(0, idx - 1)].label}`} onPress={() => onMove(-1)} />
+          <IconButton size={48} variant="tonal" icon={<Icon name="arrow_forward" />} disabled={idx === L.COLUMNS.length - 1} accessibilityLabel={`Move ${t.id} to ${L.COLUMNS[Math.min(3, idx + 1)].label}`} onPress={() => onMove(1)} />
         </View>
       ) : null}
     </Card>
