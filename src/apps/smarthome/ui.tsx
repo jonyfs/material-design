@@ -25,7 +25,7 @@ export function useDeviceSetter() {
   const [, set, store] = useAppState<S, S['scene']>((s) => s.scene);
   return (id: string, patch: Partial<Dev>) => {
     const cur = store.getState();
-    set({devices: {...cur.devices, [id]: {...cur.devices[id], ...patch}}});
+    set({devices: {...cur.devices, [id]: {...cur.devices[id], ...patch}}, prev: null, scene: null});
   };
 }
 

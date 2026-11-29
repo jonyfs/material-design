@@ -60,7 +60,7 @@ export function AutomationForm({route}: {route: Route}) {
   const [s, set] = useAppState<S>();
   const id = String(route.params?.id ?? 'new');
   const existing = s.autos.find((a) => a.id === id);
-  const [draft, setDraft] = React.useState<Auto>(existing ?? {id: `au${s.autos.length + 10}`, name: '', time: 8 * 60, days: [], devices: [], enabled: true});
+  const [draft, setDraft] = React.useState<Auto>(existing ?? {id: L.nextAutoId(s.autos), name: '', time: 8 * 60, days: [], devices: [], enabled: true});
   const [errors, setErrors] = React.useState<string[]>([]);
   const h = Math.floor(draft.time / 60), m = draft.time % 60;
   const toggle = (list: (string | number)[], v: string | number) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);

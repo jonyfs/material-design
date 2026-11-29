@@ -76,4 +76,17 @@ function roomSummary(devices, room) {
   return {total: list.length, on: list.filter((d) => devices[d.id].on || devices[d.id].locked && d.kind === 'lock').length};
 }
 
-module.exports = {ROOMS, DEVICE_LIST, SCENES, initialDevices, applyScene, to24, fmt, nextRun, conflicts, validateAutomation, roomSummary};
+/** The earlier state of just the devices `scene` changes; `existing` (from a chained scene) wins so Undo goes back to before the first scene. */
+function sceneSnapshot(devices, scene, existing) {
+  const snap = {...(existing || {})};
+  for (const id of Object.keys(scene.changes)) if (!(id in snap) && devices[id]) snap[id] = {...devices[id]};
+  return snap;
+}
+function restoreSnapshot(devices, snap) {
+  const next = {...devices};
+  for (const id of Object.keys(snap)) next[id] = {...snap[id]};
+  return next;
+}
+function nextAutoId(list) { return `au${list.reduce((m, a) => Math.max(m, Number(String(a.id).replace(/\D/g, '')) || 0), 0) + 1}`; }
+
+module.exports = {sceneSnapshot, restoreSnapshot, nextAutoId, ROOMS, DEVICE_LIST, SCENES, initialDevices, applyScene, to24, fmt, nextRun, conflicts, validateAutomation, roomSummary};

@@ -64,3 +64,31 @@ test('roomSummary counts devices on', () => {
   assert.equal(s.total, L.DEVICE_LIST.filter((x) => x.room === 'Living room').length);
   assert.ok(s.on <= s.total);
 });
+
+test('sceneSnapshot keeps only the devices the scene changes, and restore touches only those', () => {
+  const devices = L.initialDevices();
+  const scene = {id: 'x', name: 'X', changes: {lamp: {on: false}, door: {locked: true}}};
+  const snap = L.sceneSnapshot(devices, scene, null);
+  assert.deepEqual(Object.keys(snap).sort(), ['door', 'lamp']);
+  const applied = L.applyScene(devices, scene);
+  const manual = {...applied, fan: {...applied.fan, on: false}};
+  const back = L.restoreSnapshot(manual, snap);
+  assert.equal(back.lamp.on, devices.lamp.on);
+  assert.equal(back.fan.on, false);
+});
+
+test('sceneSnapshot keeps the earliest state when scenes are chained', () => {
+  const devices = L.initialDevices();
+  const a = {id: 'a', changes: {lamp: {on: false}}};
+  const b = {id: 'b', changes: {lamp: {level: 10}, fan: {on: false}}};
+  const s1 = L.sceneSnapshot(devices, a, null);
+  const s2 = L.sceneSnapshot(L.applyScene(devices, a), b, s1);
+  assert.equal(s2.lamp.on, true);
+  assert.ok(s2.fan);
+});
+
+test('nextAutoId never reuses an id, even after deletes', () => {
+  assert.equal(L.nextAutoId([{id: 'au1'}, {id: 'au3'}]), 'au4');
+  assert.equal(L.nextAutoId([]), 'au1');
+  assert.equal(L.nextAutoId([{id: 'au10'}, {id: 'au2'}]), 'au11');
+});

@@ -15,9 +15,9 @@ export function Scenes() {
   const active = L.SCENES.find((x) => x.id === s.scene);
   const run = (id: string) => {
     const sc = L.SCENES.find((x) => x.id === id)!;
-    set({prev: s.prev ?? s.devices, devices: L.applyScene(s.devices, sc) as S['devices'], scene: id});
+    set({prev: L.sceneSnapshot(s.devices, sc, s.prev) as S['devices'], devices: L.applyScene(s.devices, sc) as S['devices'], scene: id});
   };
-  const undo = () => s.prev && set({devices: s.prev, prev: null, scene: null});
+  const undo = () => s.prev && set({devices: L.restoreSnapshot(s.devices, s.prev) as S['devices'], prev: null, scene: null});
   return (
     <ScreenScroll maxWidth={800}>
       {active ? <Banner tone="success" title={`${active.name} is on`} actions={[{label: 'Undo', onPress: undo}]}>{`${Object.keys(active.changes).length} devices changed.`}</Banner> : <Banner tone="info">Pick a scene to set several devices at once. You can undo it.</Banner>}
@@ -35,7 +35,7 @@ export function Scenes() {
           </ElasticPress>
         ))}
       </Grid>
-      <Button variant="tonal" size="m" disabled={!s.prev} onPress={undo}>Restore devices from before the scene</Button>
+      <Button variant="tonal" size="m" disabled={!s.prev} onPress={undo}>Undo the scene</Button>
     </ScreenScroll>
   );
 }

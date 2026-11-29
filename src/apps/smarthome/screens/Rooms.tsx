@@ -35,7 +35,7 @@ export function Rooms() {
         <Grid minItem={110}>
           <DataReadout label="Lights on" value={lightsOn} size="sm" />
           <DataReadout label="Indoor" value={thermo.temp} unit="C" size="sm" accent="secondary" />
-          <DataReadout label="Door" value={s.devices.door.locked ? 'Locked' : 'Open'} size="sm" accent={s.devices.door.locked ? 'primary' : 'error'} />
+          <DataReadout label="Door" value={s.devices.door.locked ? 'Locked' : 'Unlocked'} size="sm" accent={s.devices.door.locked ? 'primary' : 'error'} />
         </Grid>
       </GlassSurface>
       <ChamferPanel size="md" edge style={{padding: 16, gap: 8}}>
@@ -108,7 +108,8 @@ export function DeviceDetail({route}: {route: Route}) {
         </>
       ) : null}
       {meta.kind === 'thermostat' ? <Slider value={d.temp} min={16} max={28} step={1} accessibilityLabel="Target temperature" onValueChange={(v) => setDev(id, {temp: v})} /> : null}
-      {meta.kind === 'light' ? <ColorSwatchPicker label="Light colour" swatches={SWATCHES} value={d.color} onChange={(v) => setDev(id, {color: v})} /> : null}
+      {meta.kind === 'light' ? <><View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}><View {...({'aria-hidden': true} as object)} style={{width: 48, height: 48, borderRadius: 24, backgroundColor: d.on ? d.color : colors.surfaceContainerHighest, borderWidth: 1, borderColor: colors.outline}} /><Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{d.on ? `Light colour: ${(SWATCHES.find((w) => w.value === d.color) ?? SWATCHES[0]).name}` : 'Light is off'}</Text></View>
+      <ColorSwatchPicker label="Light colour" swatches={SWATCHES} value={d.color} onChange={(v) => setDev(id, {color: v})} /></> : null}
     </ScreenScroll>
   );
 }

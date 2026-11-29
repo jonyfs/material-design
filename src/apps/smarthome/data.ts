@@ -10,12 +10,13 @@ export interface S {
   devices: Record<string, Dev>;
   scene: string | null;
   prev: Record<string, Dev> | null;
+  /** Devices changed by hand after a scene: Undo is gone once the home no longer matches the scene. */
   autos: Auto[];
   arm: 'off' | 'home' | 'away';
   arming: boolean;
   kind: string;
   removedAuto: Auto | null;
-  doorOpen: boolean;
+  windowOpen: boolean;
   events: {id: string; title: string; time: string; status: 'done' | 'current' | 'error'}[];
 }
 
@@ -28,7 +29,7 @@ export const initialState: S = {
     {id: 'au2', name: 'Evening lights', time: 18 * 60 + 30, days: [0, 1, 2, 3, 4, 5, 6], devices: ['lamp', 'ceiling'], enabled: true},
     {id: 'au3', name: 'Lights out', time: 23 * 60, days: [0, 1, 2, 3, 4, 5, 6], devices: ['lamp', 'ceiling', 'strip'], enabled: false, scene: 'night'},
   ],
-  arm: 'home', arming: false, kind: 'All', removedAuto: null, doorOpen: true,
+  arm: 'home', arming: false, kind: 'All', removedAuto: null, windowOpen: true,
   events: [
     {id: 'e1', title: 'Front door locked', time: 'Today, 08:12', status: 'done'},
     {id: 'e2', title: 'Motion in hallway', time: 'Today, 07:48', status: 'current'},
