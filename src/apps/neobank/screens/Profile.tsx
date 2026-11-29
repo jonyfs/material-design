@@ -27,7 +27,6 @@ export function Profile() {
             trailing={<Switch value={alerts} accessibilityLabel="Spending alerts" onValueChange={(v) => set({alerts: v})} />} />
           <ListItem headline="Biometric unlock" leading={<Icon name="fingerprint" />}
             trailing={<Switch value={bio} accessibilityLabel="Biometric unlock" onValueChange={(v) => setBio({biometrics: v})} />} />
-          <ListItem headline="Help and support" leading={<Icon name="help" />} onPress={() => {}} />
         </List>
       </Card>
     </ScreenScroll>

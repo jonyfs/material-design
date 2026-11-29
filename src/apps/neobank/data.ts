@@ -5,7 +5,7 @@ const r = f.rng('lumen-bank');
 export interface Transaction {
   id: string;
   merchant: string;
-  category: 'Food' | 'Transport' | 'Home' | 'Fun' | 'Income';
+  category: 'Food' | 'Transport' | 'Home' | 'Fun' | 'Income' | 'Transfer';
   amount: number;
   day: number;
 }
@@ -28,14 +28,34 @@ export const transactions: Transaction[] = Array.from({length: 24}, (_, i) => {
 });
 
 export const balance = 4820.36;
+
+/** A payment sent from the Pay section during this session. Undo removes it. */
+export interface Payment { id: string; to: string; amount: number; speed: string; note: string | null }
+export const SPEED_FEE: Record<string, number> = {standard: 0, instant: 0.5};
+export const notifications = [
+  {id: 'n1', title: 'Large payment', body: 'A payment above your alert limit cleared today.'},
+  {id: 'n2', title: 'Round-ups are on', body: 'Purchases are rounded up into savings.'},
+  {id: 'n3', title: 'Card limit', body: 'Travel credit passed 40% of its monthly limit.'},
+];
 export const contacts = f.people(6, 'lumen-contacts');
 
-export const spendByCategory = (['Food', 'Transport', 'Home', 'Fun'] as const).map((c) => ({
-  label: c,
-  value: Math.round(-transactions.filter((t) => t.category === c).reduce((s, t) => s + t.amount, 0)),
-}));
+export type Range = 'week' | 'month';
+const inRange = (t: Transaction, range: Range) => range === 'month' || t.day > -7;
 
-export const weeklySpend = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'].map((label, i) => ({label, value: 120 + Math.round(r() * 280) + i * 5}));
+/** Spending per category inside the range (week: the last 7 days; month: everything in the fixture). */
+export function spendByCategory(range: Range) {
+  return (['Food', 'Transport', 'Home', 'Fun'] as const).map((c) => ({
+    label: c,
+    value: Math.round(-transactions.filter((t) => t.category === c && inRange(t, range)).reduce((s, t) => s + t.amount, 0)),
+  }));
+}
+
+/** Bars for the trend chart: week = one bar per day, month = one per 4-day block (6 blocks). */
+export function trend(range: Range) {
+  const spent = (from: number, to: number) => Math.round(-transactions.filter((t) => t.amount < 0 && t.day <= -from && t.day > -to).reduce((s, t) => s + t.amount, 0));
+  if (range === 'week') return Array.from({length: 7}, (_, i) => ({label: f.formatDay(f.daysFromAnchor(-(6 - i))).split(',')[0], value: spent(6 - i, 7 - i)}));
+  return Array.from({length: 6}, (_, i) => ({label: `W${i + 1}`, value: spent((5 - i) * 4, (6 - i) * 4)}));
+}
 
 export const cards = [
   {id: 'c1', name: 'Everyday debit', last4: '4821', limit: 2000, spent: 640},

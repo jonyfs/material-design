@@ -4,12 +4,14 @@ import {useTheme} from '../../../theme/ThemeContext';
 import {Avatar} from '../../../components/core/Avatar';
 import {Divider} from '../../../components/core/Divider';
 import {Chip} from '../../../components/collections/Chip';
-import {ScreenScroll, fixtures as f, type Route} from '../../_shared';
-import {transactions} from '../data';
+import {ScreenScroll, useAppState, fixtures as f, type Route} from '../../_shared';
+import {transactions, type Payment} from '../data';
+import {sentRows} from './Home';
 
 export function TransactionDetail({route}: {route: Route}) {
   const {colors, typescale} = useTheme();
-  const t = transactions.find((x) => x.id === route.params?.id) ?? transactions[0];
+  const [outbox] = useAppState<{outbox: Payment[]}, Payment[]>((s) => s.outbox);
+  const t = [...sentRows(outbox), ...transactions].find((x) => x.id === route.params?.id) ?? transactions[0];
   const row = (k: string, v: string) => (
     <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12}}>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{k}</Text>
