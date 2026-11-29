@@ -1,0 +1,43 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Text} from 'react-native';
+import {Icon} from '../core/Icon';
+import {Menu, type MenuOption} from './Menu';
+
+const options: MenuOption[] = [
+  {key: 'edit', label: 'Edit', icon: <Icon name="edit" size={20} />, trailing: '⌘E'},
+  {key: 'copy', label: 'Copy', icon: <Icon name="content_copy" size={20} />, trailing: '⌘C'},
+  {key: 'share', label: 'Share', icon: <Icon name="share" size={20} />, disabled: true},
+  {key: 'delete', label: 'Delete', icon: <Icon name="delete" size={20} />, divider: true},
+];
+
+const meta = {
+  title: 'Navigation/Menu',
+  component: Menu,
+  tags: ['autodocs'],
+  args: {open: true, options, accessibilityLabel: 'Actions'},
+  argTypes: {open: {control: 'boolean'}, accessibilityLabel: {control: 'text'}},
+} satisfies Meta<typeof Menu>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Plain: Story = {args: {options: options.map(({icon, trailing, ...o}) => o)}};
+export const WithDisabledItem: Story = {args: {options: options.slice(0, 3)}};
+export const Closed: Story = {args: {open: false}};
+
+/** Selecting an item reports its key. */
+export const Interactive: Story = {
+  render: (args) => {
+    const [last, setLast] = React.useState<string>('none');
+    return (
+      <>
+        <Menu {...args} onSelect={(k) => setLast(k)} />
+        <Text accessibilityLiveRegion="polite" style={{marginTop: 16}}>
+          Last selected: {last}
+        </Text>
+      </>
+    );
+  },
+};
