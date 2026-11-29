@@ -6,7 +6,7 @@ const meta = {
   title: 'Forms/MaskedField',
   component: MaskedField,
   tags: ['autodocs'],
-  args: {format: 'cpf', label: 'CPF', variant: 'outlined', showExample: true, disabled: false, required: false},
+  args: {format: 'cpf', variant: 'outlined', showExample: true, disabled: false, required: false},
   argTypes: {
     format: {control: 'select', options: ['cpf', 'cnpj', 'cep', 'phoneBR', 'cnh', 'pis', 'tituloEleitor', 'placa', 'processoCNJ', 'boleto', 'iban', 'card', 'imei', 'isbn', 'gtin', 'zipUS', 'ssnUS', 'postcodeUK']},
     variant: {control: 'select', options: ['filled', 'outlined']},
@@ -16,7 +16,9 @@ const meta = {
   },
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? '');
-    return <MaskedField {...args} value={v} onChangeText={(raw) => setV(raw)} />;
+    React.useEffect(() => setV(args.value ?? ''), [args.value]);
+    // The field keeps its own formatted text from mount, so remount it when the format or value control changes.
+    return <MaskedField key={String(args.format) + '|' + (args.value ?? '')} {...args} value={v} onChangeText={(raw) => setV(raw)} />;
   },
 } satisfies Meta<typeof MaskedField>;
 
