@@ -47,7 +47,12 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
     const k = e.nativeEvent.key;
     if (k === 'ArrowDown') { e.preventDefault?.(); setHi((h) => Math.min(list.length - 1, h + 1)); }
     else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(0, h - 1)); }
-    else if (k === 'Enter') runAt(hi);
+    else if (k === 'Enter') {
+      /* Cancel the key's default action: runAt closes the palette and useModalFocus hands focus back to the trigger inside this
+         keydown, so without it the browser delivers the same Enter to the trigger and its onPress opens an empty palette again. */
+      e.preventDefault?.();
+      runAt(hi);
+    }
     else if (k === 'Escape') onClose?.();
   };
   let last = null;
