@@ -13,7 +13,7 @@ import {ElasticPress} from '../../../components/futurist/ElasticPress';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
 import {WithOverlay} from '../../energy/ui';
-import {L, DEMO_NOTE, usd, type S, type Order} from '../data';
+import {L, DEMO_NOTE, usd, reverseOrder, nextOrderId, type S, type Order} from '../data';
 
 export function Trade() {
   const {colors, typescale} = useTheme();
@@ -21,28 +21,27 @@ export function Trade() {
   const [s, set] = useAppState<S>();
   const t = s.trade;
   const inst = L.find(t.code);
-  const px = t.type === 'limit' ? Number(t.limit) || 0 : L.price(t.code);
+  const px = L.price(t.code);
   const est = L.r2(t.qty * px);
   const order = {side: t.side, code: t.code, qty: t.qty, type: t.type, limit: t.limit};
   const upd = (p: Partial<S['trade']>) => set({trade: {...t, ...p}, tradeErrors: [], lastOrder: null});
   const review = () => { const errs = L.validateOrder(order, s); set(errs.length ? {tradeErrors: errs} : {review: true, tradeErrors: []}); };
   const place = () => {
-    const o: Order = {id: `o${s.orders.length + 1}`, side: t.side, code: t.code, qty: t.qty, type: t.type, px, status: 'filled'};
+    const o: Order = {id: nextOrderId(s.orders), side: t.side, code: t.code, qty: t.qty, type: t.type, px, status: 'filled'};
     const next = L.applyOrder(s, order);
     set({...next, orders: [o, ...s.orders], review: false, lastOrder: o.id});
   };
   const undo = () => {
-    const o = s.orders.find((x) => x.id === s.lastOrder);
-    if (!o) return;
-    const back = L.revertOrder(s, {...o, limit: String(o.px)}, o.px);
-    set({...back, orders: s.orders.map((x) => (x.id === o.id ? {...x, status: 'cancelled'} : x)), lastOrder: null});
+    if (!s.lastOrder) return;
+    const r = reverseOrder(s, s.lastOrder);
+    set(r.patch ? {...r.patch, lastOrder: null} : {tradeErrors: [r.error!], lastOrder: null});
   };
   const last = s.orders.find((x) => x.id === s.lastOrder);
   return (
     <WithOverlay overlay={
       <Dialog open={s.review} headline="Confirm simulated order" onDismiss={() => set({review: false})}
         actions={<><Button variant="text" size="m" onPress={() => set({review: false})}>Cancel</Button><Button variant="filled" size="m" onPress={place}>Place simulated order</Button></>}>
-        {`${t.side === 'buy' ? 'Buy' : 'Sell'} ${t.qty} of ${inst.code} (${inst.name}) at ${t.type === 'limit' ? `a limit of ${usd(px)}` : `the market price of ${usd(px)}`} for about ${usd(est)}. Demo data, not financial advice. Nothing is traded.`}
+        {`${t.side === 'buy' ? 'Buy' : 'Sell'} ${t.qty} of ${inst.code} (${inst.name}) at the market price of ${usd(px)}${t.type === 'limit' ? ` (your limit of ${usd(Number(t.limit))} is marketable)` : ''} for about ${usd(est)}. Demo data, not financial advice. Nothing is traded.`}
       </Dialog>
     }>
     <ScreenScroll maxWidth={560}>

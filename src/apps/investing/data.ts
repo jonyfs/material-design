@@ -52,3 +52,14 @@ export const pct = (v: number) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(2)}%`
 export const usd = (v: number) => `$${v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
 export const ret90 = (code: string) => { const c = L.candles(code, 90); return (c[89].c - c[0].o) / c[0].o; };
 export const volatility = (code: string) => { const c = L.candles(code, 90); return Math.sqrt(L.sum(c.map((x) => ((x.c - x.o) / x.o) ** 2)) / 90); };
+
+/** Reverse a filled order: refused when it would leave negative holdings or cash. A reversed order is never reversed twice. */
+export function reverseOrder(s: S, id: string): {patch?: Partial<S>; error?: string} {
+  const o = s.orders.find((x) => x.id === id);
+  if (!o || o.status === 'cancelled') return {error: 'This order is already reversed.'};
+  const error = L.canRevert(s, o, o.px);
+  if (error) return {error};
+  const back = L.revertOrder(s, o, o.px);
+  return {patch: {...back, orders: s.orders.map((x) => (x.id === id ? {...x, status: 'cancelled' as const} : x)), lastOrder: s.lastOrder === id ? null : s.lastOrder}};
+}
+export const nextOrderId = (orders: Order[]) => `o${orders.reduce((m, x) => Math.max(m, Number(x.id.slice(1))), 0) + 1}`;

@@ -65,3 +65,33 @@ test('sortRows sorts numbers and text, both directions', () => {
   assert.deepEqual(L.sortRows(rows, 'v', 'asc').map((r) => r.n), ['c', 'b', 'a']);
   assert.deepEqual(L.sortRows(rows, 'n', 'desc').map((r) => r.n), ['c', 'b', 'a']);
 });
+
+test('limit orders: marketable fills at market, otherwise rejected with a clear message', () => {
+  const st = {cash: 100000, holdings: {'CW-01': 5}};
+  const px = L.price('CW-01');
+  assert.match(L.validateOrder({side: 'buy', code: 'CW-01', qty: 1, type: 'limit', limit: 0.01}, st)[0], /below the market price/);
+  assert.deepEqual(L.validateOrder({side: 'buy', code: 'CW-01', qty: 1, type: 'limit', limit: px + 1}, st), []);
+  assert.match(L.validateOrder({side: 'sell', code: 'CW-01', qty: 1, type: 'limit', limit: px + 50}, st)[0], /above the market price/);
+  assert.equal(L.fillPrice({side: 'buy', code: 'CW-01', type: 'limit', limit: px + 1}), px);
+});
+
+test('prices and quantities must be finite and capped', () => {
+  const st = {cash: 1e12, holdings: {'CW-01': 5}};
+  for (const limit of [Infinity, '1e999', NaN, 'abc', 1e9]) {
+    assert.ok(L.validateOrder({side: 'buy', code: 'CW-01', qty: 1, type: 'limit', limit}, st).length > 0, String(limit));
+  }
+  assert.ok(L.validateOrder({side: 'buy', code: 'CW-01', qty: Infinity, type: 'market'}, st).length > 0);
+  assert.ok(L.validateOrder({side: 'buy', code: 'CW-01', qty: 1e9, type: 'market'}, st).length > 0);
+});
+
+test('canRevert refuses a reverse that would make holdings or cash negative', () => {
+  const st0 = {cash: 10000, holdings: {}};
+  const buy = {side: 'buy', code: 'CW-01', qty: 5, type: 'market'};
+  const sell = {side: 'sell', code: 'CW-01', qty: 5, type: 'market'};
+  const px = L.price('CW-01');
+  const afterBuy = L.applyOrder(st0, buy);
+  const afterSell = L.applyOrder(afterBuy, sell);
+  assert.equal(L.canRevert(afterBuy, buy, px), null);
+  assert.match(L.canRevert(afterSell, buy, px), /no longer hold/i);
+  assert.match(L.canRevert({cash: 0, holdings: {}}, sell, px), /cash/i);
+});

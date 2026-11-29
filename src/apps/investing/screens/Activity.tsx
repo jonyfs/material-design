@@ -11,7 +11,7 @@ import {Timeline} from '../../../components/collections/Timeline';
 import {Banner} from '../../../components/collections/Banner';
 import {ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
 import {Deco} from '../../energy/ui';
-import {L, DEMO_NOTE, usd, type S} from '../data';
+import {L, DEMO_NOTE, usd, reverseOrder, type S} from '../data';
 
 export function Activity() {
   const nav = useAppNav();
@@ -47,10 +47,8 @@ export function OrderDetail({route}: {route: Route}) {
   const o = s.orders.find((x) => x.id === route.params?.id) ?? s.orders[0];
   if (!o) return <ScreenScroll><EmptyState variant="empty" headline="Order not found" /></ScreenScroll>;
   const inst = L.find(o.code);
-  const cancel = () => {
-    const back = L.revertOrder(s, {...o, limit: String(o.px)}, o.px);
-    set({...back, orders: s.orders.map((x) => (x.id === o.id ? {...x, status: 'cancelled'} : x))});
-  };
+  const [why, setWhy] = React.useState<string | null>(null);
+  const cancel = () => { const r = reverseOrder(s, o.id); if (r.patch) { set(r.patch); setWhy(null); } else setWhy(r.error ?? null); };
   return (
     <ScreenScroll maxWidth={560}>
       <Text accessibilityRole="header" style={[typescale.titleLarge, {color: colors.onSurface}]}>{`${o.side === 'buy' ? 'Buy' : 'Sell'} ${o.qty} ${o.code}`}</Text>
@@ -60,6 +58,7 @@ export function OrderDetail({route}: {route: Route}) {
         {key: 'f', title: 'Filled in the simulator', time: 'Today', status: 'done', icon: 'check'},
         o.status === 'cancelled' ? {key: 'c', title: 'Reversed', body: 'Cash and holdings were restored.', status: 'error', icon: 'undo'} : {key: 's', title: 'Settled', body: 'No real money moved.', status: 'current'},
       ]} />
+      {why ? <Banner tone="error" title="Cannot reverse" onDismiss={() => setWhy(null)}>{why}</Banner> : null}
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
         <Button variant="tonal" size="m" disabled={o.status === 'cancelled'} onPress={cancel}>Reverse this order</Button>
         <Button variant="text" size="m" onPress={() => nav.push({screen: 'instrument', params: {code: o.code}, title: o.code})}>{`Open ${o.code}`}</Button>
