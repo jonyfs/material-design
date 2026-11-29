@@ -7,9 +7,12 @@ const meta = {
   component: RangeSlider,
   tags: ['autodocs'],
   args: {value: [20, 80], min: 0, max: 100, step: 1, minGap: 0},
-  argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, minGap: {control: 'number'}},
+  // min, max, step and minGap are read once by the component's drag handler (PanResponder built on mount),
+  // so a live control would desync drag from the arrow keys. Each story sets them through args instead.
+  argTypes: {min: {control: false}, max: {control: false}, step: {control: false}, minGap: {control: false}},
   render: (args) => {
     const [v, setV] = React.useState<[number, number]>(args.value);
+    React.useEffect(() => setV(args.value), [args.value]);
     return <RangeSlider {...args} value={v} onChange={setV} />;
   },
 } satisfies Meta<typeof RangeSlider>;
