@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import type {KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {withAlpha} from './TextField';
 
@@ -40,7 +41,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
   const dim = withAlpha(colors.onSurface, 0.38);
   const anyBad = validate ? value.some((t) => !validate(t)) : false;
   const full = max != null && value.length >= max;
-  const add = (raw) => {
+  const add = (raw: string) => {
     const parts = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
     const seen = new Set(value.map((v) => v.toLowerCase()));
     const next = [...value];
@@ -48,8 +49,8 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
     if (next.length !== value.length) onChange?.(next);
     setText('');
   };
-  const remove = (i) => onChange?.(value.filter((_, k) => k !== i));
-  const onKey = (e) => {
+  const remove = (i: number) => onChange?.(value.filter((_, k) => k !== i));
+  const onKey = (e: KeyEvent) => {
     const k = e.nativeEvent.key;
     if ((k === 'Enter' || k === ',') && text.trim()) { e.preventDefault?.(); add(text); }
     else if (k === 'Backspace' && !text && value.length) { if (armed) { remove(value.length - 1); setArmed(false); } else setArmed(true); }

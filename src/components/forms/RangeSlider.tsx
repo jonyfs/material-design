@@ -25,6 +25,8 @@ export interface RangeSliderProps {
   style?: object;
 }
 
+type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
+
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], style}: RangeSliderProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
@@ -61,8 +63,8 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     onPanResponderGrant: (e) => handlers.current.grant(e),
     onPanResponderMove: (e) => handlers.current.move(e),
   }), []);
-  const pct = (n) => ((n - min) / (max - min)) * 100;
-  const keys = (i) => (e) => {
+  const pct = (n: number) => ((n - min) / (max - min)) * 100;
+  const keys = (i: number) => (e: KeyEvt) => {
     const k = e.key || e.nativeEvent?.key, rtl = I18nManager.isRTL;
     const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? step : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -step : 0;
     if (d) { e.preventDefault?.(); set(i, ref.current.value[i] + d); }

@@ -52,5 +52,7 @@ const sections: AppSection[] = [
 ];
 
 export function GridFocusApp({width}: {width?: number}) {
+  // Reset the counters on every fixture mount. Layout effects run before the items' passive mount effects.
+  React.useLayoutEffect(() => { const c = counters(); c.mounts = 0; c.unmounts = 0; }, []);
   return <AppShell name="Grid focus" sections={sections} screens={{detail: Detail}} width={width} />;
 }

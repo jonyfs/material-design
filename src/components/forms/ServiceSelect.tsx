@@ -31,7 +31,7 @@ export const formatDuration = (min: number) => (min < 60 ? min + ' min' : Math.f
 export function ServiceSelect({services = [], selected = [], onChange, multiple = true, currency = 'BRL', locale, showTotal = true, style}: ServiceSelectProps) {
   const {colors, typescale, shape} = useTheme();
   const money = React.useMemo(() => new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 0}), [locale, currency]);
-  const toggle = (id) => {
+  const toggle = (id: string) => {
     const on = selected.includes(id);
     onChange?.(multiple ? (on ? selected.filter((x) => x !== id) : [...selected, id]) : (on ? [] : [id]));
   };

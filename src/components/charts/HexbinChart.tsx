@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import type {TextStyle} from 'react-native';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -192,12 +193,12 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
           ))}
         </Svg>
       ) : null}
-      {quadrantLabels ? [
+      {quadrantLabels ? ([
         {i: 1, s: {left: pad + 4, top: pad + 2, textAlign: 'left'}},
         {i: 0, s: {right: pad + 4, top: pad + 2, textAlign: 'right'}},
         {i: 2, s: {left: pad + 4, bottom: pad + 2, textAlign: 'left'}},
         {i: 3, s: {right: pad + 4, bottom: pad + 2, textAlign: 'right'}},
-      ].map(({i, s}) => (
+      ] as {i: number; s: TextStyle}[]).map(({i, s}) => (
         <Text key={i} numberOfLines={1} pointerEvents="none"
           style={[typescale.labelSmall, {position: 'absolute', color: colors.onSurfaceVariant, ...s}]}>{quadrantLabels[i]}</Text>
       )) : null}

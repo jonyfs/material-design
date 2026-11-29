@@ -19,7 +19,7 @@ export const hasNativeBlur = false;
 
 type BlurProps = React.ComponentProps<typeof View> & {intensity?: number; tint?: string};
 
-export const BlurView = React.forwardRef<View, BlurProps>(function BlurFallback(
+export const BlurView = React.forwardRef<React.ComponentRef<typeof View>, BlurProps>(function BlurFallback(
   {intensity = 50, tint: _tint, style, children, ...rest},
   ref,
 ) {

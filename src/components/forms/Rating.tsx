@@ -25,10 +25,12 @@ export interface RatingProps {
   style?: object;
 }
 
+type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
+
 export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size = 24, count, label = 'Rating', style}: RatingProps) {
   const {colors, typescale} = useTheme();
-  const star = (i) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
-  const filled = (i) => value >= i - 0.5;
+  const star = (i: number) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
+  const filled = (i: number) => value >= i - 0.5;
   if (readOnly) {
     return (
       <View accessibilityRole="image" accessibilityLabel={value.toFixed(1).replace('.0', '') + ' out of ' + max + (count != null ? ', ' + count + ' reviews' : '')} style={[styles.row, style]}>
@@ -39,7 +41,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
       </View>
     );
   }
-  const key = (e) => {
+  const key = (e: KeyEvt) => {
     const k = e.nativeEvent?.key || e.key;
     if (k === 'ArrowRight' || k === 'ArrowUp') onChange?.(Math.min(max, Math.round(value) + 1));
     if (k === 'ArrowLeft' || k === 'ArrowDown') onChange?.(Math.max(1, Math.round(value) - 1));

@@ -33,7 +33,7 @@ export interface CountdownProps {
   style?: object;
 }
 
-const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 
 export function Countdown({
   endsAt, duration, format = (t) => t, announceAt = [60, 10], icon = 'timer', warnBelow = 60,

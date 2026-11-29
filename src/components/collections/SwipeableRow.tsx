@@ -34,13 +34,13 @@ export function SwipeableRow({children, actions = [], showMore = false, rtl: rtl
   const x = React.useRef(new Animated.Value(0)).current;
   const [open, setOpen] = React.useState(false);
   const reveal = actions.length * W;
-  const snap = (to) => { Animated.spring(x, {toValue: to, useNativeDriver: true, bounciness: 0}).start(); setOpen(to !== 0); };
+  const snap = (to: number) => { Animated.spring(x, {toValue: to, useNativeDriver: true, bounciness: 0}).start(); setOpen(to !== 0); };
   const pan = React.useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderMove: (_, g) => x.setValue(swipeOffset(g.dx, open, reveal, rtl)),
     onPanResponderRelease: (_, g) => snap(swipeSettle(g.dx, open, reveal, rtl)),
   }), [open, reveal, rtl]);
-  const run = (a) => { snap(0); a.onPress?.(); };
+  const run = (a: SwipeAction) => { snap(0); a.onPress?.(); };
   return (
     <View
       accessibilityActions={actions.map((a) => ({name: a.key, label: a.label}))}

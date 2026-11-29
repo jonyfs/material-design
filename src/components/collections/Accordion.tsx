@@ -36,7 +36,7 @@ export interface AccordionProps {
 
 let uid = 0;
 
-function Chevron({open, color}) {
+function Chevron({open, color}: {open: boolean; color: string}) {
   const v = React.useRef(new Animated.Value(open ? 1 : 0)).current;
   React.useEffect(() => {
     Animated.timing(v, {toValue: open ? 1 : 0, duration: 200, useNativeDriver: true}).start();
@@ -50,7 +50,7 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
   const id = React.useMemo(() => 'acc' + ++uid, []);
   const [own, setOwn] = React.useState(defaultOpen);
   const current = open ?? own;
-  const toggle = (k) => {
+  const toggle = (k: string) => {
     const isOpen = current.includes(k);
     const next = isOpen ? current.filter((x) => x !== k) : multiple ? [...current, k] : [k];
     if (open === undefined) setOwn(next);
