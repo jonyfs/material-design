@@ -1,8 +1,10 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
-import {ThemeProvider} from '../../theme/ThemeProvider';
 import {VariableHeading} from './VariableHeading';
+import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
+
+const VERDICT = "Reads onSurface only. It needs the Roboto Flex font, which is an app asset and not a theme token.";
 
 const meta = {
   title: 'Futurist/VariableHeading',
@@ -23,21 +25,14 @@ const meta = {
       },
     },
   },
-  decorators: [
-    (Story, ctx) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
-        <View style={{backgroundColor: '#000', padding: 24}}>
-          <Story />
-        </View>
-      </ThemeProvider>
-    ),
-  ],
+  decorators: [futuristDecorator()],
 } satisfies Meta<typeof VariableHeading>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const OnPress: Story = {};
+/** Hover (web) or press (native) the heading and the weight, width and slant change. */
+export const Default: Story = {name: 'On press'};
 /** Weight follows the page scroll position. The spacer gives the page a scroll range; scroll down one screen height to go from light to heavy. */
 export const OnScroll: Story = {
   args: {trigger: 'scroll'},
@@ -53,3 +48,19 @@ export const OnScroll: Story = {
 };
 export const FixedLight: Story = {args: {trigger: 'none', axes: {wght: 200}}};
 export const FixedHeavy: Story = {args: {trigger: 'none', axes: {wght: 900, wdth: 110}}};
+
+/** The theme contract in the story: light and dark under a non-futurist theme (the Theme toolbar picks which). */
+export const OutsideFuturistTheme: Story = {
+  name: 'Outside the futurist theme',
+  parameters: {outsideFuturist: true},
+  render: (_args, ctx) => (
+    <OutsideFuturist globals={ctx.globals} verdict="yes" summary={VERDICT}>
+      {() => (
+        <View>
+          <VariableHeading trigger="none" axes={{wght: 200}}>Signal and noise</VariableHeading>
+          <VariableHeading trigger="none" axes={{wght: 900, wdth: 110}}>Signal and noise</VariableHeading>
+        </View>
+      )}
+    </OutsideFuturist>
+  ),
+};
