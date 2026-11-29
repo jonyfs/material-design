@@ -39,6 +39,11 @@ export function Radio({
       onPress={onSelect}
       disabled={disabled}
       accessibilityRole="radio"
+      /* react-native-web 0.21 reads `role` and `aria-*`, not `accessibilityRole`/`accessibilityState`,
+         so without these the DOM node has no role or aria-checked. Native reads the props above. */
+      role="radio"
+      aria-checked={selected}
+      aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: selected, disabled}}
       hitSlop={4}

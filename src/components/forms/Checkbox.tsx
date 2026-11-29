@@ -41,6 +41,11 @@ export function Checkbox({
       onPress={() => onChange?.(!checked)}
       disabled={disabled}
       accessibilityRole="checkbox"
+      /* react-native-web 0.21 reads `role` and `aria-*`, not `accessibilityRole`/`accessibilityState`,
+         so without these the DOM node has no role or aria-checked. Native reads the props above. */
+      role="checkbox"
+      aria-checked={indeterminate ? 'mixed' : checked}
+      aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: indeterminate ? 'mixed' : checked, disabled}}
       hitSlop={4}

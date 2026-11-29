@@ -13,11 +13,14 @@ import {View, Animated, StyleSheet, Platform} from '../../rn';
  * Use it on a small, deliberate group — a toolbar, a segmented control. On a long list the neighbour
  * push reads as instability rather than as physics.
  *
- * Press detection is `onTouchStart`/`onTouchEnd`/`onTouchCancel`. Those are real React Native View
- * props and they fire on ancestors whatever holds the responder, which is exactly what a wrapper that
- * must not steal its child's press needs. The first version used DOM `onPointerDown` instead — not an
- * RN prop at all, so nothing animated on device, and nothing animated in the preview either. A press
- * effect that never fires is worse than no press effect: the component reads as inert.
+ * Press detection has two paths. On a touch screen it is `onTouchStart`/`onTouchEnd`/`onTouchCancel`. On
+ * the web it also listens (DOM listeners on the host node, since react-native-web does not forward
+ * pointer props) for `pointerdown`/`pointerup`/`pointercancel`, so a mouse or pen presses it too, and
+ * for Enter and Space `keydown`/`keyup`, so a keyboard press on a focused child springs it as well.
+ * Native builds skip the DOM path. The touch props stay because they are real React Native View props
+ * that fire on ancestors whatever holds the responder, which a wrapper that must not steal its child's
+ * press needs. An earlier version used DOM `onPointerDown` as a JSX prop, which react-native-web drops,
+ * so nothing animated; the DOM listeners here are attached to the host node instead.
  *
  * Honours reduced motion by not animating at all.
  */
@@ -27,6 +30,45 @@ export interface ElasticRowProps {
 }
 
 const SPRING = {damping: 0.34, stiffness: 700, mass: 1, useNativeDriver: true};
+
+/**
+ * Web-only press tracking for mouse, pen and keyboard. `onDown(el)` gets the element the press began
+ * on; `onUp` fires on release, cancel, or the pointer leaving the window. A no-op off the web.
+ */
+function useWebPress(
+  ref: React.RefObject<any>,
+  onDown: (target: Element) => void,
+  onUp: () => void,
+) {
+  const cb = React.useRef({onDown, onUp});
+  cb.current = {onDown, onUp};
+  React.useEffect(() => {
+    const node = ref.current as Element | null;
+    if (Platform.OS !== 'web' || !node || typeof node.addEventListener !== 'function') return;
+    const down = (e: Event) => cb.current.onDown(e.target as Element);
+    const up = () => cb.current.onUp();
+    const key = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && !e.repeat;
+    const keyDown = (e: Event) => { if (key(e as KeyboardEvent)) down(e); };
+    const keyUp = (e: Event) => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') up(); };
+    node.addEventListener('pointerdown', down);
+    node.addEventListener('keydown', keyDown);
+    node.addEventListener('keyup', keyUp);
+    node.addEventListener('pointercancel', up);
+    node.addEventListener('blur', up, true);
+    /* Release anywhere: the pointer can leave the element, or the window, before it lifts. */
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      node.removeEventListener('pointerdown', down);
+      node.removeEventListener('keydown', keyDown);
+      node.removeEventListener('keyup', keyUp);
+      node.removeEventListener('pointercancel', up);
+      node.removeEventListener('blur', up, true);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [ref]);
+}
 
 function useReducedMotion() {
   return React.useMemo(
@@ -43,6 +85,15 @@ export function ElasticRow({children, style}: ElasticRowProps) {
   const items = React.Children.toArray(children);
   const reduced = useReducedMotion();
   const [pressed, setPressed] = React.useState<number | null>(null);
+  const rowRef = React.useRef<any>(null);
+  useWebPress(
+    rowRef,
+    (target) => {
+      const hit = target.closest?.('[data-elastic-index]');
+      if (hit) setPressed(Number(hit.getAttribute('data-elastic-index')));
+    },
+    () => setPressed(null),
+  );
 
   /* One value per child, allocated once — allocating inside the render would reset the animation
      every frame it runs. */
@@ -58,12 +109,14 @@ export function ElasticRow({children, style}: ElasticRowProps) {
 
   return (
     <View
+      ref={rowRef}
       style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]}
       onTouchEnd={() => setPressed(null)}
       onTouchCancel={() => setPressed(null)}>
       {items.map((child, i) => (
         <Animated.View
           key={i}
+          {...({dataSet: {elasticIndex: i}} as object)}
           onTouchStart={() => setPressed(i)}
           style={{
             transform: [
@@ -82,8 +135,11 @@ export function ElasticRow({children, style}: ElasticRowProps) {
 export function ElasticPress({children, style}: ElasticRowProps) {
   const [on, setOn] = React.useState(false);
   const reduced = useReducedMotion();
+  const ref = React.useRef<any>(null);
+  useWebPress(ref, () => setOn(true), () => setOn(false));
   return (
     <View
+      ref={ref}
       onTouchStart={() => setOn(true)}
       onTouchEnd={() => setOn(false)}
       onTouchCancel={() => setOn(false)}
