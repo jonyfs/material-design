@@ -15,6 +15,7 @@ it may also be translated. English is the source of truth; translations live in
 ```bash
 pnpm install        # Node 24 or newer
 pnpm storybook      # http://127.0.0.1:6006 (fixed port)
+pnpm typecheck   # must stay at zero errors; CI rejects any new one
 pnpm test
 pnpm build-storybook
 ```
