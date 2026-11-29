@@ -1,8 +1,14 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text, View} from 'react-native';
-import {ThemeProvider} from '../../theme/ThemeProvider';
+import {ThemeProvider, useTheme} from '../../theme/ThemeProvider';
 import {ChamferPanel} from './ChamferPanel';
+
+/** Child text in the theme's on-surface role, so it follows the contrast toolbar. */
+function Label({children}: {children: React.ReactNode}) {
+  const {colors} = useTheme();
+  return <Text style={{color: colors.onSurface}}>{children}</Text>;
+}
 
 const meta = {
   title: 'Futurist/ChamferPanel',
@@ -16,12 +22,12 @@ const meta = {
   },
   render: (args) => (
     <ChamferPanel {...args} style={{maxWidth: 360}}>
-      <Text style={{color: '#fff'}}>Telemetry channel online</Text>
+      <Label>Telemetry channel online</Label>
     </ChamferPanel>
   ),
   decorators: [
-    (Story) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode="dark" contrast="standard">
+    (Story, ctx) => (
+      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
         <View style={{backgroundColor: '#000', padding: 24}}>
           <Story />
         </View>

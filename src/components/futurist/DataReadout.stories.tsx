@@ -18,8 +18,8 @@ const meta = {
     unit: {control: 'text'},
   },
   decorators: [
-    (Story) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode="dark" contrast="standard">
+    (Story, ctx) => (
+      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
         <View style={{backgroundColor: '#000', padding: 24}}>
           <Story />
         </View>

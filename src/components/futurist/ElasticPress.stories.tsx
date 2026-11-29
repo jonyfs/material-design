@@ -10,9 +10,19 @@ const meta = {
   component: ElasticPress,
   tags: ['autodocs'],
   args: {},
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Touch only. ElasticPress listens to `onTouchStart`, `onTouchEnd` and `onTouchCancel` and nothing else, ' +
+          'so a desktop mouse click does not spring it. To see the effect in Storybook, open the story on a touch ' +
+          'device, or turn on touch emulation in the browser devtools (device toolbar) and press the button.',
+      },
+    },
+  },
   decorators: [
-    (Story) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode="dark" contrast="standard">
+    (Story, ctx) => (
+      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
         <View style={{backgroundColor: '#000', padding: 24}}>
           <Story />
         </View>
@@ -24,7 +34,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Press the button: it springs while its neighbour stays put. */
+/** Touch the button: it scales down and springs back. A single element, with no neighbour effect. Touch only. */
 export const Default: Story = {
   render: (args) => (
     <ElasticPress {...args}>
@@ -33,7 +43,7 @@ export const Default: Story = {
   ),
 };
 
-/** Siblings in a row react to each other: pressing one nudges the others. */
+/** Siblings in a row react to each other: touching one nudges the others outward. Touch only. */
 export const Row: Story = {
   render: () => (
     <ElasticRow>
