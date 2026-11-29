@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -39,9 +40,15 @@ export function Radio({
       onPress={onSelect}
       disabled={disabled}
       accessibilityRole="radio"
+      /* react-native-web 0.21 reads `role` and `aria-*`, not `accessibilityRole`/`accessibilityState`,
+         so without these the DOM node has no role or aria-checked. Native reads the props above. */
+      role="radio"
+      aria-checked={selected}
+      aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: selected, disabled}}
       hitSlop={4}
+      {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onSelect?.())} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
       <View style={[styles.ring, {borderColor: error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant}]}>
         {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}

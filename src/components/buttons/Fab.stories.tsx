@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View} from '../../rn';
 import {Fab} from './Fab';
 import {Icon} from '../core/Icon';
 
@@ -24,3 +25,22 @@ export const Tertiary: Story = {args: {variant: 'tertiary'}};
 export const Small: Story = {args: {size: 'small'}};
 export const Large: Story = {args: {size: 'large'}};
 export const Extended: Story = {args: {label: 'Compose', icon: <Icon name="edit" />, accessibilityLabel: 'Compose'}};
+
+/** A long extended label wraps inside the FAB instead of overflowing its container. */
+export const LongLabelNarrow: Story = {
+  args: {label: 'Compose a new message to your whole team', icon: <Icon name="edit" />},
+  render: (args) => (
+    <View style={{width: 220}}>
+      <Fab {...args} />
+    </View>
+  ),
+};
+
+export const Rtl: Story = {
+  args: {label: 'Compose', icon: <Icon name="edit" />},
+  render: (args) => (
+    <View style={{direction: 'rtl', width: 240} as object}>
+      <Fab {...args} />
+    </View>
+  ),
+};

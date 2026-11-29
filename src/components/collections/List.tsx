@@ -38,9 +38,9 @@ export function ListItem({headline, supporting, leading, trailing, onPress, styl
     <>
       {leading}
       <View style={styles.text}>
-        <Text style={[typescale.bodyLarge, {color: colors.onSurface}]} numberOfLines={1}>{headline}</Text>
+        <Text style={[typescale.bodyLarge, {color: colors.onSurface}]} numberOfLines={2}>{headline}</Text>
         {supporting ? (
-          <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]} numberOfLines={2}>{supporting}</Text>
+          <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]} numberOfLines={3}>{supporting}</Text>
         ) : null}
       </View>
       {trailing}

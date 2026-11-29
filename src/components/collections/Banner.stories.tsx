@@ -19,3 +19,10 @@ export const ErrorTone: Story = {args: {tone: 'error', title: 'Payment failed', 
 export const WithActions: Story = {
   args: {actions: [{label: 'Later'}, {label: 'Update'}], onDismiss: () => {}},
 };
+export const LongText: Story = {
+  args: {
+    tone: 'warning', title: 'Your subscription renews automatically in 3 days unless you change your plan', onDismiss: () => {},
+    children: 'We will charge the card ending in 4242. You can switch plans, update your card or cancel from billing settings at any time before then.',
+    actions: [{label: 'Change plan'}, {label: 'Update payment method'}],
+  },
+};

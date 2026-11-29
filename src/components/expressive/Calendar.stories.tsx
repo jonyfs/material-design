@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View} from '../../rn';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -49,6 +50,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** English by default; pass `locale="pt-BR"` for the Portuguese strings. */
+export const Default: Story = {};
 export const Week: Story = {};
 export const Day: Story = {args: {defaultView: 'day'}};
 export const WorkWeek: Story = {args: {defaultView: 'workweek'}};
@@ -71,3 +74,60 @@ export const Controlled: Story = {
     return <Calendar {...args} view={view} onViewChange={(v) => setView(v === 'month' ? 'month' : 'week')} />;
   },
 };
+
+/* ── one story per Material 3 window size class ──────────────────────────────────────────────────
+   The Calendar reads its own width (onLayout), so each story only has to give it a viewport. The
+   wrapper fills the preview, which is why `height` is '100%' here: a fixed 640 overflows a phone. */
+const fill = (Story: React.ComponentType) => (
+  <View style={{height: '100vh', marginTop: -24, marginBottom: -24, marginStart: -24, marginEnd: -24, padding: 8} as never}><Story /></View>
+);
+const viewport = (value: string) => ({globals: {viewport: {value, isRotated: false}}});
+
+/** Compact (< 600 dp): three days, month as dots, swipe to move a period, no sidebar. */
+export const PhoneCompact: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('mobile1')};
+/** Compact month: dots instead of clipped titles; tap a day to open it. */
+export const PhoneMonth: Story = {args: {height: '100%', defaultView: 'month'}, decorators: [fill], ...viewport('mobile1')};
+/** Compact agenda: the list view is the natural phone layout. */
+export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], ...viewport('mobile1')};
+/** Medium (600 to 839 dp): full week, zoom controls, no sidebar. */
+export const TabletMedium: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('tablet')};
+/** Expanded (>= 840 dp): mini month and calendar list in a side panel beside the grid. */
+export const DesktopExpanded: Story = {args: {height: '100%', defaultView: 'week', sidebar: true}, decorators: [fill], ...viewport('desktop')};
+
+/* ── copy and layout locks: nothing overlaps, nothing critical is cut off ─────────────────────── */
+const longEvents: CalendarEvent[] = [
+  {id: 'l1', title: 'Quarterly cross-functional planning workshop with the regional leadership teams', start: '2026-11-12T10:00:00', end: '2026-11-12T11:00:00', calendarId: 'work', location: 'Building 2, level 14, the large conference room by the west entrance'},
+  {id: 'l2', title: 'Supercalifragilisticexpialidocious_unbreakable_title_without_spaces', start: '2026-11-12T10:30:00', end: '2026-11-12T11:30:00', calendarId: 'me'},
+  {id: 'l3', title: 'Standup', start: '2026-11-12T10:00:00', end: '2026-11-12T10:15:00', calendarId: 'work'},
+];
+const manyEvents: CalendarEvent[] = Array.from({length: 14}, (_, i) => ({
+  id: `m${i}`, title: `Event ${i + 1}`, start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: i % 2 ? 'me' : 'work',
+}));
+const fillRtl = (Story: React.ComponentType) => (
+  <View {...({dir: 'rtl'} as object)} style={{height: '100vh', marginTop: -24, marginBottom: -24, marginStart: -24, marginEnd: -24, padding: 8} as never}><Story /></View>
+);
+/** Narrow column (320 dp wide), the smallest supported phone. */
+const narrow = (Story: React.ComponentType) => (
+  <View style={{width: 320, height: '100vh'} as never}><Story /></View>
+);
+
+/** Long titles wrap inside their block and the toolbar title keeps its own space. */
+export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('mobile1')};
+/** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
+export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, defaultView: 'month'}, decorators: [fill], ...viewport('mobile1')};
+/** 320 dp wide: toolbar, view picker and grid stay inside the container. */
+export const NarrowWidth: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [narrow]};
+/** Right-to-left: the `rtl` prop mirrors chevrons, swipe and arrow keys; `dir="rtl"` on the wrapper mirrors the layout. */
+export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week', rtl: true}, decorators: [fillRtl], ...viewport('mobile1')};
+/** Day view at 320 dp: the long date title wraps to two lines instead of being cut off. */
+export const DayNarrow: Story = {args: {height: '100%', defaultView: 'day'}, decorators: [narrow]};
+/** Month at phone size with the FAB: the last week row stays clear of the button. */
+export const MonthFabClearance: Story = {args: {height: 640, defaultView: 'month', fab: true}, decorators: [narrow]};
+/** No create control (`fab={false}`): the empty state does not point at one. */
+export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('mobile1')};
+/** Dark mode: text takes its color from the theme. */
+export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('mobile1'), globals: {mode: 'dark', viewport: {value: 'mobile1', isRotated: false}}};
+/** Empty state: says what is missing and what to do next. */
+export const EmptyState: Story = {args: {height: '100%', events: [], defaultView: 'list'}, decorators: [fill], ...viewport('mobile1')};
+/** Every user-facing string can be overridden through `labels`; blank values fall back to the default. */
+export const CustomLabels: Story = {args: {height: '100%', defaultView: 'week', labels: {newEvent: 'Add event', today: 'Now', prev: 'Earlier', next: 'Later'}}, decorators: [fill], ...viewport('mobile1')};

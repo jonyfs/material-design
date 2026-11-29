@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Icon} from '../core/Icon';
 import {Tabs} from './Tabs';
+import {narrow, narrowRtl} from './storyFrames';
 
 const tabs = [
   {key: 'overview', label: 'Overview'},
@@ -49,3 +50,12 @@ export const Scrollable: Story = {
     activeKey: 'overview',
   },
 };
+
+const longTabs = [
+  {key: 'overview', label: 'Overview'},
+  {key: 'team-members', label: 'Team members'},
+  {key: 'billing', label: 'Billing history'},
+];
+/** Three tabs, two of them two words, at 320dp: tabs share the width and labels wrap rather than clip. */
+export const LongLabelsNarrow: Story = {args: {tabs: longTabs}, decorators: [narrow]};
+export const LongLabelsNarrowRtl: Story = {args: {tabs: longTabs}, decorators: [narrowRtl]};

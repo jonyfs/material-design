@@ -1,7 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationBar, type NavDestination} from './NavigationBar';
+import {narrow, narrowRtl} from './storyFrames';
 
 const destinations: NavDestination[] = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />, activeIcon: <Icon name="home" filled />},
@@ -31,3 +33,14 @@ export const ThreeDestinations: Story = {args: {destinations: destinations.slice
 export const FiveDestinations: Story = {
   args: {destinations: [...destinations, {key: 'more', label: 'More', icon: <Icon name="more_horiz" />}]},
 };
+
+const longLabels: NavDestination[] = [
+  {key: 'home', label: 'Home', icon: <Icon name="home" />, badge: <Badge count={3} label="3 new" />},
+  {key: 'orders', label: 'Orders and returns', icon: <Icon name="inventory_2" />},
+  {key: 'messages', label: 'Messages', icon: <Icon name="mail" />},
+  {key: 'account', label: 'Account settings', icon: <Icon name="person" />},
+  {key: 'help', label: 'Help centre', icon: <Icon name="help" />},
+];
+/** Five destinations with two-word labels at 320dp: labels wrap under their icon instead of clipping, and the badge stays on the icon. */
+export const LongLabelsNarrow: Story = {args: {destinations: longLabels}, decorators: [narrow]};
+export const LongLabelsNarrowRtl: Story = {args: {destinations: longLabels}, decorators: [narrowRtl]};
