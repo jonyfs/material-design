@@ -55,6 +55,8 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
                 0 → 4, measured) but does not remove it; dropping the clamp does. One short word
                 by contract — the clamp bought nothing. */}
             <Text style={[typescale.labelMedium, {color: on ? colors.onSurface : colors.onSurfaceVariant}]}>{d.label}</Text>
+            {/* A badge's count sits next to the label with no whitespace, so assistive checks read the visible text as "Home3". This empty absolute node adds the space, so it reads "Home 3" and the name "Home, 3 new" contains it. */}
+            {d.badge ? <Text style={{position: 'absolute'}}>{' '}</Text> : null}
             <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
               {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
               {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
