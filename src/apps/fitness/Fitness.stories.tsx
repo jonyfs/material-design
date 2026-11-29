@@ -4,7 +4,7 @@ import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_sh
 import {PulseTrackApp} from './App';
 
 const meta = {
-  title: 'Apps/Fitness',
+  title: 'Apps/Fitness tracker',
   tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,

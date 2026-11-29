@@ -4,7 +4,7 @@ import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_sh
 import {DeskHubApp} from './App';
 
 const meta = {
-  title: 'Apps/Coworking',
+  title: 'Apps/Coworking booking',
   tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
