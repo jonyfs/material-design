@@ -1,0 +1,31 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Select} from './Select';
+
+const options = [
+  {label: 'Haircut', value: 'haircut'},
+  {label: 'Coloring', value: 'coloring'},
+  {label: 'Manicure', value: 'manicure'},
+];
+
+const meta = {
+  title: 'Forms/Select',
+  component: Select,
+  tags: ['autodocs'],
+  args: {label: 'Service', options, disabled: false, error: false, placeholder: 'Select'},
+  argTypes: {disabled: {control: 'boolean'}, error: {control: 'boolean'}},
+  render: (args) => {
+    const [v, setV] = React.useState(args.value);
+    React.useEffect(() => setV(args.value), [args.value]);
+    return <Select {...args} value={v} onChange={setV} />;
+  },
+} satisfies Meta<typeof Select>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const WithValue: Story = {args: {value: 'coloring'}};
+export const WithHelperText: Story = {args: {supporting: 'Choose the service to book'}};
+export const Error: Story = {args: {error: true, errorText: 'A service is required'}};
+export const Disabled: Story = {args: {disabled: true, value: 'haircut'}};
