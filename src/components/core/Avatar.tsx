@@ -35,7 +35,8 @@ export interface AvatarProps {
 
 const SIZES = {xs: 24, s: 32, m: 40, l: 56, xl: 72};
 const FONT = {xs: 10, s: 13, m: 16, l: 22, xl: 28};
-const ROLES = [
+type ColorRole = keyof ReturnType<typeof useTheme>['colors'];
+const ROLES: [ColorRole, ColorRole][] = [
   ['primaryContainer', 'onPrimaryContainer'],
   ['secondaryContainer', 'onSecondaryContainer'],
   ['tertiaryContainer', 'onTertiaryContainer'],

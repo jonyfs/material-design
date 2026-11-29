@@ -121,7 +121,7 @@ export function ElasticRow({children, style}: ElasticRowProps) {
           onTouchStart={() => setPressed(i)}
           style={{
             transform: [
-              {translateX: values[i].interpolate ? values[i].interpolate({inputRange: [-1, 0, 1], outputRange: [-6, 0, 6]}) : 0},
+              {translateX: typeof values[i].interpolate === 'function' ? values[i].interpolate({inputRange: [-1, 0, 1], outputRange: [-6, 0, 6]}) : 0},
               {scale: pressed === i && !reduced ? 0.93 : 1},
             ],
           }}>
