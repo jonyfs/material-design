@@ -1,0 +1,36 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {DonutChart, GaugeChart, ChartLegend} from './DonutChart';
+import {slices, longSlices} from './sampleData';
+
+const meta = {
+  title: 'Charts/DonutChart',
+  component: DonutChart,
+  tags: ['autodocs'],
+  args: {slices, size: 160, thickness: 0.38, centerLabel: 'Visits', centerValue: '12.4k', unit: '%', title: 'Traffic sources'},
+  argTypes: {
+    size: {control: {type: 'number', min: 80, max: 400, step: 10}},
+    thickness: {control: {type: 'range', min: 0.1, max: 0.9, step: 0.02}},
+    centerLabel: {control: 'text'},
+    centerValue: {control: 'text'},
+    unit: {control: 'text'},
+    title: {control: 'text'},
+  },
+} satisfies Meta<typeof DonutChart>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Thin: Story = {args: {thickness: 0.16}};
+export const LongLabels: Story = {args: {slices: longSlices, size: 220}};
+export const ManyPoints: Story = {args: {slices: Array.from({length: 16}, (_, i) => ({label: `Segment ${i + 1}`, value: 20 - i}))}};
+export const Empty: Story = {args: {slices: [], centerValue: undefined, centerLabel: undefined}};
+
+export const Gauge: Story = {render: () => <GaugeChart value={72} label="CPU" unit="%" />};
+export const GaugeSecondary: Story = {render: () => <GaugeChart value={40} min={0} max={50} size={200} thickness={0.3} label="Latency" unit="ms" accent="secondary" />};
+export const GaugeError: Story = {render: () => <GaugeChart value={94} label="Disk" unit="%" accent="error" />};
+export const GaugeEmpty: Story = {render: () => <GaugeChart />};
+
+export const Legend: Story = {render: () => <ChartLegend series={[{label: 'Direct', value: '38%'}, {label: 'Search', value: '27%'}, {label: 'Social', value: '18%'}]} />};
+export const LegendColorOnly: Story = {render: () => <ChartLegend distinguishBy="color" series={[{label: 'Direct'}, {label: 'Search'}, {label: 'Social'}]} />};
+export const LegendEmpty: Story = {render: () => <ChartLegend series={[]} />};

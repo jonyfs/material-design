@@ -1,0 +1,43 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {LineChart, AreaChart, Sparkline} from './LineChart';
+import {revenueSeries, months, manyPointsSeries, manyLabels, sparkData} from './sampleData';
+
+const meta = {
+  title: 'Charts/LineChart',
+  component: LineChart,
+  tags: ['autodocs'],
+  args: {
+    series: revenueSeries, labels: months, height: 180, area: false, curve: 'linear', points: false,
+    grid: true, axis: true, baseline: 'zero', distinguishBy: 'color+dash', unit: 'k', title: 'Monthly revenue',
+  },
+  argTypes: {
+    curve: {control: 'select', options: ['linear', 'smooth']},
+    baseline: {control: 'select', options: ['zero', 'auto']},
+    distinguishBy: {control: 'select', options: ['color', 'color+dash']},
+    area: {control: 'boolean'},
+    points: {control: 'boolean'},
+    grid: {control: 'boolean'},
+    axis: {control: 'boolean'},
+    height: {control: {type: 'number', min: 80, max: 480, step: 10}},
+    unit: {control: 'text'},
+    title: {control: 'text'},
+  },
+} satisfies Meta<typeof LineChart>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const Smooth: Story = {args: {curve: 'smooth', points: true}};
+export const AutoBaseline: Story = {args: {baseline: 'auto'}};
+export const ColorOnly: Story = {args: {distinguishBy: 'color'}};
+export const ManyPoints: Story = {args: {series: manyPointsSeries, labels: manyLabels, title: 'Daily active users'}};
+export const LongLabels: Story = {args: {labels: months.map(m => `${m} fiscal period`)}};
+export const Empty: Story = {args: {series: [], labels: []}};
+
+export const Area: Story = {render: () => <AreaChart series={revenueSeries} labels={months} curve="smooth" title="Monthly revenue" />};
+export const AreaEmpty: Story = {render: () => <AreaChart series={[]} labels={[]} />};
+export const SparklineDefault: Story = {render: () => <Sparkline data={sparkData} />};
+export const SparklineLine: Story = {render: () => <Sparkline data={sparkData} area={false} width={160} height={48} accent="tertiary" />};
+export const SparklineError: Story = {render: () => <Sparkline data={[14, 12, 13, 9, 8, 6, 7, 4]} accent="error" />};
+export const SparklineEmpty: Story = {render: () => <Sparkline data={[]} />};

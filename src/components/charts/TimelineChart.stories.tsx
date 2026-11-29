@@ -1,0 +1,36 @@
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {TimelineChart, LorenzCurveChart, SmallMultiplesChart, BigNumberChart, RadialLineChart} from './TimelineChart';
+import {timelineEvents, incomeValues, smallPanels, radarAxes, radarSeries} from './sampleData';
+
+const meta = {
+  title: 'Charts/TimelineChart',
+  component: TimelineChart,
+  tags: ['autodocs'],
+  args: {events: timelineEvents, height: 120, ticks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'], title: 'Release timeline'},
+  argTypes: {
+    height: {control: {type: 'number', min: 80, max: 400, step: 10}},
+    min: {control: 'number'},
+    max: {control: 'number'},
+    title: {control: 'text'},
+  },
+} satisfies Meta<typeof TimelineChart>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const LongLabels: Story = {args: {events: timelineEvents.map((e, i) => ({...e, label: `${e.label}: stakeholder sign-off ${i + 1}`}))}};
+export const ManyPoints: Story = {args: {height: 200, events: Array.from({length: 30}, (_, i) => ({label: `Event ${i + 1}`, at: i * 0.35, kind: i % 4 ? 'note' as const : 'milestone' as const}))}};
+export const Empty: Story = {args: {events: []}};
+
+export const Lorenz: Story = {render: () => <LorenzCurveChart values={incomeValues} title="Income inequality" />};
+export const LorenzNoGini: Story = {render: () => <LorenzCurveChart values={incomeValues} showGini={false} />};
+export const LorenzEmpty: Story = {render: () => <LorenzCurveChart values={[]} />};
+export const SmallMultiples: Story = {render: () => <SmallMultiplesChart panels={smallPanels} title="Sales by region" />};
+export const SmallMultiplesIndependent: Story = {render: () => <SmallMultiplesChart panels={smallPanels} columns={2} sharedScale={false} area={false} />};
+export const SmallMultiplesEmpty: Story = {render: () => <SmallMultiplesChart panels={[]} />};
+export const BigNumber: Story = {render: () => <BigNumberChart value="12,480" label="Active users" delta={8.2} improveWhen="up" trend={[3, 4, 4, 6, 5, 7, 8]} />};
+export const BigNumberWorse: Story = {render: () => <BigNumberChart value={320} unit="ms" label="p95 latency" delta={14} improveWhen="down" trend={[2, 3, 3, 4, 6, 5, 7]} />};
+export const BigNumberEmpty: Story = {render: () => <BigNumberChart />};
+export const RadialLine: Story = {render: () => <RadialLineChart series={radarSeries} axes={radarAxes} title="Radial line" />};
+export const RadialLineEmpty: Story = {render: () => <RadialLineChart series={[]} axes={[]} />};
