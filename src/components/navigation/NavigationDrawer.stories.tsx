@@ -1,12 +1,13 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationDrawer, type DrawerSection} from './NavigationDrawer';
 
 const sections: DrawerSection[] = [
   {
     items: [
-      {key: 'inbox', label: 'Inbox', icon: <Icon name="inbox" />, badge: '24'},
+      {key: 'inbox', label: 'Inbox', icon: <Icon name="inbox" />, badge: <Badge count={24} label="unread messages" />},
       {key: 'sent', label: 'Sent', icon: <Icon name="send" />},
       {key: 'drafts', label: 'Drafts', icon: <Icon name="drafts" />},
     ],

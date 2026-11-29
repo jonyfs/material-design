@@ -32,4 +32,5 @@ export const CenterAligned: Story = {args: {variant: 'center'}};
 export const Medium: Story = {args: {variant: 'medium'}};
 export const Large: Story = {args: {variant: 'large'}};
 export const Scrolled: Story = {args: {scrolled: true}};
-export const TitleOnly: Story = {args: {leading: undefined, trailing: undefined}};
+/** `null`, not `undefined`, empties the slots: an explicit null overrides the meta default unambiguously. */
+export const TitleOnly: Story = {args: {leading: null, trailing: null}};

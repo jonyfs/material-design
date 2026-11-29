@@ -7,8 +7,9 @@ import {Menu, type MenuOption} from './Menu';
 const options: MenuOption[] = [
   {key: 'edit', label: 'Edit', icon: <Icon name="edit" size={20} />, trailing: '⌘E'},
   {key: 'copy', label: 'Copy', icon: <Icon name="content_copy" size={20} />, trailing: '⌘C'},
-  {key: 'share', label: 'Share', icon: <Icon name="share" size={20} />, disabled: true},
-  {key: 'delete', label: 'Delete', icon: <Icon name="delete" size={20} />, divider: true},
+  /* The divider draws after its item, so it sits on the item before Delete to set Delete apart. */
+  {key: 'share', label: 'Share', icon: <Icon name="share" size={20} />, disabled: true, divider: true},
+  {key: 'delete', label: 'Delete', icon: <Icon name="delete" size={20} />},
 ];
 
 const meta = {

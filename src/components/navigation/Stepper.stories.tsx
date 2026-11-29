@@ -16,7 +16,8 @@ const meta = {
   args: {steps, active: 1, orientation: 'horizontal'},
   argTypes: {
     orientation: {control: 'inline-radio', options: ['horizontal', 'vertical']},
-    active: {control: {type: 'number', min: 0, max: 4}},
+    /* Zero-based index of the current step: 0 to steps.length - 1. */
+    active: {control: {type: 'number', min: 0, max: steps.length - 1}},
   },
   render: (args) => {
     const [active, setActive] = React.useState(args.active);
@@ -31,7 +32,8 @@ type Story = StoryObj<typeof meta>;
 export const Horizontal: Story = {};
 export const Vertical: Story = {args: {orientation: 'vertical'}};
 export const FirstStep: Story = {args: {active: 0}};
-export const Completed: Story = {args: {active: 4}};
+/** The last step is current and every earlier step shows its check. `active` is zero-based, so this is 3 of a 4-step list; the component has no "all done" state. */
+export const LastStep: Story = {args: {active: steps.length - 1}};
 export const WithError: Story = {
   args: {steps: steps.map((s, i) => (i === 1 ? {...s, error: true, supporting: 'Name is required'} : s)), active: 2},
 };

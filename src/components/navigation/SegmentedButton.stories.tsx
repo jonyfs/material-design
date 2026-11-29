@@ -35,12 +35,17 @@ export const WithIcons: Story = {
     selected: ['list'],
   },
 };
-export const IconOnly: Story = {
+/**
+ * Icons with short labels. Every segment has a `label`: it is the segment's only accessible name, so an
+ * icon-only segment would be an unnamed radio. The component has no separate accessible-name prop yet.
+ * The selected segment shows a check in place of its icon.
+ */
+export const IconsWithLabels: Story = {
   args: {
     segments: [
-      {key: 'left', icon: 'format_align_left'},
-      {key: 'center', icon: 'format_align_center'},
-      {key: 'right', icon: 'format_align_right'},
+      {key: 'left', label: 'Left', icon: 'format_align_left'},
+      {key: 'center', label: 'Center', icon: 'format_align_center'},
+      {key: 'right', label: 'Right', icon: 'format_align_right'},
     ],
     selected: ['left'],
   },

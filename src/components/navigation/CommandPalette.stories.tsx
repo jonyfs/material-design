@@ -45,8 +45,10 @@ export const Interactive: Story = {
   args: {open: false},
   render: (args) => {
     const [open, setOpen] = React.useState(false);
+    /* minHeight: the scrim is absolutely positioned and fills this View, its nearest positioned
+       ancestor, so the View has to be as tall as the decorator for the scrim to cover the story. */
     return (
-      <View>
+      <View style={{minHeight: 480}}>
         <Button onPress={() => setOpen(true)}>Open palette</Button>
         <CommandPalette {...args} open={open} onClose={() => setOpen(false)} />
       </View>
