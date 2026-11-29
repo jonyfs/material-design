@@ -26,7 +26,7 @@ export function Home() {
       <Card variant="filled" style={{padding: 16, gap: 8, backgroundColor: colors.primaryContainer}}>
         <Text style={[typescale.titleMedium, {color: colors.onPrimaryContainer}]}>{ep.title}</Text>
         <Text style={[typescale.bodySmall, {color: colors.onPrimaryContainer}]}>{ep.show} · {formatTime(s.position)} of {formatTime(ep.seconds)}</Text>
-        <Wavy value={s.position / ep.seconds} />
+        <Wavy value={s.position / ep.seconds} label={`Progress of ${ep.title}`} />
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
           <IconButton variant="filled" icon={<Icon name={s.playing ? 'pause' : 'play_arrow'} />} accessibilityLabel={s.playing ? 'Pause' : 'Play'} onPress={() => set({playing: !s.playing})} />
           <Button variant="tonal" size="m" onPress={() => nav.select('player')}>Open player</Button>

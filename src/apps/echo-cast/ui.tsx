@@ -32,9 +32,12 @@ export function Deco({children}: {children: React.ReactNode}) {
 
 /** Runs the player clock and the download simulation once per second while an app screen is mounted. */
 export function Ticker() {
-  const [, set] = useAppState<EcState>();
+  const [, set, store] = useAppState<EcState>();
   React.useEffect(() => {
-    const id = setInterval(() => set((s: EcState) => {
+    const id = setInterval(() => {
+      // A hidden tab does not advance the clock, and a second with nothing to do never touches the store.
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const s = store.getState();
       const patch: Partial<EcState> = {};
       if (s.playing) {
         const ep = episodeById(s.current);
@@ -49,10 +52,10 @@ export function Ticker() {
         }
       }
       if (Object.values(s.dl).some((d) => d.status !== 'done')) patch.dl = stepDownloads(s.dl);
-      return patch;
-    }), 1000);
+      if (Object.keys(patch).length) set(patch);
+    }, 1000);
     return () => clearInterval(id);
-  }, [set]);
+  }, [set, store]);
   return null;
 }
 
@@ -72,10 +75,10 @@ export function Toast() {
 }
 
 /** Wavy progress that fills the width of its parent. */
-export function Wavy({value}: {value: number}) {
+export function Wavy({value, label}: {value: number; label: string}) {
   const [w, setW] = React.useState(280);
   return (
-    <View onLayout={(e) => setW(Math.max(80, Math.floor(e.nativeEvent.layout.width)))} style={{width: '100%'}}>
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min: 0, max: 100, now: Math.round(value * 100)}} onLayout={(e) => setW(Math.max(80, Math.floor(e.nativeEvent.layout.width)))} style={{width: '100%'}}>
       <LinearWavyProgress value={value} width={w} />
     </View>
   );
