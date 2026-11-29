@@ -38,8 +38,9 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const top = stages[0]?.value || 1;
-  const rowH = height / Math.max(1, stages.length);
-  const labelW = 132;
+  /* Rows never get shorter than their two text lines, or the label of one stage prints over the next. */
+  const rowH = Math.max(44, height / Math.max(1, stages.length));
+  const labelW = Math.max(110, Math.min(180, w * 0.45));
   const barArea = Math.max(0, w - labelW);
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

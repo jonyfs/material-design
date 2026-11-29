@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View} from '../../rn';
 import {Grade} from './Grade';
 import {gradeColumns, gradeRows} from './sampleData';
 
@@ -29,3 +30,5 @@ export const ManyRows: Story = {args: {height: 320, rows: Array.from({length: 60
 export const LongText: Story = {args: {rows: gradeRows.map((r, i) => ({...r, name: ['Enterprise subscriptions (annual)', 'Self-serve monthly plans', 'Professional services and onboarding', 'Marketplace partner commissions', 'Hardware accessories'][i]}))}};
 export const Euro: Story = {args: {locale: 'de-DE', columns: gradeColumns.map(c => (c.currency ? {...c, currency: 'EUR'} : c))}};
 export const Empty: Story = {args: {rows: []}};
+/** Narrow container: numbers keep their full width and the grid scrolls sideways instead of cutting "$125,000" to "$125…". */
+export const Narrow: Story = {render: (args) => <View style={{width: 280}}><Grade {...args} /></View>};

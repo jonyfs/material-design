@@ -3,6 +3,9 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
+import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Time shapes — stacked area, stream, step, range band, calendar heatmap.
@@ -16,6 +19,10 @@ const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 export interface TimeSeries { label?: string; data: number[]; }
 
 export interface StackedAreaChartProps {
+  /** Text shown when there is no data. */
+  emptyText?: string;
+  /** Name used for unlabelled series: "Series 1", "Series 2"... */
+  seriesLabel?: string;
   series?: TimeSeries[];
   labels?: string[];
   height?: number;
@@ -35,7 +42,7 @@ export interface StackedAreaChartProps {
  * deliberately throws the total away. Only the bottom band sits on a flat baseline, so only its shape is
  * read accurately — which is why the largest, steadiest series belongs at the bottom.
  */
-export function StackedAreaChart({series = [], labels = [], height = 180, normalise = false, curve = 'smooth', title, unit = '', accessibilityLabel, style}: StackedAreaChartProps) {
+export function StackedAreaChart({series = [], labels = [], height = 180, normalise = false, curve = 'smooth', title, unit = '', emptyText = 'No data to show', seriesLabel = 'Series', accessibilityLabel, style}: StackedAreaChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 38, padR = 8, padT = 10, padB = 4;
@@ -73,11 +80,13 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 6}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {w > 0 && n ? <YAxisLabels ticks={U.ticks(0, hi, 4)} toY={sy} gutter={padL} unit={normalise ? '%' : unit} /> : null}
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
+      {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View> : null}
+      {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `${seriesLabel} ${i + 1}`}))} /> : null}
     </View>
   );
 }
@@ -134,10 +143,9 @@ export function StreamGraph({series = [], labels = [], height = 180, title, acce
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 4}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -204,10 +212,9 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
           ))}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 6}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -262,10 +269,9 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
           {band?.mid ? <Path d={U.smoothPath(band.mid.map((v, i) => [sx(i), sy(v)]))} fill="none" stroke={c} strokeWidth={2} /> : null}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 6}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
+          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
     </View>
   );

@@ -1,0 +1,112 @@
+/**
+ * Text helpers for chart axes. Pure functions, so they are unit-tested without a renderer.
+ *
+ * Widths are estimated from a per-character width (`charW`, about 0.55 of the font size for the
+ * label scales) because a React Native Svg chart cannot measure text before it paints it.
+ * An estimate that errs slightly wide is the safe side: a label dropped is a smaller defect than
+ * two labels printed on top of each other.
+ */
+
+/** 1200 -> "1.2k", 2500000 -> "2.5M", 0.1+0.2 -> "0.3". A short unit ("%", "k") is appended. */
+export function formatTick(v, {unit = ''} = {}) {
+  const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+  const sign = v < 0 ? -1 : 1;
+  const abs = Math.abs(v);
+  // pick the largest unit the value reaches; if it rounds up to 1000 of that unit, use the next one
+  for (let i = 0; i < units.length; i++) {
+    const [size, suffix] = units[i];
+    if (abs < size) continue;
+    let n = +(abs / size).toFixed(1);
+    if (n >= 1000 && i > 0) return String(sign * +(abs / units[i - 1][0]).toFixed(1)) + units[i - 1][1] + unit;
+    return String(sign * n) + suffix + unit;
+  }
+  return String(+v.toFixed(2)) + unit;
+}
+
+/** Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot. */
+export function tickLabelWidth(strings, charW) {
+  const longest = strings.reduce((m, s) => Math.max(m, String(s).length), 0);
+  return longest * charW + 12;
+}
+
+/**
+ * Indexes of the labels to show so none overlap. Keeps the first and the last, and spaces the rest
+ * evenly. `width` is the room the labels share, in px.
+ */
+export function thinLabels(labels, width, charW) {
+  const n = labels.length;
+  if (n === 0) return [];
+  if (n === 1) return [0];
+  const widest = labels.reduce((m, s) => Math.max(m, String(s).length), 0) * charW + 6;
+  const fit = Math.max(2, Math.floor(width / widest));
+  if (fit >= n) return labels.map((_, i) => i);
+  const step = Math.ceil((n - 1) / (fit - 1));
+  const out = [];
+  for (let i = 0; i < n - 1; i += step) out.push(i);
+  // drop the last regular slot if it would sit on top of the final label
+  if (out.length > 1 && n - 1 - out[out.length - 1] < step * 0.6) out.pop();
+  out.push(n - 1);
+  return out;
+}
+
+/** Cuts a label to `max` characters with an ellipsis. */
+export function truncateLabel(text, max) {
+  const s = String(text);
+  if (max <= 0) return '';
+  if (s.length <= max) return s;
+  if (max === 1) return '…';
+  return s.slice(0, max - 1).trimEnd() + '…';
+}
+
+/**
+ * Places labels centred on `centers` (px), each `boxW` wide, in `lanes` alternating rows inside a
+ * container `total` px wide. A box is clamped to the container, and one that would touch the previous
+ * box in its lane is dropped. Returns `{left, show}` per label, in input order.
+ */
+export function placeLabels(centers, boxW, total, lanes = 2) {
+  const lastRight = new Array(lanes).fill(-Infinity);
+  const result = new Array(centers.length);
+  // Walk left to right whatever the input order (stable for equal positions); lanes follow the sorted order.
+  const order = centers.map((c, i) => i).sort((a, b) => centers[a] - centers[b] || a - b);
+  order.forEach((idx, rank) => {
+    const lane = rank % lanes;
+    const left = Math.max(0, Math.min(total - boxW, centers[idx] - boxW / 2));
+    const show = left >= lastRight[lane] + 4;
+    if (show) lastRight[lane] = left + boxW;
+    result[idx] = {left, show};
+  });
+  return result;
+}
+
+const hex = (c) => {
+  const h = String(c).replace('#', '');
+  const f = h.length === 3 ? h.replace(/./g, '$&$&') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+};
+
+/** Colour `fg` painted at `alpha` over opaque `bg` (both "#rrggbb"), as "#rrggbb". */
+export function blend(fg, bg, alpha) {
+  const a = hex(fg), b = hex(bg);
+  return '#' + a.map((v, i) => Math.round(v * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+}
+
+/** WCAG 2.x contrast ratio of two "#rrggbb" colours, 1 to 21. */
+export function contrastRatio(c1, c2) {
+  const lum = (c) => {
+    const [r, g, b] = hex(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [hi, lo] = [lum(c1), lum(c2)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * The first of `preferred` that reads at `min` contrast on `bg`; otherwise the better of black and white
+ * (one of them always reaches 4.5). Lets a tinted cell keep its text legible whatever the tint is.
+ */
+export function readableOn(bg, preferred, min = 4.5) {
+  for (const c of preferred) if (contrastRatio(c, bg) >= min) return c;
+  return contrastRatio('#000000', bg) >= contrastRatio('#ffffff', bg) ? '#000000' : '#ffffff';
+}
+
+export default {formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
