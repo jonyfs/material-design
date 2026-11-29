@@ -9,7 +9,8 @@ import {Chip} from '../../../components/collections/Chip';
 import {Banner} from '../../../components/collections/Banner';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {Rating} from '../../../components/forms/Rating';
-import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState} from '../../_shared';
+import {FlowGrid} from '../grid';
+import {ScreenScroll, SectionTitle, Placeholder, useAppNav, useAppState} from '../../_shared';
 import {places, CUISINES, filterPlaces, money, type Place} from '../data';
 import type {FgState} from '../ui';
 
@@ -63,7 +64,7 @@ export function Discover() {
       ) : null}
       <SectionTitle>{`${results.length} ${results.length === 1 ? 'place' : 'places'} near you`}</SectionTitle>
       {results.length ? (
-        <Grid minItem={240}>{results.map((p) => <PlaceCard key={p.id} p={p} onOpen={() => open(p.id)} />)}</Grid>
+        <FlowGrid minItem={240}>{results.map((p) => <PlaceCard key={p.id} p={p} onOpen={() => open(p.id)} />)}</FlowGrid>
       ) : (
         <EmptyState variant="noResults" headline="No places match" body="Try removing a filter or searching for something else." action={{label: 'Clear filters', onPress: clear}} />
       )}

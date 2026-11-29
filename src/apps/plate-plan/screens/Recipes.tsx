@@ -9,7 +9,8 @@ import {Banner} from '../../../components/collections/Banner';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {Pagination} from '../../../components/navigation/Pagination';
 import {Rating} from '../../../components/forms/Rating';
-import {ScreenScroll, Grid, Placeholder, useAppNav, useAppState} from '../../_shared';
+import {FlowGrid} from '../grid';
+import {ScreenScroll, Placeholder, useAppNav, useAppState} from '../../_shared';
 import {recipes, TAGS, filterRecipes, paginate, type Recipe} from '../data';
 import {Toast, type PpState} from '../ui';
 
@@ -39,7 +40,7 @@ export function Recipes() {
         </Banner>
       ) : null}
       {pg.items.length ? (
-        <Grid minItem={240}>
+        <FlowGrid minItem={240}>
           {pg.items.map((r) => (
             <Card key={r.id} variant="outlined" style={{overflow: 'hidden'}}>
               <Pressable accessibilityRole="button" onPress={() => nav.push({screen: 'recipe', params: {id: r.id}, title: r.name})} style={{minHeight: 48}}>
@@ -52,7 +53,7 @@ export function Recipes() {
               <View style={{paddingHorizontal: 12, paddingBottom: 12}}><Rating value={s.ratings[r.id] ?? r.rating} readOnly size={16} label={`${s.ratings[r.id] ?? r.rating} out of 5`} /></View>
             </Card>
           ))}
-        </Grid>
+        </FlowGrid>
       ) : <EmptyState variant="noResults" headline="No recipes match" body="Remove a filter or try another word." action={{label: 'Clear filters', onPress: () => set({query: '', tags: [], page: 1})}} />}
       {pg.pageCount > 1 ? <Pagination page={pg.page} pageCount={pg.pageCount} onChange={(p) => set({page: p})} /> : null}
       <Toast />
