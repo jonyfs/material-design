@@ -2,8 +2,10 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {Button} from '../buttons/Button';
-import {ThemeProvider} from '../../theme/ThemeProvider';
 import {ElasticPress, ElasticRow} from './ElasticPress';
+import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
+
+const VERDICT = "Reads no theme token at all. It only animates its children.";
 
 const meta = {
   title: 'Futurist/ElasticPress',
@@ -20,15 +22,7 @@ const meta = {
       },
     },
   },
-  decorators: [
-    (Story, ctx) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
-        <View style={{backgroundColor: '#000', padding: 24}}>
-          <Story />
-        </View>
-      </ThemeProvider>
-    ),
-  ],
+  decorators: [futuristDecorator()],
 } satisfies Meta<typeof ElasticPress>;
 
 export default meta;
@@ -51,5 +45,22 @@ export const Row: Story = {
       <Button variant="tonal" onPress={() => {}}>Two</Button>
       <Button variant="tonal" onPress={() => {}}>Three</Button>
     </ElasticRow>
+  ),
+};
+
+/** The theme contract in the story: light and dark under a non-futurist theme (the Theme toolbar picks which). */
+export const OutsideFuturistTheme: Story = {
+  name: 'Outside the futurist theme',
+  parameters: {outsideFuturist: true},
+  render: (_args, ctx) => (
+    <OutsideFuturist globals={ctx.globals} verdict="yes" summary={VERDICT}>
+      {() => (
+        <ElasticRow>
+          <Button variant="tonal" onPress={() => {}}>One</Button>
+          <Button variant="tonal" onPress={() => {}}>Two</Button>
+          <Button variant="tonal" onPress={() => {}}>Three</Button>
+        </ElasticRow>
+      )}
+    </OutsideFuturist>
   ),
 };

@@ -1,16 +1,31 @@
 # VariableHeading
 
 ```tsx
-<VariableHeading as="h1">Quantum network</VariableHeading>
+<VariableHeading>Quantum network</VariableHeading>
 <VariableHeading trigger="scroll">Telemetry</VariableHeading>
 <VariableHeading trigger="none" axes={{wght: 700, wdth: 140, slnt: -4}}>Locked</VariableHeading>
 ```
 
-Requires the `[data-theme="futurist"]` scope and a genuinely variable face — this ships Roboto
-Flex. Google Sans and static Roboto have no axes and render at one weight, silently.
+Needs a genuinely variable face: this ships Roboto Flex. Google Sans and static Roboto have no axes and render at one weight, silently.
 
-Axes animate through `@property`-registered custom properties, not `font-variation-settings`
-directly. That shorthand is not interpolable: animating it snaps instead of morphing. This is the
-most common way the effect is got wrong.
+On web the axes are set through `font-variation-settings` with a 350ms transition. On native only
+`wght` is honoured, snapped to one of the nine weights.
 
 Display sizes only. Axis motion on body copy makes text unreadable while it moves.
+
+## Theme contract
+
+**Outside the futurist theme: yes.** Reads `onSurface` only. It needs the Roboto Flex font, which is an app asset and not a theme token.
+
+The heading takes its colour from `onSurface`, and on web asks for the family `Roboto Flex` with `font-variation-settings`. Nothing about the weight, width and slant axes comes from the theme. Measured under three non-futurist themes, light and dark: the text is legible and the axes are applied. Whether the axes show depends on the host loading `Roboto Flex`, exactly as inside futurist.
+
+| Token or dependency | Used for | Fallback outside futurist | Effect when absent |
+| --- | --- | --- | --- |
+| `colors.onSurface` | Heading colour | None needed: every palette defines it | Heading inherits the platform text colour |
+| `typescale.brand.fontFamily` | Fallback family after `Roboto Flex` | `sans-serif` | Always `sans-serif`: no theme defines `typescale.brand` (see the finding in the overview) |
+| Font family `Roboto Flex` (variable, wght, wdth, slnt) | Axis animation on web | The app must load it (Storybook does, see `.storybook/fonts.css`) | Renders at one weight in the fallback font |
+| `fontWeight` steps (native) | Snaps to one of nine weights, no `wdth` or `slnt` | Theme independent | Not applicable |
+
+Not read: No `data-theme`, no CSS variable.
+
+See also the [overview of all six components](../futurist-theme-contract.md), where the method and the findings are written down.
