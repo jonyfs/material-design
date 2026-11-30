@@ -2,6 +2,8 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {webProps} from '../../webStyle';
+import {chipSemantics} from './chipA11y';
 import {TouchTarget} from '../TouchTarget';
 import {slopFor} from '../targetSlop';
 
@@ -35,12 +37,14 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
   const {colors, typescale} = useTheme();
   const filled = selected;
   const showCheck = variant === 'filter' && selected;
+  const sem = chipSemantics(variant, selected, disabled);
 
   const skin = filled ? {backgroundColor: colors.secondaryContainer} : {borderWidth: 1, borderColor: colors.outline};
   if (variant === 'input' && onClose) {
     return (
       <View style={[styles.chip, skin, disabled ? {opacity: 0.38} : null, style]}>
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
+          accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
           hitSlop={slopFor(CHIP_HEIGHT)} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
@@ -57,7 +61,8 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{selected: variant === 'filter' ? selected : undefined, disabled}}
+      accessibilityState={sem.state}
+      {...webProps({'aria-pressed': sem.pressed})}
       accessibilityLabel={label}
       /* 32dp is the M3 chip height; the touch target has to be 48dp, so 8dp of vertical hitSlop closes
          the gap without changing the row's layout. Horizontal is left alone on purpose — chips sit

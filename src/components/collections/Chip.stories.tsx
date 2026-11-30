@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Chip, ChipSet} from './Chip';
 import {View} from '../../rn';
+import {expect, userEvent, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Chip',
@@ -34,6 +35,21 @@ export const FilterSet: Story = {
         ))}
       </ChipSet>
     );
+  },
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const a = canvas.getByRole('button', {name: 'Option A'});
+    const b = canvas.getByRole('button', {name: 'Option B'});
+    await step('selection is published to assistive technology', async () => {
+      await expect(a).toHaveAttribute('aria-pressed', 'false');
+      await expect(b).toHaveAttribute('aria-pressed', 'true');
+    });
+    await step('toggling updates the published state', async () => {
+      await userEvent.click(a);
+      await expect(a).toHaveAttribute('aria-pressed', 'true');
+      await userEvent.click(b);
+      await expect(b).toHaveAttribute('aria-pressed', 'false');
+    });
   },
 };
 export const LongLabel: Story = {
