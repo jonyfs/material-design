@@ -28,6 +28,8 @@ const preview: Preview = {
     layout: 'fullscreen',
     controls: {expanded: true, sort: 'requiredFirst', matchers: {color: /(background|color)$/i, date: /Date$/i}},
     docs: {toc: true},
+    // 'todo' shows axe violations in the panel only; a story or file that is clean sets 'error' to gate on them. See docs/testing.md.
+    a11y: {test: 'todo'},
     // Order of the sidebar roots, then alphabetical inside each. Docs lists the English tree first.
     options: {
       storySort: {
@@ -64,6 +66,16 @@ const preview: Preview = {
       toolbar: {title: 'Variant', icon: 'beaker', items: VARIANTS.map((value) => ({value, title: VARIANT_LABELS[value]})), dynamicTitle: true},
     },
   },
+  // axe tells an icon ligature ("visibility") from real text only once the icon font is loaded. Without
+  // this wait the a11y test races the font and reports a false label-content-name-mismatch.
+  loaders: [
+    async () => {
+      if (typeof document === 'undefined' || !document.fonts) return;
+      // A blocked, failed or slow font request must never stop a story from rendering: cap the wait and swallow errors.
+      const settled = Promise.all([document.fonts.load("24px 'Material Symbols Outlined'", 'visibility'), document.fonts.ready]).catch(() => undefined);
+      await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    },
+  ],
   initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot'},
   decorators: [
     (Story, ctx) => (
