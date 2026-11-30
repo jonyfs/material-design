@@ -7,6 +7,8 @@
  */
 import React from 'react';
 import {AccessibilityInfo, I18nManager} from 'react-native';
+import {useTheme} from './theme/ThemeContext';
+import {opaqueColor, pickParentBackground} from './a11y-core.js';
 
 type AnyRef = {current: any};
 
@@ -119,25 +121,28 @@ export function useModalFocus(
 }
 
 /**
- * The opaque colour behind an element, for an outlined field's notched label. On the web the first
- * opaque ancestor background is read after layout; on device `fallback` is used.
+ * The opaque colour behind an element, for an outlined field's notched label.
+ *
+ * Always returns a colour. On the web the first opaque ancestor background is read after layout. When
+ * there is none (every ancestor is transparent), when the hook is `enabled={false}`, on device (there is
+ * no DOM to read) and outside any provider, it returns `fallback`, and without one the theme's `surface`
+ * colour. Outside a `ThemeProvider` that is the baseline light surface, because `useTheme()` falls back
+ * to the baseline scheme.
  */
-export function useParentBackground(ref: AnyRef, enabled: boolean, fallback?: string): string | undefined {
+export function useParentBackground(ref: AnyRef, enabled: boolean, fallback?: string): string {
+  const {colors} = useTheme();
   const [bg, setBg] = React.useState<string | null>(null);
   React.useLayoutEffect(() => {
     if (!enabled || typeof window === 'undefined' || !ref.current || !ref.current.parentElement) return;
     for (let el: HTMLElement | null = ref.current.parentElement; el; el = el.parentElement) {
-      const c = getComputedStyle(el).backgroundColor;
-      const m = /rgba?\(([^)]+)\)/.exec(c || '');
-      if (!m) continue;
-      const parts = (m[1] ?? '').split(',').map((x) => parseFloat(x));
-      if (parts.length === 4 && (parts[3] ?? 1) < 1) continue;
+      const c = opaqueColor(getComputedStyle(el).backgroundColor);
+      if (!c) continue;
       if (c !== bg) setBg(c);
       return;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, fallback]);
-  return bg || fallback;
+  return pickParentBackground(bg, fallback, colors.surface);
 }
 
 type RovingOptions = {
