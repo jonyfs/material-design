@@ -3,6 +3,8 @@ import {Pressable, Text, View, StyleSheet} from '../../rn';
 import type {TextStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
+import {TouchTarget} from '../TouchTarget';
+import {slopFor} from '../targetSlop';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -57,8 +59,9 @@ const SIZES = {
    component to resolve with an extended target rather than by growing the button. Chip and
    SegmentedButton already did this; Button did not, so the library's most-used control was the one
    still missing presses near its edge. Vertical only: buttons sit in rows, and horizontal slop would
-   overlap the neighbour and steal its presses. */
-const slopFor = (h: number) => (h >= 48 ? undefined : {top: Math.ceil((48 - h) / 2), bottom: Math.ceil((48 - h) / 2), left: 0, right: 0});
+   overlap the neighbour and steal its presses. On the web `hitSlop` is ignored, so `TouchTarget` draws
+   the same reach as an invisible absolute child (no layout change). */
+/* The maths lives in `targetSlop.ts`, shared with Chip. */
 
 /* react-native-web adds `hovered` and `focused` to Pressable's render state; RN's own type declares
    only `pressed`. Optional, because on device they never arrive. */
@@ -162,6 +165,7 @@ export function Button({
               ]}
             />
           ) : null}
+          {!disabled ? <TouchTarget slop={slopFor(s.height)} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           ) : null}

@@ -2,6 +2,10 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {TouchTarget} from '../TouchTarget';
+import {slopFor} from '../targetSlop';
+
+const CHIP_HEIGHT = 32;
 
 /**
  * Chip — assist, filter, input or suggestion. 32dp tall, outline by default, filled when selected.
@@ -23,7 +27,7 @@ export interface ChipProps {
 }
 
 const styles = StyleSheet.create({
-  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
+  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, height: CHIP_HEIGHT, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
   label: {flexShrink: 1},
 });
 
@@ -37,7 +41,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
     return (
       <View style={[styles.chip, skin, disabled ? {opacity: 0.38} : null, style]}>
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
-          hitSlop={{top: 8, bottom: 8, left: 0, right: 0}} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
+          hitSlop={slopFor(CHIP_HEIGHT)} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
         </Pressable>
@@ -58,7 +62,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       /* 32dp is the M3 chip height; the touch target has to be 48dp, so 8dp of vertical hitSlop closes
          the gap without changing the row's layout. Horizontal is left alone on purpose — chips sit
          side by side, and slop that overlapped a neighbour would steal its presses. */
-      hitSlop={{top: 8, bottom: 8, left: 0, right: 0}}
+      hitSlop={slopFor(CHIP_HEIGHT)}
       style={[
         styles.chip,
         filled
@@ -67,6 +71,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         disabled ? {opacity: 0.38} : null,
         style,
       ]}>
+      {disabled ? null : <TouchTarget slop={slopFor(CHIP_HEIGHT)} />}
       {showCheck ? <Icon name="check" size={18} color={colors.onSecondaryContainer} />
         : icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
       {/* No `numberOfLines` clamp — the FIFTH instance of this defect, after `NavigationBar`,
