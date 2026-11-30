@@ -243,3 +243,25 @@ test('long runs stay bounded', () => {
   assert.ok(s.series.revenue.length <= sim.LIMITS.window);
   check(s);
 });
+
+test('undoing an approval restores the draft and refuses once the invoice has a payment', () => {
+  let s = sim.createState('undo');
+  s.settings.autoApprove = false;
+  for (let i = 0; i < 300 && !s.invoices.some((x) => x.status === 'draft'); i++) s = sim.tick(s, 'undo', 1);
+  const inv = s.invoices.find((x) => x.status === 'draft');
+  const before = JSON.stringify(s.accounts);
+  const a = sim.approveInvoice(s, inv.id);
+  const u = sim.unapproveInvoice(a.state, inv.id);
+  assert.ok(u.ok);
+  assert.strictEqual(JSON.stringify(u.state.accounts), before);
+  check(u.state);
+  const paid = sim.recordPayment(sim.approveInvoice(s, inv.id).state, inv.id, 1);
+  assert.strictEqual(sim.unapproveInvoice(paid.state, inv.id).ok, false);
+});
+
+test('a new customer can be removed until it has activity', () => {
+  const s = sim.createState('rm');
+  const a = sim.createCustomer(s, {name: 'Alder Yard Supply', email: 'ap@alderyard.example.com', creditLimit: 100000});
+  assert.ok(sim.removeCustomer(a.state, a.id).ok);
+  assert.strictEqual(sim.removeCustomer(a.state, 'CU-0').ok, false);
+});

@@ -113,3 +113,7 @@ Library and shell gaps found (not fixed here):
 - Shell: a `fab` renders its label vertically in the medium `WideNavigationRail` (768 wide), so Board and Automations use an in-screen "New" button instead.
 - `DatePicker` highlights "today" from the real clock (`new Date()`); the apps pass `month` and `year`, but the highlight can still differ from the fixed 2026-06-15.
 - `scripts/apps-coverage.mjs` no longer counts `ChartAxis` and `StoryText` (helpers, not components), so `--check` is green.
+
+## Ledgerline ERP (flagship)
+
+`src/apps/ledgerline` is a single app that uses every component: sign-in flow, five shell sections, a seeded live simulation (`sim-core.js`) and a control room. Plan, invariants and gaps are in [apps/ledgerline-plan.md](apps/ledgerline-plan.md); the component-by-screen table is generated into [apps/ledgerline-coverage.md](apps/ledgerline-coverage.md) by `node scripts/apps-coverage.mjs --app ledgerline`, and `--check` fails if a component is dropped.

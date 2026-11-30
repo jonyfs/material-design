@@ -372,6 +372,23 @@ function voidInvoice(state, id) {
     inv.status = 'void';
   });
 }
+function unapproveInvoice(state, id) {
+  return act(state, (s) => {
+    const inv = find(s.invoices, id);
+    if (!inv) return 'Invoice not found';
+    if (inv.status !== 'approved' || inv.paid > 0) return 'Only an unpaid approved invoice can go back to draft';
+    post(s, `Approval of ${inv.id} reversed`, [{acct: '4000', dr: inv.net, cr: 0}, {acct: '2100', dr: inv.tax, cr: 0}, {acct: '1100', dr: 0, cr: inv.total}], 'reversal');
+    inv.status = 'draft';
+  });
+}
+function removeCustomer(state, id) {
+  return act(state, (s) => {
+    const c = find(s.customers, id);
+    if (!c) return 'Customer not found';
+    if (s.salesOrders.some((o) => o.customer === id) || s.invoices.some((i) => i.customer === id)) return 'This customer already has orders or invoices';
+    s.customers = s.customers.filter((x) => x.id !== id);
+  });
+}
 function recordPayment(state, id, amount) {
   return act(state, (s) => {
     const inv = find(s.invoices, id);
@@ -560,6 +577,6 @@ function setSetting(state, key, value) {
 module.exports = {
   STEP_MIN, PERIOD_MIN, TAX_BPS, WAREHOUSES, ORDER_STATES, ACCOUNTS, LIMITS, BUCKETS, createState, tick, allocate, canTransition,
   onHand, reserved, available, inventoryValue, receivables, payables, trialBalance, profitAndLoss, balanceSheet, balance, isOpen, period, customerName, closeChecklist,
-  approveInvoice, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
+  approveInvoice, unapproveInvoice, removeCustomer, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
   postJournal, createCustomer, payBill, reconcileAll, reconcileOne, closeMonth, markRead, setSetting,
 };
