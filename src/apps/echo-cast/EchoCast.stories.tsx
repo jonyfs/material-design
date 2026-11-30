@@ -5,7 +5,6 @@ import {EchoCastApp} from './App';
 
 const meta = {
   title: 'Apps/Podcast player',
-  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

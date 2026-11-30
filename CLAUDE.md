@@ -34,7 +34,7 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 ## Rules that came out of reviews
 
 - Import platform primitives from `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
-- Every story file has a Default story, `tags: ['autodocs']` and argTypes for enums and booleans.
+- Every story file has a Default story and argTypes for enums and booleans. The `autodocs` tag is set once in `.storybook/preview.tsx`; do not repeat it per file (opt out with `tags: ['!autodocs']`).
 - A control that changes nothing is a bug: if a story keeps its own state, resync it from args or drop the control.
 - Text inside a story must take its color from `useTheme()`, or it is unreadable in dark mode.
 - Do not put non-English text in stories or sample data.

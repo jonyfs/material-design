@@ -5,7 +5,6 @@ import {RangeSlider} from './RangeSlider';
 const meta = {
   title: 'Forms/RangeSlider',
   component: RangeSlider,
-  tags: ['autodocs'],
   args: {value: [20, 80], min: 0, max: 100, step: 1, minGap: 0},
   argTypes: {
     min: {control: 'number'},

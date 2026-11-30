@@ -6,7 +6,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Expressive/ExpressiveTextField',
   component: ExpressiveTextField,
-  tags: ['autodocs'],
   args: {label: 'Email', placeholder: 'name@example.com', supporting: 'We never share your address', shape: 'rounded', tone: 'tonal', labelPosition: 'inside'},
   argTypes: {
     shape: {control: 'select', options: ['rounded', 'boxy']},

@@ -4,7 +4,6 @@ import {Badge} from './Badge';
 const meta = {
   title: 'Core/Badge',
   component: Badge,
-  tags: ['autodocs'],
   args: {count: 3, label: 'unread messages'},
   argTypes: {
     count: {control: 'number'},

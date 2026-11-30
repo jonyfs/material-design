@@ -5,7 +5,6 @@ import {scatterSeries, boxGroups, normalSamples} from './sampleData';
 const meta = {
   title: 'Charts/ScatterChart',
   component: ScatterChart,
-  tags: ['autodocs'],
   args: {series: scatterSeries, height: 200, grid: true, bubble: false, maxRadius: 18, title: 'Price vs rating'},
   argTypes: {
     grid: {control: 'boolean'},

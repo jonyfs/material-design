@@ -5,7 +5,6 @@ import {List, ListItem} from './List';
 const meta = {
   title: 'Collections/List',
   component: List,
-  tags: ['autodocs'],
 } satisfies Meta<typeof List>;
 
 export default meta;

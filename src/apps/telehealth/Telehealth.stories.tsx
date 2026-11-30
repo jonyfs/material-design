@@ -5,7 +5,6 @@ import {ClinicLinkApp} from './App';
 
 const meta = {
   title: 'Apps/Telehealth',
-  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

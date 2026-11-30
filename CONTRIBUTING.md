@@ -27,7 +27,7 @@ pnpm build-storybook
    `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
 3. Read colors, shape, type and motion from `useTheme()`. React Native has no cascade, so a component
    must not rely on inherited color.
-4. Add `<Name>.stories.tsx` next to it with `tags: ['autodocs']`, `argTypes` for enums and booleans,
+4. Add `<Name>.stories.tsx` next to it with `argTypes` for enums and booleans,
    a Default story and one story per meaningful variant or state.
 5. Meet the accessibility rules in the component's notes: labels on icon-only controls, 48dp touch
    targets, visible focus, and no meaning carried by hover alone.

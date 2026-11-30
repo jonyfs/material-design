@@ -4,7 +4,6 @@ import {LoadingIndicator} from './LoadingIndicator';
 const meta = {
   title: 'Expressive/LoadingIndicator',
   component: LoadingIndicator,
-  tags: ['autodocs'],
   args: {size: 48, contained: false},
   argTypes: {
     size: {control: {type: 'range', min: 24, max: 160, step: 4}},

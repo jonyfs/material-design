@@ -6,7 +6,6 @@ import {OTPInput} from './OTPInput';
 const meta = {
   title: 'Forms/OTPInput',
   component: OTPInput,
-  tags: ['autodocs'],
   args: {length: 6, label: 'Verification code', alphanumeric: false, secure: false, error: false, disabled: false},
   argTypes: {
     length: {control: {type: 'range', min: 3, max: 8, step: 1}},

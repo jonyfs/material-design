@@ -6,7 +6,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Buttons/Fab',
   component: Fab,
-  tags: ['autodocs'],
   args: {variant: 'primary', size: 'medium', icon: <Icon name="add" />, accessibilityLabel: 'Create'},
   argTypes: {
     variant: {control: 'select', options: ['surface', 'primary', 'secondary', 'tertiary']},

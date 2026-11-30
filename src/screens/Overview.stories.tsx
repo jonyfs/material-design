@@ -57,7 +57,6 @@ function Overview() {
 const meta = {
   title: 'Screens/Overview',
   component: Overview,
-  tags: ['autodocs'],
   parameters: {layout: 'fullscreen', docs: {story: {inline: false, iframeHeight: 720}}},
 } satisfies Meta<typeof Overview>;
 

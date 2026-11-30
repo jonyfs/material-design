@@ -6,7 +6,6 @@ import {Radio} from './Radio';
 const meta = {
   title: 'Forms/Radio',
   component: Radio,
-  tags: ['autodocs'],
   args: {selected: false, disabled: false, error: false, accessibilityLabel: 'Option'},
   argTypes: {selected: {control: 'boolean'}, disabled: {control: 'boolean'}, error: {control: 'boolean'}},
   render: (args) => {

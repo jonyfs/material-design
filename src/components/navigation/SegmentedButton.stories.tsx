@@ -12,7 +12,6 @@ const segments = [
 const meta = {
   title: 'Navigation/SegmentedButton',
   component: SegmentedButton,
-  tags: ['autodocs'],
   args: {segments, selected: ['week'], accessibilityLabel: 'Calendar range', multiSelect: false, disabled: false},
   argTypes: {multiSelect: {control: 'boolean'}, disabled: {control: 'boolean'}},
   render: (args) => {

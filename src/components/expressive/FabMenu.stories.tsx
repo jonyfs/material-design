@@ -12,7 +12,6 @@ const items = [
 const meta = {
   title: 'Expressive/FabMenu',
   component: FabMenu,
-  tags: ['autodocs'],
   args: {items, open: false, icon: <Icon name="add" />, closeIcon: <Icon name="close" />},
   argTypes: {open: {control: 'boolean'}, onToggle: {action: 'toggle'}},
 } satisfies Meta<typeof FabMenu>;

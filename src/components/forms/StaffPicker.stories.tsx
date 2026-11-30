@@ -13,7 +13,6 @@ const staff = [
 const meta = {
   title: 'Forms/StaffPicker',
   component: StaffPicker,
-  tags: ['autodocs'],
   args: {staff, selected: null, anyLabel: 'Anyone'},
   render: (args) => {
     const [sel, setSel] = React.useState<string | null>(args.selected ?? null);

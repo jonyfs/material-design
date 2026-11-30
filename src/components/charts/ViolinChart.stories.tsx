@@ -5,7 +5,6 @@ import {violinGroups, errorPoints, normalSamples} from './sampleData';
 const meta = {
   title: 'Charts/ViolinChart',
   component: ViolinChart,
-  tags: ['autodocs'],
   args: {groups: violinGroups, height: 200, showMedian: true, title: 'Session length by time of day'},
   argTypes: {
     showMedian: {control: 'boolean'},

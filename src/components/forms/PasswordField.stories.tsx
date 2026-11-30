@@ -6,8 +6,8 @@ import {PasswordField} from './PasswordField';
 const meta = {
   title: 'Forms/PasswordField',
   component: PasswordField,
-  tags: ['autodocs'],
   parameters: {a11y: {test: 'error'}},
+
   args: {label: 'Password', mode: 'current', variant: 'outlined', disabled: false, error: false, required: false},
   argTypes: {
     mode: {control: 'select', options: ['current', 'new']},

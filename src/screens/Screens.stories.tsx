@@ -5,7 +5,6 @@ import {deviceOptions, screenDecorators} from './ScreenFrame';
 const meta = {
   title: 'Screens/Gallery',
   component: AuthLoginScreen,
-  tags: ['autodocs'],
   args: {device: 'auto'},
   argTypes: {
     device: {

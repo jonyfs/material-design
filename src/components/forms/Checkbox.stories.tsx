@@ -5,7 +5,6 @@ import {Checkbox} from './Checkbox';
 const meta = {
   title: 'Forms/Checkbox',
   component: Checkbox,
-  tags: ['autodocs'],
   args: {checked: false, indeterminate: false, disabled: false, error: false, accessibilityLabel: 'Accept terms'},
   argTypes: {checked: {control: 'boolean'}, indeterminate: {control: 'boolean'}, disabled: {control: 'boolean'}, error: {control: 'boolean'}},
   render: (args) => {

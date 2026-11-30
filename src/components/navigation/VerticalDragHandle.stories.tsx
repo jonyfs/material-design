@@ -8,7 +8,6 @@ import {rtl} from './storyFrames';
 const meta = {
   title: 'Navigation/VerticalDragHandle',
   component: VerticalDragHandle,
-  tags: ['autodocs'],
   args: {value: 160, min: 96, max: 240, step: 16, length: 120, disabled: false, accessibilityLabel: 'Resize list pane'},
   argTypes: {
     value: {control: {type: 'range', min: 96, max: 240, step: 1}},
