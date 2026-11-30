@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 
@@ -32,6 +33,8 @@ export function Radio({
   selected = false, disabled = false, error = false, onSelect, accessibilityLabel, style,
 }: RadioProps) {
   const {colors} = useTheme();
+  /* 40dp circle: 4dp a side lifts it to 48dp. */
+  const slop = useSlop(40, 40, {x: 4, y: 4});
   /* M3 gives the radio an error state (Checkbox already had one here). Both rings take the error
      role, not just the selected dot — an unselected radio in an invalid group has to show it too. */
   const active = error ? colors.error : colors.primary;
@@ -50,6 +53,7 @@ export function Radio({
       hitSlop={4}
       {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onSelect?.())} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      {disabled ? null : <TouchTarget slop={slop} />}
       <View style={[styles.ring, {borderColor: error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant}]}>
         {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}
       </View>

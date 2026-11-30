@@ -3,7 +3,7 @@ import {Pressable, Text, View, StyleSheet} from '../../rn';
 import type {TextStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
-import {TouchTarget} from '../TouchTarget';
+import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor} from '../targetSlop';
 
 /**
@@ -44,6 +44,8 @@ export interface ButtonProps {
   className?: string;
   /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
   'aria-label'?: string;
+  /** Minimum extended touch target in dp. Defaults to `48 × clamp(fontScale, 1, 2)`; the layout does not change. */
+  minTarget?: number;
   style?: object;
   children?: React.ReactNode;
 }
@@ -83,11 +85,12 @@ const styles = StyleSheet.create({
 
 export function Button({
   variant = 'filled', size = 's', align = 'center', disabled = false, icon, trailingIcon,
-  onPress, accessibilityLabel, style, children, ...rest
+  onPress, accessibilityLabel, minTarget, style, children, ...rest
 }: ButtonProps) {
   const {colors, shape, elevation, state} = useTheme();
   const s = SIZES[size] || SIZES.s;
   const radius = shape.full;
+  const slop = slopFor(s.height, useMinTarget(minTarget));
 
   /* Declared rather than inferred: only some variants carry `border` or `shadow`, and the inferred
      union of five literals does not let `skin.border` be read on the ones that lack it. */
@@ -131,7 +134,7 @@ export function Button({
          silently — for an icon-only control that label is the only name it has. */
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
       accessibilityState={{disabled}}
-      hitSlop={disabled ? undefined : slopFor(s.height)}
+      hitSlop={disabled ? undefined : slop}
       {...rest}
       style={({pressed}) => [
         styles.root,
@@ -167,7 +170,7 @@ export function Button({
               ]}
             />
           ) : null}
-          {!disabled ? <TouchTarget slop={slopFor(s.height)} /> : null}
+          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           ) : null}

@@ -3,6 +3,7 @@ import {Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Toggle button — selection carried by SHAPE as much as by colour (M3 Expressive): unselected it
@@ -46,6 +47,8 @@ export function ToggleButton({
   const s = SIZES[size] || SIZES.m;
   // full radius off, medium on — the shape-as-state signal
   const radius = selected ? shape.medium : shape.full;
+  /* xs 32dp and s 40dp are visual sizes: reach 48dp vertically, as Button does; horizontal reach would steal a neighbour in a row. */
+  const slop = useSlop(48, s.height);
 
   const skins: Record<string, {c: string; t: string; border?: string}> = {
     filled: selected ? {c: colors.primary, t: colors.onPrimary} : {c: colors.surfaceContainer, t: colors.onSurfaceVariant},
@@ -74,6 +77,7 @@ export function ToggleButton({
       accessibilityRole="button"
       accessibilityState={{selected, disabled}}
       accessibilityLabel={accessibilityLabel}
+      hitSlop={disabled ? undefined : slop}
       style={[
         styles.root,
         {height: s.height, paddingHorizontal: s.paddingHorizontal, borderRadius: radius, backgroundColor: skin.c},
@@ -83,6 +87,7 @@ export function ToggleButton({
       ]}>
       {({pressed, hovered, focused}: {pressed: boolean; hovered?: boolean; focused?: boolean}) => (
         <>
+          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
           <StateLayer color={skin.t} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           {tintedIcon}
           {children ? <Text style={[styles.label, textFace(theme), {fontSize: s.fontSize, color: skin.t}]}>{children}</Text> : null}

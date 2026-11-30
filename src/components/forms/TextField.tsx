@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, Platform, useParentBackground} from '../../rn';
 import type {KeyboardTypeOptions, TextInputProps} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
@@ -172,6 +173,8 @@ export function TextField({
   const tone = fieldTones(colors, {focused, hovered: hover, error, disabled, outlined});
   const lineWidth = focused && !disabled ? 3 : 1;
 
+  /* The clear button is 40dp inside a 56dp field: 4dp a side reaches 48dp and stays inside the field's own height. */
+  const clearSlop = useSlop(40, 40, {x: 4, y: 4});
   const showClear = clearable && value !== '' && !disabled && !readOnly && !!onChangeText;
   const clearButton = showClear ? (
     <Pressable
@@ -179,6 +182,7 @@ export function TextField({
       accessibilityRole="button"
       accessibilityLabel={clearLabel}
       style={({hovered: h}: any) => [styles.clear, h ? {backgroundColor: withAlpha(colors.onSurface, 0.08)} : null]}>
+      <TouchTarget slop={clearSlop} />
       <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: tone.icon}}>cancel</Text>
     </Pressable>
   ) : null;

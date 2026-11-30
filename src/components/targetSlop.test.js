@@ -29,3 +29,31 @@ test('the cap never grows a slop that is already smaller', () => {
   assert.deepEqual(slopFor(40, 48, 4), {top: 4, bottom: 4, left: 0, right: 0});
   assert.deepEqual(slopFor(44, 48, 4), {top: 2, bottom: 2, left: 0, right: 0});
 });
+
+import {minTargetFor, slopBox, targetWidth} from './targetSlop.ts';
+
+test('minTargetFor scales the minimum by the text size, clamped to 1..2', () => {
+  assert.equal(minTargetFor(1), 48);
+  assert.equal(minTargetFor(1.5), 72);
+  assert.equal(minTargetFor(2), 96);
+  assert.equal(minTargetFor(3), 96);
+  assert.equal(minTargetFor(0.8), 48);
+  assert.equal(minTargetFor(undefined), 48);
+  assert.equal(minTargetFor(NaN), 48);
+});
+test('slopFor reaches the scaled minimum at fontScale 1, 1.5 and 2 without changing the control', () => {
+  for (const fs of [1, 1.5, 2]) {
+    for (const h of [32, 40]) {
+      const min = minTargetFor(fs);
+      assert.ok(targetHeight(h, slopFor(h, min)) >= min, `h ${h} at ${fs}`);
+    }
+  }
+  assert.deepEqual(slopFor(40, minTargetFor(2)), {top: 28, bottom: 28, left: 0, right: 0});
+});
+test('slopBox lifts both axes and honours a cap per axis', () => {
+  assert.deepEqual(slopBox(18, 18), {top: 15, bottom: 15, left: 15, right: 15});
+  assert.equal(targetWidth(18, slopBox(18, 18)), 48);
+  assert.deepEqual(slopBox(40, 40, 48, {x: 2, y: 4}), {top: 4, bottom: 4, left: 2, right: 2});
+  assert.deepEqual(slopBox(56, 40, 48, {y: 4}), {top: 4, bottom: 4, left: 0, right: 0});
+  assert.equal(slopBox(48, 48), undefined);
+});

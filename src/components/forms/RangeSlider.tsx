@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, PanResponder, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Two thumbs on one track — a price range, an age range, opening hours.
@@ -29,6 +30,9 @@ type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () =
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], style}: RangeSliderProps) {
   const {colors, typescale} = useTheme();
+  /* The 20dp thumbs are dragged through this 44dp track (its pan handlers pick the nearer thumb), so the track is the
+     target: 2dp above and below reach 48dp. */
+  const slop = useSlop(48, 44, {y: 2});
   const [w, setW] = React.useState(0);
   /* The pan responder is created once, so it must never close over props or state: everything it needs
      (value, width, onChange, and min/max/step/minGap) is read from this ref, rewritten on every render.
@@ -73,6 +77,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     <View style={style}>
       <Text style={[typescale.titleSmall, {color: colors.onSurface, marginBottom: 12}]}>{format(value[0])} – {format(value[1])}</Text>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={styles.track} {...pan.panHandlers}>
+        <TouchTarget slop={slop} />
         <View style={[styles.rail, {backgroundColor: colors.surfaceContainerHighest}]} />
         <View style={[styles.rail, {backgroundColor: colors.primary, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
         {[0, 1].map((i) => (

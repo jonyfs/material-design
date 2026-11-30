@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -68,6 +69,8 @@ export function IconButton({
       : {container: 'transparent', content: colors.onSurfaceVariant, border: colors.outline},
   };
   const skin = skins[variant] || skins.standard;
+  /* 4dp each side horizontally at most: icon buttons sit 8dp apart, so each takes half the gap and none steals. */
+  const slop = useSlop(size, size, {x: 4});
   const hasContainer = skin.container !== 'transparent';
 
   const glyph = selected && selectedIcon ? selectedIcon : icon;
@@ -110,6 +113,7 @@ export function IconButton({
               ]}
             />
           ) : null}
+          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           ) : null}

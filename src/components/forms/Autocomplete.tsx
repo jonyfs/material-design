@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps, type KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
@@ -67,6 +68,8 @@ export function Autocomplete({
   filter = defaultFilter, emptyText = 'No matches', clearLabel = 'Clear', supporting, error, errorText, disabled, variant = 'outlined', style,
 }: AutocompleteProps) {
   const {colors, typescale, elevation, shape} = useTheme();
+  /* A 24dp clear icon in a 56dp field: 12dp above and below reach 48dp inside the field; 4dp a side keeps off the input. */
+  const clearSlop = useSlop(24, 24, {x: 4, y: 12});
   const id = React.useMemo(() => 'ac' + ++uid, []);
   const [open, setOpen] = React.useState(false);
   const [hi, setHi] = React.useState(-1);
@@ -129,6 +132,7 @@ export function Autocomplete({
               accessibilityLabel={clearLabel}
               hitSlop={12}
               style={styles.clear}>
+              <TouchTarget slop={clearSlop} />
               <Icon name="close" size={20} color={colors.onSurfaceVariant} />
             </Pressable>
           ) : null}

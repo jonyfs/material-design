@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
 import {chipSemantics, removeName} from './chipA11y';
-import {TouchTarget} from '../TouchTarget';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {slopFor} from '../targetSlop';
 
 const CHIP_HEIGHT = 32;
@@ -39,6 +39,14 @@ const styles = StyleSheet.create({
 
 export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, removeLabel, touchSlop = 4, style}: ChipProps) {
   const {colors, typescale} = useTheme();
+  /* Web target. `touchSlop` caps the vertical reach so wrapped rows never overlap (see `touchSlop` above). Width is
+     already past the minimum. A 1dp border sits inside the absolute child's origin, so it passes `border` too. */
+  const slop = useSlop(48, CHIP_HEIGHT, {y: touchSlop});
+  /* In an input chip the label button is 20dp inside the 32dp chip, so it may also claim the 6dp of chip above and
+     below it, and the close glyph (18dp) the 7dp around it, both plus `touchSlop`. The close claims 8dp sideways:
+     the gap to the label on one side, the chip's padding on the other. That is 34 x 40dp (34 x 48 at `touchSlop` 8). */
+  const labelSlop = useSlop(48, 20, {y: 6 + touchSlop});
+  const closeSlop = useSlop(18, 18, {x: 8, y: 7 + touchSlop});
   const filled = selected;
   const showCheck = variant === 'filter' && selected;
   const sem = chipSemantics(variant, selected, disabled);
@@ -50,11 +58,12 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
           hitSlop={slopFor(CHIP_HEIGHT, 48, touchSlop)} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
-          {disabled ? null : <TouchTarget slop={slopFor(CHIP_HEIGHT, 48, touchSlop)} />}
+          {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
         </Pressable>
         <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={15} style={{borderRadius: 9}}>
+          {disabled ? null : <TouchTarget slop={closeSlop} />}
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
       </View>
@@ -81,7 +90,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         disabled ? {opacity: 0.38} : null,
         style,
       ]}>
-      {disabled ? null : <TouchTarget slop={slopFor(CHIP_HEIGHT, 48, touchSlop)} />}
+      {disabled ? null : <TouchTarget slop={slop} border={filled ? 0 : 1} />}
       {showCheck ? <Icon name="check" size={18} color={colors.onSecondaryContainer} />
         : icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
       {/* No `numberOfLines` clamp — the FIFTH instance of this defect, after `NavigationBar`,
@@ -96,6 +105,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         /* hitSlop 15, not 8: the glyph is 18dp, so 8 reaches 34 and the M3 minimum is 48. The close
            affordance is the smallest target in the library and was the one still under it. */
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={15}>
+          <TouchTarget slop={closeSlop} />
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
       ) : null}

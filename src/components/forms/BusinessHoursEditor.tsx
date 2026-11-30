@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, TextInput, StyleSheet, Platform} from '../../rn';
+import {View, Text, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Switch} from './Switch';
@@ -7,6 +7,7 @@ import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {Button} from '../buttons/Button';
 import {withAlpha} from './TextField';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Opening hours for each weekday, with breaks — the shop's base availability.
@@ -54,9 +55,16 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
   const {colors, typescale, shape} = useTheme();
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
+  const input = React.useRef<any>(null);
+  /* The field is 44dp tall: 2dp above and below reach 48dp. The invisible target belongs to a wrapper that is not a
+     tab stop and hands the press to the input, so a tap just above or below the box still focuses it. */
+  const slop = useSlop(84, 44, {y: 2});
   const fmt = (t: string) => { const d = t.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
   return (
+    <Pressable accessible={false} focusable={false} disabled={disabled} onPress={() => input.current?.focus?.()}>
+    {disabled ? null : <TouchTarget slop={slop} />}
     <TextInput
+      ref={input}
       value={value}
       onChangeText={(t) => onChangeText(fmt(t))}
       keyboardType="number-pad"
@@ -78,6 +86,7 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
         borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : error ? colors.error : focused ? colors.primary : hovered ? colors.onSurface : colors.outline,
         borderWidth: focused ? 3 : error ? 2 : 1, fontVariant: ['tabular-nums']}, inputFocusReset(Platform.OS === 'web')]}
     />
+    </Pressable>
   );
 }
 
