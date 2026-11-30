@@ -66,6 +66,12 @@ const GROUPS = [
     ],
   },
   {
+    key: 'round3', title: 'States and helpers', icon: 'widgets',
+    items: [
+      {key: 'statuspill', label: 'Status pill', supporting: 'Tone and optional icon'},
+    ],
+  },
+  {
     key: 'shape', title: 'Shape', icon: 'category',
     items: [
       {key: 'shapes', label: 'Shape library', supporting: '35 shapes, real morphing'},
@@ -332,6 +338,7 @@ function Demo({id}) {
       );
     case 'flexibleappbar': case 'appbarsearch': case 'togglefab': case 'verticalslider':
     case 'groupedmenu': case 'verticaltoolbar': case 'draghandle': case 'navsuite':
+    case 'statuspill':
       return <NotInBundle id={id} />;
     default:
       return null;
@@ -344,6 +351,7 @@ const BUNDLE_NAMES = {
   flexibleappbar: 'FlexibleTopAppBar', appbarsearch: 'AppBarWithSearch', togglefab: 'ToggleFab',
   verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
   draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
+  statuspill: 'StatusPill',
 };
 function NotInBundle({id}) {
   const {colors = {}, typescale = {}} = useTheme();
