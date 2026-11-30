@@ -18,6 +18,7 @@ All notable changes are listed here. The format follows
 - Forms: `Switch`, `Slider`, `StaffPicker` and `TimeSlotPicker` expose `role` and `aria-*` on the web, and `Switch`, `StaffPicker` and `TimeSlotPicker` now activate on Space as well as Enter (they responded to Enter only). New optional props: `Slider.valueText`, `ChipInput.invalidText`, `Autocomplete.clearLabel`, `SignaturePad.labels`, `PasswordField.labels`, `TimeSlotPicker.labels.taken`.
 
 ### Added
+- Navigation: `ListDetailLayout`, the canonical list-detail layout. Two panes with a divider from `breakpoint` (840dp) up, one pane with a back row below it; focus moves to the detail when it opens and back to the list on close. Mode and focus rules are pure and unit tested.
 - Core: `FittedText`, single-line text that steps down a ladder of type-scale roles (default displaySmall to titleLarge) until it fits, then truncates with an ellipsis. The choice is the pure `pickRole` (unit tested); the real text is measured, so system font scale is honoured.
 - Core: `SpokenText` (text shown differs from text announced) and `ScreenReaderOnly` / `VisuallyHidden` (text only assistive technology reads). Native uses `accessibilityLabel`, the web uses `aria-hidden` plus a clipped 1dp node, so there is no layout shift.
 - Core: `StatusPill`, a compact non-interactive status label with a tone (neutral, success, warning, error, info) and an optional icon, drawn only from theme container roles. The accessible name is the label.

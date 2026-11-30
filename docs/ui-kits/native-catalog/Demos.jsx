@@ -68,6 +68,7 @@ const GROUPS = [
   {
     key: 'round3', title: 'States and helpers', icon: 'widgets',
     items: [
+      {key: 'listdetail', label: 'List-detail layout', supporting: 'List and detail panes by width'},
       {key: 'fittedtext', label: 'Fitted text', supporting: 'Steps down the type scale'},
       {key: 'spokentext', label: 'Spoken text', supporting: 'Shown differs from announced'},
       {key: 'statuspill', label: 'Status pill', supporting: 'Tone and optional icon'},
@@ -340,6 +341,7 @@ function Demo({id}) {
       );
     case 'flexibleappbar': case 'appbarsearch': case 'togglefab': case 'verticalslider':
     case 'groupedmenu': case 'verticaltoolbar': case 'draghandle': case 'navsuite':
+    case 'listdetail':
     case 'fittedtext':
     case 'spokentext':
     case 'statuspill':
@@ -355,6 +357,7 @@ const BUNDLE_NAMES = {
   flexibleappbar: 'FlexibleTopAppBar', appbarsearch: 'AppBarWithSearch', togglefab: 'ToggleFab',
   verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
   draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
+  listdetail: 'ListDetailLayout',
   fittedtext: 'FittedText',
   spokentext: 'SpokenText',
   statuspill: 'StatusPill',
