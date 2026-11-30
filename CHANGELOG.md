@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Forms: typing in a `TextField` no longer draws a second box. react-native-web does not reset `outline` on its TextInput and `focusRing={false}` is not one of its props, so Chromium's default focus outline (a blue rectangle, `outline: auto`) appeared inside the field on top of the M3 3dp primary outline or active indicator. New `inputFocusReset()` (`src/components/core/focusReset.js`) removes it on the web only; the same fix is applied to `ExpressiveTextField`, `SearchBar`, `ChipInput`, `TimePicker` and `BusinessHoursEditor` (and so to `Select`, `Autocomplete`, `MaskedField`, `PasswordField`, which render `TextField`). `NumberStepper`, `OTPInput`, `CommandPalette` and the app bar search keep the browser ring: they have no focus indicator of their own.
+- Forms: the caret of `TextField` and `ExpressiveTextField` is primary (error colour in the error state) on the web. `cursorColor` is ignored by react-native-web, so it was on-surface; new `inputCaret()` sets `caret-color`.
+
 ### Changed
 - Forms, Expressive: `TextField` and `ToggleButton` now take the font family from the theme's `typeface.plain` when a consumer's theme sets one other than the shipped value (new `textFace` helper in `src/theme/typeface.js`). Before, both wrote `fontSize` and no family, so a text face supplied through the theme was lost on them. The shipped theme renders exactly as before. Other components that write `fontSize` without a family are not changed here.
 - Accessibility: `useParentBackground` always returns a colour. With no opaque ancestor background, on device, or outside a provider it returns `fallback`, then the theme `surface`; before, it returned `undefined` when no `fallback` was passed.
