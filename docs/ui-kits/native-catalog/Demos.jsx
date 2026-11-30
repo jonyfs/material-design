@@ -68,6 +68,7 @@ const GROUPS = [
   {
     key: 'round3', title: 'States and helpers', icon: 'widgets',
     items: [
+      {key: 'copyabletext', label: 'Copyable text', supporting: 'Identifier with a copy action'},
       {key: 'listdetail', label: 'List-detail layout', supporting: 'List and detail panes by width'},
       {key: 'fittedtext', label: 'Fitted text', supporting: 'Steps down the type scale'},
       {key: 'spokentext', label: 'Spoken text', supporting: 'Shown differs from announced'},
@@ -341,6 +342,7 @@ function Demo({id}) {
       );
     case 'flexibleappbar': case 'appbarsearch': case 'togglefab': case 'verticalslider':
     case 'groupedmenu': case 'verticaltoolbar': case 'draghandle': case 'navsuite':
+    case 'copyabletext':
     case 'listdetail':
     case 'fittedtext':
     case 'spokentext':
@@ -357,6 +359,7 @@ const BUNDLE_NAMES = {
   flexibleappbar: 'FlexibleTopAppBar', appbarsearch: 'AppBarWithSearch', togglefab: 'ToggleFab',
   verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
   draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
+  copyabletext: 'CopyableText',
   listdetail: 'ListDetailLayout',
   fittedtext: 'FittedText',
   spokentext: 'SpokenText',
