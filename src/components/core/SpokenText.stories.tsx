@@ -1,6 +1,7 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {SpokenText, ScreenReaderOnly} from './SpokenText';
 import {StatusPill} from './StatusPill';
 import {ThemedText} from '../collections/StoryText';
@@ -26,6 +27,35 @@ export const Default: Story = {
       <ThemedText>Screen reader note: announced as "{args.spoken || args.shown}".</ThemedText>
     </View>
   ),
+  play: async ({canvasElement, step}) => {
+    /* The text a screen reader can reach is the text outside aria-hidden. This is a DOM proxy for the
+       accessibility tree, not a screen-reader run: it proves the shown text is hidden and the spoken text
+       is exposed exactly once. */
+    const exposed = (root: HTMLElement) => {
+      const out: string[] = [];
+      const walk = (n: Node) => {
+        if (n.nodeType === Node.TEXT_NODE) { if (n.textContent?.trim()) out.push(n.textContent.trim()); return; }
+        if (n.nodeType !== Node.ELEMENT_NODE) return;
+        if ((n as Element).getAttribute('aria-hidden') === 'true') return;
+        n.childNodes.forEach(walk);
+      };
+      walk(root);
+      return out;
+    };
+    const el = within(canvasElement).getByText('13:05').parentElement as HTMLElement;
+    await step('the shown text is aria-hidden', async () => {
+      await expect(within(canvasElement).getByText('13:05').getAttribute('aria-hidden')).toBe('true');
+    });
+    await step('the only exposed text inside the component is the spoken one, once', async () => {
+      await expect(exposed(el)).toEqual(['one oh five PM']);
+      await expect(exposed(el)).not.toContain('13:05'); // negative control
+    });
+    await step('the spoken node takes no room', async () => {
+      const box = within(canvasElement).getByText('one oh five PM').getBoundingClientRect();
+      await expect(box.width).toBeLessThanOrEqual(1);
+      await expect(box.height).toBeLessThanOrEqual(1);
+    });
+  },
 };
 
 export const Amount: Story = {
