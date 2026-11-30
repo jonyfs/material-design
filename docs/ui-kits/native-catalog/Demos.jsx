@@ -68,6 +68,7 @@ const GROUPS = [
   {
     key: 'round3', title: 'States and helpers', icon: 'widgets',
     items: [
+      {key: 'snackbarhost', label: 'Snackbar host', supporting: 'One at a time with a queue'},
       {key: 'loadingstate', label: 'Loading and error state', supporting: 'Skeleton, slow banner and retry'},
       {key: 'copyabletext', label: 'Copyable text', supporting: 'Identifier with a copy action'},
       {key: 'listdetail', label: 'List-detail layout', supporting: 'List and detail panes by width'},
@@ -343,6 +344,7 @@ function Demo({id}) {
       );
     case 'flexibleappbar': case 'appbarsearch': case 'togglefab': case 'verticalslider':
     case 'groupedmenu': case 'verticaltoolbar': case 'draghandle': case 'navsuite':
+    case 'snackbarhost':
     case 'loadingstate':
     case 'copyabletext':
     case 'listdetail':
@@ -361,6 +363,7 @@ const BUNDLE_NAMES = {
   flexibleappbar: 'FlexibleTopAppBar', appbarsearch: 'AppBarWithSearch', togglefab: 'ToggleFab',
   verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
   draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
+  snackbarhost: 'SnackbarHost',
   loadingstate: 'LoadingState',
   copyabletext: 'CopyableText',
   listdetail: 'ListDetailLayout',
