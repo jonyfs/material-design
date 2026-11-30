@@ -40,7 +40,7 @@ import {SideSheet} from '../../../components/sheets/SideSheet';
 import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
 import {VerticalSlider} from '../../../components/forms/VerticalSlider';
 import {Grid, useAppNav, Deco} from '../../_shared';
-import {sim, useSimView, useCtl, useSim, deepEqual} from '../store';
+import {sim, useSimView, useCtl, useSim, useL, deepEqual} from '../store';
 import {CopyableText} from '../../../components/core/CopyableText';
 import {FittedText} from '../../../components/core/FittedText';
 import {ListDetailLayout} from '../../../components/navigation/ListDetailLayout';
@@ -80,8 +80,8 @@ const StockCharts = React.memo(function StockCharts({all, cats, treemap}: {all: 
 
 function Stock() {
   const nav = useAppNav();
-  const s = useSim((x) => x);
-  const all = stockRows(s);
+  // Narrow subscription: the table and charts depend on the per-product rows only, so a tick that moves no stock keeps this screen (and the one under a pushed detail) from rendering.
+  const {all} = useL((st) => ({all: stockRows(st.sim)}), deepEqual);
   const [q, setQ] = React.useState('');
   const [cat, setCat] = React.useState('all');
   const [range, setRange] = React.useState<[number, number]>([0, 1000]);
@@ -89,13 +89,13 @@ function Stock() {
   const [sortMenu, setSortMenu] = React.useState(false);
   const [sortBy, setSortBy] = React.useState('name');
   const rows = [...all].sort((a, b) => (sortBy === 'value' ? b.value - a.value : sortBy === 'free' ? a.free - b.free : a.name.localeCompare(b.name))).filter((r) => (cat === 'all' || r.cat === cat) && r.total >= range[0] && r.total <= range[1] && (!q || `${r.name} ${r.sku}`.toLowerCase().includes(q.toLowerCase())));
-  const cats = [...new Set(s.products.map((p) => p.cat))];
+  const cats = [...new Set(all.map((r) => r.cat))];
   const treemap = cats.map((c) => ({label: c, value: Math.max(1, all.filter((r) => r.cat === c).reduce((a, r) => a + r.value, 0))}));
   return (
     <>
       <View style={{flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap'}}>
         <View style={{flex: 1, minWidth: 220}}>
-          <Autocomplete label="Find a product" value={q} options={s.products.map((p) => ({label: p.name, value: p.sku, supporting: p.sku}))} onChangeText={setQ} onSelect={(o) => nav.push({screen: 'product', params: {id: o.value}, title: o.label})} />
+          <Autocomplete label="Find a product" value={q} options={all.map((r) => ({label: r.name, value: r.sku, supporting: r.sku}))} onChangeText={setQ} onSelect={(o) => nav.push({screen: 'product', params: {id: o.value}, title: o.label})} />
         </View>
         <Button variant="tonal" size="m" icon={<Icon name="filter_list" />} onPress={() => setFilters(true)}>Filters</Button>
         <View><Button variant="outlined" size="m" icon={<Icon name="sort" />} onPress={() => setSortMenu(!sortMenu)}>{`Sort: ${sortBy}`}</Button>

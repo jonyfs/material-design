@@ -8,6 +8,7 @@ import {Pagination} from '../../../components/navigation/Pagination';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Stepper} from '../../../components/navigation/Stepper';
 import {useAppNav} from '../../_shared';
+import {focusNode} from '../../_shared/focus';
 import {sim, useCtl, useL, useSimView, useSim} from '../store';
 import {Page, Section, Muted, Body, Filters} from '../ui';
 import {stamp} from '../fmt';
@@ -48,12 +49,20 @@ export function Tour(_: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
   const step = useL((x) => x.tourStep);
+  // Back disables itself on the first step. Keep focus on a valid control: move it to the step's heading, so the keyboard
+  // user does not fall back to the page and a screen reader reads the step they landed on.
+  const heading = React.useRef<React.ComponentRef<typeof View>>(null);
+  const wentBack = React.useRef(false);
+  React.useEffect(() => {
+    if (wentBack.current && step === 0) focusNode(heading.current);
+    wentBack.current = false;
+  }, [step]);
   return (
     <Page screen="tour" live={false} maxWidth={620}>
       <Stepper steps={TOUR.map((t) => ({label: t.label}))} active={step} onStepPress={(i) => ctl.set({tourStep: i})} />
-      <Section title={TOUR[step].label}><Body>{TOUR[step].body}</Body></Section>
+      <View ref={heading}><Section title={TOUR[step].label}><Body>{TOUR[step].body}</Body></Section></View>
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-        <Button variant="outlined" size="m" disabled={step === 0} onPress={() => ctl.set({tourStep: step - 1})}>Back</Button>
+        <Button variant="outlined" size="m" disabled={step === 0} onPress={() => { wentBack.current = true; ctl.set({tourStep: step - 1}); }}>Back</Button>
         {step < TOUR.length - 1 ? <Button variant="filled" size="m" icon={<Icon name="arrow_forward" />} onPress={() => ctl.set({tourStep: step + 1})}>Next</Button> : <Button variant="filled" size="m" onPress={() => { ctl.set({tourDone: true, tourStep: 0}); nav.back(); }}>Finish tour</Button>}
       </View>
     </Page>

@@ -75,7 +75,7 @@ export interface SnackbarHostProps {
   duration?: number | null;
   /** Accessible name of the close control. Default "Close". */
   closeLabel?: string;
-  /** Sit in the layout instead of pinned to the bottom of the host. */
+  /** Sit in the layout, below the content and start-aligned with a 16 dp gutter, instead of floating over the bottom of the host. The content gives up the room while a message shows, so it never covers a toolbar or button. */
   inline?: boolean;
   style?: object;
 }
@@ -84,6 +84,7 @@ const Context = React.createContext<{show: SnackbarApi['show']; dismiss: Snackba
 
 const styles = StyleSheet.create({
   host: {flex: 1, position: 'relative'},
+  inlineShown: {paddingHorizontal: 16, paddingBottom: 8, alignItems: 'flex-start'},
 });
 
 let counter = 0;
@@ -156,7 +157,7 @@ export function SnackbarHost({children, duration = 6000, closeLabel = 'Close', i
             enter and leave of its children reach it. Inline hosts sit in the layout, so they get a plain wrapper. */}
         <View
           pointerEvents="box-none"
-          style={inline ? undefined : StyleSheet.absoluteFill}
+          style={inline ? (current ? styles.inlineShown : undefined) : StyleSheet.absoluteFill}
           {...webProps({
             onMouseEnter: () => { hovered.current = true; sync(); },
             onMouseLeave: () => { hovered.current = false; sync(); },

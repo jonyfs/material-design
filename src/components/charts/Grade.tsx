@@ -33,13 +33,22 @@ import {webStyle} from '../../webStyle';
    a suffix by construction and never grouped digits — "62000R$" in a currency column. Correct for "%",
    wrong for money: the symbol position, the grouping separator and the decimal separator are all locale
    facts (R$ 62.000 in pt-BR, $62,000 in en-US, 62 000 € in fr-FR), and Intl.NumberFormat already knows them. */
+/* `Intl.NumberFormat` is expensive to construct and a grid prints one per cell, on every render. The formats are few
+   (a locale and a handful of option sets), so each is built once and reused. */
+const formatters = new Map<string, Intl.NumberFormat>();
+function numberFormat(locale: string | undefined, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale ?? ''}|${options.style ?? ''}|${options.currency ?? ''}|${options.minimumFractionDigits ?? ''}|${options.maximumFractionDigits ?? ''}`;
+  let f = formatters.get(key);
+  if (!f) { f = new Intl.NumberFormat(locale, options); formatters.set(key, f); }
+  return f;
+}
 export function formatCell(v: number, c: {unit?: string; currency?: string; decimals?: number}, locale?: string) {
   const d = c.decimals;
   if (c.currency) {
-    return new Intl.NumberFormat(locale, {style: 'currency', currency: c.currency,
+    return numberFormat(locale, {style: 'currency', currency: c.currency,
       minimumFractionDigits: d ?? 0, maximumFractionDigits: d ?? 0}).format(v);
   }
-  const n = new Intl.NumberFormat(locale, d == null ? {maximumFractionDigits: 2} : {minimumFractionDigits: d, maximumFractionDigits: d}).format(v);
+  const n = numberFormat(locale, d == null ? {maximumFractionDigits: 2} : {minimumFractionDigits: d, maximumFractionDigits: d}).format(v);
   return c.unit ? n + c.unit : n;
 }
 
