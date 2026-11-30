@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Motion: `Skeleton`, `LoadingIndicator`, `LinearWavyProgress` and `ElasticRow` now read the shared `useReducedMotion()` instead of `window.matchMedia` once on mount. The preference is live on the web (turning it on with the page open stops the animation) and follows `AccessibilityInfo` on device, where these never reduced motion before. The matchMedia logic moved to `src/reducedMotion.ts`, with a unit test. New `ReducedMotion` stories for `Skeleton`, `LoadingIndicator` and `LinearWavyProgress`. (#54)
 - Theme: the medium and high contrast levels are now ACTIVE in bundled apps and Storybook. Before, `contrastAdjust` looked for the colour engine on `globalThis` or `require`, found neither under Vite or Metro's ESM path, and returned the standard scheme, so `contrast="medium"`, `contrast="high"` and the OS preference did nothing there. `contrast.js` now imports the engine. Standard contrast output is byte-identical. If you set a contrast level and saw no change, you will see one now.
 - Calendar: the default `locale` is now `'en'` (was `'pt-BR'`). Pass `locale="pt-BR"` to keep the Portuguese strings; `pt-BR` and `en` dictionaries are unchanged. Brazilian holidays are no longer the default: they were tied to the `pt-BR` default locale, so they now appear only with `locale="pt-BR"` or `holidays="BR"`. The web copy under `docs/components/src/calendar` now defaults to `'en'` too. New `rtl` prop mirrors chevrons, swipe and arrow keys.
 

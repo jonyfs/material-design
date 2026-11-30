@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, StyleSheet, Platform} from '../../rn';
+import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {isDisabledTarget} from './press-target.js';
 import {nudgeFor} from './elastic-value.js';
 
@@ -70,17 +70,6 @@ function useWebPress(
       window.removeEventListener('pointercancel', up);
     };
   }, [ref]);
-}
-
-function useReducedMotion() {
-  return React.useMemo(
-    () =>
-      Platform.OS === 'web' &&
-      typeof window !== 'undefined' &&
-      !!window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    []
-  );
 }
 
 export function ElasticRow({children, style}: ElasticRowProps) {

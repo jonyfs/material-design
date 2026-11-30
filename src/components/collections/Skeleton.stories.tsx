@@ -17,3 +17,11 @@ type Story = StoryObj<typeof meta>;
 export const TextLines: Story = {};
 export const Circle: Story = {args: {variant: 'circle', width: 48, height: 48}};
 export const Rect: Story = {args: {variant: 'rect', width: 240, aspectRatio: 16 / 9}};
+
+/* `globalThis.__mdReducedMotion` forces the shared `useReducedMotion` on; the pulse holds at a static 75%. */
+export const ReducedMotion: Story = {
+  beforeEach: () => {
+    (globalThis as any).__mdReducedMotion = true;
+    return () => { delete (globalThis as any).__mdReducedMotion; };
+  },
+};
