@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextField} from '../forms/TextField';
+import {inputState, isIsoDate} from './dateInput';
 
 /**
  * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
@@ -28,6 +29,8 @@ export interface DatePickerLabels {
   toCalendar: string;
   input: string;
   inputPlaceholder: string;
+  /** Help text under the typed-entry field. Defaults to `inputPlaceholder`. */
+  inputSupporting?: string;
   /** Error under the keyboard field when the typed text is not a real date. */
   invalid: string;
   cancel: string;
@@ -47,6 +50,12 @@ export interface DatePickerProps {
   /** 0 is Sunday, 1 is Monday. Shifts the header row and the leading blanks. */
   firstDayOfWeek?: number;
   labels?: Partial<DatePickerLabels>;
+  /** Forces the typed-entry field into its error state, for a rule the picker cannot know (a date out of range, already booked). */
+  error?: boolean;
+  /** Error text under the field. Defaults to `labels.invalid`. */
+  errorText?: string;
+  /** Called with the typed text when it is a full-length date that is not a real one. */
+  onInvalid?: (text: string) => void;
   /** Called with `YYYY-MM-DD`. Truthy disables the day; a string is also the reason, spoken with the date. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
   onChange?: (selection: DateSelection) => void;
@@ -106,7 +115,7 @@ const picked0 = (start: string | null, view: {y: number; m: number}) => {
 };
 
 export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', month, year, locale, firstDayOfWeek = 0,
-  labels, isDayDisabled, onChange, onCancel, onConfirm, style}: DatePickerProps) {
+  labels, error, errorText, onInvalid, isDayDisabled, onChange, onCancel, onConfirm, style}: DatePickerProps) {
   const {colors, shape, typescale} = useTheme();
   const L = {...DEFAULT_LABELS, ...labels};
   /* Typed text lives apart from the selection: only a real date reaches `sel` and `onChange`. Writing
@@ -249,8 +258,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
         <View style={{paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8}}>
           {(() => {
             const t = typed ?? sel.start ?? '';
-            const ok = /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(Date.parse(t + 'T00:00:00Z')) && new Date(t + 'T00:00:00Z').toISOString().startsWith(t);
-            const bad = t.length >= 10 && !ok;
+            const state = inputState(t, !!error);
+            const bad = state === 'invalid';
             return (
               <TextField
                 variant="outlined"
@@ -260,11 +269,12 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                 keyboardType="numbers-and-punctuation"
                 inputProps={{maxLength: 10}}
                 error={bad}
-                errorText={bad ? L.invalid : undefined}
-                supporting={L.inputPlaceholder}
+                errorText={bad ? errorText ?? L.invalid : undefined}
+                supporting={L.inputSupporting ?? L.inputPlaceholder}
                 onChangeText={(v: string) => {
                   setTyped(v);
-                  const valid = /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().startsWith(v);
+                  const valid = isIsoDate(v);
+                  if (!valid && v.length >= 10) onInvalid?.(v);
                   if (valid || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
                 }}
               />
