@@ -29,3 +29,6 @@ export const INTEGRATIONS = [
   {key: 'ship', name: 'Carrier labels', note: 'Print labels, simulated'},
   {key: 'pay', name: 'Card payments', note: 'Collect online, simulated'},
 ];
+
+/** Fictional demo access shown on the sign-in screen. Not a real credential: nothing is checked on a server or stored. */
+export const DEMO_ACCESS = {email: 'demo@harborpine.example.com', phrase: 'Ledger!2026', code: '424242', zip: '94105'};

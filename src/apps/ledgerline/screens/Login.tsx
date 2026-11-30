@@ -20,8 +20,8 @@ import {SegmentedList} from '../../../components/expressive/SegmentedList';
 import {Placeholder} from '../../_shared';
 import {useCtl, useL} from '../store';
 import {DEMO_NOTE} from '../ui';
+import {DEMO_ACCESS as DEMO} from '../data';
 
-export const DEMO = {email: 'demo@harborpine.example.com', password: 'Ledger!2026', code: '424242', zip: '94105'};
 const MAX_TRIES = 3;
 const LOCK_MS = 30000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,7 +45,7 @@ export function Login() {
   const {colors, typescale} = useTheme();
   const remember = useL((s) => s.remember);
   const savedEmail = useL((s) => s.email);
-  const password = useL((s) => s.password);
+  const phrase = useL((s) => s.phrase);
   const fails = useL((s) => s.fails);
   const lockedUntil = useL((s) => s.lockedUntil);
   const [view, setView] = React.useState<View_>('signin');
@@ -68,7 +68,7 @@ export function Login() {
     if (locked) return;
     if (!EMAIL.test(email.trim()) || !pw) { setError('Enter your email and password.'); return; }
     if (zip && !zipOk) { setError('Check the branch ZIP code, or leave it empty.'); return; }
-    if (email.trim().toLowerCase() === DEMO.email && pw === password) {
+    if (email.trim().toLowerCase() === DEMO.email && pw === phrase) {
       ctl.set({fails: 0, email: ctl.store.getState().remember ? email.trim() : ''});
       setError(null); setCode(''); setCodeErr(false); setView('otp');
       return;
@@ -86,7 +86,7 @@ export function Login() {
   const verify = (c: string) => {
     if (c === DEMO.code) { setCodeErr(false); setView('workspace'); } else setCodeErr(true);
   };
-  const enter = () => { ctl.reset(); ctl.set({phase: 'app', workspace: WORKSPACES[ws].label, live: true, toast: {screen: '*', msg: `Welcome to ${WORKSPACES[ws].label}. Live data is on.`}}); };
+  const enter = () => { ctl.reset(); ctl.set({phase: 'app', workspace: WORKSPACES[ws].label, live: true, toast: {screen: '*', msg: `Signed in to ${WORKSPACES[ws].label} with live data on`}}); };
 
   return (
     <View style={{flex: 1, backgroundColor: colors.surface}}>
@@ -124,7 +124,7 @@ export function Login() {
               <Button variant="outlined" size="m" icon={<Icon name="badge" />} disabled={locked} onPress={() => setInfo('Single sign-on is simulated here. Use the demo access below.')}>Company single sign-on</Button>
               <Button variant="outlined" size="m" icon={<Icon name="fingerprint" />} disabled={locked} onPress={() => setInfo('Passkeys are simulated here. Use the demo access below.')}>Passkey</Button>
               <Banner tone="info" icon="key" title="Demo access">
-                {`Email ${DEMO.email}, password ${password}, two-step code ${DEMO.code}. Nothing is checked on a server and nothing is stored. ${DEMO_NOTE}`}
+                {`Email ${DEMO.email}, password ${phrase}, two-step code ${DEMO.code}. Nothing is checked on a server and nothing is stored. ${DEMO_NOTE}`}
               </Banner>
             </Card>
           ) : null}
@@ -168,7 +168,7 @@ function Forgot({onDone, onBack}: {onDone: (msg: string) => void; onBack: () => 
   const submit = () => {
     if (!strong) { setErr('The new password does not meet every rule yet.'); return; }
     if (pw !== again) { setErr('The two passwords do not match.'); return; }
-    ctl.set({password: pw});
+    ctl.set({phrase: pw});
     onDone('Password updated for this demo session. Sign in with your new password.');
   };
   return (

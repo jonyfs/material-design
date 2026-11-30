@@ -223,7 +223,7 @@ export function ProductDetail({route}: {route?: unknown}) {
   const lots = s.lots.filter((l) => l.sku === p.sku);
   const adjust = () => {
     const d = delta;
-    ctl.run(screen, (x) => sim.adjustStock(x, {sku: p.sku, wh, delta: d, reason}), () => ({screen, msg: `Stock ${d > 0 ? '+' : ''}${d} at ${wh}`, undo: {kind: 'adjust', id: p.sku, sku: p.sku, wh, delta: d}}));
+    ctl.run(screen, (x) => sim.adjustStock(x, {sku: p.sku, wh, delta: d, reason}), (r) => ({screen, msg: `Stock ${d > 0 ? '+' : ''}${d} at ${wh}`, undo: {kind: 'adjust', id: p.sku, sku: p.sku, wh, delta: d, after: sim.onHand(r.state, p.sku, wh)}}));
     setSheet(false);
   };
   const history = Array.from({length: 12}, (_, i) => Math.round(p.price * (0.96 + ((i * 7 + p.sku.length) % 9) / 100)) / 100);

@@ -279,7 +279,7 @@ export function JournalNew(_: {route?: unknown}) {
       <Select label="Debit account" value={a} options={opts} onChange={setA} />
       <Select label="Credit account" value={b} options={opts} onChange={setB} />
       <TextField variant="outlined" label="Amount" prefix="$" keyboardType="decimal-pad" value={amt} onChangeText={(v) => { setAmt(v); setErr(null); }} supporting="Debits always equal credits here" />
-      <Muted>{`Period ${sim.period(s) + 1}${s.closedThrough >= 0 ? `, closed through ${s.closedThrough + 1}` : ''}. Receivables, inventory and payables are posted by their own screens.`}</Muted>
+      <Muted>{`Cash available ${usd(s.accounts['1000'])}. Period ${sim.period(s) + 1}${s.closedThrough >= 0 ? `, closed through ${s.closedThrough + 1}` : ''}. Receivables, inventory and payables are posted by their own screens.`}</Muted>
       <Button variant="filled" size="m" onPress={post}>Post entry</Button>
     </Page>
   );
