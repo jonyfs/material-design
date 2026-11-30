@@ -9,7 +9,7 @@ export interface CopyableTextProps {
   copiedLabel?: string;
   /** Announced when nothing could be copied. Default "Could not copy". */
   failedLabel?: string;
-  /** Runs after the web clipboard attempt. Return false (or throw) to report a failed copy. On a device this is where the copy happens. */
+  /** Runs after the web clipboard attempt. Return false (or throw) to report a failed copy, true for success; returning nothing counts as success unless the web copy failed. On a device this is where the copy happens. */
   onCopy?: (value: string) => void | boolean | Promise<void | boolean>;
   style?: object;
 }

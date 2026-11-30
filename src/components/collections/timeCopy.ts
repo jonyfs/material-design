@@ -51,11 +51,18 @@ export function countdownLive(
   return typeof v === 'string' ? v : COUNTDOWN_LABELS.timeUp;
 }
 
+/** A usable count-up start: a finite, positive epoch-ms timestamp (0 and negatives are not real start times). */
+export function validStart(start: unknown): start is number {
+  return typeof start === 'number' && Number.isFinite(start) && start > 0;
+}
+
 /**
- * Count-up display for `Countdown since`: "m:ss" elapsed, never negative (a start in the future reads 0:00).
+ * Count-up display for `Countdown since`: "m:ss" elapsed. Anything unusable (an unparseable start, 0, a
+ * non-finite clock) reads 0:00 rather than NaN or an epoch-sized number; a start in the future reads 0:00.
  * Same shape as the countdown's "m:ss" so the `format` option behaves identically.
  */
 export function elapsedClock(now: number, since: number): string {
+  if (!validStart(since) || !Number.isFinite(now)) return '0:00';
   const t = Math.max(0, Math.floor((now - since) / 1000));
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 }

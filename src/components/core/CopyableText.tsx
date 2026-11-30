@@ -4,7 +4,7 @@ import {webStyle} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from './Icon';
 import {IconButton} from '../buttons/IconButton';
-import {copyText, copyAnnouncement, copyButtonName} from './clipboard.js';
+import {copyText, copyAnnouncement, copyButtonName, copyOutcome} from './clipboard.js';
 
 /**
  * A read-only value, usually an identifier a person has to read out or paste into a support form, with a
@@ -17,9 +17,10 @@ import {copyText, copyAnnouncement, copyButtonName} from './clipboard.js';
  *
  * How copying works. React Native has no clipboard of its own, so the component tries the web clipboard
  * (async API, then the legacy fallback) and then calls `onCopy(value)`, which is where a device app does
- * its own copy (`Clipboard.setStringAsync`) or shows a snackbar. The copy counts as done when the web
- * clipboard worked or `onCopy` did not throw or return false. When neither happened (a device with no
- * `onCopy`) the region says `failedLabel` instead of claiming a copy that did not occur.
+ * its own copy (`Clipboard.setStringAsync`) or shows a snackbar. `onCopy` returning false or throwing is a
+ * failure and returning true is a success. Returning nothing counts as a success only when the web copy did
+ * not fail: after a failed web copy a void callback cannot vouch for it. With no `onCopy`, only a working web
+ * clipboard counts. A failure says `failedLabel` instead of claiming a copy that did not occur.
  *
  * Layout. The value and the button wrap: when both do not fit on a line (a long identifier, a large
  * system font) the 48dp button drops below the text instead of overflowing, and a long unbroken value
@@ -39,7 +40,7 @@ export interface CopyableTextProps {
   copiedLabel?: string;
   /** Announced when nothing could be copied. Default "Could not copy". */
   failedLabel?: string;
-  /** Runs after the web clipboard attempt. Return false (or throw) to report a failed copy. On a device this is where the copy happens. */
+  /** Runs after the web clipboard attempt. Return false (or throw) to report a failed copy, true for success; returning nothing counts as success unless the web copy failed. On a device this is where the copy happens. */
   onCopy?: (value: string) => void | boolean | Promise<void | boolean>;
   style?: object;
 }
@@ -60,15 +61,16 @@ export function CopyableText({value, label, copyLabel = 'Copy', copiedLabel = 'C
   React.useEffect(() => () => clearTimeout(timer.current), []);
 
   const press = async () => {
-    let ok = await copyText(value);
+    const web = await copyText(value);
+    let result: unknown;
     if (onCopy) {
       try {
-        const r = await onCopy(value);
-        ok = r === false ? false : true;
+        result = await onCopy(value);
       } catch {
-        ok = false;
+        result = 'threw';
       }
     }
+    const ok = copyOutcome(web, result, !!onCopy);
     setState(ok ? 'copied' : 'failed');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState('idle'), RESET_MS);

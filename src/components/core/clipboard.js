@@ -8,7 +8,8 @@
  *
  * @param {string} value
  * @param {{navigator?: any, document?: any}} [env]
- * @returns {Promise<boolean>} whether the text reached the clipboard
+ * @returns {Promise<boolean | null>} true: reached the clipboard; false: attempted and failed; null: no web
+ *   clipboard exists here (a device), so nothing was attempted
  */
 export async function copyText(value, env = globalThis) {
   const nav = env.navigator;
@@ -38,7 +39,22 @@ export async function copyText(value, env = globalThis) {
       doc.body.removeChild(area);
     }
   }
-  return false;
+  return null;
+}
+
+/**
+ * Did the copy succeed? `web` is copyText's result. `result` is what `onCopy` returned (`'threw'` if it threw),
+ * `hasOnCopy` says whether one was given.
+ *   no onCopy: only a working web clipboard counts;
+ *   onCopy returned false or threw: failed; returned true: succeeded;
+ *   onCopy returned nothing: succeeded unless the web copy was attempted and failed. A callback that returns
+ *     void cannot vouch for a copy that visibly failed; on a device (web === null) it is the only copy there is.
+ */
+export function copyOutcome(web, result, hasOnCopy) {
+  if (!hasOnCopy) return web === true;
+  if (result === false || result === 'threw') return false;
+  if (result === true) return true;
+  return web !== false;
 }
 
 /** The words for a copy state, spoken by the live region. Idle is silent so the region only changes on a result. */

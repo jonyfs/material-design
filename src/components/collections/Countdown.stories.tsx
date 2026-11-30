@@ -1,6 +1,7 @@
 import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {Countdown, ElapsedTimer} from './Countdown';
 
@@ -39,5 +40,44 @@ export const CountUp: Story = {
   render: (args) => {
     const [start] = React.useState(() => Date.now() - 125000);
     return <Countdown {...args} since={start} />;
+  },
+};
+
+const FIXED = Date.UTC(2026, 10, 30, 12, 0, 0);
+
+/** With an injected clock the output is exact: 125 s after the start reads 2:05 and says "2 minutes elapsed". */
+export const CountUpFixedClock: Story = {
+  args: {endsAt: undefined},
+  render: (args) => <Countdown {...args} since={FIXED - 125000} now={() => FIXED} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await step('shows elapsed m:ss', async () => {
+      await expect(canvas.getByText('2:05')).toBeInTheDocument();
+      // negative control: it is not counting down from a deadline
+      await expect(canvas.queryByText('0:00')).toBeNull();
+    });
+    await step('the live region says the whole minutes elapsed', async () => {
+      await expect(canvasElement.querySelector('[aria-live="polite"]')?.textContent).toBe('2 minutes elapsed');
+    });
+  },
+};
+
+/** An unusable `since` shows 0:00, never NaN, and warns once in the console. */
+export const CountUpInvalidStart: Story = {
+  args: {endsAt: undefined},
+  render: (args) => <Countdown {...args} since={0} now={() => FIXED} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('0:00')).toBeInTheDocument();
+    await expect(canvasElement.textContent).not.toMatch(/NaN/);
+    await expect(canvasElement.querySelector('[aria-live="polite"]')?.textContent).toBe('');
+  },
+};
+
+/** Counting down with the same injected clock: 90 s left reads 1:30. */
+export const CountDownFixedClock: Story = {
+  render: (args) => <Countdown {...args} endsAt={FIXED + 90000} duration={120000} now={() => FIXED} />,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByText('1:30')).toBeInTheDocument();
   },
 };

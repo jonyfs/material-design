@@ -3,7 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {LinearProgress} from './LinearProgress';
-import {remainingAnnouncement, elapsedAnnouncement, elapsedMark, countdownLive, elapsedClock, type CountdownLabels} from './timeCopy';
+import {remainingAnnouncement, elapsedAnnouncement, elapsedMark, countdownLive, elapsedClock, validStart, type CountdownLabels} from './timeCopy';
 
 /**
  * Time running out — a slot held while the client finishes booking, an offer, a code's validity.
@@ -37,6 +37,8 @@ export interface CountdownProps {
   labels?: Partial<CountdownLabels>;
   onExpired?: () => void;
   icon?: string | null;
+  /** Clock in epoch ms. Defaults to `Date.now`. Inject a fixed one in tests and stories: with a constant the display does not move. */
+  now?: () => number;
   style?: object;
 }
 
@@ -45,17 +47,22 @@ const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); retu
 export function Countdown({
   endsAt, since, duration, format = (t) => t, announceAt = [60, 10], icon = 'timer', warnBelow = 60,
   announce = remainingAnnouncement, labels,
-  onExpired, style,
+  onExpired, now: clock = Date.now, style,
 }: CountdownProps) {
   const {colors, typescale} = useTheme();
   const countUp = endsAt === undefined && since !== undefined;
-  if (endsAt !== undefined && since !== undefined && typeof console !== 'undefined') console.warn('Countdown: pass either `endsAt` or `since`, not both. Using `endsAt`.');
-  if (endsAt === undefined && since === undefined && typeof console !== 'undefined') console.warn('Countdown: pass `endsAt` (count down) or `since` (count up).');
   const target = countUp ? since : endsAt;
+  const warned = React.useRef(false);
+  if (!warned.current && typeof console !== 'undefined') {
+    /* Once per mount: this runs on every tick and a warning each second would drown the console. */
+    if (endsAt !== undefined && since !== undefined) { warned.current = true; console.warn('Countdown: pass either `endsAt` or `since`, not both. Using `endsAt`.'); }
+    else if (endsAt === undefined && since === undefined) { warned.current = true; console.warn('Countdown: pass `endsAt` (count down) or `since` (count up).'); }
+    else if (countUp && !validStart(typeof since === 'number' ? since : Date.parse(since as string))) { warned.current = true; console.warn('Countdown: `since` is not a usable start time (an ISO string or epoch ms after 1970). Showing 0:00.'); }
+  }
   const end = typeof target === 'number' ? target : target === undefined ? NaN : Date.parse(target);
-  const [now, setNow] = React.useState(() => Date.now());
+  const [now, setNow] = React.useState(() => clock());
   const fired = React.useRef(false);
-  React.useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  React.useEffect(() => { const id = setInterval(() => setNow(clock()), 1000); return () => clearInterval(id); }, []);
   const left = end - now;
   const secs = Math.max(0, Math.ceil(left / 1000));
   React.useEffect(() => { if (!countUp && left <= 0 && !fired.current) { fired.current = true; onExpired?.(); } }, [left <= 0]);
@@ -82,7 +89,7 @@ export function Countdown({
    whichever mode is used (the early return above sits after every hook the countdown needs). */
 function CountUp({start, now, format, icon, style}: {start: number; now: number; format: (t: string) => string; icon: string | null; style?: object}) {
   const {colors, typescale} = useTheme();
-  const minutes = Math.max(0, Math.floor((now - start) / 60000));
+  const minutes = validStart(start) ? Math.max(0, Math.floor((now - start) / 60000)) : 0;
   const live = minutes > 0 ? elapsedAnnouncement(minutes) : '';
   return (
     <View style={[styles.root, style]}>

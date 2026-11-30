@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
+import {cleanCode} from './otpCode.js';
 
 /**
  * A one-time code — the 4–8 digits sent by SMS or email to confirm a sign-in.
@@ -47,7 +48,7 @@ export function OTPInput({
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
 
-  const clean = (t: string) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
+  const clean = (t: string) => cleanCode(t, length, alphanumeric);
   const onText = (t: string) => {
     const c = clean(t);
     onChangeText?.(c);
@@ -72,7 +73,7 @@ export function OTPInput({
           onChangeText={onText}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          maxLength={length}
+          /* No native maxLength here: it would cut a pasted "123 456" to "123 45" before cleanCode removes the space. */
           keyboardType={alphanumeric ? 'default' : 'number-pad'}
           inputMode={alphanumeric ? 'text' : 'numeric'}
           textContentType="oneTimeCode"
