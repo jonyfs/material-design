@@ -59,14 +59,19 @@ export function Floor() {
 
 export function TableDetail({route}: {route: Route}) {
   const nav = useAppNav();
-  const [s, set] = useAppState<PosState, PosState>();
+  const [s, set, store] = useAppState<PosState, PosState>();
   const t = tableOf(String(route.params?.id));
   const o = s.orders.find((x) => x.tableId === t.id && x.status === 'open');
   const [guests, setGuests] = React.useState(Math.min(2, t.seats));
   const seat = () => {
-    const n = s.seq.order + 1;
-    set((st: PosState) => ({orders: [...st.orders, {id: `o${n}`, tableId: t.id, guests, lines: [], discountPct: 0, tipPct: 15, status: 'open' as const, kitchen: 'none' as const, readyAt: null, paid: 0}], seq: {...st.seq, order: n}}));
-    nav.replace({screen: 'order', params: {id: `o${n}`}, title: `${t.name} order`});
+    // The order number comes from a counter read inside the update, and a second press finds the open order instead of making another.
+    set((st: PosState) => {
+      if (st.orders.some((x) => x.tableId === t.id && x.status === 'open')) return {};
+      const n = st.seq.order + 1;
+      return {orders: [...st.orders, {id: `o${n}`, tableId: t.id, guests, lines: [], discountPct: 0, tipPct: 15, status: 'open' as const, kitchen: 'none' as const, readyAt: null, paid: 0}], seq: {...st.seq, order: n}};
+    });
+    const made = store.getState().orders.find((x) => x.tableId === t.id && x.status === 'open');
+    if (made) nav.replace({screen: 'order', params: {id: made.id}, title: `${t.name} order`});
   };
   return (
     <ScreenScroll maxWidth={560}>
@@ -114,22 +119,20 @@ export function OrderDetail({route}: {route: Route}) {
   const t = tableOf(o.tableId);
   const tot = orderTotals(o);
   const live = o.status === 'open';
-  const vu = s.voidUndo?.orderId === o.id ? s.voidUndo : null;
-  const lu = s.lineUndo?.orderId === o.id ? s.lineUndo : null;
+  const tk = s.toast && s.toast.orderId === o.id ? s.toast : null;
   const setQty = (itemId: string, qty: number) => upd(set, o.id, {lines: pos.setQty(o.lines, itemId, qty), kitchen: o.kitchen === 'served' ? 'none' : o.kitchen});
   const removeLine = (itemId: string) => {
     const index = o.lines.findIndex((l) => l.itemId === itemId);
     if (index < 0) return;
     const line = o.lines[index];
-    set((st: PosState) => ({orders: st.orders.map((x) => (x.id === o.id ? {...x, lines: x.lines.filter((l) => l.itemId !== itemId)} : x)), seq: {...st.seq, undo: st.seq.undo + 1}, lineUndo: {orderId: o.id, line, index, n: st.seq.undo + 1}}));
+    set((st: PosState) => ({orders: st.orders.map((x) => (x.id === o.id ? {...x, lines: x.lines.filter((l) => l.itemId !== itemId)} : x)), toast: pos.replaceToast(st.toast, {kind: 'line' as const, orderId: o.id, line, index})}));
   };
   const undoLine = () => set((st: PosState) => {
-    const k = st.lineUndo;
-    const cur = st.orders.find((x) => x.id === k?.orderId);
-    if (!k || !cur || cur.status !== 'open' || cur.lines.some((l) => l.itemId === k.line.itemId)) return {lineUndo: null};
-    const lines = [...cur.lines];
-    lines.splice(Math.min(k.index, lines.length), 0, k.line);
-    return {orders: st.orders.map((x) => (x.id === cur.id ? {...x, lines} : x)), lineUndo: null};
+    const k = st.toast;
+    if (!k || k.kind !== 'line') return {};
+    const cur = st.orders.find((x) => x.id === k.orderId);
+    const lines = cur && cur.status === 'open' ? pos.restoreLine(cur.lines, k) : null;
+    return {orders: lines ? st.orders.map((x) => (x.id === k.orderId ? {...x, lines} : x)) : st.orders, toast: null};
   });
   const fire = () => {
     if (!o.lines.length) return;
@@ -144,18 +147,17 @@ export function OrderDetail({route}: {route: Route}) {
   };
   const doVoid = () => {
     setDlg(null);
-    set((st: PosState) => ({orders: st.orders.map((x) => (x.id === o.id && x.status === 'open' ? {...x, status: 'void' as const} : x)), seq: {...st.seq, undo: st.seq.undo + 1}, voidUndo: {orderId: o.id, n: st.seq.undo + 1}}));
+    set((st: PosState) => ({orders: st.orders.map((x) => (x.id === o.id && x.status === 'open' ? {...x, status: 'void' as const} : x)), toast: pos.replaceToast(st.toast, {kind: 'void' as const, orderId: o.id})}));
   };
   const undoVoid = () => set((st: PosState) => {
-    const k = st.voidUndo;
-    const cur = st.orders.find((x) => x.id === k?.orderId);
-    // Only reopen if the table has not been given to another party meanwhile.
-    const taken = cur ? st.orders.some((x) => x.id !== cur.id && x.tableId === cur.tableId && x.status === 'open') : true;
-    return k && cur && cur.status === 'void' && !taken ? {orders: st.orders.map((x) => (x.id === cur.id ? {...x, status: 'open' as const} : x)), voidUndo: null} : {voidUndo: null};
+    const k = st.toast;
+    if (!k || k.kind !== 'void') return {};
+    const next = pos.reopenVoid(st.orders, k.orderId);
+    return {orders: next ?? st.orders, toast: null};
   });
   const shares = pos.splitBill(tot.total, parts);
-  const toastText = lu ? `Removed ${itemOf(lu.line.itemId)?.name ?? 'item'}` : vu ? (o.status === 'void' ? `Voided ${t.name} order` : 'Order was already changed') : null;
-  const toastUndo = lu ? undoLine : vu && o.status === 'void' ? undoVoid : undefined;
+  const toastText = !tk ? null : tk.kind === 'line' ? `Removed ${itemOf(tk.line.itemId)?.name ?? 'item'}` : o.status === 'void' ? `Voided ${t.name} order` : null;
+  const toastUndo = !tk ? undefined : tk.kind === 'line' ? undoLine : o.status === 'void' ? undoVoid : undefined;
   return (
     <View style={{flex: 1, minHeight: 0}}>
       <ScreenScroll maxWidth={640}>
@@ -205,7 +207,7 @@ export function OrderDetail({route}: {route: Route}) {
         ) : null}
         <View style={{height: 72}} />
       </ScreenScroll>
-      <Toast text={toastText} onUndo={toastUndo} onDismiss={() => set({lineUndo: null, voidUndo: null})} />
+      <Toast text={toastText} onUndo={toastUndo} onDismiss={() => set({toast: null})} />
       <Dialog open={dlg === 'void'} headline="Void this order?" onDismiss={() => setDlg(null)}
         actions={<><Button variant="text" size="m" onPress={() => setDlg(null)}>Keep order</Button><Button variant="filled" size="m" onPress={doVoid}>Void order</Button></>}>
         The table is freed and nothing is charged. You can undo this right after.

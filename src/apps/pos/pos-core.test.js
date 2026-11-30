@@ -93,3 +93,26 @@ test('plural', () => {
   assert.equal(p.plural(1, 'order'), '1 order');
   assert.equal(p.plural(0, 'order'), '0 orders');
 });
+
+test('restoreLine puts a removed line back at its index, and is a no-op when the item is back already', () => {
+  const lines = [{itemId: 'a', qty: 1}, {itemId: 'c', qty: 2}];
+  assert.deepEqual(p.restoreLine(lines, {line: {itemId: 'b', qty: 3}, index: 1}), [{itemId: 'a', qty: 1}, {itemId: 'b', qty: 3}, {itemId: 'c', qty: 2}]);
+  assert.deepEqual(p.restoreLine([], {line: {itemId: 'b', qty: 3}, index: 5}), [{itemId: 'b', qty: 3}]);
+  assert.equal(p.restoreLine(lines, {line: {itemId: 'a', qty: 9}, index: 0}), null);
+});
+
+test('reopenVoid only reopens a void order whose table is still free', () => {
+  const orders = [{id: 'o1', tableId: 't1', status: 'void'}, {id: 'o2', tableId: 't2', status: 'open'}];
+  assert.deepEqual(p.reopenVoid(orders, 'o1').map((o) => o.status), ['open', 'open']);
+  assert.equal(p.reopenVoid(orders, 'o2'), null);
+  assert.equal(p.reopenVoid(orders, 'zzz'), null);
+  assert.equal(p.reopenVoid([...orders, {id: 'o3', tableId: 't1', status: 'open'}], 'o1'), null);
+  assert.equal(p.reopenVoid([{id: 'o1', tableId: 't1', status: 'paid'}], 'o1'), null);
+});
+
+test('replaceToast: a newer action always replaces the older toast', () => {
+  const first = {kind: 'line', orderId: 'o1'};
+  const second = {kind: 'void', orderId: 'o1'};
+  assert.equal(p.replaceToast(first, second), second);
+  assert.equal(p.replaceToast(second, null), null);
+});

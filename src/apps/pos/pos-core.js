@@ -69,4 +69,22 @@ function weeklyHours(days) {
 function cutAtHour(series, hour) { return series.slice(0, Math.max(0, hour + 1)); }
 function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 
-module.exports = {formatCents, parseCents, setQty, subtotal, discountCents, taxCents, tipCents, totals, splitBill, tableState, weeklyHours, cutAtHour, plural};
+/** Put a removed line back at its old position; null when the item was added again meanwhile (Undo must not duplicate or overwrite). */
+function restoreLine(lines, {line, index}) {
+  if (lines.some((l) => l.itemId === line.itemId)) return null;
+  const next = [...lines];
+  next.splice(Math.min(Math.max(0, index), next.length), 0, line);
+  return next;
+}
+
+/** Reopen a voided order, only if it is still void and no other open order took its table. Null otherwise. */
+function reopenVoid(orders, id) {
+  const o = orders.find((x) => x.id === id);
+  if (!o || o.status !== 'void' || orders.some((x) => x.id !== id && x.tableId === o.tableId && x.status === 'open')) return null;
+  return orders.map((x) => (x.id === id ? {...x, status: 'open'} : x));
+}
+
+/** One toast slot per screen: the newest action replaces the older toast, and with it its Undo. */
+function replaceToast(_old, next) { return next; }
+
+module.exports = {restoreLine, reopenVoid, replaceToast, formatCents, parseCents, setQty, subtotal, discountCents, taxCents, tipCents, totals, splitBill, tableState, weeklyHours, cutAtHour, plural};

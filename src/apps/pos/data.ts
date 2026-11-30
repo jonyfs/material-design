@@ -15,7 +15,7 @@ export interface DayHours { open: boolean; intervals: Interval[] }
 
 type Tot = {subtotal: number; discount: number; tax: number; tip: number; total: number};
 /** The pure core with its types spelled out (the module is plain JavaScript). */
-export const pos = unwrap<typeof posModule>(posModule) as unknown as Omit<typeof posModule, 'setQty' | 'subtotal' | 'totals' | 'tableState' | 'weeklyHours' | 'splitBill' | 'cutAtHour'> & {
+export const pos = unwrap<typeof posModule>(posModule) as unknown as Omit<typeof posModule, 'setQty' | 'subtotal' | 'totals' | 'tableState' | 'weeklyHours' | 'splitBill' | 'cutAtHour' | 'restoreLine' | 'reopenVoid'> & {
   setQty(lines: Line[], itemId: string, qty: number): Line[];
   subtotal(lines: Line[], menu: Item[]): number;
   totals(o: {lines: Line[]; menu: Item[]; discountPct?: number; tipPct?: number; taxBp?: number}): Tot;
@@ -23,6 +23,8 @@ export const pos = unwrap<typeof posModule>(posModule) as unknown as Omit<typeof
   weeklyHours(d: DayHours[]): number;
   splitBill(total: number, n: number): number[];
   cutAtHour<T>(s: T[], hour: number): T[];
+  restoreLine(lines: Line[], r: {line: Line; index: number}): Line[] | null;
+  reopenVoid(orders: Order[], id: string): Order[] | null;
 };
 
 export const TAX_BP = 825;
@@ -67,15 +69,15 @@ export const initialHours: DayHours[] = [day(true, ['11:00', '22:00']), day(true
 
 export interface PosState {
   orders: Order[]; off: Record<string, boolean>; hours: DayHours[];
-  seq: {order: number; undo: number};
+  seq: {order: number};
   floorFilter: string; orderTab: string; menuCat: string; menuOrder: string; reportLoading: boolean;
-  voidUndo: {orderId: string; n: number} | null;
-  lineUndo: {orderId: string; line: Line; index: number; n: number} | null;
+  /** One toast slot for the order screen: the newest action replaces the older one and its Undo. */
+  toast: {kind: 'line'; orderId: string; line: Line; index: number} | {kind: 'void'; orderId: string} | null;
   /** Real-time kitchen timers started by Fire: order id to end time in ms. */
 }
 export const initialState: PosState = {
-  orders, off: {}, hours: initialHours, seq: {order: orders.length, undo: 0}, floorFilter: 'all', orderTab: 'open', menuCat: 'Mains', menuOrder: '', reportLoading: false,
-  voidUndo: null, lineUndo: null,
+  orders, off: {}, hours: initialHours, seq: {order: orders.length}, floorFilter: 'all', orderTab: 'open', menuCat: 'Mains', menuOrder: '', reportLoading: false,
+  toast: null,
 };
 
 export const itemOf = (id: string) => menu.find((m) => m.id === id);
