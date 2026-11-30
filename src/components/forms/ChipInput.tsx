@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
+import {View, Text, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
+import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import type {KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
@@ -95,7 +96,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
             placeholder={value.length ? '' : placeholder}
             placeholderTextColor={colors.onSurfaceVariant}
             accessibilityLabel={label + ', ' + value.length + ' added'}
-            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]}
+            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
           />
         ) : null}
       </View>

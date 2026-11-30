@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, Pressable, TextInput, StyleSheet} from '../../rn';
+import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
+import {inputFocusReset} from '../core/focusReset.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
@@ -33,10 +34,10 @@ function UnitInput({value, min, max, label, onCommit}: {value: number; min: numb
         focusRing={false}
         cursorColor={colors.primary}
         accessibilityLabel={label}
-        style={{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: 8, fontVariant: ['tabular-nums'],
+        style={[{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: 8, fontVariant: ['tabular-nums'],
           borderWidth: focused ? 2 : 0, borderColor: colors.primary,
           backgroundColor: focused ? colors.primaryContainer : colors.surfaceContainerHighest,
-          color: focused ? colors.onPrimaryContainer : colors.onSurface}} />
+          color: focused ? colors.onPrimaryContainer : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]} />
       <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{label}</Text>
     </View>
   );

@@ -1,4 +1,5 @@
 import React from 'react';
+import {expect, userEvent, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SearchBar} from './SearchBar';
 import {Icon} from '../core/Icon';
@@ -18,6 +19,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+/** The browser's own focus outline must not draw a second box inside the field. */
+export const NoBrowserFocusBox: Story = {
+  play: async ({canvasElement, step}) => {
+    const input = within(canvasElement).getAllByRole('textbox')[0] as HTMLInputElement;
+    await step('focus and type', async () => {
+      await userEvent.click(input);
+      await userEvent.type(input, 'Hello');
+      await expect(input).toHaveFocus();
+    });
+    await step('no browser outline on the input', async () => {
+      await expect(getComputedStyle(input).outlineStyle).toBe('none');
+    });
+  },
+};
 export const WithText: Story = {args: {value: 'Material design'}};
 export const WithLeadingAndTrailing: Story = {args: {leading: <Icon name="menu" />, trailing: <Icon name="mic" />, placeholder: 'Search your files'}};
 export const Disabled: Story = {args: {disabled: true}};
