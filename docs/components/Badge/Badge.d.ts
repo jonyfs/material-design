@@ -9,4 +9,4 @@ export interface BadgeProps {
 }
 
 /** Small count or dot marker, usually pinned to an icon. */
-export declare function Badge(props: BadgeProps): JSX.Element;
+export declare function Badge(props: BadgeProps): import('react').JSX.Element;

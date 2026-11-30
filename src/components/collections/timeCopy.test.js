@@ -43,3 +43,23 @@ test('countdown live: mark text while running, time up at zero, overridable', ()
   assert.equal(countdownLive(0, 10, announce), 'Time is up');
   assert.equal(countdownLive(0, 10, announce, {timeUp: 'Tempo esgotado'}), 'Tempo esgotado');
 });
+
+import {elapsedClock, validStart} from './timeCopy.ts';
+test('elapsed clock: an unusable start falls back to 0:00 instead of NaN or an epoch-sized number', () => {
+  const now = 1_700_000_000_000;
+  for (const bad of [NaN, undefined, 0, -5, Infinity]) assert.equal(elapsedClock(now, bad), '0:00');
+  assert.equal(elapsedClock(NaN, 1000), '0:00');
+});
+test('validStart: only a finite positive timestamp counts', () => {
+  assert.equal(validStart(1000), true);
+  for (const bad of [NaN, 0, -1, Infinity, undefined, null, '2026']) assert.equal(validStart(bad), false);
+});
+test('elapsed clock with a fixed clock: m:ss counting up, floored, never negative', () => {
+  const since = 1_000_000;
+  assert.equal(elapsedClock(since, since), '0:00');
+  assert.equal(elapsedClock(since + 999, since), '0:00');
+  assert.equal(elapsedClock(since + 1000, since), '0:01');
+  assert.equal(elapsedClock(since + 65_000, since), '1:05');
+  assert.equal(elapsedClock(since + 3_600_000, since), '60:00');
+  assert.equal(elapsedClock(since - 5000, since), '0:00');
+});

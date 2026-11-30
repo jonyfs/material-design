@@ -25,5 +25,5 @@ export interface ExpandedFullScreenSearchBarProps {
   style?: object;
 }
 
-export declare function AppBarWithSearch(props: AppBarWithSearchProps): JSX.Element;
-export declare function ExpandedFullScreenSearchBar(props: ExpandedFullScreenSearchBarProps): JSX.Element | null;
+export declare function AppBarWithSearch(props: AppBarWithSearchProps): import('react').JSX.Element;
+export declare function ExpandedFullScreenSearchBar(props: ExpandedFullScreenSearchBarProps): import('react').JSX.Element | null;

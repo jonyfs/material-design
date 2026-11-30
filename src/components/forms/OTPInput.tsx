@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
+import {cleanCode} from './otpCode.js';
 
 /**
  * A one-time code — the 4–8 digits sent by SMS or email to confirm a sign-in.
@@ -31,6 +32,8 @@ export interface OTPInputProps {
   error?: boolean;
   errorText?: string;
   label?: string;
+  /** `cells` (default): one box per character. `single`: one visible field with letter spacing, better for paste and password managers. */
+  variant?: 'cells' | 'single';
   autoFocus?: boolean;
   disabled?: boolean;
   style?: object;
@@ -38,14 +41,14 @@ export interface OTPInputProps {
 
 export function OTPInput({
   length = 6, value = '', onChangeText, onComplete, alphanumeric = false, secure = false,
-  error = false, errorText, label = 'Verification code', autoFocus, disabled, style,
+  error = false, errorText, label = 'Verification code', variant = 'cells', autoFocus, disabled, style,
 }: OTPInputProps) {
   const {colors, typescale, shape} = useTheme();
   const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
 
-  const clean = (t: string) => (alphanumeric ? t.replace(/[^0-9a-z]/gi, '').toUpperCase() : t.replace(/\D/g, '')).slice(0, length);
+  const clean = (t: string) => cleanCode(t, length, alphanumeric);
   const onText = (t: string) => {
     const c = clean(t);
     onChangeText?.(c);
@@ -56,6 +59,43 @@ export function OTPInput({
      in the middle. It is spacing, not a hyphen, because a typed hyphen would land in the value. */
   const half = length % 2 === 0 && length >= 6 ? length / 2 : -1;
   const active = Math.min(value.length, length - 1);
+
+  const name = label + ', ' + length + (alphanumeric ? ' characters' : ' digits') + (error && errorText ? ', ' + errorText : '');
+  if (variant === 'single') {
+    /* The same contract in one visible field. Letter spacing spreads the characters the way the cells do;
+       the field is wide enough for `length` characters and never wider than its container. */
+    const border = disabled ? withAlpha(colors.onSurface, 0.12) : error ? colors.error : focused ? colors.primary : colors.outline;
+    return (
+      <View style={[styles.root, style]}>
+        <TextInput
+          ref={ref}
+          value={value}
+          onChangeText={onText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          /* No native maxLength here: it would cut a pasted "123 456" to "123 45" before cleanCode removes the space. */
+          keyboardType={alphanumeric ? 'default' : 'number-pad'}
+          inputMode={alphanumeric ? 'text' : 'numeric'}
+          textContentType="oneTimeCode"
+          autoComplete="one-time-code"
+          autoCapitalize={alphanumeric ? 'characters' : 'none'}
+          secureTextEntry={secure}
+          autoFocus={autoFocus}
+          editable={!disabled}
+          accessibilityLabel={name}
+          style={[typescale.headlineSmall, styles.singleField, {
+            width: Math.min(length * 28 + 32, 400), maxWidth: '100%', letterSpacing: 12, textAlign: 'center',
+            color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface,
+            borderColor: border, borderWidth: focused ? 3 : error ? 2 : 1, borderRadius: shape.small,
+            backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : error ? colors.errorContainer : colors.surfaceContainerHighest,
+          }]}
+        />
+        {error && errorText ? (
+          <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, style]}>
@@ -101,7 +141,7 @@ export function OTPInput({
         autoFocus={autoFocus}
         editable={!disabled}
         caretHidden
-        accessibilityLabel={label + ', ' + length + (alphanumeric ? ' characters' : ' digits') + (error && errorText ? ', ' + errorText : '')}
+        accessibilityLabel={name}
         style={[styles.input, {color: 'transparent'}]}
       />
       {error && errorText ? (
@@ -122,4 +162,5 @@ const styles = StyleSheet.create({
   caret: {position: 'absolute', width: 2, height: 24},
   input: {position: 'absolute', top: 0, start: 0, end: 0, height: 56, opacity: 0.01, fontSize: 1},
   err: {marginTop: 6},
+  singleField: {height: 56, paddingHorizontal: 12},
 });

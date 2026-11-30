@@ -11,4 +11,4 @@ export interface TopAppBarProps {
   style?: object;
 }
 
-export declare function TopAppBar(props: TopAppBarProps): JSX.Element;
+export declare function TopAppBar(props: TopAppBarProps): import('react').JSX.Element;

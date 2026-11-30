@@ -1,5 +1,10 @@
 # Button
 
+**Touch target.** xs (32dp) and s (40dp) keep their drawn height, but the pressable reaches 48dp:
+`hitSlop` on device, and an invisible `TouchTarget` child on the web (react-native-web ignores
+`hitSlop`). The reach is vertical only (8dp for xs, 4dp for s), so a row of buttons never steals
+presses from its neighbours; in a column, leave at least 8dp between xs buttons.
+
 ```tsx
 <Button onPress={save}>Save</Button>
 <Button variant="tonal" icon={<Icon name="add" size={18} />}>New</Button>

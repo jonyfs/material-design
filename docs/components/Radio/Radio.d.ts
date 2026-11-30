@@ -9,4 +9,4 @@ export interface RadioProps {
 }
 
 /** Radio button — single-choice, so it takes selected/onSelect rather than a toggle. */
-export declare function Radio(props: RadioProps): JSX.Element;
+export declare function Radio(props: RadioProps): import('react').JSX.Element;

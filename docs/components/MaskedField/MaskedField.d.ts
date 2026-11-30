@@ -25,7 +25,7 @@ export interface MaskedFieldProps {
  * Text field that masks as you type and verifies the format's real check digits.
  * Complains on blur or at full length, then re-checks every keystroke so the error clears immediately.
  */
-export declare function MaskedField(props: MaskedFieldProps): JSX.Element;
+export declare function MaskedField(props: MaskedFieldProps): import('react').JSX.Element;
 
 export interface CodeFormatSpec {
   mask: string;

@@ -10,7 +10,7 @@ export interface ToggleButtonProps {
   style?: object;
 }
 
-export declare function ToggleButton(props: ToggleButtonProps): JSX.Element;
+export declare function ToggleButton(props: ToggleButtonProps): import('react').JSX.Element;
 
 export declare const ElevatedToggleButton: React.FC<ToggleButtonProps>;
 

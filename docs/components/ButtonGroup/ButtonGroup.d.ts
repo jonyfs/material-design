@@ -4,4 +4,4 @@ export interface ButtonGroupProps {
   style?: object;
 }
 
-export declare function ButtonGroup(props: ButtonGroupProps): JSX.Element;
+export declare function ButtonGroup(props: ButtonGroupProps): import('react').JSX.Element;

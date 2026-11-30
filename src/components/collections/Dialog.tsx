@@ -3,6 +3,9 @@ import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useWindowD
 import {useTheme} from '../../theme/ThemeContext';
 import {dialogMaxHeight} from './dialogSizing';
 import {useScrollableBody} from '../useScrollableBody';
+import {webProps} from '../../webStyle';
+import {dialogRole, scrimA11y, scrimWebProps, describedBy} from './dialogA11y';
+import type {DialogRole} from './dialogA11y';
 
 /**
  * Dialog — a centred surface over a scrim, with optional icon, headline, body and an action row.
@@ -26,6 +29,12 @@ export interface DialogProps {
   onDismiss?: () => void;
   /** Accessible name of the scrollable body when it overflows. Defaults to the headline. */
   bodyLabel?: string;
+  /** `alertdialog` for a destructive or urgent confirmation that needs an answer; `dialog` (default) otherwise. */
+  role?: DialogRole;
+  /** Names the scrim as a dismiss button for assistive technology. Without it the scrim stays hidden from it. */
+  dismissLabel?: string;
+  /** The control that receives focus on open, for example the safest action of a destructive confirmation. Defaults to the first focusable element. */
+  initialFocusRef?: {current: any};
   style?: object;
 }
 
@@ -39,27 +48,35 @@ const styles = StyleSheet.create({
 
 let dialogUid = 0;
 
-export function Dialog({open = false, icon, headline, children, actions, stackedActions = false, onDismiss, bodyLabel, style}: DialogProps) {
+export function Dialog({open = false, icon, headline, children, actions, stackedActions = false, onDismiss, bodyLabel, role, dismissLabel, initialFocusRef, style}: DialogProps) {
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
   const {height: windowHeight} = useWindowDimensions();
   const bodyProps = useScrollableBody(bodyLabel ?? headline ?? 'Dialog content');
-  const hid = React.useMemo(() => 'md-dialog-' + ++dialogUid, []);
+  const uid = React.useMemo(() => ++dialogUid, []);
+  const hid = 'md-dialog-' + uid;
+  const bid = hid + '-body';
   /* Was `role="alert"` with no modal behaviour: focus stayed behind the scrim, Tab walked the page
      underneath and the scrim's "Dismiss" was the first tab stop. Now a dialog: focus moves in, Tab is
      trapped, Escape dismisses, and focus returns to the control that opened it. */
-  useModalFocus(open, {ref: surface, onDismiss});
+  useModalFocus(open, {ref: surface, onDismiss, initialFocusRef});
+  const scrim = scrimA11y(dismissLabel);
   if (!open) return null;
   return (
     <View style={styles.scrim}>
       {/* The scrim is a pointer target only — invisible to the keyboard and to assistive tech. */}
       <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
-        accessibilityElementsHidden tabIndex={-1} />
+        accessibilityElementsHidden={scrim.hidden} accessibilityRole={scrim.accessibilityRole}
+        accessibilityLabel={scrim.accessibilityLabel} tabIndex={-1}
+        /* react-native-web 0.21 drops accessibilityElementsHidden, so the web gets aria-hidden itself. */
+        {...webProps(scrimWebProps(dismissLabel))} />
       <View
         ref={surface}
-        accessibilityRole={'dialog' as any}
+        accessibilityRole={dialogRole(role) as any}
+        {...webProps({role: dialogRole(role), 'aria-modal': true})}
         accessibilityViewIsModal
         aria-labelledby={headline ? hid : undefined}
+        aria-describedby={describedBy({role, textBody: typeof children === 'string', hasBody: children != null, id: bid})}
         style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, style]}>
         {icon ? <View style={{alignItems: 'center', marginBottom: 16}}>{icon}</View> : null}
         {headline ? (
@@ -69,7 +86,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
         ) : null}
         {/* The body scrolls inside the surface so a long message or form never pushes the action row off
             screen; headline and actions stay pinned. */}
-        <ScrollView style={styles.body} {...bodyProps}>
+        <ScrollView nativeID={bid} style={styles.body} {...bodyProps}>
           {typeof children === 'string'
             ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
             : children}

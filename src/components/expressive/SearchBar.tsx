@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, TextInput, Pressable, StyleSheet} from '../../rn';
+import {View, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
+import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {withAlpha} from '../forms/TextField';
@@ -69,7 +70,7 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityLabel={accessibilityLabel ?? placeholder}
-        style={[styles.input, {color: disabled ? dim : colors.onSurface}]}
+        style={[styles.input, {color: disabled ? dim : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
       />
       {value && onChangeText && !disabled ? (
         <Pressable

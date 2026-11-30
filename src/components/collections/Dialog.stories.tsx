@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
+import {expect, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Dialog',
@@ -39,12 +40,75 @@ function Demo({initialOpen = false, autoHeight = false, ...props}: React.Compone
 }
 
 export const Default: Story = {render: (args) => <Demo {...args} />};
+/**
+ * react-native-web 0.21 does not map `accessibilityViewIsModal` or `accessibilityElementsHidden`, so the
+ * surface writes `aria-modal` and the unnamed scrim writes `aria-hidden` itself. The play test reads the DOM.
+ */
+export const OpenModalAria: Story = {
+  render: (args) => (
+    <Stage>
+      <Dialog {...args} open actions={<Button variant="text">Keep editing</Button>}>You can keep editing instead.</Dialog>
+    </Stage>
+  ),
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const surface = canvas.getByRole('dialog', {name: 'Discard draft?'});
+    await step('the surface is modal and described by its text body', async () => {
+      await expect(surface).toHaveAttribute('aria-modal', 'true');
+      await expect(canvasElement.querySelector('#' + surface.getAttribute('aria-describedby'))?.textContent).toBe('You can keep editing instead.');
+    });
+    await step('the unnamed scrim is hidden from assistive technology', async () => {
+      const scrim = surface.previousElementSibling as HTMLElement;
+      await expect(scrim).toHaveAttribute('aria-hidden', 'true');
+      await expect(scrim).not.toHaveAttribute('role', 'button');
+    });
+  },
+};
 /** An open dialog in a container that is only as tall as its trigger: the surface must keep its content height. */
 export const InAutoHeightContainer: Story = {render: (args) => <Demo {...args} initialOpen autoHeight />};
 export const StackedActions: Story = {args: {stackedActions: true}, render: (args) => <Demo {...args} />};
 export const LongContent: Story = {
   args: {headline: 'Discard this draft and all of its attached comments?', children: [LONG, LONG, LONG, LONG, LONG, LONG, LONG].join(' ')},
   render: (args) => <Demo {...args} />,
+};
+/** `bodyLabel` names the scrollable body, in place of the headline fallback. */
+export const CustomBodyLabel: Story = {
+  args: {headline: 'Discard this draft?', bodyLabel: 'Draft details', children: [LONG, LONG, LONG, LONG, LONG, LONG, LONG].join(' ')},
+  render: (args) => <Demo {...args} initialOpen />,
+};
+/**
+ * A destructive confirmation: `role="alertdialog"`, a named dismiss for assistive technology, and
+ * initial focus on the safest action ("Keep editing"), not on the destructive one.
+ */
+export const Destructive: Story = {
+  args: {headline: 'Delete this draft?', role: 'alertdialog', dismissLabel: 'Dismiss dialog'},
+  render: (args) => {
+    const safest = React.useRef<any>(null);
+    return (
+      <Demo {...args} initialOpen initialFocusRef={safest}
+        actions={<><Button ref={safest} variant="text">Keep editing</Button><Button variant="text">Delete draft</Button></>}>
+        This cannot be undone.
+      </Demo>
+    );
+  },
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await step('the surface is an alertdialog, labelled by its headline', async () => {
+      const d = canvas.getByRole('alertdialog', {name: 'Delete this draft?'});
+      await expect(d).toHaveAttribute('aria-modal', 'true');
+    });
+    await step('the surface is described by its body', async () => {
+      const d = canvas.getByRole('alertdialog');
+      const body = canvasElement.querySelector('#' + d.getAttribute('aria-describedby'));
+      await expect(body?.textContent).toBe('This cannot be undone.');
+    });
+    await step('focus starts on the safest action', async () => {
+      await expect(canvas.getByRole('button', {name: 'Keep editing'})).toHaveFocus();
+    });
+    await step('the scrim is a named dismiss button', async () => {
+      await expect(canvas.getByRole('button', {name: 'Dismiss dialog'})).toBeInTheDocument();
+    });
+  },
 };
 export const LongActionLabels: Story = {
   args: {

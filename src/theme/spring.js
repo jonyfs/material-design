@@ -12,7 +12,19 @@ export function dampingRatio(c, k, m = 1) {
 }
 
 /** Token `{damping: ratio, stiffness, mass}` to the `{damping: coefficient, ...}` React Native wants. */
-export function toRNSpring({damping, stiffness, mass = 1}) {
+export function toRNSpring(token) {
+  if (token === null || typeof token !== 'object') {
+    throw new TypeError(`toRNSpring: expected a {damping, stiffness, mass} token, got ${String(token)}`);
+  }
+  const {damping, stiffness, mass = 1} = token;
+  const num = (name, v, ok, rule) => {
+    if (typeof v !== 'number' || !Number.isFinite(v) || !ok(v)) {
+      throw new RangeError(`toRNSpring: ${name} must be a finite number ${rule}, got ${String(v)}`);
+    }
+  };
+  num('damping', damping, (v) => v >= 0, '>= 0 (a ratio)');
+  num('stiffness', stiffness, (v) => v > 0, '> 0');
+  num('mass', mass, (v) => v > 0, '> 0');
   return {damping: damping * 2 * Math.sqrt(stiffness * mass), stiffness, mass};
 }
 

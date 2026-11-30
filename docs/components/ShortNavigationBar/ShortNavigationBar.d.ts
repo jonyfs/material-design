@@ -8,4 +8,4 @@ export interface ShortNavigationBarProps {
   style?: object;
 }
 
-export declare function ShortNavigationBar(props: ShortNavigationBarProps): JSX.Element;
+export declare function ShortNavigationBar(props: ShortNavigationBarProps): import('react').JSX.Element;

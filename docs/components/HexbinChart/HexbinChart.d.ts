@@ -11,7 +11,7 @@ export interface HexbinChartProps {
 }
 
 /** Hexagons because a hex lattice has six equidistant neighbours — it distorts local density less. */
-export declare function HexbinChart(props: HexbinChartProps): JSX.Element;
+export declare function HexbinChart(props: HexbinChartProps): import('react').JSX.Element;
 
 export interface ContourChartProps {
   points?: XY[];
@@ -25,7 +25,7 @@ export interface ContourChartProps {
 }
 
 /** Filled level bands, not traced isolines — honest about its resolution via `grid`. */
-export declare function ContourChart(props: ContourChartProps): JSX.Element;
+export declare function ContourChart(props: ContourChartProps): import('react').JSX.Element;
 
 export interface QuadrantPoint { label?: string; x: number; y: number; }
 
@@ -43,7 +43,7 @@ export interface QuadrantChartProps {
   style?: object;
 }
 
-export declare function QuadrantChart(props: QuadrantChartProps): JSX.Element;
+export declare function QuadrantChart(props: QuadrantChartProps): import('react').JSX.Element;
 
 export interface VoronoiChartProps {
   points?: QuadrantPoint[];
@@ -55,7 +55,7 @@ export interface VoronoiChartProps {
   style?: object;
 }
 
-export declare function VoronoiChart(props: VoronoiChartProps): JSX.Element;
+export declare function VoronoiChart(props: VoronoiChartProps): import('react').JSX.Element;
 
 export interface MatrixChartProps {
   nodes?: string[];
@@ -69,4 +69,4 @@ export interface MatrixChartProps {
 }
 
 /** No edge crossings at all — readable where a force layout becomes a hairball. Paths are harder to trace. */
-export declare function MatrixChart(props: MatrixChartProps): JSX.Element;
+export declare function MatrixChart(props: MatrixChartProps): import('react').JSX.Element;

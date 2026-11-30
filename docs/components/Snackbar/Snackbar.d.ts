@@ -12,4 +12,4 @@ export interface SnackbarProps {
   style?: object;
 }
 
-export declare function Snackbar(props: SnackbarProps): JSX.Element;
+export declare function Snackbar(props: SnackbarProps): import('react').JSX.Element;

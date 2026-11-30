@@ -18,4 +18,4 @@ export interface ExpressiveTextFieldProps {
   style?: object;
 }
 
-export declare function ExpressiveTextField(props: ExpressiveTextFieldProps): JSX.Element;
+export declare function ExpressiveTextField(props: ExpressiveTextFieldProps): import('react').JSX.Element;

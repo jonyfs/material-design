@@ -18,4 +18,4 @@ export interface AppointmentCardProps {
   style?: object;
 }
 /** One appointment row; status drives the whole visual hierarchy. */
-export declare function AppointmentCard(props: AppointmentCardProps): JSX.Element;
+export declare function AppointmentCard(props: AppointmentCardProps): import('react').JSX.Element;

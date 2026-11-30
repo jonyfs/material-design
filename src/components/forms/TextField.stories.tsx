@@ -1,8 +1,11 @@
 import React from 'react';
-import {View} from '../../rn';
+import {View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
+import {expect, userEvent, within} from 'storybook/test';
+import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
+import {ToggleButton} from '../expressive/ToggleButton';
 
 const meta = {
   title: 'Forms/TextField',
@@ -43,6 +46,41 @@ export const Clearable: Story = {args: {clearable: true, value: 'Clear me'}};
 export const PrefixAndSuffix: Story = {args: {label: 'Amount', prefix: '$', suffix: 'USD', keyboardType: 'numeric'}};
 export const WithIcons: Story = {args: {label: 'Search', leading: <Icon name="search" />, trailing: <Icon name="mic" />}};
 export const Multiline: Story = {args: {label: 'Message', multiline: true, numberOfLines: 4, maxLength: 200}};
+/** The browser's own focus outline must not draw a second box inside the field: the container's 3dp
+ *  primary outline (outlined) or active indicator (filled) is the focus indication. Typing must not
+ *  move or resize anything. */
+function focusPlay(variant: 'outlined' | 'filled') {
+  return async ({canvasElement, step}: any) => {
+    const input = within(canvasElement).getByRole('textbox', {name: 'Name'}) as HTMLInputElement;
+    const box = () => input.parentElement!.parentElement!.parentElement!.parentElement!;
+    const indicator = () => [...box().querySelectorAll('div')].find((d) => {
+      const cs = getComputedStyle(d);
+      return variant === 'outlined' ? cs.borderTopWidth === '3px' : cs.height === '3px' && cs.position === 'absolute';
+    });
+    let before: DOMRect;
+    await step('focus', async () => {
+      before = box().getBoundingClientRect();
+      await userEvent.click(input);
+      await expect(input).toHaveFocus();
+      await expect(getComputedStyle(input).outlineStyle).toBe('none');
+      /* M3: the caret is primary (react-native-web ignores cursorColor). */
+      await expect(getComputedStyle(input).caretColor).toBe(getComputedStyle(indicator()!)[variant === 'outlined' ? 'borderTopColor' : 'backgroundColor']);
+    });
+    await step('the container shows the 3dp indicator', async () => {
+      await expect(indicator()).toBeTruthy();
+    });
+    await step('typing keeps the layout stable', async () => {
+      await userEvent.type(input, 'Hello');
+      const after = box().getBoundingClientRect();
+      await expect(after.height).toBe(before.height);
+      await expect(after.width).toBe(before.width);
+      await expect(getComputedStyle(input).outlineStyle).toBe('none');
+      await expect(indicator()).toBeTruthy();
+    });
+  };
+}
+export const FocusOutlined: Story = {args: {variant: 'outlined'}, play: focusPlay('outlined')};
+export const FocusFilled: Story = {args: {variant: 'filled'}, play: focusPlay('filled')};
 export const Password: Story = {args: {label: 'Password', secureTextEntry: true}};
 
 const LONG = 'Name as it appears on your government-issued photo identification document';
@@ -59,4 +97,54 @@ export const NarrowRequired: Story = {
 export const RightToLeft: Story = {
   args: {label: 'Search', value: 'Query', leading: <Icon name="search" />, clearable: true, supporting: 'Mirrors in right-to-left'},
   decorators: [(Story) => <View {...({dir: 'rtl'} as object)} style={{direction: 'rtl'} as object}><Story /></View>],
+};
+
+const ACME = 'Acme Sans';
+/** A consumer theme with its own plain typeface: the way a consumer supplies its web text face. */
+const withTypeface = (Story: React.ComponentType) => (
+  <ThemeContext.Provider value={{...FALLBACK_THEME, typeface: {...FALLBACK_THEME.typeface, plain: ACME}} as any}>
+    <Story />
+  </ThemeContext.Provider>
+);
+
+/** Text colour from the theme, so the caption stays readable in dark mode. */
+function Caption({children}: {children: string}) {
+  const {colors} = useTheme();
+  return <Text style={{color: colors.onSurface, marginBottom: 8}}>{children}</Text>;
+}
+
+/** `TextField` and `ToggleButton` under a theme whose `typeface.plain` is not the shipped one. */
+export const CustomTypeface: Story = {
+  args: {label: 'Name', value: 'Jane Doe', supporting: 'As shown on your ID', maxLength: 40, prefix: '@'},
+  decorators: [withTypeface],
+  render: (args) => (
+    <View style={{gap: 16}}>
+      <TextField {...args} />
+      <ToggleButton selected>Favorite</ToggleButton>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    // The family reaches the DOM text nodes: the input, the floating label, and the toggle label.
+    for (const el of [c.getByDisplayValue('Jane Doe'), c.getByText('Name'), c.getByText('Favorite')]) {
+      await expect(getComputedStyle(el).fontFamily).toContain(ACME);
+    }
+  },
+};
+
+/** An outlined field on a container with its own background: the notch takes that colour. */
+export const OnContainerBackground: Story = {
+  args: {label: 'Name', value: 'Jane Doe'},
+  decorators: [(Story) => {
+    const {colors} = useTheme();
+    return <View style={{backgroundColor: colors.secondaryContainer, padding: 24, borderRadius: 12}}><Story /></View>;
+  }],
+};
+
+/** An outlined field on a transparent container: the notch falls back to the nearest opaque colour, then to the theme surface. */
+export const OnNoContainerBackground: Story = {
+  args: {label: 'Name', value: 'Jane Doe'},
+  decorators: [(Story) => (
+    <View style={{backgroundColor: 'transparent', padding: 24}}><Caption>No background behind the field</Caption><Story /></View>
+  )],
 };

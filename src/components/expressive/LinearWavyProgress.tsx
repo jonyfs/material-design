@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, StyleSheet, Platform} from '../../rn';
+import {View, StyleSheet, useReducedMotion} from '../../rn';
 import {Svg, Path, Line, Rect, ClipPath, Defs, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
 
@@ -29,13 +29,12 @@ function sinePath(width: number, height: number, amplitude: number, wavelength: 
 /** Drives the scroll phase, or holds at 0 under reduced motion. */
 function usePhase(wavelength: number, speed = 0.045) {
   const [phase, setPhase] = React.useState(0);
+  const reduced = useReducedMotion();
   React.useEffect(() => {
-    const reduced =
-      Platform.OS === 'web' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return undefined;
+    if (reduced) {
+      setPhase(0);
+      return undefined;
+    }
     let raf = 0;
     let last = Date.now();
     const tick = () => {
@@ -46,7 +45,7 @@ function usePhase(wavelength: number, speed = 0.045) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [wavelength, speed]);
+  }, [wavelength, speed, reduced]);
   return phase;
 }
 

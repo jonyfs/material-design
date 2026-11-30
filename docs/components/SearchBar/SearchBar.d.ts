@@ -8,4 +8,4 @@ export interface SearchBarProps {
   style?: object;
 }
 
-export declare function SearchBar(props: SearchBarProps): JSX.Element;
+export declare function SearchBar(props: SearchBarProps): import('react').JSX.Element;

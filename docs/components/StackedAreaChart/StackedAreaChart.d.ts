@@ -14,7 +14,7 @@ export interface StackedAreaChartProps {
 }
 
 /** Only the bottom band sits on a flat baseline — put the largest, steadiest series there. */
-export declare function StackedAreaChart(props: StackedAreaChartProps): JSX.Element;
+export declare function StackedAreaChart(props: StackedAreaChartProps): import('react').JSX.Element;
 
 export interface StreamGraphProps {
   series?: TimeSeries[];
@@ -26,7 +26,7 @@ export interface StreamGraphProps {
 }
 
 /** Centred baseline, deliberately no y axis — an axis would imply a precision it cannot deliver. */
-export declare function StreamGraph(props: StreamGraphProps): JSX.Element;
+export declare function StreamGraph(props: StreamGraphProps): import('react').JSX.Element;
 
 export interface StepLineChartProps {
   series?: TimeSeries[];
@@ -42,7 +42,7 @@ export interface StepLineChartProps {
 }
 
 /** For discrete change. A smooth line invents intermediate values that never existed. */
-export declare function StepLineChart(props: StepLineChartProps): JSX.Element;
+export declare function StepLineChart(props: StepLineChartProps): import('react').JSX.Element;
 
 export interface RangeBand { label?: string; low: number[]; high: number[]; mid?: number[]; }
 
@@ -57,7 +57,7 @@ export interface RangeAreaChartProps {
 }
 
 /** Forecast or interval. The envelope is what says the single line is not known. */
-export declare function RangeAreaChart(props: RangeAreaChartProps): JSX.Element;
+export declare function RangeAreaChart(props: RangeAreaChartProps): import('react').JSX.Element;
 
 export interface CalendarHeatmapProps {
   values?: {date: string; value: number}[];
@@ -72,4 +72,4 @@ export interface CalendarHeatmapProps {
 }
 
 /** Takes DATES and does the calendar arithmetic. Five intensity buckets, the most legible at 12px. */
-export declare function CalendarHeatmap(props: CalendarHeatmapProps): JSX.Element;
+export declare function CalendarHeatmap(props: CalendarHeatmapProps): import('react').JSX.Element;

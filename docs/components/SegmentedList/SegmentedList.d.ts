@@ -7,6 +7,6 @@ export interface SegmentedListProps {
   style?: object;
 }
 
-export declare function SegmentedList(props: SegmentedListProps): JSX.Element;
+export declare function SegmentedList(props: SegmentedListProps): import('react').JSX.Element;
 
-export declare function StaticListItem(props: object): JSX.Element;
+export declare function StaticListItem(props: object): import('react').JSX.Element;

@@ -11,6 +11,7 @@ pnpm storybook         # dev server on http://127.0.0.1:6006 (fixed port, --exac
 pnpm build-storybook   # static build; CI runs this on every pull request
 pnpm test              # calendar-core unit tests (node:test)
 pnpm test-storybook    # every story as a browser test (Vitest + Playwright); run `pnpm exec playwright install chromium` once first, see docs/testing.md
+pnpm check:vendoring   # strict-flag check of what consumers copy (seams, sample components, public .d.ts), see docs/vendoring.md; slower than pnpm test, run it when you touch src/rn.ts, a11y.ts, svg.ts, blur.tsx, webStyle.ts or a .d.ts
 pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
 ```
 

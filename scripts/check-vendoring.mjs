@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// Vendoring contract check (docs/vendoring.md). Type-checks what a consumer copies into their own app
+// under the strictest compiler flags, so a change that breaks a strict consumer fails here first:
+//   1. tsconfig.vendoring.json      the seam files and a sample of components
+//   2. tsconfig.vendoring-dts.json  every public .d.ts under docs/components
+// Errors that come from node_modules are ignored in step 2 (skipLibCheck must be off to check our own
+// .d.ts files, which also turns it off for react-native's); only errors located under docs/ count.
+import {spawnSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const tscBin = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+
+function run(project, keep) {
+  const r = spawnSync(process.execPath, [tscBin, '-p', project, '--pretty', 'false'], {cwd: root, encoding: 'utf8'});
+  const lines = `${r.stdout}${r.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l));
+  return lines.filter(keep);
+}
+
+const problems = [
+  ...run('tsconfig.vendoring.json', () => true),
+  ...run('tsconfig.vendoring-dts.json', (l) => l.startsWith('docs/')),
+];
+
+if (problems.length) {
+  console.error(`vendoring check failed (${problems.length} errors under the strict flags in docs/vendoring.md):`);
+  for (const p of problems) console.error(`  ${p}`);
+  process.exit(1);
+}
+console.log('vendoring check passed: seam files, sample components and public .d.ts compile under the strict flags');

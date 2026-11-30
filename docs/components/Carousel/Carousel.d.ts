@@ -8,7 +8,7 @@ export interface CarouselProps {
   style?: object;
 }
 
-export declare function Carousel(props: CarouselProps): JSX.Element;
+export declare function Carousel(props: CarouselProps): import('react').JSX.Element;
 
 export declare const CenteredHeroCarousel: React.FC<CarouselProps>;
 

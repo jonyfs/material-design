@@ -1,6 +1,7 @@
 import {ThemedText} from './StoryText';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {List, ListItem} from './List';
+import {expect, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/List',
@@ -33,4 +34,26 @@ export const LongText: Story = {
       <ListItem headline="Quarterly planning review with the entire regional leadership team" supporting="Moved to Thursday because the meeting room is unavailable and two required attendees are travelling that week" trailing={<ThemedText>10:30</ThemedText>} />
     </List>
   ),
+};
+
+/** A row whose visible text is short ("Edit") carries a longer name, a hint and a testID. */
+export const AccessibleRow: Story = {
+  render: () => (
+    <List testID="settings-list">
+      <ListItem headline="Edit" onPress={() => {}} accessibilityLabel="Edit shipping address" accessibilityHint="Opens the address form" testID="edit-row" />
+      <ListItem headline="Privacy" supporting="Control your data" onPress={() => {}} />
+    </List>
+  ),
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await step('custom name, hint and testID reach the node', async () => {
+      const row = canvas.getByRole('button', {name: 'Edit shipping address'});
+      await expect(row).toHaveAttribute('aria-description', 'Opens the address form');
+      await expect(row).toHaveAttribute('data-testid', 'edit-row');
+      await expect(canvasElement.querySelector('[data-testid="settings-list"]')).not.toBeNull();
+    });
+    await step('without a label the row is named by its content', async () => {
+      await expect(canvas.getByRole('button', {name: /Privacy.*Control your data/})).toBeInTheDocument();
+    });
+  },
 };
