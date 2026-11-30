@@ -38,6 +38,8 @@ export interface ButtonProps {
   trailingIcon?: React.ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** Ref to the pressable (a DOM node on the web), for example `Dialog.initialFocusRef`. Forwarded as a prop, as React 19 does. */
+  ref?: React.Ref<any>;
   /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
   className?: string;
   /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */

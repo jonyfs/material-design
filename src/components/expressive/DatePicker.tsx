@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextField} from '../forms/TextField';
-import {inputState, isIsoDate} from './dateInput';
+import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
 
 /**
  * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
@@ -54,7 +54,7 @@ export interface DatePickerProps {
   error?: boolean;
   /** Error text under the field. Defaults to `labels.invalid`. */
   errorText?: string;
-  /** Called with the typed text when it is a full-length date that is not a real one. */
+  /** Called once, with the typed text, when it becomes a full-length date that is not a real one. */
   onInvalid?: (text: string) => void;
   /** Called with `YYYY-MM-DD`. Truthy disables the day; a string is also the reason, spoken with the date. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
@@ -126,6 +126,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
   const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});
   const [entry, setEntry] = React.useState(mode);
+  const wasInvalid = React.useRef(false);
   /* Cells follow the card's measured width, so the grid fits a 312px column instead of overflowing 360. */
   const [cardW, setCardW] = React.useState(360);
   const cellW = (Math.min(cardW, 360) - 24) / 7;
@@ -274,7 +275,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                 onChangeText={(v: string) => {
                   setTyped(v);
                   const valid = isIsoDate(v);
-                  if (!valid && v.length >= 10) onInvalid?.(v);
+                  const nowInvalid = !valid && v.length >= 10;
+                  if (shouldNotifyInvalid(wasInvalid.current, nowInvalid)) onInvalid?.(v);
+                  wasInvalid.current = nowInvalid;
                   if (valid || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
                 }}
               />

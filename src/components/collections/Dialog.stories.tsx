@@ -59,11 +59,10 @@ export const CustomBodyLabel: Story = {
 export const Destructive: Story = {
   args: {headline: 'Delete this draft?', role: 'alertdialog', dismissLabel: 'Dismiss dialog'},
   render: (args) => {
-    /* Resolved at focus time: the Button's DOM node is not exposed as a ref, so the story looks it up. */
-    const safest = {get current() { return document.querySelector('[aria-label="Keep editing"]'); }};
+    const safest = React.useRef<any>(null);
     return (
       <Demo {...args} initialOpen initialFocusRef={safest}
-        actions={<><Button variant="text" accessibilityLabel="Keep editing">Keep editing</Button><Button variant="text">Delete draft</Button></>}>
+        actions={<><Button ref={safest} variant="text">Keep editing</Button><Button variant="text">Delete draft</Button></>}>
         This cannot be undone.
       </Demo>
     );

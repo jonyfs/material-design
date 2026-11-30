@@ -7,10 +7,11 @@ export const MIN_TARGET = 48;
 
 export type Slop = {top: number; bottom: number; left: number; right: number};
 
-/** Vertical slop that lifts a `height` dp control to at least `min` dp, or `undefined` when it is already there. */
-export function slopFor(height: number, min: number = MIN_TARGET): Slop | undefined {
+/** Vertical slop that lifts a `height` dp control to at least `min` dp, or `undefined` when it is already there.
+ * `maxEach` caps each side, so controls that sit close together never reach into each other's target. */
+export function slopFor(height: number, min: number = MIN_TARGET, maxEach: number = Infinity): Slop | undefined {
   if (!(height < min)) return undefined;
-  const each = Math.ceil((min - height) / 2);
+  const each = Math.min(Math.ceil((min - height) / 2), maxEach);
   return {top: each, bottom: each, left: 0, right: 0};
 }
 

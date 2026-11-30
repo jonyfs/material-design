@@ -4,6 +4,8 @@ import {spaceKeyHandler} from '../forms/space-key.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {segmentSemantics} from './segmentSemantics';
+import {webProps} from '../../webStyle';
 
 /**
  * A connected row of 2–5 segments for choosing between related options — single or multi select.
@@ -59,25 +61,26 @@ export function SegmentedButton({
       style={[styles.row, disabled ? {opacity: 0.38} : null, style]}>
       {segments.map((s, i) => {
         const on = selected.includes(s.key);
+        const sem = segmentSemantics(multiSelect, on);
         const first = i === 0;
         const last = i === segments.length - 1;
         return (
           <Pressable
             key={s.key}
             onPress={() => toggle(s.key)}
-            /* Not "button": a single-select group is a radio set and a multi-select one is a checkbox
-               set, and the difference is the whole reason the control exists. Announced as buttons,
+            /* Single-select is a radio set; multi-select is a set of independent toggle buttons
+               (`aria-pressed`, the owner's decision on #56), and the difference is the whole reason the control exists. Announced as buttons,
                five segments are five unrelated actions with no indication that picking one drops
                another. */
-            accessibilityRole={multiSelect ? 'checkbox' : 'radio'}
+            accessibilityRole={multiSelect ? 'button' : 'radio'}
             /* `checked` rather than `selected`: `aria-selected` is not a supported attribute on
                role="radio". */
-            accessibilityState={{checked: on, disabled}}
+            accessibilityState={multiSelect ? {selected: on, disabled} : {checked: on, disabled}}
             /* react-native-web 0.21 does not emit `aria-checked` from `accessibilityState.checked`, so it is set
                explicitly below (role radio/checkbox requires it). Set once, here only. */
             accessibilityLabel={s.accessibilityLabel ?? s.label}
-            role={multiSelect ? 'checkbox' : 'radio'}
-            aria-checked={on}
+            role={sem.role}
+            {...webProps({'aria-checked': sem.checked, 'aria-pressed': sem.pressed})}
             aria-disabled={disabled}
             disabled={disabled}
             {...(multiSelect ? {} : roving(i))}

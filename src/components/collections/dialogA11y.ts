@@ -7,8 +7,9 @@ export function dialogRole(role?: string): DialogRole {
 
 /**
  * How the scrim presents itself. It is a pointer target and hidden from the keyboard and assistive
- * technology, unless the caller names it with `dismissLabel`: then it is a real "dismiss" button
- * (in the accessibility tree, focusable) so a screen-reader user has a named way out besides Escape.
+ * technology, unless the caller names it with `dismissLabel`: then it is a named "dismiss" button in the
+ * accessibility tree, reachable with a screen reader's own navigation. It stays out of the Tab order
+ * (`tabIndex={-1}`) so the keyboard trap is unchanged; keyboard users dismiss with Escape.
  */
 export function scrimA11y(dismissLabel?: string) {
   if (dismissLabel) {

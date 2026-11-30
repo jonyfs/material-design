@@ -54,7 +54,23 @@ export const Keyboard: Story = {
     });
   },
 };
-export const MultiSelect: Story = {args: {multiSelect: true, accessibilityLabel: 'Visible ranges', selected: ['day', 'month']}};
+/** Multi-select segments are independent toggle buttons: `aria-pressed`, one Tab stop each, no `aria-checked`. */
+export const MultiSelect: Story = {
+  args: {multiSelect: true, accessibilityLabel: 'Visible ranges', selected: ['day', 'month']},
+  play: async ({canvas, step}) => {
+    const week = canvas.getByRole('button', {name: 'Week'});
+    await step('segments publish aria-pressed', async () => {
+      await expect(canvas.getByRole('button', {name: 'Day'})).toHaveAttribute('aria-pressed', 'true');
+      await expect(week).toHaveAttribute('aria-pressed', 'false');
+      await expect(week).not.toHaveAttribute('aria-checked');
+    });
+    await step('Space toggles the focused segment', async () => {
+      week.focus();
+      await userEvent.keyboard(' ');
+      await expect(week).toHaveAttribute('aria-pressed', 'true');
+    });
+  },
+};
 export const WithIcons: Story = {
   args: {
     segments: [

@@ -31,7 +31,7 @@ export interface DatePickerProps {
   error?: boolean;
   /** Error text under the field. Defaults to `labels.invalid`. */
   errorText?: string;
-  /** Called with the typed text when it is a full-length date that is not a real one. */
+  /** Called once, with the typed text, when it becomes a full-length date that is not a real one. */
   onInvalid?: (text: string) => void;
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
   onChange?: (selection: DateSelection) => void;

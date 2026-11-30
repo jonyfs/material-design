@@ -1,6 +1,6 @@
 /** A real calendar date typed as `yyyy-mm-dd`: right shape, and it does not roll over (no 2026-02-30). */
 export function isIsoDate(t: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(Date.parse(t + 'T00:00:00Z')) && new Date(t + 'T00:00:00Z').toISOString().startsWith(t);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) && !t.startsWith('0000') && !isNaN(Date.parse(t + 'T00:00:00Z')) && new Date(t + 'T00:00:00Z').toISOString().startsWith(t);
 }
 
 /**
@@ -12,4 +12,9 @@ export function inputState(t: string, forced = false): 'empty' | 'typing' | 'val
   if (t === '') return 'empty';
   if (isIsoDate(t)) return 'valid';
   return t.length >= 10 ? 'invalid' : 'typing';
+}
+
+/** `onInvalid` is called once when the text becomes an invalid full-length date, then again only after it was valid or short in between. */
+export function shouldNotifyInvalid(wasInvalid: boolean, isInvalid: boolean): boolean {
+  return isInvalid && !wasInvalid;
 }

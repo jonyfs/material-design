@@ -7,6 +7,8 @@ export interface ChipProps {
   onPress?: () => void;
   onClose?: () => void;
   /** Accessible name of an input chip's remove button: the full text, or a function of the chip label. Defaults to `Remove <label>`. */
+  /** Touch-target reach above and below the 32dp chip, in dp. Default 4 (40dp); use 8 with a `ChipSet` `rowGap` of 16 for 48dp. */
+  touchSlop?: number;
   removeLabel?: string | ((label: string) => string);
   style?: object;
 }

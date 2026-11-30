@@ -27,6 +27,8 @@ export interface ChipProps {
   onClose?: () => void;
   /** Accessible name of the remove button on an input chip: the full text, or a function of the chip label. Defaults to `Remove <label>`. */
   removeLabel?: string | ((label: string) => string);
+  /** Touch-target reach above and below the 32dp chip, in dp (default 4, so 40dp). Chips wrap in rows 8dp apart; 4 is the most that never overlaps the row above or below. With a `ChipSet` `rowGap` of 16, pass 8 for the full 48dp. */
+  touchSlop?: number;
   style?: object;
 }
 
@@ -35,7 +37,7 @@ const styles = StyleSheet.create({
   label: {flexShrink: 1},
 });
 
-export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, removeLabel, style}: ChipProps) {
+export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, removeLabel, touchSlop = 4, style}: ChipProps) {
   const {colors, typescale} = useTheme();
   const filled = selected;
   const showCheck = variant === 'filter' && selected;
@@ -47,7 +49,8 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       <View style={[styles.chip, skin, disabled ? {opacity: 0.38} : null, style]}>
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
-          hitSlop={slopFor(CHIP_HEIGHT)} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
+          hitSlop={slopFor(CHIP_HEIGHT, 48, touchSlop)} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
+          {disabled ? null : <TouchTarget slop={slopFor(CHIP_HEIGHT, 48, touchSlop)} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
         </Pressable>
@@ -69,7 +72,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       /* 32dp is the M3 chip height; the touch target has to be 48dp, so 8dp of vertical hitSlop closes
          the gap without changing the row's layout. Horizontal is left alone on purpose — chips sit
          side by side, and slop that overlapped a neighbour would steal its presses. */
-      hitSlop={slopFor(CHIP_HEIGHT)}
+      hitSlop={slopFor(CHIP_HEIGHT, 48, touchSlop)}
       style={[
         styles.chip,
         filled
@@ -78,7 +81,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         disabled ? {opacity: 0.38} : null,
         style,
       ]}>
-      {disabled ? null : <TouchTarget slop={slopFor(CHIP_HEIGHT)} />}
+      {disabled ? null : <TouchTarget slop={slopFor(CHIP_HEIGHT, 48, touchSlop)} />}
       {showCheck ? <Icon name="check" size={18} color={colors.onSecondaryContainer} />
         : icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
       {/* No `numberOfLines` clamp — the FIFTH instance of this defect, after `NavigationBar`,
@@ -101,6 +104,6 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
 }
 
 /** A wrapping row of chips. */
-export function ChipSet({children, style}: {children?: React.ReactNode; style?: object}) {
-  return <View style={[{flexDirection: 'row', flexWrap: 'wrap', gap: 8}, style]}>{children}</View>;
+export function ChipSet({children, style, rowGap}: {children?: React.ReactNode; style?: object; rowGap?: number}) {
+  return <View style={[{flexDirection: 'row', flexWrap: 'wrap', gap: 8}, rowGap != null ? {rowGap} : null, style]}>{children}</View>;
 }
