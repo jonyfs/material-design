@@ -7,6 +7,8 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Forms, Expressive: `TextField` and `ToggleButton` now take the font family from the theme's `typeface.plain` when a consumer's theme sets one other than the shipped value (new `textFace` helper in `src/theme/typeface.js`). Before, both wrote `fontSize` and no family, so a text face supplied through the theme was lost on them. The shipped theme renders exactly as before. Other components that write `fontSize` without a family are not changed here.
+- Accessibility: `useParentBackground` always returns a colour. With no opaque ancestor background, on device, or outside a provider it returns `fallback`, then the theme `surface`; before, it returned `undefined` when no `fallback` was passed.
 - Theme: the medium and high contrast levels are now ACTIVE in bundled apps and Storybook. Before, `contrastAdjust` looked for the colour engine on `globalThis` or `require`, found neither under Vite or Metro's ESM path, and returned the standard scheme, so `contrast="medium"`, `contrast="high"` and the OS preference did nothing there. `contrast.js` now imports the engine. Standard contrast output is byte-identical. If you set a contrast level and saw no change, you will see one now.
 - Calendar: the default `locale` is now `'en'` (was `'pt-BR'`). Pass `locale="pt-BR"` to keep the Portuguese strings; `pt-BR` and `en` dictionaries are unchanged. Brazilian holidays are no longer the default: they were tied to the `pt-BR` default locale, so they now appear only with `locale="pt-BR"` or `holidays="BR"`. The web copy under `docs/components/src/calendar` now defaults to `'en'` too. New `rtl` prop mirrors chevrons, swipe and arrow keys.
 
