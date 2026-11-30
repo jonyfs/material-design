@@ -30,6 +30,8 @@ const ACCOUNTS = [
 const CODES = new Set(ACCOUNTS.map((a) => a.code));
 const CONTROL = new Set(['1100', '1200', '2000']);
 const MAX_CENTS = 1e12;
+const MAX_BALANCE = 1e15;
+const NON_NEGATIVE = new Set(['1000', '1100', '1200']);
 const MAX_QTY = 1e6;
 
 const isCents = (n) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n <= MAX_CENTS;
@@ -69,6 +71,13 @@ function post(s, memo, lines, src, per) {
   const cr = lines.reduce((a, l) => a + l.cr, 0);
   if (dr !== cr) throw new Error(`unbalanced entry ${memo}: ${dr} vs ${cr}`);
   const clean = lines.filter((l) => l.dr > 0 || l.cr > 0);
+  // No posting may leave an asset account (cash, receivables, inventory) below zero, or any balance beyond the safe range.
+  const next = {};
+  for (const l of clean) next[l.acct] = (next[l.acct] === undefined ? s.accounts[l.acct] : next[l.acct]) + l.dr - l.cr;
+  for (const [code, v] of Object.entries(next)) {
+    if (!Number.isSafeInteger(v) || Math.abs(v) > MAX_BALANCE) throw new Error('That amount is too large');
+    if (NON_NEGATIVE.has(code) && v < 0) throw new Error(code === '1000' ? 'That entry would take cash below zero' : `That entry would take account ${code} below zero`);
+  }
   for (const l of clean) s.accounts[l.acct] += l.dr - l.cr;
   const id = nid(s, 'je', 'JE');
   s.journal.unshift({id, memo, src: src || 'system', at: s.clock, period: per === undefined ? period(s) : per, lines: clean});
@@ -100,6 +109,7 @@ function payables(s) {
   for (const b of s.bills) if (b.amount > b.paid) { const k = buckets[bucketOf(s.clock, b.due)]; k.amount += b.amount - b.paid; k.count += 1; total += b.amount - b.paid; }
   return {buckets, total};
 }
+const openBills = (s) => s.bills.reduce((a, b) => a + (b.amount - b.paid), 0);
 function trialBalance(s) {
   const rows = ACCOUNTS.map((a) => ({...a, balance: s.accounts[a.code], debit: Math.max(0, s.accounts[a.code]), credit: Math.max(0, -s.accounts[a.code])}));
   return {rows, debit: rows.reduce((a, r) => a + r.debit, 0), credit: rows.reduce((a, r) => a + r.credit, 0)};
@@ -154,12 +164,25 @@ function doPay(s, inv, amount) {
   trim(s.payments, 60);
   bankTxn(s, 'in', amount, inv.id);
 }
+/** Keeps the bill list bounded without ever dropping money: the oldest bill of a supplier is folded into its next one. */
+function coalesceBills(s) {
+  while (s.bills.length > LIMITS.bills * 3) {
+    const seen = new Map();
+    let merged = false;
+    for (let i = s.bills.length - 1; i >= 0 && !merged; i--) {
+      const b = s.bills[i];
+      if (seen.has(b.supplier)) { const keep = s.bills[seen.get(b.supplier)]; keep.amount += b.amount; keep.paid += b.paid; keep.due = Math.min(keep.due, b.due); keep.po = `${keep.po}+`; s.bills.splice(i, 1); merged = true; }
+      else seen.set(b.supplier, i);
+    }
+    if (!merged) break;
+  }
+}
 function doReceive(s, po, qtys) {
   let value = 0;
   po.lines.forEach((l, i) => { const q = qtys[i]; if (q > 0) { l.received += q; addLot(s, l.sku, 'HB', q, l.cost); value += q * l.cost; } });
   post(s, `Goods received for ${po.id}`, [{acct: '1200', dr: value, cr: 0}, {acct: '2000', dr: 0, cr: value}], 'receipt');
   s.bills.unshift({id: nid(s, 'bill', 'BL'), po: po.id, supplier: po.supplier, amount: value, paid: 0, at: s.clock, due: s.clock + 30 * 1440});
-  trim(s.bills, LIMITS.bills * 3);
+  coalesceBills(s);
   po.status = po.lines.every((l) => l.received === l.qty) ? 'received' : 'partial';
   po.receivedAt = s.clock;
 }
@@ -444,6 +467,7 @@ function createPurchaseOrder(state, {supplier, lines}) {
       seen.add(l.sku);
       if (!isQty(l.qty)) return 'Quantity must be a whole number above zero';
       if (!isCents(l.cost)) return 'Unit cost must be above zero';
+      if (l.qty * l.cost > MAX_CENTS) return 'That line is worth too much: keep quantity times cost under 10 billion dollars';
     }
     const po = {id: nid(s, 'po', 'PO'), supplier, status: 'sent', created: s.clock, lines: lines.map((l) => ({sku: l.sku, qty: l.qty, cost: l.cost, received: 0}))};
     s.purchaseOrders.unshift(po);
@@ -491,6 +515,11 @@ function adjustStock(state, {sku, wh, delta, reason}) {
       post(s, `Stock loss ${sku}: ${reason.trim().slice(0, 60)}`, [{acct: '6100', dr: cost, cr: 0}, {acct: '1200', dr: 0, cr: cost}], 'adjustment');
     }
   });
+}
+/** Undo of an adjustment: only while the units at that site are exactly what the adjustment left. */
+function revertAdjustment(state, {sku, wh, delta, expectedOnHand}) {
+  if (onHand(state, sku, wh) !== expectedOnHand) return fail(state, 'The stock has changed since this adjustment, so it was not undone');
+  return adjustStock(state, {sku, wh, delta: -delta, reason: 'Undo adjustment'});
 }
 function postJournal(state, {memo, lines, period: per}) {
   return act(state, (s) => {
@@ -547,6 +576,7 @@ function closeChecklist(s) {
   const blockers = [];
   const drafts = s.invoices.filter((i) => i.status === 'draft').length;
   const unmatched = s.bank.filter((b) => !b.matched).length;
+  if (s.clock - period(s) * PERIOD_MIN < 1440) blockers.push('less than a day has passed in this period');
   if (drafts) blockers.push(`${drafts} draft invoice${drafts === 1 ? '' : 's'} to approve or void`);
   if (unmatched) blockers.push(`${unmatched} bank transaction${unmatched === 1 ? '' : 's'} to reconcile`);
   return blockers;
@@ -576,7 +606,7 @@ function setSetting(state, key, value) {
 
 module.exports = {
   STEP_MIN, PERIOD_MIN, TAX_BPS, WAREHOUSES, ORDER_STATES, ACCOUNTS, LIMITS, BUCKETS, createState, tick, allocate, canTransition,
-  onHand, reserved, available, inventoryValue, receivables, payables, trialBalance, profitAndLoss, balanceSheet, balance, isOpen, period, customerName, closeChecklist,
-  approveInvoice, unapproveInvoice, removeCustomer, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
+  onHand, reserved, available, inventoryValue, openBills, receivables, payables, trialBalance, profitAndLoss, balanceSheet, balance, isOpen, period, customerName, closeChecklist,
+  revertAdjustment, approveInvoice, unapproveInvoice, removeCustomer, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
   postJournal, createCustomer, payBill, reconcileAll, reconcileOne, closeMonth, markRead, setSetting,
 };

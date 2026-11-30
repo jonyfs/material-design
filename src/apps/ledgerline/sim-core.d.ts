@@ -45,6 +45,8 @@ interface Engine {
   reserved(s: Sim, sku: string): number;
   available(s: Sim, sku: string): number;
   inventoryValue(s: Sim): number;
+  openBills(s: Sim): number;
+  revertAdjustment(s: Sim, input: {sku: string; wh: string; delta: number; expectedOnHand: number}): Result;
   receivables(s: Sim): {buckets: {label: string; amount: number; count: number}[]; total: number};
   payables(s: Sim): {buckets: {label: string; amount: number; count: number}[]; total: number};
   trialBalance(s: Sim): {rows: (Account & {balance: number; debit: number; credit: number})[]; debit: number; credit: number};

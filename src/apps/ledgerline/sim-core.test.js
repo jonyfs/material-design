@@ -22,7 +22,9 @@ function check(s, label = '') {
   assert.strictEqual(ar.total, s.accounts['1100'], m('AR vs ledger'));
   const ap = sim.payables(s);
   assert.strictEqual(ap.total, 0 - s.accounts['2000'], m('AP vs ledger'));
-  assert.ok(s.accounts['1000'] >= 0, m('cash negative'));
+  for (const a of ['1000', '1100', '1200']) assert.ok(s.accounts[a] >= 0, m(`asset ${a} negative`));
+  for (const v of Object.values(s.accounts)) assert.ok(Math.abs(v) <= 1e15, m('account beyond the safe cap'));
+  assert.strictEqual(sim.openBills(s), 0 - s.accounts['2000'], m('open bills vs payables ledger'));
   for (const o of s.salesOrders) assert.ok(sim.ORDER_STATES.includes(o.status), m('order state'));
   for (const i of s.invoices) assert.ok(i.paid >= 0 && i.paid <= i.total, m(`invoice ${i.id} paid`));
   assert.ok(s.journal.length <= sim.LIMITS.journal && s.events.length <= sim.LIMITS.events && s.notifications.length <= sim.LIMITS.notifications);
@@ -184,6 +186,7 @@ test('closing the month needs a clean checklist, locks the period and moves the 
   let s = sim.createState('close');
   s.settings.autoApprove = false;
   for (let i = 0; i < 200 && !s.invoices.some((x) => x.status === 'draft'); i++) s = sim.tick(s, 'close', 1);
+  s = sim.tick(s, 'close', 100);
   const blocked = sim.closeMonth(s);
   assert.strictEqual(blocked.ok, false);
   assert.ok(blocked.blockers.length > 0);
@@ -216,7 +219,7 @@ test('a random mix of user actions and ticks never breaks an invariant', () => {
     const pickJunk = () => junk[Math.floor(r() * junk.length)];
     for (let i = 0; i < 500; i++) {
       s = sim.tick(s, seed, 1 + Math.floor(r() * 3));
-      const k = Math.floor(r() * 9);
+      const k = Math.floor(r() * 11);
       const inv = s.invoices[Math.floor(r() * s.invoices.length)];
       const po = s.purchaseOrders[Math.floor(r() * s.purchaseOrders.length)];
       const p = s.products[Math.floor(r() * s.products.length)];
@@ -229,6 +232,8 @@ test('a random mix of user actions and ticks never breaks an invariant', () => {
       else if (k === 5 && inv) res = sim.voidInvoice(s, inv.id);
       else if (k === 6) res = sim.payBill(s, (s.bills[0] || {}).id, r() < 0.3 ? pickJunk() : undefined);
       else if (k === 7) res = sim.reconcileAll(s);
+      else if (k === 9) res = sim.postJournal(s, {memo: 'fuzz', lines: [{acct: ['6000', '1000', '3000', '4000'][Math.floor(r() * 4)], dr: r() < 0.5 ? undefined : 1 + Math.floor(r() * 1e9), cr: r() < 0.5 ? undefined : 1 + Math.floor(r() * 1e9)}, {acct: ['6000', '1000', '3000'][Math.floor(r() * 3)], dr: 1 + Math.floor(r() * 1e9)}]});
+      else if (k === 10) res = sim.closeMonth(s);
       else if (k === 8 && s.salesOrders.length) res = sim.cancelOrder(s, s.salesOrders[Math.floor(r() * s.salesOrders.length)].id);
       if (res && res.ok) s = res.state;
       check(s, `${seed}#${i}`);
@@ -264,4 +269,92 @@ test('a new customer can be removed until it has activity', () => {
   const a = sim.createCustomer(s, {name: 'Alder Yard Supply', email: 'ap@alderyard.example.com', creditLimit: 100000});
   assert.ok(sim.removeCustomer(a.state, a.id).ok);
   assert.strictEqual(sim.removeCustomer(a.state, 'CU-0').ok, false);
+});
+
+test('a manual entry can never take cash below zero, whatever the amount', () => {
+  const s = sim.createState('cash');
+  const cash = s.accounts['1000'];
+  for (const amount of [cash + 1, 1e9, 5e9, 1e12]) {
+    const r = sim.postJournal(s, {memo: 'rent', lines: [{acct: '6000', dr: amount}, {acct: '1000', cr: amount}]});
+    assert.strictEqual(r.ok, false, `credit of ${amount}`);
+    assert.match(r.error, /cash/i);
+  }
+  const ok = sim.postJournal(s, {memo: 'rent', lines: [{acct: '6000', dr: cash}, {acct: '1000', cr: cash}]});
+  assert.ok(ok.ok); assert.strictEqual(ok.state.accounts['1000'], 0); check(ok.state);
+});
+
+test('every write path refuses to take an asset account below zero', () => {
+  let s = sim.createState('assets');
+  // drain cash to a few cents with a legal entry, then try every outflow
+  const left = 500;
+  s = sim.postJournal(s, {memo: 'drain', lines: [{acct: '6000', dr: s.accounts['1000'] - left}, {acct: '1000', cr: s.accounts['1000'] - left}]}).state;
+  const po = sim.createPurchaseOrder(s, {supplier: s.suppliers[0].id, lines: [{sku: s.products[0].sku, qty: 10, cost: 1000}]});
+  const rec = sim.receivePO(po.state, po.id);
+  assert.ok(rec.ok, 'receiving goods needs no cash');
+  const bill = rec.state.bills[0];
+  assert.strictEqual(sim.payBill(rec.state, bill.id).ok, false, 'bill larger than cash');
+  assert.strictEqual(sim.payBill(rec.state, bill.id, left + 1).ok, false);
+  assert.ok(sim.payBill(rec.state, bill.id, left).ok);
+  check(rec.state);
+  // stock and receivables
+  const sku = s.products[0].sku;
+  assert.strictEqual(sim.adjustStock(s, {sku, wh: 'HB', delta: -(sim.onHand(s, sku, 'HB') + 1), reason: 'x'}).ok, false);
+  assert.strictEqual(sim.postJournal(s, {memo: 'x', lines: [{acct: '1100', dr: 1}, {acct: '3000', cr: 1}]}).ok, false);
+  assert.strictEqual(sim.postJournal(s, {memo: 'x', lines: [{acct: '1200', cr: 1}, {acct: '6000', dr: 1}]}).ok, false);
+});
+
+test('unpaid bills are never dropped: payables always equal the open bills', () => {
+  let s = sim.createState('bills');
+  for (let i = 0; i < 220; i++) {
+    const po = sim.createPurchaseOrder(s, {supplier: s.suppliers[i % 5].id, lines: [{sku: s.products[0].sku, qty: 1, cost: 100 + i}]});
+    s = sim.receivePO(po.state, po.id).state;
+  }
+  assert.strictEqual(sim.openBills(s), 0 - s.accounts['2000']);
+  assert.ok(s.bills.length <= sim.LIMITS.bills * 3, `bills ${s.bills.length}`);
+  check(s);
+  const b = s.bills[0];
+  const paid = sim.payBill(s, b.id);
+  assert.ok(paid.ok); check(paid.state);
+});
+
+test('amounts are capped so no product or balance can pass the safe integer range', () => {
+  const s = sim.createState('caps');
+  const sku = s.products[0].sku, sup = s.suppliers[0].id;
+  assert.strictEqual(sim.createPurchaseOrder(s, {supplier: sup, lines: [{sku, qty: 1e6, cost: 1e12}]}).ok, false);
+  assert.strictEqual(sim.createPurchaseOrder(s, {supplier: sup, lines: [{sku, qty: 1e6, cost: 1e7}]}).ok, false);
+  assert.ok(sim.createPurchaseOrder(s, {supplier: sup, lines: [{sku, qty: 1000, cost: 1e6}]}).ok);
+  let t = s;
+  for (let i = 0; i < 400; i++) {
+    const po = sim.createPurchaseOrder(t, {supplier: sup, lines: [{sku, qty: 1e6, cost: 1e6}]});
+    if (!po.ok) continue;
+    const r = sim.receivePO(po.state, po.id);
+    if (r.ok) t = r.state; else t = po.state;
+    if (i % 50 === 0) check(t, `max ${i}`);
+  }
+  check(t, 'after maximal receipts');
+});
+
+test('adjust-stock undo refuses when the stock changed since the adjustment', () => {
+  const s = sim.createState('undo2');
+  const sku = s.products[0].sku;
+  const up = sim.adjustStock(s, {sku, wh: 'HB', delta: 10, reason: 'found'});
+  const after = sim.onHand(up.state, sku, 'HB');
+  assert.ok(sim.revertAdjustment(up.state, {sku, wh: 'HB', delta: 10, expectedOnHand: after}).ok);
+  const moved = sim.adjustStock(up.state, {sku, wh: 'HB', delta: -3, reason: 'ship'});
+  const r = sim.revertAdjustment(moved.state, {sku, wh: 'HB', delta: 10, expectedOnHand: after});
+  assert.strictEqual(r.ok, false);
+  assert.match(r.error, /changed/i);
+});
+
+test('the month cannot be closed twice without time passing', () => {
+  let s = sim.createState('twice');
+  s = sim.tick(s, 'twice', 120);
+  s = sim.reconcileAll(s).state;
+  for (const i of s.invoices.filter((x) => x.status === 'draft')) s = sim.approveInvoice(s, i.id).state;
+  const first = sim.closeMonth(s);
+  assert.ok(first.ok, JSON.stringify(first.blockers));
+  const again = sim.closeMonth(first.state);
+  assert.strictEqual(again.ok, false);
+  assert.ok(again.blockers.some((b) => /day/i.test(b)));
+  assert.strictEqual(sim.closeMonth(sim.createState('early')).ok, false, 'a brand-new period is too early');
 });
