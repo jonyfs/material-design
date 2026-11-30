@@ -19,13 +19,13 @@ const meta = {
   tags: ['autodocs'],
   args: {actions},
   argTypes: {labels: {control: 'object'}},
-  decorators: [(Story) => <View style={{width: 320, maxWidth: '100%', minHeight: 260}}><Story /></View>],
+  decorators: [(Story) => <View style={{width: 200, maxWidth: '100%', minHeight: 260}}><Story /></View>],
 } satisfies Meta<typeof AppBarRow>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 320dp: only some actions fit, the rest sit behind the overflow button. */
+/** 200dp: three of the five actions fit, the rest sit behind the overflow button. */
 export const Default: Story = {};
 export const AllFit: Story = {args: {actions: actions.slice(0, 3)}};
 export const Rtl: Story = {decorators: [rtl]};
