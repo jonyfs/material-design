@@ -81,10 +81,10 @@ export function ControlRoom() {
           </View>
         </NeonCard>
       </Grid>
-      <ElasticRow>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
         <ElasticPress><Button variant="filled" size="m" icon={<Icon name="bolt" />} onPress={() => ctl.advance(24)}>Simulate burst</Button></ElasticPress>
         <ElasticPress><Button variant="tonal" size="m" icon={<Icon name="restart_alt" />} onPress={() => ctl.set({overlay: 'reset'})}>Reset demo data</Button></ElasticPress>
-      </ElasticRow>
+      </View>
       <View style={{alignItems: 'flex-end', minHeight: 72}}>
         <FabMenu open={menu} onToggle={() => setMenu(!menu)} icon={<Icon name="add" />} closeIcon={<Icon name="close" />}
           items={[

@@ -6,13 +6,16 @@ import {Button} from '../../components/buttons/Button';
 import {Card} from '../../components/core/Card';
 import {Chip} from '../../components/collections/Chip';
 import {Icon} from '../../components/core/Icon';
-import {Snackbar} from '../../components/collections/Snackbar';
+import {SnackbarHost, useSnackbar} from '../../components/collections/SnackbarHost';
+import {StatusPill} from '../../components/core/StatusPill';
+import {LoadingState} from '../../components/collections/LoadingState';
+import {Skeleton} from '../../components/collections/Skeleton';
 import {SegmentedButton} from '../../components/navigation/SegmentedButton';
 import {Tabs} from '../../components/navigation/Tabs';
 import {Grade} from '../../components/charts/Grade';
 import {BigNumberChart} from '../../components/charts/TimelineChart';
 import {ScreenScroll, useAppNav, WithOverlay} from '../_shared';
-import {useCtl, useL, useToast, useSim, sim} from './store';
+import {useCtl, useL, useToast, useSim, sim, deepEqual} from './store';
 import {stamp} from './fmt';
 
 export const DEMO_NOTE = 'Demo data, not real accounting or financial advice. Everything here is simulated and nothing leaves your browser.';
@@ -46,24 +49,54 @@ export function LiveBar() {
   );
 }
 
-/** Screen scaffold: live strip, content, a scoped inline toast, and the shell bridge. `overlay` sits above the scroller. */
-export function Page({screen, children, overlay, note, maxWidth = 1100, live = true}: {screen: string; children: React.ReactNode; overlay?: React.ReactNode; note?: boolean; maxWidth?: number; live?: boolean}) {
+/** Shows the screen's own toast through the shared SnackbarHost: auto-dismiss, close, and dropped when the screen unmounts. */
+function ToastBridge({screen}: {screen: string}) {
   const ctl = useCtl();
   const toast = useToast(screen);
+  const snackbar = useSnackbar(screen);
+  React.useEffect(() => {
+    if (!toast) return;
+    snackbar.show({
+      id: `ll-${screen}`, message: toast.msg, priority: toast.screen === '*' ? 0 : 1, duration: toast.undo ? 9000 : 5000, showClose: true,
+      action: toast.undo ? {label: 'Undo', onPress: () => ctl.undo()} : undefined,
+      onDismiss: () => { if (ctl.store.getState().toast === toast) ctl.set({toast: null}); },
+    });
+  }, [toast]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+/** Screen scaffold: live strip, content, the shared snackbar host, and the shell bridge. `overlay` sits above the scroller. */
+export function Page({screen, children, overlay, note, maxWidth = 1100, live = true}: {screen: string; children: React.ReactNode; overlay?: React.ReactNode; note?: boolean; maxWidth?: number; live?: boolean}) {
   const density = useL((s) => s.density);
   return (
-    <WithOverlay overlay={overlay}>
-      <NavBridge />
-      <ScreenScroll maxWidth={maxWidth}>
-        <View style={{gap: density === 'compact' ? 10 : 16}}>
-          {live ? <LiveBar /> : null}
-          {note ? <Banner tone="info" icon="info">{DEMO_NOTE}</Banner> : null}
-          {children}
-        </View>
-      </ScreenScroll>
-      <Snackbar open={!!toast} action={toast?.undo ? {label: 'Undo', onPress: () => ctl.undo()} : undefined} onDismiss={() => ctl.set({toast: null})}>{toast?.msg ?? ''}</Snackbar>
-    </WithOverlay>
+    <SnackbarHost>
+      <WithOverlay overlay={overlay}>
+        <NavBridge />
+        <ToastBridge screen={screen} />
+        <ScreenScroll maxWidth={maxWidth}>
+          <View style={{gap: density === 'compact' ? 10 : 16}}>
+            {live ? <LiveBar /> : null}
+            {note ? <Banner tone="info" icon="info">{DEMO_NOTE}</Banner> : null}
+            {children}
+          </View>
+        </ScreenScroll>
+      </WithOverlay>
+    </SnackbarHost>
   );
+}
+
+/** A section that loads slowly on first open (simulated): skeleton, then content, or an error with Retry. */
+export function Loads({id, children, skeletonHeight = 160}: {id: string; children: React.ReactNode; skeletonHeight?: number}) {
+  const ctl = useCtl();
+  const fail = useL((s) => s.failLoads);
+  const [state, setState] = React.useState<'loading' | 'ready' | 'error'>('loading');
+  const [run, setRun] = React.useState(0);
+  React.useEffect(() => {
+    setState('loading');
+    const t = setTimeout(() => setState(ctl.store.getState().failLoads ? 'error' : 'ready'), 650);
+    return () => clearTimeout(t);
+  }, [id, run, fail, ctl]);
+  return <LoadingState state={state} onRetry={() => { ctl.set({failLoads: false}); setRun((n) => n + 1); }} skeleton={<View style={{gap: 8}}><Skeleton variant="rect" height={skeletonHeight} /><Skeleton variant="text" lines={3} /></View>}>{children}</LoadingState>;
 }
 
 /** Hub sub-navigation: the active tab lives in the store so it survives a section switch. */
@@ -131,17 +164,13 @@ function DataTableView({title, columns, rows, onRow, height = 320}: {title: stri
 }
 
 /** Re-renders only when the rows, columns, title or height change (a tick that leaves the table alone costs nothing). */
-export const DataTable = React.memo(DataTableView, (a, b) => a.title === b.title && a.height === b.height && JSON.stringify(a.columns) === JSON.stringify(b.columns) && JSON.stringify(a.rows) === JSON.stringify(b.rows));
+export const DataTable = React.memo(DataTableView, (a, b) => a.title === b.title && a.height === b.height && deepEqual(a.columns, b.columns) && deepEqual(a.rows, b.rows));
 
 /** A read-only status pill (plain text, not pressable). */
 export function StatusChip({status}: {status: string}) {
-  const {colors, typescale} = useTheme();
-  const bad = status === 'void' || status === 'cancelled' || status === 'refunded';
-  return (
-    <View style={{alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 24, borderRadius: 8, backgroundColor: bad ? colors.errorContainer : colors.secondaryContainer}}>
-      <Text style={[typescale.labelMedium, {color: bad ? colors.onErrorContainer : colors.onSecondaryContainer}]}>{status}</Text>
-    </View>
-  );
+  const tone = ({approved: 'info', partial: 'warning', paid: 'success', delivered: 'success', received: 'success', shipped: 'info', picking: 'warning', void: 'error', cancelled: 'error', refunded: 'error'} as Record<string, 'neutral' | 'success' | 'warning' | 'error' | 'info'>)[status] ?? 'neutral';
+  const icon = ({approved: 'check_circle', paid: 'paid', delivered: 'done_all', received: 'inventory_2', shipped: 'local_shipping', void: 'block', cancelled: 'cancel', refunded: 'undo', draft: 'edit_note'} as Record<string, string>)[status];
+  return <StatusPill tone={tone} label={status.charAt(0).toUpperCase() + status.slice(1)} icon={icon} />;
 }
 
 export const badgeFor = (n: number) => (n > 99 ? 99 : n);

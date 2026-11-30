@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text} from '../../../rn';
+import {useTheme} from '../../../theme/ThemeContext';
 import {Button} from '../../../components/buttons/Button';
 import {Icon} from '../../../components/core/Icon';
 import {Avatar} from '../../../components/core/Avatar';
@@ -29,6 +30,7 @@ import {Fab} from '../../../components/buttons/Fab';
 import {VerticalFloatingToolbar} from '../../../components/expressive/VerticalFloatingToolbar';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useSimView, useCtl, useL, useSim} from '../store';
+import {FittedText} from '../../../components/core/FittedText';
 import {Page, useTab, Section, Muted, Body, DataTable} from '../ui';
 import {customerTotals} from '../selectors';
 import {usd, parseCents} from '../fmt';
@@ -123,6 +125,7 @@ function Team() {
 }
 
 export function CustomerDetail({route}: {route?: unknown}) {
+  const {colors} = useTheme();
   const nav = useAppNav();
   const ctl = useCtl();
   const id = useId(route);
@@ -140,7 +143,7 @@ export function CustomerDetail({route}: {route?: unknown}) {
       <Breadcrumbs items={[{label: 'People', onPress: nav.back}, {label: 'Customers', onPress: nav.back}, {label: c.name}]} />
       <Section title={c.name} action={<View><IconButton accessibilityLabel="Customer actions" icon={<Icon name="more_vert" />} onPress={() => setMenu(!menu)} />
         <Menu open={menu} onDismiss={() => setMenu(false)} accessibilityLabel="Customer actions" options={[{key: 'stmt', label: 'Send statement'}, {key: 'hold', label: 'Put on credit hold'}]} onSelect={(k) => { setMenu(false); ctl.say('customer', k === 'stmt' ? `Statement sent to ${c.email} (simulated)` : `${c.name} is on credit hold (simulated)`); }} /></View>}>
-        <View style={{flexDirection: 'row', gap: 12, alignItems: 'center'}}><Avatar name={c.name} size="l" /><View style={{flexShrink: 1}}><Body>{`${c.email}`}</Body><Muted>{`${c.id}, ${c.tier}, terms ${c.terms} days`}</Muted></View></View>
+        <View style={{flexDirection: 'row', gap: 12, alignItems: 'center'}}><Avatar name={c.name} size="l" /><View style={{flexShrink: 1, flexGrow: 1, minWidth: 0}}><FittedText roles={['titleLarge', 'titleMedium', 'titleSmall']} style={{color: colors.onSurface}}>{c.name}</FittedText><Body>{`${c.email}`}</Body><Muted>{`${c.id}, ${c.tier}, terms ${c.terms} days`}</Muted></View></View>
         <Rating value={rate} onChange={setRate} label="Account health" />
         <GaugeChart value={used} min={0} max={100} size={160} unit="%" label="Credit used" accessibilityLabel={`Credit used ${used} percent`} />
         <Muted>{`Open balance ${usd(open)} of ${usd(c.creditLimit)}.`}</Muted>

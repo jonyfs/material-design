@@ -8,14 +8,15 @@ import {Pagination} from '../../../components/navigation/Pagination';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Stepper} from '../../../components/navigation/Stepper';
 import {useAppNav} from '../../_shared';
-import {sim, useCtl, useL, useSim} from '../store';
+import {sim, useCtl, useL, useSimView, useSim} from '../store';
 import {Page, Section, Muted, Body, Filters} from '../ui';
 import {stamp} from '../fmt';
 
 export function Preferences(_: {route?: unknown}) {
   const ctl = useCtl();
   const density = useL((x) => x.density);
-  const s = useSim((x) => x);
+  const fail = useL((x) => x.failLoads);
+  const s = useSimView((x) => ({settings: x.settings}));
   const set = (k: 'autoApprove' | 'autoPay', v: boolean) => ctl.set({sim: sim.setSetting(ctl.store.getState().sim, k, v).state});
   return (
     <Page screen="preferences" live={false} maxWidth={620}>
@@ -23,6 +24,10 @@ export function Preferences(_: {route?: unknown}) {
         <Body>Colour theme, light or dark mode and contrast follow the Storybook toolbar. Language is English only.</Body>
         <SegmentedButton accessibilityLabel="Density" segments={[{key: 'comfortable', label: 'Comfortable'}, {key: 'compact', label: 'Compact'}]} selected={[density]} onChange={(k) => k[0] && ctl.set({density: k[0] as 'comfortable' | 'compact'})} />
         <Muted>{`Spacing between blocks is ${density === 'compact' ? 'tight' : 'relaxed'}.`}</Muted>
+      </Section>
+      <Section title="Loading">
+        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}><Body>Make the next report or ledger load fail</Body><Switch accessibilityLabel="Make the next report or ledger load fail" value={fail} onValueChange={(v) => ctl.set({failLoads: v})} /></View>
+        <Muted>Open Admin, Reports afterwards to see the error and its Retry button.</Muted>
       </Section>
       <Section title="Automation">
         <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}><Body>Approve invoices automatically</Body><Switch accessibilityLabel="Approve invoices automatically" value={s.settings.autoApprove} onValueChange={(v) => set('autoApprove', v)} /></View>
@@ -56,7 +61,7 @@ export function Tour(_: {route?: unknown}) {
 }
 
 export function ActivityLog(_: {route?: unknown}) {
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({events: x.events}));
   const [kind, setKind] = React.useState('all');
   const [page, setPage] = React.useState(1);
   const rows = s.events.filter((e) => kind === 'all' || e.kind === kind);

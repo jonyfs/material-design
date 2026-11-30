@@ -43,9 +43,11 @@ import {AppBarRow} from '../../../components/navigation/AppBarRow';
 import {ToggleFab} from '../../../components/buttons/ToggleFab';
 import {Grid, ScrubStrip} from '../../_shared';
 import {sim, useSimView, useCtl, useL, useSim, type Sim} from '../store';
+import {CopyableText} from '../../../components/core/CopyableText';
+import {SpokenText} from '../../../components/core/SpokenText';
 import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Kpi, Heading} from '../ui';
 import {kpis, cashCandles, dayLabels, windowLabels} from '../selectors';
-import {usd, usdShort, stamp, parseCents, dayLabel} from '../fmt';
+import {usd, usdShort, stamp, parseCents, dayLabel, amountError, spokenUsd} from '../fmt';
 import {useAppNav} from '../../_shared';
 
 /** Invoices at or above this amount (cents) need a signature to approve. */
@@ -207,7 +209,7 @@ function Invoices() {
       <Pagination page={cur} pageCount={pages} onChange={setPage} />
       <ButtonGroup>
         <ToggleButton selected={s.settings.autoApprove} onChange={(v) => ctl.set({sim: sim.setSetting(ctl.store.getState().sim, 'autoApprove', v).state})}>Auto-approve</ToggleButton>
-        <ToggleButton selected={s.settings.autoPay} onChange={(v) => ctl.set({sim: sim.setSetting(ctl.store.getState().sim, 'autoPay', v).state})}>Auto-pay bills</ToggleButton>
+        <ToggleButton selected={s.settings.autoPay} onChange={(v) => ctl.set({sim: sim.setSetting(ctl.store.getState().sim, 'autoPay', v).state})}>Auto-pay</ToggleButton>
       </ButtonGroup>
     </>
   );
@@ -263,7 +265,8 @@ export function InvoiceDetail({route}: {route?: unknown}) {
   const needSign = inv.total >= SIGN_OVER;
   const doPay = () => {
     const c = parseCents(pay);
-    if (c === null || c === 0) { setPayErr('Enter an amount like 125.50, above zero.'); return; }
+    const bad = amountError(pay);
+    if (bad || c === null) { setPayErr(bad ?? 'Enter an amount like 125.50.'); return; }
     const r = ctl.run(screen, (x) => sim.recordPayment(x, inv.id, c), () => ({screen, msg: `Payment of ${usd(c)} recorded`}));
     setPayErr(r.ok ? null : r.error); if (r.ok) setPay('');
   };
@@ -284,7 +287,9 @@ export function InvoiceDetail({route}: {route?: unknown}) {
       <Breadcrumbs items={[{label: 'Finance', onPress: nav.back}, {label: 'Invoices', onPress: nav.back}, {label: inv.id}]} />
       <Section title={`${inv.id} for ${sim.customerName(s, inv.customer)}`} action={<StatusChip status={inv.status} />}>
         <Stepper steps={[{label: 'Draft'}, {label: 'Approved'}, {label: 'Part paid'}, {label: 'Paid'}]} active={step} />
-        <Body>{`Total ${usd(inv.total)} (tax ${usd(inv.tax)}), paid ${usd(inv.paid)}, balance ${usd(bal)}. Due ${dayLabel(inv.due)}.`}</Body>
+        <CopyableText label="Invoice number" value={inv.id} />
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6}}><Body>Total</Body><SpokenText shown={usd(inv.total)} spoken={spokenUsd(inv.total)} style={{color: colors.onSurface, fontWeight: '700'}} /></View>
+        <Body>{`Tax ${usd(inv.tax)}, paid ${usd(inv.paid)}, balance ${usd(bal)}. Due ${dayLabel(inv.due)}.`}</Body>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
           <Muted>{`Sales tax ${sim.TAX_BPS / 100}%`}</Muted>
           <IconButton accessibilityLabel="About sales tax" icon={<Icon name="help" />} onPress={() => setTip(!tip)} />

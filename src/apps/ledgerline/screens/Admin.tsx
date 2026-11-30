@@ -32,8 +32,8 @@ import {VerticalDragHandle} from '../../../components/navigation/VerticalDragHan
 import {NavigationSuite} from '../../../components/navigation/NavigationSuite';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useSimView, useCtl, useL, useSim} from '../store';
-import {Page, useTab, Section, Muted, Body, DataTable, Filters, Heading} from '../ui';
-import {usd, stamp, parseCents, isoDay, dayLabel} from '../fmt';
+import {Loads, Page, useTab, Section, Muted, Body, DataTable, Filters, Heading} from '../ui';
+import {usd, stamp, parseCents, isoDay, dayLabel, amountError} from '../fmt';
 import {ROLES, PERMS, DEFAULT_PERMS, INTEGRATIONS} from '../data';
 import {PASSWORD_RULES} from './Login';
 
@@ -45,7 +45,7 @@ export function Admin() {
   return (
     <Page screen="admin" note>
       <ExpressiveNavBar destinations={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />
-      {tab === 'ledger' ? <Ledger /> : tab === 'reports' ? <Reports /> : tab === 'close' ? <Close /> : tab === 'users' ? <Users /> : <Settings />}
+      {tab === 'ledger' ? <Loads id="ledger"><Ledger /></Loads> : tab === 'reports' ? <Loads id="reports" skeletonHeight={220}><Reports /></Loads> : tab === 'close' ? <Close /> : tab === 'users' ? <Users /> : <Settings />}
     </Page>
   );
 }
@@ -165,6 +165,7 @@ function Users() {
   return (
     <>
       <Section title="Permissions by role">
+        <Muted>Display only in this demo: the checkboxes record who would be allowed to do what, but no screen is restricted by them.</Muted>
         {ROLES.map((r) => (
           <View key={r} style={{gap: 4}}>
             <Heading>{r}</Heading>
@@ -267,7 +268,8 @@ export function JournalNew(_: {route?: unknown}) {
   const opts = sim.ACCOUNTS.filter((x) => !['1100', '1200', '2000'].includes(x.code)).map((x) => ({label: `${x.code} ${x.name}`, value: x.code}));
   const cents = parseCents(amt);
   const post = () => {
-    if (cents === null || cents === 0) { setErr('Enter an amount like 250.00.'); return; }
+    const bad = amountError(amt);
+    if (bad || cents === null) { setErr(bad ?? 'Enter an amount like 250.00.'); return; }
     const r = ctl.run('journal-new', (x) => sim.postJournal(x, {memo, lines: [{acct: a, dr: cents}, {acct: b, cr: cents}]}), (res) => ({screen: 'admin', msg: `Entry ${res.id} posted`}));
     if (r.ok) nav.back(); else setErr(r.error);
   };
@@ -288,7 +290,7 @@ export function JournalNew(_: {route?: unknown}) {
 export function ReportDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({accounts: x.accounts, payments: x.payments, bills: x.bills.filter((b) => b.paid > 0), clock: x.clock}));
   const pl = sim.profitAndLoss(s);
   const bs = sim.balanceSheet(s);
   return (

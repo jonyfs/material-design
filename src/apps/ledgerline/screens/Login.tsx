@@ -8,6 +8,7 @@ import {OTPInput} from '../../../components/forms/OTPInput';
 import {Switch} from '../../../components/forms/Switch';
 import {Button} from '../../../components/buttons/Button';
 import {Banner} from '../../../components/collections/Banner';
+import {Snackbar} from '../../../components/collections/Snackbar';
 import {Countdown} from '../../../components/collections/Countdown';
 import {Card} from '../../../components/core/Card';
 import {Divider} from '../../../components/core/Divider';
@@ -56,6 +57,7 @@ export function Login() {
   const [touched, setTouched] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<string | null>(null);
+  const [sso, setSso] = React.useState<string | null>(null);
   const [code, setCode] = React.useState('');
   const [codeErr, setCodeErr] = React.useState(false);
   const [ws, setWs] = React.useState(0);
@@ -121,8 +123,9 @@ export function Login() {
               <Button variant="text" size="m" onPress={() => { setView('forgot'); setError(null); }}>Forgot password?</Button>
               <Divider />
               <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>Or continue with</Text>
-              <Button variant="outlined" size="m" icon={<Icon name="badge" />} disabled={locked} onPress={() => setInfo('Single sign-on is simulated here. Use the demo access below.')}>Company single sign-on</Button>
-              <Button variant="outlined" size="m" icon={<Icon name="fingerprint" />} disabled={locked} onPress={() => setInfo('Passkeys are simulated here. Use the demo access below.')}>Passkey</Button>
+              <Button variant="outlined" size="m" icon={<Icon name="badge" />} disabled={locked} onPress={() => setSso('Single sign-on is simulated here. Use the demo access below.')}>Company single sign-on</Button>
+              <Button variant="outlined" size="m" icon={<Icon name="fingerprint" />} disabled={locked} onPress={() => setSso('Passkeys are simulated here. Use the demo access below.')}>Passkey</Button>
+              <Snackbar inline open={!!sso} showClose onDismiss={() => setSso(null)}>{sso ?? ''}</Snackbar>
               <Banner tone="info" icon="key" title="Demo access">
                 {`Email ${DEMO.email}, password ${phrase}, two-step code ${DEMO.code}. Nothing is checked on a server and nothing is stored. ${DEMO_NOTE}`}
               </Banner>

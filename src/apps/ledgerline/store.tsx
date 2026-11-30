@@ -29,6 +29,8 @@ export interface LState {
   tourDone: boolean;
   done: Record<string, boolean>;
   tourStep: number;
+  /** Preferences: make the next report or ledger load fail, to show the retry. */
+  failLoads: boolean;
   leadStage: Record<string, number>;
   perms: Record<string, boolean[]>;
   integrations: Record<string, boolean>;
@@ -46,7 +48,7 @@ export interface LState {
 
 export const initialState = (): LState => ({
   phase: 'login', workspace: null, sim: sim.createState(SEED), live: false, speed: 1, toast: null, overlay: 'none',
-  tabs: {}, density: 'comfortable', tourDone: false, done: {}, tourStep: 0, leadStage: {}, perms: {}, integrations: {bank: true, tax: true, ship: false, pay: false},
+  tabs: {}, density: 'comfortable', tourDone: false, failLoads: false, done: {}, tourStep: 0, leadStage: {}, perms: {}, integrations: {bank: true, tax: true, ship: false, pay: false},
   profile: {name: 'Demo Admin', email: 'demo@harborpine.example.com', color: 'primary', hours: Array.from({length: 7}, (_, i) => ({open: i < 5, intervals: [{start: '08:00', end: '17:00'}]}))}, remember: false, phrase: DEMO_ACCESS.phrase, email: '', fails: 0, lockedUntil: 0, ticks: 0,
 });
 
@@ -80,7 +82,8 @@ export function createCtl(start?: Partial<LState>): Ctl {
     advance(n) {
       const s = st.getState();
       const before = s.sim.counters.ntf;
-      const next = sim.tick(s.sim, SEED, n);
+      let next: Sim;
+      try { next = sim.tick(s.sim, SEED, n); } catch (e) { st.setState({live: false, toast: {screen: '*', msg: `The simulation stopped: ${e instanceof Error ? e.message : 'unknown error'}`}}); return; }
       const fresh = next.counters.ntf - before;
       st.setState({sim: next, ticks: s.ticks + n, ...(fresh > 0 && next.notifications[0] ? {toast: {screen: '*', msg: next.notifications[0].msg}} : {})});
     },
@@ -158,6 +161,17 @@ const EMPTY = {
  * reference while its content is unchanged, so a tick that does not touch this record does not re-render the screen.
  */
 export function useSimView(pick: (s: Sim) => Partial<Sim>): Sim {
-  const part = useL((st) => pick(st.sim), (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const part = useL((st) => pick(st.sim), deepEqual);
   return React.useMemo(() => ({...EMPTY, ...part}) as Sim, [part]);
+}
+
+/** Structural equality for plain data (objects, arrays, numbers, strings): stops at the first difference. */
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) if (!deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+  return true;
 }

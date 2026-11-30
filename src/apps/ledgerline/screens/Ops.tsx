@@ -40,7 +40,10 @@ import {SideSheet} from '../../../components/sheets/SideSheet';
 import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
 import {VerticalSlider} from '../../../components/forms/VerticalSlider';
 import {Grid, useAppNav, Deco} from '../../_shared';
-import {sim, useSimView, useCtl, useSim} from '../store';
+import {sim, useSimView, useCtl, useSim, deepEqual} from '../store';
+import {CopyableText} from '../../../components/core/CopyableText';
+import {FittedText} from '../../../components/core/FittedText';
+import {ListDetailLayout} from '../../../components/navigation/ListDetailLayout';
 import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading} from '../ui';
 import {stockRows} from '../selectors';
 import {usd, stamp, dayLabel, isoDay, isoTime, parseCents} from '../fmt';
@@ -61,7 +64,7 @@ export function Ops() {
 
 type StockRow = ReturnType<typeof stockRows>[number];
 /** A coarse signature: the charts redraw when a figure moves by a visible step, not on every unit sold. */
-const coarse = (rows: StockRow[]) => JSON.stringify(rows.map((r) => [r.total >> 4, r.free >> 4, Math.round(r.value / 500)]));
+const coarse = (rows: StockRow[]) => rows.map((r) => [r.total >> 4, r.free >> 4, Math.round(r.value / 500)]);
 /** The five stock charts: re-render only when the stock figures they draw change, not on every tick. */
 const StockCharts = React.memo(function StockCharts({all, cats, treemap}: {all: StockRow[]; cats: string[]; treemap: {label: string; value: number}[]}) {
   return (
@@ -73,7 +76,7 @@ const StockCharts = React.memo(function StockCharts({all, cats, treemap}: {all: 
       <Section title="Cost and stock density"><HexbinChart height={200} radius={22} points={all.map((r) => ({x: r.cost, y: r.total}))} title="Density" accessibilityLabel="Hexbin of cost and stock" /></Section>
     </Grid>
   );
-}, (p, n) => coarse(p.all) === coarse(n.all));
+}, (p, n) => deepEqual(coarse(p.all), coarse(n.all)));
 
 function Stock() {
   const nav = useAppNav();
@@ -118,6 +121,8 @@ function Orders() {
   const nav = useAppNav();
   const s = useSim((x) => x);
   const [f, setF] = React.useState('all');
+  const [peek, setPeek] = React.useState<string | null>(null);
+  const peekOrder = s.salesOrders.find((o) => o.id === peek);
   const rows = s.salesOrders.filter((o) => f === 'all' || o.status === f).slice(0, 14);
   const counts = ['new', 'picking', 'shipped', 'delivered', 'cancelled'].map((k) => ({label: k, value: s.salesOrders.filter((o) => o.status === k).length})).filter((c) => c.value > 0);
   const active = s.salesOrders.filter((o) => o.status === 'new' || o.status === 'picking' || o.status === 'shipped').slice(0, 8);
@@ -132,11 +137,25 @@ function Orders() {
         </Section>
       </Grid>
       {rows.length === 0 ? <EmptyState variant="noResults" headline="No orders in this state" action={{label: 'Show all', onPress: () => setF('all')}} /> : (
-        <List>
-          {rows.map((o) => (
-            <ListItem key={o.id} headline={`${o.id} ${sim.customerName(s, o.customer)}`} supporting={`${usd(o.net)}, ${o.lines.length} line${o.lines.length === 1 ? '' : 's'}, ${stamp(o.created)}`} trailing={<StatusChip status={o.status} />} onPress={() => nav.push({screen: 'order', params: {id: o.id}, title: o.id})} />
-          ))}
-        </List>
+        <ListDetailLayout
+          selected={!!peek} onBack={() => setPeek(null)} listLabel="Orders" detailLabel="Order summary"
+          list={(
+            <List>
+              {rows.map((o) => (
+                <ListItem key={o.id} headline={`${o.id} ${sim.customerName(s, o.customer)}`} supporting={`${usd(o.net)}, ${o.lines.length} line${o.lines.length === 1 ? '' : 's'}, ${stamp(o.created)}`} trailing={<StatusChip status={o.status} />} onPress={() => setPeek(o.id)} />
+              ))}
+            </List>
+          )}
+          detail={peekOrder ? (
+            <Section title={`${peekOrder.id} for ${sim.customerName(s, peekOrder.customer)}`} action={<StatusChip status={peekOrder.status} />}>
+              <Body>{`Net ${usd(peekOrder.net)}, ${peekOrder.lines.length} line${peekOrder.lines.length === 1 ? '' : 's'}, created ${stamp(peekOrder.created)}.`}</Body>
+              <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+                <Button variant="filled" size="m" disabled={!['new', 'picking', 'shipped'].includes(peekOrder.status)} onPress={() => ctl.run('ops', (x) => sim.advanceOrder(x, peekOrder.id), () => ({screen: 'ops', msg: `${peekOrder.id} moved on`}))}>Move to next step</Button>
+                <Button variant="outlined" size="m" onPress={() => nav.push({screen: 'order', params: {id: peekOrder.id}, title: peekOrder.id})}>Open full detail</Button>
+              </View>
+            </Section>
+          ) : <Muted>Select an order to see its summary.</Muted>}
+        />
       )}
       <Button variant="tonal" size="m" onPress={() => { const o = s.salesOrders.find((x) => x.status === 'new' || x.status === 'picking'); if (o) ctl.run('ops', (x) => sim.advanceOrder(x, o.id), () => ({screen: 'ops', msg: `${o.id} moved on`})); }}>Move the oldest open order on</Button>
     </>
@@ -205,9 +224,9 @@ function Sites() {
         const units = s.lots.filter((l) => l.wh === w.id).reduce((a, l) => a + l.qty, 0);
         return (
           <Card key={w.id} variant="outlined" onPress={() => nav.push({screen: 'warehouse', params: {id: w.id}, title: w.name})} style={{padding: 16, gap: 8, alignItems: 'center'}}>
-            <Deco><CircularProgress value={Math.min(1, units / 3000)} size={72} /></Deco>
+            <Deco><CircularProgress value={Math.min(1, units / w.capacity)} size={72} /></Deco>
             <Heading>{w.name}</Heading>
-            <Muted>{`${units} units on hand of 3,000 capacity`}</Muted>
+            <Muted>{`${units} of ${w.capacity.toLocaleString('en-US')} units`}</Muted>
           </Card>
         );
       })}
@@ -218,6 +237,7 @@ function Sites() {
 
 /* ---------- details ---------- */
 export function ProductDetail({route}: {route?: unknown}) {
+  const {colors} = useTheme();
   const ctl = useCtl();
   const nav = useAppNav();
   const id = useId(route);
@@ -249,7 +269,9 @@ export function ProductDetail({route}: {route?: unknown}) {
         </View>
       </BottomSheet>}>
       <Breadcrumbs items={[{label: 'Operations', onPress: nav.back}, {label: 'Stock', onPress: nav.back}, {label: p.sku}]} />
-      <Section title={p.name} action={<Button variant="tonal" size="m" onPress={() => setSheet(true)}>Adjust stock</Button>}>
+      <Section title="Product" action={<Button variant="tonal" size="m" onPress={() => setSheet(true)}>Adjust stock</Button>}>
+        <FittedText roles={['headlineSmall', 'titleLarge', 'titleMedium']} style={{color: colors.onSurface}}>{p.name}</FittedText>
+        <CopyableText label="SKU" value={p.sku} />
         <Body>{`${p.sku}, ${p.cat}. Cost ${usd(p.cost)}, price ${usd(p.price)}. On hand ${sim.onHand(s, p.sku)}, free ${sim.available(s, p.sku)}, reorder at ${p.reorder}.`}</Body>
         {sim.available(s, p.sku) < p.reorder ? <Banner tone="warning">Below the reorder point. A purchase order is raised automatically.</Banner> : null}
         <Rating value={4} readOnly label="Turnover rating" />
