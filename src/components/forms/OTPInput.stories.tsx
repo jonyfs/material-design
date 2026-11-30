@@ -1,6 +1,7 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, fn, userEvent, within} from 'storybook/test';
 import {OTPInput} from './OTPInput';
 
 const meta = {
@@ -8,6 +9,7 @@ const meta = {
   component: OTPInput,
   args: {length: 6, label: 'Verification code', alphanumeric: false, secure: false, error: false, disabled: false},
   argTypes: {
+    variant: {control: 'select', options: ['cells', 'single']},
     length: {control: {type: 'range', min: 3, max: 8, step: 1}},
     alphanumeric: {control: 'boolean'},
     secure: {control: 'boolean'},
@@ -34,4 +36,46 @@ export const Disabled: Story = {args: {disabled: true}};
 export const NarrowEightCells: Story = {
   args: {length: 8, error: true, errorText: 'That code has expired. Request a new one and try again.', value: '1234'},
   decorators: [(Story) => <View style={{width: 300}}><Story /></View>],
+};
+/** One visible field (variant single): paste a whole code or let a password manager fill it. */
+export const SingleField: Story = {args: {variant: 'single'}};
+export const SingleFieldError: Story = {args: {variant: 'single', error: true, errorText: 'The code is incorrect', value: '123456'}};
+export const SingleAlphanumericSecure: Story = {args: {variant: 'single', alphanumeric: true, secure: true, length: 8}};
+
+/** Pasting into the single field: spaces, dashes and letters are dropped, then the code is cut to length, and `onComplete` fires once. */
+export const SingleFieldPaste: Story = {
+  args: {variant: 'single', onComplete: fn()},
+  play: async ({canvasElement, args, step}) => {
+    const input = within(canvasElement).getByLabelText(/Verification code, 6 digits/) as HTMLInputElement;
+    const paste = async (text: string) => {
+      await userEvent.clear(input);
+      await userEvent.click(input);
+      await userEvent.paste(text);
+    };
+    await step('a code with a space keeps all six digits', async () => {
+      await paste('123 456');
+      await expect(input.value).toBe('123456');
+      // negative control: the old native maxLength produced 12345 here
+      await expect(input.value).not.toBe('12345');
+      await expect(args.onComplete).toHaveBeenCalledWith('123456');
+    });
+    await step('a dashed code', async () => {
+      await paste('987-654');
+      await expect(input.value).toBe('987654');
+    });
+    await step('letters are dropped before the cut', async () => {
+      await paste('12a34b56');
+      await expect(input.value).toBe('123456');
+    });
+    await step('a code longer than the length is cut to length', async () => {
+      await paste('1234567890');
+      await expect(input.value).toBe('123456');
+    });
+    await step('a paste with no digits leaves it empty and does not complete', async () => {
+      (args.onComplete as ReturnType<typeof fn>).mockClear();
+      await paste('abc');
+      await expect(input.value).toBe('');
+      await expect(args.onComplete).not.toHaveBeenCalled();
+    });
+  },
 };

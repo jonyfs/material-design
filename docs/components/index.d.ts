@@ -1197,7 +1197,10 @@ export declare function CircularProgress(props: CircularProgressProps): import('
 
 // ---- Countdown.d.ts
 export interface CountdownProps {
-  endsAt: string | number;
+  /** Count down to this time. Mutually exclusive with `since`. */
+  endsAt?: string | number;
+  /** Count UP from this time (elapsed), same format and icon, live region once a minute, no onExpired. Mutually exclusive with `endsAt`. */
+  since?: string | number;
   duration?: number;
   format?: (mmss: string) => string;
   /** Seconds-left marks at which the polite live region speaks. Default [60, 10]. */
@@ -1206,6 +1209,8 @@ export interface CountdownProps {
   warnBelow?: number;
   onExpired?: () => void;
   icon?: string | null;
+  /** Clock in epoch ms. Defaults to `Date.now`; inject a fixed one in tests. */
+  now?: () => number;
   style?: object;
 }
 export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
@@ -1934,6 +1939,8 @@ export interface OTPInputProps {
   error?: boolean;
   errorText?: string;
   label?: string;
+  /** `cells` (default): one box per character. `single`: one visible field with letter spacing, better for paste and password managers. */
+  variant?: 'cells' | 'single';
   autoFocus?: boolean;
   disabled?: boolean;
   style?: object;
@@ -2789,5 +2796,182 @@ export interface VerticalFloatingToolbarProps {
   style?: object;
 }
 
+export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): import('react').JSX.Element;
+export declare function VerticalToolbarDivider(props: { style?: object }): import('react').JSX.Element;
+
+// ---- StatusPill.d.ts
+export interface StatusPillProps {
+  tone?: 'neutral' | 'success' | 'warning' | 'error' | 'info';
+  label: string;
+  /** Material Symbol drawn before the label. Decorative. */
+  icon?: string;
+  /** Replaces the accessible name; ignored when it does not contain the visible label. */
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+export declare function StatusPill(props: StatusPillProps): import('react').JSX.Element;
+
+// ---- SpokenText.d.ts
+export interface SpokenTextProps {
+  /** What is drawn. */
+  shown: string;
+  /** What assistive technology says instead. Omit to expose the shown text as it is. */
+  spoken?: string;
+  style?: object;
+}
+
+export interface ScreenReaderOnlyProps {
+  children?: React.ReactNode;
+}
+
+export declare function SpokenText(props: SpokenTextProps): import('react').JSX.Element;
+/** Text nobody sees and everybody hears. A 1dp clipped box, no layout shift. */
+export declare function ScreenReaderOnly(props: ScreenReaderOnlyProps): import('react').JSX.Element;
+/** Alias of `ScreenReaderOnly`. */
+export declare const VisuallyHidden: typeof ScreenReaderOnly;
+
+// ---- FittedText.d.ts
+export interface FittedTextProps {
+  /** The text to draw. One line only. */
+  children: string;
+  /** Typescale roles, largest first. Default: displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge. */
+  roles?: string[];
+  /** The last role to step down to; the ladder stops here (inclusive) and truncates beyond it. */
+  minRole?: string;
+  /** Extra multiplier applied to the type scale. Leave at 1 on device. */
+  fontScale?: number;
+  /** Color and alignment overrides. Defaults to the `onSurface` color. */
+  style?: object;
+}
+
+export declare function FittedText(props: FittedTextProps): import('react').JSX.Element;
+
+// ---- ListDetailLayout.d.ts
+export interface ListDetailLayoutProps {
+  /** The list pane content. */
+  list: React.ReactNode;
+  /** The detail pane content. At expanded width it is also drawn when nothing is selected (pass a placeholder). */
+  detail?: React.ReactNode;
+  /** Whether an item is open. On a narrow layout this swaps the list for the detail. */
+  selected?: boolean;
+  /** Called by the back row of the single-pane detail. */
+  onBack?: () => void;
+  /** Width in dp from which both panes show. Default 840. */
+  breakpoint?: number;
+  /** Width of the list pane when both show. Default 360. */
+  listWidth?: number;
+  /** Accessible name of the back control. Default "Back". */
+  backLabel?: string;
+  /** Names the list region. Default "List". */
+  listLabel?: string;
+  /** Names the detail region. Default "Detail". */
+  detailLabel?: string;
+  /** Override the measured width, in dp. */
+  width?: number;
+  style?: object;
+}
+
+export declare function ListDetailLayout(props: ListDetailLayoutProps): import('react').JSX.Element;
+
+// ---- CopyableText.d.ts
+export interface CopyableTextProps {
+  /** The text shown and copied. */
+  value: string;
+  /** What the value is, for example "Support ID". Drawn above the value and added to the button's name. */
+  label?: string;
+  /** Verb in the button's accessible name. Default "Copy". */
+  copyLabel?: string;
+  /** Announced after a successful copy. Default "Copied". */
+  copiedLabel?: string;
+  /** Announced when nothing could be copied. Default "Could not copy". */
+  failedLabel?: string;
+  /** Runs after the web clipboard attempt. Return false (or throw) to report a failed copy, true for success; returning nothing counts as success unless the web copy failed. On a device this is where the copy happens. */
+  onCopy?: (value: string) => void | boolean | Promise<void | boolean>;
+  style?: object;
+}
+
+export declare function CopyableText(props: CopyableTextProps): import('react').JSX.Element;
+
+// ---- LoadingState.d.ts
+export interface LoadingStateProps {
+  state: 'loading' | 'error' | 'ready';
+  /** Called by the Retry buttons. Without it no Retry button is drawn. */
+  onRetry?: () => void;
+  /** Time in ms before a loading page counts as slow. 0 turns the slow phase off. Default 8000. */
+  slowAfterMs?: number;
+  /** Placeholder shown while loading or slow. Default: a rectangle and three text lines. */
+  skeleton?: React.ReactNode;
+  /** The real content, shown when `state` is `ready`. */
+  children?: React.ReactNode;
+  labels?: {
+    loading?: string;
+    slow?: string;
+    error?: string;
+    ready?: string;
+    /** Names the region that takes focus after Retry. Default "Page content". */
+    region?: string;
+    retry?: string;
+    errorHeadline?: string;
+    errorBody?: string;
+    slowTitle?: string;
+  };
+  style?: object;
+}
+
+export interface ErrorStateProps {
+  headline?: string;
+  body?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+  /** Tighter spacing, for a card or a section rather than a whole page. */
+  compact?: boolean;
+  style?: object;
+}
+
+export declare function LoadingState(props: LoadingStateProps): import('react').JSX.Element;
+export declare function ErrorState(props: ErrorStateProps): import('react').JSX.Element;
+
+// ---- SnackbarHost.d.ts
+export interface SnackbarMessage {
+  /** Same id updates in place instead of queueing a duplicate. Generated when omitted. */
+  id?: string;
+  message: string;
+  /** Sets the default priority: error 3, warning 2, info 1 (default), success 0. */
+  tone?: 'error' | 'warning' | 'info' | 'success';
+  /** Overrides the tone's priority. Higher replaces lower. */
+  priority?: number;
+  action?: { label: string; onPress?: () => void };
+  showClose?: boolean;
+  multiline?: boolean;
+  /** Ms before it goes away; `null` keeps it. Default: the host's `duration`. */
+  duration?: number | null;
+  /** Called when it leaves because of a timeout, the close control or its action (not when replaced). */
+  onDismiss?: (reason: 'timeout' | 'close' | 'action') => void;
+}
+
+export interface SnackbarApi {
+  /** Shows or queues a message and returns its id. */
+  show: (message: SnackbarMessage) => string;
+  /** Removes one message by id, or the visible one without an id. */
+  dismiss: (id?: string) => void;
+  /** Removes everything. */
+  clear: () => void;
+}
+
+export interface SnackbarHostProps {
+  children?: React.ReactNode;
+  /** Default ms a message stays. Default 6000; a message with an action stays at least 10000 unless it sets its own `duration`. */
+  duration?: number | null;
+  /** Accessible name of the close control. Default "Close". */
+  closeLabel?: string;
+  /** Sit in the layout instead of pinned to the bottom of the host. */
+  inline?: boolean;
+  style?: object;
+}
+
+export declare function SnackbarHost(props: SnackbarHostProps): import('react').JSX.Element;
+/** Pass a `scope` to drop the messages you show when the calling component unmounts. */
+export declare function useSnackbar(scope?: string): SnackbarApi;
 export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): import('react').JSX.Element;
 export declare function VerticalToolbarDivider(props: { style?: object }): import('react').JSX.Element;
