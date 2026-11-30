@@ -6,7 +6,6 @@ import {Button} from '../buttons/Button';
 const meta = {
   title: 'Expressive/ButtonGroup',
   component: ButtonGroup,
-  tags: ['autodocs'],
   args: {connected: false},
   argTypes: {connected: {control: 'boolean'}},
   render: (args) => (

@@ -5,7 +5,6 @@ import {waffleSlices, pictogramRows, hierarchy, marimekkoColumns, radialBarRows}
 const meta = {
   title: 'Charts/WaffleChart',
   component: WaffleChart,
-  tags: ['autodocs'],
   args: {slices: waffleSlices, columns: 10, rows: 10, cell: 14, gap: 3, unit: '%', title: 'Task status'},
   argTypes: {
     columns: {control: {type: 'number', min: 2, max: 30, step: 1}},

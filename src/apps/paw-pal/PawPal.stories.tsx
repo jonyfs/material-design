@@ -5,7 +5,6 @@ import {PawPalApp} from './App';
 
 const meta = {
   title: 'Apps/Pet care',
-  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

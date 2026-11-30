@@ -23,7 +23,6 @@ const longTrail = [
 const meta = {
   title: 'Navigation/Breadcrumbs',
   component: Breadcrumbs,
-  tags: ['autodocs'],
   args: {items, maxItems: 4, lastIsCurrent: true},
   argTypes: {
     /* Above maxItems the trail always collapses to four entries: first, "…", and the last two. A value

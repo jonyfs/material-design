@@ -6,7 +6,6 @@ import {gradeColumns, gradeRows} from './sampleData';
 const meta = {
   title: 'Charts/Grade',
   component: Grade,
-  tags: ['autodocs'],
   args: {columns: gradeColumns, rows: gradeRows, locale: 'en-US', zebra: true, sortKey: 'revenue', sortDir: 'desc', title: 'Top accounts'},
   argTypes: {
     sortDir: {control: 'select', options: ['asc', 'desc']},

@@ -4,7 +4,6 @@ import {Skeleton} from './Skeleton';
 const meta = {
   title: 'Collections/Skeleton',
   component: Skeleton,
-  tags: ['autodocs'],
   args: {variant: 'text', lines: 3},
   argTypes: {
     variant: {control: 'select', options: ['text', 'circle', 'rect']},

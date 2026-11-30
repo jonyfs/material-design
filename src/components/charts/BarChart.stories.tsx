@@ -6,7 +6,6 @@ import {quarterSeries, quarters, longLabels, manyPointsSeries, manyLabels} from 
 const meta = {
   title: 'Charts/BarChart',
   component: BarChart,
-  tags: ['autodocs'],
   args: {series: quarterSeries, labels: quarters, height: 180, orientation: 'vertical', stacked: false, grid: true, unit: 'k', title: 'Revenue by quarter'},
   argTypes: {
     orientation: {control: 'select', options: ['vertical', 'horizontal']},

@@ -53,6 +53,19 @@ const GROUPS = [
     ],
   },
   {
+    key: 'round2', title: 'Layout and navigation', icon: 'dashboard',
+    items: [
+      {key: 'flexibleappbar', label: 'Flexible top app bar', supporting: 'Medium and large, collapses on scroll'},
+      {key: 'appbarsearch', label: 'App bar with search', supporting: 'Contained pill and full-screen view'},
+      {key: 'togglefab', label: 'Toggle FAB', supporting: 'Morphs between add and close'},
+      {key: 'verticalslider', label: 'Vertical slider', supporting: 'Bottom is the minimum'},
+      {key: 'groupedmenu', label: 'Grouped menu', supporting: 'Single and multiple choice groups'},
+      {key: 'verticaltoolbar', label: 'Vertical floating toolbar', supporting: 'Upright pill of actions'},
+      {key: 'draghandle', label: 'Vertical drag handle', supporting: 'Resizes side-by-side panes'},
+      {key: 'navsuite', label: 'Navigation suite', supporting: 'Bar, rail or drawer by window size'},
+    ],
+  },
+  {
     key: 'shape', title: 'Shape', icon: 'category',
     items: [
       {key: 'shapes', label: 'Shape library', supporting: '35 shapes, real morphing'},
@@ -317,9 +330,29 @@ function Demo({id}) {
           </Row>
         </>
       );
+    case 'flexibleappbar': case 'appbarsearch': case 'togglefab': case 'verticalslider':
+    case 'groupedmenu': case 'verticaltoolbar': case 'draghandle': case 'navsuite':
+      return <NotInBundle id={id} />;
     default:
       return null;
   }
+}
+
+/* These components ship in the Storybook (src/components), not in the prebuilt namespace bundle this kit loads,
+   so the entry says so instead of rendering nothing. Rebuild the bundle to demo them here. */
+const BUNDLE_NAMES = {
+  flexibleappbar: 'FlexibleTopAppBar', appbarsearch: 'AppBarWithSearch', togglefab: 'ToggleFab',
+  verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
+  draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
+};
+function NotInBundle({id}) {
+  const {colors = {}, typescale = {}} = useTheme();
+  const name = BUNDLE_NAMES[id];
+  return (
+    <Text style={{...(typescale.bodyMedium || {}), color: colors.onSurfaceVariant}}>
+      {NS[name] ? `${name} is available in this bundle.` : `${name} is in the Storybook; this bundle predates it.`}
+    </Text>
+  );
 }
 
 Object.assign(window, {GROUPS, ALL_ITEMS, Demo, Row});

@@ -5,7 +5,6 @@ import {Switch} from './Switch';
 const meta = {
   title: 'Forms/Switch',
   component: Switch,
-  tags: ['autodocs'],
   args: {value: false, disabled: false, icons: false, accessibilityLabel: 'Notifications'},
   argTypes: {value: {control: 'boolean'}, disabled: {control: 'boolean'}, icons: {control: 'boolean'}},
   render: (args) => {

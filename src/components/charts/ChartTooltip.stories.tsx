@@ -7,7 +7,6 @@ const describe = (d: ChartDatum) => [d.seriesLabel, d.label, d.value != null ? S
 const meta = {
   title: 'Charts/ChartTooltip',
   component: ChartTooltip,
-  tags: ['autodocs'],
   args: {
     active: {d: {seriesLabel: 'Revenue', label: 'Mar', value: 42}, x: 40, y: 70},
     describe,
