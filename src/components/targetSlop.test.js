@@ -57,3 +57,41 @@ test('slopBox lifts both axes and honours a cap per axis', () => {
   assert.deepEqual(slopBox(56, 40, 48, {y: 4}), {top: 4, bottom: 4, left: 0, right: 0});
   assert.equal(slopBox(48, 48), undefined);
 });
+
+import {resolveMinTarget, touchTargetInset} from './targetSlop.ts';
+
+test('resolveMinTarget: an explicit override wins, then the context, then the system text size', () => {
+  assert.equal(resolveMinTarget(60, 2, 1), 60);
+  assert.equal(resolveMinTarget(undefined, 1.5, 2), 72);
+  assert.equal(resolveMinTarget(undefined, undefined, 2), 96);
+  assert.equal(resolveMinTarget(undefined, undefined, undefined), 48);
+});
+test('resolveMinTarget clamps the context and system scale to 1..2', () => {
+  assert.equal(resolveMinTarget(undefined, 5, 1), 96);
+  assert.equal(resolveMinTarget(undefined, 0.5, 2), 48);
+  assert.equal(resolveMinTarget(undefined, undefined, 3), 96);
+});
+test('slopBox at the resolved minimum: a 52x32 track reaches 96dp tall at 2x text, 48 at 1x', () => {
+  for (const [fs, want] of [[1, 48], [1.5, 72], [2, 96]]) {
+    const s = slopBox(52, 32, resolveMinTarget(undefined, fs, 1));
+    assert.ok(targetHeight(32, s) >= want, `fontScale ${fs}`);
+  }
+});
+
+test('touchTargetInset measures from the outer edge: a bordered control adds its border to each side', () => {
+  const slop = {top: 8, bottom: 8, left: 0, right: 0};
+  assert.deepEqual(touchTargetInset(slop, 0), {top: -8, bottom: -8, left: 0, right: 0});
+  assert.deepEqual(touchTargetInset(slop, 2), {top: -10, bottom: -10, left: -2, right: -2});
+  assert.deepEqual(touchTargetInset(slop), {top: -8, bottom: -8, left: 0, right: 0});
+});
+
+import {scaleCap} from './targetSlop.ts';
+
+test('scaleCap grows a per-side cap in step with the minimum, so the capped target still reaches it', () => {
+  assert.equal(scaleCap(8, 32, 48), 8);
+  assert.equal(scaleCap(8, 32, 96), 32);
+  assert.equal(scaleCap(12, 24, 96), 36);
+  assert.equal(scaleCap(8, 48, 96), 8);
+  const min = 96;
+  assert.ok(targetHeight(32, slopBox(52, 32, min, {y: scaleCap(8, 32, min)})) >= min);
+});

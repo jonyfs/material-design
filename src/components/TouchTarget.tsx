@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Platform, useWindowDimensions} from '../rn';
 import {webProps, webStyle} from '../webStyle';
-import {minTargetFor, slopBox, type Slop} from './targetSlop';
+import {resolveMinTarget, slopBox, touchTargetInset, type Slop} from './targetSlop';
 
 /**
  * The extended touch target on the web. `hitSlop` is honoured on device but react-native-web ignores
@@ -17,7 +17,7 @@ export function TouchTarget({slop, border = 0}: {slop: Slop | undefined; border?
   return (
     <View
       {...webProps({'aria-hidden': true, dataSet: {mdTouchTarget: ''}})}
-      style={webStyle({position: 'absolute', top: -slop.top - border, bottom: -slop.bottom - border, left: -slop.left - border, right: -slop.right - border})}
+      style={webStyle({position: 'absolute', ...touchTargetInset(slop, border)})}
     />
   );
 }
@@ -31,7 +31,7 @@ export const TextScaleContext = React.createContext<number | undefined>(undefine
 export function useMinTarget(override?: number): number {
   const ctx = React.useContext(TextScaleContext);
   const sys = useWindowDimensions().fontScale;
-  return override ?? minTargetFor(ctx ?? sys);
+  return resolveMinTarget(override, ctx, sys);
 }
 
 /** The slop for a control `width` x `height` dp at the user's text size, capped per side so a dense row never

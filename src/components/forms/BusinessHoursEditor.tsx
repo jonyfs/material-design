@@ -60,8 +60,10 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
      tab stop and hands the press to the input, so a tap just above or below the box still focuses it. */
   const slop = useSlop(84, 44, {y: 2});
   const fmt = (t: string) => { const d = t.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
-  return (
-    <Pressable accessible={false} focusable={false} disabled={disabled} onPress={() => input.current?.focus?.()}>
+  /* The invisible target is web-only, so the Pressable that carries it is too; on device the input is the only node
+     and takes the slop as its own hitSlop. */
+  const field = (
+    <>
     {disabled ? null : <TouchTarget slop={slop} />}
     <TextInput
       ref={input}
@@ -69,6 +71,7 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
       onChangeText={(t) => onChangeText(fmt(t))}
       keyboardType="number-pad"
       maxLength={5}
+      hitSlop={Platform.OS === 'web' || disabled ? undefined : slop}
       accessibilityLabel={label}
       selectTextOnFocus
       editable={!disabled}
@@ -86,8 +89,11 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
         borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : error ? colors.error : focused ? colors.primary : hovered ? colors.onSurface : colors.outline,
         borderWidth: focused ? 3 : error ? 2 : 1, fontVariant: ['tabular-nums']}, inputFocusReset(Platform.OS === 'web')]}
     />
-    </Pressable>
+    </>
   );
+  return Platform.OS === 'web'
+    ? <Pressable accessible={false} focusable={false} disabled={disabled} onPress={() => input.current?.focus?.()}>{field}</Pressable>
+    : field;
 }
 
 export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labels = {}, disabled = false, style}: BusinessHoursEditorProps) {

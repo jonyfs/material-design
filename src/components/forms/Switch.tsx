@@ -1,6 +1,7 @@
 import React from 'react';
 import {Pressable, Animated, StyleSheet, I18nManager, useReducedMotion} from '../../rn';
-import {TouchTarget, useSlop} from '../TouchTarget';
+import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
+import {scaleCap} from '../targetSlop';
 import {useTheme} from '../../theme/ThemeContext';
 import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
@@ -43,7 +44,8 @@ const clamp = {extrapolate: 'clamp'} as const;
 export function Switch({value = false, disabled = false, icons = false, onValueChange, accessibilityLabel, rtl = I18nManager.isRTL, style}: SwitchProps) {
   const {colors} = useTheme();
   /* 52x32 track: 8dp above and below reach 48dp. Width is already past it. */
-  const slop = useSlop(52, 32, {y: 8});
+  /* The cap grows with the text size, or it would hold the target at 48dp at 200% text. */
+  const slop = useSlop(52, 32, {y: scaleCap(8, 32, useMinTarget())});
   const reduced = useReducedMotion();
   const anim = React.useRef(new Animated.Value(value ? 1 : 0)).current;
   const press = React.useRef(new Animated.Value(0)).current;
@@ -85,7 +87,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       aria-disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{checked: value, disabled}}
-      hitSlop={8}
+      hitSlop={slop}
       {...({onKeyDown: spaceKeyHandler(() => !disabled && onValueChange?.(!value))} as object)}
       style={[disabled ? {opacity: 0.38} : null, style]}>
       {disabled ? null : <TouchTarget slop={slop} />}

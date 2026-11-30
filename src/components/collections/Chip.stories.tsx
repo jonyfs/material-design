@@ -2,7 +2,9 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Chip, ChipSet} from './Chip';
 import {View} from '../../rn';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Collections/Chip',
@@ -69,4 +71,28 @@ export const LongLabel: Story = {
       </ChipSet>
     </View>
   ),
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** A short label and the close button each reach 48dp tall at normal text size, and 96dp at 200%. The sideways reach is capped at 8dp, the gap between them. */
+export const HitTarget: Story = {
+  args: {variant: 'input', label: 'Ana', touchSlop: 8, onClose: () => {}},
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    /* The label's width is measured after layout, so its sideways reach settles a frame later. */
+    await waitFor(() => expectHitTarget(c.getByRole('button', {name: 'Ana'}), {height: 48, width: 34}));
+    expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 48, width: 34});
+  },
+};
+export const HitTarget200: Story = {
+  args: {variant: 'input', label: 'Ana', touchSlop: 8, onClose: () => {}},
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    /* The label's width is measured after layout, so its sideways reach settles a frame later. */
+    await waitFor(() => expectHitTarget(c.getByRole('button', {name: 'Ana'}), {height: 96, width: 34}));
+    expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 96, width: 34});
+  },
 };

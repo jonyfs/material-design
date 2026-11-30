@@ -46,3 +46,22 @@ export function slopBox(
 export function targetWidth(width: number, slop: Slop | undefined): number {
   return width + (slop ? slop.left + slop.right : 0);
 }
+
+/** The minimum target for a control: an explicit `override` wins, then the `ctx` text scale (a story or test),
+ * then the system `sys` text scale. Scales are clamped to 1..2 by `minTargetFor`. */
+export function resolveMinTarget(override: number | undefined, ctx: number | undefined, sys: number | undefined): number {
+  return override ?? minTargetFor(ctx ?? sys);
+}
+
+/** The absolute-position offsets of the invisible web target. A child is placed from the padding edge, inside
+ * the border, so each side also reaches past `border` to measure from the outer edge. */
+export function touchTargetInset(slop: Slop, border: number = 0): Slop {
+  return {top: 0 - slop.top - border, bottom: 0 - slop.bottom - border, left: 0 - slop.left - border, right: 0 - slop.right - border};
+}
+
+/** A per-side cap chosen for the 48dp minimum, grown in step with `min` for a control `size` dp on that axis.
+ * The cap is a share of the gap to 48; at 96 the gap is larger, so the cap grows by the same ratio and a
+ * dense row still never overlaps more than it did at 48. Unchanged at 48 or when `size` is already there. */
+export function scaleCap(cap: number, size: number, min: number): number {
+  return size < MIN_TARGET ? (cap * (min - size)) / (MIN_TARGET - size) : cap;
+}
