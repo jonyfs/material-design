@@ -41,7 +41,7 @@ import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
 import {VerticalSlider} from '../../../components/forms/VerticalSlider';
 import {Grid, useAppNav, Deco} from '../../_shared';
 import {sim, useCtl, useSim} from '../store';
-import {Page, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading} from '../ui';
+import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading} from '../ui';
 import {stockRows} from '../selectors';
 import {usd, stamp, dayLabel, isoDay, isoTime, parseCents} from '../fmt';
 
@@ -50,9 +50,10 @@ const useId = (route?: unknown): string => ((route as {params?: {id?: string}} |
 
 export function Ops() {
   const [tab, setTab] = useTab('ops', 'inventory');
+  const compact = useAppNav().layout.sizeClass === 'compact';
   return (
     <Page screen="ops">
-      <ShortNavigationBar items={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />
+      {compact ? <HubTabs tabs={TABS.map((t) => ({key: t.key, label: t.label}))} active={tab} onChange={setTab} /> : <ShortNavigationBar items={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />}
       {tab === 'inventory' ? <Stock /> : tab === 'orders' ? <Orders /> : tab === 'purchasing' ? <Purchasing /> : tab === 'suppliers' ? <Suppliers /> : <Sites />}
     </Page>
   );
