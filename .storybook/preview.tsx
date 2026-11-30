@@ -71,8 +71,9 @@ const preview: Preview = {
   loaders: [
     async () => {
       if (typeof document === 'undefined' || !document.fonts) return;
-      await document.fonts.load("24px 'Material Symbols Outlined'", 'visibility');
-      await document.fonts.ready;
+      // A blocked, failed or slow font request must never stop a story from rendering: cap the wait and swallow errors.
+      const settled = Promise.all([document.fonts.load("24px 'Material Symbols Outlined'", 'visibility'), document.fonts.ready]).catch(() => undefined);
+      await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 3000))]);
     },
   ],
   initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot'},
