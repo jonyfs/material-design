@@ -11,3 +11,13 @@ test('web: removes the browser focus outline from the inner input', () => {
 test('native: no style at all, so device inputs are untouched', () => {
   assert.equal(inputFocusReset(false), null);
 });
+
+import {inputCaret} from './focusReset.js';
+
+test('web: the caret takes the given colour (react-native-web ignores cursorColor)', () => {
+  assert.deepEqual(inputCaret(true, '#6750a4'), {caretColor: '#6750a4'});
+});
+
+test('native: no caret style, cursorColor stays in charge', () => {
+  assert.equal(inputCaret(false, '#6750a4'), null);
+});

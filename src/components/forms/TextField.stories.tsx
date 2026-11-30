@@ -63,6 +63,8 @@ function focusPlay(variant: 'outlined' | 'filled') {
       await userEvent.click(input);
       await expect(input).toHaveFocus();
       await expect(getComputedStyle(input).outlineStyle).toBe('none');
+      /* M3: the caret is primary (react-native-web ignores cursorColor). */
+      await expect(getComputedStyle(input).caretColor).toBe(getComputedStyle(indicator()!)[variant === 'outlined' ? 'borderTopColor' : 'backgroundColor']);
     });
     await step('the container shows the 3dp indicator', async () => {
       await expect(indicator()).toBeTruthy();

@@ -3,7 +3,7 @@ import {View, Text, TextInput, Pressable, StyleSheet, Platform, useParentBackgro
 import type {KeyboardTypeOptions, TextInputProps} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
-import {inputFocusReset} from '../core/focusReset.js';
+import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 
 /**
  * Filled or outlined text field with a floating label.
@@ -230,7 +230,7 @@ export function TextField({
     style: [styles.input, face, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
       multiline ? {minHeight: 24 * numberOfLines} : null,
       IS_WEB ? ({cursor: disabled ? 'default' : 'text'} as any) : null,
-      inputFocusReset(IS_WEB)],
+      inputFocusReset(IS_WEB), inputCaret(IS_WEB, tone.caret)],
   };
   if (extraInputProps) {
     const {value: _v, accessibilityLabel: _n, onFocus: _f, onBlur: _b, ...extra} = extraInputProps as Record<string, any>;

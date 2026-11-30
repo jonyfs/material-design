@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, TextInput, StyleSheet, Platform, useParentBackground} from '../../rn';
-import {inputFocusReset} from '../core/focusReset.js';
+import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeProvider';
 import {fieldTones, withAlpha} from '../forms/TextField';
 
@@ -140,7 +140,7 @@ export function ExpressiveTextField({
             onChangeText={onChangeText}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={[styles.input, {color: t.text, paddingTop: inside ? 24 : 16, paddingBottom: inside ? 8 : 16}, inputFocusReset(Platform.OS === 'web')]}
+            style={[styles.input, {color: t.text, paddingTop: inside ? 24 : 16, paddingBottom: inside ? 8 : 16}, inputFocusReset(Platform.OS === 'web'), inputCaret(Platform.OS === 'web', t.caret)]}
           />
         </View>
         {trailing}

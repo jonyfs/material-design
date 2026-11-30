@@ -10,3 +10,11 @@
 export function inputFocusReset(isWeb) {
   return isWeb ? {outlineStyle: 'none', outlineWidth: 0} : null;
 }
+
+/**
+ * The caret colour on the web. `cursorColor` is a React Native (Android) prop that react-native-web
+ * ignores, so the caret stayed on-surface; M3 colours it primary (error in the error state).
+ */
+export function inputCaret(isWeb, color) {
+  return isWeb ? {caretColor: color} : null;
+}
