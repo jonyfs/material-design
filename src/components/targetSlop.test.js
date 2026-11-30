@@ -95,3 +95,30 @@ test('scaleCap grows a per-side cap in step with the minimum, so the capped targ
   const min = 96;
   assert.ok(targetHeight(32, slopBox(52, 32, min, {y: scaleCap(8, 32, min)})) >= min);
 });
+
+import {capSlop, swatchSlop} from './targetSlop.ts';
+
+test('capSlop limits each side on its own and leaves the rest alone', () => {
+  const s = slopFor(40, 96);
+  assert.deepEqual(capSlop(s, {top: 6}), {top: 6, bottom: 28, left: 0, right: 0});
+  assert.deepEqual(capSlop(s, {top: 6, bottom: 2}), {top: 6, bottom: 2, left: 0, right: 0});
+  assert.deepEqual(capSlop(s, {}), s);
+  assert.equal(capSlop(undefined, {top: 6}), undefined);
+});
+test('a Button capped to 6dp above leaves the 8dp gap to a time box room for the box\'s own 2dp', () => {
+  const button = capSlop(slopFor(40, 96), {top: 6});
+  assert.ok(button.top + 2 <= 8, 'the two reaches meet without overlapping');
+});
+
+test('swatchSlop (device hitSlop): a 36dp swatch (44dp ring) gets 2dp at 1x text, then the 3dp cap the 6dp gap allows', () => {
+  const three = {top: 3, bottom: 3, left: 3, right: 3};
+  assert.deepEqual(swatchSlop(36, 48), {top: 2, bottom: 2, left: 2, right: 2});
+  assert.deepEqual(swatchSlop(36, 72), three);
+  assert.deepEqual(swatchSlop(36, 96), three);
+});
+test('swatchSlop gives a smaller swatch what it needs up to the cap, and none to a ring already 48dp', () => {
+  assert.equal(swatchSlop(40, 48), undefined);
+  assert.equal(swatchSlop(44, 48), undefined);
+  assert.deepEqual(swatchSlop(40, 96), {top: 3, bottom: 3, left: 3, right: 3});
+  assert.deepEqual(swatchSlop(24, 48), {top: 3, bottom: 3, left: 3, right: 3});
+});

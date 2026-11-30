@@ -94,3 +94,16 @@ export function chipSlops(labelW: number, touchSlop: number, min: number): {labe
   const right = Math.min(box.right + (box.left - left), CLOSE_RIGHT_MAX);
   return {label, close: {...box, left, right}};
 }
+
+/** Caps each side of `slop` on its own. Use it where one side has a close neighbour and the others are free. */
+export function capSlop(slop: Slop | undefined, caps: Partial<Slop>): Slop | undefined {
+  if (!slop) return undefined;
+  const c = (k: keyof Slop) => Math.min(slop[k], caps[k] ?? Infinity);
+  return {top: c('top'), bottom: c('bottom'), left: c('left'), right: c('right')};
+}
+
+/** The slop of a colour swatch: its ring is `size + 8` dp and the gap to the next swatch 6dp, so each side may
+ * claim 3dp whatever the text size. Shared by the device `hitSlop` and the web `TouchTarget`. */
+export function swatchSlop(size: number, min: number = MIN_TARGET): Slop | undefined {
+  return slopBox(size + 8, size + 8, min, {x: 3, y: 3});
+}
