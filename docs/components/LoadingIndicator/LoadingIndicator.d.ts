@@ -6,4 +6,4 @@ export interface LoadingIndicatorProps {
   style?: object;
 }
 
-export declare function LoadingIndicator(props: LoadingIndicatorProps): JSX.Element;
+export declare function LoadingIndicator(props: LoadingIndicatorProps): import('react').JSX.Element;

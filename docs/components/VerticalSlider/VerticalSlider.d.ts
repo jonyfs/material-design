@@ -15,4 +15,4 @@ export interface VerticalSliderProps {
   style?: object;
 }
 
-export declare function VerticalSlider(props: VerticalSliderProps): JSX.Element;
+export declare function VerticalSlider(props: VerticalSliderProps): import('react').JSX.Element;

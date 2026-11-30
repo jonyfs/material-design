@@ -11,7 +11,7 @@ export interface ComboChartProps {
 }
 
 /** Two axes only because two UNITS — two axes for the same unit lets the author choose where they cross. */
-export declare function ComboChart(props: ComboChartProps): JSX.Element;
+export declare function ComboChart(props: ComboChartProps): import('react').JSX.Element;
 
 export interface DotPlotRow { label?: string; values: number[]; }
 
@@ -26,7 +26,7 @@ export interface DotPlotChartProps {
 }
 
 /** Cleveland dot plot — position on a common scale beats length, and uses a fraction of the ink. */
-export declare function DotPlotChart(props: DotPlotChartProps): JSX.Element;
+export declare function DotPlotChart(props: DotPlotChartProps): import('react').JSX.Element;
 
 export interface RangeBarRow { label?: string; low: number; high: number; }
 
@@ -40,7 +40,7 @@ export interface RangeBarChartProps {
 }
 
 /** The one case where a non-zero baseline is correct: the interval IS the value. */
-export declare function RangeBarChart(props: RangeBarChartProps): JSX.Element;
+export declare function RangeBarChart(props: RangeBarChartProps): import('react').JSX.Element;
 
 export interface StepAreaChartProps {
   series?: {label?: string; data: number[]}[];
@@ -53,7 +53,7 @@ export interface StepAreaChartProps {
 }
 
 /** A held quantity, filled — the area is the integral. For headcount, inventory, seats in use. */
-export declare function StepAreaChart(props: StepAreaChartProps): JSX.Element;
+export declare function StepAreaChart(props: StepAreaChartProps): import('react').JSX.Element;
 
 export interface NormalizedBarChartProps {
   series?: {label?: string; data: number[]}[];
@@ -66,4 +66,4 @@ export interface NormalizedBarChartProps {
 }
 
 /** Every bar reaches full length, so three observations look as substantial as three thousand. */
-export declare function NormalizedBarChart(props: NormalizedBarChartProps): JSX.Element;
+export declare function NormalizedBarChart(props: NormalizedBarChartProps): import('react').JSX.Element;

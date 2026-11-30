@@ -13,4 +13,4 @@ export interface AppBarRowProps {
   style?: object;
 }
 
-export declare function AppBarRow(props: AppBarRowProps): JSX.Element;
+export declare function AppBarRow(props: AppBarRowProps): import('react').JSX.Element;

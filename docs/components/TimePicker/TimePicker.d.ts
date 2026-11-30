@@ -7,4 +7,4 @@ export interface TimePickerProps {
   style?: object;
 }
 
-export declare function TimePicker(props: TimePickerProps): JSX.Element;
+export declare function TimePicker(props: TimePickerProps): import('react').JSX.Element;

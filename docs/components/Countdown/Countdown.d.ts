@@ -12,6 +12,6 @@ export interface CountdownProps {
 }
 export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
 /** Time running out, announced at thresholds rather than every second. */
-export declare function Countdown(props: CountdownProps): JSX.Element;
+export declare function Countdown(props: CountdownProps): import('react').JSX.Element;
 /** Time elapsed in whole minutes, announced every N minutes. */
-export declare function ElapsedTimer(props: ElapsedTimerProps): JSX.Element;
+export declare function ElapsedTimer(props: ElapsedTimerProps): import('react').JSX.Element;

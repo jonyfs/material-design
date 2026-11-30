@@ -38,7 +38,7 @@ interface ThemeProviderProps {
 }
 
 /** Resolves a brand slug and a mode into one role map and hands it down through context. */
-export declare function ThemeProvider(props: ThemeProviderProps): JSX.Element;
+export declare function ThemeProvider(props: ThemeProviderProps): import('react').JSX.Element;
 
 /** Read the resolved theme. Falls back to baseline light when no provider is mounted. */
 export declare function useTheme(): MdTheme;

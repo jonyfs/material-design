@@ -7,4 +7,4 @@ export interface BreadcrumbsProps {
   style?: object;
 }
 /** The current page's place in a deep hierarchy. */
-export declare function Breadcrumbs(props: BreadcrumbsProps): JSX.Element;
+export declare function Breadcrumbs(props: BreadcrumbsProps): import('react').JSX.Element;

@@ -9,4 +9,4 @@ export interface CircularProgressProps {
 }
 
 /** Circular progress. Spinner is dependency-free; the determinate arc requires react-native-svg or Skia. */
-export declare function CircularProgress(props: CircularProgressProps): JSX.Element;
+export declare function CircularProgress(props: CircularProgressProps): import('react').JSX.Element;

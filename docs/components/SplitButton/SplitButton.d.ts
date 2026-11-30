@@ -9,4 +9,4 @@ export interface SplitButtonProps {
   style?: object;
 }
 
-export declare function SplitButton(props: SplitButtonProps): JSX.Element;
+export declare function SplitButton(props: SplitButtonProps): import('react').JSX.Element;

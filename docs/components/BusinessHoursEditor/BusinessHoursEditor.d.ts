@@ -9,6 +9,6 @@ export interface BusinessHoursEditorProps {
   style?: object;
 }
 /** Opening hours per weekday as intervals, with breaks and "copy to weekdays". */
-export declare function BusinessHoursEditor(props: BusinessHoursEditorProps): JSX.Element;
+export declare function BusinessHoursEditor(props: BusinessHoursEditorProps): import('react').JSX.Element;
 /** Per-interval problem codes, shareable with the server. */
 export declare function validateDay(day: DayHours): (null | 'invalid' | 'endsBefore' | 'overlaps')[];

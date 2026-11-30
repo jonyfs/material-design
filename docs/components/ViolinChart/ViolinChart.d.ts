@@ -11,7 +11,7 @@ export interface ViolinChartProps {
 }
 
 /** Mirrored kernel density per group — shows the shape a box plot's five numbers hide. */
-export declare function ViolinChart(props: ViolinChartProps): JSX.Element;
+export declare function ViolinChart(props: ViolinChartProps): import('react').JSX.Element;
 
 export interface RidgelineChartProps {
   groups?: DistGroup[];
@@ -23,7 +23,7 @@ export interface RidgelineChartProps {
   style?: object;
 }
 
-export declare function RidgelineChart(props: RidgelineChartProps): JSX.Element;
+export declare function RidgelineChart(props: RidgelineChartProps): import('react').JSX.Element;
 
 export interface DensityChartProps {
   series?: DistGroup[];
@@ -35,7 +35,7 @@ export interface DensityChartProps {
 }
 
 /** Overlaid smooth curves. Past three series use RidgelineChart — the overlap stops being readable. */
-export declare function DensityChart(props: DensityChartProps): JSX.Element;
+export declare function DensityChart(props: DensityChartProps): import('react').JSX.Element;
 
 export interface BeeswarmChartProps {
   groups?: DistGroup[];
@@ -48,7 +48,7 @@ export interface BeeswarmChartProps {
 }
 
 /** Every observation as a dot — the only distribution chart that hides nothing. Under a few hundred points. */
-export declare function BeeswarmChart(props: BeeswarmChartProps): JSX.Element;
+export declare function BeeswarmChart(props: BeeswarmChartProps): import('react').JSX.Element;
 
 export interface ErrorBarPoint { label?: string; value: number; low: number; high: number; }
 
@@ -64,4 +64,4 @@ export interface ErrorBarChartProps {
 }
 
 /** A point estimate with its interval. Anything reporting a measured average should use this, not a bar. */
-export declare function ErrorBarChart(props: ErrorBarChartProps): JSX.Element;
+export declare function ErrorBarChart(props: ErrorBarChartProps): import('react').JSX.Element;

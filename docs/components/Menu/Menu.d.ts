@@ -7,4 +7,4 @@ export interface MenuProps {
 }
 
 /** Menu surface (not the anchoring — render in a Modal or inline). Rounded, elevated, scrollable. */
-export declare function Menu(props: MenuProps): JSX.Element;
+export declare function Menu(props: MenuProps): import('react').JSX.Element;

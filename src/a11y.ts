@@ -99,8 +99,8 @@ export function useModalFocus(
         e.preventDefault();
         return;
       }
-      const a = f[0];
-      const z = f[f.length - 1];
+      const a = f[0]!;
+      const z = f[f.length - 1]!;
       if (e.shiftKey && document.activeElement === a) {
         e.preventDefault();
         z.focus();

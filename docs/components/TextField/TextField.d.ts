@@ -25,4 +25,4 @@ export interface TextFieldProps {
 }
 
 /** Filled or outlined text field with a floating label. Label floats on focus or value (M3 rule). */
-export declare function TextField(props: TextFieldProps): JSX.Element;
+export declare function TextField(props: TextFieldProps): import('react').JSX.Element;

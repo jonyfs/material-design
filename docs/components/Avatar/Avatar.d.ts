@@ -16,6 +16,6 @@ export interface AvatarGroupProps {
   style?: object;
 }
 /** Image, initials or icon — with colour derived from the name so a person is the same colour everywhere. */
-export declare function Avatar(props: AvatarProps): JSX.Element;
+export declare function Avatar(props: AvatarProps): import('react').JSX.Element;
 /** Overlapping stack with an "and N more" overflow. */
-export declare function AvatarGroup(props: AvatarGroupProps): JSX.Element;
+export declare function AvatarGroup(props: AvatarGroupProps): import('react').JSX.Element;

@@ -13,7 +13,7 @@ export interface WaffleChartProps {
 }
 
 /** 10×10 by default so each square is exactly one percent — the reader counts instead of judging an angle. */
-export declare function WaffleChart(props: WaffleChartProps): JSX.Element;
+export declare function WaffleChart(props: WaffleChartProps): import('react').JSX.Element;
 
 export interface PictogramRow { label?: string; value: number; }
 
@@ -29,7 +29,7 @@ export interface PictogramChartProps {
   style?: object;
 }
 
-export declare function PictogramChart(props: PictogramChartProps): JSX.Element;
+export declare function PictogramChart(props: PictogramChartProps): import('react').JSX.Element;
 
 export interface SunburstNode { label?: string; value?: number; children?: SunburstNode[]; }
 
@@ -43,7 +43,7 @@ export interface SunburstChartProps {
 }
 
 /** Hierarchy as rings. Parent values are summed from children, never trusted. */
-export declare function SunburstChart(props: SunburstChartProps): JSX.Element;
+export declare function SunburstChart(props: SunburstChartProps): import('react').JSX.Element;
 
 export interface MarimekkoColumn { label?: string; width: number; parts: {label?: string; value: number}[]; }
 
@@ -56,7 +56,7 @@ export interface MarimekkoChartProps {
 }
 
 /** Stacked bars whose WIDTHS also carry a value — two dimensions where a stacked bar has one. */
-export declare function MarimekkoChart(props: MarimekkoChartProps): JSX.Element;
+export declare function MarimekkoChart(props: MarimekkoChartProps): import('react').JSX.Element;
 
 export interface RadialBarRow { label?: string; value: number; }
 
@@ -76,4 +76,4 @@ export interface RadialBarChartProps {
  * same value, so a bar chart is more accurate. Here because progress-ring stacks are a real pattern;
  * every row prints its number so the reader never relies on arc length.
  */
-export declare function RadialBarChart(props: RadialBarChartProps): JSX.Element;
+export declare function RadialBarChart(props: RadialBarChartProps): import('react').JSX.Element;

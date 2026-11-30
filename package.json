@@ -19,6 +19,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",
+    "check:vendoring": "node scripts/check-vendoring.mjs",
     "test": "node scripts/run-tests.mjs",
     "test-storybook": "vitest run --project=storybook"
   },

@@ -14,4 +14,4 @@ export interface OTPInputProps {
   style?: object;
 }
 /** A one-time code drawn as cells over ONE input, so paste and SMS autofill work. */
-export declare function OTPInput(props: OTPInputProps): JSX.Element;
+export declare function OTPInput(props: OTPInputProps): import('react').JSX.Element;

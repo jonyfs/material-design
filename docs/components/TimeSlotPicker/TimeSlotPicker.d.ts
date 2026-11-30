@@ -10,4 +10,4 @@ export interface TimeSlotPickerProps {
   style?: object;
 }
 /** Start times grouped by part of day; taken slots stay visible and disabled. */
-export declare function TimeSlotPicker(props: TimeSlotPickerProps): JSX.Element;
+export declare function TimeSlotPicker(props: TimeSlotPickerProps): import('react').JSX.Element;

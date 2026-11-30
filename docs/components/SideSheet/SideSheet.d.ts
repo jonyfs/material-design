@@ -12,4 +12,4 @@ export interface SideSheetProps {
   style?: object;
 }
 
-export declare function SideSheet(props: SideSheetProps): JSX.Element;
+export declare function SideSheet(props: SideSheetProps): import('react').JSX.Element;

@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true
+  },
+  "include": [],
+  "files": [
+    "src/rn.ts",
+    "src/svg.ts",
+    "src/webStyle.ts",
+    "src/blur.tsx",
+    "src/components/buttons/Button.tsx",
+    "src/components/navigation/SegmentedButton.tsx"
+  ]
+}
