@@ -1,5 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import type {ViewProps} from '../../rn';
+import {hintProps, rowName, useHintRef} from '../a11yProps';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -11,13 +13,20 @@ import {useTheme} from '../../theme/ThemeContext';
  * becomes a Pressable with a state layer; without, it is a plain View — a list of static rows should
  * not look tappable.
  */
-export interface ListProps { children?: React.ReactNode; style?: object; }
-export interface ListItemProps {
+export interface ListProps extends Omit<ViewProps, 'style' | 'children'> { children?: React.ReactNode; style?: object; }
+export interface ListItemProps extends Omit<ViewProps, 'style' | 'children'> {
   headline: string;
   supporting?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  /** Accessible name of the row. Without it the name is built from the headline and supporting text. */
+  accessibilityLabel?: string;
+  /** Spoken after the name, for what pressing the row does. Written as `aria-description` on the web. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
+  /** Any other accessibility or test prop (`testID`, `aria-*`) is forwarded to the row. */
   style?: object;
 }
 
@@ -27,13 +36,19 @@ const styles = StyleSheet.create({
   text: {flex: 1, minWidth: 0},
 });
 
-export function List({children, style}: ListProps) {
+export function List({children, style, ...rest}: ListProps) {
   const {colors} = useTheme();
-  return <View style={[styles.list, {backgroundColor: colors.surface}, style]}>{children}</View>;
+  return <View {...rest} style={[styles.list, {backgroundColor: colors.surface}, style]}>{children}</View>;
 }
 
-export function ListItem({headline, supporting, leading, trailing, onPress, style}: ListItemProps) {
+export function ListItem({headline, supporting, leading, trailing, onPress, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, style, ...rest}: ListItemProps) {
   const {colors, typescale} = useTheme();
+  const hintText = accessibilityHint || ariaDescription;
+  const hintRef = useHintRef(hintText);
+  /* Defaults to headline plus supporting, so a pressable row is not named by its trailing slot. */
+  const custom = accessibilityLabel ?? rest['aria-label'];
+  const a11y = {...rest, ...hintProps(hintText), ref: hintRef};
+  const name = rowName(headline, supporting, custom);
   const body = (
     <>
       {leading}
@@ -47,9 +62,11 @@ export function ListItem({headline, supporting, leading, trailing, onPress, styl
     </>
   );
   const rowStyle = [styles.item, supporting ? {minHeight: 72} : null, style];
-  if (!onPress) return <View style={rowStyle}>{body}</View>;
+  if (!onPress) return <View {...a11y} accessibilityLabel={custom} style={rowStyle}>{body}</View>;
   return (
     <Pressable
+      {...a11y}
+      accessibilityLabel={name}
       onPress={onPress}
       accessibilityRole="button"
       style={({pressed}) => [...rowStyle, pressed ? {backgroundColor: colors.surfaceContainerHighest} : null]}>

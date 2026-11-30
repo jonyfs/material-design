@@ -10,6 +10,12 @@ export function hintProps(hint?: string): {accessibilityHint?: string} {
   return hint ? {accessibilityHint: hint} : {};
 }
 
+/** The accessible name of a list row: the caller's, else the headline plus the supporting text. */
+export function rowName(headline: string, supporting?: string, custom?: string): string {
+  if (custom) return custom;
+  return supporting ? `${headline}, ${supporting}` : headline;
+}
+
 /** Sets or clears `aria-description` on a DOM node. Inert for anything that is not a DOM element. */
 export function applyHint(node: unknown, hint?: string): void {
   const el = node as {setAttribute?: (k: string, v: string) => void; removeAttribute?: (k: string) => void} | null;

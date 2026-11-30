@@ -1,10 +1,21 @@
-export interface ListProps { children?: React.ReactNode; style?: object; }
+/** Extra accessibility and test props (`testID`, `aria-*`, ...) are forwarded to the container. */
+export interface ListProps { children?: React.ReactNode; style?: object; testID?: string; accessibilityLabel?: string; }
 export interface ListItemProps {
   headline: string;
   supporting?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  /** Accessible name. Defaults to the headline plus the supporting text. */
+  accessibilityLabel?: string;
+  /** Web alias for `accessibilityLabel`. */
+  'aria-label'?: string;
+  /** Spoken after the name. Written as `aria-description` on the web. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
+  /** Forwarded to the row, along with any other accessibility prop. */
+  testID?: string;
   style?: object;
 }
 
