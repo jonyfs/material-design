@@ -400,7 +400,30 @@ test('tick never throws, even with balances at the safe-range guard (the step is
   assert.doesNotThrow(() => { out = sim.tick(s, 'guard', 400); });
   check(out, 'guard');
   assert.ok(out.step === s.step + 400, 'every step still advances');
-  assert.ok(out.events.some((e) => e.kind === 'skipped') || out.accounts['1000'] <= 1e15);
+  assert.ok(out.events.some((e) => e.kind === 'skipped'), 'a refused step is logged as skipped');
+  assert.ok(out.accounts['1000'] <= 1e15, 'cash stays inside the safe range');
+  assert.strictEqual(s.accounts['1000'], room, 'the input state is untouched');
+  // Rolling back inside one long tick gives the same state as one-step ticks (each of which rolls back on its own).
+  let stepped = s;
+  for (let i = 0; i < 400; i++) stepped = sim.tick(stepped, 'guard', 1);
+  assert.deepStrictEqual(out, stepped);
+});
+
+test('tick stays cheap: a long run costs well under the same steps taken one tick at a time', () => {
+  const s = sim.createState('perf');
+  const n = 300;
+  const t0 = process.hrtime.bigint();
+  const batched = sim.tick(s, 'perf', n);
+  const batchedMs = Number(process.hrtime.bigint() - t0) / 1e6;
+  const t1 = process.hrtime.bigint();
+  let stepped = s;
+  for (let i = 0; i < n; i++) stepped = sim.tick(stepped, 'perf', 1); // two whole-state clones per step: the cost a per-step clone adds
+  const steppedMs = Number(process.hrtime.bigint() - t1) / 1e6;
+  assert.deepStrictEqual(batched, stepped);
+  assert.ok(batchedMs < steppedMs * 0.6, `batched ${batchedMs.toFixed(0)} ms vs stepped ${steppedMs.toFixed(0)} ms`);
+  const t2 = process.hrtime.bigint();
+  sim.tick(s, 'perf', 5000);
+  assert.ok(Number(process.hrtime.bigint() - t2) / 1e6 < 2000, 'tick(5000) finishes in under 2 s');
 });
 
 test('a site can never hold more than its capacity; receipts move to a site with room', () => {

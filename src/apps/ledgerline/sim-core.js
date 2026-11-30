@@ -372,18 +372,26 @@ function stepOnce(s, seed) {
   pruneClosed(s.purchaseOrders, LIMITS.orders, (p) => p.status === 'received' || p.status === 'cancelled');
 }
 
-/** Advances n steps. Deterministic: tick(s, k, a + b) equals tick(tick(s, k, a), k, b). Does not mutate its input. */
+/**
+ * Advances n steps. Deterministic: tick(s, k, a + b) equals tick(tick(s, k, a), k, b). Does not mutate its input.
+ * A step the ledger refuses (a balance at its safe limit, or no room in any site) is dropped whole: time passes, a
+ * "skipped" event is logged, and tick never throws. A refusal is rare, so no step is cloned up front: steps run in
+ * place on one working copy and, only when one throws, that copy is rebuilt by replaying the (deterministic) steps
+ * since the last clean checkpoint. The checkpoint starts as the caller's own state, which is never mutated.
+ */
 function tick(state, seed, n) {
   let s = clone(state);
+  let checkpoint = state;
+  let sinceCheckpoint = 0;
   const count = Number.isSafeInteger(n) ? Math.max(0, Math.min(n, 5000)) : 0;
   for (let i = 0; i < count; i++) {
-    const before = clone(s);
-    try { stepOnce(s, seed); } catch (e) {
-      // A simulated posting was refused (a balance at its safe limit, or no room in any site): drop that whole step's
-      // changes, let time pass, and say so. The engine never throws from tick and never keeps half a step.
-      s = before;
+    try { stepOnce(s, seed); sinceCheckpoint += 1; } catch (e) {
+      s = clone(checkpoint);
+      for (let k = 0; k < sinceCheckpoint; k++) stepOnce(s, seed);
       s.step += 1; s.clock += STEP_MIN;
       log(s, 'skipped', `A simulated step was skipped: ${e.message}`);
+      checkpoint = clone(s);
+      sinceCheckpoint = 0;
     }
   }
   return s;

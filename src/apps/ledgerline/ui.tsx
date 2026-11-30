@@ -69,7 +69,7 @@ function ToastBridge({screen}: {screen: string}) {
 export function Page({screen, children, overlay, note, maxWidth = 1100, live = true}: {screen: string; children: React.ReactNode; overlay?: React.ReactNode; note?: boolean; maxWidth?: number; live?: boolean}) {
   const density = useL((s) => s.density);
   return (
-    <SnackbarHost>
+    <SnackbarHost inline>
       <WithOverlay overlay={overlay}>
         <NavBridge />
         <ToastBridge screen={screen} />
