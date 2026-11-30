@@ -68,6 +68,7 @@ const GROUPS = [
   {
     key: 'round3', title: 'States and helpers', icon: 'widgets',
     items: [
+      {key: 'loadingstate', label: 'Loading and error state', supporting: 'Skeleton, slow banner and retry'},
       {key: 'copyabletext', label: 'Copyable text', supporting: 'Identifier with a copy action'},
       {key: 'listdetail', label: 'List-detail layout', supporting: 'List and detail panes by width'},
       {key: 'fittedtext', label: 'Fitted text', supporting: 'Steps down the type scale'},
@@ -342,6 +343,7 @@ function Demo({id}) {
       );
     case 'flexibleappbar': case 'appbarsearch': case 'togglefab': case 'verticalslider':
     case 'groupedmenu': case 'verticaltoolbar': case 'draghandle': case 'navsuite':
+    case 'loadingstate':
     case 'copyabletext':
     case 'listdetail':
     case 'fittedtext':
@@ -359,6 +361,7 @@ const BUNDLE_NAMES = {
   flexibleappbar: 'FlexibleTopAppBar', appbarsearch: 'AppBarWithSearch', togglefab: 'ToggleFab',
   verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
   draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
+  loadingstate: 'LoadingState',
   copyabletext: 'CopyableText',
   listdetail: 'ListDetailLayout',
   fittedtext: 'FittedText',
