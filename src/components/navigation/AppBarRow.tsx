@@ -4,7 +4,8 @@ import type {LayoutChangeEvent} from 'react-native';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {Menu} from './Menu';
-import {visibleCount} from './actionFit.js';
+import {layoutFor} from './actionFit.js';
+import {webProps} from '../../webStyle';
 
 /**
  * A row of app bar actions that moves the ones that do not fit into an overflow menu
@@ -43,8 +44,7 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
   const l = {...DEFAULT_LABELS, ...labels};
   const [width, setWidth] = React.useState<number | undefined>(undefined);
   const [open, setOpen] = React.useState(false);
-  const shown = visibleCount(width, actions.length, 48);
-  const overflowing = shown < actions.length;
+  const {shown, overflow: overflowing} = layoutFor(width, actions.length, 48);
   const hidden = actions.slice(shown);
   React.useEffect(() => { if (!overflowing) setOpen(false); }, [overflowing]);
 
@@ -61,7 +61,7 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
             accessibilityLabel={l.overflow}
             icon={<Icon name="more_vert" />}
             onPress={() => setOpen((o) => !o)}
-            {...({'aria-haspopup': 'menu', 'aria-expanded': open} as object)}
+            {...webProps({'aria-haspopup': 'menu', 'aria-expanded': open})}
           />
         </View>
       ) : null}
