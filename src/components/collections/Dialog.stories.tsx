@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
+import {expect, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Dialog',
@@ -50,6 +51,36 @@ export const LongContent: Story = {
 export const CustomBodyLabel: Story = {
   args: {headline: 'Discard this draft?', bodyLabel: 'Draft details', children: [LONG, LONG, LONG, LONG, LONG, LONG, LONG].join(' ')},
   render: (args) => <Demo {...args} initialOpen />,
+};
+/**
+ * A destructive confirmation: `role="alertdialog"`, a named dismiss for assistive technology, and
+ * initial focus on the safest action ("Keep editing"), not on the destructive one.
+ */
+export const Destructive: Story = {
+  args: {headline: 'Delete this draft?', role: 'alertdialog', dismissLabel: 'Dismiss dialog'},
+  render: (args) => {
+    /* Resolved at focus time: the Button's DOM node is not exposed as a ref, so the story looks it up. */
+    const safest = {get current() { return document.querySelector('[aria-label="Keep editing"]'); }};
+    return (
+      <Demo {...args} initialOpen initialFocusRef={safest}
+        actions={<><Button variant="text" accessibilityLabel="Keep editing">Keep editing</Button><Button variant="text">Delete draft</Button></>}>
+        This cannot be undone.
+      </Demo>
+    );
+  },
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await step('the surface is an alertdialog, labelled by its headline', async () => {
+      const d = canvas.getByRole('alertdialog', {name: 'Delete this draft?'});
+      await expect(d).toHaveAttribute('aria-modal', 'true');
+    });
+    await step('focus starts on the safest action', async () => {
+      await expect(canvas.getByRole('button', {name: 'Keep editing'})).toHaveFocus();
+    });
+    await step('the scrim is a named dismiss button', async () => {
+      await expect(canvas.getByRole('button', {name: 'Dismiss dialog'})).toBeInTheDocument();
+    });
+  },
 };
 export const LongActionLabels: Story = {
   args: {
