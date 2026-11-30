@@ -11,5 +11,5 @@ export interface ServiceSelectProps {
   style?: object;
 }
 /** Service picker with a running duration and price total. */
-export declare function ServiceSelect(props: ServiceSelectProps): JSX.Element;
+export declare function ServiceSelect(props: ServiceSelectProps): import('react').JSX.Element;
 export declare function formatDuration(minutes: number): string;

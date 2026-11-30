@@ -6,4 +6,4 @@ export interface DividerProps {
 }
 
 /** Hairline rule between content. */
-export declare function Divider(props: DividerProps): JSX.Element;
+export declare function Divider(props: DividerProps): import('react').JSX.Element;

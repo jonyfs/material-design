@@ -1,7 +1,7 @@
 import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within} from 'storybook/test';
+import {expect, fn, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {Countdown, ElapsedTimer} from './Countdown';
 
@@ -66,11 +66,23 @@ export const CountUpFixedClock: Story = {
 export const CountUpInvalidStart: Story = {
   args: {endsAt: undefined},
   render: (args) => <Countdown {...args} since={0} now={() => FIXED} />,
+  // The component warns once about the bad `since`; capture it here so the deliberate warning does not land in
+  // the console of every page that loads this story, and assert it happened.
+  beforeEach: () => {
+    const original = console.warn;
+    const spy = fn();
+    console.warn = spy;
+    (globalThis as {__countdownWarn?: unknown}).__countdownWarn = spy;
+    return () => { console.warn = original; delete (globalThis as {__countdownWarn?: unknown}).__countdownWarn; };
+  },
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('0:00')).toBeInTheDocument();
     await expect(canvasElement.textContent).not.toMatch(/NaN/);
     await expect(canvasElement.querySelector('[aria-live="polite"]')?.textContent).toBe('');
+    const spy = (globalThis as unknown as {__countdownWarn: ReturnType<typeof fn>}).__countdownWarn;
+    await expect(spy).toHaveBeenCalledTimes(1);
+    await expect(String(spy.mock.calls[0][0])).toMatch(/not a usable start time/);
   },
 };
 

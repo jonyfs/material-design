@@ -1,9 +1,11 @@
 import React from 'react';
-import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
+import {View, Text, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
+import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import type {KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {withAlpha} from './TextField';
+import {removeName} from '../collections/chipA11y';
 
 /**
  * Free-form tags typed into a field — skills, ingredients, email recipients.
@@ -20,6 +22,8 @@ export interface ChipInputProps {
   value?: string[];
   onChange?: (tags: string[]) => void;
   label?: string;
+  /** Accessible name of each remove button: the full text, or a function of the chip text. Defaults to `Remove <text>`. */
+  removeLabel?: string | ((label: string) => string);
   placeholder?: string;
   max?: number;
   validate?: (tag: string) => boolean;
@@ -31,7 +35,7 @@ export interface ChipInputProps {
   style?: object;
 }
 
-export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, invalidText = 'Fix the highlighted entries', disabled = false, supporting, style}: ChipInputProps) {
+export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, invalidText = 'Fix the highlighted entries', removeLabel, disabled = false, supporting, style}: ChipInputProps) {
   const {colors, typescale, shape} = useTheme();
   const [text, setText] = React.useState('');
   const [armed, setArmed] = React.useState(false);
@@ -75,7 +79,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
               backgroundColor: disabled ? withAlpha(colors.onSurface, 0.12) : bad ? colors.errorContainer : sel ? colors.secondaryContainer : colors.surfaceContainerHigh,
               borderColor: sel ? colors.primary : 'transparent', maxWidth: '100%'}]}>
               <Text numberOfLines={1} style={[typescale.labelLarge, {flexShrink: 1, color: disabled ? dim : bad ? colors.onErrorContainer : colors.onSurface}]}>{t}</Text>
-              {disabled ? null : <Pressable onPress={() => remove(i)} accessibilityRole="button" accessibilityLabel={'Remove ' + t} hitSlop={14}>
+              {disabled ? null : <Pressable onPress={() => remove(i)} accessibilityRole="button" accessibilityLabel={removeName(t, removeLabel)} hitSlop={14}>
                 <Icon name="close" size={16} color={bad ? colors.onErrorContainer : colors.onSurfaceVariant} />
               </Pressable>}
             </View>
@@ -95,7 +99,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
             placeholder={value.length ? '' : placeholder}
             placeholderTextColor={colors.onSurfaceVariant}
             accessibilityLabel={label + ', ' + value.length + ' added'}
-            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]}
+            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
           />
         ) : null}
       </View>

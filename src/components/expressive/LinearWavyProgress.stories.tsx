@@ -24,3 +24,12 @@ export const Flat: Story = {args: {amplitude: 0}};
 export const Thick: Story = {args: {thickness: 8, amplitude: 6}};
 export const Circular: Story = {render: () => <CircularWavyProgress value={0.6} />};
 export const CircularIndeterminate: Story = {render: () => <CircularWavyProgress />};
+
+/* Forces the shared `useReducedMotion` on: the wave holds still instead of scrolling. */
+export const ReducedMotion: Story = {
+  args: {value: undefined},
+  beforeEach: () => {
+    (globalThis as any).__mdReducedMotion = true;
+    return () => { delete (globalThis as any).__mdReducedMotion; };
+  },
+};

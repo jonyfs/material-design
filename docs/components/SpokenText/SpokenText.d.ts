@@ -10,8 +10,8 @@ export interface ScreenReaderOnlyProps {
   children?: React.ReactNode;
 }
 
-export declare function SpokenText(props: SpokenTextProps): JSX.Element;
+export declare function SpokenText(props: SpokenTextProps): import('react').JSX.Element;
 /** Text nobody sees and everybody hears. A 1dp clipped box, no layout shift. */
-export declare function ScreenReaderOnly(props: ScreenReaderOnlyProps): JSX.Element;
+export declare function ScreenReaderOnly(props: ScreenReaderOnlyProps): import('react').JSX.Element;
 /** Alias of `ScreenReaderOnly`. */
 export declare const VisuallyHidden: typeof ScreenReaderOnly;

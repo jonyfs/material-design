@@ -19,7 +19,7 @@ import {useTheme} from '../theme/ThemeContext';
  * Typed here, in JSDoc, so TypeScript callers see the real contract: every prop is optional — the
  * hosts pass no `style`, and `hovered`/`focused` are undefined off the web.
  *
- * @param {{color?: string, pressed?: boolean, hovered?: boolean, focused?: boolean, radius?: number,
+ * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, radius?: number,
  *   style?: import('react-native').StyleProp<import('react-native').ViewStyle>}} props
  */
 export function StateLayer({color, pressed, hovered, focused, radius = 0, style}) {

@@ -35,6 +35,6 @@ export interface SnackbarHostProps {
   style?: object;
 }
 
-export declare function SnackbarHost(props: SnackbarHostProps): JSX.Element;
+export declare function SnackbarHost(props: SnackbarHostProps): import('react').JSX.Element;
 /** Pass a `scope` to drop the messages you show when the calling component unmounts. */
 export declare function useSnackbar(scope?: string): SnackbarApi;

@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.vendoring.json",
+  "compilerOptions": {"skipLibCheck": false, "allowJs": false},
+  "include": ["docs/components/**/*.d.ts"],
+  "files": []
+}

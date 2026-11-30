@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text} from '../../rn';
+import {expect, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {Card} from './Card';
 
@@ -32,6 +33,21 @@ export const Elevated: Story = {};
 export const Filled: Story = {args: {variant: 'filled'}};
 export const Outlined: Story = {args: {variant: 'outlined'}};
 export const Pressable: Story = {args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}}};
+/** The hint is spoken after the name; it reaches the pressable and, without `onPress`, the static view. */
+export const WithHint: Story = {
+  args: {accessibilityHint: 'Opens the full report', onPress: () => {}},
+  play: async ({canvasElement}) => {
+    const card = within(canvasElement).getByRole('button', {name: /Weekly summary/});
+    await expect(card).toHaveAttribute('aria-description', 'Opens the full report');
+  },
+};
+export const StaticWithHint: Story = {
+  args: {accessibilityLabel: 'Weekly summary', accessibilityHint: 'Read-only summary'},
+  play: async ({canvasElement}) => {
+    const node = canvasElement.querySelector('[aria-label="Weekly summary"]');
+    await expect(node).toHaveAttribute('aria-description', 'Read-only summary');
+  },
+};
 export const Clipped: Story = {args: {clip: true}};
 
 /** Long copy wraps inside the card at any width. */

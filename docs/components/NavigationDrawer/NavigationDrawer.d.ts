@@ -9,4 +9,4 @@ export interface NavigationDrawerProps {
 }
 
 /** The drawer panel (not the modal scrim/slide — that is a Modal in your app). Full-width pill indicator. */
-export declare function NavigationDrawer(props: NavigationDrawerProps): JSX.Element;
+export declare function NavigationDrawer(props: NavigationDrawerProps): import('react').JSX.Element;

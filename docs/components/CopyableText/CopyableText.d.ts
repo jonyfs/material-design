@@ -14,4 +14,4 @@ export interface CopyableTextProps {
   style?: object;
 }
 
-export declare function CopyableText(props: CopyableTextProps): JSX.Element;
+export declare function CopyableText(props: CopyableTextProps): import('react').JSX.Element;

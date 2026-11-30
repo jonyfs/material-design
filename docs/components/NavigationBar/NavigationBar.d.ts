@@ -7,4 +7,4 @@ export interface NavigationBarProps {
 }
 
 /** Bottom navigation bar, 3–5 destinations. Wrap with the safe-area bottom inset — not self-positioning. */
-export declare function NavigationBar(props: NavigationBarProps): JSX.Element;
+export declare function NavigationBar(props: NavigationBarProps): import('react').JSX.Element;

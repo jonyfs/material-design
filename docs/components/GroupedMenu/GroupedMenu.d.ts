@@ -19,4 +19,4 @@ export interface GroupedMenuProps {
   style?: object;
 }
 
-export declare function GroupedMenu(props: GroupedMenuProps): JSX.Element;
+export declare function GroupedMenu(props: GroupedMenuProps): import('react').JSX.Element;

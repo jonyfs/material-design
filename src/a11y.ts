@@ -7,6 +7,9 @@
  */
 import React from 'react';
 import {AccessibilityInfo, I18nManager} from 'react-native';
+import {readReduced, subscribeReduced} from './reducedMotion';
+import {useTheme} from './theme/ThemeContext';
+import {opaqueColor, pickParentBackground} from './a11y-core.js';
 
 type AnyRef = {current: any};
 
@@ -15,25 +18,21 @@ export type RovingKeyEvent = {key: string; preventDefault: () => void};
 
 /** Reduced motion, read once per animation start. `globalThis.__mdReducedMotion` forces it either way. */
 export function prefersReducedMotion(): boolean {
-  const forced = (globalThis as any).__mdReducedMotion;
-  if (forced != null) return !!forced;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-  return false;
+  return readReduced(typeof window !== 'undefined' ? window : undefined, (globalThis as any).__mdReducedMotion);
 }
 
-/** The same preference as live state: `AccessibilityInfo` on device, `matchMedia` on the web. */
+/**
+ * The same preference as live state: `matchMedia` on the web, `AccessibilityInfo` on device. Every
+ * component that animates reads it here, never from `window.matchMedia` directly.
+ */
 export function useReducedMotion(): boolean {
   const [on, setOn] = React.useState<boolean>(prefersReducedMotion);
   React.useEffect(() => {
     let alive = true;
-    const hasMq = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
-    if (hasMq) {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const f = () => setOn(prefersReducedMotion());
-      mq.addEventListener('change', f);
-      return () => mq.removeEventListener('change', f);
+    const off = subscribeReduced(typeof window !== 'undefined' ? window : undefined, () => setOn(prefersReducedMotion()));
+    if (off) {
+      setOn(prefersReducedMotion());
+      return off;
     }
     AccessibilityInfo.isReduceMotionEnabled?.().then((v) => alive && setOn(v));
     const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setOn);
@@ -97,8 +96,8 @@ export function useModalFocus(
         e.preventDefault();
         return;
       }
-      const a = f[0];
-      const z = f[f.length - 1];
+      const a = f[0]!;
+      const z = f[f.length - 1]!;
       if (e.shiftKey && document.activeElement === a) {
         e.preventDefault();
         z.focus();
@@ -119,25 +118,28 @@ export function useModalFocus(
 }
 
 /**
- * The opaque colour behind an element, for an outlined field's notched label. On the web the first
- * opaque ancestor background is read after layout; on device `fallback` is used.
+ * The opaque colour behind an element, for an outlined field's notched label.
+ *
+ * Always returns a colour. On the web the first opaque ancestor background is read after layout. When
+ * there is none (every ancestor is transparent), when the hook is `enabled={false}`, on device (there is
+ * no DOM to read) and outside any provider, it returns `fallback`, and without one the theme's `surface`
+ * colour. Outside a `ThemeProvider` that is the baseline light surface, because `useTheme()` falls back
+ * to the baseline scheme.
  */
-export function useParentBackground(ref: AnyRef, enabled: boolean, fallback?: string): string | undefined {
+export function useParentBackground(ref: AnyRef, enabled: boolean, fallback?: string): string {
+  const {colors} = useTheme();
   const [bg, setBg] = React.useState<string | null>(null);
   React.useLayoutEffect(() => {
     if (!enabled || typeof window === 'undefined' || !ref.current || !ref.current.parentElement) return;
     for (let el: HTMLElement | null = ref.current.parentElement; el; el = el.parentElement) {
-      const c = getComputedStyle(el).backgroundColor;
-      const m = /rgba?\(([^)]+)\)/.exec(c || '');
-      if (!m) continue;
-      const parts = m[1].split(',').map((x) => parseFloat(x));
-      if (parts.length === 4 && parts[3] < 1) continue;
+      const c = opaqueColor(getComputedStyle(el).backgroundColor);
+      if (!c) continue;
       if (c !== bg) setBg(c);
       return;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, fallback]);
-  return bg || fallback;
+  return pickParentBackground(bg, fallback, colors.surface);
 }
 
 type RovingOptions = {

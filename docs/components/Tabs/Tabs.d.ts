@@ -9,4 +9,4 @@ export interface TabsProps {
 }
 
 /** Primary (pill indicator) or secondary (full underline) tab bar. Indicator measured via onLayout. */
-export declare function Tabs(props: TabsProps): JSX.Element;
+export declare function Tabs(props: TabsProps): import('react').JSX.Element;

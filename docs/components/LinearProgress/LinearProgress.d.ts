@@ -5,4 +5,4 @@ export interface LinearProgressProps {
 }
 
 /** Linear progress — determinate width or an indeterminate Animated sweep. */
-export declare function LinearProgress(props: LinearProgressProps): JSX.Element;
+export declare function LinearProgress(props: LinearProgressProps): import('react').JSX.Element;

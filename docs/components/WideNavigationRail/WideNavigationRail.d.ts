@@ -9,6 +9,6 @@ export interface WideNavigationRailProps {
   style?: object;
 }
 
-export declare function WideNavigationRail(props: WideNavigationRailProps): JSX.Element;
+export declare function WideNavigationRail(props: WideNavigationRailProps): import('react').JSX.Element;
 
 export declare const ModalWideNavigationRail: React.FC<WideNavigationRailProps>;

@@ -33,5 +33,5 @@ export interface ErrorStateProps {
   style?: object;
 }
 
-export declare function LoadingState(props: LoadingStateProps): JSX.Element;
-export declare function ErrorState(props: ErrorStateProps): JSX.Element;
+export declare function LoadingState(props: LoadingStateProps): import('react').JSX.Element;
+export declare function ErrorState(props: ErrorStateProps): import('react').JSX.Element;

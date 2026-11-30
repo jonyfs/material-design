@@ -22,4 +22,4 @@ export interface ListDetailLayoutProps {
   style?: object;
 }
 
-export declare function ListDetailLayout(props: ListDetailLayoutProps): JSX.Element;
+export declare function ListDetailLayout(props: ListDetailLayoutProps): import('react').JSX.Element;

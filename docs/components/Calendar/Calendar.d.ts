@@ -114,7 +114,7 @@ export interface CalendarProps {
   'aria-label'?: string;
 }
 /** Full calendar: day, N days, week, work week, month, year heat map, virtualised agenda list and resource timeline. */
-export declare function Calendar(props: CalendarProps): JSX.Element;
+export declare function Calendar(props: CalendarProps): import('react').JSX.Element;
 
 /** The pure engine behind Calendar — dates and zones, RRULE, layout, natural language, ICS, free slots, edits. */
 export declare const CalendarCore: {

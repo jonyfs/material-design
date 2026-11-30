@@ -34,4 +34,4 @@ export interface GradeProps {
  * Data grid with charts in its cells. Numeric columns use tabular figures so decimal points line up;
  * headers carry `aria-sort`; `bar` and `heat` scale against their own column's extent, never a global one.
  */
-export declare function Grade(props: GradeProps): JSX.Element;
+export declare function Grade(props: GradeProps): import('react').JSX.Element;

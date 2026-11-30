@@ -19,3 +19,11 @@ export const Default: Story = {};
 export const Contained: Story = {args: {contained: true}};
 export const Large: Story = {args: {size: 120}};
 export const CustomColor: Story = {args: {color: '#d0021b'}};
+
+/* Forces the shared `useReducedMotion` on: the shape stays on its first frame instead of morphing. */
+export const ReducedMotion: Story = {
+  beforeEach: () => {
+    (globalThis as any).__mdReducedMotion = true;
+    return () => { delete (globalThis as any).__mdReducedMotion; };
+  },
+};

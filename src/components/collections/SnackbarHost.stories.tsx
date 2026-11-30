@@ -174,3 +174,24 @@ export const ActionStaysLonger: Story = {
     await expect(canvas.queryByText('Message with Undo')).not.toBeNull();
   },
 };
+
+/** Escape belongs to whatever has focus: with focus on the page, and not on the snackbar, it does not dismiss the message. */
+export const EscapeIgnoredElsewhere: Story = {
+  args: {duration: 6000},
+  render: (args) => <Frame args={args}><One text="Escape does not close me from here" /></Frame>,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: 'Show'}));
+    await canvas.findByText('Escape does not close me from here');
+    await step('Escape with focus on the page leaves it', async () => {
+      await userEvent.keyboard('{Escape}');
+      await sleep(300);
+      await expect(canvas.queryByText('Escape does not close me from here')).not.toBeNull();
+    });
+    await step('Escape while the pointer is over it dismisses it (negative control)', async () => {
+      await userEvent.hover(canvas.getByText('Escape does not close me from here'));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByText('Escape does not close me from here')).toBeNull());
+    });
+  },
+};

@@ -10,4 +10,4 @@ export interface SliderProps {
 }
 
 /** Continuous slider with the Expressive bar handle. Tap-to-seek; wrap in PanResponder for native drag. */
-export declare function Slider(props: SliderProps): JSX.Element;
+export declare function Slider(props: SliderProps): import('react').JSX.Element;

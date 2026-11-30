@@ -11,8 +11,10 @@ export interface SelectProps {
   errorText?: string;
   disabled?: boolean;
   onChange?: (value: string) => void;
+  /** Shown when nothing is selected. Defaults to `Select`; pass your own translation. */
+  placeholder?: string;
   style?: object;
 }
 
 /** Menu-backed select. Menu renders inline (RN has no portal in the base library). */
-export declare function Select(props: SelectProps): JSX.Element;
+export declare function Select(props: SelectProps): import('react').JSX.Element;

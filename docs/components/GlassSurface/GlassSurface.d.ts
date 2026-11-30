@@ -16,4 +16,4 @@ export interface GlassSurfaceProps {
  * a real blur needs `expo-blur` or `@react-native-community/blur` through the blur seam; without it
  * only the tint shows, and its opacity is floored so text stays readable.
  */
-export declare function GlassSurface(props: GlassSurfaceProps): JSX.Element;
+export declare function GlassSurface(props: GlassSurfaceProps): import('react').JSX.Element;

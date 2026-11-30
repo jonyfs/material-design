@@ -5,6 +5,26 @@ import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {CopyableText} from './CopyableText';
 import {ThemedText, Rtl} from '../collections/StoryText';
 
+/**
+ * Replaces the browser clipboard for one story and restores it afterwards, so the result does not depend on the
+ * machine (headless Chromium may or may not have clipboard permission). `navigator.clipboard` is defined on
+ * `navigator` itself, which shadows the prototype getter; deleting it restores the original.
+ */
+function stubClipboard(works: boolean) {
+  const own = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const exec = document.execCommand;
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {writeText: () => (works ? Promise.resolve() : Promise.reject(new Error('denied')))},
+  });
+  document.execCommand = () => works;
+  return () => {
+    if (own) Object.defineProperty(navigator, 'clipboard', own);
+    else delete (navigator as unknown as {clipboard?: unknown}).clipboard;
+    document.execCommand = exec;
+  };
+}
+
 const meta = {
   title: 'Core/CopyableText',
   component: CopyableText,
@@ -16,6 +36,7 @@ const meta = {
     copiedLabel: {control: 'text'},
     failedLabel: {control: 'text'},
   },
+  beforeEach: () => stubClipboard(true),
 } satisfies Meta<typeof CopyableText>;
 
 export default meta;
@@ -54,6 +75,7 @@ export const VeryLongValue: Story = {
 
 /** `onCopy` returning false (or throwing) reports a failed copy; the live region says `failedLabel`. */
 export const CopyFails: Story = {
+  // The web copy WORKS here (stubbed), so only onCopy returning false can make this fail: that is the branch under test.
   args: {onCopy: fn(() => false), failedLabel: 'Could not copy'},
   render: (args) => (
     <View style={{gap: 8}}>
@@ -73,16 +95,7 @@ export const CopyFails: Story = {
 export const VoidCallbackAfterFailedWebCopy: Story = {
   args: {onCopy: fn()},
   render: (args) => <CopyableText {...args} />,
-  beforeEach: () => {
-    const saved = Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard');
-    Object.defineProperty(Navigator.prototype, 'clipboard', {configurable: true, get: () => ({writeText: () => Promise.reject(new Error('denied'))})});
-    const exec = document.execCommand;
-    document.execCommand = () => false;
-    return () => {
-      if (saved) Object.defineProperty(Navigator.prototype, 'clipboard', saved);
-      document.execCommand = exec;
-    };
-  },
+  beforeEach: () => stubClipboard(false),
   play: async ({canvasElement, args}) => {
     const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
     await userEvent.click(within(canvasElement).getByRole('button', {name: 'Copy Support ID'}));

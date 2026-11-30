@@ -14,4 +14,4 @@ export interface BarChartProps {
 }
 
 /** Bars always start at zero — a truncated bar axis misstates the comparison, so it is not an option. */
-export declare function BarChart(props: BarChartProps): JSX.Element;
+export declare function BarChart(props: BarChartProps): import('react').JSX.Element;

@@ -22,5 +22,5 @@ export interface FileUploadProps {
   style?: object;
 }
 /** Drop zone plus a per-file list of progress, failure and removal. */
-export declare function FileUpload(props: FileUploadProps): JSX.Element;
+export declare function FileUpload(props: FileUploadProps): import('react').JSX.Element;
 export declare function formatBytes(bytes?: number): string;

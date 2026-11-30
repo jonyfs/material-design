@@ -34,6 +34,40 @@ test('standardFastSpatial (the toggle spring): one monotonic move, no bounce, se
   assert.ok(Math.abs(xs.at(-1) - 1) < 1e-3, 'ends at the target');
 });
 
+// ---- input validation (a bad token must fail loudly, not become NaN inside Animated.spring) ----
+const good = {damping: 0.5, stiffness: 400, mass: 1};
+
+test('toRNSpring rejects a missing argument', () => {
+  assert.throws(() => toRNSpring(), /toRNSpring/);
+  assert.throws(() => toRNSpring(null), /toRNSpring/);
+  assert.throws(() => toRNSpring('spring'), /toRNSpring/);
+});
+
+test('toRNSpring rejects a damping ratio that is missing, non-finite or negative', () => {
+  for (const damping of [undefined, null, NaN, Infinity, -Infinity, -0.1, '0.5']) {
+    assert.throws(() => toRNSpring({...good, damping}), /damping/, String(damping));
+  }
+});
+
+test('toRNSpring rejects a stiffness that is missing, non-finite or not positive', () => {
+  for (const stiffness of [undefined, null, NaN, Infinity, 0, -5, '400']) {
+    assert.throws(() => toRNSpring({...good, stiffness}), /stiffness/, String(stiffness));
+  }
+});
+
+test('toRNSpring rejects a mass that is null, non-finite or not positive; undefined means 1', () => {
+  for (const mass of [null, NaN, Infinity, 0, -1, '1']) {
+    assert.throws(() => toRNSpring({...good, mass}), /mass/, String(mass));
+  }
+  assert.equal(toRNSpring({damping: 0.5, stiffness: 400}).mass, 1);
+});
+
+test('toRNSpring returns finite numbers for every shipped token (positive control)', () => {
+  for (const s of Object.values(motion.spring)) {
+    for (const v of Object.values(toRNSpring(s))) assert.ok(Number.isFinite(v));
+  }
+});
+
 test('effects springs are critically damped (never oscillate)', () => {
   for (const k of ['expressiveFastEffects', 'standardDefaultEffects']) {
     const xs = sample(toRNSpring(motion.spring[k]));

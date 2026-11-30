@@ -15,3 +15,8 @@ because RN has no portal in the base library — so if the Select sits inside a 
 
 For 2–5 options that all fit on screen, radios are more scannable. Select earns its place at six or
 more.
+
+## Localisation
+
+The only built-in word is the empty-state text, `placeholder` (default `Select`). Pass your own
+translation; `label`, `supporting` and `errorText` are always yours.

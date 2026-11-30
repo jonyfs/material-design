@@ -24,7 +24,7 @@ export interface ButtonProps {
 }
 
 /** Common button, in ascending emphasis. State layer is an overlay View — RN has no pseudo-elements. */
-export declare function Button(props: ButtonProps): JSX.Element;
+export declare function Button(props: ButtonProps): import('react').JSX.Element;
 
 // ---- Fab.d.ts
 export interface FabProps {
@@ -43,7 +43,7 @@ export interface FabProps {
 }
 
 /** Floating action button. RN has no position:fixed — see the prompt for placement. */
-export declare function Fab(props: FabProps): JSX.Element;
+export declare function Fab(props: FabProps): import('react').JSX.Element;
 
 // ---- IconButton.d.ts
 export interface IconButtonProps {
@@ -66,7 +66,7 @@ export interface IconButtonProps {
 }
 
 /** A single-icon action in a 40dp target, touch-extended to 48dp. */
-export declare function IconButton(props: IconButtonProps): JSX.Element;
+export declare function IconButton(props: IconButtonProps): import('react').JSX.Element;
 
 // ---- BarChart.d.ts
 export interface BarSeries { label?: string; data: number[]; }
@@ -85,7 +85,7 @@ export interface BarChartProps {
 }
 
 /** Bars always start at zero — a truncated bar axis misstates the comparison, so it is not an option. */
-export declare function BarChart(props: BarChartProps): JSX.Element;
+export declare function BarChart(props: BarChartProps): import('react').JSX.Element;
 
 // ---- CandlestickChart.d.ts
 export interface Candle { o: number; h: number; l: number; c: number; label?: string; }
@@ -99,7 +99,7 @@ export interface CandlestickChartProps {
 }
 
 /** Direction is carried by hollow-vs-filled as well as colour, so it survives without colour at all. */
-export declare function CandlestickChart(props: CandlestickChartProps): JSX.Element;
+export declare function CandlestickChart(props: CandlestickChartProps): import('react').JSX.Element;
 
 export interface BulletRow { label?: string; value: number; target?: number; ranges?: number[]; }
 
@@ -115,7 +115,7 @@ export interface BulletChartProps {
 }
 
 /** The replacement for a row of gauges — bullets stack and share one scale, so they can be compared. */
-export declare function BulletChart(props: BulletChartProps): JSX.Element;
+export declare function BulletChart(props: BulletChartProps): import('react').JSX.Element;
 
 export interface GanttTask { label?: string; start: number; end: number; row?: number; }
 
@@ -130,7 +130,7 @@ export interface GanttChartProps {
 }
 
 /** Plain numbers for start/end, so the same geometry serves a calendar Gantt and a range bar. */
-export declare function GanttChart(props: GanttChartProps): JSX.Element;
+export declare function GanttChart(props: GanttChartProps): import('react').JSX.Element;
 
 // ---- ChartTooltip.d.ts
 export interface ChartDatum {
@@ -165,12 +165,12 @@ export declare function ChartTooltip(props: {
   active: {d: ChartDatum; x: number; y: number} | null;
   describe: (d: ChartDatum) => string;
   width?: number;
-}): JSX.Element | null;
+}): import('react').JSX.Element | null;
 
 /** Absolutely-positioned layer for hit targets; `box-none` so gaps stay transparent to touch. */
-export declare function ChartHitLayer(props: {children?: React.ReactNode}): JSX.Element;
+export declare function ChartHitLayer(props: {children?: React.ReactNode}): import('react').JSX.Element;
 
-export declare function ChartHit(props: Record<string, unknown>): JSX.Element;
+export declare function ChartHit(props: Record<string, unknown>): import('react').JSX.Element;
 
 // ---- ChordChart.d.ts
 export interface ChordLink { from: string; to: string; value: number; }
@@ -186,7 +186,7 @@ export interface ChordChartProps {
 }
 
 /** Symmetric flows — the case a Sankey cannot take, where A→B and B→A both exist. */
-export declare function ChordChart(props: ChordChartProps): JSX.Element;
+export declare function ChordChart(props: ChordChartProps): import('react').JSX.Element;
 
 export interface ArcDiagramProps {
   nodes?: string[];
@@ -198,7 +198,7 @@ export interface ArcDiagramProps {
 }
 
 /** Nodes on a line, links as arcs. Node order is fixed, so two diagrams are comparable. */
-export declare function ArcDiagram(props: ArcDiagramProps): JSX.Element;
+export declare function ArcDiagram(props: ArcDiagramProps): import('react').JSX.Element;
 
 export interface NetworkNode { id: string; label?: string; group?: number; weight?: number; }
 
@@ -216,7 +216,7 @@ export interface NetworkChartProps {
  * Force layout run to a FIXED iteration count from a FIXED circular seed — deterministic, because a
  * component that draws the same data differently each render breaks every screenshot and test.
  */
-export declare function NetworkChart(props: NetworkChartProps): JSX.Element;
+export declare function NetworkChart(props: NetworkChartProps): import('react').JSX.Element;
 
 export interface ParallelCoordinatesChartProps {
   dimensions?: string[];
@@ -228,7 +228,7 @@ export interface ParallelCoordinatesChartProps {
 }
 
 /** Five or more dimensions at once. Each axis scales independently; crossings mean negative correlation. */
-export declare function ParallelCoordinatesChart(props: ParallelCoordinatesChartProps): JSX.Element;
+export declare function ParallelCoordinatesChart(props: ParallelCoordinatesChartProps): import('react').JSX.Element;
 
 export interface ScatterMatrixChartProps {
   dimensions?: string[];
@@ -241,7 +241,7 @@ export interface ScatterMatrixChartProps {
 }
 
 /** Lower triangle only — the upper is the same pairs with axes swapped. */
-export declare function ScatterMatrixChart(props: ScatterMatrixChartProps): JSX.Element;
+export declare function ScatterMatrixChart(props: ScatterMatrixChartProps): import('react').JSX.Element;
 
 // ---- CirclePackChart.d.ts
 export interface PackNode { label?: string; value: number; }
@@ -255,7 +255,7 @@ export interface CirclePackChartProps {
 }
 
 /** Radius scales by √value. Deterministic spiral placement — the same data always packs identically. */
-export declare function CirclePackChart(props: CirclePackChartProps): JSX.Element;
+export declare function CirclePackChart(props: CirclePackChartProps): import('react').JSX.Element;
 
 export interface IcicleNode { label?: string; value?: number; children?: IcicleNode[]; }
 
@@ -269,7 +269,7 @@ export interface IcicleChartProps {
 }
 
 /** The rectangular sunburst, and the more readable one — band widths are directly comparable. */
-export declare function IcicleChart(props: IcicleChartProps): JSX.Element;
+export declare function IcicleChart(props: IcicleChartProps): import('react').JSX.Element;
 
 export interface WordCloudWord { text: string; value: number; }
 
@@ -287,7 +287,7 @@ export interface WordCloudChartProps {
  * The least accurate encoding in the family — a ranked bar chart beats it on every measure except being
  * read. Size maps to √value so area tracks frequency, and every word is listed with its number.
  */
-export declare function WordCloudChart(props: WordCloudChartProps): JSX.Element;
+export declare function WordCloudChart(props: WordCloudChartProps): import('react').JSX.Element;
 
 export interface ActivityRing { label?: string; value: number; max?: number; }
 
@@ -301,7 +301,7 @@ export interface ActivityRingsChartProps {
 }
 
 /** Closed loops for CLOSING goals; RadialBarChart's open arcs are for comparing them. Per-ring `max`. */
-export declare function ActivityRingsChart(props: ActivityRingsChartProps): JSX.Element;
+export declare function ActivityRingsChart(props: ActivityRingsChartProps): import('react').JSX.Element;
 
 export interface SpiralChartProps {
   data?: number[];
@@ -314,7 +314,7 @@ export interface SpiralChartProps {
 }
 
 /** Each turn is one cycle, so the same phase lands on the same radius. For spotting a cycle, not reading a value. */
-export declare function SpiralChart(props: SpiralChartProps): JSX.Element;
+export declare function SpiralChart(props: SpiralChartProps): import('react').JSX.Element;
 
 // ---- ComboChart.d.ts
 export interface ComboChartProps {
@@ -330,7 +330,7 @@ export interface ComboChartProps {
 }
 
 /** Two axes only because two UNITS — two axes for the same unit lets the author choose where they cross. */
-export declare function ComboChart(props: ComboChartProps): JSX.Element;
+export declare function ComboChart(props: ComboChartProps): import('react').JSX.Element;
 
 export interface DotPlotRow { label?: string; values: number[]; }
 
@@ -345,7 +345,7 @@ export interface DotPlotChartProps {
 }
 
 /** Cleveland dot plot — position on a common scale beats length, and uses a fraction of the ink. */
-export declare function DotPlotChart(props: DotPlotChartProps): JSX.Element;
+export declare function DotPlotChart(props: DotPlotChartProps): import('react').JSX.Element;
 
 export interface RangeBarRow { label?: string; low: number; high: number; }
 
@@ -359,7 +359,7 @@ export interface RangeBarChartProps {
 }
 
 /** The one case where a non-zero baseline is correct: the interval IS the value. */
-export declare function RangeBarChart(props: RangeBarChartProps): JSX.Element;
+export declare function RangeBarChart(props: RangeBarChartProps): import('react').JSX.Element;
 
 export interface StepAreaChartProps {
   series?: {label?: string; data: number[]}[];
@@ -372,7 +372,7 @@ export interface StepAreaChartProps {
 }
 
 /** A held quantity, filled — the area is the integral. For headcount, inventory, seats in use. */
-export declare function StepAreaChart(props: StepAreaChartProps): JSX.Element;
+export declare function StepAreaChart(props: StepAreaChartProps): import('react').JSX.Element;
 
 export interface NormalizedBarChartProps {
   series?: {label?: string; data: number[]}[];
@@ -385,7 +385,7 @@ export interface NormalizedBarChartProps {
 }
 
 /** Every bar reaches full length, so three observations look as substantial as three thousand. */
-export declare function NormalizedBarChart(props: NormalizedBarChartProps): JSX.Element;
+export declare function NormalizedBarChart(props: NormalizedBarChartProps): import('react').JSX.Element;
 
 // ---- DonutChart.d.ts
 export interface DonutSlice { label?: string; value: number; }
@@ -404,7 +404,7 @@ export interface DonutChartProps {
 }
 
 /** Parts of one whole only — values are normalised against their own sum. */
-export declare function DonutChart(props: DonutChartProps): JSX.Element;
+export declare function DonutChart(props: DonutChartProps): import('react').JSX.Element;
 
 export interface GaugeChartProps {
   value?: number;
@@ -419,7 +419,7 @@ export interface GaugeChartProps {
   style?: object;
 }
 
-export declare function GaugeChart(props: GaugeChartProps): JSX.Element;
+export declare function GaugeChart(props: GaugeChartProps): import('react').JSX.Element;
 
 export interface ChartLegendProps {
   series?: {label?: string; value?: string}[];
@@ -427,7 +427,7 @@ export interface ChartLegendProps {
   style?: object;
 }
 
-export declare function ChartLegend(props: ChartLegendProps): JSX.Element;
+export declare function ChartLegend(props: ChartLegendProps): import('react').JSX.Element;
 
 // ---- FunnelChart.d.ts
 export interface FunnelStage { label?: string; value: number; }
@@ -442,7 +442,7 @@ export interface FunnelChartProps {
   style?: object;
 }
 
-export declare function FunnelChart(props: FunnelChartProps): JSX.Element;
+export declare function FunnelChart(props: FunnelChartProps): import('react').JSX.Element;
 
 export interface WaterfallStep { label?: string; value: number; total?: boolean; }
 
@@ -456,7 +456,7 @@ export interface WaterfallChartProps {
 }
 
 /** Rises tertiary, falls error, `total` steps drawn from the baseline because a subtotal is a level. */
-export declare function WaterfallChart(props: WaterfallChartProps): JSX.Element;
+export declare function WaterfallChart(props: WaterfallChartProps): import('react').JSX.Element;
 
 export interface SankeyLink { from: string; to: string; value: number; }
 
@@ -470,7 +470,7 @@ export interface SankeyChartProps {
 }
 
 /** Two columns, source → destination. A general multi-layer Sankey needs a solver, not a component. */
-export declare function SankeyChart(props: SankeyChartProps): JSX.Element;
+export declare function SankeyChart(props: SankeyChartProps): import('react').JSX.Element;
 
 export interface TreemapNode { label?: string; value: number; }
 
@@ -483,7 +483,7 @@ export interface TreemapChartProps {
 }
 
 /** Squarified layout — long thin rectangles of equal area do not look equal. */
-export declare function TreemapChart(props: TreemapChartProps): JSX.Element;
+export declare function TreemapChart(props: TreemapChartProps): import('react').JSX.Element;
 
 // ---- Grade.d.ts
 export interface GradeColumn {
@@ -522,7 +522,7 @@ export interface GradeProps {
  * Data grid with charts in its cells. Numeric columns use tabular figures so decimal points line up;
  * headers carry `aria-sort`; `bar` and `heat` scale against their own column's extent, never a global one.
  */
-export declare function Grade(props: GradeProps): JSX.Element;
+export declare function Grade(props: GradeProps): import('react').JSX.Element;
 
 // ---- HexbinChart.d.ts
 export interface XY { x: number; y: number; }
@@ -538,7 +538,7 @@ export interface HexbinChartProps {
 }
 
 /** Hexagons because a hex lattice has six equidistant neighbours — it distorts local density less. */
-export declare function HexbinChart(props: HexbinChartProps): JSX.Element;
+export declare function HexbinChart(props: HexbinChartProps): import('react').JSX.Element;
 
 export interface ContourChartProps {
   points?: XY[];
@@ -552,7 +552,7 @@ export interface ContourChartProps {
 }
 
 /** Filled level bands, not traced isolines — honest about its resolution via `grid`. */
-export declare function ContourChart(props: ContourChartProps): JSX.Element;
+export declare function ContourChart(props: ContourChartProps): import('react').JSX.Element;
 
 export interface QuadrantPoint { label?: string; x: number; y: number; }
 
@@ -570,7 +570,7 @@ export interface QuadrantChartProps {
   style?: object;
 }
 
-export declare function QuadrantChart(props: QuadrantChartProps): JSX.Element;
+export declare function QuadrantChart(props: QuadrantChartProps): import('react').JSX.Element;
 
 export interface VoronoiChartProps {
   points?: QuadrantPoint[];
@@ -582,7 +582,7 @@ export interface VoronoiChartProps {
   style?: object;
 }
 
-export declare function VoronoiChart(props: VoronoiChartProps): JSX.Element;
+export declare function VoronoiChart(props: VoronoiChartProps): import('react').JSX.Element;
 
 export interface MatrixChartProps {
   nodes?: string[];
@@ -596,7 +596,7 @@ export interface MatrixChartProps {
 }
 
 /** No edge crossings at all — readable where a force layout becomes a hairball. Paths are harder to trace. */
-export declare function MatrixChart(props: MatrixChartProps): JSX.Element;
+export declare function MatrixChart(props: MatrixChartProps): import('react').JSX.Element;
 
 // ---- LineChart.d.ts
 export interface ChartSeries { label?: string; data: number[]; }
@@ -621,8 +621,8 @@ export interface LineChartProps {
   style?: object;
 }
 
-export declare function LineChart(props: LineChartProps): JSX.Element;
-export declare function AreaChart(props: LineChartProps): JSX.Element;
+export declare function LineChart(props: LineChartProps): import('react').JSX.Element;
+export declare function AreaChart(props: LineChartProps): import('react').JSX.Element;
 
 export interface SparklineProps {
   data?: number[];
@@ -634,7 +634,7 @@ export interface SparklineProps {
   style?: object;
 }
 
-export declare function Sparkline(props: SparklineProps): JSX.Element;
+export declare function Sparkline(props: SparklineProps): import('react').JSX.Element;
 
 // ---- LollipopChart.d.ts
 export interface RankRow { label?: string; value: number; }
@@ -652,7 +652,7 @@ export interface LollipopChartProps {
   style?: object;
 }
 
-export declare function LollipopChart(props: LollipopChartProps): JSX.Element;
+export declare function LollipopChart(props: LollipopChartProps): import('react').JSX.Element;
 
 export interface DumbbellRow { label?: string; from: number; to: number; }
 
@@ -671,7 +671,7 @@ export interface DumbbellChartProps {
 }
 
 /** Before and after, joined. The line IS the change — grouped bars leave the reader subtracting. */
-export declare function DumbbellChart(props: DumbbellChartProps): JSX.Element;
+export declare function DumbbellChart(props: DumbbellChartProps): import('react').JSX.Element;
 
 export interface SlopeSeries { label?: string; data: number[]; }
 
@@ -687,9 +687,9 @@ export interface SlopeChartProps {
   style?: object;
 }
 
-export declare function SlopeChart(props: SlopeChartProps): JSX.Element;
+export declare function SlopeChart(props: SlopeChartProps): import('react').JSX.Element;
 /** The ranked slope chart. Shows who overtook whom. */
-export declare function BumpChart(props: SlopeChartProps): JSX.Element;
+export declare function BumpChart(props: SlopeChartProps): import('react').JSX.Element;
 
 export interface ParetoChartProps {
   rows?: RankRow[];
@@ -702,7 +702,7 @@ export interface ParetoChartProps {
 }
 
 /** Bars descending plus the cumulative line. The line is not optional — it is the work the chart does. */
-export declare function ParetoChart(props: ParetoChartProps): JSX.Element;
+export declare function ParetoChart(props: ParetoChartProps): import('react').JSX.Element;
 
 export interface PyramidRow { label?: string; left: number; right: number; }
 
@@ -718,9 +718,9 @@ export interface PopulationPyramidChartProps {
 }
 
 /** Two series mirrored on ONE shared scale — per-side scales destroy the comparison silently. */
-export declare function PopulationPyramidChart(props: PopulationPyramidChartProps): JSX.Element;
+export declare function PopulationPyramidChart(props: PopulationPyramidChartProps): import('react').JSX.Element;
 /** The same geometry for sensitivity ranges. */
-export declare function TornadoChart(props: PopulationPyramidChartProps): JSX.Element;
+export declare function TornadoChart(props: PopulationPyramidChartProps): import('react').JSX.Element;
 
 // ---- RadarChart.d.ts
 export interface RadarChartProps {
@@ -736,7 +736,7 @@ export interface RadarChartProps {
   style?: object;
 }
 
-export declare function RadarChart(props: RadarChartProps): JSX.Element;
+export declare function RadarChart(props: RadarChartProps): import('react').JSX.Element;
 
 export interface PolarAreaChartProps {
   slices?: {label?: string; value: number}[];
@@ -748,7 +748,7 @@ export interface PolarAreaChartProps {
 }
 
 /** For cyclical categories (months, hours, compass points); a bar chart compares unordered ones better. */
-export declare function PolarAreaChart(props: PolarAreaChartProps): JSX.Element;
+export declare function PolarAreaChart(props: PolarAreaChartProps): import('react').JSX.Element;
 
 export interface HeatmapChartProps {
   matrix?: number[][];
@@ -763,7 +763,7 @@ export interface HeatmapChartProps {
 }
 
 /** Intensity by opacity of one role, not a rainbow ramp — ordered by construction, survives greyscale. */
-export declare function HeatmapChart(props: HeatmapChartProps): JSX.Element;
+export declare function HeatmapChart(props: HeatmapChartProps): import('react').JSX.Element;
 
 // ---- ScatterChart.d.ts
 export interface ScatterPoint { x: number; y: number; r?: number; label?: string; }
@@ -779,9 +779,9 @@ export interface ScatterChartProps {
   style?: object;
 }
 
-export declare function ScatterChart(props: ScatterChartProps): JSX.Element;
+export declare function ScatterChart(props: ScatterChartProps): import('react').JSX.Element;
 /** Scatter with a third variable on radius. Radius scales by √value so AREA tracks the number. */
-export declare function BubbleChart(props: ScatterChartProps): JSX.Element;
+export declare function BubbleChart(props: ScatterChartProps): import('react').JSX.Element;
 
 export interface HistogramChartProps {
   data?: number[];
@@ -794,7 +794,7 @@ export interface HistogramChartProps {
 }
 
 /** Bars touch, because the x axis is continuous — that is what separates a histogram from a bar chart. */
-export declare function HistogramChart(props: HistogramChartProps): JSX.Element;
+export declare function HistogramChart(props: HistogramChartProps): import('react').JSX.Element;
 
 export interface BoxPlotGroup { label?: string; data: number[]; }
 
@@ -808,7 +808,7 @@ export interface BoxPlotChartProps {
 }
 
 /** Five-number summary with 1.5·IQR whiskers; outliers drawn individually rather than stretching them. */
-export declare function BoxPlotChart(props: BoxPlotChartProps): JSX.Element;
+export declare function BoxPlotChart(props: BoxPlotChartProps): import('react').JSX.Element;
 
 // ---- StackedAreaChart.d.ts
 export interface TimeSeries { label?: string; data: number[]; }
@@ -827,7 +827,7 @@ export interface StackedAreaChartProps {
 }
 
 /** Only the bottom band sits on a flat baseline — put the largest, steadiest series there. */
-export declare function StackedAreaChart(props: StackedAreaChartProps): JSX.Element;
+export declare function StackedAreaChart(props: StackedAreaChartProps): import('react').JSX.Element;
 
 export interface StreamGraphProps {
   series?: TimeSeries[];
@@ -839,7 +839,7 @@ export interface StreamGraphProps {
 }
 
 /** Centred baseline, deliberately no y axis — an axis would imply a precision it cannot deliver. */
-export declare function StreamGraph(props: StreamGraphProps): JSX.Element;
+export declare function StreamGraph(props: StreamGraphProps): import('react').JSX.Element;
 
 export interface StepLineChartProps {
   series?: TimeSeries[];
@@ -855,7 +855,7 @@ export interface StepLineChartProps {
 }
 
 /** For discrete change. A smooth line invents intermediate values that never existed. */
-export declare function StepLineChart(props: StepLineChartProps): JSX.Element;
+export declare function StepLineChart(props: StepLineChartProps): import('react').JSX.Element;
 
 export interface RangeBand { label?: string; low: number[]; high: number[]; mid?: number[]; }
 
@@ -870,7 +870,7 @@ export interface RangeAreaChartProps {
 }
 
 /** Forecast or interval. The envelope is what says the single line is not known. */
-export declare function RangeAreaChart(props: RangeAreaChartProps): JSX.Element;
+export declare function RangeAreaChart(props: RangeAreaChartProps): import('react').JSX.Element;
 
 export interface CalendarHeatmapProps {
   values?: {date: string; value: number}[];
@@ -885,7 +885,7 @@ export interface CalendarHeatmapProps {
 }
 
 /** Takes DATES and does the calendar arithmetic. Five intensity buckets, the most legible at 12px. */
-export declare function CalendarHeatmap(props: CalendarHeatmapProps): JSX.Element;
+export declare function CalendarHeatmap(props: CalendarHeatmapProps): import('react').JSX.Element;
 
 // ---- TimelineChart.d.ts
 export interface TimelineEvent { label?: string; at: number; kind?: 'milestone' | 'note'; }
@@ -902,7 +902,7 @@ export interface TimelineChartProps {
 }
 
 /** INSTANTS, where GanttChart draws spans. Labels alternate above and below to survive close spacing. */
-export declare function TimelineChart(props: TimelineChartProps): JSX.Element;
+export declare function TimelineChart(props: TimelineChartProps): import('react').JSX.Element;
 
 export interface LorenzCurveChartProps {
   values?: number[];
@@ -914,7 +914,7 @@ export interface LorenzCurveChartProps {
 }
 
 /** Concentration. The diagonal is equality and the gap to it is the inequality, so the diagonal is drawn. */
-export declare function LorenzCurveChart(props: LorenzCurveChartProps): JSX.Element;
+export declare function LorenzCurveChart(props: LorenzCurveChartProps): import('react').JSX.Element;
 
 export interface SmallMultipleSeries { label?: string; data: number[]; }
 
@@ -930,7 +930,7 @@ export interface SmallMultiplesChartProps {
   style?: object;
 }
 
-export declare function SmallMultiplesChart(props: SmallMultiplesChartProps): JSX.Element;
+export declare function SmallMultiplesChart(props: SmallMultiplesChartProps): import('react').JSX.Element;
 
 export interface BigNumberChartProps {
   value?: string | number;
@@ -946,7 +946,7 @@ export interface BigNumberChartProps {
 }
 
 /** Direction is stated in words as well as colour and arrow, so it survives greyscale. */
-export declare function BigNumberChart(props: BigNumberChartProps): JSX.Element;
+export declare function BigNumberChart(props: BigNumberChartProps): import('react').JSX.Element;
 
 export interface RadialLineChartProps {
   series?: {label?: string; data: number[]}[];
@@ -959,7 +959,7 @@ export interface RadialLineChartProps {
 }
 
 /** Closed loop, so December meets January. The axis order is a real sequence, unlike a radar's. */
-export declare function RadialLineChart(props: RadialLineChartProps): JSX.Element;
+export declare function RadialLineChart(props: RadialLineChartProps): import('react').JSX.Element;
 
 // ---- ViolinChart.d.ts
 export interface DistGroup { label?: string; data: number[]; }
@@ -975,7 +975,7 @@ export interface ViolinChartProps {
 }
 
 /** Mirrored kernel density per group — shows the shape a box plot's five numbers hide. */
-export declare function ViolinChart(props: ViolinChartProps): JSX.Element;
+export declare function ViolinChart(props: ViolinChartProps): import('react').JSX.Element;
 
 export interface RidgelineChartProps {
   groups?: DistGroup[];
@@ -987,7 +987,7 @@ export interface RidgelineChartProps {
   style?: object;
 }
 
-export declare function RidgelineChart(props: RidgelineChartProps): JSX.Element;
+export declare function RidgelineChart(props: RidgelineChartProps): import('react').JSX.Element;
 
 export interface DensityChartProps {
   series?: DistGroup[];
@@ -999,7 +999,7 @@ export interface DensityChartProps {
 }
 
 /** Overlaid smooth curves. Past three series use RidgelineChart — the overlap stops being readable. */
-export declare function DensityChart(props: DensityChartProps): JSX.Element;
+export declare function DensityChart(props: DensityChartProps): import('react').JSX.Element;
 
 export interface BeeswarmChartProps {
   groups?: DistGroup[];
@@ -1012,7 +1012,7 @@ export interface BeeswarmChartProps {
 }
 
 /** Every observation as a dot — the only distribution chart that hides nothing. Under a few hundred points. */
-export declare function BeeswarmChart(props: BeeswarmChartProps): JSX.Element;
+export declare function BeeswarmChart(props: BeeswarmChartProps): import('react').JSX.Element;
 
 export interface ErrorBarPoint { label?: string; value: number; low: number; high: number; }
 
@@ -1028,7 +1028,7 @@ export interface ErrorBarChartProps {
 }
 
 /** A point estimate with its interval. Anything reporting a measured average should use this, not a bar. */
-export declare function ErrorBarChart(props: ErrorBarChartProps): JSX.Element;
+export declare function ErrorBarChart(props: ErrorBarChartProps): import('react').JSX.Element;
 
 // ---- WaffleChart.d.ts
 export interface WaffleSlice { label?: string; value: number; }
@@ -1046,7 +1046,7 @@ export interface WaffleChartProps {
 }
 
 /** 10×10 by default so each square is exactly one percent — the reader counts instead of judging an angle. */
-export declare function WaffleChart(props: WaffleChartProps): JSX.Element;
+export declare function WaffleChart(props: WaffleChartProps): import('react').JSX.Element;
 
 export interface PictogramRow { label?: string; value: number; }
 
@@ -1062,7 +1062,7 @@ export interface PictogramChartProps {
   style?: object;
 }
 
-export declare function PictogramChart(props: PictogramChartProps): JSX.Element;
+export declare function PictogramChart(props: PictogramChartProps): import('react').JSX.Element;
 
 export interface SunburstNode { label?: string; value?: number; children?: SunburstNode[]; }
 
@@ -1076,7 +1076,7 @@ export interface SunburstChartProps {
 }
 
 /** Hierarchy as rings. Parent values are summed from children, never trusted. */
-export declare function SunburstChart(props: SunburstChartProps): JSX.Element;
+export declare function SunburstChart(props: SunburstChartProps): import('react').JSX.Element;
 
 export interface MarimekkoColumn { label?: string; width: number; parts: {label?: string; value: number}[]; }
 
@@ -1089,7 +1089,7 @@ export interface MarimekkoChartProps {
 }
 
 /** Stacked bars whose WIDTHS also carry a value — two dimensions where a stacked bar has one. */
-export declare function MarimekkoChart(props: MarimekkoChartProps): JSX.Element;
+export declare function MarimekkoChart(props: MarimekkoChartProps): import('react').JSX.Element;
 
 export interface RadialBarRow { label?: string; value: number; }
 
@@ -1109,7 +1109,7 @@ export interface RadialBarChartProps {
  * same value, so a bar chart is more accurate. Here because progress-ring stacks are a real pattern;
  * every row prints its number so the reader never relies on arc length.
  */
-export declare function RadialBarChart(props: RadialBarChartProps): JSX.Element;
+export declare function RadialBarChart(props: RadialBarChartProps): import('react').JSX.Element;
 
 // ---- Accordion.d.ts
 export interface AccordionItem { key: string; title: string; supporting?: string; content: React.ReactNode; disabled?: boolean; }
@@ -1124,7 +1124,7 @@ export interface AccordionProps {
   style?: object;
 }
 /** Independent sections that expand in place. */
-export declare function Accordion(props: AccordionProps): JSX.Element;
+export declare function Accordion(props: AccordionProps): import('react').JSX.Element;
 
 // ---- AppointmentCard.d.ts
 export type AppointmentStatus = 'scheduled' | 'confirmed' | 'inService' | 'done' | 'noShow' | 'cancelled';
@@ -1147,7 +1147,7 @@ export interface AppointmentCardProps {
   style?: object;
 }
 /** One appointment row; status drives the whole visual hierarchy. */
-export declare function AppointmentCard(props: AppointmentCardProps): JSX.Element;
+export declare function AppointmentCard(props: AppointmentCardProps): import('react').JSX.Element;
 
 // ---- Banner.d.ts
 export interface BannerProps {
@@ -1162,7 +1162,7 @@ export interface BannerProps {
   style?: object;
 }
 /** Persistent inline message about a condition that is still true. */
-export declare function Banner(props: BannerProps): JSX.Element;
+export declare function Banner(props: BannerProps): import('react').JSX.Element;
 
 // ---- Chip.d.ts
 export interface ChipProps {
@@ -1177,9 +1177,9 @@ export interface ChipProps {
 }
 
 /** Chip — assist, filter, input or suggestion. Filter shows a leading check when selected. */
-export declare function Chip(props: ChipProps): JSX.Element;
+export declare function Chip(props: ChipProps): import('react').JSX.Element;
 /** A wrapping row of chips. */
-export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): JSX.Element;
+export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): import('react').JSX.Element;
 
 // ---- CircularProgress.d.ts
 export interface CircularProgressProps {
@@ -1193,7 +1193,7 @@ export interface CircularProgressProps {
 }
 
 /** Circular progress. Spinner is dependency-free; the determinate arc requires react-native-svg or Skia. */
-export declare function CircularProgress(props: CircularProgressProps): JSX.Element;
+export declare function CircularProgress(props: CircularProgressProps): import('react').JSX.Element;
 
 // ---- Countdown.d.ts
 export interface CountdownProps {
@@ -1215,9 +1215,9 @@ export interface CountdownProps {
 }
 export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
 /** Time running out, announced at thresholds rather than every second. */
-export declare function Countdown(props: CountdownProps): JSX.Element;
+export declare function Countdown(props: CountdownProps): import('react').JSX.Element;
 /** Time elapsed in whole minutes, announced every N minutes. */
-export declare function ElapsedTimer(props: ElapsedTimerProps): JSX.Element;
+export declare function ElapsedTimer(props: ElapsedTimerProps): import('react').JSX.Element;
 
 // ---- Dialog.d.ts
 export interface DialogProps {
@@ -1233,7 +1233,7 @@ export interface DialogProps {
 }
 
 /** Dialog surface + scrim (overlay, not a native Modal — wrap in <Modal> in your app). */
-export declare function Dialog(props: DialogProps): JSX.Element;
+export declare function Dialog(props: DialogProps): import('react').JSX.Element;
 
 // ---- EmptyState.d.ts
 export interface EmptyStateProps {
@@ -1247,7 +1247,7 @@ export interface EmptyStateProps {
   style?: object;
 }
 /** What a screen shows when there is nothing to show — and which of four reasons it is. */
-export declare function EmptyState(props: EmptyStateProps): JSX.Element;
+export declare function EmptyState(props: EmptyStateProps): import('react').JSX.Element;
 
 // ---- LinearProgress.d.ts
 export interface LinearProgressProps {
@@ -1257,7 +1257,7 @@ export interface LinearProgressProps {
 }
 
 /** Linear progress — determinate width or an indeterminate Animated sweep. */
-export declare function LinearProgress(props: LinearProgressProps): JSX.Element;
+export declare function LinearProgress(props: LinearProgressProps): import('react').JSX.Element;
 
 // ---- List.d.ts
 export interface ListProps { children?: React.ReactNode; style?: object; }
@@ -1271,9 +1271,9 @@ export interface ListItemProps {
 }
 
 /** Vertical list container. Row height follows line count; supporting text clamps via numberOfLines. */
-export declare function List(props: ListProps): JSX.Element;
+export declare function List(props: ListProps): import('react').JSX.Element;
 /** One list row: leading slot, headline + supporting, trailing slot. Pressable only with onPress. */
-export declare function ListItem(props: ListItemProps): JSX.Element;
+export declare function ListItem(props: ListItemProps): import('react').JSX.Element;
 
 // ---- Skeleton.d.ts
 export interface SkeletonProps {
@@ -1292,9 +1292,9 @@ export interface SkeletonGroupProps {
   style?: object;
 }
 /** Placeholder geometry shaped like the content on its way. Pulse stops under reduced motion. */
-export declare function Skeleton(props: SkeletonProps): JSX.Element;
+export declare function Skeleton(props: SkeletonProps): import('react').JSX.Element;
 /** The single busy region a screen reader hears; children share one pulse. */
-export declare function SkeletonGroup(props: SkeletonGroupProps): JSX.Element;
+export declare function SkeletonGroup(props: SkeletonGroupProps): import('react').JSX.Element;
 
 // ---- Snackbar.d.ts
 export interface SnackbarProps {
@@ -1311,19 +1311,19 @@ export interface SnackbarProps {
   style?: object;
 }
 
-export declare function Snackbar(props: SnackbarProps): JSX.Element;
+export declare function Snackbar(props: SnackbarProps): import('react').JSX.Element;
 
 // ---- SwipeableRow.d.ts
 export interface SwipeAction { key: string; label: string; icon: string; destructive?: boolean; onPress?: () => void; }
 export interface SwipeableRowProps { children: React.ReactNode; actions: SwipeAction[]; /** A visible button that opens the same actions — for mouse and switch users. */ showMore?: boolean; style?: object; }
 /** Swipe to reveal actions — also exposed as accessibility actions, never swipe-only. */
-export declare function SwipeableRow(props: SwipeableRowProps): JSX.Element;
+export declare function SwipeableRow(props: SwipeableRowProps): import('react').JSX.Element;
 
 // ---- Timeline.d.ts
 export interface TimelineEvent { key: string; title: string; time?: string; body?: string; icon?: string; status?: 'done' | 'current' | 'upcoming' | 'error'; }
 export interface TimelineProps { events: TimelineEvent[]; style?: object; }
 /** A vertical list of events in order — order progress, history, audit log. */
-export declare function Timeline(props: TimelineProps): JSX.Element;
+export declare function Timeline(props: TimelineProps): import('react').JSX.Element;
 
 // ---- Tooltip.d.ts
 export interface TooltipProps {
@@ -1341,7 +1341,7 @@ export interface TooltipProps {
   style?: object;
 }
 
-export declare function Tooltip(props: TooltipProps): JSX.Element;
+export declare function Tooltip(props: TooltipProps): import('react').JSX.Element;
 
 // ---- Avatar.d.ts
 export interface AvatarProps {
@@ -1362,9 +1362,9 @@ export interface AvatarGroupProps {
   style?: object;
 }
 /** Image, initials or icon — with colour derived from the name so a person is the same colour everywhere. */
-export declare function Avatar(props: AvatarProps): JSX.Element;
+export declare function Avatar(props: AvatarProps): import('react').JSX.Element;
 /** Overlapping stack with an "and N more" overflow. */
-export declare function AvatarGroup(props: AvatarGroupProps): JSX.Element;
+export declare function AvatarGroup(props: AvatarGroupProps): import('react').JSX.Element;
 
 // ---- Badge.d.ts
 export interface BadgeProps {
@@ -1378,7 +1378,7 @@ export interface BadgeProps {
 }
 
 /** Small count or dot marker, usually pinned to an icon. */
-export declare function Badge(props: BadgeProps): JSX.Element;
+export declare function Badge(props: BadgeProps): import('react').JSX.Element;
 
 // ---- Card.d.ts
 export interface CardProps {
@@ -1400,7 +1400,7 @@ export interface CardProps {
 }
 
 /** Surface container for related content — elevated, filled or outlined. */
-export declare function Card(props: CardProps): JSX.Element;
+export declare function Card(props: CardProps): import('react').JSX.Element;
 
 // ---- Divider.d.ts
 export interface DividerProps {
@@ -1411,7 +1411,7 @@ export interface DividerProps {
 }
 
 /** Hairline rule between content. */
-export declare function Divider(props: DividerProps): JSX.Element;
+export declare function Divider(props: DividerProps): import('react').JSX.Element;
 
 // ---- Icon.d.ts
 export interface IconProps {
@@ -1443,7 +1443,7 @@ export interface IconProps {
  * Renders a dashed placeholder and warns once when the face is unavailable, rather than silently
  * rendering clipped ligature text.
  */
-export declare function Icon(props: IconProps): JSX.Element;
+export declare function Icon(props: IconProps): import('react').JSX.Element;
 
 // ---- ButtonGroup.d.ts
 export interface ButtonGroupProps {
@@ -1452,7 +1452,7 @@ export interface ButtonGroupProps {
   style?: object;
 }
 
-export declare function ButtonGroup(props: ButtonGroupProps): JSX.Element;
+export declare function ButtonGroup(props: ButtonGroupProps): import('react').JSX.Element;
 
 // ---- Carousel.d.ts
 export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
@@ -1465,7 +1465,7 @@ export interface CarouselProps {
   style?: object;
 }
 
-export declare function Carousel(props: CarouselProps): JSX.Element;
+export declare function Carousel(props: CarouselProps): import('react').JSX.Element;
 
 export declare const CenteredHeroCarousel: React.FC<CarouselProps>;
 
@@ -1506,7 +1506,7 @@ export interface DatePickerProps {
   style?: object;
 }
 
-export declare function DatePicker(props: DatePickerProps): JSX.Element;
+export declare function DatePicker(props: DatePickerProps): import('react').JSX.Element;
 
 export declare const DateRangePicker: React.FC<DatePickerProps>;
 
@@ -1521,9 +1521,9 @@ export interface FlexibleBottomAppBarProps {
   style?: object;
 }
 
-export declare function DockedToolbar(props: DockedToolbarProps): JSX.Element;
+export declare function DockedToolbar(props: DockedToolbarProps): import('react').JSX.Element;
 
-export declare function FlexibleBottomAppBar(props: FlexibleBottomAppBarProps): JSX.Element;
+export declare function FlexibleBottomAppBar(props: FlexibleBottomAppBarProps): import('react').JSX.Element;
 
 // ---- ExpressiveNavBar.d.ts
 export interface ExpressiveNavItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; }
@@ -1535,7 +1535,7 @@ export interface ExpressiveNavBarProps {
   style?: object;
 }
 
-export declare function ExpressiveNavBar(props: ExpressiveNavBarProps): JSX.Element;
+export declare function ExpressiveNavBar(props: ExpressiveNavBarProps): import('react').JSX.Element;
 
 // ---- ExpressiveTextField.d.ts
 export interface ExpressiveTextFieldProps {
@@ -1562,7 +1562,7 @@ export interface ExpressiveTextFieldProps {
   style?: object;
 }
 
-export declare function ExpressiveTextField(props: ExpressiveTextFieldProps): JSX.Element;
+export declare function ExpressiveTextField(props: ExpressiveTextFieldProps): import('react').JSX.Element;
 
 // ---- FabMenu.d.ts
 export interface FabMenuItem { key: string; label: string; icon: React.ReactNode; onPress?: () => void; }
@@ -1576,7 +1576,7 @@ export interface FabMenuProps {
   style?: object;
 }
 
-export declare function FabMenu(props: FabMenuProps): JSX.Element;
+export declare function FabMenu(props: FabMenuProps): import('react').JSX.Element;
 
 // ---- LinearWavyProgress.d.ts
 export interface LinearWavyProgressProps {
@@ -1604,10 +1604,10 @@ export interface CircularWavyProgressProps {
  * FLATTENS as the bar completes — that flattening is the arrival cue and the reason to use this over
  * the plain indicator. Takes `react-native-svg` through the SVG seam.
  */
-export declare function LinearWavyProgress(props: LinearWavyProgressProps): JSX.Element;
+export declare function LinearWavyProgress(props: LinearWavyProgressProps): import('react').JSX.Element;
 
 /** A scalloped ring whose wave flattens as it fills. */
-export declare function CircularWavyProgress(props: CircularWavyProgressProps): JSX.Element;
+export declare function CircularWavyProgress(props: CircularWavyProgressProps): import('react').JSX.Element;
 
 // ---- LoadingIndicator.d.ts
 export interface LoadingIndicatorProps {
@@ -1618,7 +1618,7 @@ export interface LoadingIndicatorProps {
   style?: object;
 }
 
-export declare function LoadingIndicator(props: LoadingIndicatorProps): JSX.Element;
+export declare function LoadingIndicator(props: LoadingIndicatorProps): import('react').JSX.Element;
 
 // ---- MaterialShape.d.ts
 export interface MaterialShapeProps {
@@ -1646,10 +1646,10 @@ export interface ShapeMorphProps {
 }
 
 /** A single shape from the Material 3 Expressive shape library, drawn through the SVG seam. */
-export declare function MaterialShape(props: MaterialShapeProps): JSX.Element;
+export declare function MaterialShape(props: MaterialShapeProps): import('react').JSX.Element;
 
 /** Morph between two named shapes — real geometric interpolation, not a radius trick. */
-export declare function ShapeMorph(props: ShapeMorphProps): JSX.Element;
+export declare function ShapeMorph(props: ShapeMorphProps): import('react').JSX.Element;
 
 /** Every shape in the library, keyed by name. */
 export declare const MATERIAL_SHAPES: Record<string, {r: (t: number) => number; post?: (pts: number[][]) => number[][]}>;
@@ -1681,7 +1681,7 @@ export interface SearchBarProps {
   style?: object;
 }
 
-export declare function SearchBar(props: SearchBarProps): JSX.Element;
+export declare function SearchBar(props: SearchBarProps): import('react').JSX.Element;
 
 // ---- SegmentedList.d.ts
 export interface SegItem { headline: string; supporting?: string; leading?: React.ReactNode; trailing?: React.ReactNode; }
@@ -1693,9 +1693,9 @@ export interface SegmentedListProps {
   style?: object;
 }
 
-export declare function SegmentedList(props: SegmentedListProps): JSX.Element;
+export declare function SegmentedList(props: SegmentedListProps): import('react').JSX.Element;
 
-export declare function StaticListItem(props: object): JSX.Element;
+export declare function StaticListItem(props: object): import('react').JSX.Element;
 
 // ---- ShortNavigationBar.d.ts
 export interface ShortNavItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; }
@@ -1708,7 +1708,7 @@ export interface ShortNavigationBarProps {
   style?: object;
 }
 
-export declare function ShortNavigationBar(props: ShortNavigationBarProps): JSX.Element;
+export declare function ShortNavigationBar(props: ShortNavigationBarProps): import('react').JSX.Element;
 
 // ---- SplitButton.d.ts
 export interface SplitButtonProps {
@@ -1722,7 +1722,7 @@ export interface SplitButtonProps {
   style?: object;
 }
 
-export declare function SplitButton(props: SplitButtonProps): JSX.Element;
+export declare function SplitButton(props: SplitButtonProps): import('react').JSX.Element;
 
 // ---- TimePicker.d.ts
 export interface TimePickerProps {
@@ -1734,7 +1734,7 @@ export interface TimePickerProps {
   style?: object;
 }
 
-export declare function TimePicker(props: TimePickerProps): JSX.Element;
+export declare function TimePicker(props: TimePickerProps): import('react').JSX.Element;
 
 // ---- ToggleButton.d.ts
 export interface ToggleButtonProps {
@@ -1749,7 +1749,7 @@ export interface ToggleButtonProps {
   style?: object;
 }
 
-export declare function ToggleButton(props: ToggleButtonProps): JSX.Element;
+export declare function ToggleButton(props: ToggleButtonProps): import('react').JSX.Element;
 
 export declare const ElevatedToggleButton: React.FC<ToggleButtonProps>;
 
@@ -1760,11 +1760,11 @@ export declare const OutlinedToggleButton: React.FC<ToggleButtonProps>;
 // ---- Toolbar.d.ts
 export interface ToolbarProps { children?: React.ReactNode; vibrant?: boolean; style?: object; }
 
-export declare function Toolbar(props: ToolbarProps): JSX.Element;
+export declare function Toolbar(props: ToolbarProps): import('react').JSX.Element;
 
 export interface ToolbarDividerProps { style?: object; }
 
-export declare function ToolbarDivider(props: ToolbarDividerProps): JSX.Element;
+export declare function ToolbarDivider(props: ToolbarDividerProps): import('react').JSX.Element;
 
 // ---- WideNavigationRail.d.ts
 export interface RailItem { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; }
@@ -1778,7 +1778,7 @@ export interface WideNavigationRailProps {
   style?: object;
 }
 
-export declare function WideNavigationRail(props: WideNavigationRailProps): JSX.Element;
+export declare function WideNavigationRail(props: WideNavigationRailProps): import('react').JSX.Element;
 
 export declare const ModalWideNavigationRail: React.FC<WideNavigationRailProps>;
 
@@ -1803,7 +1803,7 @@ export interface AutocompleteProps {
   style?: object;
 }
 /** A text field that suggests as you type — the WAI-ARIA combobox pattern. */
-export declare function Autocomplete(props: AutocompleteProps): JSX.Element;
+export declare function Autocomplete(props: AutocompleteProps): import('react').JSX.Element;
 /** Accent- and case-insensitive; prefix matches rank above substring matches. */
 export declare function defaultFilter(query: string, options: AutocompleteOption[]): AutocompleteOption[];
 
@@ -1821,7 +1821,7 @@ export interface BusinessHoursEditorProps {
   style?: object;
 }
 /** Opening hours per weekday as intervals, with breaks and "copy to weekdays". */
-export declare function BusinessHoursEditor(props: BusinessHoursEditorProps): JSX.Element;
+export declare function BusinessHoursEditor(props: BusinessHoursEditorProps): import('react').JSX.Element;
 /** Per-interval problem codes, shareable with the server. */
 export declare function validateDay(day: DayHours): (null | 'invalid' | 'endsBefore' | 'overlaps')[];
 
@@ -1837,18 +1837,18 @@ export interface CheckboxProps {
 }
 
 /** Checkbox — 18dp box in a 40dp touch target. Check mark is an Icon glyph. */
-export declare function Checkbox(props: CheckboxProps): JSX.Element;
+export declare function Checkbox(props: CheckboxProps): import('react').JSX.Element;
 
 // ---- ChipInput.d.ts
 export interface ChipInputProps { value?: string[]; onChange?: (tags: string[]) => void; label?: string; placeholder?: string; max?: number; /** Invalid tags stay, drawn in the error colour. */ validate?: (tag: string) => boolean; /** M3 disabled tones; chips stay readable, remove buttons hidden. */ disabled?: boolean; supporting?: string; style?: object; }
 /** Free-form tags: Enter or comma commits, paste splits, Backspace selects then removes. */
-export declare function ChipInput(props: ChipInputProps): JSX.Element;
+export declare function ChipInput(props: ChipInputProps): import('react').JSX.Element;
 
 // ---- ColorSwatchPicker.d.ts
 export interface Swatch { value: string; name: string; }
 export interface ColorSwatchPickerProps { swatches: Swatch[]; value?: string; onChange?: (value: string) => void; label?: string; size?: number; style?: object; }
 /** Choose from a curated set of named colours; the check contrasts with each swatch. */
-export declare function ColorSwatchPicker(props: ColorSwatchPickerProps): JSX.Element;
+export declare function ColorSwatchPicker(props: ColorSwatchPickerProps): import('react').JSX.Element;
 
 // ---- FileUpload.d.ts
 export interface UploadFile {
@@ -1875,7 +1875,7 @@ export interface FileUploadProps {
   style?: object;
 }
 /** Drop zone plus a per-file list of progress, failure and removal. */
-export declare function FileUpload(props: FileUploadProps): JSX.Element;
+export declare function FileUpload(props: FileUploadProps): import('react').JSX.Element;
 export declare function formatBytes(bytes?: number): string;
 
 // ---- MaskedField.d.ts
@@ -1906,7 +1906,7 @@ export interface MaskedFieldProps {
  * Text field that masks as you type and verifies the format's real check digits.
  * Complains on blur or at full length, then re-checks every keystroke so the error clears immediately.
  */
-export declare function MaskedField(props: MaskedFieldProps): JSX.Element;
+export declare function MaskedField(props: MaskedFieldProps): import('react').JSX.Element;
 
 export interface CodeFormatSpec {
   mask: string;
@@ -1925,7 +1925,7 @@ export declare function useCodeFormats(): Record<string, CodeFormatSpec>;
 // ---- NumberStepper.d.ts
 export interface NumberStepperProps { value?: number; onChange?: (v: number) => void; min?: number; max?: number; step?: number; label?: string; suffix?: string; disabled?: boolean; style?: object; }
 /** A small integer with − and +, and a typeable value clamped on blur. */
-export declare function NumberStepper(props: NumberStepperProps): JSX.Element;
+export declare function NumberStepper(props: NumberStepperProps): import('react').JSX.Element;
 
 // ---- OTPInput.d.ts
 export interface OTPInputProps {
@@ -1946,12 +1946,12 @@ export interface OTPInputProps {
   style?: object;
 }
 /** A one-time code drawn as cells over ONE input, so paste and SMS autofill work. */
-export declare function OTPInput(props: OTPInputProps): JSX.Element;
+export declare function OTPInput(props: OTPInputProps): import('react').JSX.Element;
 
 // ---- PasswordField.d.ts
 export interface PasswordFieldProps { value?: string; onChangeText?: (v: string) => void; label?: string; /** 'new' shows the meter and rules and sets the new-password autofill hint. */ mode?: 'current' | 'new'; rules?: {label: string; test: (v: string) => boolean}[]; error?: boolean; errorText?: string; supporting?: string; disabled?: boolean; required?: boolean; autoFocus?: boolean; onSubmitEditing?: (e: unknown) => void; /** Default 'outlined'. */ variant?: 'filled' | 'outlined'; style?: object; }
 /** Password with a reveal toggle; strength meter and rules in 'new' mode. */
-export declare function PasswordField(props: PasswordFieldProps): JSX.Element;
+export declare function PasswordField(props: PasswordFieldProps): import('react').JSX.Element;
 /** 0–4, scored on length and character variety. */
 export declare function passwordStrength(value?: string): number;
 export declare const DEFAULT_RULES: {label: string; test: (v: string) => boolean}[];
@@ -1968,17 +1968,17 @@ export interface RadioProps {
 }
 
 /** Radio button — single-choice, so it takes selected/onSelect rather than a toggle. */
-export declare function Radio(props: RadioProps): JSX.Element;
+export declare function Radio(props: RadioProps): import('react').JSX.Element;
 
 // ---- RangeSlider.d.ts
 export interface RangeSliderProps { value: [number, number]; onChange?: (v: [number, number]) => void; min?: number; max?: number; step?: number; /** Smallest allowed distance between the thumbs. */ minGap?: number; format?: (n: number) => string; labels?: [string, string]; style?: object; }
 /** Two thumbs that never cross; each is its own slider for assistive tech. */
-export declare function RangeSlider(props: RangeSliderProps): JSX.Element;
+export declare function RangeSlider(props: RangeSliderProps): import('react').JSX.Element;
 
 // ---- Rating.d.ts
 export interface RatingProps { value?: number; max?: number; onChange?: (v: number) => void; /** Display only: renders halves, not focusable. Default when no onChange. */ readOnly?: boolean; size?: number; /** Review count shown beside a display. */ count?: number; label?: string; style?: object; }
 /** A score out of N — interactive radio group, or a read-only display with halves. */
-export declare function Rating(props: RatingProps): JSX.Element;
+export declare function Rating(props: RatingProps): import('react').JSX.Element;
 
 // ---- Select.d.ts
 export interface SelectOption { label: string; value: string; }
@@ -2002,7 +2002,7 @@ export interface SelectProps {
 }
 
 /** Menu-backed select. Menu renders inline (RN has no portal in the base library). */
-export declare function Select(props: SelectProps): JSX.Element;
+export declare function Select(props: SelectProps): import('react').JSX.Element;
 
 // ---- ServiceSelect.d.ts
 export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string; }
@@ -2018,7 +2018,7 @@ export interface ServiceSelectProps {
   style?: object;
 }
 /** Service picker with a running duration and price total. */
-export declare function ServiceSelect(props: ServiceSelectProps): JSX.Element;
+export declare function ServiceSelect(props: ServiceSelectProps): import('react').JSX.Element;
 export declare function formatDuration(minutes: number): string;
 
 // ---- SignaturePad.d.ts
@@ -2034,7 +2034,7 @@ export interface SignaturePadProps {
   style?: object;
 }
 /** Handwritten signature over the SVG seam; no extra native dependency. */
-export declare function SignaturePad(props: SignaturePadProps): JSX.Element;
+export declare function SignaturePad(props: SignaturePadProps): import('react').JSX.Element;
 
 // ---- Slider.d.ts
 export interface SliderProps {
@@ -2049,7 +2049,7 @@ export interface SliderProps {
 }
 
 /** Continuous slider with the Expressive bar handle. Tap-to-seek; wrap in PanResponder for native drag. */
-export declare function Slider(props: SliderProps): JSX.Element;
+export declare function Slider(props: SliderProps): import('react').JSX.Element;
 
 // ---- StaffPicker.d.ts
 export interface StaffMember { id: string; name: string; src?: string; role?: string; unavailable?: string; }
@@ -2064,7 +2064,7 @@ export interface StaffPickerProps {
   style?: object;
 }
 /** "Anyone" plus each professional; the client's last barber is marked, not moved. */
-export declare function StaffPicker(props: StaffPickerProps): JSX.Element;
+export declare function StaffPicker(props: StaffPickerProps): import('react').JSX.Element;
 
 // ---- Switch.d.ts
 export interface SwitchProps {
@@ -2074,11 +2074,13 @@ export interface SwitchProps {
   icons?: boolean;
   onValueChange?: (value: boolean) => void;
   accessibilityLabel?: string;
+  /** Mirror the thumb (on is the left end). Defaults to `I18nManager.isRTL`. */
+  rtl?: boolean;
   style?: object;
 }
 
-/** M3 switch — thumb grows 16→24dp between off and on, driven by a spring. */
-export declare function Switch(props: SwitchProps): JSX.Element;
+/** M3 switch — thumb grows 16→24dp between off and on (28dp while pressed), driven by a spring. */
+export declare function Switch(props: SwitchProps): import('react').JSX.Element;
 
 // ---- TextField.d.ts
 export interface TextFieldProps {
@@ -2140,7 +2142,7 @@ export interface TextFieldProps {
  *  moves; hover darkens the indicator and adds the 8% state layer on filled fields. Disabled uses the M3
  *  tokens (on-surface 38% content, 4% filled container, 12% outline), not a whole-field fade. Icons passed
  *  without a `color` take the field's state colour. Supporting text is linked with aria-describedby. */
-export declare function TextField(props: TextFieldProps): JSX.Element;
+export declare function TextField(props: TextFieldProps): import('react').JSX.Element;
 
 // ---- TimeSlotPicker.d.ts
 export interface TimeSlot { start: string; available?: boolean; }
@@ -2155,13 +2157,13 @@ export interface TimeSlotPickerProps {
   style?: object;
 }
 /** Start times grouped by part of day; taken slots stay visible and disabled. */
-export declare function TimeSlotPicker(props: TimeSlotPickerProps): JSX.Element;
+export declare function TimeSlotPicker(props: TimeSlotPickerProps): import('react').JSX.Element;
 
 // ---- WeekStrip.d.ts
 export interface WeekStripDay { date: string; availability?: 'open' | 'few' | 'full' | 'closed'; }
 export interface WeekStripProps { days: WeekStripDay[]; selected?: string; onSelect?: (date: string) => void; locale?: string; style?: object; }
 /** A horizontal strip of the next N days with an availability dot under each. */
-export declare function WeekStrip(props: WeekStripProps): JSX.Element;
+export declare function WeekStrip(props: WeekStripProps): import('react').JSX.Element;
 
 // ---- ChamferPanel.d.ts
 export interface ChamferPanelProps {
@@ -2178,7 +2180,7 @@ export interface ChamferPanelProps {
  * Panel with diagonal cut corners, drawn as an SVG polygon. Unlike the web version its
  * `edge` is a real stroke.
  */
-export declare function ChamferPanel(props: ChamferPanelProps): JSX.Element;
+export declare function ChamferPanel(props: ChamferPanelProps): import('react').JSX.Element;
 
 // ---- DataReadout.d.ts
 export interface DataReadoutProps {
@@ -2197,7 +2199,7 @@ export interface DataReadoutProps {
  * A live numeric value in the instrument-panel idiom. Needs `fontVariant: ['tabular-nums']`,
  * not the CSS spelling.
  */
-export declare function DataReadout(props: DataReadoutProps): JSX.Element;
+export declare function DataReadout(props: DataReadoutProps): import('react').JSX.Element;
 
 // ---- ElasticPress.d.ts
 export interface ElasticRowProps {
@@ -2205,13 +2207,13 @@ export interface ElasticRowProps {
   style?: object;
 }
 
-export declare function ElasticRow(props: ElasticRowProps): JSX.Element;
+export declare function ElasticRow(props: ElasticRowProps): import('react').JSX.Element;
 
 /**
  * Pressing a child scales it down and nudges its neighbours — a real `Animated.spring`
  * here rather than the web's sampled easing.
  */
-export declare function ElasticPress(props: ElasticRowProps): JSX.Element;
+export declare function ElasticPress(props: ElasticRowProps): import('react').JSX.Element;
 
 // ---- GlassSurface.d.ts
 export interface GlassSurfaceProps {
@@ -2232,7 +2234,7 @@ export interface GlassSurfaceProps {
  * `@react-native-community/blur` through the blur seam; without it the tint opacity rises to keep
  * text readable.
  */
-export declare function GlassSurface(props: GlassSurfaceProps): JSX.Element;
+export declare function GlassSurface(props: GlassSurfaceProps): import('react').JSX.Element;
 
 // ---- NeonCard.d.ts
 export interface NeonCardProps {
@@ -2250,7 +2252,7 @@ export interface NeonCardProps {
  * Card with asymmetric corners and accent glow. Android has no coloured shadow, so it falls
  * back to an accent border there.
  */
-export declare function NeonCard(props: NeonCardProps): JSX.Element;
+export declare function NeonCard(props: NeonCardProps): import('react').JSX.Element;
 
 // ---- VariableHeading.d.ts
 export interface VariableHeadingProps {
@@ -2267,7 +2269,7 @@ export interface VariableHeadingProps {
  * static weights — RN cannot reach a variable font axis; `wdth` and `slnt` are dropped rather than
  * faked.
  */
-export declare function VariableHeading(props: VariableHeadingProps): JSX.Element;
+export declare function VariableHeading(props: VariableHeadingProps): import('react').JSX.Element;
 
 // ---- Breadcrumbs.d.ts
 export interface Crumb { label: string; onPress?: () => void; }
@@ -2279,13 +2281,13 @@ export interface BreadcrumbsProps {
   style?: object;
 }
 /** The current page's place in a deep hierarchy. */
-export declare function Breadcrumbs(props: BreadcrumbsProps): JSX.Element;
+export declare function Breadcrumbs(props: BreadcrumbsProps): import('react').JSX.Element;
 
 // ---- CommandPalette.d.ts
 export interface Command { id: string; label: string; group?: string; icon?: string; shortcut?: string; keywords?: string; run?: () => void; }
 export interface CommandPaletteProps { open: boolean; onClose?: () => void; commands: Command[]; placeholder?: string; emptyText?: string; style?: object; }
 /** ⌘K jump-to and run-a-command, with the combobox keyboard contract. */
-export declare function CommandPalette(props: CommandPaletteProps): JSX.Element | null;
+export declare function CommandPalette(props: CommandPaletteProps): import('react').JSX.Element | null;
 
 // ---- Menu.d.ts
 export interface MenuOption { key: string; label: string; icon?: React.ReactNode; trailing?: string; disabled?: boolean; divider?: boolean; }
@@ -2297,7 +2299,7 @@ export interface MenuProps {
 }
 
 /** Menu surface (not the anchoring — render in a Modal or inline). Rounded, elevated, scrollable. */
-export declare function Menu(props: MenuProps): JSX.Element;
+export declare function Menu(props: MenuProps): import('react').JSX.Element;
 
 // ---- NavigationBar.d.ts
 export interface NavDestination { key: string; label: string; icon: React.ReactNode; activeIcon?: React.ReactNode; badge?: React.ReactNode; }
@@ -2309,7 +2311,7 @@ export interface NavigationBarProps {
 }
 
 /** Bottom navigation bar, 3–5 destinations. Wrap with the safe-area bottom inset — not self-positioning. */
-export declare function NavigationBar(props: NavigationBarProps): JSX.Element;
+export declare function NavigationBar(props: NavigationBarProps): import('react').JSX.Element;
 
 // ---- NavigationDrawer.d.ts
 export interface DrawerItem { key: string; label: string; icon?: React.ReactNode; badge?: React.ReactNode; }
@@ -2323,7 +2325,7 @@ export interface NavigationDrawerProps {
 }
 
 /** The drawer panel (not the modal scrim/slide — that is a Modal in your app). Full-width pill indicator. */
-export declare function NavigationDrawer(props: NavigationDrawerProps): JSX.Element;
+export declare function NavigationDrawer(props: NavigationDrawerProps): import('react').JSX.Element;
 
 // ---- Pagination.d.ts
 export interface PaginationProps {
@@ -2337,7 +2339,7 @@ export interface PaginationProps {
   style?: object;
 }
 /** Page controls with a constant-width window, so buttons never move under the pointer. */
-export declare function Pagination(props: PaginationProps): JSX.Element;
+export declare function Pagination(props: PaginationProps): import('react').JSX.Element;
 /** The page window Pagination draws: always 2·siblings + 5 slots once the set is long enough. */
 export declare function pageWindow(page: number, count: number, siblings?: number): (number | 'gap')[];
 
@@ -2353,7 +2355,7 @@ export interface SegmentedButtonProps {
 }
 
 /** Connected row of 2–5 segments, single or multi select. Per-segment radius computed by index. */
-export declare function SegmentedButton(props: SegmentedButtonProps): JSX.Element;
+export declare function SegmentedButton(props: SegmentedButtonProps): import('react').JSX.Element;
 
 // ---- Stepper.d.ts
 export interface Step { label: string; supporting?: string; error?: boolean; }
@@ -2367,7 +2369,7 @@ export interface StepperProps {
   style?: object;
 }
 /** Progress through a fixed sequence — checkout, onboarding, a multi-page form. */
-export declare function Stepper(props: StepperProps): JSX.Element;
+export declare function Stepper(props: StepperProps): import('react').JSX.Element;
 
 // ---- Tabs.d.ts
 export interface TabItem { key: string; label: string; icon?: React.ReactNode; }
@@ -2381,7 +2383,7 @@ export interface TabsProps {
 }
 
 /** Primary (pill indicator) or secondary (full underline) tab bar. Indicator measured via onLayout. */
-export declare function Tabs(props: TabsProps): JSX.Element;
+export declare function Tabs(props: TabsProps): import('react').JSX.Element;
 
 // ---- TopAppBar.d.ts
 export interface TopAppBarProps {
@@ -2397,7 +2399,7 @@ export interface TopAppBarProps {
   style?: object;
 }
 
-export declare function TopAppBar(props: TopAppBarProps): JSX.Element;
+export declare function TopAppBar(props: TopAppBarProps): import('react').JSX.Element;
 
 // ---- BottomSheet.d.ts
 export interface BottomSheetProps {
@@ -2414,7 +2416,7 @@ export interface BottomSheetProps {
   style?: object;
 }
 
-export declare function BottomSheet(props: BottomSheetProps): JSX.Element;
+export declare function BottomSheet(props: BottomSheetProps): import('react').JSX.Element;
 
 // ---- SideSheet.d.ts
 export interface SideSheetProps {
@@ -2431,7 +2433,7 @@ export interface SideSheetProps {
   style?: object;
 }
 
-export declare function SideSheet(props: SideSheetProps): JSX.Element;
+export declare function SideSheet(props: SideSheetProps): import('react').JSX.Element;
 
 // ---- ThemeProvider.d.ts
 import type {ReactNode} from 'react';
@@ -2474,7 +2476,7 @@ interface ThemeProviderProps {
 }
 
 /** Resolves a brand slug and a mode into one role map and hands it down through context. */
-export declare function ThemeProvider(props: ThemeProviderProps): JSX.Element;
+export declare function ThemeProvider(props: ThemeProviderProps): import('react').JSX.Element;
 
 /** Read the resolved theme. Falls back to baseline light when no provider is mounted. */
 export declare function useTheme(): MdTheme;
@@ -2594,7 +2596,7 @@ export interface CalendarProps {
   'aria-label'?: string;
 }
 /** Full calendar: day, N days, week, work week, month, year heat map, virtualised agenda list and resource timeline. */
-export declare function Calendar(props: CalendarProps): JSX.Element;
+export declare function Calendar(props: CalendarProps): import('react').JSX.Element;
 
 /** The pure engine behind Calendar — dates and zones, RRULE, layout, natural language, ICS, free slots, edits. */
 export declare const CalendarCore: {
@@ -2636,9 +2638,9 @@ export interface FlexibleTopAppBarProps {
   style?: object;
 }
 
-export declare function FlexibleTopAppBar(props: FlexibleTopAppBarProps): JSX.Element;
-export declare function MediumFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): JSX.Element;
-export declare function LargeFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): JSX.Element;
+export declare function FlexibleTopAppBar(props: FlexibleTopAppBarProps): import('react').JSX.Element;
+export declare function MediumFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): import('react').JSX.Element;
+export declare function LargeFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): import('react').JSX.Element;
 
 export interface VerticalSliderProps {
   value?: number;
@@ -2657,7 +2659,7 @@ export interface VerticalSliderProps {
   style?: object;
 }
 
-export declare function VerticalSlider(props: VerticalSliderProps): JSX.Element;
+export declare function VerticalSlider(props: VerticalSliderProps): import('react').JSX.Element;
 
 export interface GroupedMenuItem { key: string; label: string; icon?: React.ReactNode; trailing?: string; disabled?: boolean; }
 export interface GroupedMenuGroup {
@@ -2680,7 +2682,7 @@ export interface GroupedMenuProps {
   style?: object;
 }
 
-export declare function GroupedMenu(props: GroupedMenuProps): JSX.Element;
+export declare function GroupedMenu(props: GroupedMenuProps): import('react').JSX.Element;
 
 export interface AppBarAction {
   key: string;
@@ -2697,7 +2699,7 @@ export interface AppBarRowProps {
   style?: object;
 }
 
-export declare function AppBarRow(props: AppBarRowProps): JSX.Element;
+export declare function AppBarRow(props: AppBarRowProps): import('react').JSX.Element;
 
 export interface AppBarWithSearchProps {
   /** Shown while the query is empty. */
@@ -2726,8 +2728,8 @@ export interface ExpandedFullScreenSearchBarProps {
   style?: object;
 }
 
-export declare function AppBarWithSearch(props: AppBarWithSearchProps): JSX.Element;
-export declare function ExpandedFullScreenSearchBar(props: ExpandedFullScreenSearchBarProps): JSX.Element | null;
+export declare function AppBarWithSearch(props: AppBarWithSearchProps): import('react').JSX.Element;
+export declare function ExpandedFullScreenSearchBar(props: ExpandedFullScreenSearchBarProps): import('react').JSX.Element | null;
 
 export interface ToggleFabProps {
   expanded?: boolean;
@@ -2744,7 +2746,7 @@ export interface ToggleFabProps {
   style?: object;
 }
 
-export declare function ToggleFab(props: ToggleFabProps): JSX.Element;
+export declare function ToggleFab(props: ToggleFabProps): import('react').JSX.Element;
 
 export interface VerticalDragHandleProps {
   /** Size in dp of the pane before the handle. */
@@ -2764,7 +2766,7 @@ export interface VerticalDragHandleProps {
   style?: object;
 }
 
-export declare function VerticalDragHandle(props: VerticalDragHandleProps): JSX.Element;
+export declare function VerticalDragHandle(props: VerticalDragHandleProps): import('react').JSX.Element;
 
 export interface NavigationSuiteProps {
   destinations: NavDestination[];
@@ -2782,7 +2784,7 @@ export interface NavigationSuiteProps {
   style?: object;
 }
 
-export declare function NavigationSuite(props: NavigationSuiteProps): JSX.Element;
+export declare function NavigationSuite(props: NavigationSuiteProps): import('react').JSX.Element;
 
 export interface VerticalFloatingToolbarProps {
   children?: React.ReactNode;
@@ -2794,8 +2796,8 @@ export interface VerticalFloatingToolbarProps {
   style?: object;
 }
 
-export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): JSX.Element;
-export declare function VerticalToolbarDivider(props: { style?: object }): JSX.Element;
+export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): import('react').JSX.Element;
+export declare function VerticalToolbarDivider(props: { style?: object }): import('react').JSX.Element;
 
 // ---- StatusPill.d.ts
 export interface StatusPillProps {
@@ -2808,7 +2810,7 @@ export interface StatusPillProps {
   style?: object;
 }
 
-export declare function StatusPill(props: StatusPillProps): JSX.Element;
+export declare function StatusPill(props: StatusPillProps): import('react').JSX.Element;
 
 // ---- SpokenText.d.ts
 export interface SpokenTextProps {
@@ -2823,9 +2825,9 @@ export interface ScreenReaderOnlyProps {
   children?: React.ReactNode;
 }
 
-export declare function SpokenText(props: SpokenTextProps): JSX.Element;
+export declare function SpokenText(props: SpokenTextProps): import('react').JSX.Element;
 /** Text nobody sees and everybody hears. A 1dp clipped box, no layout shift. */
-export declare function ScreenReaderOnly(props: ScreenReaderOnlyProps): JSX.Element;
+export declare function ScreenReaderOnly(props: ScreenReaderOnlyProps): import('react').JSX.Element;
 /** Alias of `ScreenReaderOnly`. */
 export declare const VisuallyHidden: typeof ScreenReaderOnly;
 
@@ -2843,7 +2845,7 @@ export interface FittedTextProps {
   style?: object;
 }
 
-export declare function FittedText(props: FittedTextProps): JSX.Element;
+export declare function FittedText(props: FittedTextProps): import('react').JSX.Element;
 
 // ---- ListDetailLayout.d.ts
 export interface ListDetailLayoutProps {
@@ -2870,7 +2872,7 @@ export interface ListDetailLayoutProps {
   style?: object;
 }
 
-export declare function ListDetailLayout(props: ListDetailLayoutProps): JSX.Element;
+export declare function ListDetailLayout(props: ListDetailLayoutProps): import('react').JSX.Element;
 
 // ---- CopyableText.d.ts
 export interface CopyableTextProps {
@@ -2889,7 +2891,7 @@ export interface CopyableTextProps {
   style?: object;
 }
 
-export declare function CopyableText(props: CopyableTextProps): JSX.Element;
+export declare function CopyableText(props: CopyableTextProps): import('react').JSX.Element;
 
 // ---- LoadingState.d.ts
 export interface LoadingStateProps {
@@ -2927,8 +2929,8 @@ export interface ErrorStateProps {
   style?: object;
 }
 
-export declare function LoadingState(props: LoadingStateProps): JSX.Element;
-export declare function ErrorState(props: ErrorStateProps): JSX.Element;
+export declare function LoadingState(props: LoadingStateProps): import('react').JSX.Element;
+export declare function ErrorState(props: ErrorStateProps): import('react').JSX.Element;
 
 // ---- SnackbarHost.d.ts
 export interface SnackbarMessage {
@@ -2968,6 +2970,8 @@ export interface SnackbarHostProps {
   style?: object;
 }
 
-export declare function SnackbarHost(props: SnackbarHostProps): JSX.Element;
+export declare function SnackbarHost(props: SnackbarHostProps): import('react').JSX.Element;
 /** Pass a `scope` to drop the messages you show when the calling component unmounts. */
 export declare function useSnackbar(scope?: string): SnackbarApi;
+export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): import('react').JSX.Element;
+export declare function VerticalToolbarDivider(props: { style?: object }): import('react').JSX.Element;

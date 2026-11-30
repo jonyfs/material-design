@@ -11,4 +11,4 @@ export interface FittedTextProps {
   style?: object;
 }
 
-export declare function FittedText(props: FittedTextProps): JSX.Element;
+export declare function FittedText(props: FittedTextProps): import('react').JSX.Element;

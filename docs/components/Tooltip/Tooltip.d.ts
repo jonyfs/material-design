@@ -13,4 +13,4 @@ export interface TooltipProps {
   style?: object;
 }
 
-export declare function Tooltip(props: TooltipProps): JSX.Element;
+export declare function Tooltip(props: TooltipProps): import('react').JSX.Element;

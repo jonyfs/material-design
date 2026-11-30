@@ -8,4 +8,4 @@ export interface StatusPillProps {
   style?: object;
 }
 
-export declare function StatusPill(props: StatusPillProps): JSX.Element;
+export declare function StatusPill(props: StatusPillProps): import('react').JSX.Element;

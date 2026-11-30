@@ -1,3 +1,4 @@
+import type {NavDestination} from '../NavigationBar/NavigationBar';
 export interface NavigationSuiteProps {
   destinations: NavDestination[];
   activeKey?: string;
@@ -14,4 +15,4 @@ export interface NavigationSuiteProps {
   style?: object;
 }
 
-export declare function NavigationSuite(props: NavigationSuiteProps): JSX.Element;
+export declare function NavigationSuite(props: NavigationSuiteProps): import('react').JSX.Element;

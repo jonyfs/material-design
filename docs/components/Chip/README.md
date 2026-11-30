@@ -14,3 +14,15 @@ touch, so the close target and the chip body report separately.
 
 Wrap chips in `ChipSet` for the wrapping row with correct gaps; a bare row of chips will not wrap and
 overflows on a narrow screen.
+
+## Touch target
+
+The chip is drawn 32dp tall. Its pressable reaches 4dp above and below (40dp) by default, the most
+that never overlaps the row above or below in a `ChipSet` with its 8dp gap. For the full 48dp, give
+the set `rowGap={16}` and each chip `touchSlop={8}`.
+
+## Localisation
+
+The only built-in words are the input chip's remove button, named `Remove <label>` unless you pass
+`removeLabel` (a string, or a function of the label, for example `(l) => `Drop ${l}``). `label` is
+always yours.

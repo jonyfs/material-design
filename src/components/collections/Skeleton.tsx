@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, Easing, Platform, StyleSheet} from '../../rn';
+import {View, Animated, Easing, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -29,24 +29,6 @@ export interface SkeletonProps {
   /** For `rect`: width ÷ height, used when `height` is not given. */
   aspectRatio?: number;
   style?: object;
-}
-
-/* The preference is an external store, so it is read as one. The old version copied it into state
-   from an effect (`setR(q.matches)` on mount), which renders once with the wrong answer and then again,
-   and is what the React Compiler lint rejects (`set-state-in-effect`). `useSyncExternalStore` reads it
-   during render, re-renders on change, and answers `false` on the server and on device. */
-const reducedQuery = () =>
-  Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia
-    ? window.matchMedia('(prefers-reduced-motion: reduce)')
-    : null;
-const subscribeReduced = (onChange: () => void) => {
-  const q = reducedQuery();
-  q?.addEventListener?.('change', onChange);
-  return () => q?.removeEventListener?.('change', onChange);
-};
-
-function useReducedMotion() {
-  return React.useSyncExternalStore(subscribeReduced, () => !!reducedQuery()?.matches, () => false);
 }
 
 function usePulse() {

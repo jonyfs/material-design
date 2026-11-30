@@ -36,7 +36,7 @@ import {messageDuration, consume} from './snackbarTimer.js';
  * can be reached; see `messageDuration`). The timer restarts when a message becomes visible, including a
  * same-id update. It PAUSES while the pointer is over the snackbar or focus is inside it, and resumes with
  * the time that was left, so a message cannot vanish under the cursor or while a keyboard user is on its
- * action. Escape dismisses the visible message (web). An action press runs its handler and dismisses; the
+ * action. Escape dismisses the visible message while the pointer is over it or focus is inside it (web), and is ignored otherwise so it cannot close a dialog's Escape. An action press runs its handler and dismisses; the
  * close control dismisses. Nothing here animates, so there is no motion to reduce; the only motion-related
  * rule that applies is that the message never leaves while the user is interacting with it.
  *
@@ -128,11 +128,13 @@ export function SnackbarHost({children, duration = 6000, closeLabel = 'Close', i
     return () => { clearTimeout(id); remaining.current = consume(remaining.current, Date.now() - startedAt); };
   }, [current?.id, state.shown, ms, paused]);
 
-  /* Escape dismisses the visible message, wherever focus is (web). */
+  /* Escape dismisses the visible message only while the pointer is over it or focus is inside it (web). An
+     Escape pressed anywhere else is meant for something else, such as a dialog or a menu, and is ignored; so
+     is one another handler already used (`defaultPrevented`). */
   React.useEffect(() => {
     if (!current || Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented || !(hovered.current || focused.current)) return;
       current.onDismiss?.('close');
       dispatch({type: 'dismiss', id: current.id});
     };

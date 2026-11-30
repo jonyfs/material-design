@@ -8,5 +8,5 @@ export interface VerticalFloatingToolbarProps {
   style?: object;
 }
 
-export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): JSX.Element;
-export declare function VerticalToolbarDivider(props: { style?: object }): JSX.Element;
+export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): import('react').JSX.Element;
+export declare function VerticalToolbarDivider(props: { style?: object }): import('react').JSX.Element;

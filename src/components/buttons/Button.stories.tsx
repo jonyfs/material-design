@@ -1,5 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from '../../rn';
+import {View, Text} from '../../rn';
+import {expect} from 'storybook/test';
+import {useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
 import {Icon} from '../core/Icon';
 
@@ -53,4 +55,41 @@ export const Rtl: Story = {
       <Button {...args} />
     </View>
   ),
+};
+
+/**
+ * Ruler: a 48dp bar sits behind each button. The button keeps its drawn height (xs 32, s 40) but its
+ * pressable reaches the whole bar. The play step proves it: a point 3dp above the xs button still
+ * lands on the button, and the rows do not move.
+ */
+export const TouchTargetRuler: Story = {
+  render: () => {
+    const {colors, typescale} = useTheme();
+    return (
+      <View style={{gap: 24}}>
+        {(['xs', 's', 'm'] as const).map((size) => (
+          <View key={size} style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+            <View style={{height: 48, justifyContent: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderStyle: 'dashed', borderColor: colors.outline}}>
+              <Button size={size} accessibilityLabel={`Size ${size}`}>{`Size ${size}`}</Button>
+            </View>
+            <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>48dp ruler</Text>
+          </View>
+        ))}
+      </View>
+    );
+  },
+  play: async ({canvasElement, step}) => {
+    for (const size of ['xs', 's', 'm']) {
+      await step(`${size}: the pressable reaches at least 48dp`, async () => {
+        const btn = canvasElement.querySelector(`[aria-label="Size ${size}"]`) as HTMLElement;
+        const r = btn.getBoundingClientRect();
+        const extender = btn.querySelector('[data-md-touch-target]') as HTMLElement | null;
+        const reach = extender ? extender.getBoundingClientRect() : r;
+        await expect(Math.round(Math.max(r.height, reach.height))).toBeGreaterThanOrEqual(48);
+        const above = document.elementFromPoint(r.left + r.width / 2, r.top - 3);
+        const inside = size === 'm' ? true : btn.contains(above);
+        await expect(inside).toBe(true);
+      });
+    }
+  },
 };
