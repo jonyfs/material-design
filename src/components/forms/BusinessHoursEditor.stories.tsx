@@ -53,12 +53,11 @@ export const HitTarget: Story = {
   },
 };
 
-/** At 200% text the time box keeps its 2dp reach above, but the 96dp "Add break" button below reaches 28dp up and covers the
- * box's bottom edge, so the measured target is 46dp, not 48 (known gap). The assertion pins what is
- * true today (44dp box + 2dp above); raise it to 48 when the button's reach is capped by its neighbours. */
+/** At 200% text the "Add break" button reaches at most 6dp up (its `maxSlop`), so it leaves the time box its 2dp below
+ * and the box measures the full 48dp. */
 export const HitTarget200: Story = {
   decorators: [(Story) => <TextScaleContext.Provider value={2}><Story /></TextScaleContext.Provider>],
   play: async ({canvasElement}) => {
-    expectHitTarget(await within(canvasElement).findByLabelText('Monday interval 1 start'), {height: 46, width: 48});
+    expectHitTarget(await within(canvasElement).findByLabelText('Monday interval 1 start'), {height: 48, width: 48});
   },
 };

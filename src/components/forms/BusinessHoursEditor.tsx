@@ -131,11 +131,12 @@ export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labe
                   </View>
                 ))}
                 {disabled ? null : <View style={styles.links}>
-                  <Button variant="text" icon={<Icon name="add" />}
+                  {/* The row above is 8dp away and its time boxes need 2dp of that to reach 48dp, so reach up at most 6dp. */}
+                  <Button variant="text" icon={<Icon name="add" />} maxSlop={{top: 6}}
                     onPress={() => { const last = day.intervals[day.intervals.length - 1]; set(i, {...day, intervals: [...day.intervals, {start: last ? last.end : '13:00', end: '19:00'}]}); }}>
                     {L.addBreak}
                   </Button>
-                  {i === 0 ? <Button variant="text" icon={<Icon name="content_copy" />} onPress={() => copyToWeekdays(0)}>{L.copy}</Button> : null}
+                  {i === 0 ? <Button variant="text" icon={<Icon name="content_copy" />} maxSlop={{top: 6}} onPress={() => copyToWeekdays(0)}>{L.copy}</Button> : null}
                 </View>}
               </View>
             ) : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{L.closed}</Text>}

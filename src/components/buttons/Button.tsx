@@ -4,7 +4,7 @@ import type {TextStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useMinTarget} from '../TouchTarget';
-import {slopFor} from '../targetSlop';
+import {slopFor, capSlop} from '../targetSlop';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -46,6 +46,8 @@ export interface ButtonProps {
   'aria-label'?: string;
   /** Minimum extended touch target in dp. Defaults to `48 × clamp(fontScale, 1, 2)`; the layout does not change. */
   minTarget?: number;
+  /** Caps how far the extended target may reach past each side, in dp, so it never covers a close neighbour's target. */
+  maxSlop?: {top?: number; bottom?: number};
   style?: object;
   children?: React.ReactNode;
 }
@@ -85,12 +87,13 @@ const styles = StyleSheet.create({
 
 export function Button({
   variant = 'filled', size = 's', align = 'center', disabled = false, icon, trailingIcon,
-  onPress, accessibilityLabel, minTarget, style, children, ...rest
+  onPress, accessibilityLabel, minTarget, maxSlop, style, children, ...rest
 }: ButtonProps) {
   const {colors, shape, elevation, state} = useTheme();
   const s = SIZES[size] || SIZES.s;
   const radius = shape.full;
-  const slop = slopFor(s.height, useMinTarget(minTarget));
+  const minT = useMinTarget(minTarget);
+  const slop = capSlop(slopFor(s.height, minT), maxSlop ?? {});
 
   /* Declared rather than inferred: only some variants carry `border` or `shadow`, and the inferred
      union of five literals does not let `skin.border` be read on the ones that lack it. */
