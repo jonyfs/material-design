@@ -50,7 +50,9 @@ export function Banner({tone = 'info', icon, title, children, actions = [], onDi
   const shown = actions.slice(0, 2);
   return (
     <View
-      accessibilityRole={tone === 'error' ? 'alert' : 'summary'}
+      /* `status`, not `summary`: react-native-web renders `summary` as `<section role="region">`, which axe rejects
+         (aria-allowed-role), and a polite live region is exactly what `status` means. */
+      role={tone === 'error' ? 'alert' : 'status'}
       accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.medium}, style]}>
       <View style={styles.row}>
