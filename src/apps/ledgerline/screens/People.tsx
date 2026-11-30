@@ -26,6 +26,7 @@ import {Menu} from '../../../components/navigation/Menu';
 import {Stepper} from '../../../components/navigation/Stepper';
 import {IconButton} from '../../../components/buttons/IconButton';
 import {Fab} from '../../../components/buttons/Fab';
+import {VerticalFloatingToolbar} from '../../../components/expressive/VerticalFloatingToolbar';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useCtl, useL, useSim} from '../store';
 import {Page, useTab, Section, Muted, Body, DataTable} from '../ui';
@@ -101,9 +102,14 @@ function Pipeline() {
 
 function Team() {
   const nav = useAppNav();
+  const ctl = useCtl();
   const s = useSim((x) => x);
   return (
     <>
+      <VerticalFloatingToolbar accessibilityLabel="Team actions">
+        <IconButton accessibilityLabel="Message the team" icon={<Icon name="chat" />} onPress={() => ctl.say('people', 'Message sent to the team (simulated)')} />
+        <IconButton accessibilityLabel="Schedule a shift" icon={<Icon name="event" />} onPress={() => ctl.say('people', 'Shift scheduled (simulated)')} />
+      </VerticalFloatingToolbar>
       <Grid minItem={320}>
         <Section title="Skills across the team"><RadarChart axes={SKILLS} size={220} max={10} series={[{label: 'Average', data: SKILLS.map((_, i) => Math.round((EMPLOYEES.reduce((a, e) => a + e.skills[i], 0) / EMPLOYEES.length) * 10) / 10)}]} title="Team skills" accessibilityLabel="Average team skills" /></Section>
         <Section title="Employees">

@@ -27,6 +27,9 @@ import {Breadcrumbs} from '../../../components/navigation/Breadcrumbs';
 import {Pagination} from '../../../components/navigation/Pagination';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Stepper} from '../../../components/navigation/Stepper';
+import {FlexibleTopAppBar} from '../../../components/navigation/FlexibleTopAppBar';
+import {VerticalDragHandle} from '../../../components/navigation/VerticalDragHandle';
+import {NavigationSuite} from '../../../components/navigation/NavigationSuite';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useCtl, useL, useSim} from '../store';
 import {Page, useTab, Section, Muted, Body, DataTable, Filters} from '../ui';
@@ -89,9 +92,11 @@ function Reports() {
   const s = useSim((x) => x);
   const pl = sim.profitAndLoss(s);
   const [r, setR] = React.useState('pl');
+  const [h, setH] = React.useState(200);
   const bs = sim.balanceSheet(s);
   return (
     <>
+      <FlexibleTopAppBar variant="medium" title="Reports" />
       <SegmentedButton accessibilityLabel="Reports" segments={[{key: 'pl', label: 'Profit and loss'}, {key: 'bs', label: 'Balance sheet'}, {key: 'cf', label: 'Cash flow'}]} selected={[r]} onChange={(k) => k[0] && setR(k[0])} />
       <Grid minItem={320}>
         <Section title={r === 'pl' ? 'Profit and loss' : r === 'bs' ? 'Balance sheet' : 'Cash flow'} action={<Button variant="text" size="m" onPress={() => nav.push({screen: 'report', params: {id: r}, title: r === 'pl' ? 'Profit and loss' : r === 'bs' ? 'Balance sheet' : 'Cash flow'})}>Open</Button>}>
@@ -100,7 +105,8 @@ function Reports() {
           {r === 'cf' ? <ReportRows rows={[['Cash received from customers', s.payments.reduce((a, p) => a + p.amount, 0)], ['Cash paid on bills', -s.bills.reduce((a, b) => a + b.paid, 0)], ['Cash now', s.accounts['1000']]]} /> : null}
         </Section>
         <Section title="Where the money goes">
-          <SankeyChart height={200} links={[{from: 'Revenue', to: 'Cost of goods', value: Math.max(1, pl.cogs / 100)}, {from: 'Revenue', to: 'Expenses', value: Math.max(1, pl.opex / 100)}, {from: 'Revenue', to: 'Profit', value: Math.max(1, pl.net / 100)}]} title="Revenue split" accessibilityLabel="Revenue split into cost, expenses and profit" />
+          <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}><VerticalDragHandle accessibilityLabel="Chart height" value={h} min={120} max={320} step={20} length={80} onValueChange={setH} /><Muted>{`Drag to resize: ${h}`}</Muted></View>
+          <SankeyChart height={h} links={[{from: 'Revenue', to: 'Cost of goods', value: Math.max(1, pl.cogs / 100)}, {from: 'Revenue', to: 'Expenses', value: Math.max(1, pl.opex / 100)}, {from: 'Revenue', to: 'Profit', value: Math.max(1, pl.net / 100)}]} title="Revenue split" accessibilityLabel="Revenue split into cost, expenses and profit" />
         </Section>
         <Section title="Cash steps"><StepLineChart height={160} labels={s.series.cash.map((_, i) => String(i + 1))} series={[{label: 'Cash', data: s.series.cash.map((c) => c / 100)}]} unit="$" title="Cash" accessibilityLabel="Cash balance by step" /></Section>
         <Section title="Balance sheet mix"><DonutChart size={160} slices={[{label: 'Cash', value: Math.max(1, bs.cash / 100)}, {label: 'Receivables', value: Math.max(1, bs.receivables / 100)}, {label: 'Inventory', value: Math.max(1, bs.inventory / 100)}]} title="Assets" accessibilityLabel="Asset mix" /></Section>
@@ -191,6 +197,7 @@ function Settings() {
   const profile = useL((x) => x.profile);
   const s = useSim((x) => x);
   const [day, setDay] = React.useState(isoDay(s.clock));
+  const [suite, setSuite] = React.useState('a');
   return (
     <>
       <Section title="Integrations">
@@ -206,6 +213,7 @@ function Settings() {
         <ColorSwatchPicker label="Accent for printed documents" value={profile.color} onChange={(c) => ctl.set({profile: {...profile, color: c}})} swatches={[{value: 'primary', name: 'Blue'}, {value: 'secondary', name: 'Grey'}, {value: 'tertiary', name: 'Rose'}]} />
       </Section>
       <Section title="Statement date"><DatePicker value={day} month={new Date(day).getUTCMonth()} year={new Date(day).getUTCFullYear()} locale="en-US" onChange={(sel) => sel.start && setDay(sel.start)} /><Muted>{`Statements are cut on ${day}.`}</Muted></Section>
+      <Section title="Navigation preview"><NavigationSuite destinations={[{key: 'a', label: 'Home', icon: <Icon name="dashboard" />}, {key: 'b', label: 'Finance', icon: <Icon name="account_balance_wallet" />}, {key: 'c', label: 'Admin', icon: <Icon name="admin_panel_settings" />}]} activeKey={suite} onChange={setSuite} width={320} height={220}><Body>{`Selected: ${suite}`}</Body></NavigationSuite></Section>
       <Button variant="tonal" size="m" icon={<Icon name="tune" />} onPress={() => nav.push({screen: 'preferences', title: 'Preferences'})}>Open preferences</Button>
       <Chip variant="assist" label="Reset demo data" icon="restart_alt" onPress={() => ctl.set({overlay: 'reset'})} />
     </>

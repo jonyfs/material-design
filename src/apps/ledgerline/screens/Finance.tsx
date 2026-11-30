@@ -39,6 +39,9 @@ import {Menu} from '../../../components/navigation/Menu';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Stepper} from '../../../components/navigation/Stepper';
 import {BottomSheet} from '../../../components/sheets/BottomSheet';
+import {AppBarWithSearch} from '../../../components/navigation/AppBarWithSearch';
+import {AppBarRow} from '../../../components/navigation/AppBarRow';
+import {ToggleFab} from '../../../components/buttons/ToggleFab';
 import {Grid, ScrubStrip} from '../../_shared';
 import {sim, useCtl, useL, useSim, type Sim} from '../store';
 import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Kpi} from '../ui';
@@ -175,6 +178,8 @@ function Invoices() {
   const approve = (id: string) => ctl.run('finance', (x) => sim.approveInvoice(x, id), () => ({screen: 'finance', msg: `Invoice ${id} approved`, undo: {kind: 'approve', id}}));
   return (
     <>
+      <AppBarWithSearch placeholder="Search everything" onExpand={() => ctl.set({overlay: 'palette'})} />
+      <AppBarRow actions={[{key: 'new', label: 'Sort by amount', icon: <Icon name="sort" />, onPress: () => setSort('amount')}, {key: 'due', label: 'Sort by due date', icon: <Icon name="event" />, onPress: () => setSort('due')}, {key: 'clear', label: 'Clear filters', icon: <Icon name="filter_alt_off" />, onPress: () => { setQ(''); setStatus('all'); setSort('new'); }}]} />
       <SearchBar value={q} placeholder="Search invoices or customers" onChangeText={(v) => { setQ(v); setPage(1); }} />
       <Filters label="Invoice status" value={status} onChange={(k) => { setStatus(k); setPage(1); }} options={['all', 'draft', 'approved', 'partial', 'paid', 'void', 'refunded'].map((k) => ({key: k, label: k === 'all' ? 'All' : k}))} />
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'}}>
@@ -213,6 +218,7 @@ function Bank() {
   const nav = useAppNav();
   const s = useSim((x) => x);
   const [all, setAll] = React.useState(false);
+  const [more, setMore] = React.useState(false);
   const rows = s.bank.filter((b) => all || !b.matched);
   const unmatched = s.bank.filter((b) => !b.matched).length;
   return (
@@ -223,6 +229,8 @@ function Bank() {
         <Body>Show matched transactions</Body>
         <Button variant="tonal" size="m" disabled={!unmatched} onPress={() => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${r.count ?? 0} transactions reconciled`}))}>Reconcile all</Button>
       </View>
+      <ToggleFab label="Bank tools" expanded={more} onExpandedChange={setMore} icon={<Icon name="account_balance" />} expandedIcon={<Icon name="close" />} />
+      {more ? <Banner tone="info" actions={[{label: 'Reconcile all', onPress: () => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${r.count ?? 0} transactions reconciled`}))}]}>Reconcile everything that arrived so far, or open a row to match it by hand.</Banner> : null}
       <DataTable title="Bank feed" height={360} onRow={(r) => nav.push({screen: 'bank', params: {id: r.id}, title: String(r.id)})}
         columns={[{key: 'id', label: 'Id', width: 90}, {key: 'when', label: 'Time', width: 150}, {key: 'kind', label: 'Direction', width: 90}, {key: 'amount', label: 'Amount', render: 'number', currency: 'USD', width: 110}, {key: 'ref', label: 'Reference', width: 100}, {key: 'state', label: 'State', width: 100}]}
         rows={rows.map((b) => ({id: b.id, when: stamp(b.at), kind: b.kind === 'in' ? 'In' : 'Out', amount: b.amount / 100, ref: b.ref, state: b.matched ? 'Matched' : 'To match'}))} />

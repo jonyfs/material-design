@@ -37,6 +37,8 @@ import {Breadcrumbs} from '../../../components/navigation/Breadcrumbs';
 import {Stepper} from '../../../components/navigation/Stepper';
 import {BottomSheet} from '../../../components/sheets/BottomSheet';
 import {SideSheet} from '../../../components/sheets/SideSheet';
+import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
+import {VerticalSlider} from '../../../components/forms/VerticalSlider';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useCtl, useSim} from '../store';
 import {Page, useTab, Section, Muted, Body, StatusChip, DataTable, Filters} from '../ui';
@@ -64,7 +66,9 @@ function Stock() {
   const [cat, setCat] = React.useState('all');
   const [range, setRange] = React.useState<[number, number]>([0, 1000]);
   const [filters, setFilters] = React.useState(false);
-  const rows = all.filter((r) => (cat === 'all' || r.cat === cat) && r.total >= range[0] && r.total <= range[1] && (!q || `${r.name} ${r.sku}`.toLowerCase().includes(q.toLowerCase())));
+  const [sortMenu, setSortMenu] = React.useState(false);
+  const [sortBy, setSortBy] = React.useState('name');
+  const rows = [...all].sort((a, b) => (sortBy === 'value' ? b.value - a.value : sortBy === 'free' ? a.free - b.free : a.name.localeCompare(b.name))).filter((r) => (cat === 'all' || r.cat === cat) && r.total >= range[0] && r.total <= range[1] && (!q || `${r.name} ${r.sku}`.toLowerCase().includes(q.toLowerCase())));
   const cats = [...new Set(s.products.map((p) => p.cat))];
   const treemap = cats.map((c) => ({label: c, value: Math.max(1, all.filter((r) => r.cat === c).reduce((a, r) => a + r.value, 0))}));
   return (
@@ -74,6 +78,8 @@ function Stock() {
           <Autocomplete label="Find a product" value={q} options={s.products.map((p) => ({label: p.name, value: p.sku, supporting: p.sku}))} onChangeText={setQ} onSelect={(o) => nav.push({screen: 'product', params: {id: o.value}, title: o.label})} />
         </View>
         <Button variant="tonal" size="m" icon={<Icon name="filter_list" />} onPress={() => setFilters(true)}>Filters</Button>
+        <View><Button variant="outlined" size="m" icon={<Icon name="sort" />} onPress={() => setSortMenu(!sortMenu)}>{`Sort: ${sortBy}`}</Button>
+          <GroupedMenu open={sortMenu} onDismiss={() => setSortMenu(false)} groups={[{key: 'sort', label: 'Sort by', selectionMode: 'single', selected: [sortBy], items: [{key: 'name', label: 'Name'}, {key: 'value', label: 'Value'}, {key: 'free', label: 'Lowest free stock'}]}]} onSelectionChange={(_, sel) => { if (sel[0]) setSortBy(sel[0]); setSortMenu(false); }} /></View>
       </View>
       <Filters label="Category" value={cat} onChange={setCat} options={[{key: 'all', label: 'All'}, ...cats.map((c) => ({key: c, label: c}))]} />
       <DataTable title={`Stock (${rows.length} products)`} height={380} onRow={(r) => nav.push({screen: 'product', params: {id: r.sku}, title: String(r.name)})}
@@ -175,8 +181,14 @@ function Suppliers() {
 
 function Sites() {
   const nav = useAppNav();
+  const [factor, setFactor] = React.useState(50);
   const s = useSim((x) => x);
   return (
+    <>
+    <View style={{flexDirection: 'row', gap: 16, alignItems: 'center'}}>
+      <VerticalSlider accessibilityLabel="Safety stock factor" value={factor} min={0} max={100} step={5} height={120} onValueChange={setFactor} valueText={`${factor} percent`} />
+      <Muted>{`Safety stock factor ${factor}%: reorder points would be ${100 + factor}% of today's.`}</Muted>
+    </View>
     <Grid minItem={260}>
       {sim.WAREHOUSES.map((w) => {
         const units = s.lots.filter((l) => l.wh === w.id).reduce((a, l) => a + l.qty, 0);
@@ -189,6 +201,7 @@ function Sites() {
         );
       })}
     </Grid>
+    </>
   );
 }
 
