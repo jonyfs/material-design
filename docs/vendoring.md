@@ -63,5 +63,10 @@ pnpm check:vendoring   # strict-flag type-check of the seams, sample components 
 pnpm test              # includes the fast static half: seam files exist, peer ranges match this page, no direct react-native value imports
 ```
 
-`check:vendoring` is a separate command because it roughly doubles the time of `pnpm test`; it is not wired
-into CI by this repository's workflow files yet.
+`check:vendoring` is a separate command because it roughly doubles the time of `pnpm test`. It is not wired
+into CI yet: a person with workflow access must add this step to the `check` job in
+`.github/workflows/ci.yml`, after `pnpm test`:
+
+```yaml
+      - run: pnpm check:vendoring
+```
