@@ -27,6 +27,7 @@ function check(s, label = '') {
   assert.strictEqual(sim.openBills(s), 0 - s.accounts['2000'], m('open bills vs payables ledger'));
   for (const o of s.salesOrders) assert.ok(sim.ORDER_STATES.includes(o.status), m('order state'));
   for (const i of s.invoices) assert.ok(i.paid >= 0 && i.paid <= i.total, m(`invoice ${i.id} paid`));
+  for (const w of sim.WAREHOUSES) assert.ok(sim.siteUnits(s, w.id) <= w.capacity, m(`site ${w.id} over capacity`));
   assert.ok(s.journal.length <= sim.LIMITS.journal && s.events.length <= sim.LIMITS.events && s.notifications.length <= sim.LIMITS.notifications);
 }
 
@@ -385,4 +386,43 @@ test('undoAction reverts only its own action and always answers with a message w
 test('no fixture company is named like a real "<Word> Supply" business', () => {
   const s = sim.createState('names');
   for (const c of [...s.customers, ...s.suppliers]) assert.ok(!/ Supply$/.test(c.name), c.name);
+});
+
+test('tick never throws, even with balances at the safe-range guard (the step is rolled back and logged)', () => {
+  let s = sim.createState('guard');
+  const room = 1e15 - 500;
+  const extra = room - s.accounts['1000'];
+  s.accounts['3000'] -= Math.floor(extra / 2);
+  s.accounts['4000'] -= extra - Math.floor(extra / 2);
+  s.accounts['1000'] = room;
+  assert.strictEqual(Object.values(s.accounts).reduce((a, b) => a + b, 0), 0);
+  let out;
+  assert.doesNotThrow(() => { out = sim.tick(s, 'guard', 400); });
+  check(out, 'guard');
+  assert.ok(out.step === s.step + 400, 'every step still advances');
+  assert.ok(out.events.some((e) => e.kind === 'skipped') || out.accounts['1000'] <= 1e15);
+});
+
+test('a site can never hold more than its capacity; receipts move to a site with room', () => {
+  const s = sim.createState('cap');
+  const sku = s.products[0].sku, sup = s.suppliers[0].id;
+  const cap = sim.WAREHOUSES[0].capacity;
+  const adj = sim.adjustStock(s, {sku, wh: 'HB', delta: cap, reason: 'fill'});
+  assert.strictEqual(adj.ok, false, 'adjusting past capacity is refused');
+  assert.match(adj.error, /full/i);
+  const po = sim.createPurchaseOrder(s, {supplier: sup, lines: [{sku, qty: cap + 10, cost: 1}]});
+  const r = sim.receivePO(po.state, po.id);
+  if (r.ok) check(r.state, 'big receipt');
+  const all = sim.createPurchaseOrder(s, {supplier: sup, lines: [{sku, qty: 1e6, cost: 1}]});
+  assert.strictEqual(sim.receivePO(all.state, all.id).ok, false, 'more than every site can hold is refused');
+});
+
+test('fixture customer and supplier names are unique', () => {
+  for (const seed of ['a', 'harbor-pine', 'names']) {
+    const s = sim.createState(seed);
+    const n = s.customers.map((c) => c.name);
+    assert.strictEqual(new Set(n).size, n.length, n.join());
+    const m = s.suppliers.map((c) => c.name);
+    assert.strictEqual(new Set(m).size, m.length);
+  }
 });

@@ -35,7 +35,7 @@ export interface Sim {
 }
 export type Result = {ok: true; state: Sim; id?: string; refund?: number; allocation?: number[]; count?: number} | {ok: false; error: string; state: Sim; blockers?: string[]};
 interface Engine {
-  STEP_MIN: number; PERIOD_MIN: number; TAX_BPS: number; WAREHOUSES: {id: string; name: string}[]; ORDER_STATES: OrderStatus[]; ACCOUNTS: Account[];
+  STEP_MIN: number; PERIOD_MIN: number; TAX_BPS: number; WAREHOUSES: {id: string; name: string; capacity: number}[]; ORDER_STATES: OrderStatus[]; ACCOUNTS: Account[];
   LIMITS: Record<string, number>; BUCKETS: string[];
   createState(seed: string): Sim;
   tick(state: Sim, seed: string, n: number): Sim;
@@ -46,6 +46,7 @@ interface Engine {
   available(s: Sim, sku: string): number;
   inventoryValue(s: Sim): number;
   openBills(s: Sim): number;
+  siteUnits(s: Sim, wh: string): number;
   undoAction(s: Sim, u: {kind: string; id: string; sku?: string; wh?: string; delta?: number; after?: number}): Result;
   revertAdjustment(s: Sim, input: {sku: string; wh: string; delta: number; expectedOnHand: number}): Result;
   receivables(s: Sim): {buckets: {label: string; amount: number; count: number}[]; total: number};

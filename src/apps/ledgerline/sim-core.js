@@ -10,10 +10,15 @@ const fx = require('../_shared/fixtures-core');
 
 /** Fixture company names ending in "Supply" (Orchard Supply, Harbor Supply...) collide with real businesses: show "Trading" instead. */
 const safeName = (n) => n.replace(/ Supply$/, ' Trading');
+/** Makes a list of names unique by adding Group, then a number. */
+function uniqueNames(list) {
+  const seen = new Set();
+  for (const item of list) { let n = item.name; for (const suffix of [' Group', ' Group 2', ' Group 3', ' Group 4']) { if (!seen.has(n)) break; n = item.name + suffix; } item.name = n; seen.add(n); }
+}
 const STEP_MIN = 15;
 const PERIOD_MIN = 30 * 1440;
 const TAX_BPS = 800;
-const WAREHOUSES = [{id: 'HB', name: 'Harbor warehouse'}, {id: 'NP', name: 'North pier depot'}, {id: 'SC', name: 'Stone Creek yard'}];
+const WAREHOUSES = [{id: 'HB', name: 'Harbor warehouse', capacity: 6000}, {id: 'NP', name: 'North pier depot', capacity: 6000}, {id: 'SC', name: 'Stone Creek yard', capacity: 6000}];
 const ORDER_STATES = ['new', 'picking', 'shipped', 'delivered', 'cancelled'];
 const TRANSITIONS = {new: ['picking', 'cancelled'], picking: ['shipped', 'cancelled'], shipped: ['delivered'], delivered: [], cancelled: []};
 const LIMITS = {journal: 60, events: 40, notifications: 30, orders: 120, invoices: 150, bank: 60, bills: 60, window: 48, daily: 30, lots: 400};
@@ -91,6 +96,7 @@ function post(s, memo, lines, src, per) {
 const onHand = (s, sku, wh) => s.lots.reduce((a, l) => (l.sku === sku && (!wh || l.wh === wh) ? a + l.qty : a), 0);
 const reserved = (s, sku) => s.salesOrders.reduce((a, o) => (o.status === 'picking' ? a + o.lines.reduce((b, l) => (l.sku === sku ? b + l.qty : b), 0) : a), 0);
 const available = (s, sku) => onHand(s, sku) - reserved(s, sku);
+const siteUnits = (s, wh) => s.lots.reduce((a, l) => (l.wh === wh ? a + l.qty : a), 0);
 const inventoryValue = (s) => s.lots.reduce((a, l) => a + l.qty * l.cost, 0);
 const balance = (i) => i.total - i.paid;
 const isOpen = (i) => i.status === 'approved' || i.status === 'partial';
@@ -179,9 +185,14 @@ function coalesceBills(s) {
     if (!merged) break;
   }
 }
+/** The first site with room for qty units; throws when none has. */
+function pickSite(s, qty) {
+  for (const w of WAREHOUSES) if (siteUnits(s, w.id) + qty <= w.capacity) return w.id;
+  throw new Error('No site has room for that many units');
+}
 function doReceive(s, po, qtys) {
   let value = 0;
-  po.lines.forEach((l, i) => { const q = qtys[i]; if (q > 0) { l.received += q; addLot(s, l.sku, 'HB', q, l.cost); value += q * l.cost; } });
+  po.lines.forEach((l, i) => { const q = qtys[i]; if (q > 0) { const site = pickSite(s, q); l.received += q; addLot(s, l.sku, site, q, l.cost); value += q * l.cost; } });
   post(s, `Goods received for ${po.id}`, [{acct: '1200', dr: value, cr: 0}, {acct: '2000', dr: 0, cr: value}], 'receipt');
   s.bills.unshift({id: nid(s, 'bill', 'BL'), po: po.id, supplier: po.supplier, amount: value, paid: 0, at: s.clock, due: s.clock + 30 * 1440});
   coalesceBills(s);
@@ -255,11 +266,13 @@ function createState(seed) {
     const c = fx.company(`supplier:${seed}:${i}`);
     s.suppliers.push({id: `SP-${1001 + i}`, name: safeName(c.name), email: `orders@${c.domain}`, leadDays: fx.int(r, 3, 12)});
   }
+  uniqueNames(s.suppliers);
   s.counters.sup = 1005;
   for (let i = 0; i < 12; i++) {
     const c = fx.company(`customer:${seed}:${i}`);
     s.customers.push({id: `CU-${1001 + i}`, name: safeName(c.name), email: `accounts@${c.domain}`, creditLimit: fx.int(r, 20, 200) * 100000, terms: [15, 30, 45][i % 3], tier: ['Retail', 'Trade', 'Contract'][i % 3], created: 0});
   }
+  uniqueNames(s.customers);
   s.counters.cust = 1012;
   let opening = 0;
   for (const p of s.products) for (const wh of ['HB', 'NP']) { const q = fx.int(r, 60, 220); s.lots.push({id: nid(s, 'lot', 'LT'), sku: p.sku, wh, qty: q, cost: p.cost}); opening += q * p.cost; }
@@ -361,9 +374,18 @@ function stepOnce(s, seed) {
 
 /** Advances n steps. Deterministic: tick(s, k, a + b) equals tick(tick(s, k, a), k, b). Does not mutate its input. */
 function tick(state, seed, n) {
-  const s = clone(state);
+  let s = clone(state);
   const count = Number.isSafeInteger(n) ? Math.max(0, Math.min(n, 5000)) : 0;
-  for (let i = 0; i < count; i++) stepOnce(s, seed);
+  for (let i = 0; i < count; i++) {
+    const before = clone(s);
+    try { stepOnce(s, seed); } catch (e) {
+      // A simulated posting was refused (a balance at its safe limit, or no room in any site): drop that whole step's
+      // changes, let time pass, and say so. The engine never throws from tick and never keeps half a step.
+      s = before;
+      s.step += 1; s.clock += STEP_MIN;
+      log(s, 'skipped', `A simulated step was skipped: ${e.message}`);
+    }
+  }
   return s;
 }
 
@@ -507,6 +529,8 @@ function adjustStock(state, {sku, wh, delta, reason}) {
     if (typeof delta !== 'number' || !Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > MAX_QTY) return 'Enter a whole number other than zero';
     if (typeof reason !== 'string' || !reason.trim()) return 'Give a reason';
     if (delta > 0) {
+      const cap = WAREHOUSES.find((w) => w.id === wh).capacity;
+      if (siteUnits(s, wh) + delta > cap) return 'That site is full: it holds at most ' + cap + ' units';
       addLot(s, sku, wh, delta, p.cost);
       post(s, `Stock gain ${sku}: ${reason.trim().slice(0, 60)}`, [{acct: '1200', dr: delta * p.cost, cr: 0}, {acct: '6100', dr: 0, cr: delta * p.cost}], 'adjustment');
     } else {
@@ -623,7 +647,7 @@ function setSetting(state, key, value) {
 
 module.exports = {
   STEP_MIN, PERIOD_MIN, TAX_BPS, WAREHOUSES, ORDER_STATES, ACCOUNTS, LIMITS, BUCKETS, createState, tick, allocate, canTransition,
-  onHand, reserved, available, inventoryValue, openBills, receivables, payables, trialBalance, profitAndLoss, balanceSheet, balance, isOpen, period, customerName, closeChecklist,
+  onHand, reserved, available, inventoryValue, siteUnits, openBills, receivables, payables, trialBalance, profitAndLoss, balanceSheet, balance, isOpen, period, customerName, closeChecklist,
   revertAdjustment, undoAction, approveInvoice, unapproveInvoice, removeCustomer, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
   postJournal, createCustomer, payBill, reconcileAll, reconcileOne, closeMonth, markRead, setSetting,
 };
