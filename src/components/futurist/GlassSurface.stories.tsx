@@ -1,8 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text, View} from 'react-native';
-import {ThemeProvider, useTheme} from '../../theme/ThemeProvider';
+import {useTheme} from '../../theme/ThemeProvider';
 import {GlassSurface} from './GlassSurface';
+import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
 /** Child text in the theme's on-surface role, so it follows the contrast toolbar. */
 function Label({children}: {children: React.ReactNode}) {
@@ -24,6 +25,8 @@ function Backdrop({children}: {children: React.ReactNode}) {
     </View>
   );
 }
+
+const VERDICT = "Blur, tint and edge render under every theme. It needs hex or rgb colours and something behind it to blur.";
 
 const meta = {
   title: 'Futurist/GlassSurface',
@@ -52,15 +55,7 @@ const meta = {
       <Label>Frosted panel over a busy backdrop</Label>
     </GlassSurface>
   ),
-  decorators: [
-    (Story, ctx) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
-        <Backdrop>
-          <Story />
-        </Backdrop>
-      </ThemeProvider>
-    ),
-  ],
+  decorators: [futuristDecorator((children) => <Backdrop>{children}</Backdrop>)],
 } satisfies Meta<typeof GlassSurface>;
 
 export default meta;
@@ -86,3 +81,20 @@ export const Layers: Story = {
   ),
 };
 
+
+/** The theme contract in the story: light and dark under a non-futurist theme (the Theme toolbar picks which). */
+export const OutsideFuturistTheme: Story = {
+  name: 'Outside the futurist theme',
+  parameters: {outsideFuturist: true},
+  render: (args, ctx) => (
+    <OutsideFuturist globals={ctx.globals} verdict="yes" summary={VERDICT}>
+      {() => (
+        <Backdrop>
+          <GlassSurface {...args} style={{maxWidth: 360}}>
+            <Label>Frosted panel over a busy backdrop</Label>
+          </GlassSurface>
+        </Backdrop>
+      )}
+    </OutsideFuturist>
+  ),
+};
