@@ -1,0 +1,62 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View, Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {IconButton} from '../buttons/IconButton';
+import {Icon} from '../core/Icon';
+import {AppBarWithSearch, ExpandedFullScreenSearchBar} from './AppBarWithSearch';
+import {narrow, narrowRtl} from './storyFrames';
+
+const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
+
+const meta = {
+  title: 'Navigation/AppBarWithSearch',
+  component: AppBarWithSearch,
+  tags: ['autodocs'],
+  args: {placeholder: 'Search mail', query: '', trailing},
+  argTypes: {placeholder: {control: 'text'}, query: {control: 'text'}, onExpand: {action: 'expand'}},
+} satisfies Meta<typeof AppBarWithSearch>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+export const WithQuery: Story = {args: {query: 'quarterly planning'}};
+export const LongPlaceholderNarrow: Story = {args: {placeholder: 'Search every conversation, attachment and label in your account'}, decorators: [narrow]};
+export const NarrowRtl: Story = {decorators: [narrowRtl]};
+
+const all = ['Quarterly planning', 'Quarterly review notes', 'Travel receipts', 'Team offsite'];
+
+/** Pill and expanded view wired together. `open` is a control; the pill and the Escape/back button change it too, and a control edit wins on the next change. */
+function Flow(args: React.ComponentProps<typeof AppBarWithSearch> & {open?: boolean}) {
+  const {colors, typescale} = useTheme();
+  const [open, setOpen] = React.useState(!!args.open);
+  const [q, setQ] = React.useState(args.query ?? '');
+  React.useEffect(() => setOpen(!!args.open), [args.open]);
+  React.useEffect(() => setQ(args.query ?? ''), [args.query]);
+  const results = all.filter((r) => r.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <View style={{height: 420, backgroundColor: colors.surface}}>
+      <AppBarWithSearch {...args} query={q} onExpand={() => setOpen(true)} />
+      <ExpandedFullScreenSearchBar open={open} query={q} onQueryChange={setQ} onClose={() => setOpen(false)} placeholder={args.placeholder}>
+        {results.length ? results.map((r) => (
+          <Text key={r} style={[typescale.bodyLarge, {color: colors.onSurface, padding: 16}]}>{r}</Text>
+        )) : <Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant, padding: 16}]}>No results</Text>}
+      </ExpandedFullScreenSearchBar>
+    </View>
+  );
+}
+
+type FlowArgs = React.ComponentProps<typeof AppBarWithSearch> & {open?: boolean};
+const flowArgTypes = {open: {control: 'boolean'}, placeholder: {control: 'text'}, query: {control: 'text'}} as const;
+
+export const Interactive: StoryObj<FlowArgs> = {
+  args: {placeholder: 'Search mail', query: '', trailing, open: false},
+  argTypes: flowArgTypes,
+  render: (args) => <Flow {...args} />,
+};
+export const Expanded: StoryObj<FlowArgs> = {
+  args: {placeholder: 'Search mail', query: '', trailing, open: true},
+  argTypes: flowArgTypes,
+  render: (args) => <Flow {...args} />,
+};
