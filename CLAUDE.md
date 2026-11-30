@@ -10,6 +10,7 @@ pnpm install           # run first: every command below needs node_modules
 pnpm storybook         # dev server on http://127.0.0.1:6006 (fixed port, --exact-port), MCP at /mcp
 pnpm build-storybook   # static build; CI runs this on every pull request
 pnpm test              # calendar-core unit tests (node:test)
+pnpm test-storybook    # every story as a browser test (Vitest + Playwright); run `pnpm exec playwright install chromium` once first, see docs/testing.md
 pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
 ```
 
