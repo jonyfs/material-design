@@ -3,6 +3,8 @@ import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useRovingF
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {fieldTones} from './TextField';
+import {webProps} from '../../webStyle';
+import {selectName, typeaheadStep} from './selectA11y';
 
 /**
  * A menu-backed select — the field looks like a TextField, and tapping it opens a menu of options.
@@ -38,8 +40,11 @@ const styles = StyleSheet.create({
   /* `top: '100%'` puts it directly under the field; `left/right: 0` matches its width. zIndex keeps it
      over later siblings, which on Android also needs the elevation it already carries. */
   menu: {position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, borderRadius: 4, paddingVertical: 8, overflow: 'hidden', zIndex: 20},
-  item: {paddingHorizontal: 16, paddingVertical: 12},
+  /* 48dp is the touch-target floor; the row grows with the text (lineHeight) at a larger font scale. */
+  item: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12},
 });
+
+let selectUid = 0;
 
 export function Select({
   label, value, options = [], supporting, error = false, errorText,
@@ -49,13 +54,16 @@ export function Select({
   const [open, setOpen] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const fieldBox = React.useRef<any>(null);
+  const trigger = React.useRef<any>(null);
   const notchBg = useParentBackground(fieldBox, labelBackground == null, colors.surface);
   /* Same M3 state colours as TextField, disabled included (outline at on-surface 12%, text 38%) —
      replacing the whole-field 38% fade. */
   const tone = fieldTones(colors, {focused: open, hovered: hovered && !open, error, disabled, outlined: true});
   const selected = options.find((o) => o.value === value);
   const root = React.useRef<any>(null);
-  const list = React.useRef(null);
+  const list = React.useRef<any>(null);
+  const uid = React.useRef('md-select-' + ++selectUid).current;
+  const typed = React.useRef({text: '', at: 0});
   /* Was a button opening `menuitem`s with no menu: no arrows, no Escape, no outside close, focus left
      behind. Now the WAI listbox pattern: focus moves to the selected option, ↑/↓/Home/End move, Enter
      or Space picks, Escape or Tab closes, focus returns to the field. */
@@ -63,8 +71,18 @@ export function Select({
   const roving = useRovingFocus(options.length, {active: Math.max(0, options.findIndex((o) => o.value === value)), orientation: 'vertical', loop: false});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
-    const off = (e: any) => { if (root.current && !root.current.contains(e.target)) setOpen(false); };
-    const tab = (e: any) => { if (e.key === 'Tab') setOpen(false); };
+    /* A tap outside closes the menu and, unless it landed on something that takes focus itself, gives
+       focus back to the trigger (#77). The check runs after the browser has moved focus. */
+    const off = (e: any) => {
+      if (!root.current || root.current.contains(e.target)) return;
+      setOpen(false);
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) trigger.current?.focus?.({preventScroll: true});
+      }, 0);
+    };
+    /* Focus goes back to the trigger first, so the Tab that is already under way moves on from the field, not from a menu that is about to unmount (which left focus on the page body). */
+    const tab = (e: any) => { if (e.key === 'Tab') { trigger.current?.focus?.({preventScroll: true}); setOpen(false); } };
     document.addEventListener('pointerdown', off, true);
     document.addEventListener('keydown', tab, true);
     return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', tab, true); };
@@ -79,13 +97,18 @@ export function Select({
           the supporting text below it. */}
       <View ref={fieldBox}>
       <Pressable
+        ref={trigger}
         onPress={() => setOpen((o) => !o)}
+        /* Select-only combobox pattern: Down, Up or Alt+Down open the menu (Enter and Space already press). */
+        onKeyDown={(e: any) => { if (!open && !disabled && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setOpen(true); } }}
         disabled={disabled}
         accessibilityRole="button"
         /* RN publishes no aria-invalid and accessibilityState has no invalid member, so the error
            has to travel in the name — a hint can be switched off by the user, a name cannot. */
-        accessibilityLabel={error && (errorText || supporting) ? `${label}, ${errorText || supporting}` : label}
+        accessibilityLabel={selectName({label, valueText: selected?.label, placeholder, errorText: error ? errorText || supporting : undefined})}
         accessibilityState={{expanded: open}}
+        aria-expanded={open}
+        aria-controls={open ? uid : undefined}
         aria-haspopup="listbox"
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
@@ -106,7 +129,10 @@ export function Select({
                 ? {top: -8, start: 12, maxWidth: '85%', paddingHorizontal: 4, fontSize: 12, lineHeight: 16,
                    backgroundColor: labelBackground ?? notchBg, color: tone.label}
                 : {top: 16, start: 16, end: 48, fontSize: 16, lineHeight: 24, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
-            {label}
+            {/* The trailing space is the word break between the label and the value: they are sibling blocks,
+                and without it the button's visible text reads "ServiceManicure", which the accessible
+                name "Service, Manicure" does not contain (axe label-content-name-mismatch, WCAG 2.5.3). */}
+            {label}{' '}
           </Text>
         ) : null}
         <View style={{flex: 1}}>
@@ -117,19 +143,36 @@ export function Select({
         <Icon name={open ? 'arrow_drop_up' : 'arrow_drop_down'} size={24} color={disabled ? tone.icon : error ? colors.error : colors.onSurfaceVariant} />
       </Pressable>
       {open ? (
-        <View ref={list} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
+        <View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
           <ScrollView style={{maxHeight: 240}}>
             {options.map((o, i) => {
               const on = o.value === value;
+              const move = roving(i);
+              /* Type a letter to jump to the next label that starts with it (`typeaheadStep`). */
+              const typeahead = (e: any) => {
+                move.onKeyDown(e);
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                const r = typeaheadStep(typed.current, e.key, Date.now(), options.map((x) => x.label), i);
+                typed.current = r.state;
+                if (r.index >= 0) {
+                  e.preventDefault?.();
+                  list.current?.querySelectorAll?.('[role="option"]')?.[r.index]?.focus?.();
+                }
+              };
               return (
                 <Pressable
                   key={o.value}
-                  {...roving(i)}
+                  {...move}
+                  onKeyDown={typeahead}
                   onPress={() => { onChange?.(o.value); setOpen(false); }}
                   accessibilityRole={'option' as any}
                   accessibilityState={{selected: on}}
+                  /* react-native-web 0.21 does not map accessibilityState, so the web gets aria-selected itself. */
+                  {...webProps({role: 'option', 'aria-selected': on})}
                   style={({hovered}: any) => [styles.item, on ? {backgroundColor: colors.secondaryContainer} : hovered ? {backgroundColor: colors.onSurface + '14'} : null]}>
-                  <Text style={{fontSize: 16, color: on ? colors.onSecondaryContainer : colors.onSurface}}>{o.label}</Text>
+                  <Text style={{flexShrink: 1, fontSize: 16, lineHeight: 24, color: on ? colors.onSecondaryContainer : colors.onSurface}}>{o.label}</Text>
+                  {/* A second signal besides the container colour (WCAG 1.4.1). */}
+                  {on ? <Icon name="check" size={24} color={colors.onSecondaryContainer} /> : null}
                 </Pressable>
               );
             })}

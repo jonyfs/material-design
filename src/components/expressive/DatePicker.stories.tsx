@@ -1,7 +1,8 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DatePicker, DateRangePicker} from './DatePicker';
-import {expect, fn, userEvent, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
+import {Rtl} from '../collections/StoryText';
 
 const meta = {
   title: 'Expressive/DatePicker',
@@ -59,6 +60,89 @@ export const WeekendsDisabled: Story = {
       const w = new Date(d + 'T00:00:00').getDay();
       return w === 0 || w === 6 ? 'Weekends are not available' : null;
     },
+  },
+};
+/** Day buttons are the only buttons whose name ends with a year ("Monday, November 30, 2026"). */
+const dayButtons = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll<HTMLElement>('[role="button"]')).filter((b) => /\d{4}$/.test(b.getAttribute('aria-label') ?? ''));
+const rowsOf = (els: HTMLElement[]) => {
+  const rows = new Map<number, HTMLElement[]>();
+  for (const el of els) {
+    const top = Math.round(el.getBoundingClientRect().top);
+    rows.set(top, [...(rows.get(top) ?? []), el]);
+  }
+  return [...rows.values()];
+};
+const weekdayLetters = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll<HTMLElement>('[aria-label="Choose a date"] div[dir="auto"]')).filter((e) => e.children.length === 0 && /^\p{L}$/u.test(e.textContent ?? ''));
+
+/**
+ * October 2026 starts on a Thursday, so the first date sits under the fifth weekday letter. A grid that
+ * wrapped after six cells put every date under the wrong letter, and a weekday row that clipped hid the
+ * seventh letter. The play test measures both rows.
+ */
+export const MonthStartsMidWeek: Story = {
+  args: {value: '2026-10-15', month: 9, year: 2026},
+  play: async ({canvasElement, step}) => {
+    await step('the grid holds seven cells per full row', async () => {
+      await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([3, 7, 7, 7, 7]));
+    });
+    await step('the seven weekday letters are inside the card', async () => {
+      const box = (canvasElement.querySelector('[aria-label="Choose a date"]') as HTMLElement).getBoundingClientRect();
+      const letters = weekdayLetters(canvasElement);
+      await expect(letters.length).toBe(7);
+      for (const l of letters) {
+        const r = l.getBoundingClientRect();
+        await expect(r.left).toBeGreaterThanOrEqual(box.left);
+        await expect(r.right).toBeLessThanOrEqual(box.right);
+      }
+    });
+    await step('Thursday the 1st is centred under the Thursday letter', async () => {
+      const thursday = weekdayLetters(canvasElement)[4]!.getBoundingClientRect();
+      const day = dayButtons(canvasElement).find((b) => b.getAttribute('aria-label')!.startsWith('Thursday, October 1,'))!.getBoundingClientRect();
+      await expect(Math.abs(thursday.left + thursday.width / 2 - (day.left + day.width / 2))).toBeLessThan(1);
+    });
+    await step('a cell is a seventh of the row (48dp on a full 360dp card) and 44dp tall', async () => {
+      const card = (canvasElement.querySelector('[aria-label="Choose a date"]') as HTMLElement).getBoundingClientRect();
+      const d = dayButtons(canvasElement)[0]!.getBoundingClientRect();
+      await expect(Math.abs(d.width - (card.width - 24) / 7)).toBeLessThan(0.5);
+      await expect(Math.round(d.height)).toBe(44);
+    });
+  },
+};
+/** The date from the bug report: Monday 30 November 2026 belongs under the second weekday letter. */
+export const LastDayOfMonth: Story = {
+  args: {value: '2026-11-30', month: 10, year: 2026},
+  play: async ({canvasElement}) => {
+    const monday = weekdayLetters(canvasElement)[1]!.getBoundingClientRect();
+    const day = dayButtons(canvasElement).find((b) => b.getAttribute('aria-label')!.startsWith('Monday, November 30,'))!.getBoundingClientRect();
+    await expect(Math.abs(monday.left + monday.width / 2 - (day.left + day.width / 2))).toBeLessThan(1);
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([7, 7, 7, 7, 2]));
+  },
+};
+/** August 2026 starts on a Saturday and spans six weeks. */
+export const SixWeekMonth: Story = {
+  args: {value: '2026-08-31', month: 7, year: 2026},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([1, 7, 7, 7, 7, 2]));
+  },
+};
+/** Right to left: the weekday row and the grid mirror together and still hold seven columns. */
+export const RightToLeftGrid: Story = {
+  args: {value: '2026-11-30', month: 10, year: 2026, firstDayOfWeek: 1},
+  render: (args) => <Rtl><DatePicker {...args} /></Rtl>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([1, 7, 7, 7, 7, 1]));
+  },
+};
+/** A 320dp-wide card: the cells are a share of the row, so seven still fit, from the first frame. */
+export const NarrowCard: Story = {
+  args: {value: '2026-10-15', month: 9, year: 2026},
+  render: (args) => <div style={{width: 320}}><DatePicker {...args} /></div>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([3, 7, 7, 7, 7]));
+    const card = (canvasElement.querySelector('[aria-label="Choose a date"]') as HTMLElement).getBoundingClientRect();
+    await expect(Math.round(card.width)).toBe(320);
   },
 };
 export const Interactive: Story = {
