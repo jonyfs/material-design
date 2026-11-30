@@ -6,7 +6,7 @@ import {NeobankApp} from './App';
 const meta = {
   title: 'Apps/Neobank',
   tags: ['autodocs'],
-  parameters: appParameters,
+  parameters: {...appParameters, a11y: {test: 'error'}},
   argTypes: appArgTypes,
   args: appArgs,
   render: (args: {device: Device}) => <AppFrame device={args.device}><NeobankApp /></AppFrame>,

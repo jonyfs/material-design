@@ -19,7 +19,17 @@ function Surface({children}: {children: React.ReactNode}) {
 }
 
 const preview: Preview = {
-  parameters: {layout: 'fullscreen', controls: {expanded: true}},
+  parameters: {
+    layout: 'fullscreen',
+    controls: {expanded: true},
+
+    a11y: {
+      // 'todo' - show a11y violations in the test UI only
+      // 'error' - fail CI on a11y violations
+      // 'off' - skip a11y checks entirely
+      test: 'todo'
+    }
+  },
   globalTypes: {
     theme: {
       description: 'Color theme (101 palettes plus the baseline)',
@@ -38,6 +48,15 @@ const preview: Preview = {
       toolbar: {title: 'Variant', icon: 'beaker', items: VARIANTS.map((value) => ({value, title: VARIANT_LABELS[value]})), dynamicTitle: true},
     },
   },
+  // axe tells an icon ligature ("visibility") from real text only once the icon font is loaded. Without
+  // this wait the a11y test races the font and reports a false label-content-name-mismatch.
+  loaders: [
+    async () => {
+      if (typeof document === 'undefined' || !document.fonts) return;
+      await document.fonts.load("24px 'Material Symbols Outlined'", 'visibility');
+      await document.fonts.ready;
+    },
+  ],
   initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot'},
   decorators: [
     (Story, ctx) => (
