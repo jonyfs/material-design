@@ -3,7 +3,7 @@ import {View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, within} from 'storybook/test';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {ToggleButton} from '../expressive/ToggleButton';
 
@@ -46,6 +46,39 @@ export const Clearable: Story = {args: {clearable: true, value: 'Clear me'}};
 export const PrefixAndSuffix: Story = {args: {label: 'Amount', prefix: '$', suffix: 'USD', keyboardType: 'numeric'}};
 export const WithIcons: Story = {args: {label: 'Search', leading: <Icon name="search" />, trailing: <Icon name="mic" />}};
 export const Multiline: Story = {args: {label: 'Message', multiline: true, numberOfLines: 4, maxLength: 200}};
+/** The browser's own focus outline must not draw a second box inside the field: the container's 3dp
+ *  primary outline (outlined) or active indicator (filled) is the focus indication. Typing must not
+ *  move or resize anything. */
+function focusPlay(variant: 'outlined' | 'filled') {
+  return async ({canvasElement, step}: any) => {
+    const input = within(canvasElement).getByRole('textbox', {name: 'Name'}) as HTMLInputElement;
+    const box = () => input.parentElement!.parentElement!.parentElement!.parentElement!;
+    const indicator = () => [...box().querySelectorAll('div')].find((d) => {
+      const cs = getComputedStyle(d);
+      return variant === 'outlined' ? cs.borderTopWidth === '3px' : cs.height === '3px' && cs.position === 'absolute';
+    });
+    let before: DOMRect;
+    await step('focus', async () => {
+      before = box().getBoundingClientRect();
+      await userEvent.click(input);
+      await expect(input).toHaveFocus();
+      await expect(getComputedStyle(input).outlineStyle).toBe('none');
+    });
+    await step('the container shows the 3dp indicator', async () => {
+      await expect(indicator()).toBeTruthy();
+    });
+    await step('typing keeps the layout stable', async () => {
+      await userEvent.type(input, 'Hello');
+      const after = box().getBoundingClientRect();
+      await expect(after.height).toBe(before.height);
+      await expect(after.width).toBe(before.width);
+      await expect(getComputedStyle(input).outlineStyle).toBe('none');
+      await expect(indicator()).toBeTruthy();
+    });
+  };
+}
+export const FocusOutlined: Story = {args: {variant: 'outlined'}, play: focusPlay('outlined')};
+export const FocusFilled: Story = {args: {variant: 'filled'}, play: focusPlay('filled')};
 export const Password: Story = {args: {label: 'Password', secureTextEntry: true}};
 
 const LONG = 'Name as it appears on your government-issued photo identification document';
