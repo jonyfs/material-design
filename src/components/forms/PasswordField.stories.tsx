@@ -2,6 +2,9 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, within} from 'storybook/test';
 import {PasswordField} from './PasswordField';
+import {View} from '../../rn';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/PasswordField',
@@ -59,5 +62,21 @@ export const RevealToggleInteraction: Story = {
       await userEvent.keyboard('{Enter}');
       await expect(input.type).toBe('password');
     });
+  },
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The show/hide button reaches 48dp tall at normal text size and 96dp at 200%; the sideways reach is capped (32dp, 48dp) so it never enters the field's own text, measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget(await within(canvasElement).findByRole('button', {name: /show password/i}), {height: 48, width: 32});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget(await within(canvasElement).findByRole('button', {name: /show password/i}), {height: 96, width: 48});
   },
 };

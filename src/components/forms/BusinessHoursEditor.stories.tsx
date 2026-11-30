@@ -1,6 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BusinessHoursEditor, type DayHours} from './BusinessHoursEditor';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const day = (open: boolean, intervals = [{start: '09:00', end: '18:00'}]): DayHours => ({open, intervals});
 const week: DayHours[] = [day(true), day(true), day(true), day(true), day(true), day(true, [{start: '10:00', end: '14:00'}]), day(false, [])];
@@ -41,3 +44,11 @@ export const CustomLabels: Story = {
   },
 };
 export const ReadOnly: Story = {args: {disabled: true}};
+
+/** A time box answers presses over 48dp tall at normal text size, via the web-only wrapper. */
+export const HitTarget: Story = {
+  decorators: [(Story) => <TextScaleContext.Provider value={1}><Story /></TextScaleContext.Provider>],
+  play: async ({canvasElement}) => {
+    expectHitTarget(await within(canvasElement).findByLabelText('Monday interval 1 start'), {height: 48, width: 48});
+  },
+};

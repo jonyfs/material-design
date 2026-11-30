@@ -1,8 +1,10 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, within} from 'storybook/test';
-import {Platform} from '../../rn';
+import {Platform, View} from '../../rn';
 import {Switch} from './Switch';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/Switch',
@@ -206,5 +208,21 @@ export const PressedThumbFromOnIs28: Story = {
     const {rest, pressed} = await pressedWidths(canvasElement);
     await expect(rest).toBe(24);
     await expect(pressed).toBe(28);
+  },
+};
+
+/** The press target is at least 48dp at normal text size and 96dp at 200%, measured with real hit tests (web). */
+export const HitTarget: Story = {
+  args: {accessibilityLabel: 'Hit target'},
+  decorators: [(Story) => <TextScaleContext.Provider value={1}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>],
+  play: async ({canvasElement}) => {
+    expectHitTarget(await within(canvasElement).findByRole('switch'), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  args: {accessibilityLabel: 'Hit target at 200% text'},
+  decorators: [(Story) => <TextScaleContext.Provider value={2}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>],
+  play: async ({canvasElement}) => {
+    expectHitTarget(await within(canvasElement).findByRole('switch'), {height: 96, width: 96});
   },
 };
