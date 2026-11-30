@@ -21,10 +21,10 @@ Seed changes: dropped video streaming, news reader (overlap with podcast/feed), 
 | # | Batch | Story name | Target users | Sections | Feature components (beyond shell) | Sources |
 |---|---|---|---|---|---|---|
 | 1 | A | Apps/Neobank "Lumen Bank" | Retail banking customers | Home, Cards, Pay & Transfer, Insights, Profile | DonutChart, BarChart, SegmentedButton, List, Snackbar, Switch, LinearProgress, Banner, TextField, Chip | [P](https://serpapi.com/google-play-apps-categories) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [S](https://github.com/android/compose-samples) |
-| 2 | A | Apps/Food ordering "Fork & Go" | Hungry urban diners | Discover, Restaurant, Cart, Orders, Account | SearchBar, Chip, Carousel, Rating, Countdown, LinearProgress, Timeline, FabMenu, Banner, Radio, Checkbox, TextField, Tabs, EmptyState | [S](https://github.com/android/compose-samples) [P](https://serpapi.com/google-play-apps-categories) [M](https://m3.material.io/components) |
-| 3 | A | Apps/Podcast player "Echo Cast" | Podcast listeners | Home, Library, Search, Now Playing, Downloads | Slider, LinearWavyProgress, GlassSurface, Fab, ToggleButton, Carousel, SwipeableRow, Menu, Tooltip, SegmentedList, LoadingIndicator, SearchBar, Tabs, CircularProgress | [S](https://github.com/android/compose-samples) [N](https://github.com/android/nowinandroid) [L](https://developer.android.com/design/ui/large-screens/samples) |
-| 4 | A | Apps/Recipe & meal planner "Plate Plan" | Home cooks | Recipes, Meal Plan, Shopping List, Pantry, Settings | WeekStrip, Calendar, Accordion, Checkbox, NumberStepper, ChipInput, Autocomplete, Rating, Chip, WaffleChart, Dialog, Breadcrumbs, Pagination | [S](https://github.com/android/compose-samples) [P](https://serpapi.com/google-play-apps-categories) [M](https://m3.material.io/components) |
-| 5 | A | Apps/Pet care "Paw Pal" | Pet owners | Pets, Care Schedule, Vet Visits, Shop, Community | ServiceSelect, StaffPicker, AppointmentCard, Timeline, ColorSwatchPicker, FileUpload, Select, TimeSlotPicker, SideSheet, Banner, MaterialShape, Rating | [S](https://github.com/android/compose-samples) [M](https://m3.material.io/components) [A](https://developer.android.com/codelabs/adaptive-material-guidance) |
+| 2 | A | Apps/Food ordering "Fork & Go" | Hungry urban diners | Discover, Restaurant, Cart, Orders, Account | SearchBar, Chip, Carousel, Rating, LinearProgress, Timeline, FabMenu, Banner, Radio, Checkbox, TextField, Tabs, EmptyState, SegmentedButton, Snackbar, List, Switch | [S](https://github.com/android/compose-samples) [P](https://serpapi.com/google-play-apps-categories) [M](https://m3.material.io/components) |
+| 3 | A | Apps/Podcast player "Echo Cast" | Podcast listeners | Home, Library, Search, Now Playing, Downloads | Slider, LinearWavyProgress, GlassSurface, Fab, ToggleButton, Carousel, SwipeableRow, Menu, Tooltip, SegmentedList, LoadingIndicator, SearchBar, Tabs, CircularProgress, Banner, EmptyState, LinearProgress, List, Switch, Snackbar | [S](https://github.com/android/compose-samples) [N](https://github.com/android/nowinandroid) [L](https://developer.android.com/design/ui/large-screens/samples) |
+| 4 | A | Apps/Recipe & meal planner "Plate Plan" | Home cooks | Recipes, Meal Plan, Shopping List, Pantry, Settings | WeekStrip, Calendar, Accordion, Checkbox, NumberStepper, ChipInput, Autocomplete, Rating, Chip, WaffleChart, Dialog, Breadcrumbs, Pagination, Select, SegmentedButton, Banner, EmptyState, LinearProgress, List, Switch, TextField, Radio, Snackbar, SearchBar | [S](https://github.com/android/compose-samples) [P](https://serpapi.com/google-play-apps-categories) [M](https://m3.material.io/components) |
+| 5 | A | Apps/Pet care "Paw Pal" | Pet owners | Pets, Care Schedule, Vet Visits, Shop, Community | ServiceSelect, StaffPicker, AppointmentCard, Timeline, ColorSwatchPicker, FileUpload, Select, TimeSlotPicker, SideSheet, Banner, MaterialShape, Rating, Chip, Checkbox, Radio, Tabs, TextField, EmptyState, CircularProgress, SearchBar, Snackbar | [S](https://github.com/android/compose-samples) [M](https://m3.material.io/components) [A](https://developer.android.com/codelabs/adaptive-material-guidance) |
 | 6 | B | Apps/Telehealth "Clinic Link" | Patients and care teams | Home, Book a Visit, Visits, Records, Messages | AppointmentCard, TimeSlotPicker, StaffPicker, ServiceSelect, DatePicker, SignaturePad, Stepper, Accordion, Dialog, RadarChart, Rating, TextField, FileUpload, SideSheet, Banner, Chip, Snackbar, Timeline, SegmentedButton, List, LineChart | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [A](https://developer.android.com/codelabs/adaptive-material-guidance) |
 | 7 | B | Apps/Fitness tracker "Pulse Track" | Athletes and casual exercisers | Today, Workouts, Progress, Goals, Community | CircularProgress, RangeSlider, Slider, DataReadout, GlassSurface, LineChart, RadarChart, HexbinChart, Timeline, DockedToolbar, ButtonGroup, SplitButton, Countdown, FabMenu, ToggleButton, Chip, Menu, Snackbar, List | [S](https://github.com/android/compose-samples) [N](https://github.com/android/nowinandroid) [P](https://serpapi.com/google-play-apps-categories) |
 | 8 | B | Apps/Language learning "Lingo Lane" | Self-directed learners | Learn, Practice, Leaderboard, Review, Profile | LinearProgress, Stepper, VariableHeading, Radio, OTPInput, Rating, Grade, LollipopChart, Badge, Countdown, MaterialShape, ExpressiveTextField, SegmentedButton, Snackbar, Carousel, Chip | [S](https://github.com/android/compose-samples) [P](https://serpapi.com/google-play-apps-categories) [M](https://m3.material.io/components) |
@@ -72,7 +72,7 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | Autocomplete | forms | 5 | 4,12,14,16,20 |
 | Avatar | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | Badge | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
-| Banner | collections | 9 | 1,2,5,6,9,10,11,13,17 |
+| Banner | collections | 11 | 1,2,3,4,5,6,9,10,11,13,17 |
 | BarChart | charts | 4 | 1,14,16,18 |
 | BottomSheet | sheets | 1 | 9 |
 | Breadcrumbs | navigation | 3 | 4,14,15 |
@@ -85,16 +85,16 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | Carousel | expressive | 6 | 2,3,8,9,19,20 |
 | ChamferPanel | futurist | 1 | 13 |
 | ChartTooltip | charts | 2 | 11,12 |
-| Checkbox | forms | 3 | 2,4,15 |
-| Chip | collections | 13 | 1,2,4,6,7,8,9,10,14,15,16,18,19 |
+| Checkbox | forms | 4 | 2,4,5,15 |
+| Chip | collections | 14 | 1,2,4,5,6,7,8,9,10,14,15,16,18,19 |
 | ChipInput | forms | 3 | 4,15,17 |
 | ChordChart | charts | 1 | 16 |
 | CirclePackChart | charts | 2 | 15,16 |
-| CircularProgress | collections | 3 | 3,7,20 |
+| CircularProgress | collections | 4 | 3,5,7,20 |
 | ColorSwatchPicker | forms | 2 | 5,13 |
 | ComboChart | charts | 2 | 11,18 |
 | CommandPalette | navigation | 3 | 12,15,16 |
-| Countdown | collections | 5 | 2,7,8,9,18 |
+| Countdown | collections | 4 | 7,8,9,18 |
 | DataReadout | futurist | 5 | 7,9,11,12,13 |
 | DatePicker | expressive | 4 | 6,10,11,20 |
 | Dialog | collections | 5 | 4,6,12,16,18 |
@@ -102,7 +102,7 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | DockedToolbar | expressive | 2 | 7,18 |
 | DonutChart | charts | 2 | 1,11 |
 | ElasticPress | futurist | 2 | 12,13 |
-| EmptyState | collections | 4 | 2,9,10,14 |
+| EmptyState | collections | 7 | 2,3,4,5,9,10,14 |
 | ExpressiveNavBar | expressive | 1 | 18 |
 | ExpressiveTextField | expressive | 2 | 8,20 |
 | Fab | buttons | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
@@ -114,10 +114,10 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | HexbinChart | charts | 2 | 7,14 |
 | Icon | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | IconButton | buttons | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
-| LinearProgress | collections | 7 | 1,2,8,9,11,14,15 |
+| LinearProgress | collections | 9 | 1,2,3,4,8,9,11,14,15 |
 | LinearWavyProgress | expressive | 1 | 3 |
 | LineChart | charts | 4 | 6,7,11,12 |
-| List | collections | 3 | 1,6,7 |
+| List | collections | 6 | 1,2,3,4,6,7 |
 | LoadingIndicator | expressive | 2 | 3,13 |
 | LollipopChart | charts | 2 | 8,12 |
 | MaskedField | forms | 3 | 9,16,20 |
@@ -131,29 +131,29 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | Pagination | navigation | 4 | 4,10,14,16 |
 | PasswordField | forms | 1 | 17 |
 | RadarChart | charts | 3 | 6,7,17 |
-| Radio | forms | 3 | 2,8,17 |
+| Radio | forms | 5 | 2,4,5,8,17 |
 | RangeSlider | forms | 5 | 7,11,12,17,19 |
 | Rating | forms | 8 | 2,4,5,6,8,17,19,20 |
 | ScatterChart | charts | 3 | 12,14,19 |
-| SearchBar | expressive | 3 | 2,3,9 |
-| SegmentedButton | navigation | 6 | 1,6,8,9,11,15 |
+| SearchBar | expressive | 5 | 2,3,4,5,9 |
+| SegmentedButton | navigation | 8 | 1,2,4,6,8,9,11,15 |
 | SegmentedList | expressive | 4 | 3,9,14,16 |
-| Select | forms | 5 | 5,10,15,16,19 |
+| Select | forms | 6 | 4,5,10,15,16,19 |
 | ServiceSelect | forms | 2 | 5,6 |
 | ShortNavigationBar | expressive | 1 | 19 |
 | SideSheet | sheets | 6 | 5,6,10,14,15,19 |
 | SignaturePad | forms | 4 | 6,9,17,19 |
 | Skeleton | collections | 1 | 18 |
 | Slider | forms | 4 | 3,7,13,19 |
-| Snackbar | collections | 8 | 1,6,7,8,9,10,18,20 |
+| Snackbar | collections | 12 | 1,2,3,4,5,6,7,8,9,10,18,20 |
 | SplitButton | expressive | 2 | 7,18 |
 | StackedAreaChart | charts | 2 | 11,15 |
 | StaffPicker | forms | 3 | 5,6,17 |
 | Stepper | navigation | 5 | 6,8,9,17,20 |
 | SwipeableRow | collections | 5 | 3,10,14,16,18 |
-| Switch | forms | 4 | 1,10,11,13 |
-| Tabs | navigation | 5 | 2,3,10,15,16 |
-| TextField | forms | 5 | 1,2,6,9,10 |
+| Switch | forms | 7 | 1,2,3,4,10,11,13 |
+| Tabs | navigation | 6 | 2,3,5,10,15,16 |
+| TextField | forms | 7 | 1,2,4,5,6,9,10 |
 | Timeline | collections | 6 | 2,5,6,7,14,20 |
 | TimelineChart | charts | 3 | 14,15,17 |
 | TimePicker | expressive | 2 | 10,13 |
