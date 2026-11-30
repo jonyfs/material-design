@@ -43,7 +43,7 @@ import {AppBarWithSearch} from '../../../components/navigation/AppBarWithSearch'
 import {AppBarRow} from '../../../components/navigation/AppBarRow';
 import {ToggleFab} from '../../../components/buttons/ToggleFab';
 import {Grid, ScrubStrip} from '../../_shared';
-import {sim, useCtl, useL, useSim, type Sim} from '../store';
+import {sim, useSimView, useCtl, useL, useSim, type Sim} from '../store';
 import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Kpi, Heading} from '../ui';
 import {kpis, cashCandles, dayLabels, windowLabels} from '../selectors';
 import {usd, usdShort, stamp, parseCents, dayLabel} from '../fmt';
@@ -248,7 +248,7 @@ export function InvoiceDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const {colors} = useTheme();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({invoices: x.invoices.filter((i) => i.id === id), customers: x.customers.filter((c) => c.id === x.invoices.find((i) => i.id === id)?.customer), journal: x.journal.filter((j) => j.memo.includes(id)), settings: x.settings}));
   const inv = s.invoices.find((i) => i.id === id);
   const [pay, setPay] = React.useState('');
   const [payErr, setPayErr] = React.useState<string | null>(null);
@@ -326,7 +326,7 @@ export function BillDetail({route}: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({bills: x.bills.filter((b) => b.id === id), suppliers: x.suppliers}));
   const bill = s.bills.find((b) => b.id === id);
   const [pct, setPct] = React.useState(100);
   const screen = 'bill';
@@ -355,7 +355,7 @@ export function BankDetail({route}: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({bank: x.bank.filter((b) => b.id === id), invoices: x.invoices.slice(0, 40), customers: x.customers, bills: x.bills.slice(0, 40)}));
   const t = s.bank.find((b) => b.id === id);
   const [pick, setPick] = React.useState('keep');
   const [ref, setRef] = React.useState('');

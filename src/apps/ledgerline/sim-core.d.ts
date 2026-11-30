@@ -46,6 +46,7 @@ interface Engine {
   available(s: Sim, sku: string): number;
   inventoryValue(s: Sim): number;
   openBills(s: Sim): number;
+  undoAction(s: Sim, u: {kind: string; id: string; sku?: string; wh?: string; delta?: number; after?: number}): Result;
   revertAdjustment(s: Sim, input: {sku: string; wh: string; delta: number; expectedOnHand: number}): Result;
   receivables(s: Sim): {buckets: {label: string; amount: number; count: number}[]; total: number};
   payables(s: Sim): {buckets: {label: string; amount: number; count: number}[]; total: number};

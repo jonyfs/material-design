@@ -89,21 +89,11 @@ export function createCtl(start?: Partial<LState>): Ctl {
     undo() {
       const s = st.getState();
       const t = s.toast;
-      const u = t?.undo;
-      if (!t || !u) return;
-      // Revert exactly this one action. If the record changed since, do nothing and say so.
-      let r: Result | null = null;
-      if (u.kind === 'approve') {
-        const inv = s.sim.invoices.find((i) => i.id === u.id);
-        if (inv && inv.status === 'approved' && inv.paid === 0) r = sim.unapproveInvoice(s.sim, u.id) as Result;
-      } else if (u.kind === 'adjust' && u.sku && u.wh && u.delta && u.after !== undefined) {
-        r = sim.revertAdjustment(s.sim, {sku: u.sku, wh: u.wh, delta: u.delta, expectedOnHand: u.after}) as Result;
-      } else if (u.kind === 'customer') {
-        r = sim.removeCustomer(s.sim, u.id) as Result;
-      }
-      if (r && r.ok) st.setState({sim: r.state, toast: {screen: t.screen, msg: 'Undone'}});
-
+      if (!t || !t.undo) return;
+      const r = sim.undoAction(s.sim, t.undo) as Result;
+      st.setState(r.ok ? {sim: r.state, toast: {screen: t.screen, msg: 'Undone'}} : {toast: {screen: t.screen, msg: r.error}});
     },
+
   };
   return ctl;
 }
@@ -156,4 +146,18 @@ export function useToast(screen: string) {
     if (cur && cur.screen === screen) ctl.set({toast: null});
   }, [ctl, screen]);
   return t;
+}
+
+const EMPTY = {
+  step: 0, clock: 0, closedThrough: -1, counters: {}, settings: {autoApprove: false, autoPay: false, taxBps: 0}, accounts: {},
+  journal: [], events: [], notifications: [], payments: [], bank: [], bills: [], closes: [], products: [], lots: [], customers: [], suppliers: [],
+  salesOrders: [], purchaseOrders: [], invoices: [], series: {revenue: [], orders: [], cash: []}, daily: [], presence: [],
+} as Sim;
+/**
+ * A detail screen reads a narrow view of the engine state (its own record and what it shows about it). The view keeps its
+ * reference while its content is unchanged, so a tick that does not touch this record does not re-render the screen.
+ */
+export function useSimView(pick: (s: Sim) => Partial<Sim>): Sim {
+  const part = useL((st) => pick(st.sim), (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  return React.useMemo(() => ({...EMPTY, ...part}) as Sim, [part]);
 }

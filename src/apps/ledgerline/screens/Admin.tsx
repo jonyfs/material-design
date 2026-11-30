@@ -31,7 +31,7 @@ import {FlexibleTopAppBar} from '../../../components/navigation/FlexibleTopAppBa
 import {VerticalDragHandle} from '../../../components/navigation/VerticalDragHandle';
 import {NavigationSuite} from '../../../components/navigation/NavigationSuite';
 import {Grid, useAppNav} from '../../_shared';
-import {sim, useCtl, useL, useSim} from '../store';
+import {sim, useSimView, useCtl, useL, useSim} from '../store';
 import {Page, useTab, Section, Muted, Body, DataTable, Filters, Heading} from '../ui';
 import {usd, stamp, parseCents, isoDay, dayLabel} from '../fmt';
 import {ROLES, PERMS, DEFAULT_PERMS, INTEGRATIONS} from '../data';
@@ -225,7 +225,7 @@ function Settings() {
 export function AccountDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({accounts: x.accounts, journal: x.journal.filter((j) => j.lines.some((l) => l.acct === id))}));
   const a = sim.ACCOUNTS.find((x) => x.code === id);
   if (!a) return <Page screen="account" live={false}><EmptyState variant="empty" headline="Account not found" action={{label: 'Back', onPress: nav.back}} /></Page>;
   const lines = s.journal.filter((j) => j.lines.some((l) => l.acct === a.code)).slice(0, 20);
@@ -241,7 +241,7 @@ export function AccountDetail({route}: {route?: unknown}) {
 export function EntryDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({journal: x.journal.filter((j) => j.id === id)}));
   const j = s.journal.find((x) => x.id === id);
   if (!j) return <Page screen="entry" live={false}><EmptyState variant="empty" headline="Entry not found" body="Only the latest 60 entries are kept in this demo." action={{label: 'Back', onPress: nav.back}} /></Page>;
   return (
@@ -258,7 +258,7 @@ export function EntryDetail({route}: {route?: unknown}) {
 export function JournalNew(_: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({accounts: x.accounts, closedThrough: x.closedThrough, clock: x.clock}));
   const [memo, setMemo] = React.useState('');
   const [a, setA] = React.useState('6000');
   const [b, setB] = React.useState('1000');

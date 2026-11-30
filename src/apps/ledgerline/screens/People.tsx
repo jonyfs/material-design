@@ -28,7 +28,7 @@ import {IconButton} from '../../../components/buttons/IconButton';
 import {Fab} from '../../../components/buttons/Fab';
 import {VerticalFloatingToolbar} from '../../../components/expressive/VerticalFloatingToolbar';
 import {Grid, useAppNav} from '../../_shared';
-import {sim, useCtl, useL, useSim} from '../store';
+import {sim, useSimView, useCtl, useL, useSim} from '../store';
 import {Page, useTab, Section, Muted, Body, DataTable} from '../ui';
 import {customerTotals} from '../selectors';
 import {usd, parseCents} from '../fmt';
@@ -126,7 +126,7 @@ export function CustomerDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const ctl = useCtl();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({customers: x.customers.filter((c) => c.id === id), invoices: x.invoices.filter((i) => i.customer === id), salesOrders: x.salesOrders.filter((o) => o.customer === id)}));
   const c = s.customers.find((x) => x.id === id);
   const [menu, setMenu] = React.useState(false);
   const [rate, setRate] = React.useState(4);

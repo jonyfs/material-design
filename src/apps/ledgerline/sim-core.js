@@ -521,6 +521,21 @@ function revertAdjustment(state, {sku, wh, delta, expectedOnHand}) {
   if (onHand(state, sku, wh) !== expectedOnHand) return fail(state, 'The stock has changed since this adjustment, so it was not undone');
   return adjustStock(state, {sku, wh, delta: -delta, reason: 'Undo adjustment'});
 }
+/** Undo of one toast action. Reverts exactly that action; when the record changed since, it changes nothing and says why. */
+function undoAction(state, u) {
+  if (!u || typeof u !== 'object') return fail(state, 'Nothing to undo');
+  if (u.kind === 'approve') {
+    const inv = state.invoices.find((i) => i.id === u.id);
+    if (!inv || inv.status !== 'approved' || inv.paid !== 0) return fail(state, 'Nothing to undo: the invoice changed since it was approved');
+    return unapproveInvoice(state, u.id);
+  }
+  if (u.kind === 'adjust') return revertAdjustment(state, {sku: u.sku, wh: u.wh, delta: u.delta, expectedOnHand: u.after});
+  if (u.kind === 'customer') {
+    const r = removeCustomer(state, u.id);
+    return r.ok ? r : fail(state, `Nothing to undo: ${r.error.toLowerCase()}`);
+  }
+  return fail(state, 'Nothing to undo');
+}
 function postJournal(state, {memo, lines, period: per}) {
   return act(state, (s) => {
     if (typeof memo !== 'string' || !memo.trim() || memo.length > 120) return 'Add a short memo';
@@ -607,6 +622,6 @@ function setSetting(state, key, value) {
 module.exports = {
   STEP_MIN, PERIOD_MIN, TAX_BPS, WAREHOUSES, ORDER_STATES, ACCOUNTS, LIMITS, BUCKETS, createState, tick, allocate, canTransition,
   onHand, reserved, available, inventoryValue, openBills, receivables, payables, trialBalance, profitAndLoss, balanceSheet, balance, isOpen, period, customerName, closeChecklist,
-  revertAdjustment, approveInvoice, unapproveInvoice, removeCustomer, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
+  revertAdjustment, undoAction, approveInvoice, unapproveInvoice, removeCustomer, voidInvoice, recordPayment, refundInvoice, cancelOrder, advanceOrder, createPurchaseOrder, receivePO, cancelPO, adjustStock,
   postJournal, createCustomer, payBill, reconcileAll, reconcileOne, closeMonth, markRead, setSetting,
 };

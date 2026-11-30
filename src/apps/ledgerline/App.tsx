@@ -135,6 +135,9 @@ function NotifSheet({onClose}: {onClose: () => void}) {
   );
 }
 
+/** Collects React commit durations into `globalThis.__llRenders` when a test or a profiling session creates that array. */
+const onRender = (_id: string, _phase: string, actual: number) => { const log = Reflect.get(globalThis, '__llRenders'); if (Array.isArray(log)) log.push(actual); };
+
 function Gate({width}: {width?: number}) {
   const ctl = useCtl();
   const phase = useL((s) => s.phase);
@@ -142,10 +145,12 @@ function Gate({width}: {width?: number}) {
   useDriver(ctl);
   if (phase !== 'app') return <Login />;
   return (
-    <View style={{flex: 1}}>
-      <AppShell name="Ledgerline" sections={sections} screens={screens} width={width} />
-      <Overlays />
-    </View>
+    <React.Profiler id="ledgerline" onRender={onRender}>
+      <View style={{flex: 1}}>
+        <AppShell name="Ledgerline" sections={sections} screens={screens} width={width} />
+        <Overlays />
+      </View>
+    </React.Profiler>
   );
 }
 

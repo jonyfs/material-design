@@ -358,3 +358,26 @@ test('the month cannot be closed twice without time passing', () => {
   assert.ok(again.blockers.some((b) => /day/i.test(b)));
   assert.strictEqual(sim.closeMonth(sim.createState('early')).ok, false, 'a brand-new period is too early');
 });
+
+test('undoAction reverts only its own action and always answers with a message when it cannot', () => {
+  let s = sim.createState('undo3');
+  s.settings.autoApprove = false;
+  for (let i = 0; i < 300 && !s.invoices.some((x) => x.status === 'draft'); i++) s = sim.tick(s, 'undo3', 1);
+  const inv = s.invoices.find((x) => x.status === 'draft');
+  const ap = sim.approveInvoice(s, inv.id);
+  assert.ok(sim.undoAction(ap.state, {kind: 'approve', id: inv.id}).ok);
+  const paid = sim.recordPayment(ap.state, inv.id, 1);
+  const stale = sim.undoAction(paid.state, {kind: 'approve', id: inv.id});
+  assert.strictEqual(stale.ok, false); assert.ok(stale.error.length > 10);
+  const c = sim.createCustomer(s, {name: 'Alder Yard Supply', email: 'ap@alderyard.example.com', creditLimit: 1});
+  assert.ok(sim.undoAction(c.state, {kind: 'customer', id: c.id}).ok);
+  assert.strictEqual(sim.undoAction(s, {kind: 'customer', id: c.id}).ok, false, 'customer already gone');
+  const sku = s.products[0].sku;
+  const adj = sim.adjustStock(s, {sku, wh: 'HB', delta: 4, reason: 'x'});
+  const after = sim.onHand(adj.state, sku, 'HB');
+  assert.ok(sim.undoAction(adj.state, {kind: 'adjust', id: sku, sku, wh: 'HB', delta: 4, after}).ok);
+  const moved = sim.adjustStock(adj.state, {sku, wh: 'HB', delta: -1, reason: 'y'});
+  const no = sim.undoAction(moved.state, {kind: 'adjust', id: sku, sku, wh: 'HB', delta: 4, after});
+  assert.strictEqual(no.ok, false); assert.match(no.error, /changed/i);
+  assert.strictEqual(sim.undoAction(s, {kind: 'nope', id: 'x'}).ok, false);
+});

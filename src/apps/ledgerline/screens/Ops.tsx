@@ -40,7 +40,7 @@ import {SideSheet} from '../../../components/sheets/SideSheet';
 import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
 import {VerticalSlider} from '../../../components/forms/VerticalSlider';
 import {Grid, useAppNav, Deco} from '../../_shared';
-import {sim, useCtl, useSim} from '../store';
+import {sim, useSimView, useCtl, useSim} from '../store';
 import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading} from '../ui';
 import {stockRows} from '../selectors';
 import {usd, stamp, dayLabel, isoDay, isoTime, parseCents} from '../fmt';
@@ -211,7 +211,7 @@ export function ProductDetail({route}: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({products: x.products.filter((p) => p.sku === id), lots: x.lots.filter((l) => l.sku === id), salesOrders: x.salesOrders.filter((o) => o.status === 'picking' && o.lines.some((l) => l.sku === id))}));
   const p = s.products.find((x) => x.sku === id);
   const [sheet, setSheet] = React.useState(false);
   const [wh, setWh] = React.useState('HB');
@@ -257,7 +257,7 @@ export function OrderDetail({route}: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({salesOrders: x.salesOrders.filter((o) => o.id === id), customers: x.customers, presence: x.presence, clock: x.clock, products: x.products}));
   const o = s.salesOrders.find((x) => x.id === id);
   const [picker, setPicker] = React.useState<string | null>(null);
   const [slot, setSlot] = React.useState('');
@@ -291,7 +291,7 @@ export function PoDetail({route}: {route?: unknown}) {
   const ctl = useCtl();
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({purchaseOrders: x.purchaseOrders.filter((p) => p.id === id), suppliers: x.suppliers, clock: x.clock}));
   const po = s.purchaseOrders.find((x) => x.id === id);
   const [qtys, setQtys] = React.useState<number[]>([]);
   const [freight, setFreight] = React.useState<string[]>(['std']);
@@ -330,7 +330,7 @@ export function PoDetail({route}: {route?: unknown}) {
 export function SupplierDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({suppliers: x.suppliers.filter((p) => p.id === id), bills: x.bills.filter((b) => b.supplier === id)}));
   const sup = s.suppliers.find((x) => x.id === id);
   const [tags, setTags] = React.useState(['Net 30', 'Preferred']);
   const [rate, setRate] = React.useState(4);
@@ -351,7 +351,7 @@ export function SupplierDetail({route}: {route?: unknown}) {
 export function WarehouseDetail({route}: {route?: unknown}) {
   const nav = useAppNav();
   const id = useId(route);
-  const s = useSim((x) => x);
+  const s = useSimView((x) => ({lots: x.lots.filter((l) => l.wh === id)}));
   const w = sim.WAREHOUSES.find((x) => x.id === id);
   const [hours, setHours] = React.useState(Array.from({length: 7}, (_, i) => ({open: i < 6, intervals: [{start: '07:00', end: i === 5 ? '12:00' : '17:00'}]})));
   if (!w) return <Page screen="warehouse" live={false}><EmptyState variant="empty" headline="Site not found" action={{label: 'Back', onPress: nav.back}} /></Page>;
