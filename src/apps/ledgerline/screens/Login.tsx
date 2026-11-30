@@ -115,7 +115,7 @@ export function Login() {
                 onChangeText={(raw) => setZip(raw)} onValidChange={setZipOk} />
               <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
                 <Text style={[typescale.bodyMedium, {color: colors.onSurface, flexShrink: 1}]}>Remember my email on this device</Text>
-                <Switch value={remember} onValueChange={(v) => ctl.set({remember: v})} />
+                <Switch accessibilityLabel="Remember my email on this device" value={remember} onValueChange={(v) => ctl.set({remember: v})} />
               </View>
               <Button variant="filled" size="m" disabled={locked} onPress={signIn}>Sign in</Button>
               <Button variant="text" size="m" onPress={() => { setView('forgot'); setError(null); }}>Forgot password?</Button>
@@ -156,6 +156,7 @@ export function Login() {
 
 function Forgot({onDone, onBack}: {onDone: (msg: string) => void; onBack: () => void}) {
   const ctl = useCtl();
+  const {colors, typescale} = useTheme();
   const [step, setStep] = React.useState(0);
   const [email, setEmail] = React.useState('');
   const [code, setCode] = React.useState('');
@@ -182,7 +183,7 @@ function Forgot({onDone, onBack}: {onDone: (msg: string) => void; onBack: () => 
       ) : null}
       {step === 1 ? (
         <>
-          <Text style={{}}>{`A code was sent to ${email.trim()} (simulated). Demo code: ${DEMO.code}.`}</Text>
+          <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{`A code was sent to ${email.trim()} (simulated). Demo code: ${DEMO.code}.`}</Text>
           <OTPInput label="Reset code" length={6} value={code} error={codeErr} errorText="That code is not right." onChangeText={(v) => { setCode(v); setCodeErr(false); }} onComplete={(c) => (c === DEMO.code ? (setErr(null), setStep(2)) : setCodeErr(true))} />
         </>
       ) : null}

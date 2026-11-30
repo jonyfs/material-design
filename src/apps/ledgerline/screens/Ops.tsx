@@ -39,9 +39,9 @@ import {BottomSheet} from '../../../components/sheets/BottomSheet';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
 import {VerticalSlider} from '../../../components/forms/VerticalSlider';
-import {Grid, useAppNav} from '../../_shared';
+import {Grid, useAppNav, Deco} from '../../_shared';
 import {sim, useCtl, useSim} from '../store';
-import {Page, useTab, Section, Muted, Body, StatusChip, DataTable, Filters} from '../ui';
+import {Page, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading} from '../ui';
 import {stockRows} from '../selectors';
 import {usd, stamp, dayLabel, isoDay, isoTime, parseCents} from '../fmt';
 
@@ -194,9 +194,9 @@ function Sites() {
         const units = s.lots.filter((l) => l.wh === w.id).reduce((a, l) => a + l.qty, 0);
         return (
           <Card key={w.id} variant="outlined" onPress={() => nav.push({screen: 'warehouse', params: {id: w.id}, title: w.name})} style={{padding: 16, gap: 8, alignItems: 'center'}}>
-            <CircularProgress value={Math.min(1, units / 3000)} size={72} />
-            <Text style={{fontWeight: '600'}}>{w.name}</Text>
-            <Muted>{`${units} units on hand`}</Muted>
+            <Deco><CircularProgress value={Math.min(1, units / 3000)} size={72} /></Deco>
+            <Heading>{w.name}</Heading>
+            <Muted>{`${units} units on hand of 3,000 capacity`}</Muted>
           </Card>
         );
       })}
@@ -228,7 +228,7 @@ export function ProductDetail({route}: {route?: unknown}) {
   const history = Array.from({length: 12}, (_, i) => Math.round(p.price * (0.96 + ((i * 7 + p.sku.length) % 9) / 100)) / 100);
   return (
     <Page screen={screen} live={false} overlay={
-      <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} header={<Text>Adjust stock</Text>}>
+      <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} header={<Heading>Adjust stock</Heading>}>
         <View style={{padding: 16, gap: 12}}>
           <Select label="Warehouse" value={wh} onChange={setWh} options={sim.WAREHOUSES.map((w) => ({label: w.name, value: w.id}))} />
           <NumberStepper label="Change in units" value={delta} min={-500} max={500} step={5} onChange={setDelta} suffix="units" />
@@ -244,7 +244,7 @@ export function ProductDetail({route}: {route?: unknown}) {
         <Rating value={4} readOnly label="Turnover rating" />
         <ColorSwatchPicker label="Shelf label colour" value={color} onChange={setColor} swatches={[{value: 'primary', name: 'Blue'}, {value: 'secondary', name: 'Grey'}, {value: 'tertiary', name: 'Rose'}, {value: 'error', name: 'Red'}]} />
       </Section>
-      <Section title="Price history"><LineChart labels={history.map((_, i) => `W${i + 1}`)} series={[{label: 'Price', data: history}]} height={150} unit="$" title="Price" accessibilityLabel="Price over twelve weeks" /></Section>
+      <Section title="Price history (illustrative sample)"><LineChart labels={history.map((_, i) => `W${i + 1}`)} series={[{label: 'Price', data: history}]} height={150} unit="$" title="Price" accessibilityLabel="Price over twelve weeks" /></Section>
       <Section title="Stock by lot">
         {lots.map((l) => <Muted key={l.id}>{`${l.id} at ${l.wh}: ${l.qty} units at ${usd(l.cost)}`}</Muted>)}
       </Section>

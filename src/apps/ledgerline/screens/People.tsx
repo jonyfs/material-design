@@ -192,7 +192,7 @@ export function EmployeeDetail({route}: {route?: unknown}) {
     <Page screen="employee" live={false}>
       <Breadcrumbs items={[{label: 'People', onPress: nav.back}, {label: 'Team', onPress: nav.back}, {label: e.name}]} />
       <Section title={e.name}>
-        <Body>{`${e.role}. Hours this week: ${e.hours.join(', ')} (Mon to Fri), ${e.hours.reduce((a, b) => a + b, 0)} total.`}</Body>
+        <Body>{`${e.role}. Sample timesheet, Mon to Fri: ${e.hours.join(', ')} hours, ${e.hours.reduce((a, b) => a + b, 0)} total.`}</Body>
         <RadarChart axes={SKILLS} series={[{label: e.name, data: e.skills}]} size={200} max={10} title="Skills" accessibilityLabel={`Skills of ${e.name}`} />
       </Section>
       <Section title="Clock in">

@@ -32,7 +32,7 @@ import {VerticalDragHandle} from '../../../components/navigation/VerticalDragHan
 import {NavigationSuite} from '../../../components/navigation/NavigationSuite';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useCtl, useL, useSim} from '../store';
-import {Page, useTab, Section, Muted, Body, DataTable, Filters} from '../ui';
+import {Page, useTab, Section, Muted, Body, DataTable, Filters, Heading} from '../ui';
 import {usd, stamp, parseCents, isoDay, dayLabel} from '../fmt';
 import {ROLES, PERMS, DEFAULT_PERMS, INTEGRATIONS} from '../data';
 import {PASSWORD_RULES} from './Login';
@@ -103,6 +103,7 @@ function Reports() {
           {r === 'pl' ? <ReportRows rows={[['Revenue', pl.revenue], ['Cost of goods sold', -pl.cogs], ['Gross profit', pl.gross], ['Operating expenses', -pl.opex], ['Net profit', pl.net]]} /> : null}
           {r === 'bs' ? <ReportRows rows={[['Cash and bank', bs.cash], ['Receivables', bs.receivables], ['Inventory', bs.inventory], ['Total assets', bs.assets], ['Payables', -bs.payable], ['Sales tax payable', -bs.tax], ['Equity incl. earnings', bs.equity]]} /> : null}
           {r === 'cf' ? <ReportRows rows={[['Cash received from customers', s.payments.reduce((a, p) => a + p.amount, 0)], ['Cash paid on bills', -s.bills.reduce((a, b) => a + b.paid, 0)], ['Cash now', s.accounts['1000']]]} /> : null}
+          {r === 'cf' ? <Muted>Simplified summary: only the payments and bills in this demo window, not a full statement of cash flows with operating, investing and financing sections.</Muted> : null}
         </Section>
         <Section title="Where the money goes">
           <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}><VerticalDragHandle accessibilityLabel="Chart height" value={h} min={120} max={320} step={20} length={80} onValueChange={setH} /><Muted>{`Drag to resize: ${h}`}</Muted></View>
@@ -166,11 +167,11 @@ function Users() {
       <Section title="Permissions by role">
         {ROLES.map((r) => (
           <View key={r} style={{gap: 4}}>
-            <Text accessibilityRole="header" style={{fontWeight: '600'}}>{r}</Text>
+            <Heading>{r}</Heading>
             <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 4}}>
               {PERMS.map((p, i) => (
                 <View key={p} style={{flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, minWidth: 150}}>
-                  <Checkbox checked={get(r)[i]} onChange={(v) => ctl.set({perms: {...perms, [r]: get(r).map((x, j) => (j === i ? v : x))}})} />
+                  <Checkbox accessibilityLabel={`${r}: ${p}`} checked={get(r)[i]} onChange={(v) => ctl.set({perms: {...perms, [r]: get(r).map((x, j) => (j === i ? v : x))}})} />
                   <Body>{p}</Body>
                 </View>
               ))}
@@ -180,7 +181,7 @@ function Users() {
       </Section>
       <Section title="Invite a user">
         <TextField variant="outlined" label="Name" value={name} onChangeText={setName} />
-        {ROLES.map((r) => <View key={r} style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}><Radio selected={role === r} onSelect={() => setRole(r)} /><Body>{r}</Body></View>)}
+        {ROLES.map((r) => <View key={r} style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}><Radio accessibilityLabel={r} selected={role === r} onSelect={() => setRole(r)} /><Body>{r}</Body></View>)}
         <ChipInput label="Teams" value={tags} onChange={setTags} placeholder="Add a team" max={4} />
         <PasswordField label="Temporary password" mode="new" value={pw} rules={PASSWORD_RULES} onChangeText={setPw} />
         <Button variant="filled" size="m" onPress={() => (name.trim() && PASSWORD_RULES.every((r) => r.test(pw)) ? (ctl.say('admin', `${name.trim()} invited as ${role} (simulated)`), setName(''), setPw('')) : ctl.say('admin', 'Enter a name and a password that meets every rule.'))}>Send invite</Button>
@@ -204,7 +205,7 @@ function Settings() {
         {INTEGRATIONS.map((i) => (
           <View key={i.key} style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}>
             <View style={{flexShrink: 1}}><Body>{i.name}</Body><Muted>{i.note}</Muted></View>
-            <Switch value={!!integ[i.key]} onValueChange={(v) => { ctl.set({integrations: {...integ, [i.key]: v}}); ctl.say('admin', `${i.name} ${v ? 'connected' : 'disconnected'} (simulated)`); }} />
+            <Switch accessibilityLabel={i.name} value={!!integ[i.key]} onValueChange={(v) => { ctl.set({integrations: {...integ, [i.key]: v}}); ctl.say('admin', `${i.name} ${v ? 'connected' : 'disconnected'} (simulated)`); }} />
           </View>
         ))}
       </Section>
@@ -296,7 +297,8 @@ export function ReportDetail({route}: {route?: unknown}) {
       <Section title={`As of ${dayLabel(s.clock)}`}>
         {id === 'pl' ? <ReportRows rows={[['Revenue', pl.revenue], ['Cost of goods sold', -pl.cogs], ['Gross profit', pl.gross], ['Operating expenses', -pl.opex], ['Net profit', pl.net]]} /> : null}
         {id === 'bs' ? <ReportRows rows={[['Total assets', bs.assets], ['Total liabilities', -bs.liabilities], ['Owner equity', -bs.owner], ['Current earnings', bs.earnings], ['Liabilities and equity', bs.liabilities + bs.equity]]} /> : null}
-        {id === 'cf' ? <ReportRows rows={[['Cash', s.accounts['1000']], ['Receivables', s.accounts['1100']], ['Payables', -(0 - s.accounts['2000'])]]} /> : null}
+        {id === 'cf' ? <ReportRows rows={[['Cash', s.accounts['1000']], ['Receivables', s.accounts['1100']], ['Owed to suppliers', -sim.payables(s).total]]} /> : null}
+        {id === 'cf' ? <Muted>Simplified summary of this demo, not a full statement of cash flows.</Muted> : null}
       </Section>
     </Page>
   );
@@ -315,11 +317,11 @@ export function UserDetail({route}: {route?: unknown}) {
     <Page screen="user" live={false}>
       <Breadcrumbs items={[{label: 'Admin', onPress: nav.back}, {label: 'Users', onPress: nav.back}, {label: id}]} />
       <Section title={id}>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><Switch value={active} onValueChange={(v) => { setActive(v); ctl.say('user', `${id} ${v ? 'enabled' : 'disabled'}`); }} /><Body>{active ? 'Role is active' : 'Role is disabled'}</Body></View>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><Switch accessibilityLabel={`${id} is active`} value={active} onValueChange={(v) => { setActive(v); ctl.say('user', `${id} ${v ? 'enabled' : 'disabled'}`); }} /><Body>{active ? 'Role is active' : 'Role is disabled'}</Body></View>
         <Filters label="Show permissions" value={filter} onChange={setFilter} options={[{key: 'all', label: 'All'}, {key: 'on', label: 'Granted'}, {key: 'off', label: 'Not granted'}]} />
         {PERMS.map((name, i) => ({name, i})).filter(({i}) => filter === 'all' || (filter === 'on') === p[i]).map(({name, i}) => (
           <View key={name} style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}>
-            <Checkbox checked={p[i]} onChange={(v) => ctl.set({perms: {...perms, [id]: p.map((x, j) => (j === i ? v : x))}})} /><Body>{name}</Body>
+            <Checkbox accessibilityLabel={name} checked={p[i]} onChange={(v) => ctl.set({perms: {...perms, [id]: p.map((x, j) => (j === i ? v : x))}})} /><Body>{name}</Body>
           </View>
         ))}
       </Section>

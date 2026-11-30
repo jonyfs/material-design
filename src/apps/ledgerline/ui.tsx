@@ -125,7 +125,7 @@ export function DataTable({title, columns, rows, onRow, height = 320}: {title: s
     return [...rows].sort((a, b) => { const x = a[k] as never, y = b[k] as never; return (x < y ? -1 : x > y ? 1 : 0) * (sort.dir === 'asc' ? 1 : -1); });
   }, [rows, sort]);
   return (
-    <Grade title={title} columns={columns} rows={sorted} height={height} sortKey={sort?.key} sortDir={sort?.dir} onSort={(key, dir) => setSort({key, dir})} onRowPress={onRow ? (r) => onRow(r) : undefined} />
+    <Grade locale="en-US" title={title} columns={columns} rows={sorted} height={height} sortKey={sort?.key} sortDir={sort?.dir} onSort={(key, dir) => setSort({key, dir})} onRowPress={onRow ? (r) => onRow(r) : undefined} />
   );
 }
 
@@ -142,3 +142,9 @@ export function StatusChip({status}: {status: string}) {
 
 export const badgeFor = (n: number) => (n > 99 ? 99 : n);
 export const orderOpenCount = (s: ReturnType<typeof sim.createState>) => s.salesOrders.filter((o) => o.status === 'new' || o.status === 'picking').length;
+
+/** Themed heading text (colour from the theme, so it stays readable in dark and high contrast). */
+export function Heading({children}: {children: React.ReactNode}) {
+  const {colors, typescale} = useTheme();
+  return <Text accessibilityRole="header" style={[typescale.titleSmall, {color: colors.onSurface}]}>{children}</Text>;
+}

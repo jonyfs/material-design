@@ -25,8 +25,8 @@ export function Preferences(_: {route?: unknown}) {
         <Muted>{`Spacing between blocks is ${density === 'compact' ? 'tight' : 'relaxed'}.`}</Muted>
       </Section>
       <Section title="Automation">
-        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}><Body>Approve invoices automatically</Body><Switch value={s.settings.autoApprove} onValueChange={(v) => set('autoApprove', v)} /></View>
-        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}><Body>Pay bills automatically when cash allows</Body><Switch value={s.settings.autoPay} onValueChange={(v) => set('autoPay', v)} /></View>
+        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}><Body>Approve invoices automatically</Body><Switch accessibilityLabel="Approve invoices automatically" value={s.settings.autoApprove} onValueChange={(v) => set('autoApprove', v)} /></View>
+        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 56}}><Body>Pay bills automatically when cash allows</Body><Switch accessibilityLabel="Pay bills automatically" value={s.settings.autoPay} onValueChange={(v) => set('autoPay', v)} /></View>
       </Section>
     </Page>
   );

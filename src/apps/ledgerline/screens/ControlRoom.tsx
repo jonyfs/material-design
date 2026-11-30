@@ -38,18 +38,18 @@ export function ControlRoom() {
       <VariableHeading trigger="press" axes={{wght: 800, wdth: 110}}>Operations control room</VariableHeading>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Simulated time ${timeLabel(s.clock)}. ${live ? 'Numbers update every few seconds.' : 'Paused: press Live to resume.'}`}</Text>
       <Grid minItem={220}>
-        <GlassSurface prism float layer={2}>
-          <View style={{padding: 16, gap: 8}}>
+        <GlassSurface prism>
+          <View style={{gap: 8}}>
             <DataReadout label="Cash" value={usd(k.cash)} size="md" accent="primary" live={live} trend={{direction: k.cashDelta >= 0 ? 'up' : 'down', label: `${Math.abs(k.cashDelta)}%`}} />
           </View>
         </GlassSurface>
-        <GlassSurface layer={1}>
-          <View style={{padding: 16}}>
+        <GlassSurface>
+          <View>
             <DataReadout label="Last 15 minutes" value={usd(lastRev)} size="md" accent="tertiary" live={live} />
           </View>
         </GlassSurface>
-        <GlassSurface layer={3}>
-          <View style={{padding: 16}}>
+        <GlassSurface>
+          <View>
             <DataReadout label="Open orders" value={k.openOrders} size="md" accent="secondary" live={live} />
           </View>
         </GlassSurface>

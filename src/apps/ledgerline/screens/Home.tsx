@@ -105,6 +105,7 @@ function Tasks() {
   const k = kpis(s);
   const day = isoDay(s.clock);
   const [sel, setSel] = React.useState(day);
+  const [mine, setMine] = React.useState<{id: string; title: string; start: string | number | Date; end?: string | number | Date}[]>([]);
   const tasks = [
     {key: 'drafts', label: `Approve ${k.drafts} draft invoice${k.drafts === 1 ? '' : 's'}`, auto: k.drafts === 0},
     {key: 'bank', label: `Reconcile ${k.unmatched} bank transaction${k.unmatched === 1 ? '' : 's'}`, auto: k.unmatched === 0},
@@ -120,22 +121,25 @@ function Tasks() {
       <Section title="Today's tasks">
         {tasks.map((t) => (
           <View key={t.key} style={{flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48}}>
-            <Checkbox checked={t.auto || !!done[t.key]} disabled={t.auto} onChange={(v) => ctl.set({done: {...ctl.store.getState().done, [t.key]: v}})} />
+            <Checkbox accessibilityLabel={t.label} checked={t.auto || !!done[t.key]} disabled={t.auto} onChange={(v) => ctl.set({done: {...ctl.store.getState().done, [t.key]: v}})} />
             <Text style={{color: colors.onSurface, flexShrink: 1, textDecorationLine: t.auto || done[t.key] ? 'line-through' : 'none'}}>{t.label}</Text>
           </View>
         ))}
-        <LinearProgress value={tasks.filter((t) => t.auto || done[t.key]).length / tasks.length} />
+        <LinearProgress accessibilityLabel="Task progress" value={tasks.filter((t) => t.auto || done[t.key]).length / tasks.length} />
         <Muted>Tasks that the data already satisfies are checked for you.</Muted>
       </Section>
       <Section title="Calendar glance">
-        <WeekStrip days={days} selected={sel} onSelect={setSel} />
+        <WeekStrip days={days} selected={sel} onSelect={setSel} locale="en-US" />
+        <Muted>{`Selected day ${sel}. ${s.salesOrders.filter((o) => isoDay(o.created) === sel).length} orders were created that day.`}</Muted>
         {deliveries.length === 0 ? <Muted>No deliveries in progress.</Muted> : deliveries.map((o) => (
           <AppointmentCard key={o.id} start={isoTime(o.created)} minutes={60} client={{name: sim.customerName(s, o.customer)}} services={[`Order ${o.id}`]} staff="Dock crew" status={o.status === 'shipped' ? 'inService' : 'scheduled'} price={o.net / 100} currency="USD" timeZone="UTC" locale="en-US"
             onPress={() => ctl.nav.current?.push({screen: 'order', params: {id: o.id}, title: o.id})} />
         ))}
       </Section>
       <Section title="Order calendar">
-        <Calendar events={events} defaultView="week" date={isoDay(s.clock)} timeZone="UTC" height={420} readOnly hideWeekends={false} />
+        <Calendar events={[...events, ...mine]} defaultView="week" date={isoDay(s.clock)} timeZone="UTC" locale="en-US" height={420} hideWeekends={false}
+          onEventCreate={(e) => { setMine((m) => [...m, {...e, id: `mine-${m.length + 1}`, title: e.title || 'Reminder'}]); ctl.say('home', 'Reminder added (simulated)'); }}
+          onEventClick={(o) => { const id = String(o.title ?? '').split(' ')[0]; if (s.salesOrders.some((x) => x.id === id)) ctl.nav.current?.push({screen: 'order', params: {id}, title: id}); }} />
       </Section>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><Badge count={s.notifications.filter((n) => !n.read).length} label="unread notifications" /><Muted>{`Updated ${timeLabel(s.clock)} simulated time`}</Muted></View>
     </>

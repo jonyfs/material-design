@@ -44,11 +44,13 @@ import {AppBarRow} from '../../../components/navigation/AppBarRow';
 import {ToggleFab} from '../../../components/buttons/ToggleFab';
 import {Grid, ScrubStrip} from '../../_shared';
 import {sim, useCtl, useL, useSim, type Sim} from '../store';
-import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Kpi} from '../ui';
+import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Kpi, Heading} from '../ui';
 import {kpis, cashCandles, dayLabels, windowLabels} from '../selectors';
 import {usd, usdShort, stamp, parseCents, dayLabel} from '../fmt';
 import {useAppNav} from '../../_shared';
 
+/** Invoices at or above this amount (cents) need a signature to approve. */
+const SIGN_OVER = 150000;
 const TABS = [{key: 'cash', label: 'Cash flow'}, {key: 'receivables', label: 'Receivables'}, {key: 'payables', label: 'Payables'}, {key: 'invoices', label: 'Invoices'}, {key: 'bank', label: 'Bank'}];
 
 export function Finance() {
@@ -185,8 +187,8 @@ function Invoices() {
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'}}>
         <View style={{minWidth: 180, flex: 1}}><Select label="Sort by" value={sort} onChange={setSort} options={[{label: 'Newest', value: 'new'}, {label: 'Amount', value: 'amount'}, {label: 'Due date', value: 'due'}]} /></View>
         <View>
-          <SplitButton label={`Approve ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`} variant="tonal" open={menu} disabled={drafts.length === 0} onToggle={() => setMenu(!menu)}
-            onPress={() => { if (drafts.length) ctl.run('finance', (x) => drafts.reduce((r, d) => { const n = sim.approveInvoice(r.state, d.id); return n.ok ? n : r; }, {ok: true, state: x} as ReturnType<typeof sim.approveInvoice>), () => ({screen: 'finance', msg: `${drafts.length} invoices approved`})); }} />
+          <SplitButton label={`Approve ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`} variant="tonal" open={menu} onToggle={() => setMenu(!menu)}
+            onPress={() => { if (!drafts.length) ctl.say('finance', 'No drafts to approve. Turn off auto-approval in the menu to review them yourself.'); else ctl.run('finance', (x) => drafts.reduce((r, d) => { const n = sim.approveInvoice(r.state, d.id); return n.ok ? n : r; }, {ok: true, state: x} as ReturnType<typeof sim.approveInvoice>), () => ({screen: 'finance', msg: `${drafts.length} invoices approved`})); }} />
           <Menu open={menu} onDismiss={() => setMenu(false)} accessibilityLabel="Approval options"
             options={[{key: 'one', label: 'Approve the oldest draft'}, {key: 'auto', label: s.settings.autoApprove ? 'Turn off auto-approval' : 'Turn on auto-approval'}]}
             onSelect={(k) => { setMenu(false); if (k === 'one' && drafts.length) approve(drafts[drafts.length - 1].id); else if (k === 'auto') ctl.set({sim: sim.setSetting(ctl.store.getState().sim, 'autoApprove', !s.settings.autoApprove).state}); }} />
@@ -225,7 +227,7 @@ function Bank() {
     <>
       <Banner tone={unmatched ? 'warning' : 'success'} title={unmatched ? `${unmatched} transactions to reconcile` : 'Everything is reconciled'}>Open a transaction to match it, or reconcile all in one step. The month cannot close with unmatched items.</Banner>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
-        <Switch value={all} onValueChange={setAll} />
+        <Switch accessibilityLabel="Show matched transactions" value={all} onValueChange={setAll} />
         <Body>Show matched transactions</Body>
         <Button variant="tonal" size="m" disabled={!unmatched} onPress={() => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${r.count ?? 0} transactions reconciled`}))}>Reconcile all</Button>
       </View>
@@ -260,7 +262,7 @@ export function InvoiceDetail({route}: {route?: unknown}) {
   const step = inv.status === 'draft' ? 0 : inv.status === 'approved' ? 1 : inv.status === 'partial' ? 2 : inv.status === 'paid' || inv.status === 'refunded' ? 3 : 0;
   const bal = sim.balance(inv);
   const approve = () => { ctl.run(screen, (x) => sim.approveInvoice(x, inv.id), () => ({screen, msg: `Invoice ${inv.id} approved`, undo: {kind: 'approve', id: inv.id}})); setSheet(false); setSigned(''); };
-  const needSign = inv.total >= 500000;
+  const needSign = inv.total >= SIGN_OVER;
   const doPay = () => {
     const c = parseCents(pay);
     if (c === null || c === 0) { setPayErr('Enter an amount like 125.50, above zero.'); return; }
@@ -270,9 +272,9 @@ export function InvoiceDetail({route}: {route?: unknown}) {
   const entries = s.journal.filter((j) => j.memo.includes(inv.id));
   return (
     <Page screen={screen} live={false} note overlay={<>
-      <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} header={<Text style={{color: colors.onSurface}}>Sign to approve</Text>}>
+      <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} header={<Heading>Sign to approve</Heading>}>
         <View style={{padding: 16, gap: 12}}>
-          <Body>{`Invoices of ${usd(500000)} or more need a signature. Approving ${inv.id} for ${usd(inv.total)} posts receivables, revenue and tax.`}</Body>
+          <Body>{`Invoices of ${usd(SIGN_OVER)} or more need a signature. Approving ${inv.id} for ${usd(inv.total)} posts receivables, revenue and tax.`}</Body>
           <SignaturePad label="Approver signature" height={140} onChange={setSigned} />
           <Button variant="filled" size="m" disabled={!signed} onPress={approve}>Approve and post</Button>
         </View>
@@ -365,8 +367,8 @@ export function BankDetail({route}: {route?: unknown}) {
       <Breadcrumbs items={[{label: 'Finance', onPress: nav.back}, {label: 'Bank', onPress: nav.back}, {label: t.id}]} />
       <Section title={`${t.kind === 'in' ? 'Deposit' : 'Payment'} ${usd(t.amount)}`}>
         <Body>{`${stamp(t.at)}. Suggested match ${t.ref}. ${t.matched ? 'Already matched.' : 'Waiting to be matched.'}`}</Body>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}><Radio selected={pick === 'keep'} onSelect={() => setPick('keep')} /><Body>{`Accept the suggestion (${t.ref})`}</Body></View>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}><Radio selected={pick === 'other'} onSelect={() => setPick('other')} /><Body>Choose another document</Body></View>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}><Radio accessibilityLabel="Accept the suggestion" selected={pick === 'keep'} onSelect={() => setPick('keep')} /><Body>{`Accept the suggestion (${t.ref})`}</Body></View>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48}}><Radio accessibilityLabel="Choose another document" selected={pick === 'other'} onSelect={() => setPick('other')} /><Body>Choose another document</Body></View>
         {pick === 'other' ? <Autocomplete label="Find a document" value={ref} options={opts} onChangeText={setRef} onSelect={(o) => setRef(o.label)} /> : null}
         <Button variant="filled" size="m" disabled={t.matched} onPress={() => ctl.run(screen, (x) => sim.reconcileOne(x, t.id), () => ({screen, msg: `${t.id} matched`}))}>Mark as matched</Button>
       </Section>
