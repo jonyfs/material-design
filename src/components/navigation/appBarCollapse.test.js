@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collapseFraction, barHeight, expandedTitleOpacity, collapsedTitleOpacity, FLEXIBLE_HEIGHTS} from './appBarCollapse.js';
+import {collapseFraction, barHeight, expandedTitleOpacity, collapsedTitleOpacity, exposedTitle, FLEXIBLE_HEIGHTS} from './appBarCollapse.js';
 
 test('collapseFraction clamps to 0..1 and ignores overscroll', () => {
   assert.equal(collapseFraction(-40, 88), 0);
@@ -33,6 +33,18 @@ test('at most one title is visible at a time', () => {
   assert.equal(collapsedTitleOpacity(1), 1);
   assert.equal(collapsedTitleOpacity(0), 0);
   assert.equal(expandedTitleOpacity(1), 0);
+});
+
+test('exactly one title is exposed at every fraction in [0, 1]', () => {
+  for (let i = 0; i <= 1000; i++) {
+    const f = i / 1000;
+    const t = exposedTitle(f);
+    assert.ok(t === 'expanded' || t === 'collapsed', `no title at ${f}`);
+    assert.equal(t === 'expanded', f < 0.5, `wrong title at ${f}`);
+  }
+  assert.equal(exposedTitle(0.5), 'collapsed');
+  assert.equal(exposedTitle(-1), 'expanded');
+  assert.equal(exposedTitle(7), 'collapsed');
 });
 
 test('heights table', () => {

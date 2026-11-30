@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {
-  collapseFraction, barHeight, expandedTitleOpacity, collapsedTitleOpacity, FLEXIBLE_HEIGHTS,
+  collapseFraction, barHeight, expandedTitleOpacity, collapsedTitleOpacity, exposedTitle, FLEXIBLE_HEIGHTS,
 } from './appBarCollapse.js';
 
 /**
@@ -52,8 +52,9 @@ export function FlexibleTopAppBar({variant = 'large', title, scrollOffset = 0, l
   const f = collapseFraction(scrollOffset, expanded - collapsed);
   const big = expandedTitleOpacity(f);
   const small = collapsedTitleOpacity(f);
-  const hideBig = big === 0;
-  const hideSmall = small === 0;
+  const exposed = exposedTitle(f);
+  const hideBig = exposed !== 'expanded';
+  const hideSmall = exposed !== 'collapsed';
   const bg = f >= 1 ? colors.surfaceContainer : colors.surface;
   const hide = (hidden: boolean) => (hidden ? {'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const} : {});
 

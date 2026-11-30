@@ -24,6 +24,10 @@ export function barHeight(variant, fraction) {
 export function expandedTitleOpacity(fraction) {
   return fraction >= 0.5 ? 0 : 1 - fraction * 2;
 }
+/** Which title assistive technology sees: always exactly one, switching at the midpoint (complementary thresholds). */
+export function exposedTitle(fraction) {
+  return fraction >= 0.5 ? 'collapsed' : 'expanded';
+}
 export function collapsedTitleOpacity(fraction) {
   return fraction <= 0.5 ? 0 : (fraction - 0.5) * 2;
 }
