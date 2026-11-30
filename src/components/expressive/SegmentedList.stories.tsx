@@ -13,7 +13,6 @@ const items = [
 const meta = {
   title: 'Expressive/SegmentedList',
   component: SegmentedList,
-  tags: ['autodocs'],
   args: {items},
   argTypes: {selectedIndex: {control: {type: 'number', min: 0, max: 3}}, onSelect: {action: 'select'}},
 } satisfies Meta<typeof SegmentedList>;

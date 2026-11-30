@@ -5,7 +5,6 @@ import {clusterPoints, quadrantPoints, people, chordLinks, accentControl} from '
 const meta = {
   title: 'Charts/HexbinChart',
   component: HexbinChart,
-  tags: ['autodocs'],
   args: {points: clusterPoints, height: 200, radius: 11, accent: 'primary', title: 'Session density'},
   argTypes: {
     accent: accentControl,

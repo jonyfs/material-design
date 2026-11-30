@@ -9,7 +9,6 @@ const VERDICT = "Reads onSurface only. It needs the Roboto Flex font, which is a
 const meta = {
   title: 'Futurist/VariableHeading',
   component: VariableHeading,
-  tags: ['autodocs'],
   args: {children: 'Signal and noise', trigger: 'press'},
   argTypes: {
     trigger: {control: 'inline-radio', options: ['press', 'scroll', 'none']},

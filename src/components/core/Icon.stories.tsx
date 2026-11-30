@@ -5,7 +5,6 @@ import {Icon} from './Icon';
 const meta = {
   title: 'Core/Icon',
   component: Icon,
-  tags: ['autodocs'],
   args: {name: 'home', size: 32},
   argTypes: {
     name: {control: 'text'},

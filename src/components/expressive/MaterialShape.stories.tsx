@@ -6,7 +6,6 @@ import {MaterialShape, ShapeMorph, SHAPE_NAMES} from './MaterialShape';
 const meta = {
   title: 'Expressive/MaterialShape',
   component: MaterialShape,
-  tags: ['autodocs'],
   args: {name: 'cookie9', size: 96},
   argTypes: {
     name: {control: 'select', options: SHAPE_NAMES},

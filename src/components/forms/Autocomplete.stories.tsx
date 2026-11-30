@@ -14,7 +14,6 @@ const options = [
 const meta = {
   title: 'Forms/Autocomplete',
   component: Autocomplete,
-  tags: ['autodocs'],
   args: {label: 'Fruit', options, variant: 'outlined', freeSolo: false, disabled: false, error: false},
   argTypes: {
     variant: {control: 'select', options: ['filled', 'outlined']},

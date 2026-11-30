@@ -5,7 +5,6 @@ import {candles, manyCandles, bulletRows, ganttTasks} from './sampleData';
 const meta = {
   title: 'Charts/CandlestickChart',
   component: CandlestickChart,
-  tags: ['autodocs'],
   args: {candles, height: 200, title: 'Weekly price action'},
   argTypes: {
     height: {control: {type: 'number', min: 100, max: 480, step: 10}},

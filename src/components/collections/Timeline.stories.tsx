@@ -4,7 +4,6 @@ import {Timeline} from './Timeline';
 const meta = {
   title: 'Collections/Timeline',
   component: Timeline,
-  tags: ['autodocs'],
   args: {
     events: [
       {key: '1', title: 'Order placed', time: '09:00', status: 'done'},

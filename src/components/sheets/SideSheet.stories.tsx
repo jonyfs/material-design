@@ -13,7 +13,6 @@ const Stage = ({children}: {children: React.ReactNode}) => (
 const meta = {
   title: 'Sheets/SideSheet',
   component: SideSheet,
-  tags: ['autodocs'],
   args: {open: false, variant: 'modal', headline: 'Filters', width: 320},
   argTypes: {
     variant: {control: 'select', options: ['standard', 'modal']},

@@ -14,7 +14,6 @@ const items = [
 const meta = {
   title: 'Expressive/WideNavigationRail',
   component: WideNavigationRail,
-  tags: ['autodocs'],
   args: {items, activeKey: 'inbox', expanded: false},
   argTypes: {
     expanded: {control: 'boolean'},

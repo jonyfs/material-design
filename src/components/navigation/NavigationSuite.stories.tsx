@@ -15,7 +15,6 @@ const destinations = [
 const meta = {
   title: 'Navigation/NavigationSuite',
   component: NavigationSuite,
-  tags: ['autodocs'],
   args: {destinations, activeKey: 'home', width: 390, height: 560, drawerWhenExpanded: false, drawerHeadline: 'Mail'},
   argTypes: {
     width: {control: {type: 'range', min: 320, max: 1280, step: 10}},

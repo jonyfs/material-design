@@ -6,7 +6,6 @@ import {ChipInput} from './ChipInput';
 const meta = {
   title: 'Forms/ChipInput',
   component: ChipInput,
-  tags: ['autodocs'],
   args: {label: 'Tags', value: ['design', 'react'], disabled: false},
   argTypes: {disabled: {control: 'boolean'}, max: {control: 'number'}, validate: {control: false}},
   render: (args) => {

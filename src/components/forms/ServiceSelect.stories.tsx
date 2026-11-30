@@ -11,7 +11,6 @@ const services = [
 const meta = {
   title: 'Forms/ServiceSelect',
   component: ServiceSelect,
-  tags: ['autodocs'],
   args: {services, selected: ['cut'], multiple: true, currency: 'USD', locale: 'en-US', showTotal: true},
   argTypes: {multiple: {control: 'boolean'}, showTotal: {control: 'boolean'}, currency: {control: 'select', options: ['USD', 'EUR', 'BRL']}},
   render: (args) => {

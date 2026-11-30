@@ -10,7 +10,6 @@ const swatches = [
 const meta = {
   title: 'Forms/ColorSwatchPicker',
   component: ColorSwatchPicker,
-  tags: ['autodocs'],
   args: {swatches, label: 'Colour', size: 36, value: '#1A73E8'},
   argTypes: {size: {control: {type: 'range', min: 24, max: 64, step: 4}}},
   render: (args) => {

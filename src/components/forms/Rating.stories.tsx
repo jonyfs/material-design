@@ -5,7 +5,6 @@ import {Rating} from './Rating';
 const meta = {
   title: 'Forms/Rating',
   component: Rating,
-  tags: ['autodocs'],
   args: {value: 3, max: 5, size: 24, label: 'Rating'},
   argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}},
 } satisfies Meta<typeof Rating>;

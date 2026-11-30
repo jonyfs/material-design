@@ -16,7 +16,6 @@ const options: MenuOption[] = [
 const meta = {
   title: 'Navigation/Menu',
   component: Menu,
-  tags: ['autodocs'],
   args: {open: true, options, accessibilityLabel: 'Actions'},
   argTypes: {open: {control: 'boolean'}, accessibilityLabel: {control: 'text'}},
 } satisfies Meta<typeof Menu>;
