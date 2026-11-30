@@ -5,6 +5,7 @@ import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
 import {Icon} from '../core/Icon';
 import {spaceKeyHandler} from './space-key.js';
+import {driveProgress, PRESSED_SIZE} from './switch-motion.js';
 
 /**
  * M3 switch — a 52×32 track with a thumb that grows from 16dp (off) to 24dp (on), and to 28dp while
@@ -45,25 +46,20 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
   const press = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    const toValue = value ? 1 : 0;
-    if (reduced) {
-      anim.stopAnimation();
-      anim.setValue(toValue);
-      return;
-    }
     // Re-targets from the current value and velocity when a tap lands mid-flight.
-    Animated.spring(anim, {toValue, ...SPRING, useNativeDriver: false}).start();
+    driveProgress(Animated, anim, value ? 1 : 0, reduced, SPRING);
   }, [value, reduced]);
 
   const setPressed = (on: boolean) => {
-    if (reduced) press.setValue(on ? 1 : 0);
-    else Animated.spring(press, {toValue: on ? 1 : 0, ...SPRING, useNativeDriver: false}).start();
+    driveProgress(Animated, press, on ? 1 : 0, reduced, SPRING);
   };
 
   // The thumb grows around its centre, which runs from 14 (off) to 32 (on) inside the track's padding box.
+  // Pressed it is 28 from either end (see `thumbSizeAt`): rest size fades out as the pressed size fades in.
+  const rest = anim.interpolate({inputRange: [0, 1], outputRange: [16, 24], ...clamp});
   const size = Animated.add(
-    anim.interpolate({inputRange: [0, 1], outputRange: [16, 24], ...clamp}),
-    press.interpolate({inputRange: [0, 1], outputRange: [0, 4], ...clamp}),
+    Animated.multiply(rest, press.interpolate({inputRange: [0, 1], outputRange: [1, 0], ...clamp})),
+    press.interpolate({inputRange: [0, 1], outputRange: [0, PRESSED_SIZE], ...clamp}),
   );
   const centre = anim.interpolate({inputRange: [0, 1], outputRange: [14, 32]});
   const start = Animated.subtract(centre, Animated.divide(size, 2));
