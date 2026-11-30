@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 const Box = ({width, scale, label, text = '$1,250,000.00', ...rest}: {width: number; scale: number; label: string; text?: string} & Partial<React.ComponentProps<typeof FittedText>>) => (
   <View style={{gap: 4}}>
     <ThemedText>{label}</ThemedText>
-    <View style={{width, borderWidth: 1, borderStyle: 'dashed', borderColor: '#888'}}>
+    <View style={{width, maxWidth: "100%", borderWidth: 1, borderStyle: 'dashed', borderColor: '#888'}}>
       <FittedText fontScale={scale} {...rest}>{text}</FittedText>
     </View>
   </View>
@@ -46,12 +46,12 @@ export const ThreeWidths: Story = {
   ),
 };
 
-/** Two font scales in the same 280dp box: the larger scale picks a smaller role. */
+/** Two font scales in the same 220dp box: the larger scale picks a smaller role. */
 export const TwoFontScales: Story = {
   render: () => (
     <View style={{gap: 16}}>
-      <Box width={280} scale={1} label="Font scale 1.0" text="13:05:42" />
-      <Box width={280} scale={1.75} label="Font scale 1.75" text="13:05:42" />
+      <Box width={220} scale={1} label="Font scale 1.0" text="$1,250.00" />
+      <Box width={220} scale={1.75} label="Font scale 1.75" text="$1,250.00" />
     </View>
   ),
 };
