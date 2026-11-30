@@ -8,6 +8,10 @@ export interface CardProps {
    */
   clip?: boolean;
   accessibilityLabel?: string;
+  /** Spoken after the name, for what pressing the card does. Reaches the pressable and the static view; the web gets `aria-description`. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
   /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
   className?: string;
   /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
