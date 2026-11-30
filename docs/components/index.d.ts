@@ -1197,7 +1197,10 @@ export declare function CircularProgress(props: CircularProgressProps): JSX.Elem
 
 // ---- Countdown.d.ts
 export interface CountdownProps {
-  endsAt: string | number;
+  /** Count down to this time. Mutually exclusive with `since`. */
+  endsAt?: string | number;
+  /** Count UP from this time (elapsed), same format and icon, live region once a minute, no onExpired. Mutually exclusive with `endsAt`. */
+  since?: string | number;
   duration?: number;
   format?: (mmss: string) => string;
   /** Seconds-left marks at which the polite live region speaks. Default [60, 10]. */
@@ -1934,6 +1937,8 @@ export interface OTPInputProps {
   error?: boolean;
   errorText?: string;
   label?: string;
+  /** `cells` (default): one box per character. `single`: one visible field with letter spacing, better for paste and password managers. */
+  variant?: 'cells' | 'single';
   autoFocus?: boolean;
   disabled?: boolean;
   style?: object;

@@ -8,6 +8,7 @@ const meta = {
   component: OTPInput,
   args: {length: 6, label: 'Verification code', alphanumeric: false, secure: false, error: false, disabled: false},
   argTypes: {
+    variant: {control: 'select', options: ['cells', 'single']},
     length: {control: {type: 'range', min: 3, max: 8, step: 1}},
     alphanumeric: {control: 'boolean'},
     secure: {control: 'boolean'},
@@ -35,3 +36,7 @@ export const NarrowEightCells: Story = {
   args: {length: 8, error: true, errorText: 'That code has expired. Request a new one and try again.', value: '1234'},
   decorators: [(Story) => <View style={{width: 300}}><Story /></View>],
 };
+/** One visible field (variant single): paste a whole code or let a password manager fill it. */
+export const SingleField: Story = {args: {variant: 'single'}};
+export const SingleFieldError: Story = {args: {variant: 'single', error: true, errorText: 'The code is incorrect', value: '123456'}};
+export const SingleAlphanumericSecure: Story = {args: {variant: 'single', alphanumeric: true, secure: true, length: 8}};

@@ -43,3 +43,14 @@ test('countdown live: mark text while running, time up at zero, overridable', ()
   assert.equal(countdownLive(0, 10, announce), 'Time is up');
   assert.equal(countdownLive(0, 10, announce, {timeUp: 'Tempo esgotado'}), 'Tempo esgotado');
 });
+
+import {elapsedClock} from './timeCopy.ts';
+test('elapsed clock with a fixed clock: m:ss counting up, floored, never negative', () => {
+  const since = 1_000_000;
+  assert.equal(elapsedClock(since, since), '0:00');
+  assert.equal(elapsedClock(since + 999, since), '0:00');
+  assert.equal(elapsedClock(since + 1000, since), '0:01');
+  assert.equal(elapsedClock(since + 65_000, since), '1:05');
+  assert.equal(elapsedClock(since + 3_600_000, since), '60:00');
+  assert.equal(elapsedClock(since - 5000, since), '0:00');
+});

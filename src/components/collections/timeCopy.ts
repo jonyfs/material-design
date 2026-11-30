@@ -50,3 +50,12 @@ export function countdownLive(
   const v = labels?.timeUp;
   return typeof v === 'string' ? v : COUNTDOWN_LABELS.timeUp;
 }
+
+/**
+ * Count-up display for `Countdown since`: "m:ss" elapsed, never negative (a start in the future reads 0:00).
+ * Same shape as the countdown's "m:ss" so the `format` option behaves identically.
+ */
+export function elapsedClock(now: number, since: number): string {
+  const t = Math.max(0, Math.floor((now - since) / 1000));
+  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}

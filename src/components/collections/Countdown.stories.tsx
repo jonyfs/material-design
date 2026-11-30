@@ -33,3 +33,11 @@ export const Expiring: Story = {render: (args) => <Running {...args} ms={5000} /
 export const Elapsed: Story = {render: () => <ElapsedTimer since={Date.now() - 7 * 60000} />};
 /** `labels.timeUp` replaces the words announced when the countdown reaches zero. */
 export const CustomLabels: Story = {render: (args) => <Running {...args} ms={3000} labels={{timeUp: 'Hold released'}} />};
+/** `since` counts UP from a start time with the same format and icon. It says "N minutes elapsed" once a minute and has no expiry. */
+export const CountUp: Story = {
+  args: {endsAt: undefined},
+  render: (args) => {
+    const [start] = React.useState(() => Date.now() - 125000);
+    return <Countdown {...args} since={start} />;
+  },
+};
