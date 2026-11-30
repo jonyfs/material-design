@@ -4,6 +4,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # Storybook packages are pinned to one shared version; upgrade them together.
+      storybook:
+        patterns:
+          - storybook
+          - "@storybook/*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
