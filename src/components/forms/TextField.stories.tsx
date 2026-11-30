@@ -1,8 +1,11 @@
 import React from 'react';
-import {View} from '../../rn';
+import {View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
+import {expect, within} from 'storybook/test';
+import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
+import {ToggleButton} from '../expressive/ToggleButton';
 
 const meta = {
   title: 'Forms/TextField',
@@ -59,4 +62,54 @@ export const NarrowRequired: Story = {
 export const RightToLeft: Story = {
   args: {label: 'Search', value: 'Query', leading: <Icon name="search" />, clearable: true, supporting: 'Mirrors in right-to-left'},
   decorators: [(Story) => <View {...({dir: 'rtl'} as object)} style={{direction: 'rtl'} as object}><Story /></View>],
+};
+
+const ACME = 'Acme Sans';
+/** A consumer theme with its own plain typeface: the way a consumer supplies its web text face. */
+const withTypeface = (Story: React.ComponentType) => (
+  <ThemeContext.Provider value={{...FALLBACK_THEME, typeface: {...FALLBACK_THEME.typeface, plain: ACME}} as any}>
+    <Story />
+  </ThemeContext.Provider>
+);
+
+/** Text colour from the theme, so the caption stays readable in dark mode. */
+function Caption({children}: {children: string}) {
+  const {colors} = useTheme();
+  return <Text style={{color: colors.onSurface, marginBottom: 8}}>{children}</Text>;
+}
+
+/** `TextField` and `ToggleButton` under a theme whose `typeface.plain` is not the shipped one. */
+export const CustomTypeface: Story = {
+  args: {label: 'Name', value: 'Jane Doe', supporting: 'As shown on your ID', maxLength: 40, prefix: '@'},
+  decorators: [withTypeface],
+  render: (args) => (
+    <View style={{gap: 16}}>
+      <TextField {...args} />
+      <ToggleButton selected>Favorite</ToggleButton>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    // The family reaches the DOM text nodes: the input, the floating label, and the toggle label.
+    for (const el of [c.getByDisplayValue('Jane Doe'), c.getByText('Name'), c.getByText('Favorite')]) {
+      await expect(getComputedStyle(el).fontFamily).toContain(ACME);
+    }
+  },
+};
+
+/** An outlined field on a container with its own background: the notch takes that colour. */
+export const OnContainerBackground: Story = {
+  args: {label: 'Name', value: 'Jane Doe'},
+  decorators: [(Story) => {
+    const {colors} = useTheme();
+    return <View style={{backgroundColor: colors.secondaryContainer, padding: 24, borderRadius: 12}}><Story /></View>;
+  }],
+};
+
+/** An outlined field on a transparent container: the notch falls back to the nearest opaque colour, then to the theme surface. */
+export const OnNoContainerBackground: Story = {
+  args: {label: 'Name', value: 'Jane Doe'},
+  decorators: [(Story) => (
+    <View style={{backgroundColor: 'transparent', padding: 24}}><Caption>No background behind the field</Caption><Story /></View>
+  )],
 };

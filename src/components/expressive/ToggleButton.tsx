@@ -1,6 +1,7 @@
 import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 
 /**
@@ -40,7 +41,8 @@ export function ToggleButton({
   children, icon, selected = false, variant = 'filled', size = 'm', disabled = false,
   onChange, accessibilityLabel, style,
 }: ToggleButtonProps) {
-  const {colors, shape} = useTheme();
+  const theme = useTheme();
+  const {colors, shape} = theme;
   const s = SIZES[size] || SIZES.m;
   // full radius off, medium on — the shape-as-state signal
   const radius = selected ? shape.medium : shape.full;
@@ -83,7 +85,7 @@ export function ToggleButton({
         <>
           <StateLayer color={skin.t} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           {tintedIcon}
-          {children ? <Text style={[styles.label, {fontSize: s.fontSize, color: skin.t}]}>{children}</Text> : null}
+          {children ? <Text style={[styles.label, textFace(theme), {fontSize: s.fontSize, color: skin.t}]}>{children}</Text> : null}
         </>
       )}
     </Pressable>
