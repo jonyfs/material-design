@@ -1,0 +1,31 @@
+/**
+ * Motion decisions of the Switch, kept free of React so a node test can check them. `Animated` is
+ * passed in because react-native-web swaps it for an instant mock under vitest, which would make a
+ * "reduced motion bypasses the spring" assertion pass whether or not the code is right.
+ */
+
+const REST = {off: 16, on: 24};
+/** M3: the thumb is 28dp while pressed, whatever its resting size. */
+export const PRESSED_SIZE = 28;
+
+/** Thumb diameter for progress `p` (0 off, 1 on) and press `q` (0 up, 1 down). */
+export function thumbSizeAt(p, q) {
+  const rest = REST.off + (REST.on - REST.off) * p;
+  return rest + (PRESSED_SIZE - rest) * q;
+}
+
+/**
+ * Move `value` to `toValue`: straight there under reduced motion, otherwise on `spring`. Re-targets
+ * from the current value and velocity when called mid-flight.
+ *
+ * @returns {'instant' | 'spring'}
+ */
+export function driveProgress(Animated, value, toValue, reduced, spring) {
+  if (reduced) {
+    value.stopAnimation();
+    value.setValue(toValue);
+    return 'instant';
+  }
+  Animated.spring(value, {toValue, ...spring, useNativeDriver: false}).start();
+  return 'spring';
+}
