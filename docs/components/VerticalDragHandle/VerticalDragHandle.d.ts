@@ -16,4 +16,4 @@ export interface VerticalDragHandleProps {
   style?: object;
 }
 
-export declare function VerticalDragHandle(props: VerticalDragHandleProps): JSX.Element;
+export declare function VerticalDragHandle(props: VerticalDragHandleProps): import('react').JSX.Element;

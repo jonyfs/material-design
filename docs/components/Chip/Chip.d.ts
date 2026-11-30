@@ -10,6 +10,6 @@ export interface ChipProps {
 }
 
 /** Chip — assist, filter, input or suggestion. Filter shows a leading check when selected. */
-export declare function Chip(props: ChipProps): JSX.Element;
+export declare function Chip(props: ChipProps): import('react').JSX.Element;
 /** A wrapping row of chips. */
-export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): JSX.Element;
+export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): import('react').JSX.Element;

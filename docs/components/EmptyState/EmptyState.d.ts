@@ -9,4 +9,4 @@ export interface EmptyStateProps {
   style?: object;
 }
 /** What a screen shows when there is nothing to show — and which of four reasons it is. */
-export declare function EmptyState(props: EmptyStateProps): JSX.Element;
+export declare function EmptyState(props: EmptyStateProps): import('react').JSX.Element;

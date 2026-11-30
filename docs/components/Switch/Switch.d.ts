@@ -9,4 +9,4 @@ export interface SwitchProps {
 }
 
 /** M3 switch — thumb grows 16→24dp between off and on, driven by a spring. */
-export declare function Switch(props: SwitchProps): JSX.Element;
+export declare function Switch(props: SwitchProps): import('react').JSX.Element;

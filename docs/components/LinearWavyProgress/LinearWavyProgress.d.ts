@@ -23,7 +23,7 @@ export interface CircularWavyProgressProps {
  * FLATTENS as the bar completes — that flattening is the arrival cue and the reason to use this over
  * the plain indicator. Takes `react-native-svg` through the SVG seam.
  */
-export declare function LinearWavyProgress(props: LinearWavyProgressProps): JSX.Element;
+export declare function LinearWavyProgress(props: LinearWavyProgressProps): import('react').JSX.Element;
 
 /** A scalloped ring whose wave flattens as it fills. */
-export declare function CircularWavyProgress(props: CircularWavyProgressProps): JSX.Element;
+export declare function CircularWavyProgress(props: CircularWavyProgressProps): import('react').JSX.Element;

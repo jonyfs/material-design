@@ -10,6 +10,6 @@ export interface FlexibleTopAppBarProps {
   style?: object;
 }
 
-export declare function FlexibleTopAppBar(props: FlexibleTopAppBarProps): JSX.Element;
-export declare function MediumFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): JSX.Element;
-export declare function LargeFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): JSX.Element;
+export declare function FlexibleTopAppBar(props: FlexibleTopAppBarProps): import('react').JSX.Element;
+export declare function MediumFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): import('react').JSX.Element;
+export declare function LargeFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): import('react').JSX.Element;

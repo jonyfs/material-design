@@ -9,7 +9,7 @@ export interface CandlestickChartProps {
 }
 
 /** Direction is carried by hollow-vs-filled as well as colour, so it survives without colour at all. */
-export declare function CandlestickChart(props: CandlestickChartProps): JSX.Element;
+export declare function CandlestickChart(props: CandlestickChartProps): import('react').JSX.Element;
 
 export interface BulletRow { label?: string; value: number; target?: number; ranges?: number[]; }
 
@@ -25,7 +25,7 @@ export interface BulletChartProps {
 }
 
 /** The replacement for a row of gauges — bullets stack and share one scale, so they can be compared. */
-export declare function BulletChart(props: BulletChartProps): JSX.Element;
+export declare function BulletChart(props: BulletChartProps): import('react').JSX.Element;
 
 export interface GanttTask { label?: string; start: number; end: number; row?: number; }
 
@@ -40,4 +40,4 @@ export interface GanttChartProps {
 }
 
 /** Plain numbers for start/end, so the same geometry serves a calendar Gantt and a range bar. */
-export declare function GanttChart(props: GanttChartProps): JSX.Element;
+export declare function GanttChart(props: GanttChartProps): import('react').JSX.Element;

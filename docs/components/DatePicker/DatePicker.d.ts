@@ -30,6 +30,6 @@ export interface DatePickerProps {
   style?: object;
 }
 
-export declare function DatePicker(props: DatePickerProps): JSX.Element;
+export declare function DatePicker(props: DatePickerProps): import('react').JSX.Element;
 
 export declare const DateRangePicker: React.FC<DatePickerProps>;

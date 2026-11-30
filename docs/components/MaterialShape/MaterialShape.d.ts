@@ -23,10 +23,10 @@ export interface ShapeMorphProps {
 }
 
 /** A single shape from the Material 3 Expressive shape library, drawn through the SVG seam. */
-export declare function MaterialShape(props: MaterialShapeProps): JSX.Element;
+export declare function MaterialShape(props: MaterialShapeProps): import('react').JSX.Element;
 
 /** Morph between two named shapes — real geometric interpolation, not a radius trick. */
-export declare function ShapeMorph(props: ShapeMorphProps): JSX.Element;
+export declare function ShapeMorph(props: ShapeMorphProps): import('react').JSX.Element;
 
 /** Every shape in the library, keyed by name. */
 export declare const MATERIAL_SHAPES: Record<string, {r: (t: number) => number; post?: (pts: number[][]) => number[][]}>;

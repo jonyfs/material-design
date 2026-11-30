@@ -18,6 +18,6 @@ export interface AutocompleteProps {
   style?: object;
 }
 /** A text field that suggests as you type — the WAI-ARIA combobox pattern. */
-export declare function Autocomplete(props: AutocompleteProps): JSX.Element;
+export declare function Autocomplete(props: AutocompleteProps): import('react').JSX.Element;
 /** Accent- and case-insensitive; prefix matches rank above substring matches. */
 export declare function defaultFilter(query: string, options: AutocompleteOption[]): AutocompleteOption[];

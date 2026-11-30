@@ -97,8 +97,8 @@ export function useModalFocus(
         e.preventDefault();
         return;
       }
-      const a = f[0];
-      const z = f[f.length - 1];
+      const a = f[0]!;
+      const z = f[f.length - 1]!;
       if (e.shiftKey && document.activeElement === a) {
         e.preventDefault();
         z.focus();
@@ -130,8 +130,8 @@ export function useParentBackground(ref: AnyRef, enabled: boolean, fallback?: st
       const c = getComputedStyle(el).backgroundColor;
       const m = /rgba?\(([^)]+)\)/.exec(c || '');
       if (!m) continue;
-      const parts = m[1].split(',').map((x) => parseFloat(x));
-      if (parts.length === 4 && parts[3] < 1) continue;
+      const parts = (m[1] ?? '').split(',').map((x) => parseFloat(x));
+      if (parts.length === 4 && (parts[3] ?? 1) < 1) continue;
       if (c !== bg) setBg(c);
       return;
     }

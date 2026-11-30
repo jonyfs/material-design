@@ -1,0 +1,67 @@
+# Vendoring components
+
+Some apps copy components out of `src/` into their own tree instead of installing a package. This page is
+the contract for those consumers: what you may rely on, what you must copy, and the TypeScript settings the
+library is checked against. It is enforced by `pnpm check:vendoring` and `scripts/vendoring.test.mjs`.
+
+## What to copy
+
+A component imports its platform primitives only from the seam files, never from `react-native` directly
+(type-only imports from `react-native` are allowed, they are erased). Copy the seams next to the components,
+keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'../../rn'`):
+
+| Seam file | Provides |
+| --- | --- |
+| `rn.ts` | `export * from 'react-native'` plus the five hooks React Native lacks: `prefersReducedMotion`, `useReducedMotion`, `useModalFocus`, `useParentBackground`, `useRovingFocus` |
+| `a11y.ts` | Implementation of those hooks (imported by `rn.ts`) |
+| `svg.ts` | `react-native-svg` re-exports used by `MaterialShape`, `LinearWavyProgress`, `LoadingIndicator` |
+| `blur.tsx` | `BlurView` and `hasNativeBlur` for `GlassSurface`; a translucent `View` by default, replace it to use a native blur |
+| `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
+
+Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`) and any shared helper the component
+imports, such as `src/components/StateLayer.jsx`. Follow its imports; there are no deep imports into anything
+that is not listed here or sits beside the component.
+
+## Rules you may rely on
+
+- Seam imports are extensionless (`'../../rn'`). They compile with or without `allowImportingTsExtensions`.
+- Components never import values from `react-native` or `react-native-svg` directly; replace a seam file and the whole copy follows.
+- Every public component has a sibling contract in `docs/components/<Name>/<Name>.d.ts`. The `.d.ts` files are
+  self-contained apart from `react` types and each other, and are what the public surface is checked against.
+
+## Peer dependencies
+
+| Package | Range |
+| --- | --- |
+| `react` | `^19.3.0` |
+| `react-native` | `>=0.88.0` |
+| `react-native-svg` | `>=15.0.0` |
+
+The `.d.ts` files use `import('react').JSX.Element`, because React 19 types no longer declare a global `JSX`
+namespace. Install `@types/react` 19 alongside.
+
+## TypeScript settings
+
+The base is `strict`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `allowJs` (a few files are `.js`/`.jsx`
+with JSDoc types). On top of that the seams, a sample of components and every public `.d.ts` also compile
+cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendoring-dts.json`):
+
+- `exactOptionalPropertyTypes`
+- `noUncheckedIndexedAccess`
+- `verbatimModuleSyntax` (type-only imports use `import type`)
+- `isolatedModules`
+- `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`
+
+Components outside the sample are checked by the regular `pnpm typecheck` only (strict, without the extra
+flags). If your app turns these flags on and a component you copied fails, report it; the sample grows when
+one is reported.
+
+## Checking it
+
+```bash
+pnpm check:vendoring   # strict-flag type-check of the seams, sample components and public .d.ts (about 10 s CPU)
+pnpm test              # includes the fast static half: seam files exist, peer ranges match this page, no direct react-native value imports
+```
+
+`check:vendoring` is a separate command because it roughly doubles the time of `pnpm test`; it is not wired
+into CI by this repository's workflow files yet.

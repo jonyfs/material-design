@@ -12,4 +12,4 @@ export interface ChamferPanelProps {
  * Panel with diagonal cut corners, drawn as an SVG polygon. Unlike the web version its
  * `edge` is a real stroke.
  */
-export declare function ChamferPanel(props: ChamferPanelProps): JSX.Element;
+export declare function ChamferPanel(props: ChamferPanelProps): import('react').JSX.Element;

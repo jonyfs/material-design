@@ -30,9 +30,9 @@ export declare function ChartTooltip(props: {
   active: {d: ChartDatum; x: number; y: number} | null;
   describe: (d: ChartDatum) => string;
   width?: number;
-}): JSX.Element | null;
+}): import('react').JSX.Element | null;
 
 /** Absolutely-positioned layer for hit targets; `box-none` so gaps stay transparent to touch. */
-export declare function ChartHitLayer(props: {children?: React.ReactNode}): JSX.Element;
+export declare function ChartHitLayer(props: {children?: React.ReactNode}): import('react').JSX.Element;
 
-export declare function ChartHit(props: Record<string, unknown>): JSX.Element;
+export declare function ChartHit(props: Record<string, unknown>): import('react').JSX.Element;

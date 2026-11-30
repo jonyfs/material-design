@@ -13,4 +13,4 @@ export interface ToggleFabProps {
   style?: object;
 }
 
-export declare function ToggleFab(props: ToggleFabProps): JSX.Element;
+export declare function ToggleFab(props: ToggleFabProps): import('react').JSX.Element;

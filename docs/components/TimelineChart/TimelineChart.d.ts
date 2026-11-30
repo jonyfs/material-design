@@ -12,7 +12,7 @@ export interface TimelineChartProps {
 }
 
 /** INSTANTS, where GanttChart draws spans. Labels alternate above and below to survive close spacing. */
-export declare function TimelineChart(props: TimelineChartProps): JSX.Element;
+export declare function TimelineChart(props: TimelineChartProps): import('react').JSX.Element;
 
 export interface LorenzCurveChartProps {
   values?: number[];
@@ -24,7 +24,7 @@ export interface LorenzCurveChartProps {
 }
 
 /** Concentration. The diagonal is equality and the gap to it is the inequality, so the diagonal is drawn. */
-export declare function LorenzCurveChart(props: LorenzCurveChartProps): JSX.Element;
+export declare function LorenzCurveChart(props: LorenzCurveChartProps): import('react').JSX.Element;
 
 export interface SmallMultipleSeries { label?: string; data: number[]; }
 
@@ -40,7 +40,7 @@ export interface SmallMultiplesChartProps {
   style?: object;
 }
 
-export declare function SmallMultiplesChart(props: SmallMultiplesChartProps): JSX.Element;
+export declare function SmallMultiplesChart(props: SmallMultiplesChartProps): import('react').JSX.Element;
 
 export interface BigNumberChartProps {
   value?: string | number;
@@ -56,7 +56,7 @@ export interface BigNumberChartProps {
 }
 
 /** Direction is stated in words as well as colour and arrow, so it survives greyscale. */
-export declare function BigNumberChart(props: BigNumberChartProps): JSX.Element;
+export declare function BigNumberChart(props: BigNumberChartProps): import('react').JSX.Element;
 
 export interface RadialLineChartProps {
   series?: {label?: string; data: number[]}[];
@@ -69,4 +69,4 @@ export interface RadialLineChartProps {
 }
 
 /** Closed loop, so December meets January. The axis order is a real sequence, unlike a radar's. */
-export declare function RadialLineChart(props: RadialLineChartProps): JSX.Element;
+export declare function RadialLineChart(props: RadialLineChartProps): import('react').JSX.Element;

@@ -18,4 +18,4 @@ export interface IconButtonProps {
 }
 
 /** A single-icon action in a 40dp target, touch-extended to 48dp. */
-export declare function IconButton(props: IconButtonProps): JSX.Element;
+export declare function IconButton(props: IconButtonProps): import('react').JSX.Element;

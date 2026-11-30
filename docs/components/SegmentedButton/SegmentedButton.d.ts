@@ -9,4 +9,4 @@ export interface SegmentedButtonProps {
 }
 
 /** Connected row of 2–5 segments, single or multi select. Per-segment radius computed by index. */
-export declare function SegmentedButton(props: SegmentedButtonProps): JSX.Element;
+export declare function SegmentedButton(props: SegmentedButtonProps): import('react').JSX.Element;

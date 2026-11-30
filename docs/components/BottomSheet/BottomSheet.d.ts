@@ -12,4 +12,4 @@ export interface BottomSheetProps {
   style?: object;
 }
 
-export declare function BottomSheet(props: BottomSheetProps): JSX.Element;
+export declare function BottomSheet(props: BottomSheetProps): import('react').JSX.Element;

@@ -15,4 +15,4 @@ export interface SelectProps {
 }
 
 /** Menu-backed select. Menu renders inline (RN has no portal in the base library). */
-export declare function Select(props: SelectProps): JSX.Element;
+export declare function Select(props: SelectProps): import('react').JSX.Element;

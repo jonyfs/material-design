@@ -11,7 +11,7 @@ export interface ChordChartProps {
 }
 
 /** Symmetric flows — the case a Sankey cannot take, where A→B and B→A both exist. */
-export declare function ChordChart(props: ChordChartProps): JSX.Element;
+export declare function ChordChart(props: ChordChartProps): import('react').JSX.Element;
 
 export interface ArcDiagramProps {
   nodes?: string[];
@@ -23,7 +23,7 @@ export interface ArcDiagramProps {
 }
 
 /** Nodes on a line, links as arcs. Node order is fixed, so two diagrams are comparable. */
-export declare function ArcDiagram(props: ArcDiagramProps): JSX.Element;
+export declare function ArcDiagram(props: ArcDiagramProps): import('react').JSX.Element;
 
 export interface NetworkNode { id: string; label?: string; group?: number; weight?: number; }
 
@@ -41,7 +41,7 @@ export interface NetworkChartProps {
  * Force layout run to a FIXED iteration count from a FIXED circular seed — deterministic, because a
  * component that draws the same data differently each render breaks every screenshot and test.
  */
-export declare function NetworkChart(props: NetworkChartProps): JSX.Element;
+export declare function NetworkChart(props: NetworkChartProps): import('react').JSX.Element;
 
 export interface ParallelCoordinatesChartProps {
   dimensions?: string[];
@@ -53,7 +53,7 @@ export interface ParallelCoordinatesChartProps {
 }
 
 /** Five or more dimensions at once. Each axis scales independently; crossings mean negative correlation. */
-export declare function ParallelCoordinatesChart(props: ParallelCoordinatesChartProps): JSX.Element;
+export declare function ParallelCoordinatesChart(props: ParallelCoordinatesChartProps): import('react').JSX.Element;
 
 export interface ScatterMatrixChartProps {
   dimensions?: string[];
@@ -66,4 +66,4 @@ export interface ScatterMatrixChartProps {
 }
 
 /** Lower triangle only — the upper is the same pairs with axes swapped. */
-export declare function ScatterMatrixChart(props: ScatterMatrixChartProps): JSX.Element;
+export declare function ScatterMatrixChart(props: ScatterMatrixChartProps): import('react').JSX.Element;

@@ -14,4 +14,4 @@ export interface DataReadoutProps {
  * A live numeric value in the instrument-panel idiom. Needs `fontVariant: ['tabular-nums']`,
  * not the CSS spelling.
  */
-export declare function DataReadout(props: DataReadoutProps): JSX.Element;
+export declare function DataReadout(props: DataReadoutProps): import('react').JSX.Element;

@@ -11,9 +11,9 @@ export interface ScatterChartProps {
   style?: object;
 }
 
-export declare function ScatterChart(props: ScatterChartProps): JSX.Element;
+export declare function ScatterChart(props: ScatterChartProps): import('react').JSX.Element;
 /** Scatter with a third variable on radius. Radius scales by √value so AREA tracks the number. */
-export declare function BubbleChart(props: ScatterChartProps): JSX.Element;
+export declare function BubbleChart(props: ScatterChartProps): import('react').JSX.Element;
 
 export interface HistogramChartProps {
   data?: number[];
@@ -26,7 +26,7 @@ export interface HistogramChartProps {
 }
 
 /** Bars touch, because the x axis is continuous — that is what separates a histogram from a bar chart. */
-export declare function HistogramChart(props: HistogramChartProps): JSX.Element;
+export declare function HistogramChart(props: HistogramChartProps): import('react').JSX.Element;
 
 export interface BoxPlotGroup { label?: string; data: number[]; }
 
@@ -40,4 +40,4 @@ export interface BoxPlotChartProps {
 }
 
 /** Five-number summary with 1.5·IQR whiskers; outliers drawn individually rather than stretching them. */
-export declare function BoxPlotChart(props: BoxPlotChartProps): JSX.Element;
+export declare function BoxPlotChart(props: BoxPlotChartProps): import('react').JSX.Element;
