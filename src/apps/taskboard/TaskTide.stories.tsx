@@ -5,7 +5,6 @@ import {TaskTideApp} from './App';
 
 const meta = {
   title: 'Apps/Project management',
-  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

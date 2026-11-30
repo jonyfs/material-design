@@ -4,7 +4,6 @@ import {EmptyState} from './EmptyState';
 const meta = {
   title: 'Collections/EmptyState',
   component: EmptyState,
-  tags: ['autodocs'],
   args: {variant: 'empty'},
   argTypes: {
     variant: {control: 'select', options: ['empty', 'noResults', 'error', 'offline']},

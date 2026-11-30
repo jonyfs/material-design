@@ -5,7 +5,6 @@ import {Divider} from './Divider';
 const meta = {
   title: 'Core/Divider',
   component: Divider,
-  tags: ['autodocs'],
   args: {variant: 'full', vertical: false},
   argTypes: {
     variant: {control: 'select', options: ['full', 'inset', 'middle-inset']},

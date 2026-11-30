@@ -6,7 +6,6 @@ import {MaskedField} from './MaskedField';
 const meta = {
   title: 'Forms/MaskedField',
   component: MaskedField,
-  tags: ['autodocs'],
   args: {format: 'cpf', variant: 'outlined', showExample: true, disabled: false, required: false},
   argTypes: {
     format: {control: 'select', options: ['cpf', 'cnpj', 'cep', 'phoneBR', 'cnh', 'pis', 'tituloEleitor', 'placa', 'processoCNJ', 'boleto', 'iban', 'card', 'imei', 'isbn', 'gtin', 'zipUS', 'ssnUS', 'postcodeUK']},

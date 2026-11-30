@@ -11,7 +11,6 @@ const photo =
 const meta = {
   title: 'Core/Avatar',
   component: Avatar,
-  tags: ['autodocs'],
   args: {name: 'Ada Lovelace', size: 'm', shape: 'circle'},
   argTypes: {
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},

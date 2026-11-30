@@ -5,7 +5,6 @@ import {InvestingApp} from './App';
 
 const meta = {
   title: 'Apps/Investing',
-  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

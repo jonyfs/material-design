@@ -4,7 +4,7 @@ import {Banner} from './Banner';
 const meta = {
   title: 'Collections/Banner',
   component: Banner,
-  tags: ['autodocs'],
+  parameters: {a11y: {test: 'error'}},
   args: {tone: 'info', title: 'Update available', children: 'A new version is ready to install.'},
   argTypes: {tone: {control: 'select', options: ['info', 'success', 'warning', 'error']}},
 } satisfies Meta<typeof Banner>;

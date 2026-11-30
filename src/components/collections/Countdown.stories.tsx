@@ -7,7 +7,6 @@ import {Countdown, ElapsedTimer} from './Countdown';
 const meta = {
   title: 'Collections/Countdown',
   component: Countdown,
-  tags: ['autodocs'],
   args: {endsAt: 0, duration: 120000, warnBelow: 30},
   argTypes: {
     warnBelow: {control: 'number'},

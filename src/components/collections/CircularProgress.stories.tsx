@@ -4,7 +4,6 @@ import {CircularProgress} from './CircularProgress';
 const meta = {
   title: 'Collections/CircularProgress',
   component: CircularProgress,
-  tags: ['autodocs'],
   args: {value: 0.6, accessibilityLabel: 'Loading'},
   argTypes: {
     value: {control: {type: 'range', min: 0, max: 1, step: 0.05}},

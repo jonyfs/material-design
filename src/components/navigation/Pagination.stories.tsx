@@ -6,7 +6,6 @@ import {narrow, narrowRtl} from './storyFrames';
 const meta = {
   title: 'Navigation/Pagination',
   component: Pagination,
-  tags: ['autodocs'],
   args: {page: 1, pageCount: 20, siblings: 1, compact: false},
   argTypes: {
     page: {control: {type: 'number', min: 1}},

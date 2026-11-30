@@ -7,7 +7,8 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Forms/TextField',
   component: TextField,
-  tags: ['autodocs'],
+  parameters: {a11y: {test: 'error'}},
+
   args: {label: 'Name', variant: 'outlined', disabled: false, error: false, required: false, multiline: false, clearable: false, readOnly: false},
   argTypes: {
     variant: {control: 'select', options: ['filled', 'outlined']},

@@ -2616,3 +2616,176 @@ export declare const CalendarCore: {
   contrast(a: string, b: string): number;
   [helper: string]: unknown;
 };
+
+export interface FlexibleTopAppBarProps {
+  variant?: 'medium' | 'large';
+  title: string;
+  /** Vertical scroll offset of the content under the bar, in dp. 0 is fully expanded. */
+  scrollOffset?: number;
+  /** Usually a navigation IconButton. */
+  leading?: React.ReactNode;
+  /** Action IconButtons. */
+  trailing?: React.ReactNode;
+  style?: object;
+}
+
+export declare function FlexibleTopAppBar(props: FlexibleTopAppBarProps): JSX.Element;
+export declare function MediumFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): JSX.Element;
+export declare function LargeFlexibleTopAppBar(props: Omit<FlexibleTopAppBarProps, 'variant'>): JSX.Element;
+
+export interface VerticalSliderProps {
+  value?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** Track length in dp. */
+  height?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number) => void;
+  onSlidingComplete?: (value: number) => void;
+  /** Required name: a slider with no name is announced as just "slider". */
+  accessibilityLabel: string;
+  /** Spoken value when the number alone is not enough, e.g. "40 percent". */
+  valueText?: string;
+  style?: object;
+}
+
+export declare function VerticalSlider(props: VerticalSliderProps): JSX.Element;
+
+export interface GroupedMenuItem { key: string; label: string; icon?: React.ReactNode; trailing?: string; disabled?: boolean; }
+export interface GroupedMenuGroup {
+  key: string;
+  /** Visible heading, also the group's accessible name. */
+  label?: string;
+  /** `none`: plain actions. `single`: one choice. `multiple`: independent toggles. */
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: string[];
+  items: GroupedMenuItem[];
+}
+export interface GroupedMenuProps {
+  open?: boolean;
+  groups: GroupedMenuGroup[];
+  onSelectionChange?: (groupKey: string, selected: string[]) => void;
+  onAction?: (itemKey: string, groupKey: string) => void;
+  onDismiss?: () => void;
+  /** Names the menu for assistive technology. Default "Menu". */
+  labels?: { menu?: string };
+  style?: object;
+}
+
+export declare function GroupedMenu(props: GroupedMenuProps): JSX.Element;
+
+export interface AppBarAction {
+  key: string;
+  /** Accessible name and overflow menu text. */
+  label: string;
+  icon: React.ReactNode;
+  disabled?: boolean;
+  onPress?: () => void;
+}
+export interface AppBarRowProps {
+  actions: AppBarAction[];
+  /** Strings for the overflow button. */
+  labels?: { overflow?: string };
+  style?: object;
+}
+
+export declare function AppBarRow(props: AppBarRowProps): JSX.Element;
+
+export interface AppBarWithSearchProps {
+  /** Shown while the query is empty. */
+  placeholder?: string;
+  /** The current query; shown in the pill instead of the placeholder when set. */
+  query?: string;
+  /** Leading content inside the pill. Defaults to a search icon. */
+  leading?: React.ReactNode;
+  /** Actions or an avatar after the pill. */
+  trailing?: React.ReactNode;
+  onExpand?: () => void;
+  style?: object;
+}
+
+export interface ExpandedFullScreenSearchBarProps {
+  open?: boolean;
+  query?: string;
+  placeholder?: string;
+  onQueryChange?: (text: string) => void;
+  onSubmit?: (text: string) => void;
+  /** Back button, or Escape. */
+  onClose?: () => void;
+  /** Search results or suggestions. */
+  children?: React.ReactNode;
+  labels?: { search?: string; back?: string; clear?: string };
+  style?: object;
+}
+
+export declare function AppBarWithSearch(props: AppBarWithSearchProps): JSX.Element;
+export declare function ExpandedFullScreenSearchBar(props: ExpandedFullScreenSearchBarProps): JSX.Element | null;
+
+export interface ToggleFabProps {
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  /** Shown while closed, for example an add icon. */
+  icon: React.ReactNode;
+  /** Shown while expanded, usually a close icon. Defaults to `icon`, rotated 45 degrees. */
+  expandedIcon?: React.ReactNode;
+  /** Accessible name, for example "Create". Required: the glyphs carry no text. */
+  label: string;
+  size?: 'medium' | 'large';
+  /** Set when the button controls a menu, so assistive technology announces the popup. */
+  controlsMenu?: boolean;
+  style?: object;
+}
+
+export declare function ToggleFab(props: ToggleFabProps): JSX.Element;
+
+export interface VerticalDragHandleProps {
+  /** Size in dp of the pane before the handle. */
+  value: number;
+  min?: number;
+  max?: number;
+  /** Keyboard step in dp. */
+  step?: number;
+  /** Length of the handle in dp. */
+  length?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number) => void;
+  /** Fires once when a drag ends. */
+  onDragEnd?: (value: number) => void;
+  /** Accessible name, for example "Resize list pane". Required. */
+  accessibilityLabel: string;
+  style?: object;
+}
+
+export declare function VerticalDragHandle(props: VerticalDragHandleProps): JSX.Element;
+
+export interface NavigationSuiteProps {
+  destinations: NavDestination[];
+  activeKey?: string;
+  onChange?: (key: string) => void;
+  /** Use a permanent drawer instead of a rail at expanded width. */
+  drawerWhenExpanded?: boolean;
+  /** Drawer heading, when shown. */
+  drawerHeadline?: string;
+  /** Override the measured width, in dp. */
+  width?: number;
+  /** Override the measured height, in dp. */
+  height?: number;
+  children?: React.ReactNode;
+  style?: object;
+}
+
+export declare function NavigationSuite(props: NavigationSuiteProps): JSX.Element;
+
+export interface VerticalFloatingToolbarProps {
+  children?: React.ReactNode;
+  vibrant?: boolean;
+  /** Primary action shown after the actions, for example a Fab. */
+  fab?: React.ReactNode;
+  /** Names the toolbar for assistive technology, for example "Editing tools". */
+  accessibilityLabel: string;
+  style?: object;
+}
+
+export declare function VerticalFloatingToolbar(props: VerticalFloatingToolbarProps): JSX.Element;
+export declare function VerticalToolbarDivider(props: { style?: object }): JSX.Element;

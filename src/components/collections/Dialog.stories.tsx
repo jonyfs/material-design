@@ -8,7 +8,6 @@ import {ThemedText, Rtl, LONG} from './StoryText';
 const meta = {
   title: 'Collections/Dialog',
   component: Dialog,
-  tags: ['autodocs'],
   args: {headline: 'Discard draft?', stackedActions: false},
   argTypes: {stackedActions: {control: 'boolean'}},
 } satisfies Meta<typeof Dialog>;

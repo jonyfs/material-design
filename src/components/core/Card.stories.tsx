@@ -17,7 +17,6 @@ function Body({title = 'Weekly summary', text = 'Three reports are ready to revi
 const meta = {
   title: 'Core/Card',
   component: Card,
-  tags: ['autodocs'],
   args: {variant: 'elevated', children: <Body />, style: {width: '100%', maxWidth: 320}},
   argTypes: {
     variant: {control: 'select', options: ['elevated', 'filled', 'outlined']},

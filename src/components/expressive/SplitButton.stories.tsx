@@ -6,7 +6,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Expressive/SplitButton',
   component: SplitButton,
-  tags: ['autodocs'],
   args: {label: 'Send', variant: 'filled', open: false, disabled: false},
   argTypes: {
     variant: {control: 'select', options: ['filled', 'tonal', 'elevated', 'outlined']},

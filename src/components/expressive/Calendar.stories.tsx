@@ -20,7 +20,6 @@ const calendars = [
 const meta = {
   title: 'Expressive/Calendar',
   component: Calendar,
-  tags: ['autodocs'],
   args: {
     events,
     calendars,
@@ -85,11 +84,11 @@ const fill = (Story: React.ComponentType) => (
 const viewport = (value: string) => ({globals: {viewport: {value, isRotated: false}}});
 
 /** Compact (< 600 dp): three days, month as dots, swipe to move a period, no sidebar. */
-export const PhoneCompact: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('mobile1')};
+export const PhoneCompact: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('phone')};
 /** Compact month: dots instead of clipped titles; tap a day to open it. */
-export const PhoneMonth: Story = {args: {height: '100%', defaultView: 'month'}, decorators: [fill], ...viewport('mobile1')};
+export const PhoneMonth: Story = {args: {height: '100%', defaultView: 'month'}, decorators: [fill], ...viewport('phone')};
 /** Compact agenda: the list view is the natural phone layout. */
-export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], ...viewport('mobile1')};
+export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], ...viewport('phone')};
 /** Medium (600 to 839 dp): full week, zoom controls, no sidebar. */
 export const TabletMedium: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('tablet')};
 /** Expanded (>= 840 dp): mini month and calendar list in a side panel beside the grid. */
@@ -113,22 +112,22 @@ const narrow = (Story: React.ComponentType) => (
 );
 
 /** Long titles wrap inside their block and the toolbar title keeps its own space. */
-export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('mobile1')};
+export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('phone')};
 /** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
-export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, defaultView: 'month'}, decorators: [fill], ...viewport('mobile1')};
+export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, defaultView: 'month'}, decorators: [fill], ...viewport('phone')};
 /** 320 dp wide: toolbar, view picker and grid stay inside the container. */
 export const NarrowWidth: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [narrow]};
 /** Right-to-left: the `rtl` prop mirrors chevrons, swipe and arrow keys; `dir="rtl"` on the wrapper mirrors the layout. */
-export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week', rtl: true}, decorators: [fillRtl], ...viewport('mobile1')};
+export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week', rtl: true}, decorators: [fillRtl], ...viewport('phone')};
 /** Day view at 320 dp: the long date title is shortened by `compactTitle` (the year is dropped when it is the current one) so it fits on one line. */
 export const DayNarrow: Story = {args: {height: '100%', defaultView: 'day'}, decorators: [narrow]};
 /** Month at phone size with the FAB: the last week row stays clear of the button. */
 export const MonthFabClearance: Story = {args: {height: 640, defaultView: 'month', fab: true}, decorators: [narrow]};
 /** No create control (`fab={false}`): the empty state does not point at one. */
-export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('mobile1')};
+export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('phone')};
 /** Dark mode: text takes its color from the theme. */
-export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('mobile1'), globals: {mode: 'dark', viewport: {value: 'mobile1', isRotated: false}}};
+export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('phone'), globals: {mode: 'dark', viewport: {value: 'mobile1', isRotated: false}}};
 /** Empty state: says what is missing and what to do next. */
-export const EmptyState: Story = {args: {height: '100%', events: [], defaultView: 'list'}, decorators: [fill], ...viewport('mobile1')};
+export const EmptyState: Story = {args: {height: '100%', events: [], defaultView: 'list'}, decorators: [fill], ...viewport('phone')};
 /** Every user-facing string can be overridden through `labels`; blank values fall back to the default. */
-export const CustomLabels: Story = {args: {height: '100%', defaultView: 'week', labels: {newEvent: 'Add event', today: 'Now', prev: 'Earlier', next: 'Later'}}, decorators: [fill], ...viewport('mobile1')};
+export const CustomLabels: Story = {args: {height: '100%', defaultView: 'week', labels: {newEvent: 'Add event', today: 'Now', prev: 'Earlier', next: 'Later'}}, decorators: [fill], ...viewport('phone')};

@@ -10,3 +10,4 @@ repository owner decides and applies them in Settings > Rules > Rulesets.
 - Require linear history (squash or rebase merges only).
 - Block force pushes and branch deletion.
 - Do not allow bypass, except for the owner in emergencies.
+- Story tests: once the proposed non-required `storybook-tests` job (see `docs/testing.md`) has been green for about two weeks, add its check names to the required status checks. This needs a repository admin; no automation does it.

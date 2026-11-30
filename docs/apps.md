@@ -9,7 +9,7 @@ src/apps/<slug>/
   App.tsx              # exports <Name>App; declares sections, detail screens, initial state
   data.ts              # fixtures built from src/apps/_shared fixtures
   screens/*.tsx        # one file per section or detail screen
-  <Name>.stories.tsx   # title 'Apps/<Name>', Default story, tags ['autodocs']
+  <Name>.stories.tsx   # title 'Apps/<Name>', Default story
 ```
 
 Shared code lives in `src/apps/_shared` (import from `../_shared`):
@@ -51,9 +51,15 @@ Treat any new web-only style or DOM call the same way: guard it with `Platform.O
 
 Measured with axe-core 4.14.1 on the five Neobank sections: 360 wide light and dark, 1280 wide light and 1280 wide dark with high contrast. The app-owned parts are clean; what remains comes from library components or the Storybook iframe:
 
-- Library gaps, not fixed here: `Switch` exposes `role="switch"` without `aria-checked` (axe `aria-required-attr`, critical, on Cards and Profile); the inline `Banner` (Home) uses `aria-live` with `role="region"` (`aria-allowed-role`, minor). Fix them in the component, with its own test, not in an app.
+- Library gaps, not fixed here: `Switch` exposes `role="switch"` without `aria-checked` (axe `aria-required-attr`, critical, on Cards and Profile); the inline `Banner` no longer renders `role="region"` (it is `status` or `alert` now, fixed with the story tests). Fix the rest in the component, with its own test, not in an app.
 - Storybook iframe rules (`landmark-one-main`, `page-has-heading-one`, `region`) come from the story page, not the app.
 - Touch targets: library controls are below 48dp. Measured at 360: `Button` size `s` 40px high, `SegmentedButton` 40px, `IconButton` 40x40 (extended by `hitSlop` to a 48 target), `Switch` 52x32 (`hitSlop` 8), `Chip` 32px. The apps own these choices: primary actions use `Button size="m"` (56px) and contact buttons are 72px wide. Library minimum sizes are tracked as library debt.
+- More library gaps found by the batch A apps (Fork & Go, Echo Cast, Plate Plan, Paw Pal), all measured with axe 4.14.1 at 360 wide in light, dark and high contrast: `Rating` (interactive) and `NumberStepper` and `Slider` expose a slider role without `aria-valuenow`; `NumberStepper` also nests buttons in the slider (`nested-interactive`); `SegmentedList` is a `role="list"` whose children are buttons (`aria-required-children`); `Carousel` has the same list-children problem; `WeekStrip` day buttons are named with the spoken date while the visible text is "Mon 15" (`label-content-name-mismatch`); `Select` is named by its label while it shows the chosen value (same rule); `ChipInput` remove buttons are 16x16.
+- `Grid` keeps its items while a detail is pushed (fixed in the shared code); the batch A apps use it directly and focus returns to the element that opened the detail at 360, 768 and 1280.
+- `LinearWavyProgress` and the shared rn shim expose no progress value (`accessibilityValue` is not mapped). Echo Cast wraps it in `Wavy` (`ui.tsx`): one progressbar with `aria-valuemin`, `aria-valuemax` and `aria-valuenow`, the component's own inner bar hidden.
+- The shell hides its `fab` (unmounts it) while a screen is open, so the element that pushed the screen is gone when the screen closes and focus falls back to the page. Paw Pal draws Add pet and Add task as a `Fab` inside the screen (the section stays mounted while a screen is open), and focus returns to it with Escape and with Back at 360, 768 and 1280. Fixing it in the shell (keep the fab mounted and hide it) is a small change in `AppShell.tsx`, left to a shell PR.
+- `Accordion` starts an `Animated` timing with `useNativeDriver: true`, which logs one react-native-web warning the first time it opens (Plate Plan Pantry and recipe detail). The apps cannot configure it.
+- App-owned labels that sit next to a control (Radio, Checkbox rows) are hidden from the accessibility tree and the control carries the name (`Choice` in each app's `ui.tsx`); decorative Avatars are wrapped in `Deco` for the same reason.
 - Batch B (Telehealth, Fitness, Language learning, Event ticketing, Coworking): axe 4.14.1 at 360 and 1280 wide, colour contrast in high contrast light and in dark with high contrast, overflow at 320, 360, 768, 1280 and 1920, RTL overflow. No app-owned violations remain; what is left is library gaps, not fixed here: `Switch`, `Slider`, `NumberStepper` (role slider, also nested-interactive), `ServiceSelect` (role checkbox) and `TimeSlotPicker` (role radio) lack `aria-checked` or `aria-valuenow`; `Carousel` and `SegmentedList` render `ul` with non-`li` children; `AppointmentCard`, `Carousel` items, `Select` and `Grade` rows set an `aria-label` that does not contain the visible text; a navigation item with a badge (for example `Review` or `Messages` with a count) has a name without the badge text; `BottomSheet` dialog and `Countdown` progressbar have no accessible name; `OTPInput` logs `Invalid style property "direction"` on web and `Accordion` logs the `useNativeDriver` warning.
 - `CircularProgress` is a spinner unless it is given `renderArc`: a determinate ring needs the `renderArc` prop (Pulse Track draws it with `react-native-svg` in `fitness/ring.tsx`) and its own `progressbar` semantics with the value. `DatePicker` marks "today" with the real clock.
 - The shell `fab` of a section renders in all three navigation modes: floating above the bar on compact, in the rail header on medium and under the drawer on expanded. It is hidden while any detail is open.
@@ -64,7 +70,7 @@ Measured with axe-core 4.14.1 on the five Neobank sections: 360 wide light and d
 
 ```tsx
 const meta = {
-  title: 'Apps/<Name>', tags: ['autodocs'],
+  title: 'Apps/<Name>',
   parameters: appParameters, argTypes: appArgTypes, args: appArgs,
   render: (args: {device: Device}) => <AppFrame device={args.device}><NameApp /></AppFrame>,
 } satisfies Meta<{device: Device}>;
@@ -102,7 +108,7 @@ Patterns worth copying:
 
 Library and shell gaps found (not fixed here):
 
-- `Switch`: `role="switch"` without `aria-checked` (known). `NumberStepper` and `RangeSlider`: `role="slider"` without `aria-valuenow`. `Grade`: `role="table"` and `row` with button children (`aria-required-children`, `aria-required-parent`). `Banner`: `role="region"` on a `section` (`aria-allowed-role`). `Select`: name is the label, visible text is the value (`label-content-name-mismatch`). `NumberStepper` slider contains focusable buttons (`nested-interactive`).
+- `Switch`: `role="switch"` without `aria-checked` (known). `NumberStepper` and `RangeSlider`: `role="slider"` without `aria-valuenow`. `Grade`: `role="table"` and `row` with button children (`aria-required-children`, `aria-required-parent`). `Select`: name is the label, visible text is the value (`label-content-name-mismatch`). `NumberStepper` slider contains focusable buttons (`nested-interactive`).
 - Some futurist/expressive components log `Animated: useNativeDriver is not supported` once per load on web (seen on Smart home).
 - Shell: a `fab` renders its label vertically in the medium `WideNavigationRail` (768 wide), so Board and Automations use an in-screen "New" button instead.
 - `DatePicker` highlights "today" from the real clock (`new Date()`); the apps pass `month` and `year`, but the highlight can still differ from the fixed 2026-06-15.

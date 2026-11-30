@@ -10,6 +10,7 @@ pnpm install           # run first: every command below needs node_modules
 pnpm storybook         # dev server on http://127.0.0.1:6006 (fixed port, --exact-port), MCP at /mcp
 pnpm build-storybook   # static build; CI runs this on every pull request
 pnpm test              # calendar-core unit tests (node:test)
+pnpm test-storybook    # every story as a browser test (Vitest + Playwright); run `pnpm exec playwright install chromium` once first, see docs/testing.md
 pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
 ```
 
@@ -33,7 +34,7 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 ## Rules that came out of reviews
 
 - Import platform primitives from `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
-- Every story file has a Default story, `tags: ['autodocs']` and argTypes for enums and booleans.
+- Every story file has a Default story and argTypes for enums and booleans. The `autodocs` tag is set once in `.storybook/preview.tsx`; do not repeat it per file (opt out with `tags: ['!autodocs']`).
 - A control that changes nothing is a bug: if a story keeps its own state, resync it from args or drop the control.
 - Text inside a story must take its color from `useTheme()`, or it is unreadable in dark mode.
 - Do not put non-English text in stories or sample data.

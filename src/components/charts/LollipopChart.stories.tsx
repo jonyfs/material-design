@@ -5,7 +5,6 @@ import {rankRows, longRankRows, manyRankRows, lollipopChangeRows, slopeSeries, p
 const meta = {
   title: 'Charts/LollipopChart',
   component: LollipopChart,
-  tags: ['autodocs'],
   args: {rows: rankRows, unit: '%', sort: true, accent: 'primary', title: 'Satisfaction by city'},
   argTypes: {
     accent: accentControl,

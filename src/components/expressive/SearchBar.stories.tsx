@@ -6,7 +6,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Expressive/SearchBar',
   component: SearchBar,
-  tags: ['autodocs'],
   args: {placeholder: 'Search', disabled: false},
   argTypes: {disabled: {control: 'boolean'}, onChangeText: {action: 'changeText'}, onSubmit: {action: 'submit'}},
   render: (args) => {

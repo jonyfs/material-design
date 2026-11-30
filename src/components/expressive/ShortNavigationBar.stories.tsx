@@ -12,7 +12,6 @@ const items = [
 const meta = {
   title: 'Expressive/ShortNavigationBar',
   component: ShortNavigationBar,
-  tags: ['autodocs'],
   args: {items, activeKey: 'home', arrangement: 'equal-weight'},
   argTypes: {
     arrangement: {control: 'select', options: ['equal-weight', 'centered']},

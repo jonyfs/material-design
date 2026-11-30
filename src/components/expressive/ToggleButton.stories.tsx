@@ -7,7 +7,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Expressive/ToggleButton',
   component: ToggleButton,
-  tags: ['autodocs'],
   args: {children: 'Favorite', variant: 'filled', size: 's', selected: false, disabled: false},
   argTypes: {
     variant: {control: 'select', options: ['filled', 'elevated', 'tonal', 'outlined']},

@@ -5,9 +5,9 @@ const config: StorybookConfig = {
   addons: [
     '@storybook/addon-docs',
     '@storybook/addon-a11y',
-    '@storybook/addon-themes',
     // Serves component docs and story tooling to AI agents at /mcp on the local dev server.
     '@storybook/addon-mcp',
+    '@storybook/addon-vitest',
   ],
   // The component manifest feeds the MCP docs toolset. It also writes /manifests/*.json into the
   // published site; those files contain component docs only.

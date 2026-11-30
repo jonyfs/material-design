@@ -5,7 +5,6 @@ import {TimePicker} from './TimePicker';
 const meta = {
   title: 'Expressive/TimePicker',
   component: TimePicker,
-  tags: ['autodocs'],
   args: {hour: 9, minute: 30, period: 'AM', mode: 'dial'},
   argTypes: {
     mode: {control: 'select', options: ['dial', 'input']},
