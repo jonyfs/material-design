@@ -1,6 +1,10 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Checkbox} from './Checkbox';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
+import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/Checkbox',
@@ -35,3 +39,19 @@ export const Indeterminate: Story = {args: {indeterminate: true}};
 export const Error: Story = {args: {error: true}};
 export const DisabledUnchecked: Story = {args: {disabled: true}};
 export const DisabledChecked: Story = {args: {disabled: true, checked: true}};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The checkbox reaches 48dp square; the 4dp cap per side keeps a stacked list from overlapping, so 200% text stays at 48dp. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('checkbox', {name: 'Accept terms'})), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('checkbox', {name: 'Accept terms'})), {height: 48, width: 48});
+  },
+};

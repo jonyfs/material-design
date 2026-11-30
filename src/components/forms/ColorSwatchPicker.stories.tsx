@@ -1,6 +1,10 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ColorSwatchPicker} from './ColorSwatchPicker';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
+import {View} from '../../rn';
 
 const swatches = [
   {value: '#B3261E', name: 'Red'}, {value: '#E8710A', name: 'Orange'}, {value: '#F9AB00', name: 'Yellow'},
@@ -26,3 +30,19 @@ export const Default: Story = {};
 export const NoSelection: Story = {args: {value: undefined}};
 export const Large: Story = {args: {size: 52}};
 export const CustomLabel: Story = {args: {label: 'Calendar colour'}};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** A swatch reaches 48dp square; the cap per side keeps neighbouring swatches from overlapping, so 200% text reaches 50dp, not 96. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('radio', {name: 'Blue'})), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('radio', {name: 'Blue'})), {height: 50, width: 50});
+  },
+};

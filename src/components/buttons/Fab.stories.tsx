@@ -2,6 +2,9 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
 import {Fab} from './Fab';
 import {Icon} from '../core/Icon';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Buttons/Fab',
@@ -42,4 +45,20 @@ export const Rtl: Story = {
       <Fab {...args} />
     </View>
   ),
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The FAB is 56dp already, so text size changes nothing. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Create'})), {height: 56, width: 56});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Create'})), {height: 56, width: 56});
+  },
 };

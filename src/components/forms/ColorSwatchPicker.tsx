@@ -44,7 +44,7 @@ export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colo
           <Pressable key={s.value} onPress={() => onChange?.(s.value)} accessibilityRole="radio"
             accessibilityState={{checked: on}} accessibilityLabel={s.name} hitSlop={(48 - size) / 2}
             style={[styles.ring, {width: size + 8, height: size + 8, borderRadius: (size + 8) / 2, borderColor: on ? colors.onSurface : 'transparent'}]}>
-            <TouchTarget slop={slop} />
+            <TouchTarget slop={slop} border={2} />
             <View style={[styles.dot, {width: size, height: size, borderRadius: size / 2, backgroundColor: s.value, borderColor: colors.outlineVariant}]}>
               {on ? <Icon name="check" size={Math.round(size * 0.55)} color={inkFor(s.value)} /> : null}
             </View>

@@ -5,7 +5,7 @@ import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
 import {chipSemantics, removeName} from './chipA11y';
 import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
-import {slopFor, scaleCap} from '../targetSlop';
+import {chipSlops} from '../targetSlop';
 
 const CHIP_HEIGHT = 32;
 
@@ -43,14 +43,12 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
      already past the minimum. A 1dp border sits inside the absolute child's origin, so it passes `border` too. */
   const slop = useSlop(48, CHIP_HEIGHT, {y: touchSlop});
   /* In an input chip the label button is 20dp inside the 32dp chip, so it may also claim the 6dp of chip above and
-     below it, and the close glyph (18dp) the 7dp around it, both plus `touchSlop`. The close claims 8dp sideways:
-     the gap to the label on one side, the chip's padding on the other. That is 34 x 40dp (34 x 48 at `touchSlop` 8). */
+     below it, and the close glyph (18dp) the 7dp around it, both plus `touchSlop`. The close button is 48dp wide: it
+     takes the 8dp gap to the label plus part of the label (never its centre), and the chip padding on the other
+     side. Device `hitSlop` and the web `TouchTarget` use the same values, scaled with the text size. */
   const min = useMinTarget();
   const [labelW, setLabelW] = React.useState(48);
-  const labelBox = useSlop(labelW, 20, {x: 8, y: scaleCap(6 + touchSlop, 20, min)});
-  /* Never reach right: the close button's target starts there. A short label is widened to the minimum on the left. */
-  const labelSlop = labelBox && {...labelBox, right: 0};
-  const closeSlop = useSlop(18, 18, {x: 8, y: scaleCap(7 + touchSlop, 18, min)});
+  const {label: labelSlop, close: closeSlop} = chipSlops(labelW, touchSlop, min);
   const filled = selected;
   const showCheck = variant === 'filter' && selected;
   const sem = chipSemantics(variant, selected, disabled);
@@ -61,7 +59,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       <View style={[styles.chip, skin, disabled ? {opacity: 0.38} : null, style]}>
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} onLayout={(e) => setLabelW(e.nativeEvent.layout.width)}
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
-          hitSlop={slopFor(CHIP_HEIGHT, 48, touchSlop)} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
+          hitSlop={labelSlop} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
@@ -82,10 +80,10 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       accessibilityState={sem.state}
       {...webProps({'aria-pressed': sem.pressed})}
       accessibilityLabel={label}
-      /* 32dp is the M3 chip height; the touch target has to be 48dp, so 8dp of vertical hitSlop closes
-         the gap without changing the row's layout. Horizontal is left alone on purpose — chips sit
+      /* 32dp is the M3 chip height; the touch target has to be 48dp (scaled with text size), so vertical hitSlop
+         closes the gap without changing the row's layout. Horizontal is left alone on purpose — chips sit
          side by side, and slop that overlapped a neighbour would steal its presses. */
-      hitSlop={slopFor(CHIP_HEIGHT, 48, touchSlop)}
+      hitSlop={slop}
       style={[
         styles.chip,
         filled
@@ -106,8 +104,8 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           so the clamp could only ever fire spuriously. */}
       <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
       {variant === 'input' && onClose ? (
-        /* hitSlop 15, not 8: the glyph is 18dp, so 8 reaches 34 and the M3 minimum is 48. The close
-           affordance is the smallest target in the library and was the one still under it. */
+        /* The glyph is 18dp, so `closeSlop` reaches 15dp each side (48dp wide) and follows the text size. The
+           close affordance is the smallest target in the library. */
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop}>
           <TouchTarget slop={closeSlop} />
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />

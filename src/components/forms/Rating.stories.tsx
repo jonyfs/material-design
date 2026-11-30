@@ -1,6 +1,10 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Rating} from './Rating';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
+import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/Rating',
@@ -23,3 +27,21 @@ export const ReadOnly: Story = {args: {value: 4.5, readOnly: true}};
 export const ReadOnlyWithCount: Story = {args: {value: 4.3, count: 128, readOnly: true}};
 export const Large: Story = {args: {value: 4, size: 40, readOnly: true}};
 export const TenStars: Story = {args: {value: 7, max: 10, readOnly: true}};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** A star reaches 48dp tall; sideways reach is capped at 1dp so neighbouring stars never overlap. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  render: (args) => <Rating {...args} onChange={() => {}} />,
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('radio', {name: '3 of 5 stars'})), {height: 48, width: 26});
+  },
+};
+export const HitTarget200: Story = {
+  render: (args) => <Rating {...args} onChange={() => {}} />,
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('radio', {name: '3 of 5 stars'})), {height: 48, width: 26});
+  },
+};
