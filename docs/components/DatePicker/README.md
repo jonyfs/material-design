@@ -56,7 +56,8 @@ immediately should not show buttons that do nothing.
 
 ## Layout
 
-The month grid and the weekday row are seven columns of one cell width, `(min(card, 360) - 24) / 7`: 48dp
-on the full 360dp card, 42dp on a 320dp one (the cells stay 44dp tall). They add no padding of their own.
-A previous version took the card padding off the cell width but kept 8dp of row padding, so seven cells did
-not fit and the grid wrapped after six while the weekday row clipped.
+The month grid and the weekday row are seven columns, each a seventh of the row (`14.2857%`), so seven
+always fit from the first frame and at every width. On the full 360dp card the cell is 48dp; in a narrower
+container it shrinks with the card (about 41dp at 360dp with 16dp of page padding) and stays 44dp tall.
+A previous version took a pixel width from `onLayout`, which is wrong on the first frame, and forgot the
+8dp padding of the two rows, so seven cells did not fit and the grid wrapped after six.

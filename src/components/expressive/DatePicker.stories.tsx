@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DatePicker, DateRangePicker} from './DatePicker';
-import {expect, fn, userEvent, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
 
 const meta = {
@@ -85,8 +85,7 @@ export const MonthStartsMidWeek: Story = {
   args: {value: '2026-10-15', month: 9, year: 2026},
   play: async ({canvasElement, step}) => {
     await step('the grid holds seven cells per full row', async () => {
-      const rows = rowsOf(dayButtons(canvasElement));
-      await expect(rows.map((r) => r.length)).toEqual([3, 7, 7, 7, 7]);
+      await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([3, 7, 7, 7, 7]));
     });
     await step('the seven weekday letters are inside the card', async () => {
       const box = (canvasElement.querySelector('[aria-label="Choose a date"]') as HTMLElement).getBoundingClientRect();
@@ -103,9 +102,10 @@ export const MonthStartsMidWeek: Story = {
       const day = dayButtons(canvasElement).find((b) => b.getAttribute('aria-label')!.startsWith('Thursday, October 1,'))!.getBoundingClientRect();
       await expect(Math.abs(thursday.left + thursday.width / 2 - (day.left + day.width / 2))).toBeLessThan(1);
     });
-    await step('cells are 48dp wide on the full card and 44dp tall', async () => {
+    await step('a cell is a seventh of the row (48dp on a full 360dp card) and 44dp tall', async () => {
+      const card = (canvasElement.querySelector('[aria-label="Choose a date"]') as HTMLElement).getBoundingClientRect();
       const d = dayButtons(canvasElement)[0]!.getBoundingClientRect();
-      await expect(Math.round(d.width)).toBe(48);
+      await expect(Math.abs(d.width - (card.width - 24) / 7)).toBeLessThan(0.5);
       await expect(Math.round(d.height)).toBe(44);
     });
   },
@@ -117,14 +117,14 @@ export const LastDayOfMonth: Story = {
     const monday = weekdayLetters(canvasElement)[1]!.getBoundingClientRect();
     const day = dayButtons(canvasElement).find((b) => b.getAttribute('aria-label')!.startsWith('Monday, November 30,'))!.getBoundingClientRect();
     await expect(Math.abs(monday.left + monday.width / 2 - (day.left + day.width / 2))).toBeLessThan(1);
-    await expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([7, 7, 7, 7, 2]);
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([7, 7, 7, 7, 2]));
   },
 };
 /** August 2026 starts on a Saturday and spans six weeks. */
 export const SixWeekMonth: Story = {
   args: {value: '2026-08-31', month: 7, year: 2026},
   play: async ({canvasElement}) => {
-    await expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([1, 7, 7, 7, 7, 2]);
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([1, 7, 7, 7, 7, 2]));
   },
 };
 /** Right to left: the weekday row and the grid mirror together and still hold seven columns. */
@@ -132,7 +132,17 @@ export const RightToLeftGrid: Story = {
   args: {value: '2026-11-30', month: 10, year: 2026, firstDayOfWeek: 1},
   render: (args) => <Rtl><DatePicker {...args} /></Rtl>,
   play: async ({canvasElement}) => {
-    await expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([1, 7, 7, 7, 7, 1]);
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([1, 7, 7, 7, 7, 1]));
+  },
+};
+/** A 320dp-wide card: the cells are a share of the row, so seven still fit, from the first frame. */
+export const NarrowCard: Story = {
+  args: {value: '2026-10-15', month: 9, year: 2026},
+  render: (args) => <div style={{width: 320}}><DatePicker {...args} /></div>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(rowsOf(dayButtons(canvasElement)).map((r) => r.length)).toEqual([3, 7, 7, 7, 7]));
+    const card = (canvasElement.querySelector('[aria-label="Choose a date"]') as HTMLElement).getBoundingClientRect();
+    await expect(Math.round(card.width)).toBe(320);
   },
 };
 export const Interactive: Story = {

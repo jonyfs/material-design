@@ -1,27 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gridCellWidth, GRID_COLUMNS, CARD_MAX_WIDTH, CARD_PADDING} from './dateGrid.ts';
+import {CELL_BASIS, GRID_COLUMNS} from './dateGrid.ts';
 
-const rowWidth = (cardW) => Math.min(cardW, CARD_MAX_WIDTH) - CARD_PADDING * 2;
+const share = parseFloat(CELL_BASIS);
 
-test('seven columns, and the cell is 48dp on the full 360dp card', () => {
+test('a cell is a percentage of its row, so it needs no measuring', () => {
+  assert.match(CELL_BASIS, /^\d+(\.\d+)?%$/);
   assert.equal(GRID_COLUMNS, 7);
-  assert.equal(gridCellWidth(360), 48);
 });
 
-test('seven cells always fit the row at any card width, so the grid never wraps after six', () => {
-  for (const w of [280, 300, 312, 320, 333, 340, 360, 390, 412, 600, 1024]) {
-    const cell = gridCellWidth(w);
-    assert.ok(cell * GRID_COLUMNS <= rowWidth(w), `7 cells overflow the row at ${w}`);
-    assert.equal(Math.floor(rowWidth(w) / cell), GRID_COLUMNS, `${w} fits ${Math.floor(rowWidth(w) / cell)} per row`);
+test('seven cells fit in a row and an eighth does not, so the grid wraps after seven', () => {
+  assert.ok(share * GRID_COLUMNS <= 100, `7 cells are ${share * GRID_COLUMNS}% of the row`);
+  assert.ok(share * (GRID_COLUMNS + 1) > 100, 'an eighth cell would also fit');
+});
+
+test('at any row width seven cells stay inside it, with at most a pixel to spare', () => {
+  for (const row of [168, 296, 312, 336, 348, 400]) {
+    const used = (row * share * GRID_COLUMNS) / 100;
+    assert.ok(used <= row, `overflow at ${row}`);
+    assert.ok(row - used < 1, `gap of ${row - used}px at ${row}`);
   }
-});
-
-test('the card is capped at 360dp, so a wide container gives the same cell', () => {
-  assert.equal(gridCellWidth(600), gridCellWidth(360));
-});
-
-test('a card not yet measured (0 or NaN) falls back to the full width', () => {
-  assert.equal(gridCellWidth(0), 48);
-  assert.equal(gridCellWidth(NaN), 48);
 });

@@ -2,8 +2,8 @@ import React from 'react';
 import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextField} from '../forms/TextField';
-import {gridCellWidth} from './dateGrid';
-import {inputState,isIsoDate, shouldNotifyInvalid} from './dateInput';
+import {CELL_BASIS} from './dateGrid';
+import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
 
 /**
  * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: 28, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
   nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4},
-  /* No padding of their own: `gridCellWidth` divides exactly the card's inner width by seven. */
+  /* No padding of their own: each cell is one seventh of the row (`CELL_BASIS`), so seven always fit from the first frame, with no measuring. */
   dowRow: {flexDirection: 'row'},
   grid: {flexDirection: 'row', flexWrap: 'wrap'},
   cell: {alignItems: 'center', justifyContent: 'center', height: 44},
@@ -129,9 +129,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});
   const [entry, setEntry] = React.useState(mode);
   const wasInvalid = React.useRef(false);
-  /* Cells follow the card's measured width, so the grid fits a 312px column instead of overflowing 360. */
-  const [cardW, setCardW] = React.useState(360);
-  const cellW = gridCellWidth(cardW);
+  /* A cell is a share of its row, not a measured width: a measured one is wrong on the first frame. */
+  const cellW = CELL_BASIS;
   const first = ((Math.trunc(firstDayOfWeek) % 7) + 7) % 7;
 
   const fmt = React.useMemo(() => ({
@@ -197,7 +196,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   };
 
   return (
-    <View onLayout={(e: any) => setCardW(e.nativeEvent.layout.width)} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
+    <View style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
       <View style={styles.head}>
         <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
           {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}

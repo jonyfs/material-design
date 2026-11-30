@@ -15,7 +15,9 @@ export function selectName({label, valueText, placeholder, errorText}: {label?: 
  * entry); a longer buffer keeps the current item if it still matches. Wraps around, ignores case.
  */
 export function typeaheadIndex(labels: string[], typed: string, current: number): number {
-  const q = typed.toLowerCase();
+  let q = typed.toLowerCase();
+  /* The same letter again ("cc") is a request for the next match of "c", not for a label starting "cc". */
+  if (q.length > 1 && [...q].every((ch) => ch === q[0])) q = q[0]!;
   if (!q || !labels.length) return -1;
   const from = q.length === 1 ? current + 1 : current;
   for (let n = 0; n < labels.length; n++) {
@@ -23,4 +25,19 @@ export function typeaheadIndex(labels: string[], typed: string, current: number)
     if (labels[i]!.toLowerCase().startsWith(q)) return i;
   }
   return -1;
+}
+
+export type TypeaheadState = {text: string; at: number};
+export const TYPEAHEAD_PAUSE = 700;
+
+/**
+ * One key press of a listbox typeahead. A printable key extends the buffer (restarted after a 700 ms
+ * pause) and returns the matching index; any other key (arrows, Home, End, Tab, Enter) clears it. A letter
+ * with no match clears it too, so the next letter starts afresh instead of extending a dead prefix.
+ */
+export function typeaheadStep(prev: TypeaheadState, key: string, now: number, labels: string[], current: number): {state: TypeaheadState; index: number} {
+  if (key.length !== 1 || key === ' ') return {state: {text: '', at: now}, index: -1};
+  const text = (now - prev.at > TYPEAHEAD_PAUSE ? '' : prev.text) + key;
+  const index = typeaheadIndex(labels, text, current);
+  return {state: {text: index < 0 ? '' : text, at: now}, index};
 }

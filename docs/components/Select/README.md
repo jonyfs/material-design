@@ -28,6 +28,7 @@ translation; `label`, `supporting` and `errorText` are always yours.
 - The trigger reports `aria-expanded` and `aria-haspopup="listbox"`; the menu is a `listbox` of `option`s
   with `aria-selected`. The chosen option also shows a check icon, so state is not colour alone.
 - Items are at least 48dp tall and grow with the text.
-- Keyboard: Enter or Space opens with focus on the chosen option; Up, Down, Home, End move; a letter jumps
-  to the next label that starts with it; Enter or Space picks; Escape, Tab or a tap outside close the menu
-  and focus returns to the trigger.
+- Keyboard: Enter, Space, Down or Up opens with focus on the chosen option; Up, Down, Home, End move; a letter jumps
+  to the next label that starts with it (the same letter again cycles through the matches; arrows reset it); Enter or Space picks; Escape and a tap outside close the menu and
+  focus returns to the trigger (a tap on another control keeps focus on that control); Tab closes it and moves
+  on to the next control after the trigger.

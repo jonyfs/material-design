@@ -1,18 +1,12 @@
 export const GRID_COLUMNS = 7;
-export const CARD_MAX_WIDTH = 360;
-/** Horizontal padding of the card, per side. The weekday row and the grid add none of their own. */
-export const CARD_PADDING = 12;
 
 /**
- * Width of one day cell, from the card's measured width. The weekday row and the grid sit directly
- * inside the card padding, so the usable row is `min(card, 360) - 24`: 336 on a full card, which is
- * seven 48dp cells exactly. The row used to carry another 16dp of padding that this formula did not
- * subtract, so seven 48dp cells did not fit and the grid wrapped after six.
+ * Width of one day cell and one weekday cell: a seventh of the row, as a percentage rounded down so
+ * seven cells never add up to more than 100% (which would wrap the seventh). The weekday row and the
+ * grid sit directly inside the card padding, so on the full 360dp card (336dp of row) the cell is 48dp.
  *
- * Rounded down to 1/100dp so seven cells never sum to more than the row through floating point,
- * which would also wrap the seventh.
+ * It used to be a pixel width computed from `onLayout`. That is wrong on the first frame (the width is
+ * not known yet) and it forgot the 8dp padding of the two rows, so seven 48dp cells did not fit and the
+ * grid wrapped after six. A share of the row is right from the first frame at every width.
  */
-export function gridCellWidth(cardWidth: number): number {
-  const w = cardWidth > 0 ? Math.min(cardWidth, CARD_MAX_WIDTH) : CARD_MAX_WIDTH;
-  return Math.floor(((w - CARD_PADDING * 2) / GRID_COLUMNS) * 100) / 100;
-}
+export const CELL_BASIS = '14.2857%';

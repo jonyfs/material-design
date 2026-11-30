@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {fieldTones} from './TextField';
 import {webProps} from '../../webStyle';
-import {selectName, typeaheadIndex} from './selectA11y';
+import {selectName, typeaheadStep} from './selectA11y';
 
 /**
  * A menu-backed select — the field looks like a TextField, and tapping it opens a menu of options.
@@ -54,6 +54,7 @@ export function Select({
   const [open, setOpen] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const fieldBox = React.useRef<any>(null);
+  const trigger = React.useRef<any>(null);
   const notchBg = useParentBackground(fieldBox, labelBackground == null, colors.surface);
   /* Same M3 state colours as TextField, disabled included (outline at on-surface 12%, text 38%) —
      replacing the whole-field 38% fade. */
@@ -70,8 +71,18 @@ export function Select({
   const roving = useRovingFocus(options.length, {active: Math.max(0, options.findIndex((o) => o.value === value)), orientation: 'vertical', loop: false});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
-    const off = (e: any) => { if (root.current && !root.current.contains(e.target)) setOpen(false); };
-    const tab = (e: any) => { if (e.key === 'Tab') setOpen(false); };
+    /* A tap outside closes the menu and, unless it landed on something that takes focus itself, gives
+       focus back to the trigger (#77). The check runs after the browser has moved focus. */
+    const off = (e: any) => {
+      if (!root.current || root.current.contains(e.target)) return;
+      setOpen(false);
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) trigger.current?.focus?.({preventScroll: true});
+      }, 0);
+    };
+    /* Focus goes back to the trigger first, so the Tab that is already under way moves on from the field, not from a menu that is about to unmount (which left focus on the page body). */
+    const tab = (e: any) => { if (e.key === 'Tab') { trigger.current?.focus?.({preventScroll: true}); setOpen(false); } };
     document.addEventListener('pointerdown', off, true);
     document.addEventListener('keydown', tab, true);
     return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', tab, true); };
@@ -86,7 +97,10 @@ export function Select({
           the supporting text below it. */}
       <View ref={fieldBox}>
       <Pressable
+        ref={trigger}
         onPress={() => setOpen((o) => !o)}
+        /* Select-only combobox pattern: Down, Up or Alt+Down open the menu (Enter and Space already press). */
+        onKeyDown={(e: any) => { if (!open && !disabled && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setOpen(true); } }}
         disabled={disabled}
         accessibilityRole="button"
         /* RN publishes no aria-invalid and accessibilityState has no invalid member, so the error
@@ -134,16 +148,15 @@ export function Select({
             {options.map((o, i) => {
               const on = o.value === value;
               const move = roving(i);
-              /* Type a letter to jump to the next label that starts with it; the buffer clears after 700 ms. */
+              /* Type a letter to jump to the next label that starts with it (`typeaheadStep`). */
               const typeahead = (e: any) => {
                 move.onKeyDown(e);
-                if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.key === ' ') return;
-                const now = Date.now();
-                typed.current = {text: (now - typed.current.at > 700 ? '' : typed.current.text) + e.key, at: now};
-                const t = typeaheadIndex(options.map((x) => x.label), typed.current.text, i);
-                if (t >= 0) {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                const r = typeaheadStep(typed.current, e.key, Date.now(), options.map((x) => x.label), i);
+                typed.current = r.state;
+                if (r.index >= 0) {
                   e.preventDefault?.();
-                  list.current?.querySelectorAll?.('[role="option"]')?.[t]?.focus?.();
+                  list.current?.querySelectorAll?.('[role="option"]')?.[r.index]?.focus?.();
                 }
               };
               return (

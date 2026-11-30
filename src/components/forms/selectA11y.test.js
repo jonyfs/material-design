@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selectName, typeaheadIndex} from './selectA11y.ts';
+import {selectName, typeaheadIndex, typeaheadStep} from './selectA11y.ts';
 
 test('the name is the label followed by the chosen value', () => {
   assert.equal(selectName({label: 'Service', valueText: 'Coloring'}), 'Service, Coloring');
@@ -31,4 +31,38 @@ test('a growing buffer stays on a label that still matches, and no match returns
   assert.equal(typeaheadIndex(labels, 'co', 1), 1);
   assert.equal(typeaheadIndex(labels, 'z', 0), -1);
   assert.equal(typeaheadIndex(labels, '', 0), -1);
+});
+
+const L = ['Haircut', 'Coloring', 'Cleaning', 'Cut'];
+const step = (state, key, now, cur) => typeaheadStep(state, key, now, L, cur);
+test('a repeated letter cycles through the matches instead of building "cc"', () => {
+  let r = step({text: '', at: 0}, 'c', 100, 0);
+  assert.equal(r.index, 1);
+  r = step(r.state, 'c', 200, 1);
+  assert.equal(r.index, 2);
+  r = step(r.state, 'c', 300, 2);
+  assert.equal(r.index, 3);
+  r = step(r.state, 'c', 400, 3);
+  assert.equal(r.index, 1);
+});
+test('a longer prefix narrows down within the pause', () => {
+  let r = step({text: '', at: 0}, 'c', 100, 0);
+  r = step(r.state, 'l', 200, r.index);
+  assert.equal(r.index, 2);
+});
+test('the buffer restarts after the pause', () => {
+  let r = step({text: '', at: 0}, 'c', 100, 0);
+  r = step(r.state, 'h', 900, r.index);
+  assert.equal(r.index, 0);
+  assert.equal(r.state.text, 'h');
+});
+test('a letter with no match clears the buffer and keeps the position', () => {
+  let r = step({text: 'c', at: 100}, 'z', 200, 1);
+  assert.equal(r.index, -1);
+  assert.equal(r.state.text, '');
+});
+test('navigation keys clear the buffer', () => {
+  for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Tab']) {
+    assert.equal(step({text: 'co', at: 100}, key, 150, 1).state.text, '', key);
+  }
 });
