@@ -1,0 +1,36 @@
+import {readFileSync} from 'node:fs';
+import {defineConfig} from 'vitest/config';
+import {storybookTest} from '@storybook/addon-vitest/vitest-plugin';
+import {playwright} from '@vitest/browser-playwright';
+
+// Vendored material-color-utilities files end with `//# sourceMappingURL=x.js.map` but ship without the
+// maps, so Vite logs one stack trace per file. Serve them without that comment; the files stay untouched.
+const dropVendorSourceMapComment = {
+  name: 'drop-vendor-sourcemap-comment',
+  enforce: 'pre' as const,
+  load(id: string) {
+    if (!id.includes('/src/theme/vendor/') || !id.endsWith('.js')) return null;
+    return readFileSync(id, 'utf8').replace(/^\/\/# sourceMappingURL=.*$/m, '');
+  },
+};
+
+// Runs every story as a test in headless Chromium: `pnpm test-storybook`. See docs/testing.md.
+export default defineConfig({
+  test: {
+    projects: [
+      {
+        extends: true,
+        plugins: [dropVendorSourceMapComment, storybookTest({configDir: `${import.meta.dirname}/.storybook`})],
+        test: {
+          name: 'storybook',
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({}),
+            instances: [{browser: 'chromium'}],
+          },
+        },
+      },
+    ],
+  },
+});

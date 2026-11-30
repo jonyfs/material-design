@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, userEvent, within} from 'storybook/test';
 import {StaffPicker} from './StaffPicker';
 
 const staff = [
@@ -27,3 +28,32 @@ export const Default: Story = {};
 export const Selected: Story = {args: {selected: 'bruno'}};
 export const WithLastStaff: Story = {args: {lastStaffId: 'ana'}};
 export const CustomLabels: Story = {args: {anyLabel: 'First available', labels: {firstFree: 'First free', yourLast: 'Your last'}, lastStaffId: 'diego'}};
+
+/** Roving focus: one tab stop for the group, arrows move between radios, Space selects. */
+export const RovingFocusInteraction: Story = {
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const radios = await canvas.findAllByRole('radio');
+    await step('only one radio is a tab stop', async () => {
+      await expect(radios.filter((r) => r.getAttribute('tabindex') === '0')).toHaveLength(1);
+    });
+    await step('Tab enters the group on the first radio', async () => {
+      await userEvent.tab();
+      await expect(radios[0]).toHaveFocus();
+    });
+    await step('ArrowRight moves focus to the next radio', async () => {
+      await userEvent.keyboard('{ArrowRight}');
+      await expect(radios[1]).toHaveFocus();
+    });
+    await step('ArrowLeft moves back', async () => {
+      await userEvent.keyboard('{ArrowLeft}');
+      await expect(radios[0]).toHaveFocus();
+    });
+    await step('Space selects the focused radio', async () => {
+      await userEvent.keyboard('{ArrowRight}');
+      await userEvent.keyboard(' ');
+      await expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+      await expect(radios[0]).toHaveAttribute('aria-checked', 'false');
+    });
+  },
+};
