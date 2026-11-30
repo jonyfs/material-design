@@ -1,4 +1,4 @@
-/* Pure hiring logic for "Talent Loop". */
+/* Pure hiring logic for "Hire Harbor". */
 
 const PATH = ['applied', 'screen', 'interview', 'offer', 'hired'];
 const LABEL = {applied: 'Applied', screen: 'Screen', interview: 'Interview', offer: 'Offer', hired: 'Hired', rejected: 'Rejected'};

@@ -1,4 +1,4 @@
-/* Pure logic for "Home Finder": mortgage maths in integer cents, listing filters and tour slots. */
+/* Pure logic for "Maple Door": mortgage maths in integer cents, listing filters and tour slots. */
 
 const MAX_CENTS = 1e11; // 1 billion dollars
 

@@ -16,5 +16,5 @@ const screens = {tour: TourBook, apply: Apply};
 
 /** Fictional real-estate app. Sections: Search, Listing, Saved, Tours, Mortgage. Details: book a tour, apply. */
 export function HomesApp({width}: {width?: number}) {
-  return <AppShell name="Home Finder" sections={sections} screens={screens} initialState={initialState} width={width} />;
+  return <AppShell name="Maple Door" sections={sections} screens={screens} initialState={initialState} width={width} />;
 }

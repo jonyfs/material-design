@@ -16,5 +16,5 @@ const screens = {candidate: CandidateDetail, newcandidate: NewCandidate, schedul
 
 /** Fictional recruiting app. Sections: Candidates, Jobs, Interviews, People, Analytics. Details: candidate, schedule, offer, new candidate. */
 export function HrApp({width}: {width?: number}) {
-  return <AppShell name="Talent Loop" sections={sections} screens={screens} initialState={initialState} width={width} />;
+  return <AppShell name="Hire Harbor" sections={sections} screens={screens} initialState={initialState} width={width} />;
 }
