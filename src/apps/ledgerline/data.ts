@@ -5,7 +5,7 @@ export interface Lead { id: string; name: string; contact: string; value: number
 /** Fictional sales leads (company names from the shared fixtures). Values are cents. */
 export const LEADS: Lead[] = Array.from({length: 10}, (_, i) => {
   const r = fixtures.rng(`ledgerline:lead:${i}`);
-  return {id: `LD-${1001 + i}`, name: fixtures.company(`lead:${i}`).name, contact: fixtures.person(`lead-contact:${i}`).name, value: fixtures.int(r, 8, 90) * 100000, stage: fixtures.int(r, 0, 3)};
+  return {id: `LD-${1001 + i}`, name: fixtures.company(`lead:${i}`).name.replace(/ Supply$/, ' Trading'), contact: fixtures.person(`lead-contact:${i}`).name, value: fixtures.int(r, 8, 90) * 100000, stage: fixtures.int(r, 0, 3)};
 });
 export interface Employee { id: string; name: string; role: string; skills: number[]; hours: number[] }
 export const SKILLS = ['Picking', 'Forklift', 'Sales', 'Accounts', 'Support'];

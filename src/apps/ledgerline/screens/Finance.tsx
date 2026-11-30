@@ -81,7 +81,7 @@ function Cash() {
       </Grid>
       <Grid minItem={340}>
         <Section title="Revenue and cash by day">
-          <ComboChart labels={days} bars={{label: 'Order value', data: s.daily.map((d) => d.revenue / 100)}} line={{label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}} height={200} barUnit="$" lineUnit="$" title="Revenue and cost" accessibilityLabel="Daily order value with cost of goods as a line" />
+          <ComboChart labels={days} bars={{label: 'Order value', data: s.daily.map((d) => d.revenue / 100)}} line={{label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}} height={200} barUnit=" USD" lineUnit=" USD" title="Revenue and cost" accessibilityLabel="Daily order value with cost of goods as a line" />
         </Section>
         <Section title="Profit bridge">
           <WaterfallChart height={200} steps={[{label: 'Revenue', value: pl.revenue / 100}, {label: 'Cost of goods', value: -pl.cogs / 100}, {label: 'Expenses', value: -pl.opex / 100}, {label: 'Net', value: pl.net / 100, total: true}]} title="Profit bridge" accessibilityLabel="Revenue to net profit" />
@@ -92,7 +92,7 @@ function Cash() {
         <ScrubStrip labels={candles.map((c) => c.label)} values={candles.map((c) => c.c)} unit="USD" per={1} />
       </Section>
       <Section title="Mix of money in and out">
-        <StackedAreaChart labels={days} height={180} unit="$" series={[{label: 'Order value', data: s.daily.map((d) => d.revenue / 100)}, {label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}]} title="Order value and cost" accessibilityLabel="Stacked order value and cost" />
+        <StackedAreaChart labels={days} height={180} unit=" USD" series={[{label: 'Order value', data: s.daily.map((d) => d.revenue / 100)}, {label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}]} title="Order value and cost" accessibilityLabel="Stacked order value and cost" />
       </Section>
     </>
   );
@@ -112,10 +112,10 @@ function Receivables() {
       <Grid minItem={320}>
         <Section title="Ageing">
           <DonutChart size={180} centerLabel="Open" centerValue={usdShort(ar.total)} slices={ar.buckets.filter((b) => b.amount > 0).map((b) => ({label: b.label, value: b.amount / 100}))} title="Receivables ageing" accessibilityLabel="Receivables by age bucket" />
-          <BulletChart rows={ar.buckets.map((b) => ({label: b.label, value: b.amount / 100, target: ar.total / 400}))} max={Math.max(1, ar.total / 100)} unit="$" title="Bucket against a quarter of the total" />
+          <BulletChart rows={ar.buckets.map((b) => ({label: b.label, value: b.amount / 100, target: ar.total / 400}))} max={Math.max(1, ar.total / 100)} unit=" USD" title="Bucket against a quarter of the total" />
         </Section>
         <Section title="Biggest balances">
-          <LollipopChart rows={rows.map(([id, v]) => ({label: sim.customerName(s, id), value: v / 100}))} unit="$" title="Balances by customer" accessibilityLabel="Open balance by customer" />
+          <LollipopChart rows={rows.map(([id, v]) => ({label: sim.customerName(s, id), value: v / 100}))} unit=" USD" title="Balances by customer" accessibilityLabel="Open balance by customer" />
         </Section>
       </Grid>
       <Section title="Oldest open invoices">
@@ -139,7 +139,7 @@ function Payables() {
     <>
       <Grid minItem={320}>
         <Section title="Payables ageing">
-          <BarChart orientation="horizontal" labels={ap.buckets.map((b) => b.label)} series={[{label: 'Owed', data: ap.buckets.map((b) => b.amount / 100)}]} height={180} unit="$" title="Payables ageing" accessibilityLabel="Payables by age bucket" />
+          <BarChart orientation="horizontal" labels={ap.buckets.map((b) => b.label)} series={[{label: 'Owed', data: ap.buckets.map((b) => b.amount / 100)}]} height={180} unit=" USD" title="Payables ageing" accessibilityLabel="Payables by age bucket" />
           <Muted>{`Total owed ${usd(ap.total)}. Cash on hand ${usd(s.accounts['1000'])}.`}</Muted>
         </Section>
         <Section title="Open bills">

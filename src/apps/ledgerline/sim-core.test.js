@@ -381,3 +381,8 @@ test('undoAction reverts only its own action and always answers with a message w
   assert.strictEqual(no.ok, false); assert.match(no.error, /changed/i);
   assert.strictEqual(sim.undoAction(s, {kind: 'nope', id: 'x'}).ok, false);
 });
+
+test('no fixture company is named like a real "<Word> Supply" business', () => {
+  const s = sim.createState('names');
+  for (const c of [...s.customers, ...s.suppliers]) assert.ok(!/ Supply$/.test(c.name), c.name);
+});

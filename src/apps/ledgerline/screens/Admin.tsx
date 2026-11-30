@@ -109,7 +109,7 @@ function Reports() {
           <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}><VerticalDragHandle accessibilityLabel="Chart height" value={h} min={120} max={320} step={20} length={80} onValueChange={setH} /><Muted>{`Drag to resize: ${h}`}</Muted></View>
           <SankeyChart height={h} links={[{from: 'Revenue', to: 'Cost of goods', value: Math.max(1, pl.cogs / 100)}, {from: 'Revenue', to: 'Expenses', value: Math.max(1, pl.opex / 100)}, {from: 'Revenue', to: 'Profit', value: Math.max(1, pl.net / 100)}]} title="Revenue split" accessibilityLabel="Revenue split into cost, expenses and profit" />
         </Section>
-        <Section title="Cash steps"><StepLineChart height={160} labels={s.series.cash.map((_, i) => String(i + 1))} series={[{label: 'Cash', data: s.series.cash.map((c) => c / 100)}]} unit="$" title="Cash" accessibilityLabel="Cash balance by step" /></Section>
+        <Section title="Cash steps"><StepLineChart height={160} labels={s.series.cash.map((_, i) => String(i + 1))} series={[{label: 'Cash', data: s.series.cash.map((c) => c / 100)}]} unit=" USD" title="Cash" accessibilityLabel="Cash balance by step" /></Section>
         <Section title="Balance sheet mix"><DonutChart size={160} slices={[{label: 'Cash', value: Math.max(1, bs.cash / 100)}, {label: 'Receivables', value: Math.max(1, bs.receivables / 100)}, {label: 'Inventory', value: Math.max(1, bs.inventory / 100)}]} title="Assets" accessibilityLabel="Asset mix" /></Section>
       </Grid>
     </>

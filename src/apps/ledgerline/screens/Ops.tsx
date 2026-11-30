@@ -59,6 +59,20 @@ export function Ops() {
   );
 }
 
+type StockRow = ReturnType<typeof stockRows>[number];
+/** The five stock charts: re-render only when the stock figures they draw change, not on every tick. */
+const StockCharts = React.memo(function StockCharts({all, cats, treemap}: {all: StockRow[]; cats: string[]; treemap: {label: string; value: number}[]}) {
+  return (
+    <Grid minItem={320}>
+      <Section title="Value by category"><TreemapChart nodes={treemap} height={180} title="Inventory value" accessibilityLabel="Inventory value by category" /></Section>
+      <Section title="Where the value sits (Pareto)"><ParetoChart rows={[...all].sort((a, b) => b.value - a.value).slice(0, 8).map((r) => ({label: r.name, value: Math.round(r.value)}))} height={200} threshold={80} unit=" USD" title="Top products by value" accessibilityLabel="Pareto of inventory value" /></Section>
+      <Section title="Stock by site and category"><HeatmapChart rowLabels={cats} colLabels={sim.WAREHOUSES.map((w) => w.id)} matrix={cats.map((c) => ['hb', 'np', 'sc'].map((w) => all.filter((r) => r.cat === c).reduce((a, r) => a + (r as unknown as Record<string, number>)[w], 0)))} title="Units by site" accessibilityLabel="Units by site and category" /></Section>
+      <Section title="Price against free stock"><ScatterChart bubble height={200} series={[{label: 'Products', points: all.map((r) => ({x: r.price, y: r.free, r: r.value / 400, label: r.name}))}]} title="Price against free stock" accessibilityLabel="Scatter of price against free stock" /></Section>
+      <Section title="Cost and stock density"><HexbinChart height={200} radius={22} points={all.map((r) => ({x: r.cost, y: r.total}))} title="Density" accessibilityLabel="Hexbin of cost and stock" /></Section>
+    </Grid>
+  );
+}, (p, n) => JSON.stringify(p.all) === JSON.stringify(n.all));
+
 function Stock() {
   const nav = useAppNav();
   const s = useSim((x) => x);
@@ -86,13 +100,7 @@ function Stock() {
       <DataTable title={`Stock (${rows.length} products)`} height={380} onRow={(r) => nav.push({screen: 'product', params: {id: r.sku}, title: String(r.name)})}
         columns={[{key: 'sku', label: 'SKU', width: 90}, {key: 'name', label: 'Product', width: 190}, {key: 'total', label: 'On hand', render: 'bar', width: 120}, {key: 'free', label: 'Free', render: 'number', width: 70}, {key: 'reorder', label: 'Reorder at', render: 'number', width: 90}, {key: 'value', label: 'Value', render: 'number', currency: 'USD', width: 110}]}
         rows={rows} />
-      <Grid minItem={320}>
-        <Section title="Value by category"><TreemapChart nodes={treemap} height={180} title="Inventory value" accessibilityLabel="Inventory value by category" /></Section>
-        <Section title="Where the value sits (Pareto)"><ParetoChart rows={[...all].sort((a, b) => b.value - a.value).slice(0, 8).map((r) => ({label: r.name, value: Math.round(r.value)}))} height={200} threshold={80} unit="$" title="Top products by value" accessibilityLabel="Pareto of inventory value" /></Section>
-        <Section title="Stock by site and category"><HeatmapChart rowLabels={cats} colLabels={sim.WAREHOUSES.map((w) => w.id)} matrix={cats.map((c) => ['hb', 'np', 'sc'].map((w) => all.filter((r) => r.cat === c).reduce((a, r) => a + (r as unknown as Record<string, number>)[w], 0)))} title="Units by site" accessibilityLabel="Units by site and category" /></Section>
-        <Section title="Price against free stock"><ScatterChart bubble height={200} series={[{label: 'Products', points: all.map((r) => ({x: r.price, y: r.free, r: r.value / 400, label: r.name}))}]} title="Price against free stock" accessibilityLabel="Scatter of price against free stock" /></Section>
-        <Section title="Cost and stock density"><HexbinChart height={200} radius={22} points={all.map((r) => ({x: r.cost, y: r.total}))} title="Density" accessibilityLabel="Hexbin of cost and stock" /></Section>
-      </Grid>
+      <StockCharts all={all} cats={cats} treemap={treemap} />
       <SideSheet open={filters} variant="modal" headline="Stock filters" onDismiss={() => setFilters(false)} actions={<><Button variant="text" size="m" onPress={() => { setRange([0, 1000]); setCat('all'); }}>Reset</Button><Button variant="filled" size="m" onPress={() => setFilters(false)}>Apply</Button></>}>
         <View style={{gap: 16, padding: 8}}>
           <RangeSlider value={range} min={0} max={1000} step={10} minGap={10} onChange={setRange} format={(n) => `${n} units`} labels={['Min on hand', 'Max on hand']} />
@@ -245,7 +253,7 @@ export function ProductDetail({route}: {route?: unknown}) {
         <Rating value={4} readOnly label="Turnover rating" />
         <ColorSwatchPicker label="Shelf label colour" value={color} onChange={setColor} swatches={[{value: 'primary', name: 'Blue'}, {value: 'secondary', name: 'Grey'}, {value: 'tertiary', name: 'Rose'}, {value: 'error', name: 'Red'}]} />
       </Section>
-      <Section title="Price history (illustrative sample)"><LineChart labels={history.map((_, i) => `W${i + 1}`)} series={[{label: 'Price', data: history}]} height={150} unit="$" title="Price" accessibilityLabel="Price over twelve weeks" /></Section>
+      <Section title="Price history (illustrative sample)"><LineChart labels={history.map((_, i) => `W${i + 1}`)} series={[{label: 'Price', data: history}]} height={150} unit=" USD" title="Price" accessibilityLabel="Price over twelve weeks" /></Section>
       <Section title="Stock by lot">
         {lots.map((l) => <Muted key={l.id}>{`${l.id} at ${l.wh}: ${l.qty} units at ${usd(l.cost)}`}</Muted>)}
       </Section>

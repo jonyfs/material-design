@@ -8,6 +8,8 @@
  */
 const fx = require('../_shared/fixtures-core');
 
+/** Fixture company names ending in "Supply" (Orchard Supply, Harbor Supply...) collide with real businesses: show "Trading" instead. */
+const safeName = (n) => n.replace(/ Supply$/, ' Trading');
 const STEP_MIN = 15;
 const PERIOD_MIN = 30 * 1440;
 const TAX_BPS = 800;
@@ -251,12 +253,12 @@ function createState(seed) {
   }
   for (let i = 0; i < 5; i++) {
     const c = fx.company(`supplier:${seed}:${i}`);
-    s.suppliers.push({id: `SP-${1001 + i}`, name: c.name, email: `orders@${c.domain}`, leadDays: fx.int(r, 3, 12)});
+    s.suppliers.push({id: `SP-${1001 + i}`, name: safeName(c.name), email: `orders@${c.domain}`, leadDays: fx.int(r, 3, 12)});
   }
   s.counters.sup = 1005;
   for (let i = 0; i < 12; i++) {
     const c = fx.company(`customer:${seed}:${i}`);
-    s.customers.push({id: `CU-${1001 + i}`, name: c.name, email: `accounts@${c.domain}`, creditLimit: fx.int(r, 20, 200) * 100000, terms: [15, 30, 45][i % 3], tier: ['Retail', 'Trade', 'Contract'][i % 3], created: 0});
+    s.customers.push({id: `CU-${1001 + i}`, name: safeName(c.name), email: `accounts@${c.domain}`, creditLimit: fx.int(r, 20, 200) * 100000, terms: [15, 30, 45][i % 3], tier: ['Retail', 'Trade', 'Contract'][i % 3], created: 0});
   }
   s.counters.cust = 1012;
   let opening = 0;

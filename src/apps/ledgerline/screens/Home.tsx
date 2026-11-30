@@ -62,11 +62,11 @@ function Overview() {
       </View>
       <Grid minItem={320}>
         <Section title="Order value per 15 minutes" action={<Muted>{`Last ${s.series.revenue.length} steps`}</Muted>}>
-          <LineChart series={[{label: 'Order value', data: s.series.revenue.map((v) => v / 100)}]} labels={labels} height={180} area unit="$" title="Order value" accessibilityLabel={`Order value in the last ${s.series.revenue.length} steps, total ${usd(k.revenueWindow)}`} />
+          <LineChart series={[{label: 'Order value', data: s.series.revenue.map((v) => v / 100)}]} labels={labels} height={180} area unit=" USD" title="Order value" accessibilityLabel={`Order value in the last ${s.series.revenue.length} steps, total ${usd(k.revenueWindow)}`} />
           <Muted>{`Total in window ${usd(k.revenueWindow)} from ${k.ordersWindow} orders.`}</Muted>
         </Section>
         <Section title="Daily revenue and cost">
-          <BarChart series={[{label: 'Orders', data: s.daily.map((d) => d.revenue / 100)}, {label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}]} labels={dayLabels(s)} height={180} unit="$" title="Daily revenue and cost" accessibilityLabel="Daily order value and cost of goods" />
+          <BarChart series={[{label: 'Orders', data: s.daily.map((d) => d.revenue / 100)}, {label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}]} labels={dayLabels(s)} height={180} unit=" USD" title="Daily revenue and cost" accessibilityLabel="Daily order value and cost of goods" />
         </Section>
       </Grid>
       <Grid minItem={320}>
