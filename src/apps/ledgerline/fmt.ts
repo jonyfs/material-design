@@ -1,5 +1,9 @@
 /** Display formatting. The engine keeps integer cents and minutes; only the screens turn them into text. */
-export {parseCents, amountError} from './amount-core';
+import AmountModule from './amount-core';
+
+const amountCore = ((AmountModule as unknown as {default?: unknown}).default ?? AmountModule) as typeof AmountModule;
+export const parseCents = amountCore.parseCents;
+export const amountError = amountCore.amountError;
 const ANCHOR = Date.UTC(2026, 5, 15, 9, 0);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
