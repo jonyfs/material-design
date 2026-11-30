@@ -1,0 +1,14 @@
+Vendored from @material/material-color-utilities 0.4.0 (https://github.com/material-foundation/material-color-utilities,
+`typescript/` package, compiled ES modules from the npm tarball), Apache License 2.0, Copyright 2021 Google LLC.
+See LICENSE in this folder. Files keep their original license headers.
+
+Files kept: blend, contrast, dislike, dynamiccolor, hct, palettes, scheme, temperature, and
+utils/{color_utils,math_utils,string_utils}. quantize, score, utils/{image_utils,theme_utils,test_utils}, source maps and
+.d.ts files are not included (they are not copied, so nothing in them was edited).
+
+Modifications: exactly 10 lines in 10 files, all the same mechanical change, an import specifier that lacked a file
+extension got `.js` so the files load under plain Node ESM (`node --test`) as well as Vite:
+  - `from '../dynamiccolor/dynamic_scheme'` -> `'../dynamiccolor/dynamic_scheme.js'` in the 9 scheme/scheme_*.js files
+    (tonal_spot, neutral, vibrant, expressive, fidelity, content, monochrome, rainbow, fruit_salad)
+  - `from './dynamic_color'` -> `'./dynamic_color.js'` in dynamiccolor/color_spec_2025.js
+No other byte differs from the npm package (checked with diff against the 0.4.0 tarball).

@@ -18,6 +18,12 @@
  * filled one and lose the variant distinction.
  */
 
+/* The engine registers itself on `globalThis.MDHct`. Importing it here, rather than hoping a host page loaded
+   it, is what makes the medium and high levels actually do something in a bundled app: `require` does not
+   exist under Vite or Metro's ESM path, so the lookup below used to find nothing and return the scheme
+   untouched. */
+import '../../tokens/_hct.js';
+
 const engine = () => {
   const g = typeof globalThis !== 'undefined' ? globalThis : {};
   if (g.MDHct) return g.MDHct;
@@ -47,6 +53,21 @@ const PLAN = [
   ['inversePrimary', 'inverseSurface', [3, 4.5, 7, 11]],
 ];
 
+/* Semantic status roles (see semantic-roles.js). Kept apart from PLAN so the catalogue's own roles are
+   adjusted by exactly the plan they always were: a caller that holds a native-contrast scheme can run this
+   one alone. Fills are judged as non-text against the surface, the on-colours as text on their fill. The reduced-contrast
+   point is 4.6 rather than 4.5 so that rounding to a hex byte cannot land a status text pair under the 4.5:1 floor. */
+export const SEMANTIC_PLAN = ['success', 'warning', 'info'].flatMap((name) => {
+  const Name = name[0].toUpperCase() + name.slice(1);
+  return [
+    [name, 'surface', [3, 4.5, 7, 11]],
+    [`on${Name}`, name, [4.6, 7, 11, 21]],
+    [`on${Name}Container`, `${name}Container`, [4.6, 7, 11, 21]],
+  ];
+});
+
+export {PLAN};
+
 const curveAt = ([low, normal, medium, high], level) => {
   const lerp = (a, b, k) => a + (b - a) * k;
   if (level <= -1) return low;
@@ -58,6 +79,7 @@ const curveAt = ([low, normal, medium, high], level) => {
 
 /**
  * `colors` → the same map with foregrounds re-toned for `level` (−1 reduced … 0 standard … 1 high).
+ * `plan` defaults to the catalogue roles; pass SEMANTIC_PLAN to adjust the status roles alone.
  * Returns the input untouched at standard, or if the colour engine is not loaded — a page that cannot
  * do the arithmetic should render the authored scheme, not fail.
  *
@@ -67,12 +89,12 @@ const curveAt = ([low, normal, medium, high], level) => {
  * one thing a contrast level must never do. Above standard a candidate has to BEAT what the role already
  * has; below standard, where less contrast is the actual request, it wins outright.
  */
-export function contrastAdjust(colors, level) {
+export function contrastAdjust(colors, level, plan = PLAN) {
   const hct = engine();
   if (!hct || !level) return colors;
   const toneOf = (hex) => hct.rgb2lab(hex)[0];
   const out = {...colors};
-  for (const [fg, bg, curve] of PLAN) {
+  for (const [fg, bg, curve] of plan) {
     if (!out[fg] || !out[bg]) continue;
     const bgTone = toneOf(out[bg]);
     const candidate = hct.foregroundTone(bgTone, curveAt(curve, level));

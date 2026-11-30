@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Theme: the medium and high contrast levels are now ACTIVE in bundled apps and Storybook. Before, `contrastAdjust` looked for the colour engine on `globalThis` or `require`, found neither under Vite or Metro's ESM path, and returned the standard scheme, so `contrast="medium"`, `contrast="high"` and the OS preference did nothing there. `contrast.js` now imports the engine. Standard contrast output is byte-identical. If you set a contrast level and saw no change, you will see one now.
 - Calendar: the default `locale` is now `'en'` (was `'pt-BR'`). Pass `locale="pt-BR"` to keep the Portuguese strings; `pt-BR` and `en` dictionaries are unchanged. Brazilian holidays are no longer the default: they were tied to the `pt-BR` default locale, so they now appear only with `locale="pt-BR"` or `holidays="BR"`. The web copy under `docs/components/src/calendar` now defaults to `'en'` too. New `rtl` prop mirrors chevrons, swipe and arrow keys.
 
 - Forms: `PasswordField` show/hide toggle now reports `accessibilityState.expanded` instead of `checked` (it discloses the value, it is not a checkbox). Breaking for anything that read `checked` from it; the package is unpublished (0.0.0).
@@ -17,6 +18,8 @@ All notable changes are listed here. The format follows
 - Forms: `Switch`, `Slider`, `StaffPicker` and `TimeSlotPicker` expose `role` and `aria-*` on the web, and `Switch`, `StaffPicker` and `TimeSlotPicker` now activate on Space as well as Enter (they responded to Enter only). New optional props: `Slider.valueText`, `ChipInput.invalidText`, `Autocomplete.clearLabel`, `SignaturePad.labels`, `PasswordField.labels`, `TimeSlotPicker.labels.taken`.
 
 ### Added
+- Theme: `ThemeProvider` takes `variant` (tonalSpot, neutral, vibrant, expressive, fidelity, content, monochrome, rainbow, fruitSalad) and `seed`. The default is unchanged. The variant engine (vendored material-color-utilities, Apache-2.0) is loaded with `import()` only when a variant is asked for. A bad variant or seed warns once and falls back to the default scheme.
+- Theme: `success`, `warning` and `info` roles (base, on, container, on container) in every theme, as `colors.success`, `colors.onSuccessContainer` and so on, and as `--md-sys-color-success*` variables. Text on them is at least 4.5:1 at every contrast level.
 - Imported the Material Design 3 Expressive system: theme provider, 101 color schemes, 100 components.
 - Storybook 10 with a theme, mode and contrast toolbar, published to GitHub Pages.
 - Review loop with `pr-reviewer`, `pr-fixer` and `pr-merge-fixer`.
