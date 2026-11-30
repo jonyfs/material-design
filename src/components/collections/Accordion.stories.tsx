@@ -13,7 +13,6 @@ const items = [
 const meta = {
   title: 'Collections/Accordion',
   component: Accordion,
-  tags: ['autodocs'],
   args: {items, variant: 'divided', multiple: false},
   argTypes: {
     variant: {control: 'select', options: ['divided', 'separated']},

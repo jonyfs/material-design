@@ -5,7 +5,6 @@ import {NeobankApp} from './App';
 
 const meta = {
   title: 'Apps/Neobank',
-  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

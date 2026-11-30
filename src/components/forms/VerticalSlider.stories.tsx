@@ -8,7 +8,6 @@ import {rtl} from '../navigation/storyFrames';
 const meta = {
   title: 'Forms/VerticalSlider',
   component: VerticalSlider,
-  tags: ['autodocs'],
   args: {value: 40, min: 0, max: 100, height: 200, disabled: false, accessibilityLabel: 'Volume'},
   argTypes: {
     value: {control: {type: 'range', min: 0, max: 100, step: 1}},

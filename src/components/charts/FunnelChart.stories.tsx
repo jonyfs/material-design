@@ -6,7 +6,6 @@ import {funnelStages, waterfallSteps, sankeyLinks, treemapNodes, longLabels} fro
 const meta = {
   title: 'Charts/FunnelChart',
   component: FunnelChart,
-  tags: ['autodocs'],
   args: {stages: funnelStages, height: 220, showRate: true, title: 'Signup funnel'},
   argTypes: {
     height: {control: {type: 'number', min: 100, max: 480, step: 10}},

@@ -13,7 +13,6 @@ const steps = [
 const meta = {
   title: 'Navigation/Stepper',
   component: Stepper,
-  tags: ['autodocs'],
   args: {steps, active: 1, orientation: 'horizontal'},
   argTypes: {
     orientation: {control: 'inline-radio', options: ['horizontal', 'vertical']},

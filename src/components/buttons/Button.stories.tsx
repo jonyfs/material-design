@@ -6,7 +6,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Buttons/Button',
   component: Button,
-  tags: ['autodocs'],
   args: {children: 'Save changes', variant: 'filled', size: 's'},
   argTypes: {
     variant: {control: 'select', options: ['filled', 'tonal', 'elevated', 'outlined', 'text']},

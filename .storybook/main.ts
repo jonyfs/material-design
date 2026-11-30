@@ -5,7 +5,6 @@ const config: StorybookConfig = {
   addons: [
     '@storybook/addon-docs',
     '@storybook/addon-a11y',
-    '@storybook/addon-themes',
     // Serves component docs and story tooling to AI agents at /mcp on the local dev server.
     '@storybook/addon-mcp',
   ],

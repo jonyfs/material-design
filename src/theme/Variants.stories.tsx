@@ -7,7 +7,6 @@ import {VariantsGrid, wcagRatio} from './VariantsGrid';
 const meta = {
   title: 'Theme/Variants',
   component: VariantsGrid,
-  tags: ['autodocs'],
   args: {seed: '#6750a4', contrast: 'standard'},
   argTypes: {
     seed: {control: 'color'},

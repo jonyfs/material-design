@@ -5,7 +5,6 @@ import {Slider} from './Slider';
 const meta = {
   title: 'Forms/Slider',
   component: Slider,
-  tags: ['autodocs'],
   args: {value: 40, min: 0, max: 100, step: 1, disabled: false, accessibilityLabel: 'Volume'},
   argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, disabled: {control: 'boolean'}},
   render: (args) => {

@@ -16,7 +16,6 @@ const VERDICT = "Fill, border and text are fine under any theme. The glow reads 
 const meta = {
   title: 'Futurist/NeonCard',
   component: NeonCard,
-  tags: ['autodocs'],
   args: {accent: 'primary', alt: false, interactive: false},
   argTypes: {
     accent: {control: 'inline-radio', options: ['primary', 'secondary', 'tertiary']},

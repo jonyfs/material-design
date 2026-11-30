@@ -5,7 +5,6 @@ import {DatePicker, DateRangePicker} from './DatePicker';
 const meta = {
   title: 'Expressive/DatePicker',
   component: DatePicker,
-  tags: ['autodocs'],
   args: {value: '2026-06-15', month: 5, year: 2026, mode: 'calendar', locale: 'en-US', firstDayOfWeek: 0},
   argTypes: {
     mode: {control: 'select', options: ['calendar', 'input']},

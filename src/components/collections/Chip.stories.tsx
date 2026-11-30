@@ -6,7 +6,6 @@ import {View} from '../../rn';
 const meta = {
   title: 'Collections/Chip',
   component: Chip,
-  tags: ['autodocs'],
   args: {label: 'Add reminder', variant: 'assist'},
   argTypes: {
     variant: {control: 'select', options: ['assist', 'filter', 'input', 'suggestion']},

@@ -13,7 +13,6 @@ const files: UploadFile[] = [
 const meta = {
   title: 'Forms/FileUpload',
   component: FileUpload,
-  tags: ['autodocs'],
   args: {label: 'Attachments', accept: 'PDF, PNG or JPG', maxSizeMB: 10, multiple: true, disabled: false, files: []},
   argTypes: {multiple: {control: 'boolean'}, disabled: {control: 'boolean'}, maxSizeMB: {control: 'number'}},
   render: (args) => {

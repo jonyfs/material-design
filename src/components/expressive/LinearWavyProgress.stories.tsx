@@ -5,7 +5,6 @@ import {LinearWavyProgress, CircularWavyProgress} from './LinearWavyProgress';
 const meta = {
   title: 'Expressive/LinearWavyProgress',
   component: LinearWavyProgress,
-  tags: ['autodocs'],
   args: {value: 0.6, amplitude: 4, wavelength: 40, thickness: 4, width: 280},
   argTypes: {
     value: {control: {type: 'range', min: 0, max: 1, step: 0.01}},

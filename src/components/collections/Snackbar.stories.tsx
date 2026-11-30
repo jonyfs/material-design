@@ -7,7 +7,6 @@ import {Snackbar} from './Snackbar';
 const meta = {
   title: 'Collections/Snackbar',
   component: Snackbar,
-  tags: ['autodocs'],
   args: {children: 'Conversation archived', inline: true, multiline: false, showClose: false},
   argTypes: {
     multiline: {control: 'boolean'},

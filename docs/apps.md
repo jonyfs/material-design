@@ -9,7 +9,7 @@ src/apps/<slug>/
   App.tsx              # exports <Name>App; declares sections, detail screens, initial state
   data.ts              # fixtures built from src/apps/_shared fixtures
   screens/*.tsx        # one file per section or detail screen
-  <Name>.stories.tsx   # title 'Apps/<Name>', Default story, tags ['autodocs']
+  <Name>.stories.tsx   # title 'Apps/<Name>', Default story
 ```
 
 Shared code lives in `src/apps/_shared` (import from `../_shared`):
@@ -70,7 +70,7 @@ Measured with axe-core 4.14.1 on the five Neobank sections: 360 wide light and d
 
 ```tsx
 const meta = {
-  title: 'Apps/<Name>', tags: ['autodocs'],
+  title: 'Apps/<Name>',
   parameters: appParameters, argTypes: appArgTypes, args: appArgs,
   render: (args: {device: Device}) => <AppFrame device={args.device}><NameApp /></AppFrame>,
 } satisfies Meta<{device: Device}>;

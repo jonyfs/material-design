@@ -7,7 +7,6 @@ import {Icon} from '../core/Icon';
 const meta = {
   title: 'Expressive/Toolbar',
   component: Toolbar,
-  tags: ['autodocs'],
   args: {vibrant: false},
   argTypes: {vibrant: {control: 'boolean'}},
   render: (args) => (

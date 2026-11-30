@@ -16,7 +16,6 @@ const trailing = (
 const meta = {
   title: 'Navigation/TopAppBar',
   component: TopAppBar,
-  tags: ['autodocs'],
   args: {variant: 'small', title: 'Inbox', leading, trailing, scrolled: false},
   argTypes: {
     variant: {control: 'select', options: ['small', 'center', 'medium', 'large']},

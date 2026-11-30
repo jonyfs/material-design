@@ -18,7 +18,6 @@ const actions = (
 const meta = {
   title: 'Expressive/VerticalFloatingToolbar',
   component: VerticalFloatingToolbar,
-  tags: ['autodocs'],
   args: {accessibilityLabel: 'Editing tools', vibrant: false, children: actions},
   argTypes: {vibrant: {control: 'boolean'}, accessibilityLabel: {control: 'text'}},
 } satisfies Meta<typeof VerticalFloatingToolbar>;

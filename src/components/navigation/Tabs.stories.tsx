@@ -13,7 +13,6 @@ const tabs = [
 const meta = {
   title: 'Navigation/Tabs',
   component: Tabs,
-  tags: ['autodocs'],
   args: {variant: 'primary', tabs, activeKey: 'overview', scrollable: false},
   argTypes: {
     variant: {control: 'inline-radio', options: ['primary', 'secondary']},
