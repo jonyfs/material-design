@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Forms: typing in a `TextField` no longer draws a second box. react-native-web does not reset `outline` on its TextInput and `focusRing={false}` is not one of its props, so Chromium's default focus outline (a blue rectangle, `outline: auto`) appeared inside the field on top of the M3 3dp primary outline or active indicator. New `inputFocusReset()` (`src/components/core/focusReset.js`) removes it on the web only; the same fix is applied to `ExpressiveTextField`, `SearchBar`, `ChipInput`, `TimePicker` and `BusinessHoursEditor` (and so to `Select`, `Autocomplete`, `MaskedField`, `PasswordField`, which render `TextField`). `NumberStepper`, `OTPInput`, `CommandPalette` and the app bar search keep the browser ring: they have no focus indicator of their own.
+- Forms: the caret of `TextField` and `ExpressiveTextField` is primary (error colour in the error state) on the web. `cursorColor` is ignored by react-native-web, so it was on-surface; new `inputCaret()` sets `caret-color`.
+
 ### Changed
 - SegmentedButton: documented that multi-select is a checkbox group on purpose (`aria-checked`), and a new `Keyboard` story pins the single-select radio behaviour (roving focus, arrows, Home and End). No behaviour change. `Button` now types a `ref` prop (forwarded to the pressable). `DatePicker` `onInvalid` fires once on the way into an invalid date, and year 0000 is rejected. (#56)
 - Localisation: the remove button of an input `Chip` and of every `ChipInput` tag is named by the new `removeLabel` prop (a string, or a function of the label), and still reads `Remove <label>` without it. `Select.placeholder` (default `Select`) and `Dialog.bodyLabel` (default: the headline, then `Dialog content`) were already props; they are now in the `.d.ts` files and have stories that pass non-default text (`CustomPlaceholder`, `CustomBodyLabel`, `CustomRemoveLabel`). Existing English output is unchanged. Every built-in English phrase of Chip, ChipInput, Select and Dialog is overridable by a prop and listed in that component's README (Localisation). (#57)
