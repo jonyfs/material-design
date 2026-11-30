@@ -40,6 +40,12 @@ const styles = StyleSheet.create({
   ring: {position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, borderRadius: 24, borderWidth: 3},
 });
 
+/** While a drag runs on the web, stop the browser selecting the text the pointer sweeps over. A no-op on device. */
+function lockSelection(on: boolean) {
+  if (typeof document === 'undefined' || !document.body) return;
+  document.body.style.userSelect = on ? 'none' : '';
+}
+
 export function VerticalDragHandle({
   value, min = 0, max = 1000, step = 16, length = 48, disabled = false, onValueChange, onDragEnd, accessibilityLabel, style,
 }: VerticalDragHandleProps) {
@@ -55,14 +61,14 @@ export function VerticalDragHandle({
     return PanResponder.create({
       onStartShouldSetPanResponder: () => !live.current.disabled,
       onMoveShouldSetPanResponder: () => !live.current.disabled,
-      onPanResponderGrant: () => { start = live.current.value; last = start; setPressed(true); },
+      onPanResponderGrant: () => { start = live.current.value; last = start; setPressed(true); lockSelection(true); },
       onPanResponderMove: (_e, g: PanResponderGestureState) => {
         const s = live.current;
         last = dragValue(start, g.dx, I18nManager.isRTL, s.min, s.max);
         s.onValueChange?.(last);
       },
-      onPanResponderRelease: () => { setPressed(false); live.current.onDragEnd?.(last); },
-      onPanResponderTerminate: () => { setPressed(false); live.current.onDragEnd?.(last); },
+      onPanResponderRelease: () => { setPressed(false); lockSelection(false); live.current.onDragEnd?.(last); },
+      onPanResponderTerminate: () => { setPressed(false); lockSelection(false); live.current.onDragEnd?.(last); },
     });
   }, []);
 
