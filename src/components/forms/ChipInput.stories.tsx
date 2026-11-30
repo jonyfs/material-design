@@ -2,6 +2,9 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ChipInput} from './ChipInput';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/ChipInput',
@@ -33,4 +36,20 @@ export const InvalidEntries: Story = {
 export const LongTagNarrow: Story = {
   args: {label: 'Tags', value: ['a-single-tag-that-is-much-longer-than-the-field-is-wide', 'short']},
   decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The remove button is capped by the chip it sits in (6dp sideways, 11dp vertical), so it stops short of 48dp at both text sizes. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: /remove design/i})), {height: 38, width: 28});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: /remove design/i})), {height: 38, width: 28});
+  },
 };

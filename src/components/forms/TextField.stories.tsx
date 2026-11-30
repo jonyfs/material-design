@@ -6,6 +6,8 @@ import {Icon} from '../core/Icon';
 import {expect, userEvent, within} from 'storybook/test';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {ToggleButton} from '../expressive/ToggleButton';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/TextField',
@@ -147,4 +149,22 @@ export const OnNoContainerBackground: Story = {
   decorators: [(Story) => (
     <View style={{backgroundColor: 'transparent', padding: 24}}><Caption>No background behind the field</Caption><Story /></View>
   )],
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The clear button reaches 48dp; the 4dp cap per side keeps it out of the field's text, so 200% text stays at 48dp. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  args: {clearable: true, value: 'Clear me'},
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  args: {clearable: true, value: 'Clear me'},
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 48});
+  },
 };

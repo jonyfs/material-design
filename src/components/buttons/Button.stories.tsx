@@ -1,9 +1,11 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text} from '../../rn';
-import {expect} from 'storybook/test';
+import {expect, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
 import {Icon} from '../core/Icon';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Buttons/Button',
@@ -91,5 +93,21 @@ export const TouchTargetRuler: Story = {
         await expect(inside).toBe(true);
       });
     }
+  },
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The button reaches 48dp tall, and 96dp at 200% text. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Save changes'})), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Save changes'})), {height: 96, width: 48});
   },
 };

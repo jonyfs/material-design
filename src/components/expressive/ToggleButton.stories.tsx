@@ -5,6 +5,8 @@ import {ToggleButton, ElevatedToggleButton, TonalToggleButton, OutlinedToggleBut
 import {Icon} from '../core/Icon';
 import {expect, within} from 'storybook/test';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Expressive/ToggleButton',
@@ -52,5 +54,21 @@ export const CustomTypeface: Story = {
   )],
   play: async ({canvasElement}) => {
     await expect(getComputedStyle(within(canvasElement).getByText('Favorite')).fontFamily).toContain('Acme Sans');
+  },
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The toggle reaches 48dp tall, and 96dp at 200% text. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Favorite'})), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Favorite'})), {height: 96, width: 48});
   },
 };

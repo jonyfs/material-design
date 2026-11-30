@@ -1,6 +1,10 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RangeSlider} from './RangeSlider';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
+import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/RangeSlider',
@@ -27,4 +31,20 @@ export const Stepped: Story = {args: {step: 10, value: [30, 70]}};
 export const MinimumGap: Story = {args: {minGap: 20, value: [40, 60]}};
 export const PriceRange: Story = {
   args: {min: 0, max: 500, step: 5, value: [100, 300], format: (n: number) => '$' + n, labels: ['Min price', 'Max price']},
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The 20dp thumbs are dragged through the 44dp track, so the track is the target (measured on it): it reaches 48dp tall; the vertical reach is capped at 2dp each side, which holds it at 48dp at 200% text. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findAllByRole('slider'))[0].parentElement, {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findAllByRole('slider'))[0].parentElement, {height: 48, width: 48});
+  },
 };

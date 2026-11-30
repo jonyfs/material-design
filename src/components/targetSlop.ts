@@ -65,3 +65,32 @@ export function touchTargetInset(slop: Slop, border: number = 0): Slop {
 export function scaleCap(cap: number, size: number, min: number): number {
   return size < MIN_TARGET ? (cap * (min - size)) / (MIN_TARGET - size) : cap;
 }
+
+/* ---- Input chip ---- */
+export const CHIP_LABEL_H = 20;
+export const CLOSE_GLYPH = 18;
+/** The flex gap between the label and the close button inside an input chip. */
+const GAP = 8;
+/** What the close button may reach past its glyph on each side to hit 48dp wide: (48 - 18) / 2. */
+const CLOSE_SIDE = 15;
+/** The most the close target may reach right: the chip's 12dp padding plus part of the 8dp gap between chips. */
+const CLOSE_RIGHT_MAX = 20;
+
+/**
+ * The slop of the two pressables inside an input chip, for a label `labelW` dp wide at minimum target `min`.
+ * Used for `hitSlop` on a device and for `TouchTarget` on the web, so both agree.
+ *
+ * - label: reaches the minimum tall (scaled with text size). A short label is widened to the left; it never reaches
+ *   right because the close target starts there.
+ * - close: 48dp wide. It claims the 8dp gap to the label plus whatever it can take of the label without reaching
+ *   its centre; a very short label hands the missing width to the right, where the chip padding absorbs it.
+ */
+export function chipSlops(labelW: number, touchSlop: number, min: number): {label: Slop | undefined; close: Slop | undefined} {
+  const labelBox = slopBox(labelW, CHIP_LABEL_H, min, {x: GAP, y: scaleCap(6 + touchSlop, CHIP_LABEL_H, min)});
+  const label = labelBox && {...labelBox, right: 0};
+  const box = slopBox(CLOSE_GLYPH, CLOSE_GLYPH, min, {x: CLOSE_SIDE, y: scaleCap(7 + touchSlop, CLOSE_GLYPH, min)});
+  if (!box) return {label, close: undefined};
+  const left = Math.min(box.left, GAP + Math.max(0, Math.ceil(labelW / 2) - 1));
+  const right = Math.min(box.right + (box.left - left), CLOSE_RIGHT_MAX);
+  return {label, close: {...box, left, right}};
+}

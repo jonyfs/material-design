@@ -75,7 +75,7 @@ export const LongLabel: Story = {
 
 const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
 
-/** A short label and the close button each reach 48dp tall at normal text size, and 96dp at 200%. The sideways reach is capped at 8dp, the gap between them. */
+/** A short label and the close button each reach 48dp tall at normal text size, and 96dp at 200%. The close button is 48dp wide: it takes the gap to the label and part of the label, never its centre. */
 export const HitTarget: Story = {
   args: {variant: 'input', label: 'Ana', touchSlop: 8, onClose: () => {}},
   decorators: [atScale(1)],
@@ -83,7 +83,7 @@ export const HitTarget: Story = {
     const c = within(canvasElement);
     /* The label's width is measured after layout, so its sideways reach settles a frame later. */
     await waitFor(() => expectHitTarget(c.getByRole('button', {name: 'Ana'}), {height: 48, width: 34}));
-    expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 48, width: 34});
+    expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 48, width: 48});
   },
 };
 export const HitTarget200: Story = {
@@ -93,6 +93,6 @@ export const HitTarget200: Story = {
     const c = within(canvasElement);
     /* The label's width is measured after layout, so its sideways reach settles a frame later. */
     await waitFor(() => expectHitTarget(c.getByRole('button', {name: 'Ana'}), {height: 96, width: 34}));
-    expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 96, width: 34});
+    expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 96, width: 48});
   },
 };

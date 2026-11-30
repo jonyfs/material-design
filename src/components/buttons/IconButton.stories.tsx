@@ -2,6 +2,10 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from './IconButton';
 import {Icon} from '../core/Icon';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
+import {View} from '../../rn';
 
 const meta = {
   title: 'Buttons/IconButton',
@@ -30,5 +34,21 @@ export const Toggle: Story = {
   render: (args) => {
     const [selected, setSelected] = React.useState(false);
     return <IconButton {...args} selected={selected} onPress={() => setSelected((s) => !s)} />;
+  },
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The button reaches 48dp square, and 96dp tall at 200% text. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Add to favorites'})), {height: 48, width: 48});
+  },
+};
+export const HitTarget200: Story = {
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Add to favorites'})), {height: 96, width: 48});
   },
 };

@@ -59,9 +59,12 @@ export const ToggleInteraction: Story = {
   },
 };
 
+/** The track is the switch's first child that is not the invisible web touch target (`TouchTarget`, aria-hidden). */
+const trackOf = (sw: Element) => sw.querySelector(':scope > :not([data-md-touch-target])') as HTMLElement;
+
 /** Thumb left edge relative to the track, sampled once per animation frame for `ms`. */
 async function sampleThumb(sw: HTMLElement, ms: number, taps: number[] = [0]) {
-  const track = sw.firstElementChild as HTMLElement;
+  const track = trackOf(sw);
   const thumb = track.firstElementChild as HTMLElement;
   const read = () => thumb.getBoundingClientRect().left - track.getBoundingClientRect().left;
   const samples: number[] = [read()];
@@ -155,7 +158,7 @@ export const RtlMirrors: Story = {
   play: async ({canvasElement}) => {
     const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
     await wait(300);
-    const track = sw.firstElementChild as HTMLElement;
+    const track = trackOf(sw);
     const thumb = track.firstElementChild as HTMLElement;
     const edge = () => Math.round(track.getBoundingClientRect().right - thumb.getBoundingClientRect().right);
     await expect(edge()).toBe(OFF_X);
@@ -168,7 +171,7 @@ export const RtlMirrors: Story = {
 /** Thumb width while the pointer is held down on the switch, then released. Reduced motion keeps it instant. */
 async function pressedWidths(canvasElement: HTMLElement) {
   const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
-  const thumb = () => (sw.firstElementChild as HTMLElement).firstElementChild as HTMLElement;
+  const thumb = () => trackOf(sw).firstElementChild as HTMLElement;
   const width = () => Math.round(thumb().getBoundingClientRect().width);
   await wait(100);
   const rest = width();

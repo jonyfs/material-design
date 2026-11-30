@@ -2,6 +2,9 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete} from './Autocomplete';
+import {within} from 'storybook/test';
+import {TextScaleContext} from '../TouchTarget';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const options = [
   {label: 'Apple', value: 'apple', supporting: 'Fruit'},
@@ -45,4 +48,22 @@ export const NoResults: Story = {args: {value: 'zzz', emptyText: 'No matches'}};
 export const LongOptionsNarrow: Story = {
   args: {value: 'a', options: [{label: 'An extremely long suggestion that has to wrap inside a narrow menu', value: 'x', supporting: 'Supporting text that is also fairly long'}, ...options]},
   decorators: [(Story) => <View style={{width: 240, minHeight: 320}}><Story /></View>],
+};
+
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+
+/** The clear button reaches 48dp tall; sideways reach is capped at 4dp so it stays out of the field's text. Measured with real hit tests (web). */
+export const HitTarget: Story = {
+  args: {value: 'Apple'},
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 32});
+  },
+};
+export const HitTarget200: Story = {
+  args: {value: 'Apple'},
+  decorators: [atScale(2)],
+  play: async ({canvasElement}) => {
+    expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 32});
+  },
 };
