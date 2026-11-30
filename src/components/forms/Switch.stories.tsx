@@ -27,7 +27,7 @@ export const DisabledOn: Story = {args: {disabled: true, value: true}};
 /** The accessible role, name and checked state are exposed to the DOM, not only to native. */
 export const Labelled: Story = {args: {accessibilityLabel: 'Email notifications', value: true}};
 
-/** Spike: keyboard Space and pointer click both flip the switch. */
+/** Keyboard Space and pointer click both flip the switch. */
 export const ToggleInteraction: Story = {
   args: {accessibilityLabel: 'Notifications', value: false},
   play: async ({canvasElement, step}) => {

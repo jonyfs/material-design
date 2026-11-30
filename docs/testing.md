@@ -9,7 +9,7 @@ check (axe) passes at the level set by `parameters.a11y.test`.
 ```bash
 pnpm install
 pnpm exec playwright install chromium   # once; about 200 MB for the headless shell, cached in ~/.cache/ms-playwright
-pnpm test-storybook                     # all stories, about 80 s on a laptop
+pnpm test-storybook                     # all stories, about 50 s on a laptop
 pnpm test-storybook forms/Switch        # a subset: any substring of the story file path
 ```
 
@@ -48,28 +48,25 @@ keeps its name. The job is not required at first (`continue-on-error`), so a fla
       matrix:
         shard: [1, 2]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
-        with: {node-version: 24, cache: pnpm}
-      - run: pnpm install --frozen-lockfile
-      - id: pw
-        run: echo "v=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v5
-        id: pwcache
+      - uses: actions/setup-node@v7
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
-      - if: steps.pwcache.outputs.cache-hit != 'true'
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the Chromium headless shell
         run: pnpm exec playwright install --with-deps chromium --only-shell
-      - if: steps.pwcache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
       - run: pnpm test-storybook --shard=${{ matrix.shard }}/2
 ```
 
-Pin the action versions to the ones `ci.yml` already uses. `--only-shell` skips the full Chromium build, which
-headless runs do not need. A shard of 2 halves the wall clock (measured: 399 of 855 tests in 38 s versus about
-80 s). The cache key contains the Playwright version, so a bump re-downloads once.
+The action pins above are copied from `ci.yml`. `--only-shell` skips the full Chromium build, which
+headless runs do not need. Two shards run in parallel on two runners, so each handles about half the stories (measured locally: one shard of
+about 400 stories took about 40 s, the whole suite about 50 s; browser start-up is a fixed cost, and CI runners differ).
+
+The browser download is not cached here, because `ci.yml` uses no `actions/cache` step today. Adding one (key it on the
+Playwright version, path `~/.cache/ms-playwright`) is a decision for a person, and the action must be pinned the same
+way as the others.
 
 ## Making it required
 

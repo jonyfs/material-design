@@ -190,9 +190,6 @@ importers:
       '@vitest/browser-playwright':
         specifier: 5.1.2
         version: 5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4))(vitest@5.1.2)
-      '@vitest/coverage-v8':
-        specifier: 5.1.2
-        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       material-symbols:
         specifier: ^0.49.0
         version: 0.49.0
@@ -2852,7 +2849,8 @@ snapshots:
       '@babel/helper-string-parser': 7.29.15
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@bcoe/v8-coverage@1.0.2': {}
+  '@bcoe/v8-coverage@1.0.2':
+    optional: true
 
   '@blazediff/core@1.10.0': {}
 
@@ -3604,6 +3602,7 @@ snapshots:
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4))
     optionalDependencies:
       '@vitest/browser': 5.1.2(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4))(vitest@5.1.2)
+    optional: true
 
   '@vitest/expect@3.2.4':
     dependencies:
@@ -3613,11 +3612,13 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 2.0.0
 
-  '@vitest/istanbul-lib-coverage@2.1.1': {}
+  '@vitest/istanbul-lib-coverage@2.1.1':
+    optional: true
 
   '@vitest/istanbul-lib-report@2.1.1':
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.1.1
+    optional: true
 
   '@vitest/mocker@5.1.2(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4))':
     dependencies:
@@ -3704,6 +3705,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       estree-walker: 3.0.3
       js-tokens: 10.0.2
+    optional: true
 
   axe-core@4.14.1: {}
 
@@ -4167,7 +4169,8 @@ snapshots:
       merge-stream: 2.0.0
       supports-color: 8.1.1
 
-  js-tokens@10.0.2: {}
+  js-tokens@10.0.2:
+    optional: true
 
   js-tokens@4.0.0: {}
 
@@ -4261,6 +4264,7 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       source-map-js: 1.2.4
+    optional: true
 
   material-symbols@0.49.0: {}
 

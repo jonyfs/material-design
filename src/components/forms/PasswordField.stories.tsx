@@ -37,7 +37,7 @@ export const WithHelperText: Story = {args: {supporting: 'Use the password from 
 export const Error: Story = {args: {error: true, errorText: 'Incorrect email or password', value: 'wrong'}};
 export const Disabled: Story = {args: {disabled: true}};
 
-/** Spike: the reveal toggle works by pointer and by Enter, and flips the input type. */
+/** The reveal toggle works by pointer and by Enter, and flips the input type. */
 export const RevealToggleInteraction: Story = {
   args: {value: 'hunter2'},
   play: async ({canvasElement, step}) => {
