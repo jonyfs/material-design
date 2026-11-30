@@ -51,7 +51,7 @@ Treat any new web-only style or DOM call the same way: guard it with `Platform.O
 
 Measured with axe-core 4.14.1 on the five Neobank sections: 360 wide light and dark, 1280 wide light and 1280 wide dark with high contrast. The app-owned parts are clean; what remains comes from library components or the Storybook iframe:
 
-- Library gaps, not fixed here: `Switch` exposes `role="switch"` without `aria-checked` (axe `aria-required-attr`, critical, on Cards and Profile); the inline `Banner` (Home) uses `aria-live` with `role="region"` (`aria-allowed-role`, minor). Fix them in the component, with its own test, not in an app.
+- Library gaps, not fixed here: `Switch` exposes `role="switch"` without `aria-checked` (axe `aria-required-attr`, critical, on Cards and Profile); the inline `Banner` no longer renders `role="region"` (it is `status` or `alert` now, fixed with the story tests). Fix the rest in the component, with its own test, not in an app.
 - Storybook iframe rules (`landmark-one-main`, `page-has-heading-one`, `region`) come from the story page, not the app.
 - Touch targets: library controls are below 48dp. Measured at 360: `Button` size `s` 40px high, `SegmentedButton` 40px, `IconButton` 40x40 (extended by `hitSlop` to a 48 target), `Switch` 52x32 (`hitSlop` 8), `Chip` 32px. The apps own these choices: primary actions use `Button size="m"` (56px) and contact buttons are 72px wide. Library minimum sizes are tracked as library debt.
 - More library gaps found by the batch A apps (Fork & Go, Echo Cast, Plate Plan, Paw Pal), all measured with axe 4.14.1 at 360 wide in light, dark and high contrast: `Rating` (interactive) and `NumberStepper` and `Slider` expose a slider role without `aria-valuenow`; `NumberStepper` also nests buttons in the slider (`nested-interactive`); `SegmentedList` is a `role="list"` whose children are buttons (`aria-required-children`); `Carousel` has the same list-children problem; `WeekStrip` day buttons are named with the spoken date while the visible text is "Mon 15" (`label-content-name-mismatch`); `Select` is named by its label while it shows the chosen value (same rule); `ChipInput` remove buttons are 16x16.
@@ -108,8 +108,12 @@ Patterns worth copying:
 
 Library and shell gaps found (not fixed here):
 
-- `Switch`: `role="switch"` without `aria-checked` (known). `NumberStepper` and `RangeSlider`: `role="slider"` without `aria-valuenow`. `Grade`: `role="table"` and `row` with button children (`aria-required-children`, `aria-required-parent`). `Banner`: `role="region"` on a `section` (`aria-allowed-role`). `Select`: name is the label, visible text is the value (`label-content-name-mismatch`). `NumberStepper` slider contains focusable buttons (`nested-interactive`).
+- `Switch`: `role="switch"` without `aria-checked` (known). `NumberStepper` and `RangeSlider`: `role="slider"` without `aria-valuenow`. `Grade`: `role="table"` and `row` with button children (`aria-required-children`, `aria-required-parent`). `Select`: name is the label, visible text is the value (`label-content-name-mismatch`). `NumberStepper` slider contains focusable buttons (`nested-interactive`).
 - Some futurist/expressive components log `Animated: useNativeDriver is not supported` once per load on web (seen on Smart home).
 - Shell: a `fab` renders its label vertically in the medium `WideNavigationRail` (768 wide), so Board and Automations use an in-screen "New" button instead.
 - `DatePicker` highlights "today" from the real clock (`new Date()`); the apps pass `month` and `year`, but the highlight can still differ from the fixed 2026-06-15.
 - `scripts/apps-coverage.mjs` no longer counts `ChartAxis` and `StoryText` (helpers, not components), so `--check` is green.
+
+## Batch D notes
+
+Deal Desk (`crm`), Hire Harbor (`hr`), Table Top (`pos`), Maple Door (`homes`) and Trip Loom (`travel`). Each keeps its pure logic in `<slug>-core.js` with node:test tests (money in integer cents, undo state with monotonic counters and a scope per screen). Section badges cannot derive from app state (`AppSection.badge` is static), so these apps show live counts inside screens instead. Section labels `Talent` and `Loan` are short so they fit the bar at 320; their screen titles are Candidates-style and Mortgage.

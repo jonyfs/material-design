@@ -35,11 +35,11 @@ Seed changes: dropped video streaming, news reader (overlap with podcast/feed), 
 | 13 | C | Apps/Smart home "Hearth Hub" | Connected-home owners | Rooms, Devices, Scenes, Automations, Security | Switch, Slider, ColorSwatchPicker, NeonCard, GlassSurface, ChamferPanel, DataReadout, ElasticPress, VariableHeading, TimePicker, Accordion, Banner, MaterialShape, LoadingIndicator | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) [M](https://m3.material.io/components) |
 | 14 | C | Apps/Logistics tracking "Route Radar" | Dispatchers and couriers | Shipments, Map & Route, Fleet, Analytics, Exceptions | TimelineChart, Timeline, HexbinChart, ScatterChart, BarChart, Chip, SegmentedList, Pagination, Breadcrumbs, Autocomplete, SideSheet, Tooltip, EmptyState, LinearProgress, Menu, SwipeableRow | [L](https://developer.android.com/design/ui/large-screens/samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) |
 | 15 | C | Apps/Project management "Task Tide" | Product and delivery teams | Board, Backlog, Timeline, Reports, Team | CommandPalette, Tabs, Chip, ChipInput, Checkbox, TimelineChart, StackedAreaChart, CirclePackChart, Badge, SideSheet, Menu, SegmentedButton, NavigationDrawer, Select, LinearProgress, Toolbar, Breadcrumbs | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [N](https://github.com/android/nowinandroid) |
-| 16 | D | Apps/CRM "Deal Desk" | Sales teams | Pipeline, Contacts, Deals, Reports, Tasks | FunnelChart, BarChart, ChordChart, CirclePackChart, SegmentedList, SwipeableRow, CommandPalette, Autocomplete, Accordion, MaskedField, Select, Pagination, Tabs, NavigationDrawer, Dialog, Chip | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [M](https://m3.material.io/components) |
-| 17 | D | Apps/HR & recruiting "Talent Loop" | Recruiters and hiring managers | Candidates, Jobs, Interviews, People, Analytics | Stepper, ViolinChart, RadarChart, TimelineChart, FileUpload, SignaturePad, Calendar, AppointmentCard, StaffPicker, ChipInput, Rating, RangeSlider, Accordion, PasswordField, Radio, Banner | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [P](https://serpapi.com/google-play-apps-categories) |
+| 16 | D | Apps/CRM "Deal Desk" | Sales teams | Pipeline, Contacts, Deals, Reports, Tasks | FunnelChart, BarChart, ChordChart, CirclePackChart, SegmentedList, SwipeableRow, CommandPalette, Autocomplete, Accordion, MaskedField, Select, Pagination, Tabs, NavigationDrawer, Dialog, Stepper, Checkbox, Snackbar, TextField | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [M](https://m3.material.io/components) |
+| 17 | D | Apps/HR & recruiting "Hire Harbor" | Recruiters and hiring managers | Talent, Jobs, Interviews, People, Analytics | Stepper, ViolinChart, RadarChart, TimelineChart, FileUpload, SignaturePad, Calendar, AppointmentCard, StaffPicker, ChipInput, Rating, RangeSlider, Accordion, PasswordField, Radio, Banner, TimeSlotPicker | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [P](https://serpapi.com/google-play-apps-categories) |
 | 18 | D | Apps/Restaurant POS "Table Top" | Servers and managers | Floor, Orders, Menu, Kitchen, Reports | BusinessHoursEditor, NumberStepper, SplitButton, ButtonGroup, ComboChart, BarChart, WaffleChart, Countdown, Snackbar, SwipeableRow, Dialog, DockedToolbar, Chip, ExpressiveNavBar, Skeleton | [S](https://github.com/android/compose-samples) [L](https://developer.android.com/design/ui/large-screens/samples) [M](https://m3.material.io/components) |
-| 19 | D | Apps/Real estate "Home Finder" | Buyers, renters, agents | Search, Listing, Saved, Tours, Mortgage | Carousel, RangeSlider, Slider, Select, Chip, Calendar, TimeSlotPicker, SignaturePad, FileUpload, ScatterChart, ShortNavigationBar, SideSheet, Accordion, Rating, Tooltip | [S](https://github.com/android/compose-samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) |
-| 20 | D | Apps/Travel booking "Trip Loom" | Leisure and business travellers | Explore, Trips, Itinerary, Bookings, Wallet | DatePicker, Calendar, ExpressiveTextField, Autocomplete, Carousel, Stepper, Timeline, Accordion, MaskedField, Rating, NumberStepper, FabMenu, Tooltip, Snackbar, CircularProgress, MaterialShape | [P](https://serpapi.com/google-play-apps-categories) [L](https://developer.android.com/design/ui/large-screens/samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) |
+| 19 | D | Apps/Real estate "Maple Door" | Buyers, renters, agents | Search, Listing, Saved, Tours, Mortgage | Carousel, RangeSlider, Slider, Select, Chip, DonutChart, LineChart, TimeSlotPicker, SignaturePad, FileUpload, ScatterChart, ShortNavigationBar, SideSheet, Accordion, Rating, Tooltip | [S](https://github.com/android/compose-samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) |
+| 20 | D | Apps/Travel booking "Trip Loom" | Leisure and business travellers | Explore, Trips, Itinerary, Bookings, Wallet | DatePicker, Banner, ExpressiveTextField, Autocomplete, Carousel, Stepper, Timeline, Accordion, MaskedField, Rating, NumberStepper, FabMenu, Tooltip, Snackbar, CircularProgress, MaterialShape | [P](https://serpapi.com/google-play-apps-categories) [L](https://developer.android.com/design/ui/large-screens/samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) |
 
 ## 3. Batches (effort-balanced; A starts with the simplest app)
 | Batch | Apps | Rationale |
@@ -72,21 +72,21 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | Autocomplete | forms | 5 | 4,12,14,16,20 |
 | Avatar | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | Badge | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
-| Banner | collections | 11 | 1,2,3,4,5,6,9,10,11,13,17 |
+| Banner | collections | 12 | 1,2,3,4,5,6,9,10,11,13,17,20 |
 | BarChart | charts | 4 | 1,14,16,18 |
 | BottomSheet | sheets | 1 | 9 |
 | Breadcrumbs | navigation | 3 | 4,14,15 |
 | BusinessHoursEditor | forms | 2 | 10,18 |
 | Button | buttons | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | ButtonGroup | expressive | 2 | 7,18 |
-| Calendar | expressive | 6 | 4,9,10,17,19,20 |
+| Calendar | expressive | 4 | 4,9,10,17 |
 | CandlestickChart | charts | 1 | 12 |
 | Card | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | Carousel | expressive | 6 | 2,3,8,9,19,20 |
 | ChamferPanel | futurist | 1 | 13 |
 | ChartTooltip | charts | 2 | 11,12 |
-| Checkbox | forms | 4 | 2,4,5,15 |
-| Chip | collections | 14 | 1,2,4,5,6,7,8,9,10,14,15,16,18,19 |
+| Checkbox | forms | 5 | 2,4,5,15,16 |
+| Chip | collections | 13 | 1,2,4,5,6,7,8,9,10,14,15,18,19 |
 | ChipInput | forms | 3 | 4,15,17 |
 | ChordChart | charts | 1 | 16 |
 | CirclePackChart | charts | 2 | 15,16 |
@@ -100,7 +100,7 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | Dialog | collections | 5 | 4,6,12,16,18 |
 | Divider | core | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | DockedToolbar | expressive | 2 | 7,18 |
-| DonutChart | charts | 2 | 1,11 |
+| DonutChart | charts | 3 | 1,11,19 |
 | ElasticPress | futurist | 2 | 12,13 |
 | EmptyState | collections | 7 | 2,3,4,5,9,10,14 |
 | ExpressiveNavBar | expressive | 1 | 18 |
@@ -116,7 +116,7 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | IconButton | buttons | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 | LinearProgress | collections | 9 | 1,2,3,4,8,9,11,14,15 |
 | LinearWavyProgress | expressive | 1 | 3 |
-| LineChart | charts | 4 | 6,7,11,12 |
+| LineChart | charts | 5 | 6,7,11,12,19 |
 | List | collections | 6 | 1,2,3,4,6,7 |
 | LoadingIndicator | expressive | 2 | 3,13 |
 | LollipopChart | charts | 2 | 8,12 |
@@ -145,19 +145,19 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | SignaturePad | forms | 4 | 6,9,17,19 |
 | Skeleton | collections | 1 | 18 |
 | Slider | forms | 4 | 3,7,13,19 |
-| Snackbar | collections | 12 | 1,2,3,4,5,6,7,8,9,10,18,20 |
+| Snackbar | collections | 13 | 1,2,3,4,5,6,7,8,9,10,16,18,20 |
 | SplitButton | expressive | 2 | 7,18 |
 | StackedAreaChart | charts | 2 | 11,15 |
 | StaffPicker | forms | 3 | 5,6,17 |
-| Stepper | navigation | 5 | 6,8,9,17,20 |
+| Stepper | navigation | 6 | 6,8,9,16,17,20 |
 | SwipeableRow | collections | 5 | 3,10,14,16,18 |
 | Switch | forms | 7 | 1,2,3,4,10,11,13 |
 | Tabs | navigation | 6 | 2,3,5,10,15,16 |
-| TextField | forms | 7 | 1,2,4,5,6,9,10 |
+| TextField | forms | 8 | 1,2,4,5,6,9,10,16 |
 | Timeline | collections | 6 | 2,5,6,7,14,20 |
 | TimelineChart | charts | 3 | 14,15,17 |
 | TimePicker | expressive | 2 | 10,13 |
-| TimeSlotPicker | forms | 4 | 5,6,10,19 |
+| TimeSlotPicker | forms | 5 | 5,6,10,17,19 |
 | ToggleButton | expressive | 3 | 3,7,12 |
 | Toolbar | expressive | 2 | 10,15 |
 | Tooltip | collections | 5 | 3,10,14,19,20 |
