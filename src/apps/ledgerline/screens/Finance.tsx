@@ -39,7 +39,6 @@ import {Menu} from '../../../components/navigation/Menu';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {Stepper} from '../../../components/navigation/Stepper';
 import {BottomSheet} from '../../../components/sheets/BottomSheet';
-import {AppBarWithSearch} from '../../../components/navigation/AppBarWithSearch';
 import {AppBarRow} from '../../../components/navigation/AppBarRow';
 import {ToggleFab} from '../../../components/buttons/ToggleFab';
 import {Grid, ScrubStrip} from '../../_shared';
@@ -180,7 +179,6 @@ function Invoices() {
   const approve = (id: string) => ctl.run('finance', (x) => sim.approveInvoice(x, id), () => ({screen: 'finance', msg: `Invoice ${id} approved`, undo: {kind: 'approve', id}}));
   return (
     <>
-      <AppBarWithSearch placeholder="Search everything" onExpand={() => ctl.set({overlay: 'palette'})} />
       <AppBarRow actions={[{key: 'new', label: 'Sort by amount', icon: <Icon name="sort" />, onPress: () => setSort('amount')}, {key: 'due', label: 'Sort by due date', icon: <Icon name="event" />, onPress: () => setSort('due')}, {key: 'clear', label: 'Clear filters', icon: <Icon name="filter_alt_off" />, onPress: () => { setQ(''); setStatus('all'); setSort('new'); }}]} />
       <SearchBar value={q} placeholder="Search invoices or customers" onChangeText={(v) => { setQ(v); setPage(1); }} />
       <Filters label="Invoice status" value={status} onChange={(k) => { setStatus(k); setPage(1); }} options={['all', 'draft', 'approved', 'partial', 'paid', 'void', 'refunded'].map((k) => ({key: k, label: k === 'all' ? 'All' : k}))} />

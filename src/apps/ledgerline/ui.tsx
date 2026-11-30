@@ -29,6 +29,7 @@ function NavBridge() {
 /** Live / Paused, speed, burst and the simulated clock. One strip, shown at the top of every section. */
 export function LiveBar() {
   const ctl = useCtl();
+  const compact = useAppNav().layout.sizeClass === 'compact';
   const {colors, typescale} = useTheme();
   const live = useL((s) => s.live);
   const speed = useL((s) => s.speed);
@@ -39,7 +40,7 @@ export function LiveBar() {
       <Button variant={live ? 'filled' : 'tonal'} size="m" icon={<Icon name={live ? 'pause' : 'play_arrow'} />} onPress={() => ctl.setLive(!live)}>{live ? 'Live' : 'Paused'}</Button>
       <SegmentedButton accessibilityLabel="Simulation speed" segments={[{key: '1', label: '1x'}, {key: '2', label: '2x'}, {key: '4', label: '4x'}]} selected={[String(speed)]}
         onChange={(k) => k[0] && ctl.set({speed: Number(k[0]) as 1 | 2 | 4})} />
-      <Button variant="outlined" size="m" icon={<Icon name="bolt" />} onPress={() => ctl.advance(24)}>Simulate burst</Button>
+      <Button variant="outlined" size="m" icon={<Icon name="bolt" />} onPress={() => ctl.advance(24)}>{compact ? 'Burst' : 'Simulate burst'}</Button>
       <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, flexShrink: 1}]}>{`${stamp(clock)} · ${open} open orders`}</Text>
     </View>
   );

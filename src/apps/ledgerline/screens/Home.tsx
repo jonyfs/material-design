@@ -17,6 +17,7 @@ import {Calendar} from '../../../components/expressive/Calendar';
 import {LinearProgress} from '../../../components/collections/LinearProgress';
 import {Skeleton, SkeletonGroup} from '../../../components/collections/Skeleton';
 import {List, ListItem} from '../../../components/collections/List';
+import {AppBarWithSearch} from '../../../components/navigation/AppBarWithSearch';
 import {Grid} from '../../_shared';
 import {sim, useCtl, useL, useSim} from '../store';
 import {Page, HubTabs, useTab, Kpi, Section, Muted} from '../ui';
@@ -48,6 +49,7 @@ function Overview() {
   }
   return (
     <>
+      <AppBarWithSearch placeholder="Search customers, products, invoices" onExpand={() => ctl.set({overlay: 'palette'})} />
       {tourDone ? null : <Banner tone="info" icon="help" title="New here?" actions={[{label: 'Take the tour', onPress: () => ctl.nav.current?.push({screen: 'tour', title: 'Help and tour'})}]}>A one-minute walk through the five sections.</Banner>}
       <Grid minItem={200}>
         <Kpi label="Cash and bank" value={usd(k.cash)} delta={k.cashDelta} trend={s.series.cash.map((c) => c / 100)} onPress={() => open('finance', 'cash')} />
