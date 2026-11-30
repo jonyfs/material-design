@@ -14,7 +14,7 @@ const meta = {
     minRole: {control: 'select', options: [undefined, 'headlineLarge', 'headlineMedium', 'headlineSmall', 'titleLarge']},
   },
   render: (args) => (
-    <View style={{width: 360, alignSelf: 'flex-start'}}>
+    <View style={{width: 360, maxWidth: '100%', alignSelf: 'flex-start'}}>
       <FittedText {...args} />
     </View>
   ),

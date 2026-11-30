@@ -1,14 +1,14 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {fn} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {CopyableText} from './CopyableText';
 import {ThemedText, Rtl} from '../collections/StoryText';
 
 const meta = {
   title: 'Core/CopyableText',
   component: CopyableText,
-  args: {value: 'SUP-7F3K-92QX', label: 'Support ID', copyLabel: 'Copy', copiedLabel: 'Copied', onCopy: fn()},
+  args: {value: 'SUP-7F3K-92QX', label: 'Support ID', copyLabel: 'Copy', copiedLabel: 'Copied', onCopy: fn(() => true)},
   argTypes: {
     value: {control: 'text'},
     label: {control: 'text'},
@@ -22,7 +22,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Press the button: the icon becomes a check and a polite live region says "Copied" for three seconds. */
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({canvasElement, args, step}) => {
+    const canvas = within(canvasElement);
+    const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
+    await step('the live region exists before the copy and is empty', async () => {
+      await expect(status).not.toBeNull();
+      await expect(status.getAttribute('aria-live')).toBe('polite');
+      await expect(status.textContent).toBe('');
+    });
+    await step('pressing the button announces "Copied" in that same region', async () => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Copy Support ID'}));
+      await waitFor(() => expect(status.textContent).toBe('Copied'));
+      await expect(status.textContent).not.toBe('Could not copy'); // negative control
+      await expect(args.onCopy).toHaveBeenCalledWith('SUP-7F3K-92QX');
+    });
+  },
+};
 
 /** With a narrow column or a large font the button wraps below the text instead of overflowing. */
 export const WrapsAtNarrowWidth: Story = {
@@ -45,6 +61,35 @@ export const CopyFails: Story = {
       <ThemedText>Press the button to hear "Could not copy" instead of "Copied".</ThemedText>
     </View>
   ),
+  play: async ({canvasElement}) => {
+    const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Copy Support ID'}));
+    await waitFor(() => expect(status.textContent).toBe('Could not copy'));
+    await expect(status.textContent).not.toBe('Copied'); // negative control
+  },
+};
+
+/** A callback that returns nothing cannot vouch for a web copy that failed: with no clipboard the region says "Could not copy". */
+export const VoidCallbackAfterFailedWebCopy: Story = {
+  args: {onCopy: fn()},
+  render: (args) => <CopyableText {...args} />,
+  beforeEach: () => {
+    const saved = Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard');
+    Object.defineProperty(Navigator.prototype, 'clipboard', {configurable: true, get: () => ({writeText: () => Promise.reject(new Error('denied'))})});
+    const exec = document.execCommand;
+    document.execCommand = () => false;
+    return () => {
+      if (saved) Object.defineProperty(Navigator.prototype, 'clipboard', saved);
+      document.execCommand = exec;
+    };
+  },
+  play: async ({canvasElement, args}) => {
+    const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Copy Support ID'}));
+    await waitFor(() => expect(status.textContent).toBe('Could not copy'));
+    await expect(args.onCopy).toHaveBeenCalled();
+    await expect(status.textContent).not.toBe('Copied');
+  },
 };
 
 export const WithoutLabel: Story = {args: {label: undefined}};

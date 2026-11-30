@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {fn} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {Button} from '../buttons/Button';
 import {List, ListItem} from './List';
@@ -81,7 +81,23 @@ function Flow() {
     </View>
   );
 }
-export const RetryFlow: Story = {render: () => <Flow />};
+export const RetryFlow: Story = {
+  render: () => <Flow />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const region = canvasElement.querySelector('[aria-label="Page content"]') as HTMLElement;
+    const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
+    await step('starts in the error state', async () => {
+      await expect(canvas.getByRole('button', {name: 'Retry'})).toBeTruthy();
+    });
+    await step('Retry unmounts the button; focus lands on the page region, not on the body', async () => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Retry'}));
+      await waitFor(() => expect(document.activeElement).toBe(region));
+      await expect(document.activeElement).not.toBe(document.body); // negative control
+      await expect(status.textContent).toBe('Loading');
+    });
+  },
+};
 
 export const ErrorStateOnly: Story = {render: () => <ErrorState onRetry={fn()} />};
 export const ErrorStateCompact: Story = {render: () => <ErrorState compact headline="Could not load comments" body="Try again in a moment." onRetry={fn()} />};

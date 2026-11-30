@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, StyleSheet} from '../../rn';
+import {View, Text, StyleSheet, Platform, AccessibilityInfo, findNodeHandle} from '../../rn';
+import {webProps, webStyle} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Button} from '../buttons/Button';
@@ -30,6 +31,10 @@ import {loadPhase, untilSlow, loadAnnouncement, DEFAULT_SLOW_AFTER_MS, type Load
  * with the same "Loading" name and the individual bars are hidden. Reduced motion is handled by the
  * skeleton: its pulse stops when the user asks for less motion. The clock needs no per-second tick.
  *
+ * Focus: the Retry button is unmounted by the state change it causes, which would drop keyboard focus to
+ * the page. After a Retry, focus moves to the labelled region that holds the page (`labels.region`, default
+ * "Page content"), so a keyboard user stays where they were and a screen reader announces the region.
+ *
  * All words are props with English defaults.
  */
 export interface LoadingStateProps {
@@ -42,7 +47,7 @@ export interface LoadingStateProps {
   skeleton?: React.ReactNode;
   /** The real content, shown when `state` is `ready`. */
   children?: React.ReactNode;
-  labels?: LoadLabels & {retry?: string; errorHeadline?: string; errorBody?: string; slowTitle?: string};
+  labels?: LoadLabels & {region?: string; retry?: string; errorHeadline?: string; errorBody?: string; slowTitle?: string};
   style?: object;
 }
 
@@ -97,6 +102,7 @@ function DefaultSkeleton() {
 
 export function LoadingState({state, onRetry, slowAfterMs = DEFAULT_SLOW_AFTER_MS, skeleton, children, labels = {}, style}: LoadingStateProps) {
   const {colors} = useTheme();
+  const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
   /* The key of the loading run that went slow. A run is (state, retry count, threshold); comparing keys
      means a new run starts un-slow in the same render instead of showing the old banner for one frame. */
   const [slowRun, setSlowRun] = React.useState('');
@@ -111,12 +117,26 @@ export function LoadingState({state, onRetry, slowAfterMs = DEFAULT_SLOW_AFTER_M
     return () => clearTimeout(id);
   }, [run, state, slowAfterMs]);
 
+  /* After a Retry the pressed button is gone; give focus to the region. Skipped on the first render. */
+  React.useEffect(() => {
+    if (epoch === 0 || !rootRef.current) return;
+    if (Platform.OS === 'web') (rootRef.current as unknown as HTMLElement).focus?.({preventScroll: true});
+    else {
+      const tag = findNodeHandle(rootRef.current as unknown as React.Component);
+      if (tag) AccessibilityInfo.setAccessibilityFocus(tag);
+    }
+  }, [epoch]);
+
   const phase = loadPhase(state, slowRun === run ? slowAfterMs : 0, slowAfterMs);
   const retry = onRetry ? () => { setEpoch((n) => n + 1); onRetry(); } : undefined;
   const retryLabel = labels.retry ?? 'Retry';
 
   return (
-    <View style={[styles.root, {backgroundColor: colors.surface}, style]}>
+    <View
+      ref={rootRef}
+      accessibilityLabel={labels.region ?? 'Page content'}
+      {...webProps({role: 'region', tabIndex: -1})}
+      style={[styles.root, {backgroundColor: colors.surface}, webStyle({outlineStyle: 'none'}), style]}>
       {phase === 'ready' ? children : null}
       {phase === 'error' ? (
         <ErrorState headline={labels.errorHeadline} body={labels.errorBody} onRetry={retry} retryLabel={retryLabel} />

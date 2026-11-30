@@ -2907,6 +2907,8 @@ export interface LoadingStateProps {
     slow?: string;
     error?: string;
     ready?: string;
+    /** Names the region that takes focus after Retry. Default "Page content". */
+    region?: string;
     retry?: string;
     errorHeadline?: string;
     errorBody?: string;
