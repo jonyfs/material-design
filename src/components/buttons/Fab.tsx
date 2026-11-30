@@ -1,6 +1,7 @@
 import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 
@@ -47,7 +48,8 @@ const styles = StyleSheet.create({
 export function Fab({
   variant = 'primary', size = 'medium', icon, label, onPress, accessibilityLabel, style, ...rest
 }: FabProps) {
-  const {colors, shape, elevation} = useTheme();
+  const theme = useTheme();
+  const {colors, shape, elevation} = theme;
   const dim = SIZES[size] || SIZES.medium;
   const radius = shape[RADII[size] || 'large'];
   /* Small is 40dp: extend to the 48dp minimum, 4dp a side at most, without changing layout. */
@@ -99,7 +101,7 @@ export function Fab({
                 ellipsis can only fire spuriously. `Button` was fixed and `Fab` was missed in the same
                 pass, which is why the sweep now classifies by whether the BOX can compress rather
                 than by which file the label lives in. */}
-            {label ? <Text style={[styles.label, {color: skin.content}]}>{label}</Text> : null}
+            {label ? <Text style={[styles.label, textFace(theme), {color: skin.content}]}>{label}</Text> : null}
           </View>
         </>
       )}

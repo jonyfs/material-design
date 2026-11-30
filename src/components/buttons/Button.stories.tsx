@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text} from '../../rn';
 import {expect, within} from 'storybook/test';
-import {useTheme} from '../../theme/ThemeContext';
+import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
 import {Icon} from '../core/Icon';
 import {TextScaleContext} from '../TouchTarget';
@@ -109,5 +109,20 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Save changes'})), {height: 96, width: 48});
+  },
+};
+
+/** Under a theme with its own `typeface.plain` the label takes that family; the icon keeps Material Symbols. */
+export const CustomTypeface: Story = {
+  args: {icon: <Icon name="add" />, children: 'Add item'},
+  decorators: [(Story) => (
+    <ThemeContext.Provider value={{...FALLBACK_THEME, typeface: {...FALLBACK_THEME.typeface, plain: 'Acme Sans'}} as any}>
+      <Story />
+    </ThemeContext.Provider>
+  )],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(getComputedStyle(c.getByText('Add item')).fontFamily).toContain('Acme Sans');
+    await expect(getComputedStyle(c.getByText('add')).fontFamily).toContain('Material Symbols');
   },
 };

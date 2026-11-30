@@ -2,7 +2,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
 import {Fab} from './Fab';
 import {Icon} from '../core/Icon';
-import {within} from 'storybook/test';
+import {expect, within} from 'storybook/test';
+import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
@@ -60,5 +61,20 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Create'})), {height: 56, width: 56});
+  },
+};
+
+/** Under a theme with its own `typeface.plain` the extended label takes that family; the icon keeps Material Symbols. */
+export const CustomTypeface: Story = {
+  args: {label: 'Compose', icon: <Icon name="edit" />, accessibilityLabel: 'Compose'},
+  decorators: [(Story) => (
+    <ThemeContext.Provider value={{...FALLBACK_THEME, typeface: {...FALLBACK_THEME.typeface, plain: 'Acme Sans'}} as any}>
+      <Story />
+    </ThemeContext.Provider>
+  )],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(getComputedStyle(c.getByText('Compose')).fontFamily).toContain('Acme Sans');
+    await expect(getComputedStyle(c.getByText('edit')).fontFamily).toContain('Material Symbols');
   },
 };
