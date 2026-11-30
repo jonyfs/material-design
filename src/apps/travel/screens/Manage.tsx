@@ -37,7 +37,7 @@ export function Itinerary() {
   };
   const remove = (id: string) => set((st: TravelState) => {
     const index = st.activities.findIndex((a) => a.id === id);
-    return index < 0 ? {} : {activities: st.activities.filter((a) => a.id !== id), seq: {...st.seq, undo: st.seq.undo + 1}, actUndo: {act: st.activities[index], index, n: st.seq.undo + 1}};
+    return index < 0 ? {} : {activities: st.activities.filter((a) => a.id !== id), actUndo: {act: st.activities[index], index}};
   });
   const undo = () => set((st: TravelState) => {
     const k = st.actUndo;
@@ -84,7 +84,7 @@ export function Bookings() {
     set((st: TravelState) => ({
       bookings: st.bookings.map((x) => (x.id === b.id ? {...x, status: 'cancelled' as const, refunded: refund} : x)),
       wallet: {...st.wallet, USD: st.wallet.USD + refund}, tx: refund ? [{id: `x${st.seq.tx + 1}`, label: `Refund: ${b.title}`, cents: refund, cur: 'USD' as const}, ...st.tx] : st.tx,
-      seq: {...st.seq, tx: refund ? st.seq.tx + 1 : st.seq.tx, undo: st.seq.undo + 1}, cancelUndo: {bookingId: b.id, refund, n: st.seq.undo + 1},
+      seq: {...st.seq, tx: refund ? st.seq.tx + 1 : st.seq.tx}, cancelUndo: {bookingId: b.id, refund},
     }));
     setTarget(null);
   };
@@ -154,8 +154,8 @@ export function Wallet() {
     if (Number.isNaN(cents) || short) return;
     set((st: TravelState) => st.wallet[dir] < cents ? {} : ({
       wallet: {...st.wallet, [dir]: st.wallet[dir] - cents, [to]: st.wallet[to] + got},
-      tx: [{id: `x${st.seq.tx + 1}`, label: `Converted ${cur(cents, dir)} to ${cur(got, to)}`, cents: -cents, cur: dir}, ...st.tx], seq: {...st.seq, tx: st.seq.tx + 1, undo: st.seq.undo + 1},
-      convertUndo: {from: dir, to, paid: cents, got, n: st.seq.undo + 1},
+      tx: [{id: `x${st.seq.tx + 1}`, label: `Converted ${cur(cents, dir)} to ${cur(got, to)}`, cents: -cents, cur: dir}, ...st.tx], seq: {...st.seq, tx: st.seq.tx + 1},
+      convertUndo: {from: dir, to, paid: cents, got},
     }));
     setAmount('');
   };

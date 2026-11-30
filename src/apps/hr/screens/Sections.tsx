@@ -62,7 +62,7 @@ export function Interviews() {
   const cancel = (id: string) => set((st: HrState) => {
     const index = st.interviews.findIndex((x) => x.id === id);
     if (index < 0) return {};
-    return {interviews: st.interviews.filter((x) => x.id !== id), seq: {...st.seq, undo: st.seq.undo + 1}, cancelUndo: {interview: st.interviews[index], index, n: st.seq.undo + 1}};
+    return {interviews: st.interviews.filter((x) => x.id !== id), cancelUndo: {interview: st.interviews[index], index}};
   });
   const undo = () => set((st: HrState) => {
     const k = st.cancelUndo;
@@ -87,7 +87,7 @@ export function Interviews() {
             return (
               <View key={i.id} style={{gap: 4}}>
                 {w >= 520 ? (
-                  <AppointmentCard start={at(i.day, i.start)} minutes={i.minutes} timeZone="UTC" locale="en-GB" client={{name: c?.name ?? 'Candidate'}} services={[c ? jobOf(c.jobId).title : 'Interview']}
+                  <AppointmentCard start={at(i.day, i.start)} minutes={i.minutes} timeZone="UTC" locale="en-US" client={{name: c?.name ?? 'Candidate'}} services={[c ? jobOf(c.jobId).title : 'Interview']}
                     staff={staff?.name} status="scheduled" />
                 ) : (
                   <Card variant="filled" style={{padding: 16, gap: 2}}>

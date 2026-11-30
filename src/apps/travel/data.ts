@@ -46,14 +46,14 @@ export const bookings: Booking[] = [
 
 export interface TravelState {
   trips: Trip[]; activities: Activity[]; bookings: Booking[]; wallet: {USD: number; EUR: number}; tx: Tx[]; cards: string[];
-  seq: {trip: number; act: number; tx: number; undo: number};
+  seq: {trip: number; act: number; tx: number; booking: number};
   q: string; itTrip: string; fabOpen: boolean; tip: boolean;
-  actUndo: {act: Activity; index: number; n: number} | null;
-  cancelUndo: {bookingId: string; refund: number; n: number} | null;
-  convertUndo: {from: 'USD' | 'EUR'; to: 'USD' | 'EUR'; paid: number; got: number; n: number} | null;
+  actUndo: {act: Activity; index: number} | null;
+  cancelUndo: {bookingId: string; refund: number} | null;
+  convertUndo: {from: 'USD' | 'EUR'; to: 'USD' | 'EUR'; paid: number; got: number} | null;
 }
 export const initialState: TravelState = {
-  trips, activities, bookings, wallet: {USD: 250000, EUR: 80000}, cards: ['4242'], seq: {trip: trips.length, act: activities.length, tx: 2, undo: 0},
+  trips, activities, bookings, wallet: {USD: 250000, EUR: 80000}, cards: ['4242'], seq: {trip: trips.length, act: activities.length, tx: 2, booking: bookings.length},
   tx: [{id: 'x1', label: 'Top up', cents: 300000, cur: 'USD'}, {id: 'x2', label: 'Rail pass', cents: -49500, cur: 'USD'}],
   q: '', itTrip: 'tr1', fabOpen: false, tip: false, actUndo: null, cancelUndo: null, convertUndo: null,
 };

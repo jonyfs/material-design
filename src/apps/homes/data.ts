@@ -40,13 +40,13 @@ export const dayLabel = (d: number) => f.formatDay(f.daysFromAnchor(d));
 export interface HomesState {
   saved: string[]; current: string | null; compare: string[];
   type: string; price: [number, number]; minBeds: number; features: string[]; sort: string; sheet: boolean; view: string;
-  tours: Tour[]; seq: {tour: number; undo: number}; applied: Record<string, boolean>; tip: boolean;
-  saveUndo: {id: string; index: number; n: number; scope: string} | null; tourUndo: {tour: Tour; index: number; n: number} | null;
+  tours: Tour[]; seq: {tour: number}; applied: Record<string, boolean>; tip: boolean;
+  saveUndo: {id: string; index: number; scope: string} | null; tourUndo: {tour: Tour; index: number} | null;
   mort: {price: string; down: number; rate: number; years: number};
 }
 export const initialState: HomesState = {
   saved: ['h2', 'h4'], current: null, compare: [], type: '', price: [PRICE_MIN, PRICE_MAX], minBeds: 0, features: [], sort: 'price-asc', sheet: false, view: 'list',
   tours: [{id: 'tour1', listingId: 'h2', day: 2, start: 10 * 60, minutes: 30, rating: 0}, {id: 'tour2', listingId: 'h4', day: -3, start: 14 * 60, minutes: 30, rating: 0}],
-  seq: {tour: 2, undo: 0}, applied: {}, tip: false, saveUndo: null, tourUndo: null,
+  seq: {tour: 2}, applied: {}, tip: false, saveUndo: null, tourUndo: null,
   mort: {price: '450000', down: 20, rate: 6.5, years: 30},
 };

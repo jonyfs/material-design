@@ -65,14 +65,14 @@ export const HISTORY: Record<string, number[]> = {
 export interface HrState {
   candidates: Candidate[]; interviews: Interview[]; people: Person[];
   /** Monotonic counters: ids are never reused, even after Undo restores something. */
-  seq: {cand: number; intv: number; person: number; undo: number};
+  seq: {cand: number; intv: number; person: number};
   fJob: string; fSkills: string[]; fMin: number;
-  rejectUndo: {id: string; from: Stage; n: number} | null;
-  cancelUndo: {interview: Interview; index: number; n: number} | null;
+  rejectUndo: {id: string; from: Stage} | null;
+  cancelUndo: {interview: Interview; index: number} | null;
   interviewTab: string; peopleDept: string;
 }
 export const initialState: HrState = {
-  candidates, interviews, people, seq: {cand: candidates.length, intv: interviews.length, person: people.length, undo: 0},
+  candidates, interviews, people, seq: {cand: candidates.length, intv: interviews.length, person: people.length},
   fJob: '', fSkills: [], fMin: 0, rejectUndo: null, cancelUndo: null, interviewTab: 'upcoming', peopleDept: '',
 };
 

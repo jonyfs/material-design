@@ -73,7 +73,7 @@ export function Tours() {
   const up = sorted.filter((t) => t.day >= 0), past = sorted.filter((t) => t.day < 0);
   const cancel = (id: string) => set((st: HomesState) => {
     const index = st.tours.findIndex((t) => t.id === id);
-    return index < 0 ? {} : {tours: st.tours.filter((t) => t.id !== id), seq: {...st.seq, undo: st.seq.undo + 1}, tourUndo: {tour: st.tours[index], index, n: st.seq.undo + 1}};
+    return index < 0 ? {} : {tours: st.tours.filter((t) => t.id !== id), tourUndo: {tour: st.tours[index], index}};
   });
   const u = s.tourUndo;
   const blocked = u ? homes.tourConflict(s.tours, u.tour) : false;
@@ -133,7 +133,7 @@ export function TourBook({route}: {route: Route}) {
     <ScreenScroll maxWidth={600}>
       <Txt c="onSurfaceVariant">{`Tour of ${l.title}, 30 minutes. Times you already booked are disabled.`}</Txt>
       <Select label="Day" value={day} options={[1, 2, 3, 4, 5, 6, 7].map((n) => ({label: dayLabel(n), value: String(n)}))} onChange={(v) => { setDay(v); setSlot(''); }} />
-      <TimeSlotPicker slots={slots} selected={slot} timeZone="UTC" locale="en-GB" onSelect={setSlot} />
+      <TimeSlotPicker slots={slots} selected={slot} timeZone="UTC" locale="en-US" onSelect={setSlot} />
       <NumberStepper label="People joining" min={1} max={6} value={guests} onChange={setGuests} />
       <Button variant="filled" size="m" disabled={picked === undefined} onPress={book}>{picked !== undefined ? `Book ${homes.formatMinutes(picked)}` : 'Book tour'}</Button>
     </ScreenScroll>

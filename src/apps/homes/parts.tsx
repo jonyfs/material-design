@@ -12,7 +12,7 @@ export function toggleSave(set: Set, id: string, scope: string) {
   set((s: HomesState) => {
     const index = s.saved.indexOf(id);
     if (index < 0) return {saved: [...s.saved, id]};
-    return {saved: s.saved.filter((x) => x !== id), compare: s.compare.filter((x) => x !== id), seq: {...s.seq, undo: s.seq.undo + 1}, saveUndo: {id, index, n: s.seq.undo + 1, scope}};
+    return {saved: s.saved.filter((x) => x !== id), compare: s.compare.filter((x) => x !== id), saveUndo: {id, index, scope}};
   });
 }
 

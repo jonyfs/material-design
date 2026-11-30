@@ -77,11 +77,11 @@ export function NewTrip({route}: {route: Route}) {
       const base = dest.nightly * n * rooms;
       const tax = Math.round((base * TAX_BP) / 10000);
       const parts = [base, tax, FEE * n * rooms];
-      const booking = {id: `b${st.bookings.length + 1}`, tripId: id, kind: 'Stay' as const, title: `${dest.name} stay, ${travel.plural(n, 'night')}`, parts, inDays: Math.max(0, travel.nights('2026-06-15', form.start)), status: 'confirmed' as const, refunded: 0};
+      const booking = {id: `b${st.seq.booking + 1}`, tripId: id, kind: 'Stay' as const, title: `${dest.name} stay, ${travel.plural(n, 'night')}`, parts, inDays: Math.max(0, travel.nights('2026-06-15', form.start)), status: 'confirmed' as const, refunded: 0};
       return {
         trips: [...st.trips, {id, destId: dest.id, name: form.name.trim(), start: form.start, end: form.end, travellers: form.travellers}], bookings: [...st.bookings, booking],
         wallet: {...st.wallet, USD: st.wallet.USD - price}, tx: [{id: `x${st.seq.tx + 1}`, label: booking.title, cents: -price, cur: 'USD' as const}, ...st.tx],
-        seq: {...st.seq, trip: st.seq.trip + 1, tx: st.seq.tx + 1}, itTrip: id,
+        seq: {...st.seq, trip: st.seq.trip + 1, tx: st.seq.tx + 1, booking: st.seq.booking + 1}, itTrip: id,
       };
     });
     nav.back();

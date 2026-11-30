@@ -37,7 +37,7 @@ export function CandidateDetail({route}: {route: Route}) {
   const move = (to: Stage) => set((st: HrState) => patch(st, c.id, {stage: to, offer: to === 'offer' && c.offer == null ? job.range[0] + 5000 : c.offer}));
   const reject = () => {
     setDialog(false);
-    set((st: HrState) => ({...patch(st, c.id, {stage: 'rejected'}), seq: {...st.seq, undo: st.seq.undo + 1}, rejectUndo: {id: c.id, from: c.stage, n: st.seq.undo + 1}}));
+    set((st: HrState) => ({...patch(st, c.id, {stage: 'rejected'}), rejectUndo: {id: c.id, from: c.stage}}));
   };
   const undo = () => set((st: HrState) => {
     const k = st.rejectUndo;
@@ -114,7 +114,7 @@ export function Schedule({route}: {route: Route}) {
       <Txt c="onSurfaceVariant">{`Interview with ${c.name}, ${LEN} minutes. Times already booked for the interviewer are disabled.`}</Txt>
       <StaffPicker staff={STAFF} selected={staff} onSelect={(id) => { setStaff(id); setSlot(''); }} />
       <Select label="Day" value={day} options={[1, 2, 3, 4, 5].map((n) => ({label: dayLabel(n), value: String(n)}))} onChange={(v) => { setDay(v); setSlot(''); }} />
-      {staff ? <TimeSlotPicker slots={slots} selected={slot} timeZone="UTC" locale="en-GB" onSelect={setSlot} /> : <Txt c="onSurfaceVariant">Choose an interviewer to see free times.</Txt>}
+      {staff ? <TimeSlotPicker slots={slots} selected={slot} timeZone="UTC" locale="en-US" onSelect={setSlot} /> : <Txt c="onSurfaceVariant">Choose an interviewer to see free times.</Txt>}
       <Button variant="filled" size="m" disabled={!staff || picked === undefined} onPress={confirm}>{picked !== undefined ? `Book ${hr.formatMinutes(picked)}` : 'Book interview'}</Button>
     </ScreenScroll>
   );
