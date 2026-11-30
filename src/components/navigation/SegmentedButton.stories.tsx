@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
 import {narrow, narrowRtl} from './storyFrames';
+import {expect, userEvent, within} from 'storybook/test';
 
 const segments = [
   {key: 'day', label: 'Day'},
@@ -25,6 +26,34 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+/**
+ * Single-select is a radio group with roving focus: one tab stop on the selected segment, arrows move
+ * selection and focus together (wrapping), Home and End jump to the ends.
+ */
+export const Keyboard: Story = {
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const radio = (name: string) => canvas.getByRole('radio', {name});
+    await step('Tab lands on the selected segment only', async () => {
+      await userEvent.tab();
+      await expect(radio('Week')).toHaveFocus();
+      await expect(radio('Day')).toHaveAttribute('tabindex', '-1');
+    });
+    await step('ArrowRight moves focus and selection together', async () => {
+      await userEvent.keyboard('{ArrowRight}');
+      await expect(radio('Month')).toHaveFocus();
+      await expect(radio('Month')).toHaveAttribute('aria-checked', 'true');
+      await expect(radio('Week')).toHaveAttribute('aria-checked', 'false');
+    });
+    await step('Home and End jump to the ends', async () => {
+      await userEvent.keyboard('{Home}');
+      await expect(radio('Day')).toHaveFocus();
+      await expect(radio('Day')).toHaveAttribute('aria-checked', 'true');
+      await userEvent.keyboard('{End}');
+      await expect(radio('Month')).toHaveFocus();
+    });
+  },
+};
 export const MultiSelect: Story = {args: {multiSelect: true, accessibilityLabel: 'Visible ranges', selected: ['day', 'month']}};
 export const WithIcons: Story = {
   args: {
