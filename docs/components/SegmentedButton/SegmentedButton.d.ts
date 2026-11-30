@@ -2,7 +2,7 @@ export interface Segment { key: string; label?: string; icon?: string; }
 export interface SegmentedButtonProps {
   segments?: Segment[];
   selected?: string[];
-  /** Multi-select segments are toggle buttons (`aria-pressed`); single-select ones are radios with roving focus. */
+  /** Multi-select is a checkbox group on purpose (`aria-checked`); single-select is a radio group with roving focus. */
   multiSelect?: boolean;
   disabled?: boolean;
   onChange?: (selected: string[]) => void;

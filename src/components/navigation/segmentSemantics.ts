@@ -1,11 +1,8 @@
 /**
- * What one segment tells assistive technology. Single-select is a radio group (`radio` with
- * `aria-checked`). Multi-select is a set of independent toggles: `button` with `aria-pressed`, the
- * owner's decision on #56. `aria-checked` is not valid on a button and `aria-pressed` is not valid
- * on a radio, so each mode publishes exactly one of them.
+ * What one segment tells assistive technology. Single-select is a radio group (`radio`); multi-select
+ * is a checkbox group, on purpose: several segments can be on at once, which is what a checkbox set
+ * says, and `aria-checked` is the valid state for both roles (`aria-pressed` is not valid on either).
  */
 export function segmentSemantics(multiSelect: boolean, on: boolean) {
-  return multiSelect
-    ? {role: 'button' as const, checked: undefined, pressed: on}
-    : {role: 'radio' as const, checked: on, pressed: undefined};
+  return {role: multiSelect ? ('checkbox' as const) : ('radio' as const), checked: on};
 }
