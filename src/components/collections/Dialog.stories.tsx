@@ -46,6 +46,11 @@ export const LongContent: Story = {
   args: {headline: 'Discard this draft and all of its attached comments?', children: [LONG, LONG, LONG, LONG, LONG, LONG, LONG].join(' ')},
   render: (args) => <Demo {...args} />,
 };
+/** `bodyLabel` names the scrollable body, in place of the headline fallback. */
+export const CustomBodyLabel: Story = {
+  args: {headline: 'Discard this draft?', bodyLabel: 'Draft details', children: [LONG, LONG, LONG, LONG, LONG, LONG, LONG].join(' ')},
+  render: (args) => <Demo {...args} initialOpen />,
+};
 export const LongActionLabels: Story = {
   args: {
     actions: <><Button variant="text">Keep editing this draft</Button><Button variant="text">Discard draft and comments</Button></>,

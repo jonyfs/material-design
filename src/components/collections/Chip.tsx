@@ -3,7 +3,7 @@ import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
-import {chipSemantics} from './chipA11y';
+import {chipSemantics, removeName} from './chipA11y';
 import {TouchTarget} from '../TouchTarget';
 import {slopFor} from '../targetSlop';
 
@@ -25,6 +25,8 @@ export interface ChipProps {
   disabled?: boolean;
   onPress?: () => void;
   onClose?: () => void;
+  /** Accessible name of the remove button on an input chip: the full text, or a function of the chip label. Defaults to `Remove <label>`. */
+  removeLabel?: string | ((label: string) => string);
   style?: object;
 }
 
@@ -33,7 +35,7 @@ const styles = StyleSheet.create({
   label: {flexShrink: 1},
 });
 
-export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, style}: ChipProps) {
+export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, removeLabel, style}: ChipProps) {
   const {colors, typescale} = useTheme();
   const filled = selected;
   const showCheck = variant === 'filter' && selected;
@@ -49,7 +51,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
         </Pressable>
-        <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Remove ' + label} hitSlop={15} style={{borderRadius: 9}}>
+        <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={15} style={{borderRadius: 9}}>
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
       </View>
@@ -90,7 +92,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       {variant === 'input' && onClose ? (
         /* hitSlop 15, not 8: the glyph is 18dp, so 8 reaches 34 and the M3 minimum is 48. The close
            affordance is the smallest target in the library and was the one still under it. */
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={'Remove ' + label} hitSlop={15}>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={15}>
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
       ) : null}

@@ -22,6 +22,14 @@ export const Default: Story = {};
 export const Assist: Story = {args: {label: 'Add to calendar', icon: 'event'}};
 export const Filter: Story = {args: {variant: 'filter', label: 'Open now', selected: true}};
 export const Input: Story = {args: {variant: 'input', label: 'jane@example.com', onClose: () => {}}};
+/** The remove button's name comes from `removeLabel` (a string, or a function of the label), not from a built-in English phrase. */
+export const CustomRemoveLabel: Story = {
+  args: {variant: 'input', label: 'jane@example.com', onClose: () => {}, removeLabel: (l: string) => `Drop ${l}`},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('button', {name: 'Drop jane@example.com'})).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', {name: /^Remove /})).toBeNull();
+  },
+};
 export const Suggestion: Story = {args: {variant: 'suggestion', label: 'Nearby'}};
 export const Disabled: Story = {args: {disabled: true}};
 export const FilterSet: Story = {

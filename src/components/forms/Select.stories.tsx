@@ -25,6 +25,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+/** The empty-state text is a prop, so an app passes its own translation instead of the built-in `Select`. */
+export const CustomPlaceholder: Story = {args: {placeholder: 'Choose a service'}};
 export const WithValue: Story = {args: {value: 'coloring'}};
 export const WithHelperText: Story = {args: {supporting: 'Choose the service to book'}};
 export const Error: Story = {args: {error: true, errorText: 'A service is required'}};

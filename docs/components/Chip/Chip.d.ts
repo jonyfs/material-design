@@ -6,6 +6,8 @@ export interface ChipProps {
   disabled?: boolean;
   onPress?: () => void;
   onClose?: () => void;
+  /** Accessible name of an input chip's remove button: the full text, or a function of the chip label. Defaults to `Remove <label>`. */
+  removeLabel?: string | ((label: string) => string);
   style?: object;
 }
 

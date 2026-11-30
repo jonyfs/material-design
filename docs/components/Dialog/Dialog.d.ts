@@ -7,6 +7,8 @@ export interface DialogProps {
   /** Stack the action row vertically when two labels would collide — a call-site decision. */
   stackedActions?: boolean;
   onDismiss?: () => void;
+  /** Accessible name of the scrollable body when it overflows. Defaults to the headline, then `Dialog content`; pass your own translation. */
+  bodyLabel?: string;
   style?: object;
 }
 
