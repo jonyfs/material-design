@@ -60,6 +60,8 @@ export function Ops() {
 }
 
 type StockRow = ReturnType<typeof stockRows>[number];
+/** A coarse signature: the charts redraw when a figure moves by a visible step, not on every unit sold. */
+const coarse = (rows: StockRow[]) => JSON.stringify(rows.map((r) => [r.total >> 4, r.free >> 4, Math.round(r.value / 500)]));
 /** The five stock charts: re-render only when the stock figures they draw change, not on every tick. */
 const StockCharts = React.memo(function StockCharts({all, cats, treemap}: {all: StockRow[]; cats: string[]; treemap: {label: string; value: number}[]}) {
   return (
@@ -71,7 +73,7 @@ const StockCharts = React.memo(function StockCharts({all, cats, treemap}: {all: 
       <Section title="Cost and stock density"><HexbinChart height={200} radius={22} points={all.map((r) => ({x: r.cost, y: r.total}))} title="Density" accessibilityLabel="Hexbin of cost and stock" /></Section>
     </Grid>
   );
-}, (p, n) => JSON.stringify(p.all) === JSON.stringify(n.all));
+}, (p, n) => coarse(p.all) === coarse(n.all));
 
 function Stock() {
   const nav = useAppNav();

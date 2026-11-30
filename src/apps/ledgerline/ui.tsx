@@ -118,7 +118,7 @@ export function Filters({options, value, onChange, label}: {options: {key: strin
 
 export type Col = {key: string; label: string; render?: 'text' | 'number' | 'bar' | 'heat'; currency?: string; width?: number};
 /** Grade table with a title and a row handler. Money columns hold dollars (cents / 100). */
-export function DataTable({title, columns, rows, onRow, height = 320}: {title: string; columns: Col[]; rows: Record<string, unknown>[]; onRow?: (row: Record<string, unknown>) => void; height?: number}) {
+function DataTableView({title, columns, rows, onRow, height = 320}: {title: string; columns: Col[]; rows: Record<string, unknown>[]; onRow?: (row: Record<string, unknown>) => void; height?: number}) {
   const [sort, setSort] = React.useState<{key: string; dir: 'asc' | 'desc'} | null>(null);
   const sorted = React.useMemo(() => {
     if (!sort) return rows;
@@ -129,6 +129,9 @@ export function DataTable({title, columns, rows, onRow, height = 320}: {title: s
     <Grade locale="en-US" title={title} columns={columns} rows={sorted} height={height} sortKey={sort?.key} sortDir={sort?.dir} onSort={(key, dir) => setSort({key, dir})} onRowPress={onRow ? (r) => onRow(r) : undefined} />
   );
 }
+
+/** Re-renders only when the rows, columns, title or height change (a tick that leaves the table alone costs nothing). */
+export const DataTable = React.memo(DataTableView, (a, b) => a.title === b.title && a.height === b.height && JSON.stringify(a.columns) === JSON.stringify(b.columns) && JSON.stringify(a.rows) === JSON.stringify(b.rows));
 
 /** A read-only status pill (plain text, not pressable). */
 export function StatusChip({status}: {status: string}) {
