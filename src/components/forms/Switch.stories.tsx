@@ -6,7 +6,7 @@ const meta = {
   title: 'Forms/Switch',
   component: Switch,
   args: {value: false, disabled: false, icons: false, accessibilityLabel: 'Notifications'},
-  argTypes: {value: {control: 'boolean'}, disabled: {control: 'boolean'}, icons: {control: 'boolean'}},
+  argTypes: {value: {control: 'boolean'}, disabled: {control: 'boolean'}, icons: {control: 'boolean'}, rtl: {control: 'boolean'}},
   render: (args) => {
     const [v, setV] = React.useState(!!args.value);
     React.useEffect(() => setV(!!args.value), [args.value]);
@@ -25,3 +25,6 @@ export const DisabledOn: Story = {args: {disabled: true, value: true}};
 
 /** The accessible role, name and checked state are exposed to the DOM, not only to native. */
 export const Labelled: Story = {args: {accessibilityLabel: 'Email notifications', value: true}};
+
+/** Mirrored: on is the left end. The thumb moves once, with no bounce, in either direction. */
+export const Rtl: Story = {args: {rtl: true, value: true}};
