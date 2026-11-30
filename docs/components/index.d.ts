@@ -2957,7 +2957,7 @@ export interface SnackbarApi {
 
 export interface SnackbarHostProps {
   children?: React.ReactNode;
-  /** Default ms a message stays. Default 6000. */
+  /** Default ms a message stays. Default 6000; a message with an action stays at least 10000 unless it sets its own `duration`. */
   duration?: number | null;
   /** Accessible name of the close control. Default "Close". */
   closeLabel?: string;

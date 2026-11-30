@@ -1,7 +1,9 @@
 import React from 'react';
-import {View, StyleSheet} from '../../rn';
+import {View, StyleSheet, Platform} from '../../rn';
+import {webProps} from '../../webStyle';
 import {Snackbar} from './Snackbar';
 import {snackbarReducer, emptyQueue, type SnackbarTone} from './snackbarQueue.js';
+import {messageDuration, consume} from './snackbarTimer.js';
 
 /**
  * One visible snackbar at a time, with a queue and priorities, on top of the plain `Snackbar`.
@@ -29,9 +31,14 @@ import {snackbarReducer, emptyQueue, type SnackbarTone} from './snackbarQueue.js
  * called the hook unmounts, every message it scoped (visible or waiting) is dropped. Without a scope a
  * message lives until it times out or is dismissed.
  *
- * Timing: `duration` ms (default 6000 here, 10000 is a good value for a message with an action, `null`
- * keeps it until dismissed or replaced). It restarts when a message becomes visible, including a same-id
- * update. An action press runs its handler and dismisses; the close control dismisses.
+ * Timing: `duration` ms (default 6000, `null` keeps it until dismissed or replaced). A message with an
+ * action stays at least 10 s unless it sets its own `duration` (M3 gives actions the longest time so they
+ * can be reached; see `messageDuration`). The timer restarts when a message becomes visible, including a
+ * same-id update. It PAUSES while the pointer is over the snackbar or focus is inside it, and resumes with
+ * the time that was left, so a message cannot vanish under the cursor or while a keyboard user is on its
+ * action. Escape dismisses the visible message (web). An action press runs its handler and dismisses; the
+ * close control dismisses. Nothing here animates, so there is no motion to reduce; the only motion-related
+ * rule that applies is that the message never leaves while the user is interacting with it.
  *
  * Accessibility: the live region of `Snackbar` stays mounted for the whole life of the host, empty when
  * nothing shows, so each new message is a change that screen readers announce. `closeLabel` is a prop.
@@ -64,7 +71,7 @@ export interface SnackbarApi {
 
 export interface SnackbarHostProps {
   children?: React.ReactNode;
-  /** Default ms a message stays. Default 6000. */
+  /** Default ms a message stays. Default 6000; a message with an action stays at least 10000 unless it sets its own. */
   duration?: number | null;
   /** Accessible name of the close control. Default "Close". */
   closeLabel?: string;
@@ -96,16 +103,42 @@ export function SnackbarHost({children, duration = 6000, closeLabel = 'Close', i
     dropScope: (scope: string) => dispatch({type: 'dropScope', scope}),
   }), []);
 
-  const ms = current ? (current.duration === undefined ? duration : current.duration) : null;
+  const ms = current ? messageDuration(current, duration) : null;
+  /* Pause while hovered or focused. The refs hold the two causes; `paused` is their union as state. */
+  const hovered = React.useRef(false);
+  const focused = React.useRef(false);
+  const [paused, setPaused] = React.useState(false);
+  const sync = () => setPaused(hovered.current || focused.current);
+  const remaining = React.useRef(0);
+  const run = React.useRef('');
+  React.useEffect(() => {
+    if (!current) { hovered.current = false; focused.current = false; setPaused(false); }
+  }, [current]);
   React.useEffect(() => {
     if (!current || ms === null || ms === undefined) return undefined;
+    // `shown` changes every time a message becomes visible, so a same-id update starts a fresh run.
+    const key = `${current.id}|${state.shown}`;
+    if (run.current !== key) { run.current = key; remaining.current = ms; }
+    if (paused) return undefined;
+    const startedAt = Date.now();
     const id = setTimeout(() => {
       current.onDismiss?.('timeout');
       dispatch({type: 'dismiss', id: current.id});
-    }, ms);
-    return () => clearTimeout(id);
-    // `shown` changes every time a message becomes visible, which restarts the timer for a same-id update.
-  }, [current?.id, state.shown, ms]);
+    }, remaining.current);
+    return () => { clearTimeout(id); remaining.current = consume(remaining.current, Date.now() - startedAt); };
+  }, [current?.id, state.shown, ms, paused]);
+
+  /* Escape dismisses the visible message, wherever focus is (web). */
+  React.useEffect(() => {
+    if (!current || Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      current.onDismiss?.('close');
+      dispatch({type: 'dismiss', id: current.id});
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [current?.id, state.shown]);
 
   const closeCurrent = (reason: 'close' | 'action') => {
     if (!current) return;
@@ -117,6 +150,17 @@ export function SnackbarHost({children, duration = 6000, closeLabel = 'Close', i
     <Context.Provider value={api}>
       <View style={[styles.host, style]}>
         {children}
+        {/* A box-none overlay carries the hover and focus handlers: it receives no pointer events itself, but
+            enter and leave of its children reach it. Inline hosts sit in the layout, so they get a plain wrapper. */}
+        <View
+          pointerEvents="box-none"
+          style={inline ? undefined : StyleSheet.absoluteFill}
+          {...webProps({
+            onMouseEnter: () => { hovered.current = true; sync(); },
+            onMouseLeave: () => { hovered.current = false; sync(); },
+            onFocus: () => { focused.current = true; sync(); },
+            onBlur: () => { focused.current = false; sync(); },
+          })}>
         <Snackbar
           open={!!current}
           inline={inline}
@@ -127,6 +171,7 @@ export function SnackbarHost({children, duration = 6000, closeLabel = 'Close', i
           action={current?.action ? {label: current.action.label, onPress: () => { current.action?.onPress?.(); closeCurrent('action'); }} : undefined}>
           {current?.message}
         </Snackbar>
+        </View>
       </View>
     </Context.Provider>
   );
