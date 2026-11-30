@@ -2,7 +2,8 @@ import React from 'react';
 import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextField} from '../forms/TextField';
-import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
+import {gridCellWidth} from './dateGrid';
+import {inputState,isIsoDate, shouldNotifyInvalid} from './dateInput';
 
 /**
  * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
@@ -101,8 +102,9 @@ const styles = StyleSheet.create({
   card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: 28, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
   nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4},
-  dowRow: {flexDirection: 'row', paddingHorizontal: 8},
-  grid: {flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8},
+  /* No padding of their own: `gridCellWidth` divides exactly the card's inner width by seven. */
+  dowRow: {flexDirection: 'row'},
+  grid: {flexDirection: 'row', flexWrap: 'wrap'},
   cell: {alignItems: 'center', justifyContent: 'center', height: 44},
   icon: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center'},
   action: {height: 40, paddingHorizontal: 12, justifyContent: 'center'},
@@ -129,7 +131,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const wasInvalid = React.useRef(false);
   /* Cells follow the card's measured width, so the grid fits a 312px column instead of overflowing 360. */
   const [cardW, setCardW] = React.useState(360);
-  const cellW = (Math.min(cardW, 360) - 24) / 7;
+  const cellW = gridCellWidth(cardW);
   const first = ((Math.trunc(firstDayOfWeek) % 7) + 7) % 7;
 
   const fmt = React.useMemo(() => ({

@@ -53,3 +53,10 @@ accessibility tree, so the selected day would never be announced.
 The footer shows only the actions that have a handler: `onCancel` for Cancel, `onConfirm` (receives
 the current selection) for OK. With neither, there is no footer — a picker whose selection applies
 immediately should not show buttons that do nothing.
+
+## Layout
+
+The month grid and the weekday row are seven columns of one cell width, `(min(card, 360) - 24) / 7`: 48dp
+on the full 360dp card, 42dp on a 320dp one (the cells stay 44dp tall). They add no padding of their own.
+A previous version took the card padding off the cell width but kept 8dp of row padding, so seven cells did
+not fit and the grid wrapped after six while the weekday row clipped.

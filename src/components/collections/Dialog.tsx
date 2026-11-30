@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {dialogMaxHeight} from './dialogSizing';
 import {useScrollableBody} from '../useScrollableBody';
 import {webProps} from '../../webStyle';
-import {dialogRole, scrimA11y} from './dialogA11y';
+import {dialogRole, scrimA11y, scrimWebProps, describedBy} from './dialogA11y';
 import type {DialogRole} from './dialogA11y';
 
 /**
@@ -53,7 +53,9 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
   const surface = React.useRef(null);
   const {height: windowHeight} = useWindowDimensions();
   const bodyProps = useScrollableBody(bodyLabel ?? headline ?? 'Dialog content');
-  const hid = React.useMemo(() => 'md-dialog-' + ++dialogUid, []);
+  const uid = React.useMemo(() => ++dialogUid, []);
+  const hid = 'md-dialog-' + uid;
+  const bid = hid + '-body';
   /* Was `role="alert"` with no modal behaviour: focus stayed behind the scrim, Tab walked the page
      underneath and the scrim's "Dismiss" was the first tab stop. Now a dialog: focus moves in, Tab is
      trapped, Escape dismisses, and focus returns to the control that opened it. */
@@ -65,13 +67,16 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
       {/* The scrim is a pointer target only — invisible to the keyboard and to assistive tech. */}
       <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
         accessibilityElementsHidden={scrim.hidden} accessibilityRole={scrim.accessibilityRole}
-        accessibilityLabel={scrim.accessibilityLabel} tabIndex={-1} />
+        accessibilityLabel={scrim.accessibilityLabel} tabIndex={-1}
+        /* react-native-web 0.21 drops accessibilityElementsHidden, so the web gets aria-hidden itself. */
+        {...webProps(scrimWebProps(dismissLabel))} />
       <View
         ref={surface}
         accessibilityRole={dialogRole(role) as any}
         {...webProps({role: dialogRole(role), 'aria-modal': true})}
         accessibilityViewIsModal
         aria-labelledby={headline ? hid : undefined}
+        aria-describedby={describedBy({role, textBody: typeof children === 'string', hasBody: children != null, id: bid})}
         style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, style]}>
         {icon ? <View style={{alignItems: 'center', marginBottom: 16}}>{icon}</View> : null}
         {headline ? (
@@ -81,7 +86,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
         ) : null}
         {/* The body scrolls inside the surface so a long message or form never pushes the action row off
             screen; headline and actions stay pinned. */}
-        <ScrollView style={styles.body} {...bodyProps}>
+        <ScrollView nativeID={bid} style={styles.body} {...bodyProps}>
           {typeof children === 'string'
             ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
             : children}

@@ -23,3 +23,13 @@ cannot query whether the text fits the way a container query could, so it is you
 The only built-in phrase is the accessible name of an overflowing body: `bodyLabel`, then the
 `headline`, then `Dialog content`. Pass `bodyLabel` (and `dismissLabel` to expose the scrim as a named
 dismiss button) in your language.
+
+## Accessibility on the web
+
+react-native-web 0.21 drops `accessibilityViewIsModal`, `accessibilityElementsHidden` and `accessibilityState`,
+so the component writes the ARIA itself and keeps the native props for device. The surface carries
+`role="dialog"` (or `alertdialog` with `role="alertdialog"`), `aria-modal="true"`, `aria-labelledby` (the
+headline) and `aria-describedby` (the body: a text `children` always, any other `children` for an
+`alertdialog`). Without `dismissLabel` the scrim has `aria-hidden="true"`; with it, the scrim is a named
+button that stays out of the Tab order. Pass `initialFocusRef` to start focus on the safest action of a
+destructive dialog.
