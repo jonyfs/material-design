@@ -4,6 +4,7 @@ import {View, Text, Pressable, StyleSheet, useModalFocus, useRovingFocus} from '
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
+import {spaceKeyHandler} from '../forms/space-key.js';
 import {nextSelection, itemRole, isChecked, flattenGroups, type MenuSelectionMode} from './menuSelection.js';
 
 /**
@@ -96,10 +97,14 @@ export function GroupedMenu({open = true, groups, onSelectionChange, onAction, o
                 if (mode === 'none') onAction?.(it.key, g.key);
                 else onSelectionChange?.(g.key, nextSelection(mode, selected, it.key));
               };
+              const rv = roving(idx);
+              /* react-native-web activates on Space only for role=button, so checkbox and radio items need it added. */
+              const onKeyDown = mode === 'none' ? rv.onKeyDown : (e: {key: string; repeat?: boolean; preventDefault?: () => void}) => { rv.onKeyDown(e); spaceKeyHandler(press)(e); };
               return (
                 <Pressable
                   key={it.key}
-                  {...roving(idx)}
+                  {...rv}
+                  {...webProps({onKeyDown})}
                   {...webProps({role: itemRole(mode), 'aria-checked': checked, 'aria-disabled': it.disabled || undefined})}
                   onPress={press}
                   disabled={it.disabled}
