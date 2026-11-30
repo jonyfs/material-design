@@ -5,3 +5,4 @@ export {AppFrame, appArgs, appArgTypes, appParameters} from './AppStory';
 export {SectionTitle, Grid, Placeholder} from './ui';
 export {fixtures, layout} from './core';
 export type {Route, Device, SizeClass, AppLayout} from './core';
+export {Deco, Panel, ScrubStrip, WithOverlay} from './extras';
