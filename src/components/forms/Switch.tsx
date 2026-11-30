@@ -1,6 +1,8 @@
 import React from 'react';
-import {Pressable, View, Animated, StyleSheet} from '../../rn';
+import {Pressable, Animated, StyleSheet, I18nManager, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {motion} from '../../theme/tokens.js';
+import {toRNSpring} from '../../theme/spring.js';
 import {Icon} from '../core/Icon';
 import {spaceKeyHandler} from './space-key.js';
 
@@ -9,8 +11,13 @@ import {spaceKeyHandler} from './space-key.js';
  * pressed. That size change is the M3 Expressive detail most ports drop, and it is the whole reason
  * the switch reads as physical.
  *
- * The thumb position and size animate on an Animated.Value driven by a spring. On the web shim the
- * spring resolves to rAF; on device it runs on the native driver.
+ * One progress value (0 = off, 1 = on) drives the thumb position, size and the track and thumb colours,
+ * so they move together. It runs on the STANDARD fast spatial spring (damping ratio 0.9, about 0.15%
+ * overshoot, settles in about 220 ms): a switch travels once from one end to the other and stops, it
+ * never bounces. The expressive spring (ratio 0.6) is for hero moments, not for a toggle. Pressing
+ * grows the thumb to 28dp. Under reduced motion the move is instant. A second tap re-targets the
+ * running spring, so it stays on one monotonic path to the latest value. `Animated.spring` reads
+ * `damping` as a coefficient, so the token goes through `toRNSpring` first.
  */
 export interface SwitchProps {
   value?: boolean;
@@ -18,6 +25,8 @@ export interface SwitchProps {
   icons?: boolean;
   onValueChange?: (value: boolean) => void;
   accessibilityLabel?: string;
+  /** Mirror the thumb (on is the left end). Defaults to `I18nManager.isRTL`. */
+  rtl?: boolean;
   style?: object;
 }
 
@@ -26,23 +35,48 @@ const styles = StyleSheet.create({
   thumb: {position: 'absolute', alignItems: 'center', justifyContent: 'center'},
 });
 
-export function Switch({value = false, disabled = false, icons = false, onValueChange, accessibilityLabel, style}: SwitchProps) {
-  const {colors, motion} = useTheme();
+const SPRING = toRNSpring(motion.spring.standardFastSpatial);
+const clamp = {extrapolate: 'clamp'} as const;
+
+export function Switch({value = false, disabled = false, icons = false, onValueChange, accessibilityLabel, rtl = I18nManager.isRTL, style}: SwitchProps) {
+  const {colors} = useTheme();
+  const reduced = useReducedMotion();
   const anim = React.useRef(new Animated.Value(value ? 1 : 0)).current;
+  const press = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.spring(anim, {toValue: value ? 1 : 0, ...motion.spring.expressiveFastSpatial, useNativeDriver: false}).start();
-  }, [value]);
+    const toValue = value ? 1 : 0;
+    if (reduced) {
+      anim.stopAnimation();
+      anim.setValue(toValue);
+      return;
+    }
+    // Re-targets from the current value and velocity when a tap lands mid-flight.
+    Animated.spring(anim, {toValue, ...SPRING, useNativeDriver: false}).start();
+  }, [value, reduced]);
 
-  const thumbSize = value ? 24 : 16;
-  const trackColor = value ? colors.primary : colors.surfaceContainerHighest;
-  const thumbColor = value ? colors.onPrimary : colors.outline;
-  // off: thumb inset 8 from centre-left; on: pushed to the right. Track is 52 wide, 2 padding.
-  const left = anim.interpolate({inputRange: [0, 1], outputRange: [6, 52 - thumbSize - 6]});
+  const setPressed = (on: boolean) => {
+    if (reduced) press.setValue(on ? 1 : 0);
+    else Animated.spring(press, {toValue: on ? 1 : 0, ...SPRING, useNativeDriver: false}).start();
+  };
+
+  // The thumb grows around its centre, which runs from 14 (off) to 32 (on) inside the track's padding box.
+  const size = Animated.add(
+    anim.interpolate({inputRange: [0, 1], outputRange: [16, 24], ...clamp}),
+    press.interpolate({inputRange: [0, 1], outputRange: [0, 4], ...clamp}),
+  );
+  const centre = anim.interpolate({inputRange: [0, 1], outputRange: [14, 32]});
+  const start = Animated.subtract(centre, Animated.divide(size, 2));
+  const radius = Animated.divide(size, 2);
+  const trackColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.surfaceContainerHighest, colors.primary], ...clamp});
+  const borderColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.primary], ...clamp});
+  const thumbColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.onPrimary], ...clamp});
 
   return (
     <Pressable
       onPress={() => onValueChange?.(!value)}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       disabled={disabled}
       accessibilityRole="switch"
       /* react-native-web 0.21 reads `role` and `aria-*`, not `accessibilityRole`/`accessibilityState`,
@@ -55,15 +89,11 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       hitSlop={8}
       {...({onKeyDown: spaceKeyHandler(() => !disabled && onValueChange?.(!value))} as object)}
       style={[disabled ? {opacity: 0.38} : null, style]}>
-      <View style={[styles.track, {backgroundColor: trackColor, borderWidth: value ? 0 : 2, borderColor: colors.outline}]}>
-        <Animated.View
-          style={[
-            styles.thumb,
-            {width: thumbSize, height: thumbSize, borderRadius: thumbSize / 2, backgroundColor: thumbColor, left},
-          ]}>
+      <Animated.View style={[styles.track, {backgroundColor: trackColor, borderWidth: 2, borderColor}]}>
+        <Animated.View style={[styles.thumb, {width: size, height: size, borderRadius: radius, backgroundColor: thumbColor, ...(rtl ? {right: start} : {left: start})}]}>
           {icons && value ? <Icon name="check" size={16} color={colors.onPrimaryContainer} /> : null}
         </Animated.View>
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }
