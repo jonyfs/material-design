@@ -26,7 +26,7 @@ The blur layer is a `backdrop-filter` that does not depend on the theme, the tin
 | --- | --- | --- | --- |
 | `colors.surfaceContainerHigh` | Tint layer above the blur | None needed: every palette defines it | No tint: the blur shows but the label has no guaranteed contrast |
 | `colors.onSurface` + the tint | Input of the contrast floor (`glassLayers`) | A colour that is not hex, `rgb()` or a basic name makes the floor 1: the tint is fully opaque and the blur is invisible | Opaque tint: legible, no glass look |
-| `colors.outlineVariant` or `colors.primary` (`prism`) | Edge hairline | None needed | No visible edge |
+| `colors.outlineVariant` or `colors.primary` (`prism`) | Edge hairline | None needed. `primary` on the tint (`surfaceContainerHigh`) is under 4.5:1 in 4 light pairs: citron 3.92, ensign 4.23, delft 4.25, cardinal 4.45; it matters only if you put `primary` text on the glass | No visible edge |
 | `elevation.level3` | Shadow when `float` is set | Black shadow from the token, in every theme | No lift; on a dark surface a black shadow is nearly invisible |
 | `BlurView` seam (`src/blur`) | `backdrop-filter` on web | On native the default seam is a plain translucent view: no real blur until you swap in a native blur library | Tint only |
 | A busy backdrop behind the panel | Gives the blur something to blur | Supplied by the app | Over a flat colour the glass looks like a plain card |

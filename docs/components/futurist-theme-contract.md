@@ -26,7 +26,7 @@ The six READMEs said "Requires the `[data-theme="futurist"]` scope". That descri
 ## The futurist scheme, stated accurately
 
 - `src/theme/schemes/futurist.js` exports `{light: scheme, dark: scheme}`: the same object by reference, 41 roles. Asking for light mode returns the dark OLED scheme.
-- Only `background`, `surface`, `surfaceDim` and `surfaceContainerLowest` are pure black (`#000000`). The containers are near-black blues (`#070a0d` to `#1a242e`), and `ChamferPanel` and `NeonCard` paint containers.
+- Four surface roles are pure black (`#000000`): `background`, `surface`, `surfaceDim` and `surfaceContainerLowest`. Seven more roles are `#000000` too, all foregrounds or shadows: `onPrimary`, `onSecondary`, `onTertiary`, `onError`, `inverseOnSurface`, `shadow` and `scrim` (11 in all). The containers are near-black blues (`#070a0d` to `#1a242e`), and `ChamferPanel` and `NeonCard` paint containers.
 - It is single-mode only for the default `tonalSpot` variant. The `success`, `warning` and `info` roles are added per mode by the resolver, so 12 roles differ between light and dark even there. Any other `variant` regenerates the scheme from the futurist seed `#00E5FF` and gives a real light and dark pair (for example `vibrant`: surface `#eefcff` in light, `#091517` in dark). Medium and high contrast change both modes the same way.
 
 ## Method
@@ -53,7 +53,7 @@ Not read: No `data-theme`, no CSS variable, no glow, no blur.
 
 ### DataReadout
 
-Value, label, unit and trend take their colours from `primary`, `secondary`, `tertiary`, `error` and `onSurfaceVariant`. Measured under three non-futurist themes, light and dark, standard and high contrast: all text is legible and tabular figures hold. Computed over the whole catalogue, the four accents and `onSurfaceVariant` reach 4.5:1 on `surface` in all 202 palette and mode pairs. Inside a `ChamferPanel` the `primary` value falls under 4.5:1 on `surfaceContainer` in 3 pairs: citron light (4.14), ensign light (4.44) and delft light (4.48).
+Value, label, unit and trend take their colours from `primary`, `secondary`, `tertiary`, `error` and `onSurfaceVariant`. Measured under three non-futurist themes, light and dark, standard and high contrast: all text is legible and tabular figures hold. Computed over the whole catalogue, the four accents and `onSurfaceVariant` reach 4.5:1 on `surface` in all 202 palette and mode pairs. Inside a `ChamferPanel` the `primary` value falls under 4.5:1 on `surfaceContainer` in 3 pairs: citron light (4.14), ensign light (4.44) and delft light (4.48). On the glass tint (`surfaceContainerHigh`) `primary` falls under 4.5:1 in 4 light pairs: citron 3.92, ensign 4.23, delft 4.25 and cardinal 4.45.
 
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ Not read: No `data-theme`, no CSS variable, no glow.
 
 ### ElasticPress
 
-`ElasticRow` and `ElasticPress` wrap children in animated views and add press detection. They call neither `useTheme` nor any colour. Measured under saffron with motion enabled, pressing a child with the pointer scaled its wrapper to 0.93 and releasing returned it to 1. With motion enabled the console shows one `useNativeDriver` warning from `Animated`, which also appears inside futurist; it is absent when the OS asks for reduced motion, because nothing animates. What a theme changes is the children (here a tonal `Button`), which carry their own roles.
+`ElasticRow` and `ElasticPress` wrap children in animated views and add press detection. They call neither `useTheme` nor any colour. Measured under saffron with motion enabled, pressing a child with the pointer scaled its wrapper to 0.93 and releasing returned it to 1. With motion enabled, `ElasticRow` (not the single `ElasticPress`) logs one `useNativeDriver` warning from `Animated`; it also appears inside futurist, and it is absent when the OS asks for reduced motion, because nothing animates. What a theme changes is the children (here a tonal `Button`), which carry their own roles.
 
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ The blur layer is a `backdrop-filter` that does not depend on the theme, the tin
 | --- | --- | --- | --- |
 | `colors.surfaceContainerHigh` | Tint layer above the blur | None needed: every palette defines it | No tint: the blur shows but the label has no guaranteed contrast |
 | `colors.onSurface` + the tint | Input of the contrast floor (`glassLayers`) | A colour that is not hex, `rgb()` or a basic name makes the floor 1: the tint is fully opaque and the blur is invisible | Opaque tint: legible, no glass look |
-| `colors.outlineVariant` or `colors.primary` (`prism`) | Edge hairline | None needed | No visible edge |
+| `colors.outlineVariant` or `colors.primary` (`prism`) | Edge hairline | None needed. `primary` on the tint (`surfaceContainerHigh`) is under 4.5:1 in 4 light pairs: citron 3.92, ensign 4.23, delft 4.25, cardinal 4.45; it matters only if you put `primary` text on the glass | No visible edge |
 | `elevation.level3` | Shadow when `float` is set | Black shadow from the token, in every theme | No lift; on a dark surface a black shadow is nearly invisible |
 | `BlurView` seam (`src/blur`) | `backdrop-filter` on web | On native the default seam is a plain translucent view: no real blur until you swap in a native blur library | Tint only |
 | A busy backdrop behind the panel | Gives the blur something to blur | Supplied by the app | Over a flat colour the glass looks like a plain card |
@@ -94,14 +94,14 @@ Not read: No `data-theme`, no CSS variable. The `tint="dark"` prop passed to `Bl
 
 ### NeonCard
 
-The card paints `surfaceContainerLow`, borders and glows in the accent role, and never touches the text colour. Measured under baseline, saffron and obsidian, light and dark, standard and high contrast: the box shadow `0 0 16px` at 0.55 opacity in the accent colour is present in every case and the card is legible. In dark mode it reads as light being emitted. In light mode the same shadow reads as a soft coloured drop shadow, because a light-on-light halo has nothing to glow against. The fill is only 1.05 to 1.09:1 against the surface in every theme (1.06 in futurist), so the border carries the shape. The accent keeps 4.5:1 on `surfaceContainerLow` in all but a few pairs (lowest 4.37).
+The card paints `surfaceContainerLow`, borders and glows in the accent role, and never touches the text colour. Measured under baseline, saffron and obsidian, light and dark, standard and high contrast: the box shadow `0 0 16px` at 0.55 opacity in the accent colour is present in every case and the card is legible. In dark mode it reads as light being emitted. In light mode the same shadow reads as a soft coloured drop shadow, because a light-on-light halo has nothing to glow against. The fill is only 1.05 to 1.09:1 against the surface in every theme (1.06 in futurist), so the border carries the shape. The three accents keep 4.5:1 on `surfaceContainerLow` in every pair but one: `primary` in citron light, 4.37:1.
 
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
 | `colors[accent]` (`primary`, `secondary`, `tertiary`) | Border and shadow colour | `colors.primary` when the accent role is missing | Border and glow fall back to `primary` |
 | `colors.surfaceContainerLow` | Card fill | None needed: every palette defines it | No fill: the card is transparent |
 | Dark surface behind the card | Makes the shadow read as light | Supplied by the app | Light surface: the glow reads as a coloured drop shadow |
-| `shadowColor`, `shadowOpacity`, `shadowRadius` (RN) | The glow itself | On web: `box-shadow`. iOS: native shadow. Android ignores `shadowColor`: no coloured glow | No glow, the border remains |
+| `shadowColor`, `shadowOpacity`, `shadowRadius` (RN) | The glow itself | On web: `box-shadow`. iOS: native shadow. Android: unverified here. React Native documents `elevation` as a fixed dark shadow and `shadowColor` as honoured only on newer API levels, and shadow opacity and radius are not applied by `elevation`, so the glow may not appear | No glow, the border remains |
 | Children text colour | Legibility of the content | The caller sets it: use `colors.onSurface` | Text over `surfaceContainerLow` is 4.5:1 or better in all 202 palette and mode pairs |
 
 Not read: No `data-theme`, no CSS variable, no blur.
@@ -124,7 +124,7 @@ Not read: No `data-theme`, no CSS variable.
 These are reported, not fixed, because this change declares and demonstrates; it does not touch the components.
 
 - `DataReadout` reads `typescale.mono.fontFamily` and `VariableHeading` reads `typescale.brand.fontFamily`, but no theme defines either (the faces live in `typeface.mono` and `typeface.brand`). The fallbacks are always used, in futurist too: `ui-monospace, monospace` and `sans-serif`.
-- With motion enabled, `ElasticRow` and `ElasticPress` log one `Animated: useNativeDriver is not supported` warning on web. It happens inside futurist as well, and is hidden when the OS asks for reduced motion.
-- `GlassSurface` passes a hard-coded `tint="dark"` to `BlurView`. Ignored on web; unverified on native under a light theme. `float` adds only the `elevation.level3` black shadow, not the glow its README described.
+- With motion enabled, `ElasticRow` logs one `Animated: useNativeDriver is not supported` warning on web; the single `ElasticPress` does not. It happens inside futurist as well, and is hidden when the OS asks for reduced motion.
+- `GlassSurface` passes a hard-coded `tint="dark"` to `BlurView`. Ignored on web; unverified on native under a light theme. `float` adds only the `elevation.level3` black shadow, not the glow that the JSDoc of `GlassSurface.tsx` and `GlassSurface.d.ts` described. Both comments are corrected here (comments only). The old `.d.ts` also said `intensity` is ignored by the fallback, which has not been true since intensity drives blur and tint.
 - Old README text contradicted the code and was corrected here: the opaque scrim under the glass tint (replaced by the contrast floor), the fill-plus-overlay edge on `ChamferPanel` (it is a real SVG stroke), and the `@property` axes and `as` prop on `VariableHeading` (neither exists).
 - `NeonCard` source comment says Android gets a stronger border and no elevation; there is no platform branch, the glow props are always applied.

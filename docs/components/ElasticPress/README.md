@@ -25,7 +25,7 @@ Honours `prefers-reduced-motion`.
 
 **Outside the futurist theme: yes.** Reads no theme token at all. It only animates its children.
 
-`ElasticRow` and `ElasticPress` wrap children in animated views and add press detection. They call neither `useTheme` nor any colour. Measured under saffron with motion enabled, pressing a child with the pointer scaled its wrapper to 0.93 and releasing returned it to 1. With motion enabled the console shows one `useNativeDriver` warning from `Animated`, which also appears inside futurist; it is absent when the OS asks for reduced motion, because nothing animates. What a theme changes is the children (here a tonal `Button`), which carry their own roles.
+`ElasticRow` and `ElasticPress` wrap children in animated views and add press detection. They call neither `useTheme` nor any colour. Measured under saffron with motion enabled, pressing a child with the pointer scaled its wrapper to 0.93 and releasing returned it to 1. With motion enabled, `ElasticRow` (not the single `ElasticPress`) logs one `useNativeDriver` warning from `Animated`; it also appears inside futurist, and it is absent when the OS asks for reduced motion, because nothing animates. What a theme changes is the children (here a tonal `Button`), which carry their own roles.
 
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |

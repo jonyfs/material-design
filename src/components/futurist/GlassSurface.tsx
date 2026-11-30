@@ -23,7 +23,7 @@ export interface GlassSurfaceProps {
   children?: React.ReactNode;
   /** Full spectral refraction edge instead of the subtle hairline. */
   prism?: boolean;
-  /** Deep shadow plus a small glow, so the panel reads as hovering. */
+  /** Deep shadow (`elevation.level3`, a black shadow in every theme) so the panel reads as hovering. No glow is drawn. */
   float?: boolean;
   /** 1–3. Offsets and shadows the panel so a stack reads as separate planes. */
   layer?: 1 | 2 | 3;

@@ -52,15 +52,11 @@ export const FixedHeavy: Story = {args: {trigger: 'none', axes: {wght: 900, wdth
 /** The theme contract in the story: light and dark under a non-futurist theme (the Theme toolbar picks which). */
 export const OutsideFuturistTheme: Story = {
   name: 'Outside the futurist theme',
+  args: {trigger: 'none', axes: {wght: 700, wdth: 110}},
   parameters: {outsideFuturist: true},
-  render: (_args, ctx) => (
+  render: (args, ctx) => (
     <OutsideFuturist globals={ctx.globals} verdict="yes" summary={VERDICT}>
-      {() => (
-        <View>
-          <VariableHeading trigger="none" axes={{wght: 200}}>Signal and noise</VariableHeading>
-          <VariableHeading trigger="none" axes={{wght: 900, wdth: 110}}>Signal and noise</VariableHeading>
-        </View>
-      )}
+      {() => <VariableHeading {...args} />}
     </OutsideFuturist>
   ),
 };

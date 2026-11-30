@@ -18,7 +18,7 @@ Trend arrows are glyphs (▲ ▼), never emoji.
 
 **Outside the futurist theme: yes.** Reads colour roles only. The monospace face is a fixed fallback in every theme, futurist included.
 
-Value, label, unit and trend take their colours from `primary`, `secondary`, `tertiary`, `error` and `onSurfaceVariant`. Measured under three non-futurist themes, light and dark, standard and high contrast: all text is legible and tabular figures hold. Computed over the whole catalogue, the four accents and `onSurfaceVariant` reach 4.5:1 on `surface` in all 202 palette and mode pairs. Inside a `ChamferPanel` the `primary` value falls under 4.5:1 on `surfaceContainer` in 3 pairs: citron light (4.14), ensign light (4.44) and delft light (4.48).
+Value, label, unit and trend take their colours from `primary`, `secondary`, `tertiary`, `error` and `onSurfaceVariant`. Measured under three non-futurist themes, light and dark, standard and high contrast: all text is legible and tabular figures hold. Computed over the whole catalogue, the four accents and `onSurfaceVariant` reach 4.5:1 on `surface` in all 202 palette and mode pairs. Inside a `ChamferPanel` the `primary` value falls under 4.5:1 on `surfaceContainer` in 3 pairs: citron light (4.14), ensign light (4.44) and delft light (4.48). On the glass tint (`surfaceContainerHigh`) `primary` falls under 4.5:1 in 4 light pairs: citron 3.92, ensign 4.23, delft 4.25 and cardinal 4.45.
 
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
