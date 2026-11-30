@@ -16,10 +16,13 @@ import {Txt, Row} from '../kit';
 import {SaveButton, SaveToast} from '../parts';
 import {homes, listings, listingOf, type HomesState} from '../data';
 
+const PHOTOS = ['Front', 'Living room', 'Garden'];
+
 export function ListingScreen() {
   const nav = useAppNav();
   const [s, set] = useAppState<HomesState, HomesState>();
   const l = listingOf(s.current);
+  const [photo, setPhoto] = React.useState(0);
   const picker = <Select label="Viewing" value={s.current ?? ''} placeholder="Choose a home" options={listings.map((x) => ({label: `${x.title}, ${homes.formatMoney(x.price)}`, value: x.id}))} onChange={(v) => set({current: v})} />;
   if (!l) return <ScreenScroll>{picker}<EmptyState variant="empty" icon="home" headline="No home selected" body="Open a home from Search or Saved." action={{label: 'Go to search', onPress: () => nav.select('search')}} /></ScreenScroll>;
   const monthly = homes.monthlyPayment(l.price - homes.downPayment(l.price, s.mort.down), s.mort.rate, s.mort.years);
@@ -28,7 +31,8 @@ export function ListingScreen() {
     <View style={{flex: 1, minHeight: 0}}>
       <ScreenScroll maxWidth={800}>
         {picker}
-        <Carousel label={`Photos of ${l.title}`} variant="hero" items={[0, 1, 2].map((i) => ({key: `${l.id}-${i}`, label: ['Front', 'Living room', 'Garden'][i], media: <Placeholder seed={`${l.id}-${i}`} height={180} />}))} />
+        <Carousel label={`Photos of ${l.title}`} variant="hero" items={PHOTOS.map((name, i) => ({key: `${l.id}-${i}`, label: name, media: <Placeholder seed={`${l.id}-${i}`} height={180} />}))} onSelect={(_, i) => setPhoto(i)} />
+        <Txt t="bodySmall" c="onSurfaceVariant">{`Photo ${photo + 1} of ${PHOTOS.length}: ${PHOTOS[photo]}. Choose a photo above to switch.`}</Txt>
         <Row gap={12}>
           <View style={{flex: 1, minWidth: 200}}>
             <Txt t="headlineSmall" role="header">{l.title}</Txt>

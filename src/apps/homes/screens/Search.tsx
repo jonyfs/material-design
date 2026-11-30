@@ -30,7 +30,8 @@ export function Search() {
     <View style={{flex: 1, minHeight: 0}}>
       <ScreenScroll maxWidth={960}>
         <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented homes and prices.</Txt>
-        <Row gap={12}>
+        {/* zIndex keeps the Sort menu above the view switcher and the results that follow it. */}
+        <Row gap={12} style={{zIndex: 10}}>
           <Button variant="tonal" size="m" icon={<Icon name="tune" />} onPress={() => set({sheet: true})}>{active ? `Filters (${active})` : 'Filters'}</Button>
           <View style={{flex: 1, minWidth: 180}}>
             <Select label="Sort by" value={s.sort} options={[{label: 'Price, low to high', value: 'price-asc'}, {label: 'Price, high to low', value: 'price-desc'}, {label: 'Most bedrooms', value: 'beds-desc'}, {label: 'Largest', value: 'sqft-desc'}]} onChange={(v) => set({sort: v})} />
