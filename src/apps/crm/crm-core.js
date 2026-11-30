@@ -25,10 +25,10 @@ function moveStage(deals, id, to) {
   return deals.map((d) => (d.id === id ? {...d, stage: to} : d));
 }
 
-/** Probability-weighted value of the open pipeline, rounded to cents. */
+/** Probability-weighted value of the open pipeline. Amounts are integer cents, so the result is rounded to a whole cent. */
 function weighted(deals) {
   const sum = deals.reduce((s, d) => s + d.amount * (OPEN.includes(d.stage) ? PROB[d.stage] : 0), 0);
-  return Math.round(sum * 100) / 100;
+  return Math.round(sum);
 }
 
 /** Cumulative funnel: a deal counts in every stage it has reached. Lost deals are left out. */
@@ -106,9 +106,12 @@ function taskDue(offset) {
   return `Due in ${offset} days`;
 }
 
+/** Integer cents from text like "1,250.50"; NaN unless positive, at most two decimals and at most 1,000,000,000 dollars. */
 function parseAmount(text) {
   const t = String(text ?? '').replace(/[$,\s]/g, '');
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(t)) return NaN;
+  const cents = Math.round(Number(t) * 100);
+  return cents > 0 && cents <= 100000000000 ? cents : NaN;
 }
 
 /** Field errors for the new-deal form; an empty object means it can be saved. */

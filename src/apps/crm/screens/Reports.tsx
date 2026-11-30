@@ -27,10 +27,10 @@ export function Reports() {
       {s.reportTab === 'overview' ? (
         <>
           <SectionTitle>Value by stage (thousands of dollars)</SectionTitle>
-          <BarChart title="Value by stage" orientation="horizontal" unit="k" height={240} labels={byStage.map((b) => STAGE_LABEL[b.st])} series={[{label: 'Value', data: byStage.map((b) => Math.round(b.v / 1000))}]} />
+          <BarChart title="Value by stage" orientation="horizontal" unit="k" height={240} labels={byStage.map((b) => STAGE_LABEL[b.st])} series={[{label: 'Value', data: byStage.map((b) => Math.round(b.v / 100000))}]} />
           <SectionTitle>Won revenue by owner (thousands of dollars)</SectionTitle>
           <BarChart title="Won revenue by owner" unit="k" height={200} labels={OWNERS.map((o) => o.split(' ')[0])}
-            series={[{label: 'Won', data: OWNERS.map((o) => Math.round(won.filter((d) => d.owner === o).reduce((a, d) => a + d.amount, 0) / 1000))}]} />
+            series={[{label: 'Won', data: OWNERS.map((o) => Math.round(won.filter((d) => d.owner === o).reduce((a, d) => a + d.amount, 0) / 100000))}]} />
         </>
       ) : null}
       {s.reportTab === 'teams' ? (

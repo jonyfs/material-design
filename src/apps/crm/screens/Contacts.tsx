@@ -88,8 +88,8 @@ export function NewContact() {
   const save = () => {
     setTried(true);
     if (Object.values(errors).some(Boolean)) return;
-    // Contacts are never deleted, so the count is a unique, deterministic id.
-    set((st: CrmState) => ({contacts: [{id: `new-contact-${st.contacts.length}`, name: f.name.trim(), first: f.name.trim().split(' ')[0], email: f.email.trim(), company: f.company, role: 'New contact', zip: f.zip.replace(/\D/g, ''), starred: false}, ...st.contacts], contactPage: 1, contactQuery: '', contactCompany: ''}));
+    // Ids come from a counter in the state, never from the list length.
+    set((st: CrmState) => ({seq: {...st.seq, contact: st.seq.contact + 1}, contacts: [{id: `new-contact-${st.seq.contact + 1}`, name: f.name.trim(), first: f.name.trim().split(' ')[0], email: f.email.trim(), company: f.company, role: 'New contact', zip: f.zip.replace(/\D/g, ''), starred: false}, ...st.contacts], contactPage: 1, contactQuery: '', contactCompany: ''}));
     nav.back();
   };
   return (

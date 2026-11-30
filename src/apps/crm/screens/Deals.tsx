@@ -65,10 +65,10 @@ export function NewDeal() {
     set((st: CrmState) => {
       const contact = st.contacts.find((c) => c.company === f.company) ?? st.contacts[0];
       const deal = {
-        id: `new-deal-${st.deals.length}`, name: f.name.trim(), company: f.company.trim(), contactId: contact.id, stage: f.stage as Stage,
+        id: `new-deal-${st.seq.deal + 1}`, name: f.name.trim(), company: f.company.trim(), contactId: contact.id, stage: f.stage as Stage,
         amount: crm.parseAmount(f.amount), close: 30, owner: OWNERS[0], sourceTeam: 'SMB', ownerTeam: 'SMB',
       };
-      return {deals: [deal, ...st.deals], stageTab: deal.stage};
+      return {deals: [deal, ...st.deals], seq: {...st.seq, deal: st.seq.deal + 1}, stageTab: deal.stage};
     });
     nav.back();
     nav.select('pipeline');

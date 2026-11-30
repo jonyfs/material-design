@@ -43,7 +43,7 @@ export const deals: Deal[] = STAGE_PLAN.map((stage, i) => {
   const contact = contacts[i % contacts.length];
   return {
     id: `d${i + 1}`, name: `${contact.company} ${f.pick(r, KINDS)}`, company: contact.company, contactId: contact.id, stage,
-    amount: Math.round(f.amount(r, 4, 96)) * 1000, close: f.int(r, -20, 60),
+    amount: Math.round(f.amount(r, 4, 96)) * 100000, close: f.int(r, -20, 60),
     owner: OWNERS[i % OWNERS.length], sourceTeam: f.pick(r, TEAMS), ownerTeam: TEAMS[(i + 1) % TEAMS.length],
   };
 });
@@ -60,11 +60,14 @@ export const tasks: Task[] = [
 export const STAGE_LABEL = crm.LABEL as Record<Stage, string>;
 export const STAGE_ICON: Record<Stage, string> = {lead: 'flag', qualified: 'verified', proposal: 'description', negotiation: 'handshake', won: 'emoji_events', lost: 'block'};
 export const closeLabel = (d: number) => f.formatDay(f.daysFromAnchor(d));
-export const money0 = (v: number) => f.money(v).replace(/\.00$/, '');
+/** Amounts are integer cents; format only for display. */
+export const money0 = (v: number) => f.money(v / 100).replace(/\.00$/, '');
 
 export interface CrmState {
   deals: Deal[]; contacts: Contact[]; tasks: Task[];
   /** Stage move that created the visible snackbar; Undo reverts exactly this move. */
+  /** Monotonic id counters: ids are never reused. */
+  seq: {contact: number; deal: number};
   moveUndo: {dealId: string; from: Stage; to: Stage; seq: number; scope: string} | null; moveSeq: number;
   stageTab: string;
   contactQuery: string; contactPage: number; contactCompany: string;
@@ -73,7 +76,7 @@ export interface CrmState {
   taskTitle: string; taskDeal: string; taskError: string; taskUndo: {task: Task; index: number} | null; taskSeq: number;
 }
 export const initialState: CrmState = {
-  deals, contacts, tasks, moveUndo: null, moveSeq: 0, stageTab: 'lead',
+  deals, contacts, tasks, seq: {contact: contacts.length, deal: deals.length}, moveUndo: null, moveSeq: 0, stageTab: 'lead',
   contactQuery: '', contactPage: 1, contactCompany: '', dealQuery: '', dealSort: 'amount-desc', dealOwner: '', reportTab: 'overview',
   taskTitle: '', taskDeal: '', taskError: '', taskUndo: null, taskSeq: tasks.length,
 };

@@ -26,7 +26,8 @@ test('moveStage is immutable and ignores unknown ids', () => {
 test('weighted forecast counts open deals only and rounds to cents', () => {
   assert.equal(c.weighted([]), 0);
   assert.equal(c.weighted([d('a', 'lead', 1000), d('b', 'proposal', 2000), d('c', 'won', 5000), d('d', 'lost', 9000)]), 1100);
-  assert.equal(c.weighted([d('a', 'qualified', 0.07)]), 0.02);
+  assert.equal(c.weighted([d('a', 'qualified', 7)]), 2);
+  assert.equal(c.weighted([d('a', 'lead', 5)]), 1);
 });
 
 test('funnel is cumulative, drops lost deals and handles empty', () => {
@@ -99,9 +100,13 @@ test('taskDue labels overdue, today, tomorrow and plural days', () => {
 });
 
 test('parseAmount and validateDeal', () => {
-  assert.equal(c.parseAmount('1,250.50'), 1250.5);
-  assert.ok(Number.isNaN(c.parseAmount('abc')));
-  assert.ok(Number.isNaN(c.parseAmount('')));
+  // Amounts are integer cents.
+  assert.equal(c.parseAmount('1,250.50'), 125050);
+  assert.equal(c.parseAmount('$0.01'), 1);
+  assert.equal(c.parseAmount('1000000000'), 100000000000);
+  for (const bad of ['', '   ', 'abc', '-5', '0', '1e999', 'Infinity', 'NaN', '1.234', '1000000001', '9'.repeat(400)]) assert.ok(Number.isNaN(c.parseAmount(bad)), bad);
+  assert.ok(Object.keys(c.validateDeal({name: 'Big deal', company: 'X', amount: '9'.repeat(400)})).includes('amount'));
+  assert.ok(Object.keys(c.validateDeal({name: 'Big deal', company: 'X', amount: '1e999'})).includes('amount'));
   assert.deepEqual(c.validateDeal({name: 'Roof', company: 'Cedar Works', amount: '100'}), {});
   assert.deepEqual(Object.keys(c.validateDeal({name: ' ', company: '', amount: '0'})).sort(), ['amount', 'company', 'name']);
   assert.ok(c.validateDeal({name: 'A', company: 'X', amount: '5'}).name);
