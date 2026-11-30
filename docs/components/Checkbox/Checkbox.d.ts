@@ -9,4 +9,4 @@ export interface CheckboxProps {
 }
 
 /** Checkbox — 18dp box in a 40dp touch target. Check mark is an Icon glyph. */
-export declare function Checkbox(props: CheckboxProps): JSX.Element;
+export declare function Checkbox(props: CheckboxProps): import('react').JSX.Element;

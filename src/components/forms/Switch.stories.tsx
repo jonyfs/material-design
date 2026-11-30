@@ -162,3 +162,49 @@ export const RtlMirrors: Story = {
     await expect(edge()).toBe(ON_X);
   },
 };
+
+/** Thumb width while the pointer is held down on the switch, then released. Reduced motion keeps it instant. */
+async function pressedWidths(canvasElement: HTMLElement) {
+  const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
+  const thumb = () => (sw.firstElementChild as HTMLElement).firstElementChild as HTMLElement;
+  const width = () => Math.round(thumb().getBoundingClientRect().width);
+  await wait(100);
+  const rest = width();
+  await userEvent.unhover(sw); // the shared pointer may still sit over the previous story's switch
+  await userEvent.hover(sw);
+  await userEvent.pointer({keys: '[MouseLeft>]', target: sw});
+  await wait(50);
+  const pressed = width();
+  await userEvent.pointer({keys: '[/MouseLeft]', target: sw});
+  await wait(50);
+  return {rest, pressed};
+}
+
+const instantMotion = () => {
+  (globalThis as any).__mdReducedMotion = true; // no spring in flight, so the size is read exactly
+  return () => {
+    delete (globalThis as any).__mdReducedMotion;
+  };
+};
+
+/** M3: while pressed the thumb is 28dp. From the off end that is a growth from 16, not 16 + 4. */
+export const PressedThumbFromOffIs28: Story = {
+  args: {accessibilityLabel: 'Notifications', value: false},
+  beforeEach: instantMotion,
+  play: async ({canvasElement}) => {
+    const {rest, pressed} = await pressedWidths(canvasElement);
+    await expect(rest).toBe(16);
+    await expect(pressed).toBe(28);
+  },
+};
+
+/** From the on end the thumb also reaches 28dp while pressed. */
+export const PressedThumbFromOnIs28: Story = {
+  args: {accessibilityLabel: 'Notifications', value: true},
+  beforeEach: instantMotion,
+  play: async ({canvasElement}) => {
+    const {rest, pressed} = await pressedWidths(canvasElement);
+    await expect(rest).toBe(24);
+    await expect(pressed).toBe(28);
+  },
+};

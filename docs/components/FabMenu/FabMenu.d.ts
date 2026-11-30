@@ -9,4 +9,4 @@ export interface FabMenuProps {
   style?: object;
 }
 
-export declare function FabMenu(props: FabMenuProps): JSX.Element;
+export declare function FabMenu(props: FabMenuProps): import('react').JSX.Element;

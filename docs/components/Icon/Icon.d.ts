@@ -27,4 +27,4 @@ export interface IconProps {
  * Renders a dashed placeholder and warns once when the face is unavailable, rather than silently
  * rendering clipped ligature text.
  */
-export declare function Icon(props: IconProps): JSX.Element;
+export declare function Icon(props: IconProps): import('react').JSX.Element;

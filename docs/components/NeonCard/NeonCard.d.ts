@@ -13,4 +13,4 @@ export interface NeonCardProps {
  * Card with asymmetric corners and accent glow. Android has no coloured shadow, so it falls
  * back to an accent border there.
  */
-export declare function NeonCard(props: NeonCardProps): JSX.Element;
+export declare function NeonCard(props: NeonCardProps): import('react').JSX.Element;

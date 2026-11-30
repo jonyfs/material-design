@@ -10,4 +10,4 @@ export interface BannerProps {
   style?: object;
 }
 /** Persistent inline message about a condition that is still true. */
-export declare function Banner(props: BannerProps): JSX.Element;
+export declare function Banner(props: BannerProps): import('react').JSX.Element;

@@ -12,4 +12,4 @@ export interface VariableHeadingProps {
  * static weights — RN cannot reach a variable font axis; `wdth` and `slnt` are dropped rather than
  * faked.
  */
-export declare function VariableHeading(props: VariableHeadingProps): JSX.Element;
+export declare function VariableHeading(props: VariableHeadingProps): import('react').JSX.Element;

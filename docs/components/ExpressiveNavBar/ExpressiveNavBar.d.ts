@@ -7,4 +7,4 @@ export interface ExpressiveNavBarProps {
   style?: object;
 }
 
-export declare function ExpressiveNavBar(props: ExpressiveNavBarProps): JSX.Element;
+export declare function ExpressiveNavBar(props: ExpressiveNavBarProps): import('react').JSX.Element;

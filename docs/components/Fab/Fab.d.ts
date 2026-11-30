@@ -14,4 +14,4 @@ export interface FabProps {
 }
 
 /** Floating action button. RN has no position:fixed — see the prompt for placement. */
-export declare function Fab(props: FabProps): JSX.Element;
+export declare function Fab(props: FabProps): import('react').JSX.Element;

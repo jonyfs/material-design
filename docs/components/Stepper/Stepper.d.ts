@@ -9,4 +9,4 @@ export interface StepperProps {
   style?: object;
 }
 /** Progress through a fixed sequence — checkout, onboarding, a multi-page form. */
-export declare function Stepper(props: StepperProps): JSX.Element;
+export declare function Stepper(props: StepperProps): import('react').JSX.Element;

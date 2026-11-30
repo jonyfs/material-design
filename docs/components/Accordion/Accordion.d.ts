@@ -10,4 +10,4 @@ export interface AccordionProps {
   style?: object;
 }
 /** Independent sections that expand in place. */
-export declare function Accordion(props: AccordionProps): JSX.Element;
+export declare function Accordion(props: AccordionProps): import('react').JSX.Element;

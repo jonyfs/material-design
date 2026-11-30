@@ -19,4 +19,4 @@ export interface DialogProps {
 }
 
 /** Dialog surface + scrim (overlay, not a native Modal — wrap in <Modal> in your app). */
-export declare function Dialog(props: DialogProps): JSX.Element;
+export declare function Dialog(props: DialogProps): import('react').JSX.Element;

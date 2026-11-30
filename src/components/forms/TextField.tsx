@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, Platform, useParentBackground} from '../../rn';
 import type {KeyboardTypeOptions, TextInputProps} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {textFace} from '../../theme/typeface.js';
 
 /**
  * Filled or outlined text field with a floating label.
@@ -154,7 +155,9 @@ export function TextField({
   clearable = false, clearLabel = 'Clear', autoFocus, autoComplete, autoCapitalize, returnKeyType,
   onSubmitEditing, onKeyPress,
 }: TextFieldProps) {
-  const {colors, shape, motion} = useTheme() as any;
+  const theme = useTheme() as any;
+  const {colors, shape, motion} = theme;
+  const face = textFace(theme);
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const inputRef = React.useRef<any>(null);
@@ -190,7 +193,7 @@ export function TextField({
   const padTop = filled && label ? 24 : 16;
   const padBottom = filled && label ? 8 : 16;
   const showAffix = floating || !label;
-  const affixStyle = [styles.affix, {color: disabled ? tone.text : colors.onSurfaceVariant, paddingTop: padTop, paddingBottom: padBottom}];
+  const affixStyle = [styles.affix, face, {color: disabled ? tone.text : colors.onSurfaceVariant, paddingTop: padTop, paddingBottom: padBottom}];
   const footerText = error && errorText ? errorText : supporting || '';
   const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
 
@@ -221,7 +224,7 @@ export function TextField({
     readOnly: readOnly || undefined,
     'aria-invalid': error || undefined,
     'aria-required': required || undefined,
-    style: [styles.input, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
+    style: [styles.input, face, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
       multiline ? {minHeight: 24 * numberOfLines} : null,
       IS_WEB ? ({cursor: disabled ? 'default' : 'text'} as any) : null],
   };
@@ -277,7 +280,7 @@ export function TextField({
         <View style={[styles.inner, multiline ? {justifyContent: 'flex-start'} : null]}>
           {label ? (
             <Text
-              style={[styles.label, labelStyle, {pointerEvents: 'none', zIndex: 1},
+              style={[styles.label, face, labelStyle, {pointerEvents: 'none', zIndex: 1},
                 IS_WEB && !motion?.reduced ? ({transition: LABEL_MOTION} as any) : null]}
               /* The input already carries the label as its accessible name; hidden so it is not read twice. */
               accessibilityElementsHidden
@@ -299,11 +302,11 @@ export function TextField({
           <Text
             nativeID={uid + '-sup'}
             accessibilityLiveRegion={error ? 'polite' : undefined}
-            style={[styles.supporting, {color: tone.supporting}]}>
+            style={[styles.supporting, face, {color: tone.supporting}]}>
             {footerText}
           </Text>
           {maxLength != null ? (
-            <Text aria-hidden accessibilityElementsHidden style={[styles.counter, {color: tone.supporting}]}>
+            <Text aria-hidden accessibilityElementsHidden style={[styles.counter, face, {color: tone.supporting}]}>
               {value.length}/{maxLength}
             </Text>
           ) : null}

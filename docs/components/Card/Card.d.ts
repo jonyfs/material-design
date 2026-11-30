@@ -21,4 +21,4 @@ export interface CardProps {
 }
 
 /** Surface container for related content — elevated, filled or outlined. */
-export declare function Card(props: CardProps): JSX.Element;
+export declare function Card(props: CardProps): import('react').JSX.Element;

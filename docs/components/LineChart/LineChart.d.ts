@@ -20,8 +20,8 @@ export interface LineChartProps {
   style?: object;
 }
 
-export declare function LineChart(props: LineChartProps): JSX.Element;
-export declare function AreaChart(props: LineChartProps): JSX.Element;
+export declare function LineChart(props: LineChartProps): import('react').JSX.Element;
+export declare function AreaChart(props: LineChartProps): import('react').JSX.Element;
 
 export interface SparklineProps {
   data?: number[];
@@ -33,4 +33,4 @@ export interface SparklineProps {
   style?: object;
 }
 
-export declare function Sparkline(props: SparklineProps): JSX.Element;
+export declare function Sparkline(props: SparklineProps): import('react').JSX.Element;

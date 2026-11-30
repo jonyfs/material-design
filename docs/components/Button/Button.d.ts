@@ -21,4 +21,4 @@ export interface ButtonProps {
 }
 
 /** Common button, in ascending emphasis. State layer is an overlay View — RN has no pseudo-elements. */
-export declare function Button(props: ButtonProps): JSX.Element;
+export declare function Button(props: ButtonProps): import('react').JSX.Element;

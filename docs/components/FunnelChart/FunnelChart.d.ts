@@ -10,7 +10,7 @@ export interface FunnelChartProps {
   style?: object;
 }
 
-export declare function FunnelChart(props: FunnelChartProps): JSX.Element;
+export declare function FunnelChart(props: FunnelChartProps): import('react').JSX.Element;
 
 export interface WaterfallStep { label?: string; value: number; total?: boolean; }
 
@@ -24,7 +24,7 @@ export interface WaterfallChartProps {
 }
 
 /** Rises tertiary, falls error, `total` steps drawn from the baseline because a subtotal is a level. */
-export declare function WaterfallChart(props: WaterfallChartProps): JSX.Element;
+export declare function WaterfallChart(props: WaterfallChartProps): import('react').JSX.Element;
 
 export interface SankeyLink { from: string; to: string; value: number; }
 
@@ -38,7 +38,7 @@ export interface SankeyChartProps {
 }
 
 /** Two columns, source → destination. A general multi-layer Sankey needs a solver, not a component. */
-export declare function SankeyChart(props: SankeyChartProps): JSX.Element;
+export declare function SankeyChart(props: SankeyChartProps): import('react').JSX.Element;
 
 export interface TreemapNode { label?: string; value: number; }
 
@@ -51,4 +51,4 @@ export interface TreemapChartProps {
 }
 
 /** Squarified layout — long thin rectangles of equal area do not look equal. */
-export declare function TreemapChart(props: TreemapChartProps): JSX.Element;
+export declare function TreemapChart(props: TreemapChartProps): import('react').JSX.Element;

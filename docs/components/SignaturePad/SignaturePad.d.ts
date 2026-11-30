@@ -10,4 +10,4 @@ export interface SignaturePadProps {
   style?: object;
 }
 /** Handwritten signature over the SVG seam; no extra native dependency. */
-export declare function SignaturePad(props: SignaturePadProps): JSX.Element;
+export declare function SignaturePad(props: SignaturePadProps): import('react').JSX.Element;

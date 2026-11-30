@@ -11,7 +11,7 @@ export interface RadarChartProps {
   style?: object;
 }
 
-export declare function RadarChart(props: RadarChartProps): JSX.Element;
+export declare function RadarChart(props: RadarChartProps): import('react').JSX.Element;
 
 export interface PolarAreaChartProps {
   slices?: {label?: string; value: number}[];
@@ -23,7 +23,7 @@ export interface PolarAreaChartProps {
 }
 
 /** For cyclical categories (months, hours, compass points); a bar chart compares unordered ones better. */
-export declare function PolarAreaChart(props: PolarAreaChartProps): JSX.Element;
+export declare function PolarAreaChart(props: PolarAreaChartProps): import('react').JSX.Element;
 
 export interface HeatmapChartProps {
   matrix?: number[][];
@@ -38,4 +38,4 @@ export interface HeatmapChartProps {
 }
 
 /** Intensity by opacity of one role, not a rainbow ramp — ordered by construction, survives greyscale. */
-export declare function HeatmapChart(props: HeatmapChartProps): JSX.Element;
+export declare function HeatmapChart(props: HeatmapChartProps): import('react').JSX.Element;

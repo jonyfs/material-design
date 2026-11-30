@@ -10,4 +10,4 @@ export interface StaffPickerProps {
   style?: object;
 }
 /** "Anyone" plus each professional; the client's last barber is marked, not moved. */
-export declare function StaffPicker(props: StaffPickerProps): JSX.Element;
+export declare function StaffPicker(props: StaffPickerProps): import('react').JSX.Element;

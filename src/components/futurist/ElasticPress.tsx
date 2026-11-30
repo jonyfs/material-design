@@ -1,15 +1,15 @@
 import React from 'react';
 import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {isDisabledTarget} from './press-target.js';
-import {nudgeFor} from './elastic-value.js';
+import {nudgeFor, ELASTIC_SPRING} from './elastic-value.js';
 
 /**
  * The "connected mass" micro-interaction: pressing a child scales it down and nudges its neighbours
  * outward, so a row of controls behaves like objects that touch each other.
  *
  * On the web this was a CSS transition on a `linear()` spring easing. React Native has no CSS, so the
- * spring is real: `Animated.spring` with a low damping ratio (ζ≈0.34), which is what produces the
- * overshoot. That is closer to the intent than the web version was — the web had to approximate a
+ * spring is real: `Animated.spring` with a low damping ratio (ζ=0.34, stiffness 700), which is what
+ * produces the overshoot: about 33% past the target, two or three decaying swings, settled in under a second. That is closer to the intent than the web version was — the web had to approximate a
  * spring with a sampled curve, and RN just runs one.
  *
  * Use it on a small, deliberate group — a toolbar, a segmented control. On a long list the neighbour
@@ -31,7 +31,8 @@ export interface ElasticRowProps {
   style?: object;
 }
 
-const SPRING = {damping: 0.34, stiffness: 700, mass: 1, useNativeDriver: true};
+/* Damping RATIO 0.34, converted to the coefficient `Animated.spring` reads (see theme/spring.js). */
+const SPRING = {...ELASTIC_SPRING, useNativeDriver: true};
 
 /**
  * Web-only press tracking for mouse, pen and keyboard. `onDown(el)` gets the element the press began

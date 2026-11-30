@@ -14,7 +14,7 @@ export interface DonutChartProps {
 }
 
 /** Parts of one whole only — values are normalised against their own sum. */
-export declare function DonutChart(props: DonutChartProps): JSX.Element;
+export declare function DonutChart(props: DonutChartProps): import('react').JSX.Element;
 
 export interface GaugeChartProps {
   value?: number;
@@ -29,7 +29,7 @@ export interface GaugeChartProps {
   style?: object;
 }
 
-export declare function GaugeChart(props: GaugeChartProps): JSX.Element;
+export declare function GaugeChart(props: GaugeChartProps): import('react').JSX.Element;
 
 export interface ChartLegendProps {
   series?: {label?: string; value?: string}[];
@@ -37,4 +37,4 @@ export interface ChartLegendProps {
   style?: object;
 }
 
-export declare function ChartLegend(props: ChartLegendProps): JSX.Element;
+export declare function ChartLegend(props: ChartLegendProps): import('react').JSX.Element;

@@ -8,6 +8,6 @@ export interface FlexibleBottomAppBarProps {
   style?: object;
 }
 
-export declare function DockedToolbar(props: DockedToolbarProps): JSX.Element;
+export declare function DockedToolbar(props: DockedToolbarProps): import('react').JSX.Element;
 
-export declare function FlexibleBottomAppBar(props: FlexibleBottomAppBarProps): JSX.Element;
+export declare function FlexibleBottomAppBar(props: FlexibleBottomAppBarProps): import('react').JSX.Element;

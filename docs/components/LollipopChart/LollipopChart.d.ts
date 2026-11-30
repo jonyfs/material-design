@@ -13,7 +13,7 @@ export interface LollipopChartProps {
   style?: object;
 }
 
-export declare function LollipopChart(props: LollipopChartProps): JSX.Element;
+export declare function LollipopChart(props: LollipopChartProps): import('react').JSX.Element;
 
 export interface DumbbellRow { label?: string; from: number; to: number; }
 
@@ -32,7 +32,7 @@ export interface DumbbellChartProps {
 }
 
 /** Before and after, joined. The line IS the change — grouped bars leave the reader subtracting. */
-export declare function DumbbellChart(props: DumbbellChartProps): JSX.Element;
+export declare function DumbbellChart(props: DumbbellChartProps): import('react').JSX.Element;
 
 export interface SlopeSeries { label?: string; data: number[]; }
 
@@ -48,9 +48,9 @@ export interface SlopeChartProps {
   style?: object;
 }
 
-export declare function SlopeChart(props: SlopeChartProps): JSX.Element;
+export declare function SlopeChart(props: SlopeChartProps): import('react').JSX.Element;
 /** The ranked slope chart. Shows who overtook whom. */
-export declare function BumpChart(props: SlopeChartProps): JSX.Element;
+export declare function BumpChart(props: SlopeChartProps): import('react').JSX.Element;
 
 export interface ParetoChartProps {
   rows?: RankRow[];
@@ -63,7 +63,7 @@ export interface ParetoChartProps {
 }
 
 /** Bars descending plus the cumulative line. The line is not optional — it is the work the chart does. */
-export declare function ParetoChart(props: ParetoChartProps): JSX.Element;
+export declare function ParetoChart(props: ParetoChartProps): import('react').JSX.Element;
 
 export interface PyramidRow { label?: string; left: number; right: number; }
 
@@ -79,6 +79,6 @@ export interface PopulationPyramidChartProps {
 }
 
 /** Two series mirrored on ONE shared scale — per-side scales destroy the comparison silently. */
-export declare function PopulationPyramidChart(props: PopulationPyramidChartProps): JSX.Element;
+export declare function PopulationPyramidChart(props: PopulationPyramidChartProps): import('react').JSX.Element;
 /** The same geometry for sensitivity ranges. */
-export declare function TornadoChart(props: PopulationPyramidChartProps): JSX.Element;
+export declare function TornadoChart(props: PopulationPyramidChartProps): import('react').JSX.Element;
