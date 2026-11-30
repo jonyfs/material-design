@@ -2,8 +2,10 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {Button} from '../buttons/Button';
-import {ThemeProvider} from '../../theme/ThemeProvider';
 import {DataReadout} from './DataReadout';
+import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
+
+const VERDICT = "Reads colour roles only. The monospace face is a fixed fallback in every theme, futurist included.";
 
 const meta = {
   title: 'Futurist/DataReadout',
@@ -17,15 +19,7 @@ const meta = {
     label: {control: 'text'},
     unit: {control: 'text'},
   },
-  decorators: [
-    (Story, ctx) => (
-      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
-        <View style={{backgroundColor: '#000', padding: 24}}>
-          <Story />
-        </View>
-      </ThemeProvider>
-    ),
-  ],
+  decorators: [futuristDecorator()],
 } satisfies Meta<typeof DataReadout>;
 
 export default meta;
@@ -49,4 +43,21 @@ export const Live: Story = {
       </View>
     );
   },
+};
+
+/** The theme contract in the story: light and dark under a non-futurist theme (the Theme toolbar picks which). */
+export const OutsideFuturistTheme: Story = {
+  name: 'Outside the futurist theme',
+  parameters: {outsideFuturist: true},
+  render: (args, ctx) => (
+    <OutsideFuturist globals={ctx.globals} verdict="yes" summary={VERDICT}>
+      {() => (
+        <View style={{gap: 16}}>
+          <DataReadout {...args} />
+          <DataReadout label="Throughput" value={842} unit="Gb/s" accent="tertiary" trend={{direction: 'up', label: '+2.1%'}} />
+          <DataReadout label="Packet loss" value={1.8} unit="%" accent="error" trend={{direction: 'down', label: '-4.8%'}} />
+        </View>
+      )}
+    </OutsideFuturist>
+  ),
 };

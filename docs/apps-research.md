@@ -32,7 +32,7 @@ Seed changes: dropped video streaming, news reader (overlap with podcast/feed), 
 | 10 | B | Apps/Coworking booking "Desk Hub" | Freelancers and teams | Spaces, Book, My Bookings, Members, Admin | BusinessHoursEditor, Fab, TimePicker, DatePicker, Calendar, TimeSlotPicker, Select, Tabs, SideSheet, Switch, Toolbar, Tooltip, AppointmentCard, SwipeableRow, Pagination, Banner, Chip, EmptyState, Snackbar, TextField | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [A](https://developer.android.com/codelabs/adaptive-material-guidance) |
 | 11 | C | Apps/Energy dashboard "Watt Watch" | Households and facility managers | Overview, Usage, Devices, Costs, Alerts | LineChart, StackedAreaChart, ComboChart, DonutChart, WaffleChart, ChartTooltip, DataReadout, GlassSurface, RangeSlider, SegmentedButton, Banner, LinearProgress, Switch, DatePicker | [L](https://developer.android.com/design/ui/large-screens/samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [P](https://serpapi.com/google-play-apps-categories) |
 | 12 | C | Apps/Investing "Candle Folio" | Retail investors | Portfolio, Markets, Trade, Watchlist, Activity | CandlestickChart, LineChart, LollipopChart, Grade, ScatterChart, ChartTooltip, DataReadout, NeonCard, VariableHeading, ToggleButton, ElasticPress, CommandPalette, Autocomplete, RangeSlider, Dialog | [L](https://developer.android.com/design/ui/large-screens/samples) [P](https://serpapi.com/google-play-apps-categories) [S](https://github.com/android/compose-samples) |
-| 13 | C | Apps/Smart home "Nest Nodes" | Connected-home owners | Rooms, Devices, Scenes, Automations, Security | Switch, Slider, ColorSwatchPicker, NeonCard, GlassSurface, ChamferPanel, DataReadout, ElasticPress, VariableHeading, TimePicker, Accordion, Banner, MaterialShape, LoadingIndicator | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) [M](https://m3.material.io/components) |
+| 13 | C | Apps/Smart home "Hearth Hub" | Connected-home owners | Rooms, Devices, Scenes, Automations, Security | Switch, Slider, ColorSwatchPicker, NeonCard, GlassSurface, ChamferPanel, DataReadout, ElasticPress, VariableHeading, TimePicker, Accordion, Banner, MaterialShape, LoadingIndicator | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) [M](https://m3.material.io/components) |
 | 14 | C | Apps/Logistics tracking "Route Radar" | Dispatchers and couriers | Shipments, Map & Route, Fleet, Analytics, Exceptions | TimelineChart, Timeline, HexbinChart, ScatterChart, BarChart, Chip, SegmentedList, Pagination, Breadcrumbs, Autocomplete, SideSheet, Tooltip, EmptyState, LinearProgress, Menu, SwipeableRow | [L](https://developer.android.com/design/ui/large-screens/samples) [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [N](https://github.com/android/nowinandroid) |
 | 15 | C | Apps/Project management "Task Tide" | Product and delivery teams | Board, Backlog, Timeline, Reports, Team | CommandPalette, Tabs, Chip, ChipInput, Checkbox, TimelineChart, StackedAreaChart, CirclePackChart, Badge, SideSheet, Menu, SegmentedButton, NavigationDrawer, Select, LinearProgress, Toolbar, Breadcrumbs | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [N](https://github.com/android/nowinandroid) |
 | 16 | D | Apps/CRM "Deal Desk" | Sales teams | Pipeline, Contacts, Deals, Reports, Tasks | FunnelChart, BarChart, ChordChart, CirclePackChart, SegmentedList, SwipeableRow, CommandPalette, Autocomplete, Accordion, MaskedField, Select, Pagination, Tabs, NavigationDrawer, Dialog, Chip | [C](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) [L](https://developer.android.com/design/ui/large-screens/samples) [M](https://m3.material.io/components) |
@@ -46,7 +46,7 @@ Seed changes: dropped video streaming, news reader (overlap with podcast/feed), 
 |---|---|---|
 | A | 1. Neobank "Lumen Bank"; 2. Food ordering "Fork & Go"; 3. Podcast player "Echo Cast"; 4. Recipe & meal planner "Plate Plan"; 5. Pet care "Paw Pal" | Forms, lists, cards; one light chart app. Neobank first (simplest flow). |
 | B | 6. Telehealth "Clinic Link"; 7. Fitness tracker "Pulse Track"; 8. Language learning "Lingo Lane"; 9. Event ticketing "Gate Pass"; 10. Coworking booking "Desk Hub" | Booking/scheduling and pickers; gamified progress. |
-| C | 11. Energy dashboard "Watt Watch"; 12. Investing "Candle Folio"; 13. Smart home "Nest Nodes"; 14. Logistics tracking "Route Radar"; 15. Project management "Task Tide" | Chart- and futurist-heavy dashboards; highest effort. |
+| C | 11. Energy dashboard "Watt Watch"; 12. Investing "Candle Folio"; 13. Smart home "Hearth Hub"; 14. Logistics tracking "Route Radar"; 15. Project management "Task Tide" | Chart- and futurist-heavy dashboards; highest effort. |
 | D | 16. CRM "Deal Desk"; 17. HR & recruiting "Talent Loop"; 18. Restaurant POS "Table Top"; 19. Real estate "Home Finder"; 20. Travel booking "Trip Loom" | Dense enterprise/commerce UIs with command palette, drawers, signatures. |
 
 ## 4. Coverage
@@ -55,12 +55,12 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | Category | Components | Used | Apps using category |
 |---|---|---|---|
 | buttons | 4 | 3/4 | 20 |
-| charts | 19 | 18/19 | 13 |
-| collections | 16 | 15/16 | 20 |
+| charts | 18 | 18/18 | 13 |
+| collections | 15 | 15/15 | 20 |
 | core | 5 | 5/5 | 20 |
 | expressive | 20 | 19/20 | 20 |
 | forms | 23 | 22/23 | 20 |
-| futurist | 6 | 6/6 | 7 |
+| futurist | 7 | 6/7 | 7 |
 | navigation | 16 | 10/16 | 20 |
 | sheets | 2 | 2/2 | 7 |
 
@@ -169,4 +169,4 @@ Generated by `node scripts/apps-coverage.mjs`. The per-app lists in section 2 ar
 | WideNavigationRail | expressive | 20 | 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 |
 
 ### Uncovered components
-AppBarRow, AppBarWithSearch, ChartAxis, FlexibleTopAppBar, GroupedMenu, NavigationSuite, StoryText, ToggleFab, VerticalDragHandle, VerticalFloatingToolbar, VerticalSlider
+AppBarRow, AppBarWithSearch, FlexibleTopAppBar, GroupedMenu, NavigationSuite, OutsideFuturist, ToggleFab, VerticalDragHandle, VerticalFloatingToolbar, VerticalSlider
