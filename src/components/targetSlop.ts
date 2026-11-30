@@ -19,3 +19,30 @@ export function slopFor(height: number, min: number = MIN_TARGET, maxEach: numbe
 export function targetHeight(height: number, slop: Slop | undefined): number {
   return height + (slop ? slop.top + slop.bottom : 0);
 }
+
+/** The M3 minimum scaled by the user's text size: `48 × clamp(fontScale, 1, 2)`. The label grows with the
+ * setting, so the target a person must hit grows with it, without the layout box moving. */
+export function minTargetFor(fontScale: number = 1): number {
+  const s = Number.isFinite(fontScale) ? fontScale : 1;
+  return MIN_TARGET * Math.min(2, Math.max(1, s));
+}
+
+/** Slop on both axes for a control `width` x `height` dp, each side capped by `maxEach`. Use it for square or
+ * narrow controls (checkbox, thumb, icon) where the horizontal reach matters too. The caps are how a dense
+ * row keeps neighbours from overlapping: each side may only claim the space its gap can give. */
+export function slopBox(
+  width: number,
+  height: number,
+  min: number = MIN_TARGET,
+  maxEach: {x?: number; y?: number} = {},
+): Slop | undefined {
+  const side = (size: number, cap: number) => (size < min ? Math.min(Math.ceil((min - size) / 2), cap) : 0);
+  const x = side(width, maxEach.x ?? Infinity);
+  const y = side(height, maxEach.y ?? Infinity);
+  return x || y ? {top: y, bottom: y, left: x, right: x} : undefined;
+}
+
+/** The effective width of a target: the visual width plus the slop to the left and right. */
+export function targetWidth(width: number, slop: Slop | undefined): number {
+  return width + (slop ? slop.left + slop.right : 0);
+}

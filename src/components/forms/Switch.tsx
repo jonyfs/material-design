@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, Animated, StyleSheet, I18nManager, useReducedMotion} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
@@ -41,6 +42,8 @@ const clamp = {extrapolate: 'clamp'} as const;
 
 export function Switch({value = false, disabled = false, icons = false, onValueChange, accessibilityLabel, rtl = I18nManager.isRTL, style}: SwitchProps) {
   const {colors} = useTheme();
+  /* 52x32 track: 8dp above and below reach 48dp. Width is already past it. */
+  const slop = useSlop(52, 32, {y: 8});
   const reduced = useReducedMotion();
   const anim = React.useRef(new Animated.Value(value ? 1 : 0)).current;
   const press = React.useRef(new Animated.Value(0)).current;
@@ -85,6 +88,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       hitSlop={8}
       {...({onKeyDown: spaceKeyHandler(() => !disabled && onValueChange?.(!value))} as object)}
       style={[disabled ? {opacity: 0.38} : null, style]}>
+      {disabled ? null : <TouchTarget slop={slop} />}
       <Animated.View style={[styles.track, {backgroundColor: trackColor, borderWidth: 2, borderColor}]}>
         <Animated.View style={[styles.thumb, {width: size, height: size, borderRadius: radius, backgroundColor: thumbColor, ...(rtl ? {right: start} : {left: start})}]}>
           {icons && value ? <Icon name="check" size={16} color={colors.onPrimaryContainer} /> : null}

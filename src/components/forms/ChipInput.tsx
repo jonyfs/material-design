@@ -5,6 +5,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import type {KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {withAlpha} from './TextField';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {removeName} from '../collections/chipA11y';
 
 /**
@@ -37,6 +38,10 @@ export interface ChipInputProps {
 
 export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, invalidText = 'Fix the highlighted entries', removeLabel, disabled = false, supporting, style}: ChipInputProps) {
   const {colors, typescale, shape} = useTheme();
+  /* The remove glyph is 16dp in a 32dp chip. Vertical reach stops at the chip's edge (8dp) plus half the 6dp row gap
+     (3dp), so the rows above and below keep their own presses; sideways it stops at the chip's 6dp padding. That is
+     28 x 38dp: 48 would reach into the next chip. */
+  const removeSlop = useSlop(16, 16, {x: 6, y: 11});
   const [text, setText] = React.useState('');
   const [armed, setArmed] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
@@ -80,6 +85,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
               borderColor: sel ? colors.primary : 'transparent', maxWidth: '100%'}]}>
               <Text numberOfLines={1} style={[typescale.labelLarge, {flexShrink: 1, color: disabled ? dim : bad ? colors.onErrorContainer : colors.onSurface}]}>{t}</Text>
               {disabled ? null : <Pressable onPress={() => remove(i)} accessibilityRole="button" accessibilityLabel={removeName(t, removeLabel)} hitSlop={14}>
+                <TouchTarget slop={removeSlop} />
                 <Icon name="close" size={16} color={bad ? colors.onErrorContainer : colors.onSurfaceVariant} />
               </Pressable>}
             </View>

@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, StyleSheet, PanResponder, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Continuous slider — active track, inactive track, and a handle you can drag.
@@ -46,6 +47,8 @@ export function Slider({
   onValueChange, onSlidingStart, onSlidingComplete, accessibilityLabel, valueText, style,
 }: SliderProps) {
   const {colors} = useTheme();
+  /* The root is 44dp: 2dp above and below reach 48dp. The press still lands on this View, so the pan handlers see it. */
+  const slop = useSlop(48, 44, {y: 2});
   const [width, setWidth] = React.useState(0);
   const spoken = valueText;
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
@@ -134,6 +137,7 @@ export function Slider({
       aria-valuetext={spoken}
       aria-disabled={disabled || undefined}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      {disabled ? null : <TouchTarget slop={slop} />}
       <View style={[styles.track, {backgroundColor: colors.secondaryContainer}]} pointerEvents="none">
         <View style={{width: width * pct, height: '100%', backgroundColor: colors.primary}} />
       </View>

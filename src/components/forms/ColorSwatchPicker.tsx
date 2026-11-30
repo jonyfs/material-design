@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Pick a colour from a curated set — a calendar's event colour, a tag, a brand accent at sign-up.
@@ -33,6 +34,8 @@ function inkFor(hex: string) {
 
 export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colour', size = 36, style}: ColorSwatchPickerProps) {
   const {colors} = useTheme();
+  /* The ring is size + 8 and the gap 6, so each side may claim 3dp of it: 50dp at the default size. */
+  const slop = useSlop(size + 8, size + 8, {x: 3, y: 3});
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.row, style]}>
       {swatches.map((s) => {
@@ -41,6 +44,7 @@ export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colo
           <Pressable key={s.value} onPress={() => onChange?.(s.value)} accessibilityRole="radio"
             accessibilityState={{checked: on}} accessibilityLabel={s.name} hitSlop={(48 - size) / 2}
             style={[styles.ring, {width: size + 8, height: size + 8, borderRadius: (size + 8) / 2, borderColor: on ? colors.onSurface : 'transparent'}]}>
+            <TouchTarget slop={slop} />
             <View style={[styles.dot, {width: size, height: size, borderRadius: size / 2, backgroundColor: s.value, borderColor: colors.outlineVariant}]}>
               {on ? <Icon name="check" size={Math.round(size * 0.55)} color={inkFor(s.value)} /> : null}
             </View>

@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 
@@ -29,6 +30,9 @@ type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () =
 
 export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size = 24, count, label = 'Rating', style}: RatingProps) {
   const {colors, typescale} = useTheme();
+  /* Stars are 40dp wide and 2dp apart: 1dp a side horizontally (each takes half the gap), 4dp vertically, so a star
+     answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
+  const slop = useSlop(40, 40, {x: 1, y: 4});
   const star = (i: number) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
   const filled = (i: number) => value >= i - 0.5;
   if (readOnly) {
@@ -54,6 +58,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
           <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
             accessibilityState={{checked: Math.round(value) === n}} accessibilityLabel={n + ' of ' + max + ' stars'}
             hitSlop={4} style={styles.hit}>
+            <TouchTarget slop={slop} />
             <Icon name="star" filled={on} size={size} color={on ? colors.tertiary : colors.outline} />
           </Pressable>
         );

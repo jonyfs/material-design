@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
@@ -34,6 +35,8 @@ export function Checkbox({
   onChange, accessibilityLabel, style,
 }: CheckboxProps) {
   const {colors} = useTheme();
+  /* 40dp box: 4dp a side lifts it to 48dp. Rows keep the label outside, 8dp away, so 4 never reaches it. */
+  const slop = useSlop(40, 40, {x: 4, y: 4});
   const on = checked || indeterminate;
   const active = error ? colors.error : colors.primary;
 
@@ -52,6 +55,7 @@ export function Checkbox({
       hitSlop={4}
       {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onChange?.(!checked))} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      {disabled ? null : <TouchTarget slop={slop} />}
       <View
         style={[
           styles.box,

@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {TextField, withAlpha} from './TextField';
@@ -55,6 +56,8 @@ export function passwordStrength(v = '') {
 export function PasswordField({value = '', onChangeText, label = 'Password', mode = 'current', rules = DEFAULT_RULES, error, errorText, supporting, labels, disabled = false, required, autoFocus, onSubmitEditing, variant = 'outlined', style}: PasswordFieldProps) {
   const {colors, typescale} = useTheme();
   const [show, setShow] = React.useState(false);
+  /* A 24dp icon in a 56dp field: 12dp above and below reach 48dp inside the field's own height; 4dp a side keeps off the input. */
+  const slop = useSlop(24, 24, {x: 4, y: 12});
   const score = passwordStrength(value);
   const TONE = [colors.outlineVariant, colors.error, colors.tertiary, colors.secondary, colors.primary];
   const WORD = ['', ...(labels?.strength ?? ['Weak', 'Fair', 'Good', 'Strong'])];
@@ -77,6 +80,7 @@ export function PasswordField({value = '', onChangeText, label = 'Password', mod
         trailing={
           <Pressable onPress={() => setShow((s) => !s)} disabled={disabled} accessibilityRole="button" accessibilityLabel={show ? (labels?.hide ?? 'Hide password') : (labels?.show ?? 'Show password')}
             accessibilityState={{expanded: show}} aria-expanded={show} hitSlop={12}>
+            <TouchTarget slop={slop} />
             <Icon name={show ? 'visibility_off' : 'visibility'} size={24} color={disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant} />
           </Pressable>
         }

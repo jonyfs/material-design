@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Floating action button — the one most important action on a screen.
@@ -49,6 +50,8 @@ export function Fab({
   const {colors, shape, elevation} = useTheme();
   const dim = SIZES[size] || SIZES.medium;
   const radius = shape[RADII[size] || 'large'];
+  /* Small is 40dp: extend to the 48dp minimum, 4dp a side at most, without changing layout. */
+  const slop = useSlop(dim, dim, {x: 4, y: 4});
 
   const skins = {
     surface: {container: colors.surfaceContainerHigh, content: colors.primary},
@@ -88,6 +91,7 @@ export function Fab({
       ]}>
       {({pressed, hovered, focused}: PressState) => (
         <>
+          <TouchTarget slop={slop} />
           <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           <View style={{flexDirection: 'row', alignItems: 'center', gap: label ? 12 : 0, flexShrink: 1, minWidth: 0}}>
             {tinted}
