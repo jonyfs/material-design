@@ -17,3 +17,9 @@ the scrim.
 
 Actions are right-aligned and horizontal. Pass `stackedActions` when two labels would collide — RN
 cannot query whether the text fits the way a container query could, so it is your call.
+
+## Localisation
+
+The only built-in phrase is the accessible name of an overflowing body: `bodyLabel`, then the
+`headline`, then `Dialog content`. Pass `bodyLabel` (and `dismissLabel` to expose the scrim as a named
+dismiss button) in your language.

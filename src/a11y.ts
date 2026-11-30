@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import {AccessibilityInfo, I18nManager} from 'react-native';
+import {readReduced, subscribeReduced} from './reducedMotion';
 import {useTheme} from './theme/ThemeContext';
 import {opaqueColor, pickParentBackground} from './a11y-core.js';
 
@@ -17,25 +18,21 @@ export type RovingKeyEvent = {key: string; preventDefault: () => void};
 
 /** Reduced motion, read once per animation start. `globalThis.__mdReducedMotion` forces it either way. */
 export function prefersReducedMotion(): boolean {
-  const forced = (globalThis as any).__mdReducedMotion;
-  if (forced != null) return !!forced;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-  return false;
+  return readReduced(typeof window !== 'undefined' ? window : undefined, (globalThis as any).__mdReducedMotion);
 }
 
-/** The same preference as live state: `AccessibilityInfo` on device, `matchMedia` on the web. */
+/**
+ * The same preference as live state: `matchMedia` on the web, `AccessibilityInfo` on device. Every
+ * component that animates reads it here, never from `window.matchMedia` directly.
+ */
 export function useReducedMotion(): boolean {
   const [on, setOn] = React.useState<boolean>(prefersReducedMotion);
   React.useEffect(() => {
     let alive = true;
-    const hasMq = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
-    if (hasMq) {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const f = () => setOn(prefersReducedMotion());
-      mq.addEventListener('change', f);
-      return () => mq.removeEventListener('change', f);
+    const off = subscribeReduced(typeof window !== 'undefined' ? window : undefined, () => setOn(prefersReducedMotion()));
+    if (off) {
+      setOn(prefersReducedMotion());
+      return off;
     }
     AccessibilityInfo.isReduceMotionEnabled?.().then((v) => alive && setOn(v));
     const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setOn);

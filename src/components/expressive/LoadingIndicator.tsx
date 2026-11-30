@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, StyleSheet, Platform} from '../../rn';
+import {View, Animated, StyleSheet, useReducedMotion} from '../../rn';
 import {Svg, Path} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
 import {shapePoints, lerpPoints, pointsToPath} from './MaterialShape';
@@ -42,13 +42,13 @@ export function LoadingIndicator({size = 48, contained = false, color, style}: L
      so morphing is a plain lerp between two point sets and never needs re-sampling. */
   const frames = React.useMemo(() => SEQUENCE.map((n) => shapePoints(n)), []);
   const [t, setT] = React.useState(0);
-  const reduced = React.useRef(false);
+  const reduced = useReducedMotion();
 
   React.useEffect(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia) {
-      reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setT(0);
+      return undefined;
     }
-    if (reduced.current) return undefined;
     let raf = 0;
     const start = Date.now();
     const tick = () => {
@@ -57,7 +57,7 @@ export function LoadingIndicator({size = 48, contained = false, color, style}: L
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [frames.length]);
+  }, [frames.length, reduced]);
 
   const i = Math.floor(t);
   const d = pointsToPath(lerpPoints(frames[i], frames[i + 1] || frames[0], t - i), glyph);

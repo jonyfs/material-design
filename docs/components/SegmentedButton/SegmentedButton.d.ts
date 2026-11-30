@@ -2,9 +2,12 @@ export interface Segment { key: string; label?: string; icon?: string; }
 export interface SegmentedButtonProps {
   segments?: Segment[];
   selected?: string[];
+  /** Multi-select is a checkbox group on purpose (`aria-checked`); single-select is a radio group with roving focus. */
   multiSelect?: boolean;
   disabled?: boolean;
   onChange?: (selected: string[]) => void;
+  /** Accessible name of the group. */
+  accessibilityLabel?: string;
   style?: object;
 }
 

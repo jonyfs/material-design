@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
+import {hintProps, useHintRef} from '../a11yProps';
 
 /**
  * Surface container for related content. Three variants, as M3 defines them: `elevated` (shadow, low
@@ -22,6 +23,10 @@ export interface CardProps {
   /** Clip children to the card's radius — needed for edge-to-edge media, costs a wrapper View. */
   clip?: boolean;
   accessibilityLabel?: string;
+  /** Spoken after the name, for what pressing the card does. Reaches the pressable and the static view; the web gets `aria-description`. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
   /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
   className?: string;
   /** Web alias for `accessibilityLabel`. Accepted so a migrating call site keeps its accessible name. */
@@ -38,7 +43,7 @@ const styles = StyleSheet.create({
   base: {padding: 16},
 });
 
-export function Card({variant = 'elevated', onPress, clip = false, accessibilityLabel, style, children, ...rest}: CardProps) {
+export function Card({variant = 'elevated', onPress, clip = false, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, style, children, ...rest}: CardProps) {
   const {colors, shape, elevation} = useTheme();
   const radius = shape.medium;
 
@@ -49,6 +54,9 @@ export function Card({variant = 'elevated', onPress, clip = false, accessibility
       ? {backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.outlineVariant}
       : {backgroundColor: colors.surfaceContainerLow, ...elevation.level1};
 
+  const hintText = accessibilityHint || ariaDescription;
+  const hint = hintProps(hintText);
+  const hintRef = useHintRef(hintText);
   const box = [styles.base, {borderRadius: radius}, skin, style];
 
   const body = clip ? (
@@ -59,7 +67,7 @@ export function Card({variant = 'elevated', onPress, clip = false, accessibility
 
   if (!onPress) {
     return (
-      <View accessibilityLabel={accessibilityLabel} {...rest} style={box}>
+      <View ref={hintRef} accessibilityLabel={accessibilityLabel} {...hint} {...rest} style={box}>
         {body}
       </View>
     );
@@ -67,9 +75,11 @@ export function Card({variant = 'elevated', onPress, clip = false, accessibility
 
   return (
     <Pressable
+      ref={hintRef}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
+      {...hint}
       {...rest}
       style={({pressed}) => [
         ...box,
