@@ -52,8 +52,8 @@ export const AccessibleRow: Story = {
       await expect(row).toHaveAttribute('data-testid', 'edit-row');
       await expect(canvasElement.querySelector('[data-testid="settings-list"]')).not.toBeNull();
     });
-    await step('without a label the name is headline plus supporting text', async () => {
-      await expect(canvas.getByRole('button', {name: 'Privacy, Control your data'})).toBeInTheDocument();
+    await step('without a label the row is named by its content', async () => {
+      await expect(canvas.getByRole('button', {name: /Privacy.*Control your data/})).toBeInTheDocument();
     });
   },
 };

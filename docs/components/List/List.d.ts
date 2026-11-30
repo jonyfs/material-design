@@ -6,7 +6,7 @@ export interface ListItemProps {
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
-  /** Accessible name. Defaults to the headline plus the supporting text. */
+  /** Accessible name. Defaults to the row's content. */
   accessibilityLabel?: string;
   /** Web alias for `accessibilityLabel`. */
   'aria-label'?: string;

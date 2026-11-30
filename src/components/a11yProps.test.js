@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hintProps, applyHint, rowName} from './a11yProps.ts';
+import {hintProps, applyHint} from './a11yProps.ts';
 
 /* A fake DOM node that records attributes. */
 const node = () => {
@@ -29,10 +29,4 @@ test('clearing the hint removes the attribute', () => {
 test('a native view (no setAttribute) or a null ref is ignored', () => {
   assert.doesNotThrow(() => applyHint(null, 'x'));
   assert.doesNotThrow(() => applyHint({}, 'x'));
-});
-
-test('a row is named by the caller, else by headline plus supporting text', () => {
-  assert.equal(rowName('Edit', undefined, 'Edit shipping address'), 'Edit shipping address');
-  assert.equal(rowName('Privacy', 'Control your data'), 'Privacy, Control your data');
-  assert.equal(rowName('Inbox'), 'Inbox');
 });

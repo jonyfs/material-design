@@ -35,9 +35,9 @@ export const Outlined: Story = {args: {variant: 'outlined'}};
 export const Pressable: Story = {args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}}};
 /** The hint is spoken after the name; it reaches the pressable and, without `onPress`, the static view. */
 export const WithHint: Story = {
-  args: {accessibilityLabel: 'Weekly summary', accessibilityHint: 'Opens the full report', onPress: () => {}},
+  args: {accessibilityHint: 'Opens the full report', onPress: () => {}},
   play: async ({canvasElement}) => {
-    const card = within(canvasElement).getByRole('button', {name: 'Weekly summary'});
+    const card = within(canvasElement).getByRole('button', {name: /Weekly summary/});
     await expect(card).toHaveAttribute('aria-description', 'Opens the full report');
   },
 };
