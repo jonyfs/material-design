@@ -80,3 +80,7 @@ export const Default: Story = {};
 - Screens must not depend on the shell width. Use `Grid` or `onLayout`, not `useWindowDimensions`, inside screens.
 - Touch targets the app owns are at least 48dp (use `Button size="m"` for primary actions); library controls follow their own size, see the accessibility status above. No horizontal page overflow at 360 wide.
 - Update the coverage table in `apps-research.md` if the component list of an app changes.
+
+## Batch D notes
+
+Deal Desk (`crm`), Talent Loop (`hr`), Table Top (`pos`), Home Finder (`homes`) and Trip Loom (`travel`). Each keeps its pure logic in `<slug>-core.js` with node:test tests (money in integer cents, undo state with monotonic counters and a scope per screen). Section badges cannot derive from app state (`AppSection.badge` is static), so these apps show live counts inside screens instead. Section labels `Talent` and `Loan` are short so they fit the bar at 320; their screen titles are Candidates-style and Mortgage.
