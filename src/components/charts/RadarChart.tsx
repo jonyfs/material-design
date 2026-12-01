@@ -159,7 +159,7 @@ export interface HeatmapChartProps {
 }
 
 export function HeatmapChart({matrix = [], rowLabels = [], colLabels = [], cell = 22, gap = 3, accent = 'primary', title, accessibilityLabel, style}: HeatmapChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const rows = matrix.length, cols = matrix[0]?.length || 0;
   const hi = Math.max(1, ...matrix.flat());
   const labelW = rowLabels.length ? 34 : 0;
@@ -172,7 +172,7 @@ export function HeatmapChart({matrix = [], rowLabels = [], colLabels = [], cell 
       <Svg width={w} height={h}>
         {matrix.map((row, r) => row.map((v, cI) => (
           <Rect key={r + '-' + cI} x={labelW + cI * (cell + gap)} y={(colLabels.length ? 16 : 0) + r * (cell + gap)}
-            width={cell} height={cell} rx={4}
+            width={cell} height={cell} rx={shape.extraSmall}
             fill={v > 0 ? c : colors.surfaceContainerHighest}
             fillOpacity={v > 0 ? 0.15 + 0.85 * (v / hi) : 1} />
         )))}

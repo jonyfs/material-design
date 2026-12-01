@@ -1,6 +1,6 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
-import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, I18nManager, useModalFocus} from '../../rn';
 import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
@@ -63,9 +63,17 @@ export function SideSheet({
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
   const modal = variant === 'modal';
-  useModalFocus(open && modal, {ref: surface, onDismiss});
+  const {mounted, fade, slideX} = useOverlayMotion(open);
+  useModalFocus(open && modal, {ref: surface, onDismiss, mounted});
   const bodyProps = useScrollableBody(headline ?? 'Side sheet content');
-  const {mounted, fade} = useOverlayMotion(open);
+  /* The sheet is anchored to the inline end, so it slides in from there: right in LTR, left in RTL. On the
+     web the direction is read from the laid-out surface (a `direction: rtl` frame does not touch
+     `I18nManager`); on device `I18nManager.isRTL` is the layout direction. */
+  const [rtl, setRtl] = React.useState<boolean>(I18nManager.isRTL);
+  React.useLayoutEffect(() => {
+    const el: any = surface.current;
+    if (typeof getComputedStyle === 'function' && el && el.nodeType === 1) setRtl(getComputedStyle(el).direction === 'rtl');
+  }, [mounted]);
   if (!mounted) return null;
   const w = Math.max(256, Math.min(400, width));
 
@@ -79,7 +87,7 @@ export function SideSheet({
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, width: w},
         modal ? elevation.level1 : null,
-        fade,
+        slideX(rtl ? -w : w),
         style,
       ]}>
       {headline || modal ? (
