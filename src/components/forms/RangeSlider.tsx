@@ -30,6 +30,7 @@ export interface RangeSliderProps {
   style?: object;
 }
 
+const THUMBS = [0, 1] as const;
 type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
@@ -43,7 +44,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
      `handlers` is rewritten the same way and the responder only forwards to it. */
   const ref = React.useRef({value, w, onChange, min, max, step, minGap});
   ref.current = {value, w, onChange, min, max, step, minGap};
-  const set = (i: number, n: number) => {
+  const set = (i: 0 | 1, n: number) => {
     if (disabled) return;
     const {value: [lo, hi], min, max, step, minGap, onChange} = ref.current;
     const v = Math.round((Math.min(max, Math.max(min, n)) - min) / step) * step + min;
@@ -56,7 +57,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   /* One responder on the track. A press moves whichever thumb is NEARER, so grabbing anywhere on the
      track works and the thumbs never need their own hit areas — two overlapping responders fought over
      the gesture when the thumbs sat close together. */
-  const grab = React.useRef(0);
+  const grab = React.useRef<0 | 1>(0);
   const handlers = React.useRef<any>({});
   handlers.current = {
     grant: (e: any) => {
@@ -72,9 +73,9 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     onPanResponderGrant: (e) => handlers.current.grant(e),
     onPanResponderMove: (e) => handlers.current.move(e),
   }), []);
-  const bounds = (i: number) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
+  const bounds = (i: 0 | 1) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
   const pct = (n: number) => ((n - min) / (max - min)) * 100;
-  const keys = (i: number) => (e: KeyEvt) => {
+  const keys = (i: 0 | 1) => (e: KeyEvt) => {
     const k = e.key || e.nativeEvent?.key, rtl = I18nManager.isRTL;
     const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? step : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -step : 0;
     if (d) { e.preventDefault?.(); set(i, ref.current.value[i] + d); }
@@ -86,7 +87,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
         <TouchTarget slop={slop} />
         <View style={[styles.rail, {backgroundColor: colors.surfaceContainerHighest}]} />
         <View style={[styles.rail, {backgroundColor: colors.primary, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
-        {[0, 1].map((i) => (
+        {THUMBS.map((i) => (
           <View
             key={i}
             focusable={!disabled}

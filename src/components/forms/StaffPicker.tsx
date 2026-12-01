@@ -35,7 +35,7 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
   const {colors, typescale} = useTheme();
   const ids = [null, ...staff.map((p) => p.id)];
   /* ARIA radio group: one tab stop (the selected radio), arrows move focus and select. */
-  const roving = useRovingFocus(ids.length, {active: Math.max(0, ids.indexOf(selected)), isDisabled: (i) => i > 0 && !!staff[i - 1]?.unavailable, onMove: (i) => onSelect?.(ids[i])});
+  const roving = useRovingFocus(ids.length, {active: Math.max(0, ids.indexOf(selected)), isDisabled: (i) => i > 0 && !!staff[i - 1]?.unavailable, onMove: (i) => onSelect?.(ids[i] ?? null)});
   const item = (id: string | null, name: string, node: React.ReactNode, sub: string | undefined, disabled: boolean) => {
     const on = selected === id;
     const idx = ids.indexOf(id);
@@ -65,7 +65,7 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
       {item(null, anyLabel,
         <View style={[styles.any, {backgroundColor: colors.secondaryContainer}]}><Icon name="groups" size={28} color={colors.onSecondaryContainer} /></View>,
         L.firstFree, false)}
-      {staff.map((p) => item(p.id, p.name.split(' ')[0], <Avatar name={p.name} src={p.src} size="l" />,
+      {staff.map((p) => item(p.id, p.name.split(' ')[0] ?? '', <Avatar name={p.name} src={p.src} size="l" />,
         p.unavailable || (p.id === lastStaffId ? L.yourLast : p.role), !!p.unavailable))}
     </ScrollView>
   );
