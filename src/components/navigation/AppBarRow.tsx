@@ -54,7 +54,7 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
         <View key={a.key} style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
           <IconButton size={48} accessibilityLabel={a.label} icon={a.icon}
             {...(a.disabled !== undefined ? {disabled: a.disabled} : {})}
-            {...(a.onPress ? {onPress: a.onPress} : {})} />
+            {...(a.onPress !== undefined ? {onPress: a.onPress} : {})} />
         </View>
       ))}
       {overflowing ? (

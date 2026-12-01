@@ -1,5 +1,5 @@
 import {expectStateLayers} from '../../testing/expectStateLayer';
-import {expect, waitFor} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Breadcrumbs} from './Breadcrumbs';
 import {narrow, narrowRtl} from './storyFrames';
@@ -61,5 +61,38 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="link"]').length).toBeGreaterThan(0));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="link"]')[0]);
+  },
+};
+
+const crumbLabels = (root: HTMLElement) =>
+  [...root.querySelectorAll('[role="listitem"]')].map((li) => (li.textContent ?? '').replace(/chevron_(right|left)/g, ''));
+
+/** Within `maxItems` nothing collapses: every crumb shows and there is no "…". */
+export const NoCollapseWithinMax: Story = {
+  args: {items: items.slice(0, 4), maxItems: 4},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(crumbLabels(canvasElement)).toEqual(['Home', 'Products', 'Phones', 'Android']));
+    await expect(within(canvasElement).queryByRole('button')).toBeNull();
+  },
+};
+
+/** Above `maxItems` the trail is the first crumb, "…", then the last two; "…" expands the full trail. */
+export const CollapsesAboveMax: Story = {
+  args: {items: longTrail, maxItems: 4},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(crumbLabels(canvasElement)).toEqual(['Home', '…', 'Google', 'Pixel 9']));
+    const more = within(canvasElement).getByRole('button');
+    await expect(more).toHaveAccessibleName('Show 4 more levels');
+    more.click();
+    await waitFor(() => expect(crumbLabels(canvasElement)).toHaveLength(7));
+  },
+};
+
+/** No items with a negative `maxItems` renders an empty list instead of throwing (the old code read `undefined.label`). */
+export const EmptyWithNegativeMax: Story = {
+  args: {items: [], maxItems: -1},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="list"]')).not.toBeNull());
+    await expect(crumbLabels(canvasElement)).toEqual([]);
   },
 };
