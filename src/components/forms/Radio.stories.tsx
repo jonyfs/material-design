@@ -63,6 +63,6 @@ export const HitTarget200: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBeGreaterThan(0));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')[0]);
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')[0], {radius: 20});
   },
 };
