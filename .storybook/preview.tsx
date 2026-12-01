@@ -2,6 +2,7 @@ import React from 'react';
 import './fonts.css';
 import type {Preview} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {TextScaleContext} from '../src/components/TouchTarget';
 import {ThemeProvider} from '../src/theme/ThemeProvider';
 import {useTheme} from '../src/theme/ThemeContext';
 import {themeMeta} from '../src/theme/themes';
@@ -11,6 +12,28 @@ const themeItems = Object.entries(themeMeta as Record<string, {name: string}>).m
   value,
   title: m.name,
 }));
+
+/** Re-reads reduced motion (`globalThis.__mdReducedMotion`, see src/a11y.ts) and direction on every toolbar change. */
+function Environment({dir, scale, reduced, children}: {dir: string; scale: number; reduced: boolean; children: React.ReactNode}) {
+  // Set during render so the first read of useReducedMotion on the remount below already sees it.
+  (globalThis as any).__mdReducedMotion = reduced;
+  React.useEffect(() => {
+    document.documentElement.dir = dir;
+    return () => {
+      document.documentElement.dir = 'ltr';
+    };
+  }, [dir]);
+  // `zoom` scales the whole canvas: react-native-web has no system font scale, so this is the closest preview of
+  // large text (layout reflows the way it does at 150% and 200%). TextScaleContext grows the touch targets too.
+  const style: any = {zoom: scale};
+  return (
+    <TextScaleContext.Provider value={scale}>
+      <View key={`${reduced}`} dir={dir as any} style={[{direction: dir as any}, style]}>
+        {children}
+      </View>
+    </TextScaleContext.Provider>
+  );
+}
 
 /** Paints the active theme's surface behind the story so contrast is judged on the real background. */
 function Surface({children, viewMode}: {children: React.ReactNode; viewMode?: string}) {
@@ -65,6 +88,18 @@ const preview: Preview = {
       description: 'Scheme variant, generated from the theme seed (Tonal Spot is the shipped scheme)',
       toolbar: {title: 'Variant', icon: 'beaker', items: VARIANTS.map((value) => ({value, title: VARIANT_LABELS[value]})), dynamicTitle: true},
     },
+    direction: {
+      description: 'Text direction (left to right or right to left)',
+      toolbar: {title: 'Direction', icon: 'transfer', items: [{value: 'ltr', title: 'Left to right'}, {value: 'rtl', title: 'Right to left'}], dynamicTitle: true},
+    },
+    textScale: {
+      description: 'Text scale (1, 1.5 or 2 times)',
+      toolbar: {title: 'Text scale', icon: 'zoom', items: [{value: '1', title: '1x'}, {value: '1.5', title: '1.5x'}, {value: '2', title: '2x'}], dynamicTitle: true},
+    },
+    motion: {
+      description: 'Motion preference',
+      toolbar: {title: 'Motion', icon: 'play', items: [{value: 'full', title: 'Full motion'}, {value: 'reduced', title: 'Reduced motion'}], dynamicTitle: true},
+    },
   },
   // axe tells an icon ligature ("visibility") from real text only once the icon font is loaded. Without
   // this wait the a11y test races the font and reports a false label-content-name-mismatch.
@@ -76,7 +111,7 @@ const preview: Preview = {
       await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 3000))]);
     },
   ],
-  initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot'},
+  initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot', direction: 'ltr', textScale: '1', motion: 'full'},
   decorators: [
     (Story, ctx) => (
       <ThemeProvider
@@ -84,9 +119,11 @@ const preview: Preview = {
         mode={ctx.globals.mode}
         contrast={ctx.globals.contrast}
         variant={ctx.globals.variant}>
-        <Surface viewMode={ctx.viewMode}>
-          <Story />
-        </Surface>
+        <Environment dir={ctx.globals.direction ?? 'ltr'} scale={Number(ctx.globals.textScale ?? 1)} reduced={ctx.globals.motion === 'reduced'}>
+          <Surface viewMode={ctx.viewMode}>
+            <Story />
+          </Surface>
+        </Environment>
       </ThemeProvider>
     ),
   ],

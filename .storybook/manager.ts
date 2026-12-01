@@ -1,5 +1,6 @@
 import {addons} from 'storybook/manager-api';
 import {create} from 'storybook/theming';
+import {defaultConfig, type TagBadgeParameters} from 'storybook-addon-tag-badges/manager-helpers';
 
 // Colours are the baseline M3 roles from tokens.css (light and dark). Fonts stay on the system
 // stack: Google Sans is never committed and the manager does not load Roboto.
@@ -60,4 +61,20 @@ const night = create({
 addons.setConfig({
   theme: dark ? night : light,
   sidebar: {showRoots: true},
+  // Our own wording first (the first match wins), then the addon defaults for the remaining tags.
+  tagBadges: [
+    {
+      tags: 'new',
+      badge: {text: 'New', style: {backgroundColor: '#6750a4', color: '#ffffff'}, tooltip: 'Added recently'},
+    },
+    {
+      tags: ['experimental', 'beta', 'alpha'],
+      badge: {text: 'Experimental', style: {backgroundColor: '#7d5260', color: '#ffffff'}, tooltip: 'The API can still change'},
+    },
+    {
+      tags: 'deprecated',
+      badge: {text: 'Deprecated', style: {backgroundColor: '#b3261e', color: '#ffffff'}, tooltip: 'Avoid in new code'},
+    },
+    ...defaultConfig,
+  ] satisfies TagBadgeParameters,
 });
