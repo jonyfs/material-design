@@ -97,6 +97,31 @@ export const SpacedKeys: Story = {
   },
 };
 
+/** The indicator sits under the selected tab in both directions (secondary spans the tab, primary is a centred 32dp pill). */
+const expectIndicatorUnder = async (canvasElement: HTMLElement) => {
+  const tab = (await within(canvasElement).findAllByRole('tab')).find((t) => t.getAttribute('aria-selected') === 'true') as HTMLElement;
+  const bar = canvasElement.querySelector('[role="tablist"]') as HTMLElement;
+  /* The indicator is the bar's last child, drawn once the tabs have been measured. */
+  await waitFor(() => expect(bar.lastElementChild?.getAttribute('role')).not.toBe('tab'));
+  const ind = bar.lastElementChild as HTMLElement;
+  const t = tab.getBoundingClientRect(), i = ind.getBoundingClientRect();
+  await expect(Math.abs((i.left + i.right) / 2 - (t.left + t.right) / 2)).toBeLessThan(1.5);
+};
+export const IndicatorUnderTab: Story = {
+  args: {activeKey: 'files', variant: 'primary'},
+  play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
+};
+export const IndicatorUnderTabRtl: Story = {
+  args: {activeKey: 'files', variant: 'primary'},
+  decorators: [narrowRtl],
+  play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
+};
+export const SecondaryIndicatorUnderTabRtl: Story = {
+  args: {activeKey: 'files', variant: 'secondary'},
+  decorators: [narrowRtl],
+  play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
+};
+
 /** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {

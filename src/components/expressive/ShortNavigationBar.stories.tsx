@@ -1,5 +1,6 @@
 import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectIconSize} from '../../testing/expectIconSize';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor} from 'storybook/test';
 import {ShortNavigationBar} from './ShortNavigationBar';
@@ -41,6 +42,14 @@ export const AriaCurrent: Story = {
     await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
     await expect(canvasElement.querySelector('[role="navigation"]')).not.toBeNull();
     await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
+  },
+};
+
+/** Web: every destination icon is 24dp, not the 14px default of an untinted glyph. */
+export const IconSize: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    await expectIconSize(canvasElement, 24);
   },
 };
 
