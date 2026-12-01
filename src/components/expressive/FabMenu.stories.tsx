@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {FabMenu} from './FabMenu';
 import {Icon} from '../core/Icon';
 
@@ -25,5 +26,20 @@ export const Interactive: Story = {
   render: (args) => {
     const [open, setOpen] = React.useState(false);
     return <FabMenu {...args} open={open} onToggle={() => setOpen((o) => !o)} />;
+  },
+};
+
+/** Web: the trigger is a menu button that reports whether it is open. */
+export const AriaExpanded: Story = {
+  play: async ({canvasElement}) => {
+    const t = await within(canvasElement).findByRole('button', {name: 'Open menu'});
+    await expect(t).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(t).toHaveAttribute('aria-expanded', 'false');
+  },
+};
+export const AriaExpandedOpen: Story = {
+  args: {open: true},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('button', {name: 'Close menu'})).toHaveAttribute('aria-expanded', 'true');
   },
 };

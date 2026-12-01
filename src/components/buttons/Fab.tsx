@@ -50,6 +50,11 @@ export function Fab({
 }: FabProps) {
   const theme = useTheme();
   const {colors, shape, elevation} = theme;
+  /* An icon-only FAB with no name is an unlabelled button. Types cannot require it (a migrating call site may
+     pass `aria-label`), so say so in development. */
+  if (process.env.NODE_ENV !== 'production' && !accessibilityLabel && !rest['aria-label'] && !label) {
+    console.warn('Fab: pass accessibilityLabel (or label); an icon-only FAB has no accessible name.');
+  }
   const dim = SIZES[size] || SIZES.medium;
   const radius = shape[RADII[size] || 'large'];
   /* Small is 40dp: extend to the 48dp minimum, 4dp a side at most, without changing layout. */

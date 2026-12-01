@@ -1,5 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {useTheme} from '../../theme/ThemeProvider';
 
 /**
@@ -26,11 +28,11 @@ export function ExpressiveNavBar({destinations = [], activeKey, onChange, style}
   const {colors, typescale} = useTheme();
   const active = activeKey ?? destinations[0]?.key;
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
+    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
       {destinations.map((d) => {
         const on = d.key === active;
         return (
-          <Pressable key={d.key} onPress={() => onChange?.(d.key)} accessibilityRole="tab" accessibilityState={{selected: on}} accessibilityLabel={d.label} style={styles.item}>
+          <Pressable key={d.key} onPress={() => onChange?.(d.key)} accessibilityRole="tab" accessibilityState={{selected: on}} {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})} accessibilityLabel={d.label} style={styles.item}>
             <View style={[styles.pill, on ? {backgroundColor: colors.primary} : null]}>
               {on && d.activeIcon ? d.activeIcon : d.icon}
             </View>

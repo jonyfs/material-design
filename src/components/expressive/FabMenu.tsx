@@ -2,6 +2,8 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {Fab} from '../buttons/Fab';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * FAB menu (M3 Expressive) — a FAB that opens into a stack of labelled action buttons above it, and
@@ -18,6 +20,9 @@ export interface FabMenuProps {
   icon?: React.ReactNode;
   closeIcon?: React.ReactNode;
   onToggle?: () => void;
+  /** Accessible names of the trigger while closed and while open. */
+  openLabel?: string;
+  closeLabel?: string;
   style?: object;
 }
 
@@ -27,7 +32,7 @@ const styles = StyleSheet.create({
   pill: {flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, paddingHorizontal: 20, borderRadius: 16},
 });
 
-export function FabMenu({items = [], open = false, icon, closeIcon, onToggle, style}: FabMenuProps) {
+export function FabMenu({items = [], open = false, icon, closeIcon, onToggle, openLabel = 'Open menu', closeLabel = 'Close menu', style}: FabMenuProps) {
   const {colors, elevation, typescale} = useTheme();
   return (
     <View style={[styles.wrap, style]}>
@@ -38,7 +43,7 @@ export function FabMenu({items = [], open = false, icon, closeIcon, onToggle, st
           <Text style={[typescale.labelLarge, {color: colors.onSurface}]}>{it.label}</Text>
         </Pressable>
       )) : null}
-      <Fab icon={open && closeIcon ? closeIcon : icon} onPress={onToggle} accessibilityLabel={open ? 'Close menu' : 'Open menu'} />
+      <Fab icon={open && closeIcon ? closeIcon : icon} onPress={onToggle} accessibilityLabel={open ? closeLabel : openLabel} {...webProps(webAria({haspopup: 'menu', expanded: open}))} />
     </View>
   );
 }

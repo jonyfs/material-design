@@ -2,6 +2,8 @@ import React from 'react';
 import {View, Text, PanResponder, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * Two thumbs on one track — a price range, an age range, opening hours.
@@ -23,12 +25,13 @@ export interface RangeSliderProps {
   minGap?: number;
   format?: (n: number) => string;
   labels?: [string, string];
+  disabled?: boolean;
   style?: object;
 }
 
 type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
-export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], style}: RangeSliderProps) {
+export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
   const {colors, typescale} = useTheme();
   /* The 20dp thumbs are dragged through this 44dp track (its pan handlers pick the nearer thumb), so the track is the
      target: 2dp above and below reach 48dp. */
@@ -40,6 +43,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   const ref = React.useRef({value, w, onChange, min, max, step, minGap});
   ref.current = {value, w, onChange, min, max, step, minGap};
   const set = (i: number, n: number) => {
+    if (disabled) return;
     const {value: [lo, hi], min, max, step, minGap, onChange} = ref.current;
     const v = Math.round((Math.min(max, Math.max(min, n)) - min) / step) * step + min;
     onChange?.(i === 0 ? [Math.min(v, hi - minGap), hi] : [lo, Math.max(v, lo + minGap)]);
@@ -76,19 +80,22 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   return (
     <View style={style}>
       <Text style={[typescale.titleSmall, {color: colors.onSurface, marginBottom: 12}]}>{format(value[0])} – {format(value[1])}</Text>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={styles.track} {...pan.panHandlers}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.track, disabled ? {opacity: 0.38} : null]} {...pan.panHandlers}>
         <TouchTarget slop={slop} />
         <View style={[styles.rail, {backgroundColor: colors.surfaceContainerHighest}]} />
         <View style={[styles.rail, {backgroundColor: colors.primary, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
         {[0, 1].map((i) => (
           <View
             key={i}
-            focusable
-            tabIndex={0}
+            focusable={!disabled}
+            tabIndex={disabled ? -1 : 0}
             onKeyDown={keys(i)}
             accessibilityRole="adjustable"
             accessibilityLabel={labels[i]}
             accessibilityValue={{min, max, now: value[i], text: format(value[i])}}
+            accessibilityState={{disabled}}
+            /* react-native-web drops accessibilityValue and accessibilityState, so the web gets slider semantics from aria-*. */
+            {...webProps({role: 'slider', 'aria-valuemin': min, 'aria-valuemax': max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
             style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: colors.primary, borderColor: colors.surface}]}
           />
         ))}

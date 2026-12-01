@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * Primary or secondary tab bar.
@@ -24,6 +26,8 @@ export interface TabsProps {
   tabs?: TabItem[];
   activeKey?: string;
   scrollable?: boolean;
+  /** Web: when set, each tab gets `id` and `aria-controls` so a panel built with `tabPanelProps(idPrefix, key)` is linked to its tab. */
+  idPrefix?: string;
   onChange?: (key: string) => void;
   style?: object;
 }
@@ -34,7 +38,12 @@ const styles = StyleSheet.create({
   indicator: {position: 'absolute', bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3},
 });
 
-export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = false, onChange, style}: TabsProps) {
+/** Props for the content a tab controls: spread on the panel `View`. Web only; on device they are ignored. */
+export function tabPanelProps(idPrefix: string, key: string): object {
+  return webProps({role: 'tabpanel', id: `${idPrefix}-panel-${key}`, 'aria-labelledby': `${idPrefix}-tab-${key}`});
+}
+
+export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = false, idPrefix, onChange, style}: TabsProps) {
   const {colors, typescale} = useTheme();
   const [layouts, setLayouts] = React.useState<Record<string, {x: number; width: number}>>({});
   const active = activeKey ?? tabs[0]?.key;
@@ -76,6 +85,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             }}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
+            {...webProps({...webAria({selected: on}), ...(idPrefix ? {id: `${idPrefix}-tab-${t.key}`, 'aria-controls': `${idPrefix}-panel-${t.key}`} : {})})}
             /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
             tabIndex={on ? 0 : -1}
             style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>
