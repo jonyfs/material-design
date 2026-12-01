@@ -1,7 +1,7 @@
 import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, within} from 'storybook/test';
 import {SwipeableRow} from './SwipeableRow';
 import {ThemedText} from './StoryText';
 
@@ -55,6 +55,17 @@ export const LongLabels: Story = {
 export const RightToLeft: Story = {
   args: {rtl: true, actions: [{key: 'archive', label: 'Archive', icon: 'archive'}, {key: 'delete', label: 'Delete', icon: 'delete', destructive: true}]},
   decorators: [(Story) => <View {...({dir: 'rtl'} as object)}><Story /></View>],
+};
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: opening the row jumps to the revealed position with no spring. */
+export const ReducedMotion: Story = {
+  args: {showMore: true},
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'More actions'}));
+    await expect(await c.findByRole('button', {name: 'Archive'})).toBeTruthy();
+  },
 };
 
 /** The accessible name of the overflow button can be replaced. */

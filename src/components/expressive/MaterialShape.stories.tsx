@@ -28,3 +28,9 @@ export const Gallery: Story = {
 };
 export const Morph: Story = {render: () => <ShapeMorph from="circle" to="burst" trigger="loop" size={120} />};
 export const MorphByProgress: Story = {render: () => <ShapeMorph from="cookie4" to="flower" progress={0.5} size={120} />};
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: the looping morph holds on its first shape and a press lands at once. */
+export const MorphReducedMotion: Story = {
+  render: () => <ShapeMorph from="circle" to="burst" trigger="loop" size={120} />,
+  globals: {motion: 'reduced'},
+};

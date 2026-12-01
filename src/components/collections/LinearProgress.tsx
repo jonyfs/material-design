@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, StyleSheet} from '../../rn';
+import {View, Animated, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -25,15 +25,18 @@ const styles = StyleSheet.create({
 
 export function LinearProgress({value = 0, indeterminate = false, accessibilityLabel, style}: LinearProgressProps) {
   const {colors} = useTheme();
+  const reduced = useReducedMotion();
   const anim = React.useRef(new Animated.Value(0)).current;
   const [width, setWidth] = React.useState(0);
 
   React.useEffect(() => {
     if (!indeterminate) return;
+    /* Reduced motion: the bar holds still instead of sweeping. */
+    if (reduced) { anim.setValue(0.3); return; }
     const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, useNativeDriver: false}));
     loop.start();
     return () => loop.stop && loop.stop();
-  }, [indeterminate]);
+  }, [indeterminate, reduced]);
 
   const pct = Math.max(0, Math.min(1, value));
   const translate = anim.interpolate({inputRange: [0, 1], outputRange: [-width * 0.6, width]});
