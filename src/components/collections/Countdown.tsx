@@ -87,7 +87,7 @@ export function Countdown({
 
 /* Rendered by `Countdown since`. A separate component so the countdown's hooks run in the same order
    whichever mode is used (the early return above sits after every hook the countdown needs). */
-function CountUp({start, now, format, icon, style}: {start: number; now: number; format: (t: string) => string; icon: string | null; style?: object}) {
+function CountUp({start, now, format, icon, style}: {start: number; now: number; format: (t: string) => string; icon: string | null; style?: object | undefined}) {
   const {colors, typescale} = useTheme();
   const minutes = validStart(start) ? Math.max(0, Math.floor((now - start) / 60000)) : 0;
   const live = minutes > 0 ? elapsedAnnouncement(minutes) : '';

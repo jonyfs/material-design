@@ -95,7 +95,8 @@ export function ElasticRow({children, style}: ElasticRowProps) {
     if (reduced) return;
     items.forEach((_, i) => {
       const target = pressed === null ? 0 : i === pressed ? -1 : i < pressed ? -0.5 : 0.5;
-      Animated.spring(values[i], {toValue: target, ...SPRING}).start();
+      const value = values[i];
+      if (value) Animated.spring(value, {toValue: target, ...SPRING}).start();
     });
   }, [pressed, reduced, items.length, values]);
 
@@ -112,7 +113,7 @@ export function ElasticRow({children, style}: ElasticRowProps) {
           onTouchStart={() => setPressed(i)}
           style={{
             transform: [
-              {translateX: nudgeFor(values[i])},
+              {translateX: values[i] ? nudgeFor(values[i]) : 0},
               {scale: pressed === i && !reduced ? 0.93 : 1},
             ],
           }}>

@@ -52,9 +52,9 @@ export interface LoadingStateProps {
 }
 
 export interface ErrorStateProps {
-  headline?: string;
-  body?: string;
-  onRetry?: () => void;
+  headline?: string | undefined;
+  body?: string | undefined;
+  onRetry?: (() => void) | undefined;
   retryLabel?: string;
   /** Tighter spacing, for a card or a section rather than a whole page. */
   compact?: boolean;

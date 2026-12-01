@@ -39,7 +39,7 @@ export interface ButtonProps {
   disabled?: boolean;
   icon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
-  onPress?: () => void;
+  onPress?: (() => void) | undefined;
   accessibilityLabel?: string;
   /** Ref to the pressable (a DOM node on the web), for example `Dialog.initialFocusRef`. Forwarded as a prop, as React 19 does. */
   ref?: React.Ref<any>;

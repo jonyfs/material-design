@@ -18,7 +18,7 @@ export function scrimWebProps(dismissLabel?: string): {'aria-hidden'?: true} {
  * The id the surface points `aria-describedby` at. A text body always describes the dialog; a custom
  * body (a form, a list) only does for an `alertdialog`, whose message is the point of the dialog.
  */
-export function describedBy({role, textBody, hasBody, id}: {role?: string; textBody: boolean; hasBody: boolean; id: string}): string | undefined {
+export function describedBy({role, textBody, hasBody, id}: {role?: string | undefined; textBody: boolean; hasBody: boolean; id: string}): string | undefined {
   if (!hasBody) return undefined;
   return textBody || role === 'alertdialog' ? id : undefined;
 }

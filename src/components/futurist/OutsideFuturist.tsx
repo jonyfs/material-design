@@ -27,7 +27,7 @@ export function futuristDecorator(frame?: (children: React.ReactNode) => React.R
     ctx.parameters.outsideFuturist ? (
       <Story />
     ) : (
-      <ThemeProvider theme="futurist" scheme={undefined} mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
+      <ThemeProvider theme="futurist" mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
         {wrap(<Story />)}
       </ThemeProvider>
     );

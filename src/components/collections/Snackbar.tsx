@@ -29,7 +29,7 @@ import {useTheme} from '../../theme/ThemeContext';
 export interface SnackbarProps {
   open?: boolean;
   children?: React.ReactNode;
-  action?: {label: string; onPress?: () => void};
+  action?: {label: string; onPress?: () => void} | undefined;
   showClose?: boolean;
   /** Accessible name of the close button. */
   closeLabel?: string;

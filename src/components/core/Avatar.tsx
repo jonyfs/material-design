@@ -22,8 +22,8 @@ import {initialsFor, avatarName, peopleLabel} from './core-text.js';
  */
 export interface AvatarProps {
   /** Used for the initials, the derived colour and the accessible name. */
-  name?: string;
-  src?: string;
+  name?: string | undefined;
+  src?: string | undefined;
   /** Material Symbols name, shown when there is no image and no name (an anonymous or system account). */
   icon?: string;
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
@@ -42,6 +42,8 @@ const ROLES: [ColorRole, ColorRole][] = [
   ['tertiaryContainer', 'onTertiaryContainer'],
 ];
 
+const ROLES_FALLBACK: [ColorRole, ColorRole] = ['primaryContainer', 'onPrimaryContainer'];
+
 export {initialsFor};
 
 function hash(s: string) {
@@ -55,7 +57,7 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
   const [failed, setFailed] = React.useState(false);
   React.useEffect(() => setFailed(false), [src]);
   const d = SIZES[size];
-  const [bg, fg] = ROLES[hash(name) % ROLES.length];
+  const [bg, fg] = ROLES[hash(name) % ROLES.length] ?? ROLES_FALLBACK;
   const radius = shape === 'circle' ? d / 2 : Math.round(d * 0.28);
   const letters = initialsFor(name);
   const dot = Math.max(8, Math.round(d * 0.28));

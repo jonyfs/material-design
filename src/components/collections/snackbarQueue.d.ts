@@ -13,7 +13,7 @@ export interface SnackbarQueueState {
 }
 export type SnackbarQueueAction =
   | {type: 'enqueue'; item: {id: string; tone?: SnackbarTone; priority?: number; scope?: string; [key: string]: unknown}}
-  | {type: 'dismiss'; id?: string}
+  | {type: 'dismiss'; id?: string | undefined}
   | {type: 'dropScope'; scope: string}
   | {type: 'clear'};
 export const TONE_PRIORITY: Record<SnackbarTone, number>;

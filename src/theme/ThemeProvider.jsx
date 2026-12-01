@@ -196,13 +196,13 @@ function useCascadeMode() {
  * Every prop is optional.
  *
  * @typedef {object} ThemeProviderProps
- * @property {string} [theme] a catalogue slug; without it the baseline scheme
- * @property {{light: Record<string, string>, dark: Record<string, string>}} [scheme] a hand-built scheme
- * @property {'light'|'dark'} [mode] pins the mode; without it the cascade, then the OS
- * @property {'reduced'|'standard'|'medium'|'high'|string} [contrast] pins the contrast level; without it the OS
- * @property {'tonalSpot'|'neutral'|'vibrant'|'expressive'|'fidelity'|'content'|'monochrome'|'rainbow'|'fruitSalad'|string} [variant] scheme variant, default tonalSpot
- * @property {string} [seed] seed colour for a variant (#rgb or #rrggbb); defaults to the theme's own seed
- * @property {import('react').ReactNode} [children]
+ * @property {string|undefined} [theme] a catalogue slug; without it the baseline scheme
+ * @property {{light: Record<string, string>, dark: Record<string, string>}|undefined} [scheme] a hand-built scheme
+ * @property {'light'|'dark'|undefined} [mode] pins the mode; without it the cascade, then the OS
+ * @property {'reduced'|'standard'|'medium'|'high'|string|undefined} [contrast] pins the contrast level; without it the OS
+ * @property {'tonalSpot'|'neutral'|'vibrant'|'expressive'|'fidelity'|'content'|'monochrome'|'rainbow'|'fruitSalad'|string|undefined} [variant] scheme variant, default tonalSpot
+ * @property {string|undefined} [seed] seed colour for a variant (#rgb or #rrggbb); defaults to the theme's own seed
+ * @property {import('react').ReactNode|undefined} [children]
  */
 
 /** @param {ThemeProviderProps} props */
