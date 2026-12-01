@@ -26,12 +26,18 @@ The library owns both, inside the library:
   the core M3 roles (primary, secondary, tertiary, error, the surface family, outline, inverse roles, shadow,
   scrim). Some older schemes omit `background`, the secondary/tertiary "fixed" roles and the status roles;
   status roles are added at resolution time.
-- No scheme is named or grouped as a "platform" scheme today. A new one is added the same way as any other:
-  through `tokens/themes.json` and the generator, with the AA contrast checks the other schemes pass.
-- The RN seam (`src/rn.ts`) does not inject a font. It is a pure re-export. Nothing in the library loads font
-  files: on the web the faces come from `tokens/typography.css`; on device the app must link fonts whose
-  PostScript names match `typeface`. An automatic web text-face injection is not implemented; if it is
-  added, it belongs in the library (a seam or a provider), is idempotent, and is overridable as described below.
+- Platform schemes exist since issue #92: `ios`, `android` and `windows` in `src/theme/platform-schemes.js`, each
+  generated from the platform accent seed and written as plain hex. They are not in the generated catalogue
+  (`schemes/`, pinned by golden digests); reach them with `<ThemeProvider scheme={platformSchemes.ios}>`. Every
+  foreground/background pair is asserted at WCAG AA, both modes, every contrast level, in
+  `platform-schemes.test.js`. A new scheme in the catalogue is still added through `tokens/themes.json` and the
+  generator with the same checks.
+- The RN seam (`src/rn.ts`) re-exports `react-native` and replaces `Text` and `TextInput` with wrappers
+  (`src/rnText.tsx`) that put `typeface.plain` under the caller's style. The face is style-only: nothing loads font
+  files. On the web the shipped names resolve to the CSS stacks of `tokens/typography.css` (`Roboto-Regular` is a
+  PostScript name, not a CSS family); on device the shipped names add nothing and a consumer face is applied as
+  given. The wrapper is idempotent and a `fontFamily` the caller sets wins. On device the app must still link fonts
+  whose PostScript names match `typeface`.
 
 ## The contract consumers rely on
 
@@ -54,8 +60,8 @@ The library owns both, inside the library:
 
 ## Not supported
 
-- Editing `rn.ts` to inject fonts or colours. The seam is a boundary, not a theme layer; a copy that does so
-  is on its own when the library changes it.
+- Editing `rn.ts` to inject colours, or to inject fonts by other means than `rnText.tsx`. A copy that does so is on
+  its own when the library changes it.
 - Per-component font-family props. Faces are theme-wide.
 - Loading, bundling or downloading font files. Google Sans is never committed; Roboto is the fallback.
 - A separate "high contrast scheme" file per scheme. Use the `contrast` prop.
