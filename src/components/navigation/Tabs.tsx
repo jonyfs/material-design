@@ -5,7 +5,7 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {tabDomId, tabPanelAttrs} from './tabsLayout';
+import {tabDomId, tabPanelAttrs, indicatorPosition, inferRtl} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -52,6 +52,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const active = activeKey ?? tabs[0]?.key;
   const idx = tabs.findIndex((t) => t.key === active);
   const lay = active === undefined ? undefined : layouts[active];
+  const [barWidth, setBarWidth] = React.useState(0);
+  const rtl = inferRtl(tabs.map((t) => layouts[t.key]?.x), I18nManager.isRTL);
   const nodes = React.useRef<Record<string, any>>({});
 
   /* Web-only: RN has no key events on a View, and the platform's own tab gestures cover the same
@@ -73,6 +75,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const bar = (
     <View
       accessibilityRole="tablist"
+      onLayout={(e: any) => setBarWidth(e.nativeEvent.layout.width)}
       {...({onKeyDown} as object)}
       style={[styles.bar, {borderBottomWidth: 1, borderBottomColor: colors.surfaceVariant, backgroundColor: colors.surface}]}>
       {tabs.map((t) => {
@@ -100,14 +103,13 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
           </Pressable>
         );
       })}
-      {lay ? (
+      {lay && (barWidth > 0 || !rtl) ? (
         <View
           style={[
             styles.indicator,
             {backgroundColor: colors.primary},
-            variant === 'primary'
-              ? {left: lay.x + lay.width / 2 - 16, width: 32}
-              : {left: lay.x, width: lay.width},
+            /* A logical `start`, not a physical `left`: native swaps `left` under RTL while onLayout x stays physical. */
+            indicatorPosition({x: lay.x, width: lay.width, barWidth, variant, rtl}),
           ]}
         />
       ) : null}
