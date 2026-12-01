@@ -43,6 +43,6 @@ export const BoxPlotEmpty: Story = {render: () => <BoxPlotChart groups={[]} />};
 export const BoxPlotEmptyGroup: Story = {
   render: () => <BoxPlotChart groups={[{label: 'No data', data: []}, ...boxGroups.slice(0, 1)]} title="Conversion by variant" />,
   play: async ({canvasElement}) => {
-    await expect(within(canvasElement).getByRole('image', {name: /No data: median NaN/})).toBeVisible();
+    await expect(within(canvasElement).getByLabelText(/No data: median NaN/)).toBeVisible();
   },
 };
