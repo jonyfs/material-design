@@ -8,6 +8,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/ChipInput',
+  tags: ['autodocs'],
   component: ChipInput,
   args: {label: 'Tags', value: ['design', 'react'], disabled: false},
   argTypes: {disabled: {control: 'boolean'}, max: {control: 'number'}, validate: {control: false}},

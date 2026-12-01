@@ -5,6 +5,7 @@ import {DeskHubApp} from './App';
 
 const meta = {
   title: 'Apps/Coworking booking',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

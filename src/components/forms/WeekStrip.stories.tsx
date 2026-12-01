@@ -15,6 +15,7 @@ const days: WeekStripDay[] = [
 
 const meta = {
   title: 'Forms/WeekStrip',
+  tags: ['autodocs'],
   component: WeekStrip,
   args: {days, locale: 'en-US'},
   argTypes: {locale: {control: 'select', options: ['en-US', 'en-GB', 'pt-BR']}},

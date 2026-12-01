@@ -30,6 +30,7 @@ const VERDICT = "Blur, tint and edge render under every theme. It needs hex or r
 
 const meta = {
   title: 'Futurist/GlassSurface',
+  tags: ['autodocs'],
   component: GlassSurface,
   args: {prism: false, float: false, intensity: 40},
   parameters: {

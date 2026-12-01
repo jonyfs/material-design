@@ -5,6 +5,7 @@ import {comboBars, comboLine, comboLabels, dotRows, rangeRows, revenueSeries, mo
 
 const meta = {
   title: 'Charts/ComboChart',
+  tags: ['autodocs'],
   component: ComboChart,
   args: {labels: comboLabels, bars: comboBars, line: comboLine, height: 180, lineUnit: '%', barUnit: '', title: 'Orders and conversion'},
   argTypes: {

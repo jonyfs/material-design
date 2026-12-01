@@ -4,6 +4,7 @@ import {packNodes, hierarchy, words, rings, spiralData, longLabels} from './samp
 
 const meta = {
   title: 'Charts/CirclePackChart',
+  tags: ['autodocs'],
   component: CirclePackChart,
   args: {nodes: packNodes, size: 200, title: 'Repository size by area'},
   argTypes: {

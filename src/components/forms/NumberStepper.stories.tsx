@@ -4,6 +4,7 @@ import {NumberStepper} from './NumberStepper';
 
 const meta = {
   title: 'Forms/NumberStepper',
+  tags: ['autodocs'],
   component: NumberStepper,
   args: {value: 2, min: 0, max: 10, step: 1, label: 'Quantity', disabled: false},
   argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, disabled: {control: 'boolean'}},

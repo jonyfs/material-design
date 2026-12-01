@@ -16,6 +16,7 @@ const messages = [
 
 const meta = {
   title: 'Navigation/ListDetailLayout',
+  tags: ['autodocs'],
   component: ListDetailLayout,
   args: {list: null, width: 390, breakpoint: 840, listWidth: 360, selected: false},
   argTypes: {

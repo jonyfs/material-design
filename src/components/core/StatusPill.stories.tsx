@@ -6,6 +6,7 @@ import {ThemedText, Rtl} from '../collections/StoryText';
 
 const meta = {
   title: 'Core/StatusPill',
+  tags: ['autodocs'],
   component: StatusPill,
   args: {tone: 'success', label: 'Confirmed'},
   argTypes: {

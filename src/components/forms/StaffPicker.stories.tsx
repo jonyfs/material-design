@@ -12,8 +12,16 @@ const staff = [
 
 const meta = {
   title: 'Forms/StaffPicker',
+  tags: ['autodocs'],
   component: StaffPicker,
   args: {staff, selected: null, anyLabel: 'Anyone'},
+  argTypes: {
+    selected: {control: 'select', options: [null, ...staff.map((s) => s.id)]},
+    lastStaffId: {control: 'select', options: [undefined, ...staff.map((s) => s.id)]},
+    anyLabel: {control: 'text'},
+    labels: {control: 'object'},
+    onSelect: {action: 'select'},
+  },
   render: (args) => {
     const [sel, setSel] = React.useState<string | null>(args.selected ?? null);
     React.useEffect(() => setSel(args.selected ?? null), [args.selected]);

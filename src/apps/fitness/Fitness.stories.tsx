@@ -5,6 +5,7 @@ import {PulseTrackApp} from './App';
 
 const meta = {
   title: 'Apps/Fitness tracker',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

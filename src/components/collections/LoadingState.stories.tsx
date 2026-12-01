@@ -10,6 +10,7 @@ import {LoadingState, ErrorState} from './LoadingState';
 
 const meta = {
   title: 'Collections/LoadingState',
+  tags: ['autodocs'],
   component: LoadingState,
   args: {state: 'loading', slowAfterMs: 8000, onRetry: fn()},
   argTypes: {

@@ -8,6 +8,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/Switch',
+  tags: ['autodocs'],
   component: Switch,
   args: {value: false, disabled: false, icons: false, accessibilityLabel: 'Notifications'},
   argTypes: {value: {control: 'boolean'}, disabled: {control: 'boolean'}, icons: {control: 'boolean'}, rtl: {control: 'boolean'}},

@@ -27,6 +27,7 @@ function stubClipboard(works: boolean) {
 
 const meta = {
   title: 'Core/CopyableText',
+  tags: ['autodocs'],
   component: CopyableText,
   args: {value: 'SUP-7F3K-92QX', label: 'Support ID', copyLabel: 'Copy', copiedLabel: 'Copied', onCopy: fn(() => true)},
   argTypes: {

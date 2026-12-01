@@ -8,6 +8,7 @@ import {SnackbarHost, useSnackbar} from './SnackbarHost';
 
 const meta = {
   title: 'Collections/SnackbarHost',
+  tags: ['autodocs'],
   component: SnackbarHost,
   args: {duration: 6000, closeLabel: 'Close', inline: false},
   argTypes: {

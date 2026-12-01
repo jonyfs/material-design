@@ -5,6 +5,7 @@ import {narrow, narrowRtl} from './storyFrames';
 
 const meta = {
   title: 'Navigation/Pagination',
+  tags: ['autodocs'],
   component: Pagination,
   args: {page: 1, pageCount: 20, siblings: 1, compact: false},
   argTypes: {
@@ -37,6 +38,6 @@ export const TranslatedLabels: Story = {
   args: {
     compact: true,
     page: 3,
-    labels: {navigation: 'Paginación', previous: 'Página anterior', next: 'Página siguiente', summary: (p: number, n: number) => 'Página ' + p + ' de ' + n},
+    labels: {navigation: 'Pagination', previous: 'Previous page', next: 'Next page', summary: (p: number, n: number) => 'Page ' + p + ' of ' + n},
   },
 };

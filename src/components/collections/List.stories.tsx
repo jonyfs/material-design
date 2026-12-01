@@ -5,15 +5,18 @@ import {expect, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/List',
+  tags: ['autodocs'],
   component: List,
+  args: {testID: 'list'},
+  argTypes: {testID: {control: 'text'}},
 } satisfies Meta<typeof List>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  render: () => (
-    <List>
+  render: (args) => (
+    <List {...args}>
       <ListItem headline="Inbox" />
       <ListItem headline="Drafts" supporting="3 unsaved messages" />
       <ListItem headline="Sent" supporting="Last sent today" trailing={<ThemedText>12</ThemedText>} />

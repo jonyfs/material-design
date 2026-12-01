@@ -4,6 +4,7 @@ import {slices, longSlices} from './sampleData';
 
 const meta = {
   title: 'Charts/DonutChart',
+  tags: ['autodocs'],
   component: DonutChart,
   args: {slices, size: 160, thickness: 0.38, centerLabel: 'Visits', centerValue: '12.4k', unit: '%', title: 'Traffic sources'},
   argTypes: {

@@ -10,6 +10,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Expressive/ToggleButton',
+  tags: ['autodocs'],
   component: ToggleButton,
   args: {children: 'Favorite', variant: 'filled', size: 's', selected: false, disabled: false},
   argTypes: {

@@ -6,11 +6,14 @@ import {Icon} from '../core/Icon';
 
 const meta = {
   title: 'Expressive/SearchBar',
+  tags: ['autodocs'],
   component: SearchBar,
   args: {placeholder: 'Search', disabled: false},
   argTypes: {disabled: {control: 'boolean'}, onChangeText: {action: 'changeText'}, onSubmit: {action: 'submit'}},
   render: (args) => {
     const [value, setValue] = React.useState(args.value ?? '');
+    // Resync when the value control (or a story's args) changes, otherwise the control does nothing.
+    React.useEffect(() => setValue(args.value ?? ''), [args.value]);
     return <SearchBar {...args} value={value} onChangeText={(t) => { setValue(t); args.onChangeText?.(t); }} />;
   },
 } satisfies Meta<typeof SearchBar>;

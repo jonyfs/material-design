@@ -5,6 +5,7 @@ import {revenueSeries, months, manyPointsSeries, manyLabels, sparkData} from './
 
 const meta = {
   title: 'Charts/LineChart',
+  tags: ['autodocs'],
   component: LineChart,
   args: {
     series: revenueSeries, labels: months, height: 180, area: false, curve: 'linear', points: false,

@@ -5,6 +5,7 @@ import {stackedSeries, stackedLabels, rangeBand, months, calendarValues, manyPoi
 
 const meta = {
   title: 'Charts/StackedAreaChart',
+  tags: ['autodocs'],
   component: StackedAreaChart,
   args: {series: stackedSeries, labels: stackedLabels, height: 180, normalise: false, curve: 'smooth', unit: 'k', title: 'Visits by channel'},
   argTypes: {

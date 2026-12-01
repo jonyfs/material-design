@@ -4,6 +4,7 @@ import {radarAxes, radarSeries, slices, heatMatrix, heatRows, heatCols, longLabe
 
 const meta = {
   title: 'Charts/RadarChart',
+  tags: ['autodocs'],
   component: RadarChart,
   args: {axes: radarAxes, series: radarSeries, size: 220, max: 100, rings: 4, fill: true, title: 'Product comparison'},
   argTypes: {

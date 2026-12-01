@@ -3,6 +3,7 @@ import {LinearProgress} from './LinearProgress';
 
 const meta = {
   title: 'Collections/LinearProgress',
+  tags: ['autodocs'],
   component: LinearProgress,
   args: {value: 0.6, accessibilityLabel: 'Uploading'},
   argTypes: {

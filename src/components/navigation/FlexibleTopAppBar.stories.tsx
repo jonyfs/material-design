@@ -13,6 +13,7 @@ const trailing = <IconButton size={48} accessibilityLabel="Search" icon={<Icon n
 
 const meta = {
   title: 'Navigation/FlexibleTopAppBar',
+  tags: ['autodocs'],
   component: FlexibleTopAppBar,
   args: {variant: 'large', title: 'Inbox', scrollOffset: 0, leading, trailing},
   argTypes: {

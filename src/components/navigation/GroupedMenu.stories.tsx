@@ -19,6 +19,7 @@ const groups: GroupedMenuGroup[] = [
 
 const meta = {
   title: 'Navigation/GroupedMenu',
+  tags: ['autodocs'],
   component: GroupedMenu,
   args: {open: true, groups},
   argTypes: {

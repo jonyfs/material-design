@@ -3,6 +3,7 @@ import {LoadingIndicator} from './LoadingIndicator';
 
 const meta = {
   title: 'Expressive/LoadingIndicator',
+  tags: ['autodocs'],
   component: LoadingIndicator,
   args: {size: 48, contained: false},
   argTypes: {

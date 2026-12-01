@@ -3,6 +3,7 @@ import {AppointmentCard} from './AppointmentCard';
 
 const meta = {
   title: 'Collections/AppointmentCard',
+  tags: ['autodocs'],
   component: AppointmentCard,
   args: {
     start: '2026-03-14T15:30:00Z',

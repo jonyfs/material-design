@@ -4,6 +4,7 @@ import {Divider} from './Divider';
 
 const meta = {
   title: 'Core/Divider',
+  tags: ['autodocs'],
   component: Divider,
   args: {variant: 'full', vertical: false},
   argTypes: {

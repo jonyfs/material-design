@@ -19,6 +19,7 @@ const calendars = [
 
 const meta = {
   title: 'Expressive/Calendar',
+  tags: ['autodocs'],
   component: Calendar,
   args: {
     events,

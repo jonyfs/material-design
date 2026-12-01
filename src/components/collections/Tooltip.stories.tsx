@@ -6,6 +6,7 @@ import {Tooltip} from './Tooltip';
 
 const meta = {
   title: 'Collections/Tooltip',
+  tags: ['autodocs'],
   component: Tooltip,
   args: {variant: 'plain', placement: 'bottom', children: 'Add to favorites'},
   argTypes: {

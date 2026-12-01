@@ -3,6 +3,7 @@ import {CircularProgress} from './CircularProgress';
 
 const meta = {
   title: 'Collections/CircularProgress',
+  tags: ['autodocs'],
   component: CircularProgress,
   args: {value: 0.6, accessibilityLabel: 'Loading'},
   argTypes: {

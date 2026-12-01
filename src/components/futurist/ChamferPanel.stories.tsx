@@ -15,6 +15,7 @@ const VERDICT = "Reads two roles that every theme defines. The fill is tonal, so
 
 const meta = {
   title: 'Futurist/ChamferPanel',
+  tags: ['autodocs'],
   component: ChamferPanel,
   args: {size: 'md', corners: 'diagonal', edge: false},
   argTypes: {

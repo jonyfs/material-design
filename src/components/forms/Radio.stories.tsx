@@ -8,6 +8,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/Radio',
+  tags: ['autodocs'],
   component: Radio,
   args: {selected: false, disabled: false, error: false, accessibilityLabel: 'Option'},
   argTypes: {selected: {control: 'boolean'}, disabled: {control: 'boolean'}, error: {control: 'boolean'}},
