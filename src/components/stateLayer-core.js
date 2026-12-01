@@ -92,6 +92,30 @@ export function isTranslationOnly(transform) {
   return v.length === want.length && want.every((w, i) => w === null || Math.abs(v[i] - w) < 1e-6);
 }
 
+/**
+ * One number for the four computed corner radii of a clip, or `null` when that is not honest: `parseFloat('50%')` reads a percentage as
+ * pixels and takes the first value of an elliptical `10px 200px`. Only plain px values are trusted (the largest wins); anything else is
+ * risky and the caller demotes the ring to inset.
+ */
+export function clipRadius(values) {
+  let max = 0;
+  for (const v of values) {
+    const s = (v ?? '').trim();
+    if (s === '') continue;
+    const m = /^(\d+(?:\.\d+)?)px$/.exec(s);
+    if (!m) return null;
+    max = Math.max(max, parseFloat(m[1]));
+  }
+  return max;
+}
+
+/** A mask (it hides paint without overflow) or the legacy `clip` (only applies to an absolutely positioned box) cuts the ring somewhere this cannot measure. `cs` is a computed style. */
+export function clipsByMaskOrRect(cs) {
+  const mask = cs.maskImage || cs.webkitMaskImage;
+  if (mask && mask !== 'none') return true;
+  return Boolean(cs.clip && cs.clip !== 'auto' && (cs.position === 'absolute' || cs.position === 'fixed'));
+}
+
 /** Last input modality, the way the focus-visible polyfill tracks it. Starts as keyboard so programmatic focus shows the layer. */
 export function createModality() {
   const m = {
