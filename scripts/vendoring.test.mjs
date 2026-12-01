@@ -200,14 +200,90 @@ test('imports in every quoting and statement form are followed (single, double, 
 test('docs/vendoring.md names by path every file the resolver copies outside src/components and src/theme', async () => {
   const {mkdtempSync, rmSync} = await import('node:fs');
   const {tmpdir} = await import('node:os');
-  const {buildCleanProject, copiedOutsideComponents} = await import('./vendoring-clean.mjs');
+  const {buildCleanProject, copiedOutsideComponents, listSection} = await import('./vendoring-clean.mjs');
+  const section = listSection(doc);
+  assert.ok(section, 'docs/vendoring.md needs the list section');
   const dir = mkdtempSync(join(tmpdir(), 'vendoring-doc-'));
   try {
     buildCleanProject(dir);
     const files = copiedOutsideComponents(dir);
     assert.ok(files.includes('tokens/_hct.js'), 'the resolver must reach tokens/_hct.js through the theme code');
-    const missing = files.filter((f) => !doc.includes(`\`${f}\``));
+    const missing = files.filter((f) => !section.includes(`\`${f}\``));
     assert.deepEqual(missing, [], 'add these paths (in backticks) to docs/vendoring.md; `pnpm check:vendoring --list` prints the set');
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('the clean project type-checks a theme .js file even when no .ts file imports it', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {spawnSync} = await import('node:child_process');
+  const {createRequire} = await import('node:module');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-js-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-jso-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of [...SEAMS, 'src/rn-web.d.ts']) put(f);
+    put('src/theme/lonely.js', "// @ts-check\n/** @type {number} */\nexport const n = 'not a number';\n");
+    put('src/components/x/A.tsx');
+    buildCleanProject(out, repo);
+    const r = spawnSync(process.execPath, [tsc, '-p', VARIANTS[0].file, '--pretty', 'false'], {cwd: out, encoding: 'utf8'});
+    assert.match(`${r.stdout}${r.stderr}`, /src\/theme\/lonely\.js.*error TS2322/);
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
+
+test('NODE_ONLY theme files are real, import node:*, are not copied, and the doc says to skip them', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, NODE_ONLY} = await import('./vendoring-clean.mjs');
+  assert.ok(NODE_ONLY.includes('src/theme/catalogue-node.js'));
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-node-'));
+  try {
+    buildCleanProject(dir);
+    for (const f of NODE_ONLY) {
+      assert.ok(existsSync(join(root, f)), `${f} does not exist`);
+      assert.match(read(f), /from\s+'node:/, `${f} does not import node:*`);
+      assert.ok(!existsSync(join(dir, f)), `${f} must not be copied`);
+      assert.ok(doc.includes(`\`${f}\``), `docs/vendoring.md must tell the consumer to skip ${f}`);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('the doc-vs-resolver test reads only the dedicated list section, not prose elsewhere', async () => {
+  const {listSection} = await import('./vendoring-clean.mjs');
+  const text = '# T\n\nprose mentions `src/isDev.js`.\n\n### Files a consumer copies besides components and theme\n\n- `src/rn.ts`\n\n## Next\n\n`src/other.js`\n';
+  assert.ok(listSection(text).includes('`src/rn.ts`'));
+  assert.ok(!listSection(text).includes('src/isDev.js'));
+  assert.ok(!listSection(text).includes('src/other.js'));
+  assert.equal(listSection('no such heading'), '');
+});
+
+test('import-looking text in strings, templates and trailing comments is not followed; real imports are', async () => {
+  const {mkdtempSync, rmSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {relativeImports} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-tok-'));
+  try {
+    const f = join(dir, 'x.js');
+    writeFileSync(f, [
+      "import {a} from './real1.js'; // import {z} from './trailingComment.js'",
+      'const doc = `import {y} from "./inTemplate.js"`;',
+      "const str = \"from './inString.js'\";",
+      "const s2 = 'import(\"./inString2.js\")';",
+      "/* import './inBlock.js' */",
+      'export * from "./real2.js";',
+      "const lazy = () => import('./real3.js');",
+      'import type {T} from "./real4.js";',
+    ].join('\n'));
+    assert.deepEqual(relativeImports(f).sort(), ['./real1.js', './real2.js', './real3.js', './real4.js']);
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

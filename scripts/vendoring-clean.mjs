@@ -86,7 +86,12 @@ export const VARIANTS = [
   {name: 'strict+allowImportingTsExtensions', file: 'tsconfig.strict-ext.json', ext: true},
 ];
 
-const keep = (src) => !/\.(stories|test|typecheck)\.[jt]sx?$/.test(src) && !/__fixtures__/.test(src);
+// Theme files a consumer must not copy: test and script helpers that import node:* and need Node types.
+// docs/vendoring.md tells the consumer to skip them; a test checks each entry is real and really imports node:*.
+export const NODE_ONLY = ['src/theme/catalogue-node.js'];
+
+const keep = (src) => !/\.(stories|test|typecheck)\.[jt]sx?$/.test(src) && !/__fixtures__/.test(src)
+  && !NODE_ONLY.some((f) => src.endsWith(f.slice(f.lastIndexOf('/'))) && /[\\/]theme[\\/]/.test(src));
 const CODE = /\.(tsx?|jsx?)$/;
 const RESOLVE_TRIES = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js', '/index.jsx'];
 
@@ -102,12 +107,40 @@ function resolveSpecifier(fromFile, spec) {
 }
 
 export function relativeImports(file) {
-  // Comments can show an import as an example; only real statements count.
-  const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const text = readFileSync(file, 'utf8');
   const specs = [];
-  // `from`, `import 'x'`, `import('x')`, `require('x')`, in single, double or (literal) backtick quotes.
-  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)(['"`])(\.{1,2}(?:\/[^'"`$]*)?)\1/g)) specs.push(m[2]);
+  let code = ''; // the source with comments dropped and every string or template replaced by "" (so keywords stay visible)
+  const IMPORT_CTX = /(?:\bfrom|\bimport|\brequire)\s*\(?\s*$/;
+  for (let i = 0; i < text.length;) {
+    const c = text[i];
+    if (c === '/' && text[i + 1] === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2); i = e < 0 ? text.length : e + 2; continue; }
+    if (c === '\'' || c === '"' || c === '`') {
+      let j = i + 1, body = '', dynamic = false;
+      while (j < text.length && text[j] !== c) {
+        if (text[j] === '\\') { body += text[j + 1] ?? ''; j += 2; continue; }
+        if (c === '`' && text[j] === '$' && text[j + 1] === '{') dynamic = true;
+        if (c !== '`' && text[j] === '\n') break;
+        body += text[j++];
+      }
+      if (IMPORT_CTX.test(code) && !dynamic && /^\.{1,2}(\/|$)/.test(body)) specs.push(body);
+      code += '""';
+      i = j + 1;
+      continue;
+    }
+    code += c;
+    i++;
+  }
   return specs;
+}
+
+// The part of docs/vendoring.md under the heading of the copy list (up to the next heading), or ''.
+export function listSection(markdown) {
+  const m = /^#{2,4} Files a consumer copies besides components and theme\s*$/m.exec(markdown);
+  if (!m) return '';
+  const rest = markdown.slice(m.index + m[0].length);
+  const next = /^#{1,4} /m.exec(rest);
+  return next ? rest.slice(0, next.index) : rest;
 }
 
 // Everything the resolver copied that a consumer must take besides src/components and src/theme (the seams,
@@ -161,7 +194,9 @@ export function buildCleanProject(dir, repo = root) {
     };
     // Every copied .ts/.tsx file (components, theme, helpers they import), allowlisted ones included: the
     // allowlist is applied to the result (see analyse), so it can notice when an entry stops failing.
-    const files = globSync('src/**/*.{ts,tsx}', {cwd: dir}).filter((f) => !f.endsWith('.d.ts')).sort();
+    // The theme .js files are roots too: a consumer who copies src/theme wholesale gets them, and the ones with
+    // `// @ts-check` are type-checked.
+    const files = globSync('src/**/*.{ts,tsx}', {cwd: dir}).concat(globSync('src/theme/*.js', {cwd: dir})).filter((f) => !f.endsWith('.d.ts')).sort();
     writeFileSync(join(dir, v.file), JSON.stringify({compilerOptions, include: [], files}, null, 2));
   }
 }

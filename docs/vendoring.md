@@ -18,13 +18,15 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | `blur.tsx` | `BlurView` and `hasNativeBlur` for `GlassSurface`; a translucent `View` by default, replace it to use a native blur |
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
 
-Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`) and any shared helper the component
+Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` file): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
 imports, such as `src/components/StateLayer.jsx`, `src/isDev.js` (the development flag the warn-once messages
 use; it reads `process.env.NODE_ENV`, then `__DEV__`, and needs no Node types) and `src/fontScale.js`. Follow its imports; there are no deep imports into anything
 that is not listed here or sits beside the component.
 
+### Files a consumer copies besides components and theme
+
 The complete set the resolver copies besides `src/components` and `src/theme` (a test fails when this list and the
-resolver disagree; `pnpm check:vendoring --list` prints it):
+resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/catalogue-node.js`, see above.
 
 - Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
 - Shared helpers: `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
