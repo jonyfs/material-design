@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {View} from '../../rn';
+import {View, Pressable} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
@@ -165,6 +165,37 @@ export const HandleKeepsLayout: Story = {
     const offset = title.getBoundingClientRect().top - (surface as Element).getBoundingClientRect().top;
     expect(Math.round(offset)).toBeLessThanOrEqual(30);
     expect(Math.round(offset)).toBeGreaterThanOrEqual(28);
+    expectHitTarget(handle, {height: 48, width: 48});
+  },
+};
+
+/**
+ * The handle reaches 48dp by growing UPWARD over the scrim (nothing lives there), never downward over the
+ * content: the first 20dp of a 40dp first button still answers the button, not the handle. The sheet's
+ * surface does not clip, so the 20dp above its top edge is reachable; the sheet is at most 92% of the
+ * screen, so that room exists on any screen taller than 250dp.
+ */
+export const HandleDoesNotCoverContent: Story = {
+  args: {open: true, variant: 'standard', onHeightChange: () => {}},
+  render: (args) => (
+    <Stage>
+      <BottomSheet {...args}>
+        <Pressable accessibilityRole="button" accessibilityLabel="First action" style={{height: 40, justifyContent: 'center'}}>
+          <ThemedText>First action</ThemedText>
+        </Pressable>
+      </BottomSheet>
+    </Stage>
+  ),
+  play: async () => {
+    const body = within(document.body);
+    const handle = await body.findByLabelText('Adjust sheet height');
+    const first = await body.findByLabelText('First action');
+    const r = first.getBoundingClientRect();
+    for (const dy of [2, 10, 18]) {
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + dy);
+      expect(first.contains(hit), `${dy}dp below the button top answers ${hit?.tagName}`).toBe(true);
+    }
+    expect(handle.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 2))).toBe(false);
     expectHitTarget(handle, {height: 48, width: 48});
   },
 };
