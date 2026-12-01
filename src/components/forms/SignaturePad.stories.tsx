@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, fn, userEvent, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {SignaturePad} from './SignaturePad';
 
 const meta = {
@@ -30,5 +30,25 @@ export const TypedAlternative: Story = {
     await expect(args.onTypedChange).toHaveBeenLastCalledWith('Ada Lovelace');
     await userEvent.click(c.getByRole('button', {name: 'Draw instead'}));
     await expect(c.getByRole('img')).toBeVisible();
+  },
+};
+
+/** Switching back to drawing drops the typed name, and switching to typing drops the drawn path, so a form never holds both. */
+export const ModeSwitchClears: Story = {
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const pad = c.getByRole('img');
+    const r = pad.getBoundingClientRect();
+    const at = (dx: number, dy: number) => ({clientX: r.left + dx, clientY: r.top + dy, button: 0, buttons: 1});
+    await userEvent.pointer([{keys: '[MouseLeft>]', target: pad, coords: at(20, 80)}, {coords: at(60, 60)}, {coords: at(100, 90)}, {keys: '[/MouseLeft]'}]);
+    await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(expect.stringMatching(/^M/)));
+    await userEvent.click(c.getByRole('button', {name: 'Type instead'}));
+    await expect(args.onChange).toHaveBeenLastCalledWith('');
+    await userEvent.type(c.getByRole('textbox', {name: 'Type your full name'}), 'Ada');
+    await expect(args.onTypedChange).toHaveBeenLastCalledWith('Ada');
+    await userEvent.click(c.getByRole('button', {name: 'Draw instead'}));
+    await expect(args.onTypedChange).toHaveBeenLastCalledWith('');
+    await userEvent.click(c.getByRole('button', {name: 'Type instead'}));
+    await expect(c.getByRole('textbox', {name: 'Type your full name'})).toHaveValue('');
   },
 };

@@ -83,6 +83,17 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
   const [name, setName] = React.useState('');
   const clear = () => { setStrokes([]); onChange?.(''); };
   const empty = !strokes.length;
+  /* One value at a time: typing drops the drawn path, drawing drops the typed name, and both are reported
+     as cleared, so a form never holds a stale typed name beside a drawn path (or the reverse). */
+  const switchMode = () => {
+    if (typed) {
+      if (name) { setName(''); onTypedChange?.(''); }
+    } else {
+      if (strokes.length) clear();
+      onTypeInstead?.();
+    }
+    setTyped(!typed);
+  };
   const L = {hint: 'Sign here', typeInstead: 'Type instead', drawInstead: 'Draw instead', typedLabel: 'Type your full name', clear: 'Clear', empty: 'empty. Draw with a finger or stylus', signed: 'signed', ...labels};
   return (
     <View style={style}>
@@ -114,7 +125,7 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
       )}
       <View style={styles.actions}>
         {allowTyped ? (
-          <Button variant="text" onPress={() => { if (!typed) onTypeInstead?.(); setTyped(!typed); }}>
+          <Button variant="text" onPress={switchMode}>
             {typed ? L.drawInstead : L.typeInstead}
           </Button>
         ) : <View />}

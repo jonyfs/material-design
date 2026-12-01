@@ -23,3 +23,33 @@ test('Escape closes it whatever held it open, and the next event reopens it', ()
   assert.equal(isOpen(run('hoverIn', 'focus', 'longPress', 'escape')), false);
   assert.equal(isOpen(run('hoverIn', 'escape', 'hoverIn')), true);
 });
+
+test('hoverable (WCAG 1.4.13): the pointer moving from the trigger onto the tooltip keeps it open', () => {
+  assert.equal(isOpen(run('hoverIn', 'hoverOut', 'contentIn')), true);
+  assert.equal(isOpen(run('hoverIn', 'contentIn', 'hoverOut')), true);
+  assert.equal(isOpen(run('hoverIn', 'hoverOut', 'contentIn', 'contentOut')), false);
+});
+
+test('hovering the tooltip content alone opens nothing it was not already open for', () => {
+  assert.equal(isOpen(run('contentOut')), false);
+});
+
+test('Escape closes it even while the pointer is over the tooltip content', () => {
+  assert.equal(isOpen(run('hoverIn', 'contentIn', 'escape')), false);
+  assert.equal(isOpen(run('contentIn', 'escape')), false);
+});
+
+test('touch: a long press stays open after the finger lifts', () => {
+  assert.equal(isOpen(run('pressIn', 'longPress', 'pressOut')), true);
+});
+
+test('touch: it closes on a tap elsewhere, a new press, blur or Escape', () => {
+  assert.equal(isOpen(run('pressIn', 'longPress', 'pressOut', 'outside')), false);
+  assert.equal(isOpen(run('pressIn', 'longPress', 'pressOut', 'pressIn')), false);
+  assert.equal(isOpen(run('pressIn', 'longPress', 'pressOut', 'blur')), false);
+  assert.equal(isOpen(run('pressIn', 'longPress', 'pressOut', 'escape')), false);
+});
+
+test('a tap outside does not close a tooltip that keyboard focus holds open', () => {
+  assert.equal(isOpen(run('focus', 'outside')), true);
+});

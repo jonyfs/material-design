@@ -153,3 +153,18 @@ export const ExitReturnsFocus: Story = {
     });
   },
 };
+
+/** Growing the handle to a 48dp target must not move the content: the header stays 28dp below the surface top. */
+export const HandleKeepsLayout: Story = {
+  args: {open: true, onHeightChange: () => {}, header: 'Layout probe'},
+  play: async () => {
+    const body = within(document.body);
+    const handle = await body.findByLabelText('Adjust sheet height');
+    const title = await body.findByText('Layout probe');
+    const surface = handle.closest('[role="dialog"]') ?? handle.parentElement;
+    const offset = title.getBoundingClientRect().top - (surface as Element).getBoundingClientRect().top;
+    expect(Math.round(offset)).toBeLessThanOrEqual(30);
+    expect(Math.round(offset)).toBeGreaterThanOrEqual(28);
+    expectHitTarget(handle, {height: 48, width: 48});
+  },
+};

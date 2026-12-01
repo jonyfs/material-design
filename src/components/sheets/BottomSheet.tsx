@@ -44,7 +44,9 @@ const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end'},
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 0},
   surface: {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge, overflow: 'hidden'},
-  handleHit: {minHeight: 48, alignItems: 'center', justifyContent: 'center'},
+  /* 48dp target, 28dp of layout: the extra 20dp below overlaps the content (negative margin) instead of pushing
+     it down, and zIndex keeps the handle on top of what it overlaps. paddingBottom keeps the bar where it was. */
+  handleHit: {height: 48, paddingBottom: 20, marginBottom: -20, zIndex: 1, alignItems: 'center', justifyContent: 'center'},
   handle: {width: 32, height: 4, borderRadius: 2},
   header: {paddingHorizontal: 24, paddingBottom: 8},
   body: {paddingHorizontal: 24, paddingBottom: 24},
