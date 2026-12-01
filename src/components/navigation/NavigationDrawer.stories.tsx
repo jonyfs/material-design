@@ -76,6 +76,18 @@ export const IconSize: Story = {
   },
 };
 
+/** Web: a section with a header is a named group; a section without one is not an unnamed group. */
+export const GroupsAreNamed: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    const groups = [...canvasElement.querySelectorAll<HTMLElement>('[role="group"]')];
+    await expect(groups).toHaveLength(1);
+    await expect(groups[0].getAttribute('aria-label')).toBe('Labels');
+    await expect(canvasElement.querySelector('[role="group"]:not([aria-label])')).toBeNull();
+    await expect(canvasElement.querySelectorAll('[role="button"]').length).toBe(5);
+  },
+};
+
 /** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {

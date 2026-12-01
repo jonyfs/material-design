@@ -48,7 +48,7 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
     <ScrollView {...webProps({role: 'navigation', 'aria-label': headline ?? 'Navigation'})} style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
       {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
       {sections.map((sec, si) => (
-        <View key={si} accessibilityRole="tablist" {...webProps({role: 'group', 'aria-label': sec.header})}>
+        <View key={si} accessibilityRole="tablist" {...webProps(sec.header ? {role: 'group', 'aria-label': sec.header} : {})}>
           {sec.header ? <Text style={[styles.header, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{sec.header}</Text> : null}
           {sec.items.map((it) => {
             const on = it.key === activeKey;

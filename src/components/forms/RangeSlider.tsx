@@ -4,6 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {thumbBounds} from './rangeSliderBounds';
 
 /**
  * Two thumbs on one track — a price range, an age range, opening hours.
@@ -71,6 +72,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     onPanResponderGrant: (e) => handlers.current.grant(e),
     onPanResponderMove: (e) => handlers.current.move(e),
   }), []);
+  const bounds = (i: number) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
   const pct = (n: number) => ((n - min) / (max - min)) * 100;
   const keys = (i: number) => (e: KeyEvt) => {
     const k = e.key || e.nativeEvent?.key, rtl = I18nManager.isRTL;
@@ -92,10 +94,10 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
             onKeyDown={keys(i)}
             accessibilityRole="adjustable"
             accessibilityLabel={labels[i]}
-            accessibilityValue={{min: i === 0 ? min : Math.min(max, value[0] + minGap), max: i === 0 ? Math.max(min, value[1] - minGap) : max, now: value[i], text: format(value[i])}}
+            accessibilityValue={{min: bounds(i).min, max: bounds(i).max, now: value[i], text: format(value[i])}}
             accessibilityState={{disabled}}
             /* react-native-web drops accessibilityValue and accessibilityState, so the web gets slider semantics from aria-*. */
-            {...webProps({role: 'slider', 'aria-valuemin': i === 0 ? min : Math.min(max, value[0] + minGap), 'aria-valuemax': i === 0 ? Math.max(min, value[1] - minGap) : max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
+            {...webProps({role: 'slider', 'aria-valuemin': bounds(i).min, 'aria-valuemax': bounds(i).max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
             style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: colors.primary, borderColor: colors.surface}]}
           />
         ))}

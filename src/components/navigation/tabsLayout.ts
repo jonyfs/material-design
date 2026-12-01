@@ -5,8 +5,8 @@
  * (`a b` and `a_b` stay distinct because `_` itself is encoded).
  */
 export function tabDomId(idPrefix: string, part: 'tab' | 'panel', key: string): string {
-  const safe = key.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0)!.toString(16)}_`);
-  return `${idPrefix}-${part}-${safe}`;
+  const enc = (s: string) => s.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0)!.toString(16)}_`);
+  return `${enc(idPrefix)}-${part}-${enc(key)}`;
 }
 
 /** The attributes of the panel a tab controls (web). Pure, so the id contract is unit-tested. */
