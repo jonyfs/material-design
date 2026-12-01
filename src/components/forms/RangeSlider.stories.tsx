@@ -1,13 +1,14 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RangeSlider} from './RangeSlider';
-import {within} from 'storybook/test';
+import {expect, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/RangeSlider',
+  tags: ['autodocs'],
   component: RangeSlider,
   args: {value: [20, 80], min: 0, max: 100, step: 1, minGap: 0},
   argTypes: {
@@ -46,5 +47,39 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findAllByRole('slider'))[0].parentElement, {height: 48, width: 48});
+  },
+};
+
+/** Web: each thumb is a slider with aria-valuemin, aria-valuemax and aria-valuenow. */
+export const AriaSlider: Story = {
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expect(s).toHaveLength(2);
+    await expect(s[0]).toHaveAttribute('aria-valuemin', '0');
+    await expect(s[0]).toHaveAttribute('aria-valuemax', '80');
+    await expect(s[0]).toHaveAttribute('aria-valuenow', '20');
+    await expect(s[1]).toHaveAttribute('aria-valuemin', '20');
+    await expect(s[1]).toHaveAttribute('aria-valuemax', '100');
+    await expect(s[1]).toHaveAttribute('aria-valuenow', '80');
+  },
+};
+/** Web: with a minimum gap each thumb's range stops at the other thumb plus the gap, so the exposed bounds are reachable values. */
+export const AriaBoundsWithGap: Story = {
+  args: {minGap: 20, value: [40, 60]},
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expect(s[0]).toHaveAttribute('aria-valuemin', '0');
+    await expect(s[0]).toHaveAttribute('aria-valuemax', '40');
+    await expect(s[1]).toHaveAttribute('aria-valuemin', '60');
+    await expect(s[1]).toHaveAttribute('aria-valuemax', '100');
+  },
+};
+/** Web: a disabled range slider says so and is out of the tab order. */
+export const AriaDisabled: Story = {
+  args: {disabled: true},
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expect(s[0]).toHaveAttribute('aria-disabled', 'true');
+    await expect(s[0]).toHaveAttribute('tabindex', '-1');
   },
 };

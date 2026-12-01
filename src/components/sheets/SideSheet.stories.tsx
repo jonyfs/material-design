@@ -1,7 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from '../../rn';
-import {ThemedText} from '../collections/StoryText';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {View, Animated} from '../../rn';
+import {holdExit} from '../../testing/holdExit';
+import {ThemedText, Rtl} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {SideSheet} from './SideSheet';
 
@@ -12,6 +14,7 @@ const Stage = ({children}: {children: React.ReactNode}) => (
 
 const meta = {
   title: 'Sheets/SideSheet',
+  tags: ['autodocs'],
   component: SideSheet,
   args: {open: false, variant: 'modal', headline: 'Filters', width: 320},
   argTypes: {
@@ -63,4 +66,127 @@ export const LongHeadlineAndContent: Story = {
       </SideSheet>
     </Stage>
   ),
+};
+
+/** The accessible name of the close button can be replaced. */
+export const CloseLabelOverride: Story = {
+  args: {open: true, onDismiss: () => {}, closeLabel: 'Dismiss panel'},
+  play: async () => {
+    await expect(await within(document.body).findByRole('button', {name: 'Dismiss panel'})).toBeTruthy();
+  },
+};
+
+function ExitDemo({args}: {args: React.ComponentProps<typeof SideSheet>}) {
+  const [open, setOpen] = React.useState(false);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Show filters</Button>
+      <ThemedText>{'dismiss calls: ' + calls}</ThemedText>
+      <SideSheet {...args} open={open} onDismiss={() => { setCalls((c) => c + 1); setOpen(false); }}>
+        <ThemedText>Content</ThemedText>
+      </SideSheet>
+    </Stage>
+  );
+}
+/** While it leaves, the surface is hidden from assistive tech and not modal, and the scrim takes no second press. */
+export const ExitIsInert: Story = {
+  args: {variant: 'modal'},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Show filters'}));
+    const surface = await canvas.findByRole('dialog');
+    const scrim = (surface.previousElementSibling as HTMLElement).getBoundingClientRect(); // the fade wrapper fills the scrim
+    const x = scrim.left + 6, y = scrim.top + scrim.height / 2;
+    const first = document.elementFromPoint(x, y) as HTMLElement;
+    first.click(); // scrim press: dismisses, the 200ms exit starts
+    await step('the exiting surface is aria-hidden', async () => {
+      await waitFor(() => expect(surface.closest('[aria-hidden="true"]')).not.toBeNull());
+      await expect(canvasElement.querySelector('[aria-modal="true"]')).toBeNull();
+    });
+    await step('a second press lands on nothing, so onDismiss ran once', async () => {
+      const second = document.elementFromPoint(x, y) as HTMLElement | null;
+      if (second && first.contains(second)) second.click();
+      await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+    });
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+  },
+};
+
+/** Focus goes back to the control that opened the sheet, and is not lost to the page body while it leaves. */
+export const ExitReturnsFocus: Story = {
+  args: {variant: 'modal'},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Show filters'});
+    const openFromKeyboard = async () => {
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await canvas.findByRole('dialog');
+    };
+    await step('Escape returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('the close control returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      (await canvas.findByRole('button', {name: 'Close panel'})).click();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('open, close, open again mid-exit keeps a working sheet', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      trigger.click();
+      await canvas.findByRole('dialog');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};
+
+const slideOffset = (el: HTMLElement) => {
+  const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform);
+  return m ? Number(m[1]!.split(',')[4]) : 0;
+};
+
+async function exitHalfWay(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const hold = holdExit(Animated);
+  try {
+    await userEvent.click(await canvas.findByRole('button', {name: 'Show filters'}));
+    const surface = await canvas.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(hold.exits).toHaveLength(1));
+    await expect(hold.exits[0]!.duration).toBe(200); // short4
+    return slideOffset(surface);
+  } finally {
+    hold.release();
+    hold.restore();
+  }
+}
+
+/** The modal sheet slides toward the inline end while it leaves: half way out it sits 160 dp to the right in LTR. */
+export const ExitSlidesToInlineEnd: Story = {
+  args: {variant: 'modal', width: 320},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement}) => {
+    await expect(await exitHalfWay(canvasElement)).toBe(160);
+  },
+};
+
+/** Under right-to-left layout the inline end is the left edge, so the sheet slides to the left. */
+export const ExitSlidesToInlineEndRtl: Story = {
+  args: {variant: 'modal', width: 320},
+  render: (args) => <Rtl><ExitDemo args={args} /></Rtl>,
+  play: async ({canvasElement}) => {
+    await expect(await exitHalfWay(canvasElement)).toBe(-160);
+  },
 };

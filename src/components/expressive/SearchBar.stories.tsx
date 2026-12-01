@@ -3,14 +3,18 @@ import {expect, userEvent, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SearchBar} from './SearchBar';
 import {Icon} from '../core/Icon';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
   title: 'Expressive/SearchBar',
+  tags: ['autodocs'],
   component: SearchBar,
   args: {placeholder: 'Search', disabled: false},
   argTypes: {disabled: {control: 'boolean'}, onChangeText: {action: 'changeText'}, onSubmit: {action: 'submit'}},
   render: (args) => {
     const [value, setValue] = React.useState(args.value ?? '');
+    // Resync when the value control (or a story's args) changes, otherwise the control does nothing.
+    React.useEffect(() => setValue(args.value ?? ''), [args.value]);
     return <SearchBar {...args} value={value} onChangeText={(t) => { setValue(t); args.onChangeText?.(t); }} />;
   },
 } satisfies Meta<typeof SearchBar>;
@@ -36,3 +40,13 @@ export const NoBrowserFocusBox: Story = {
 export const WithText: Story = {args: {value: 'Material design'}};
 export const WithLeadingAndTrailing: Story = {args: {leading: <Icon name="menu" />, trailing: <Icon name="mic" />, placeholder: 'Search your files'}};
 export const Disabled: Story = {args: {disabled: true}};
+
+/** Text scale 2x (toolbar global): the bar is 56dp at least and grows with the field instead of clipping it. */
+export const TextScale2x: Story = {
+  globals: {textScale: '2'},
+  args: {value: 'Material design'},
+  play: async ({canvasElement}) => {
+    const field = within(canvasElement).getByRole('textbox');
+    await expectGrowsWithText(field.parentElement as HTMLElement, field, 56);
+  },
+};

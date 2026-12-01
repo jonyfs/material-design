@@ -1,7 +1,10 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
-import {Tabs} from './Tabs';
+import {View, Text} from '../../rn';
+import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl} from './storyFrames';
 
 const tabs = [
@@ -13,6 +16,7 @@ const tabs = [
 const meta = {
   title: 'Navigation/Tabs',
   component: Tabs,
+  tags: ['autodocs'],
   args: {variant: 'primary', tabs, activeKey: 'overview', scrollable: false},
   argTypes: {
     variant: {control: 'inline-radio', options: ['primary', 'secondary']},
@@ -28,7 +32,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = {};
+export const Default: Story = {};
+export const Primary: Story = {args: {variant: 'primary'}};
 export const Secondary: Story = {args: {variant: 'secondary'}};
 export const WithIcons: Story = {
   args: {
@@ -58,3 +63,100 @@ const longTabs = [
 /** Three tabs, two of them two words, at 320dp: tabs share the width and labels wrap rather than clip. */
 export const LongLabelsNarrow: Story = {args: {tabs: longTabs}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {tabs: longTabs}, decorators: [narrowRtl]};
+
+/** Web: the selected tab publishes aria-selected, the others publish false, and each tab names its panel. */
+export const AriaSelected: Story = {
+  args: {idPrefix: 'demo'},
+  play: async ({canvasElement}) => {
+    const tabs = await within(canvasElement).findAllByRole('tab');
+    await expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
+    await expect(tabs[0]).toHaveAttribute('aria-controls', 'demo-panel-overview');
+    /* Only the selected tab names its panel: the others' panels are normally not mounted. */
+    await expect(tabs[1]).not.toHaveAttribute('aria-controls');
+  },
+};
+
+const spacedTabs = [{key: 'my tab', label: 'My tab'}, {key: 'other/one', label: 'Other'}];
+/** Web: a key with a space or a slash still gives valid ids, and the panel from `tabPanelProps` matches the tab. */
+export const SpacedKeys: Story = {
+  args: {tabs: spacedTabs, activeKey: 'my tab', idPrefix: 'demo'},
+  render: (args) => (
+    <>
+      <Tabs {...args} />
+      <View {...(tabPanelProps('demo', 'my tab') as object)}><Text>Panel</Text></View>
+    </>
+  ),
+  play: async ({canvasElement}) => {
+    const tab = (await within(canvasElement).findAllByRole('tab'))[0];
+    const panel = canvasElement.querySelector('[role="tabpanel"]') as HTMLElement;
+    await expect(tab.id).toMatch(/^[A-Za-z0-9_-]+$/);
+    await expect(tab).toHaveAttribute('aria-controls', panel.id);
+    await expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+    await expect(canvasElement.querySelector(`#${panel.id}`)).toBe(panel);
+  },
+};
+
+/** The indicator sits under the selected tab in both directions (secondary spans the tab, primary is a centred 32dp pill). */
+const expectIndicatorUnder = async (canvasElement: HTMLElement) => {
+  const tab = (await within(canvasElement).findAllByRole('tab')).find((t) => t.getAttribute('aria-selected') === 'true') as HTMLElement;
+  const bar = canvasElement.querySelector('[role="tablist"]') as HTMLElement;
+  /* The indicator is the bar's last child, drawn once the tabs have been measured. */
+  await waitFor(() => expect(bar.lastElementChild?.getAttribute('role')).not.toBe('tab'));
+  const ind = bar.lastElementChild as HTMLElement;
+  const t = tab.getBoundingClientRect(), i = ind.getBoundingClientRect();
+  await expect(Math.abs((i.left + i.right) / 2 - (t.left + t.right) / 2)).toBeLessThan(1.5);
+};
+export const IndicatorUnderTab: Story = {
+  args: {activeKey: 'files', variant: 'primary'},
+  play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
+};
+export const IndicatorUnderTabRtl: Story = {
+  args: {activeKey: 'files', variant: 'primary'},
+  decorators: [narrowRtl],
+  play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
+};
+export const SecondaryIndicatorUnderTabRtl: Story = {
+  args: {activeKey: 'files', variant: 'secondary'},
+  decorators: [narrowRtl],
+  play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
+};
+
+/** Web: a tablist holds only tabs (or presentational nodes such as the indicator), never buttons. */
+export const TablistContainsOnlyTabs: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
+    const lists = canvasElement.querySelectorAll('[role="tablist"]');
+    await expect(lists.length).toBeGreaterThan(0);
+    for (const list of lists) {
+      for (const child of Array.from(list.children)) {
+        const role = child.getAttribute('role');
+        await expect(role === 'tab' || role === 'presentation' || role === 'none' || role === null).toBe(true);
+        await expect(child.querySelector('[role="button"]')).toBeNull();
+      }
+    }
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')[1], {programmaticFocus: true});
+  },
+};
+
+/** Web: the focused item is raised above its siblings, so the ring that bleeds into a neighbour is never painted over by it. */
+export const FocusRingAboveNeighbours: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
+    const items = [...canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')];
+    await userEvent.keyboard('{Shift}');
+    items[1].focus();
+    await waitFor(() => expect(items[1].querySelector('[data-focus-ring]')).not.toBeNull());
+    expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThanOrEqual(1);
+    expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThan(Number(getComputedStyle(items[0]).zIndex) || 0);
+    items[1].blur();
+    await waitFor(() => expect(Number(getComputedStyle(items[1]).zIndex) || 0).toBeLessThanOrEqual(0));
+  },
+};

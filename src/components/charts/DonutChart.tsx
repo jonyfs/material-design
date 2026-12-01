@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -28,6 +29,8 @@ export interface DonutChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -62,9 +65,10 @@ function centerTypeFor(size: number, typescale: Record<string, {fontSize?: numbe
 
 export function DonutChart({
   slices = [], size = 160, thickness = 0.38, centerLabel, centerValue, unit = '', title,
-  accessibilityLabel, style,
+  emptyText = 'No data to show', accessibilityLabel, style,
 }: DonutChartProps) {
   const {colors, typescale} = useTheme();
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.wrap, style]}><ChartEmpty height={size} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0);
   const cx = size / 2, cy = size / 2;
   const rOuter = size / 2 - 2;
@@ -80,10 +84,10 @@ export function DonutChart({
     return <Path key={i} d={U.arcPath(cx, cy, rOuter, rInner, a0, a1)} fill={U.seriesColor(colors, i)} />;
   });
 
+  /* Never reached without a positive slice: that returns the empty state above, which names itself
+     `<title>. <emptyText>`. So `total` is above zero here and there is no 'No data.' branch. */
   const label = accessibilityLabel || (title ? title + '. ' : '')
-    + (total > 0
-      ? slices.map(s => `${s.label || 'slice'}: ${s.value}${unit}, ${Math.round((s.value / total) * 100)} percent`).join('. ') + `. Total ${total}${unit}.`
-      : 'No data.');
+    + slices.map(s => `${s.label || 'slice'}: ${s.value}${unit}, ${Math.round((s.value / total) * 100)} percent`).join('. ') + `. Total ${total}${unit}.`;
   const centerType = centerTypeFor(size, typescale);
 
   return (

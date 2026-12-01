@@ -83,7 +83,7 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
         <XAxisLabels labels={labels} plotWidth={iw} pitch={slot} xAt={i => padL + slot * i + slot / 2} containerWidth={w} />
       ) : null}
       {w > 0 && !bd.length && !ld.length ? (
-        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} nested /></View>
       ) : null}
       {bd.length || ld.length ? (
         <ChartLegend style={{marginTop: 12}} distinguishBy="color+dash"

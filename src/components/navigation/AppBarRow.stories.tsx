@@ -15,6 +15,7 @@ const actions: AppBarAction[] = [
 
 const meta = {
   title: 'Navigation/AppBarRow',
+  tags: ['autodocs'],
   component: AppBarRow,
   args: {actions},
   argTypes: {labels: {control: 'object'}},

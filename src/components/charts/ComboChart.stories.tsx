@@ -1,10 +1,12 @@
 import {View} from '../../rn';
+import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ComboChart, DotPlotChart, RangeBarChart, StepAreaChart, NormalizedBarChart} from './ComboChart';
 import {comboBars, comboLine, comboLabels, dotRows, rangeRows, revenueSeries, months, quarterSeries, quarters} from './sampleData';
 
 const meta = {
   title: 'Charts/ComboChart',
+  tags: ['autodocs'],
   component: ComboChart,
   args: {labels: comboLabels, bars: comboBars, line: comboLine, height: 180, lineUnit: '%', barUnit: '', title: 'Orders and conversion'},
   argTypes: {
@@ -20,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const BarsOnly: Story = {args: {line: undefined}};
-export const Empty: Story = {args: {labels: [], bars: undefined, line: undefined}};
+export const Empty: Story = {args: {labels: [], bars: undefined, line: undefined}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 export const DotPlot: Story = {render: () => <DotPlotChart rows={dotRows} seriesLabels={['2024', '2025']} unit="%" title="Satisfaction by team" />};
 export const DotPlotEmpty: Story = {render: () => <DotPlotChart rows={[]} />};

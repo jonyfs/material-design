@@ -1,14 +1,17 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from '../../rn';
+import React from 'react';
+import {View, Pressable, Text} from '../../rn';
 import {Fab} from './Fab';
 import {Icon} from '../core/Icon';
-import {expect, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Buttons/Fab',
+  tags: ['autodocs'],
   component: Fab,
   args: {variant: 'primary', size: 'medium', icon: <Icon name="add" />, accessibilityLabel: 'Create'},
   argTypes: {
@@ -48,6 +51,57 @@ export const Rtl: Story = {
   ),
 };
 
+/** Dev only: an icon-only FAB with no name warns once per mount, however often it re-renders. */
+export const WarnsOncePerMount: Story = {
+  args: {accessibilityLabel: undefined},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <View>
+        <Fab {...args} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Fab:'));
+    await expect(calls).toHaveLength(1);
+  },
+};
+
+/** StrictMode renders twice and remounts effects in development; the missing-name warning must still fire exactly once. */
+export const WarnsOnceUnderStrictMode: Story = {
+  args: {accessibilityLabel: undefined},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <React.StrictMode>
+        <View>
+          <Fab {...args} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+        </View>
+      </React.StrictMode>
+    );
+  },
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Rerender'}));
+    const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Fab:'));
+    await expect(calls).toHaveLength(1);
+  },
+};
+
 const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
 
 /** The FAB is 56dp already, so text size changes nothing. Measured with real hit tests (web). */
@@ -76,5 +130,13 @@ export const CustomTypeface: Story = {
     const c = within(canvasElement);
     await expect(getComputedStyle(c.getByText('Compose')).fontFamily).toContain('Acme Sans');
     await expect(getComputedStyle(c.getByText('edit')).fontFamily).toContain('Material Symbols');
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the FAB. */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };

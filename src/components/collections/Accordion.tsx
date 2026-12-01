@@ -1,6 +1,9 @@
 import React from 'react';
-import {View, Text, Pressable, Animated, StyleSheet} from '../../rn';
+import {View, Text, Pressable, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
+import {motion} from '../../theme/tokens.js';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 
 /**
@@ -38,9 +41,10 @@ let uid = 0;
 
 function Chevron({open, color}: {open: boolean; color: string}) {
   const v = React.useRef(new Animated.Value(open ? 1 : 0)).current;
+  const reduced = useReducedMotion();
   React.useEffect(() => {
-    Animated.timing(v, {toValue: open ? 1 : 0, duration: 200, useNativeDriver: true}).start();
-  }, [open]);
+    Animated.timing(v, {toValue: open ? 1 : 0, duration: reduced ? 0 : motion.duration.short4, useNativeDriver: Platform.OS !== 'web'}).start();
+  }, [open, reduced]);
   const rotate = v.interpolate ? v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '180deg']}) : (open ? '180deg' : '0deg');
   return <Animated.View style={{transform: [{rotate}]}}><Icon name="expand_more" size={24} color={color} /></Animated.View>;
 }
@@ -78,11 +82,14 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
               aria-expanded={on}
               aria-controls={pid}
               style={[styles.head, it.disabled ? {opacity: 0.38} : null]}>
+              {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.onSurface} pressed={pressed && !it.disabled} hovered={hovered && !it.disabled} focused={focused && !it.disabled} />
               <View style={styles.headText}>
                 <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{it.title}</Text>
                 {it.supporting ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{it.supporting}</Text> : null}
               </View>
               <Chevron open={on} color={colors.onSurfaceVariant} />
+              </>)}
             </Pressable>
             {on ? (
               <View nativeID={pid} role="region" aria-labelledby={hid} style={styles.panel}>

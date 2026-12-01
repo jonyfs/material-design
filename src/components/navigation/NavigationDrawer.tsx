@@ -1,4 +1,8 @@
 import React from 'react';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
@@ -10,6 +14,9 @@ import {tintIcon} from '../tintIcon';
  * fixed-position overlay; RN has no position:fixed and no portal in the base library, so a modal
  * drawer is a Modal + Animated translate in your app. Rendered inline, this is the standard (always
  * visible) drawer for a tablet/desktop layout, and the body of a modal one.
+ *
+ * On the web the whole panel is ONE named `navigation` landmark (the headline, else "Navigation"), and each
+ * section is a `group` named by its header: several identical unnamed landmarks are noise for a screen reader.
  *
  * Each item's active state is a full-width pill (secondary container) — the same indicator language
  * as the bar, stretched horizontally.
@@ -38,10 +45,10 @@ const styles = StyleSheet.create({
 export function NavigationDrawer({sections = [], activeKey, onChange, headline, style}: NavigationDrawerProps) {
   const {colors, shape, typescale} = useTheme();
   return (
-    <ScrollView style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
+    <ScrollView {...webProps({role: 'navigation', 'aria-label': headline ?? 'Navigation'})} style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
       {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
       {sections.map((sec, si) => (
-        <View key={si} accessibilityRole="tablist">
+        <View key={si} accessibilityRole="tablist" {...webProps(sec.header ? {role: 'group', 'aria-label': sec.header} : {role: 'presentation'})}>
           {sec.header ? <Text style={[styles.header, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{sec.header}</Text> : null}
           {sec.items.map((it) => {
             const on = it.key === activeKey;
@@ -51,10 +58,14 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
                 onPress={() => onChange?.(it.key)}
                 accessibilityRole="tab"
                 accessibilityState={{selected: on}}
+                {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
                 style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={28} pressed={pressed} hovered={hovered} focused={focused} />
                 {tintIcon(it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
                 <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
                 {it.badge}
+                </>)}
               </Pressable>
             );
           })}

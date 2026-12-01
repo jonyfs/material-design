@@ -5,6 +5,7 @@ import {PlatePlanApp} from './App';
 
 const meta = {
   title: 'Apps/Recipe planner',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

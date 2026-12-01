@@ -1,6 +1,9 @@
 import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {Animated} from 'react-native';
+import {expect, within} from 'storybook/test';
+import {countAnimated, wait} from '../../testing/motionProbe';
 import {SwipeableRow} from './SwipeableRow';
 import {ThemedText} from './StoryText';
 
@@ -12,6 +15,7 @@ const row = (
 
 const meta = {
   title: 'Collections/SwipeableRow',
+  tags: ['autodocs'],
   component: SwipeableRow,
   args: {
     children: row,
@@ -53,4 +57,46 @@ export const LongLabels: Story = {
 export const RightToLeft: Story = {
   args: {rtl: true, actions: [{key: 'archive', label: 'Archive', icon: 'archive'}, {key: 'delete', label: 'Delete', icon: 'delete', destructive: true}]},
   decorators: [(Story) => <View {...({dir: 'rtl'} as object)}><Story /></View>],
+};
+
+let spy: ReturnType<typeof countAnimated>;
+const spyAnimated = () => { spy = countAnimated(Animated, ['spring']); return spy.restore; };
+const rowLeft = (c: ReturnType<typeof within>) => c.getByText('Swipe this row to reveal actions').getBoundingClientRect().left;
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: the row is at its end offset right after the gesture, with no spring frame in between. */
+export const ReducedMotion: Story = {
+  args: {showMore: true},
+  globals: {motion: 'reduced'},
+  beforeEach: spyAnimated,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const before = rowLeft(c);
+    (await c.findByRole('button', {name: 'More actions'})).click();
+    await wait(50);
+    const now = rowLeft(c);
+    await expect(before - now).toBe(72);
+    await wait(250);
+    await expect(rowLeft(c)).toBe(now);
+    await expect(spy.calls.spring).toBe(0);
+  },
+};
+
+/* Control: under full motion the same gesture goes through a spring. */
+export const SpringsUnderFullMotion: Story = {
+  args: {showMore: true},
+  globals: {motion: 'full'},
+  beforeEach: spyAnimated,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await c.findByRole('button', {name: 'More actions'})).click();
+    await expect(spy.calls.spring).toBeGreaterThan(0);
+  },
+};
+
+/** The accessible name of the overflow button can be replaced. */
+export const MoreLabelOverride: Story = {
+  args: {showMore: true, moreLabel: 'Row options'},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('button', {name: 'Row options'})).toBeTruthy();
+  },
 };

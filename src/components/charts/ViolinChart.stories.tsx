@@ -1,9 +1,12 @@
+import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ViolinChart, RidgelineChart, DensityChart, BeeswarmChart, ErrorBarChart} from './ViolinChart';
 import {violinGroups, errorPoints, normalSamples} from './sampleData';
 
 const meta = {
   title: 'Charts/ViolinChart',
+  tags: ['autodocs'],
   component: ViolinChart,
   args: {groups: violinGroups, height: 200, showMedian: true, title: 'Session length by time of day'},
   argTypes: {
@@ -20,7 +23,14 @@ export const Default: Story = {};
 export const NoMedian: Story = {args: {showMedian: false}};
 export const ManyPoints: Story = {args: {groups: violinGroups.map((g, i) => ({...g, data: normalSamples(2000, 45 + i * 8, 9, i + 1)}))}};
 export const LongLabels: Story = {args: {groups: violinGroups.map((g, i) => ({...g, label: ['Early morning commuters', 'Lunch-break browsers', 'Late evening readers'][i]}))}};
-export const Empty: Story = {args: {groups: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {groups: []},
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Ridgeline: Story = {render: () => <RidgelineChart groups={violinGroups} title="Ridgeline" />};
 export const RidgelineOverlap: Story = {render: () => <RidgelineChart groups={violinGroups} overlap={0.9} />};

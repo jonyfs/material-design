@@ -8,6 +8,7 @@ import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/Slider',
+  tags: ['autodocs'],
   component: Slider,
   args: {value: 40, min: 0, max: 100, step: 1, disabled: false, accessibilityLabel: 'Volume'},
   argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, disabled: {control: 'boolean'}},

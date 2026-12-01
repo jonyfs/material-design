@@ -1,5 +1,7 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor, within} from 'storybook/test';
 import {Stepper} from './Stepper';
 import {narrow, narrowRtl} from './storyFrames';
 
@@ -12,6 +14,7 @@ const steps = [
 
 const meta = {
   title: 'Navigation/Stepper',
+  tags: ['autodocs'],
   component: Stepper,
   args: {steps, active: 1, orientation: 'horizontal'},
   argTypes: {
@@ -29,7 +32,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Horizontal: Story = {};
+export const Default: Story = {};
 export const Vertical: Story = {args: {orientation: 'vertical'}};
 export const FirstStep: Story = {args: {active: 0}};
 /** The last step is current and every earlier step shows its check. `active` is zero-based, so this is 3 of a 4-step list; the component has no "all done" state. */
@@ -48,3 +51,24 @@ const longSteps = [
 export const LongLabelsNarrow: Story = {args: {steps: longSteps, active: 1}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {steps: longSteps, active: 1}, decorators: [narrowRtl]};
 export const VerticalNarrow: Story = {args: {steps: longSteps, active: 1, orientation: 'vertical'}, decorators: [narrow]};
+
+/** The accessible names of the list and of each step can be replaced. */
+export const LabelOverrides: Story = {
+  args: {
+    summaryLabel: (active, total) => 'Progress ' + (active + 1) + ' of ' + total,
+    stepLabel: ({index, label, state}) => 'Item ' + (index + 1) + ' ' + label + ' ' + state,
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByLabelText(/^Progress \d+ of \d+$/)).toBeTruthy();
+    await expect((await c.findAllByLabelText(/^Item 1 /)).length).toBeGreaterThan(0);
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]);
+  },
+};

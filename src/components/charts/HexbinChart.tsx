@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import type {TextStyle} from 'react-native';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -23,6 +24,8 @@ export interface HexbinChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -33,9 +36,10 @@ export interface HexbinChartProps {
  * grid has four at one distance and four at another, so hexagonal binning distorts local density less.
  * That is the entire reason the shape is used, and squares would be easier to write.
  */
-export function HexbinChart({points = [], height = 200, radius = 11, accent = 'primary', title, accessibilityLabel, style}: HexbinChartProps) {
+export function HexbinChart({points = [], height = 200, radius = 11, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: HexbinChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const pad = 6;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
@@ -167,7 +171,7 @@ export interface QuadrantChartProps {
  * editorial act, so `quadrantLabels` is where the interpretation lives, in the caller's words.
  */
 export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadrantLabels, midX, midY, title, accessibilityLabel, style}: QuadrantChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const pad = 22;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
@@ -185,7 +189,7 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
         `${p.label || 'item'}: ${quadrantLabels ? quadrantLabels[quad(p)] : `x ${p.x}, y ${p.y}`}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          <Rect x={pad} y={pad} width={iw} height={ih} rx={8} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
+          <Rect x={pad} y={pad} width={iw} height={ih} rx={shape.small} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
           <SvgLine x1={sx(mx)} y1={pad} x2={sx(mx)} y2={pad + ih} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           <SvgLine x1={pad} y1={sy(my)} x2={pad + iw} y2={sy(my)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           {points.map((p, i) => (

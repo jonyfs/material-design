@@ -1,10 +1,13 @@
 import {View} from '../../rn';
+import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TimelineChart, LorenzCurveChart, SmallMultiplesChart, BigNumberChart, RadialLineChart} from './TimelineChart';
 import {timelineEvents, incomeValues, smallPanels, radarAxes, radarSeries} from './sampleData';
 
 const meta = {
   title: 'Charts/TimelineChart',
+  tags: ['autodocs'],
   component: TimelineChart,
   args: {events: timelineEvents, height: 120, ticks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'], title: 'Release timeline'},
   argTypes: {
@@ -21,7 +24,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const LongLabels: Story = {args: {events: timelineEvents.map((e, i) => ({...e, label: `${e.label}: stakeholder sign-off ${i + 1}`}))}};
 export const ManyPoints: Story = {args: {height: 200, events: Array.from({length: 30}, (_, i) => ({label: `Event ${i + 1}`, at: i * 0.35, kind: i % 4 ? 'note' as const : 'milestone' as const}))}};
-export const Empty: Story = {args: {events: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {events: []},
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Lorenz: Story = {render: () => <LorenzCurveChart values={incomeValues} title="Income inequality" />};
 export const LorenzNoGini: Story = {render: () => <LorenzCurveChart values={incomeValues} showGini={false} />};

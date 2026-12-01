@@ -1,3 +1,5 @@
+import {denseFontScale} from '../../fontScale.js';
+
 export type ChipVariant = 'assist' | 'filter' | 'input' | 'suggestion';
 
 /**
@@ -22,4 +24,9 @@ export function removeName(label: string, removeLabel?: string | ((label: string
   if (typeof removeLabel === 'function') return removeLabel(label);
   if (typeof removeLabel === 'string' && removeLabel !== '') return removeLabel;
   return 'Remove ' + label;
+}
+
+/** Props of every chip label `Text` (the same for every variant, with or without a close button; it takes no arguments): one line and the dense 2x font cap (docs/font-scale.md). */
+export function chipLabelProps() {
+  return {numberOfLines: 1, ...denseFontScale};
 }

@@ -1,4 +1,8 @@
 import React from 'react';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
@@ -35,7 +39,7 @@ export function WideNavigationRail({items = [], activeKey, expanded = false, hea
   return (
     <View style={[styles.rail, {width: expanded ? 260 : 96, backgroundColor: colors.surface}, style]}>
       {header ? <View style={styles.header}>{header}</View> : null}
-      <View accessibilityRole="tablist" style={styles.items}>
+      <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={styles.items}>
         {items.map((it) => {
           const on = it.key === active;
           const itemStyle = expanded
@@ -47,11 +51,15 @@ export function WideNavigationRail({items = [], activeKey, expanded = false, hea
               onPress={() => onChange?.(it.key)}
               accessibilityRole="tab"
               accessibilityState={{selected: on}}
+              {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
               accessibilityLabel={it.label}
               style={[itemStyle, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+              {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={expanded ? shape.full : shape.large} pressed={pressed} hovered={hovered} focused={focused} />
               {tintIcon(on && it.activeIcon ? it.activeIcon : it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
               <Text style={[expanded ? typescale.labelLarge : typescale.labelMedium, expanded ? {flex: 1} : null, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
               {expanded && it.badge ? it.badge : null}
+              </>)}
             </Pressable>
           );
         })}

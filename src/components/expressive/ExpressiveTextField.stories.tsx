@@ -6,6 +6,7 @@ import {Icon} from '../core/Icon';
 
 const meta = {
   title: 'Expressive/ExpressiveTextField',
+  tags: ['autodocs'],
   component: ExpressiveTextField,
   args: {label: 'Email', placeholder: 'name@example.com', supporting: 'We never share your address', shape: 'rounded', tone: 'tonal', labelPosition: 'inside'},
   argTypes: {
@@ -19,6 +20,8 @@ const meta = {
   },
   render: (args) => {
     const [value, setValue] = React.useState(args.value ?? '');
+    // Resync when the value control (or a story's args) changes, otherwise the control does nothing.
+    React.useEffect(() => setValue(args.value ?? ''), [args.value]);
     return <ExpressiveTextField {...args} value={value} onChangeText={(t) => { setValue(t); args.onChangeText?.(t); }} />;
   },
 } satisfies Meta<typeof ExpressiveTextField>;
@@ -50,3 +53,13 @@ export const Filled: Story = {args: {value: 'jane@example.com'}};
 export const ErrorState: Story = {args: {error: true, errorText: 'Enter a valid email address', value: 'jane@'}};
 export const Disabled: Story = {args: {disabled: true, value: 'locked@example.com'}};
 export const Required: Story = {args: {required: true}};
+
+/** Web: the live region is in the DOM, empty, before any error text arrives, so the text is announced when it is added. */
+export const LiveRegionMounted: Story = {
+  args: {error: false, supporting: ''},
+  play: async ({canvasElement}) => {
+    const region = canvasElement.querySelector('[aria-live="polite"]');
+    await expect(region).not.toBeNull();
+    await expect(region?.textContent ?? '').toBe('');
+  },
+};

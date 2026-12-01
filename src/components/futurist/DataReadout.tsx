@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, StyleSheet, Platform} from '../../rn';
+import {View, Text, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 
 /**
@@ -42,10 +42,11 @@ export function DataReadout({
   label, value, unit, trend, size = 'md', accent = 'primary', live = false, style,
 }: DataReadoutProps) {
   const {colors, typescale} = useTheme();
+  const reduced = useReducedMotion();
   const [shown, setShown] = React.useState(value);
 
   React.useEffect(() => {
-    if (!live || typeof value !== 'number' || typeof shown !== 'number') { setShown(value); return undefined; }
+    if (!live || reduced || typeof value !== 'number' || typeof shown !== 'number') { setShown(value); return undefined; }
     let raf = 0;
     const from = shown as number;
     const start = Date.now();
@@ -57,7 +58,7 @@ export function DataReadout({
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, live]);
+  }, [value, live, reduced]);
 
   const mono = typescale?.mono?.fontFamily || (Platform.OS === 'web' ? 'ui-monospace, monospace' : 'Menlo');
   const tint = colors[accent] || colors.primary;

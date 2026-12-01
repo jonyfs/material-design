@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {DataReadout} from './DataReadout';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
@@ -9,6 +10,7 @@ const VERDICT = "Reads colour roles only. The monospace face is a fixed fallback
 
 const meta = {
   title: 'Futurist/DataReadout',
+  tags: ['autodocs'],
   component: DataReadout,
   args: {label: 'Core temperature', value: 72.4, unit: '°C', size: 'md', accent: 'primary', live: false},
   argTypes: {
@@ -59,4 +61,25 @@ export const OutsideFuturistTheme: Story = {
       )}
     </OutsideFuturist>
   ),
+};
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: a live value jumps to the new number instead of counting up. */
+export const ReducedMotion: Story = {
+  args: {live: true, value: 10, label: 'Load', unit: ''},
+  globals: {motion: 'reduced'},
+  render: (args) => {
+    const [v, setV] = React.useState(10);
+    return (
+      <View style={{gap: 16, alignItems: 'flex-start'}}>
+        <DataReadout {...args} value={v} />
+        <Button onPress={() => setV(99)}>Set to 99</Button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole('button', {name: 'Set to 99'}));
+    /* The count-up takes 400 ms; a 100 ms budget proves the value jumped. */
+    await waitFor(() => expect(c.getByText('99')).toBeVisible(), {timeout: 100});
+  },
 };

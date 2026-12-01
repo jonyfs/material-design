@@ -1,6 +1,9 @@
 import React from 'react';
+import {expect, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Text} from 'react-native';
+import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Menu, type MenuOption} from './Menu';
 import {narrow, narrowRtl} from './storyFrames';
@@ -15,6 +18,7 @@ const options: MenuOption[] = [
 
 const meta = {
   title: 'Navigation/Menu',
+  tags: ['autodocs'],
   component: Menu,
   args: {open: true, options, accessibilityLabel: 'Actions'},
   argTypes: {open: {control: 'boolean'}, accessibilityLabel: {control: 'text'}},
@@ -32,10 +36,11 @@ export const Closed: Story = {args: {open: false}};
 export const Interactive: Story = {
   render: (args) => {
     const [last, setLast] = React.useState<string>('none');
+    const {colors, typescale} = useTheme();
     return (
       <>
         <Menu {...args} onSelect={(k) => setLast(k)} />
-        <Text accessibilityLiveRegion="polite" style={{marginTop: 16}}>
+        <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, {marginTop: 16, color: colors.onSurface}]}>
           Last selected: {last}
         </Text>
       </>
@@ -50,3 +55,11 @@ const longOptions: MenuOption[] = [
 /** A long label with a shortcut at 320dp: the label wraps, the shortcut keeps its width, and the row grows instead of clipping. */
 export const LongLabelNarrow: Story = {args: {options: longOptions}, decorators: [narrow]};
 export const LongLabelNarrowRtl: Story = {args: {options: longOptions}, decorators: [narrowRtl]};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitem"]')[0]);
+  },
+};

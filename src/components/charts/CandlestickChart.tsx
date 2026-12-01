@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -18,6 +19,8 @@ export interface CandlestickChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -29,9 +32,10 @@ export interface CandlestickChartProps {
  * role to begin with. Direction is also carried by the body being HOLLOW when up and filled when down,
  * so the encoding survives without colour at all.
  */
-export function CandlestickChart({candles = [], height = 200, title, accessibilityLabel, style}: CandlestickChartProps) {
+export function CandlestickChart({candles = [], height = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CandlestickChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 40, padR = 8, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const lo = Math.min(...candles.map(c => c.l), 0);
@@ -87,7 +91,7 @@ export interface BulletChartProps {
  * target where the eye can check it in one pass.
  */
 export function BulletChart({rows = [], max, unit = '', accent = 'primary', title, accessibilityLabel, style}: BulletChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   // Stacked metrics against their own targets — the comparison is measure-to-target, not row-to-row, so
   // one role. A fourth row was landing on `error` and reading as a failing metric.
   const measure = colors[accent] || colors.primary;
@@ -108,7 +112,7 @@ export function BulletChart({rows = [], max, unit = '', accent = 'primary', titl
           {w > 0 ? (
             <Svg width={iw} height={barH}>
               {(r.ranges || []).map((b, bi, arr) => (
-                <Rect key={bi} x={0} y={0} width={sx(b)} height={barH} rx={4}
+                <Rect key={bi} x={0} y={0} width={sx(b)} height={barH} rx={shape.extraSmall}
                   fill={colors.onSurface} fillOpacity={0.05 + 0.05 * (arr.length - bi)} />
               ))}
               <Rect x={0} y={barH * 0.28} width={sx(r.value)} height={barH * 0.44} rx={3} fill={measure} />
@@ -159,7 +163,7 @@ export function GanttChart({tasks = [], height, min, max, title, accessibilityLa
           <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, width: labelW}]} numberOfLines={1}>{t.label}</Text>
           {w > 0 ? (
             <Svg width={iw} height={rowH - 8}>
-              <Rect x={0} y={0} width={iw} height={rowH - 8} rx={4} fill={colors.surfaceContainerHighest} />
+              <Rect x={0} y={0} width={iw} height={rowH - 8} rx={shape.extraSmall} fill={colors.surfaceContainerHighest} />
               <Rect x={sx(t.start)} y={0} width={Math.max(3, sx(t.end) - sx(t.start))} height={rowH - 8}
                 rx={shape.extraSmall ?? 4} fill={U.seriesColor(colors, t.row ?? i)} />
             </Svg>

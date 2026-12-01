@@ -1,9 +1,12 @@
+import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ScatterChart, BubbleChart, HistogramChart, BoxPlotChart} from './ScatterChart';
 import {scatterSeries, boxGroups, normalSamples} from './sampleData';
 
 const meta = {
   title: 'Charts/ScatterChart',
+  tags: ['autodocs'],
   component: ScatterChart,
   args: {series: scatterSeries, height: 200, grid: true, bubble: false, maxRadius: 18, title: 'Price vs rating'},
   argTypes: {
@@ -21,7 +24,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Bubble: Story = {args: {bubble: true}};
 export const ManyPoints: Story = {args: {series: [{label: 'Samples', points: normalSamples(400, 50, 15, 4).map((x, i) => ({x, y: normalSamples(1, 50, 15, i + 40)[0]}))}]}};
-export const Empty: Story = {args: {series: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {series: []},
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const BubbleComponent: Story = {render: () => <BubbleChart series={scatterSeries} title="Bubble chart" />};
 export const Histogram: Story = {render: () => <HistogramChart data={normalSamples(300, 50, 12, 5)} title="Response times" />};

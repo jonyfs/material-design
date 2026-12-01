@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {shape as shapeTokens} from '../../theme/tokens.js';
 import {TextField} from '../forms/TextField';
 import {CELL_BASIS} from './dateGrid';
 import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
@@ -99,7 +100,7 @@ function civil(v: string | Date | undefined): Civil | null {
 const keyOf = (c: Civil | null) => (c ? iso(c.y, c.m, c.d) : null);
 
 const styles = StyleSheet.create({
-  card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: 28, gap: 8},
+  card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: shapeTokens.extraLarge, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
   nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4},
   /* No padding of their own: each cell is one seventh of the row (`CELL_BASIS`), so seven always fit from the first frame, with no measuring. */
@@ -242,7 +243,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   tabIndex={day === Math.min(focusDay, count) ? 0 : -1}
                   onKeyDown={onGridKey(day)}
                   style={[styles.cell, {width: cellW}]}>
-                  <View style={{width: 40, height: 40, borderRadius: on ? shape.medium : 20, alignItems: 'center', justifyContent: 'center',
+                  <View style={{width: 40, height: 40, borderRadius: on ? shape.medium : shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? colors.primary : mid ? colors.secondaryContainer : 'transparent',
                     borderWidth: s === 'today' ? 1 : 0, borderColor: colors.primary}}>
                     <Text style={{fontSize: 14, opacity: disabled && !on ? 0.38 : 1,

@@ -15,6 +15,7 @@ const trailing = (
 
 const meta = {
   title: 'Navigation/TopAppBar',
+  tags: ['autodocs'],
   component: TopAppBar,
   args: {variant: 'small', title: 'Inbox', leading, trailing, scrolled: false},
   argTypes: {
@@ -27,7 +28,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Small: Story = {};
+export const Default: Story = {};
 export const CenterAligned: Story = {args: {variant: 'center'}};
 export const Medium: Story = {args: {variant: 'medium'}};
 export const Large: Story = {args: {variant: 'large'}};

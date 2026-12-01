@@ -9,6 +9,7 @@ const slots = ['09:00', '09:30', '10:00', '10:30', '11:30', '13:00', '14:30', '1
 
 const meta = {
   title: 'Forms/TimeSlotPicker',
+  tags: ['autodocs'],
   component: TimeSlotPicker,
   args: {slots, timeZone: 'UTC', locale: 'en-GB'},
   argTypes: {timeZone: {control: 'select', options: ['UTC', 'America/Sao_Paulo', 'America/New_York']}, locale: {control: 'select', options: ['en-GB', 'en-US', 'pt-BR']}},

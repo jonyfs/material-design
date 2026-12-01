@@ -27,3 +27,29 @@ export function subscribeReduced(host: MediaHost | undefined, onChange: () => vo
   mq.addEventListener('change', onChange);
   return () => mq.removeEventListener('change', onChange);
 }
+
+/**
+ * Applies the Storybook motion toolbar to `target` (`globalThis`). Reduced sets `__mdReducedMotion` to true;
+ * full motion leaves it unset so the OS preference still decides. Returns a cleanup that unsets it.
+ */
+export function forceReduced(target: {__mdReducedMotion?: unknown}, reduced: boolean): () => void {
+  if (reduced) target.__mdReducedMotion = true;
+  else delete target.__mdReducedMotion;
+  return () => {
+    delete target.__mdReducedMotion;
+  };
+}
+
+/**
+ * Moves an `Animated.Value` to `to`. Reduced: the value jumps and `build` is never called, so no
+ * animation runs. Otherwise `build()` makes the animation and it starts.
+ */
+export function moveTo(
+  value: {setValue: (v: number) => void},
+  to: number,
+  reduced: boolean,
+  build: () => {start: () => void},
+): void {
+  if (reduced) value.setValue(to);
+  else build().start();
+}

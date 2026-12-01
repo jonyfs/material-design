@@ -1,14 +1,16 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Rating} from './Rating';
-import {within} from 'storybook/test';
+import {within, expect, waitFor} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
+import {cssContrast} from '../../testing/expectIconOnPill';
 
 const meta = {
   title: 'Forms/Rating',
   component: Rating,
+  tags: ['autodocs'],
   args: {value: 3, max: 5, size: 24, label: 'Rating'},
   argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}},
 } satisfies Meta<typeof Rating>;
@@ -16,7 +18,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Interactive: Story = {
+export const Default: Story = {
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? 0);
     React.useEffect(() => setV(args.value ?? 0), [args.value]);
@@ -24,6 +26,20 @@ export const Interactive: Story = {
   },
 };
 export const ReadOnly: Story = {args: {value: 4.5, readOnly: true}};
+/** Unfilled stars are non-text graphics and need 3:1 against the surface (outlineVariant gave 1.6:1 light, 2.0:1 dark). */
+const unfilledContrast: Story['play'] = async ({canvasElement}) => {
+  const stars = await waitFor(() => {
+    const found = [...canvasElement.querySelectorAll<HTMLElement>('*')].filter((n) => n.children.length === 0 && n.textContent === 'star' && getComputedStyle(n).fontFamily.includes('Symbols'));
+    expect(found.length).toBeGreaterThan(0);
+    return found;
+  });
+  const unfilled = stars[stars.length - 1];
+  let bg: HTMLElement | null = unfilled;
+  while (bg && getComputedStyle(bg).backgroundColor === 'rgba(0, 0, 0, 0)') bg = bg.parentElement;
+  expect(cssContrast(getComputedStyle(unfilled).color, getComputedStyle(bg!).backgroundColor)).toBeGreaterThanOrEqual(3);
+};
+export const UnfilledContrastLight: Story = {args: {value: 1, readOnly: true}, play: unfilledContrast};
+export const UnfilledContrastDark: Story = {args: {value: 1, readOnly: true}, globals: {mode: 'dark'}, play: unfilledContrast};
 export const ReadOnlyWithCount: Story = {args: {value: 4.3, count: 128, readOnly: true}};
 export const Large: Story = {args: {value: 4, size: 40, readOnly: true}};
 export const TenStars: Story = {args: {value: 7, max: 10, readOnly: true}};
@@ -43,5 +59,14 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('radio', {name: '3 of 5 stars'})), {height: 48, width: 26});
+  },
+};
+
+/** Web: each star radio publishes aria-checked. Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaChecked: Story = {
+  args: {readOnly: false, value: 3},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-checked="true"]')).not.toBeNull());
+    await expect(canvasElement.querySelector('[aria-checked="false"]')).not.toBeNull();
   },
 };

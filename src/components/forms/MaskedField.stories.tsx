@@ -5,6 +5,7 @@ import {MaskedField} from './MaskedField';
 
 const meta = {
   title: 'Forms/MaskedField',
+  tags: ['autodocs'],
   component: MaskedField,
   args: {format: 'cpf', variant: 'outlined', showExample: true, disabled: false, required: false},
   argTypes: {

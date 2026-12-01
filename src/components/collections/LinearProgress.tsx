@@ -1,6 +1,9 @@
 import React from 'react';
-import {View, Animated, StyleSheet} from '../../rn';
+import {View, Animated, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
+import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
 
 /**
  * Linear progress — determinate (a fraction) or indeterminate (a looping sweep).
@@ -25,15 +28,18 @@ const styles = StyleSheet.create({
 
 export function LinearProgress({value = 0, indeterminate = false, accessibilityLabel, style}: LinearProgressProps) {
   const {colors} = useTheme();
+  const reduced = useReducedMotion();
   const anim = React.useRef(new Animated.Value(0)).current;
   const [width, setWidth] = React.useState(0);
 
   React.useEffect(() => {
     if (!indeterminate) return;
+    /* Reduced motion: nothing sweeps; the static presentation below is drawn instead. */
+    if (reduced) return;
     const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, useNativeDriver: false}));
     loop.start();
     return () => loop.stop && loop.stop();
-  }, [indeterminate]);
+  }, [indeterminate, reduced]);
 
   const pct = Math.max(0, Math.min(1, value));
   const translate = anim.interpolate({inputRange: [0, 1], outputRange: [-width * 0.6, width]});
@@ -44,8 +50,15 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
       style={[styles.track, {backgroundColor: colors.secondaryContainer}, style]}
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={indeterminate ? undefined : {min: 0, max: 1, now: pct}}>
-      {indeterminate ? (
+      accessibilityValue={indeterminate ? undefined : {min: 0, max: 1, now: pct}}
+      {...webProps(webAria({busy: indeterminate || undefined}))}>
+      {indeterminate && reduced ? (
+        /* Reduced motion: a static centred segment. It sits symmetrically in the track and does not start at
+           the left edge, so it never reads as a fraction of progress. Its opacity is measured, not chosen by eye:
+           at 0.5 `primary` over the track was 1.8:1 in some schemes; linearProgressContrast.test.js holds it
+           to 3:1 against the track in every shipped scheme. */
+        <View style={{width: '50%', height: '100%', alignSelf: 'center', opacity: REDUCED_SEGMENT_OPACITY, backgroundColor: colors.primary}} />
+      ) : indeterminate ? (
         <Animated.View style={{width: width * 0.6, height: '100%', backgroundColor: colors.primary, transform: [{translateX: translate}]}} />
       ) : (
         <View style={{width: width * pct, height: '100%', backgroundColor: colors.primary}} />

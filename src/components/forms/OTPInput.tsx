@@ -1,8 +1,9 @@
 import React from 'react';
-import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
+import {denseFontScale, DENSE_MAX_FONT_SCALE} from '../../fontScale.js';
+import {View, Text, TextInput, Pressable, StyleSheet, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
-import {cleanCode} from './otpCode.js';
+import {cleanCode, caretHeight as caretHeightFor} from './otpCode.js';
 
 /**
  * A one-time code — the 4–8 digits sent by SMS or email to confirm a sign-in.
@@ -44,6 +45,10 @@ export function OTPInput({
   error = false, errorText, label = 'Verification code', variant = 'cells', autoFocus, disabled, style,
 }: OTPInputProps) {
   const {colors, typescale, shape} = useTheme();
+  /* The digit grows with the system font size up to the dense cap, so the caret does too: a fixed 24dp bar in a
+     cell that is 48dp of text at 2x read as a stub. (On the web the font scale is always 1.) */
+  const {fontScale} = useWindowDimensions();
+  const caretHeight = caretHeightFor(fontScale, DENSE_MAX_FONT_SCALE);
   const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
@@ -83,6 +88,7 @@ export function OTPInput({
           autoFocus={autoFocus}
           editable={!disabled}
           accessibilityLabel={name}
+          {...denseFontScale}
           style={[typescale.headlineSmall, styles.singleField, {
             width: Math.min(length * 28 + 32, 400), maxWidth: '100%', letterSpacing: 12, textAlign: 'center',
             color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface,
@@ -90,9 +96,10 @@ export function OTPInput({
             backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : error ? colors.errorContainer : colors.surfaceContainerHighest,
           }]}
         />
-        {error && errorText ? (
-          <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text>
-        ) : null}
+        {/* Mounted with the field so the error text is announced when it arrives. */}
+        <View accessibilityLiveRegion="polite">
+          {error && errorText ? <Text style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text> : null}
+        </View>
       </View>
     );
   }
@@ -116,10 +123,10 @@ export function OTPInput({
                 backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : error ? colors.errorContainer : colors.surfaceContainerHighest,
                 marginStart: i === half ? 12 : 0,
               }]}>
-              <Text style={[typescale.headlineSmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface}]}>
+              <Text {...denseFontScale} style={[typescale.headlineSmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface}]}>
                 {ch ? (secure ? '•' : ch) : ''}
               </Text>
-              {isActive && !ch ? <View style={[styles.caret, {backgroundColor: colors.primary}]} /> : null}
+              {isActive && !ch ? <View style={[styles.caret, {height: caretHeight, backgroundColor: colors.primary}]} /> : null}
             </View>
           );
         })}
@@ -142,11 +149,12 @@ export function OTPInput({
         editable={!disabled}
         caretHidden
         accessibilityLabel={name}
+        {...denseFontScale}
         style={[styles.input, {color: 'transparent'}]}
       />
-      {error && errorText ? (
-        <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text>
-      ) : null}
+      <View accessibilityLiveRegion="polite">
+        {error && errorText ? <Text style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text> : null}
+      </View>
     </View>
   );
 }
@@ -158,9 +166,9 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', gap: 8, direction: 'ltr', maxWidth: '100%'},
   /* 48 wide when there is room; shrinks (never below 28) so six cells plus gaps fit a 360dp phone with
      16dp gutters instead of scrolling the page sideways. The whole row is the tap target. */
-  cell: {width: 48, flexShrink: 1, minWidth: 28, height: 56, alignItems: 'center', justifyContent: 'center'},
+  cell: {width: 48, flexShrink: 1, minWidth: 28, minHeight: 56, alignItems: 'center', justifyContent: 'center'},
   caret: {position: 'absolute', width: 2, height: 24},
-  input: {position: 'absolute', top: 0, start: 0, end: 0, height: 56, opacity: 0.01, fontSize: 1},
+  input: {position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, opacity: 0.01, fontSize: 1},
   err: {marginTop: 6},
-  singleField: {height: 56, paddingHorizontal: 12},
+  singleField: {minHeight: 56, paddingHorizontal: 12},
 });

@@ -1,4 +1,6 @@
 import React from 'react';
+import {expect, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Accordion} from './Accordion';
 import {ThemedText} from './StoryText';
@@ -12,6 +14,7 @@ const items = [
 
 const meta = {
   title: 'Collections/Accordion',
+  tags: ['autodocs'],
   component: Accordion,
   args: {items, variant: 'divided', multiple: false},
   argTypes: {
@@ -34,4 +37,12 @@ export const Controlled: Story = {
 };
 export const LongText: Story = {
   args: {items: [{key: 'x', title: 'How do I change the email address that receives billing notifications?', supporting: 'Applies to every workspace you own', content: 'Open billing settings, choose the notifications tab and select a new address. We send a confirmation link to the new address, and the change takes effect once you open it.'}], defaultOpen: ['x']},
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[aria-expanded]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[aria-expanded]')[0]);
+  },
 };

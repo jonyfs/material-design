@@ -5,6 +5,7 @@ import {LingoLaneApp} from './App';
 
 const meta = {
   title: 'Apps/Language learning',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

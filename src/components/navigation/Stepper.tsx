@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 
 /**
@@ -19,7 +21,12 @@ import {Icon} from '../core/Icon';
  * compact window, because horizontal labels truncate long before the circles run out of room.
  */
 export interface Step { label: string; supporting?: string; error?: boolean; }
+export type StepState = 'error' | 'completed' | 'current' | 'not started';
 export interface StepperProps {
+  /** Accessible name of the whole list. Defaults to `Step 2 of 5`. */
+  summaryLabel?: (active: number, total: number) => string;
+  /** Accessible name of one step. Defaults to `Step 2, Label, Supporting, current`. */
+  stepLabel?: (info: {index: number; total: number; label: string; supporting?: string; state: StepState}) => string;
   steps: Step[];
   /** Index of the current step. Steps before it are complete. */
   active: number;
@@ -28,13 +35,13 @@ export interface StepperProps {
   style?: object;
 }
 
-export function Stepper({steps = [], active = 0, orientation = 'horizontal', onStepPress, style}: StepperProps) {
+export function Stepper({steps = [], active = 0, orientation = 'horizontal', onStepPress, summaryLabel, stepLabel, style}: StepperProps) {
   const {colors, typescale} = useTheme();
   const vertical = orientation === 'vertical';
   return (
     <View
       accessibilityRole="list"
-      accessibilityLabel={'Step ' + (active + 1) + ' of ' + steps.length}
+      accessibilityLabel={summaryLabel ? summaryLabel(active, steps.length) : 'Step ' + (active + 1) + ' of ' + steps.length}
       style={[vertical ? styles.col : styles.row, style]}>
       {steps.map((s, i) => {
         const done = i < active, current = i === active, err = !!s.error;
@@ -64,9 +71,14 @@ export function Stepper({steps = [], active = 0, orientation = 'horizontal', onS
               style={styles.cell}
               accessibilityRole="listitem"
               aria-current={current ? 'step' : undefined}
-              accessibilityLabel={'Step ' + (i + 1) + ', ' + s.label + (s.supporting ? ', ' + s.supporting : '') + ', ' + state}>
+              accessibilityLabel={stepLabel ? stepLabel({index: i, total: steps.length, label: s.label, supporting: s.supporting, state}) : 'Step ' + (i + 1) + ', ' + s.label + (s.supporting ? ', ' + s.supporting : '') + ', ' + state}>
               {reachable ? (
-                <Pressable onPress={() => onStepPress(i)} accessibilityRole="button" style={styles.press}>{node}</Pressable>
+                <Pressable onPress={() => onStepPress(i)} accessibilityRole="button" style={styles.press}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={colors.onSurface} radius={8} pressed={pressed} hovered={hovered} focused={focused} />
+                  {node}
+                  </>)}
+                </Pressable>
               ) : node}
             </View>
           </React.Fragment>

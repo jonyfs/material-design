@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
@@ -76,6 +78,7 @@ export function ToggleButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{selected, disabled}}
+      {...webProps(webAria({pressed: selected, disabled: disabled || undefined}))}
       accessibilityLabel={accessibilityLabel}
       hitSlop={disabled ? undefined : slop}
       style={[

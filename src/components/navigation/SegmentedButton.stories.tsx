@@ -1,8 +1,9 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
 import {narrow, narrowRtl} from './storyFrames';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 
 const segments = [
   {key: 'day', label: 'Day'},
@@ -12,6 +13,7 @@ const segments = [
 
 const meta = {
   title: 'Navigation/SegmentedButton',
+  tags: ['autodocs'],
   component: SegmentedButton,
   args: {segments, selected: ['week'], accessibilityLabel: 'Calendar range', multiSelect: false, disabled: false},
   argTypes: {multiSelect: {control: 'boolean'}, disabled: {control: 'boolean'}},
@@ -118,3 +120,26 @@ const longSegments = [
 /** Four two-word segments at 320dp: segments shrink and their labels wrap, so the group never leaves the screen. */
 export const LongLabelsNarrow: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrowRtl]};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')[0], {programmaticFocus: true});
+  },
+};
+
+/** Web: the focused item is raised above its siblings, so the ring that bleeds into a neighbour is never painted over by it. */
+export const FocusRingAboveNeighbours: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBeGreaterThan(1));
+    const items = [...canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')];
+    await userEvent.keyboard('{Shift}');
+    items[1].focus();
+    await waitFor(() => expect(items[1].querySelector('[data-focus-ring]')).not.toBeNull());
+    expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThanOrEqual(1);
+    expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThan(Number(getComputedStyle(items[0]).zIndex) || 0);
+    items[1].blur();
+    await waitFor(() => expect(Number(getComputedStyle(items[1]).zIndex) || 0).toBeLessThanOrEqual(0));
+  },
+};

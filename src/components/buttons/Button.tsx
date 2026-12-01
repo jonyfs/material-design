@@ -6,6 +6,8 @@ import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor, capSlop} from '../targetSlop';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -139,6 +141,7 @@ export function Button({
          silently — for an icon-only control that label is the only name it has. */
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
       accessibilityState={{disabled}}
+      {...webProps(webAria({disabled: disabled || undefined}))}
       hitSlop={disabled ? undefined : slop}
       {...rest}
       style={({pressed}) => [

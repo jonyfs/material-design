@@ -5,6 +5,7 @@ import {SmartHomeApp} from './App';
 
 const meta = {
   title: 'Apps/Smart home',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

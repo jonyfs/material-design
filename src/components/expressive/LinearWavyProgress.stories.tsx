@@ -1,9 +1,12 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect} from 'storybook/test';
+import {sampleApart} from '../../testing/motionProbe';
 import {LinearWavyProgress, CircularWavyProgress} from './LinearWavyProgress';
 
 const meta = {
   title: 'Expressive/LinearWavyProgress',
+  tags: ['autodocs'],
   component: LinearWavyProgress,
   args: {value: 0.6, amplitude: 4, wavelength: 40, thickness: 4, width: 280},
   argTypes: {
@@ -18,18 +21,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Determinate: Story = {};
+export const Default: Story = {};
 export const Indeterminate: Story = {args: {value: undefined}};
 export const Flat: Story = {args: {amplitude: 0}};
 export const Thick: Story = {args: {thickness: 8, amplitude: 6}};
 export const Circular: Story = {render: () => <CircularWavyProgress value={0.6} />};
 export const CircularIndeterminate: Story = {render: () => <CircularWavyProgress />};
 
-/* Forces the shared `useReducedMotion` on: the wave holds still instead of scrolling. */
+const waveOf = (canvas: HTMLElement) => Array.from(canvas.querySelectorAll('svg path')).map((p) => p.getAttribute('d')).join('|');
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: the wave holds still instead of scrolling. */
 export const ReducedMotion: Story = {
   args: {value: undefined},
-  beforeEach: () => {
-    (globalThis as any).__mdReducedMotion = true;
-    return () => { delete (globalThis as any).__mdReducedMotion; };
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
+    await expect(a).not.toBe('');
+    await expect(a).toBe(b);
+  },
+};
+
+/* Control: under full motion the wave scrolls, so the path differs 250 ms later. */
+export const ScrollsUnderFullMotion: Story = {
+  args: {value: undefined},
+  globals: {motion: 'full'},
+  play: async ({canvasElement}) => {
+    const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
+    await expect(a).not.toBe(b);
   },
 };

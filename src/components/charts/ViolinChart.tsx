@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -51,6 +52,8 @@ export interface ViolinChartProps {
   showMedian?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -59,10 +62,11 @@ export interface ViolinChartProps {
  * The median line stays, because a violin without one shows shape and loses the summary a reader needs
  * to compare groups at a glance.
  */
-export function ViolinChart({groups = [], height = 200, labels: labelsProp, showMedian = true, title, accessibilityLabel, style}: ViolinChartProps) {
+export function ViolinChart({groups = [], height = 200, labels: labelsProp, showMedian = true, title, emptyText = 'No data to show', accessibilityLabel, style}: ViolinChartProps) {
   const {colors, typescale} = useTheme();
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
+  if (!groups.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const slot = iw / Math.max(1, groups.length);

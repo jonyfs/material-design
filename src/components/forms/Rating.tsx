@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
@@ -39,7 +41,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     return (
       <View accessibilityRole="image" accessibilityLabel={value.toFixed(1).replace('.0', '') + ' out of ' + max + (count != null ? ', ' + count + ' reviews' : '')} style={[styles.row, style]}>
         {Array.from({length: max}, (_, k) => (
-          <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outlineVariant} />
+          <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outline} />
         ))}
         {count != null ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, marginStart: 6}]}>{value.toFixed(1)} · {count}</Text> : null}
       </View>
@@ -56,7 +58,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
         const n = k + 1, on = Math.round(value) >= n;
         return (
           <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
-            accessibilityState={{checked: Math.round(value) === n}} accessibilityLabel={n + ' of ' + max + ' stars'}
+            accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={n + ' of ' + max + ' stars'}
             hitSlop={4} style={styles.hit}>
             <TouchTarget slop={slop} />
             <Icon name="star" filled={on} size={size} color={on ? colors.tertiary : colors.outline} />

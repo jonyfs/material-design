@@ -1,10 +1,12 @@
 import {View} from '../../rn';
+import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BarChart} from './BarChart';
 import {quarterSeries, quarters, longLabels, manyPointsSeries, manyLabels} from './sampleData';
 
 const meta = {
   title: 'Charts/BarChart',
+  tags: ['autodocs'],
   component: BarChart,
   args: {series: quarterSeries, labels: quarters, height: 180, orientation: 'vertical', stacked: false, grid: true, unit: 'k', title: 'Revenue by quarter'},
   argTypes: {
@@ -25,7 +27,7 @@ export const Stacked: Story = {args: {stacked: true}};
 export const Horizontal: Story = {args: {orientation: 'horizontal', height: 220}};
 export const LongLabels: Story = {args: {orientation: 'horizontal', series: [{label: 'Revenue', data: [88, 71, 55, 38, 21]}], labels: longLabels, height: 260}};
 export const ManyPoints: Story = {args: {series: manyPointsSeries, labels: manyLabels, grid: false, title: 'Daily active users'}};
-export const Empty: Story = {args: {series: [], labels: []}};
+export const Empty: Story = {args: {series: [], labels: []}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 /** Locks the narrow case: labels thin out and the y gutter holds, instead of every label wrapping or overlapping. */
 export const Narrow: Story = {

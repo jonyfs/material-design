@@ -1,13 +1,17 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {state} from '../../theme/tokens.js';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Chip, ChipSet} from './Chip';
 import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
   title: 'Collections/Chip',
+  tags: ['autodocs'],
   component: Chip,
   args: {label: 'Add reminder', variant: 'assist'},
   argTypes: {
@@ -94,5 +98,35 @@ export const HitTarget200: Story = {
     /* The label's width is measured after layout, so its sideways reach settles a frame later. */
     await waitFor(() => expectHitTarget(c.getByRole('button', {name: 'Ana'}), {height: 96, width: 34}));
     expectHitTarget(await c.findByRole('button', {name: /remove/i}), {height: 96, width: 48});
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]);
+  },
+};
+
+/** Disabled follows M3: the chip itself stays opaque, its content is 38% and its outline 12% (not the whole chip at 38%). */
+export const DisabledTokens: Story = {
+  args: {disabled: true},
+  play: async ({canvasElement}) => {
+    const chip = await within(canvasElement).findByRole('button');
+    await expect(Number(getComputedStyle(chip).opacity)).toBe(1);
+    const opacities = [...chip.querySelectorAll('*')].map((n) => Number(getComputedStyle(n).opacity));
+    await expect(opacities.some((o) => Math.abs(o - state.disabledContent) < 0.005)).toBe(true);
+    await expect(opacities.some((o) => Math.abs(o - state.disabledContainer) < 0.005)).toBe(true);
+  },
+};
+
+/** Text scale 2x (toolbar global): the chip is 32dp at least and grows with its label instead of clipping it. */
+export const TextScale2x: Story = {
+  globals: {textScale: '2'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const chip = c.getByRole('button', {name: 'Add reminder'});
+    await expectGrowsWithText(chip, c.getByText('Add reminder'), 32);
   },
 };

@@ -16,6 +16,7 @@ const commands: Command[] = [
 
 const meta = {
   title: 'Navigation/CommandPalette',
+  tags: ['autodocs'],
   component: CommandPalette,
   args: {open: true, commands, placeholder: 'Search commands', emptyText: 'No matching commands'},
   argTypes: {
@@ -40,6 +41,18 @@ export const NoGroups: Story = {
   args: {commands: commands.map(({group, ...c}) => c)},
 };
 export const Empty: Story = {args: {commands: []}};
+
+/** The backdrop is the theme scrim token at 32% opacity (as Dialog), not a literal rgba, and the panel stays opaque. */
+export const ScrimToken: Story = {
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    await waitFor(() => {
+      const fill = [...canvasElement.querySelectorAll<HTMLElement>('*')].find((n) => getComputedStyle(n).opacity === '0.32' && getComputedStyle(n).backgroundColor === 'rgb(0, 0, 0)');
+      expect(fill).toBeTruthy();
+    });
+    expect(getComputedStyle(panel).opacity).toBe('1');
+  },
+};
 
 /** Open and close the palette from a button; Escape and the scrim also close it. */
 export const Interactive: Story = {
@@ -93,5 +106,13 @@ export const FocusReturn: Story = {
     await opened();
     await userEvent.click(await canvas.findByRole('option', {name: /Create project/}));
     await closedWithFocusOnTrigger();
+  },
+};
+
+/** The accessible name of the backdrop close button can be replaced. */
+export const CloseLabelOverride: Story = {
+  args: {open: true, onClose: () => {}, closeLabel: 'Dismiss palette'},
+  play: async () => {
+    await expect(await within(document.body).findByRole('button', {name: 'Dismiss palette'})).toBeTruthy();
   },
 };

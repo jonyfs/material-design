@@ -1,8 +1,11 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {shape as shapeTokens} from '../../theme/tokens.js';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -34,7 +37,7 @@ function UnitInput({value, min, max, label, onCommit}: {value: number; min: numb
         focusRing={false}
         cursorColor={colors.primary}
         accessibilityLabel={label}
-        style={[{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: 8, fontVariant: ['tabular-nums'],
+        style={[{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: shapeTokens.small, fontVariant: ['tabular-nums'],
           borderWidth: focused ? 2 : 0, borderColor: colors.primary,
           backgroundColor: focused ? colors.primaryContainer : colors.surfaceContainerHighest,
           color: focused ? colors.onPrimaryContainer : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]} />
@@ -71,15 +74,15 @@ export interface TimePickerProps {
 }
 
 const styles = StyleSheet.create({
-  card: {width: '100%', maxWidth: 328, padding: 24, borderRadius: 28, gap: 20},
+  card: {width: '100%', maxWidth: 328, padding: 24, borderRadius: shapeTokens.extraLarge, gap: 20},
   readout: {flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch'},
-  unit: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 96, height: 80, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
+  unit: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 96, height: 80, borderRadius: shapeTokens.small, alignItems: 'center', justifyContent: 'center'},
   colon: {fontSize: 56, lineHeight: 64, flexShrink: 0},
-  period: {flexShrink: 0, borderRadius: 8, overflow: 'hidden', borderWidth: 1},
+  period: {flexShrink: 0, borderRadius: shapeTokens.small, overflow: 'hidden', borderWidth: 1},
   periodBtn: {width: 52, height: 40, alignItems: 'center', justifyContent: 'center'},
   /* Width follows the card (up to 256) and the ticks are placed in percent, so the dial never forces a sideways scroll on a narrow screen. */
   dial: {width: '100%', maxWidth: 256, aspectRatio: 1, borderRadius: 128, alignSelf: 'center'},
-  tick: {position: 'absolute', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center'},
+  tick: {position: 'absolute', width: 40, height: 40, borderRadius: shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial', onChange, onCancel, onConfirm, style}: TimePickerProps) {
@@ -97,7 +100,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
   const activeValue = unit === 'hour' ? st.hour : st.minute;
 
   const unitChip = (u: string, val: number, label: string) => (
-    <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}}
+    <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}} {...webProps(webAria({pressed: unit === u}))}
       accessibilityLabel={label + ', currently ' + val}
       style={[styles.unit, {backgroundColor: unit === u ? colors.primaryContainer : colors.surfaceContainerHighest}]}>
       <Text style={{fontSize: 40, lineHeight: 48, color: unit === u ? colors.onPrimaryContainer : colors.onSurface}}>{pad(val)}</Text>
@@ -128,7 +131,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
         )}
         <View style={[styles.period, {borderColor: colors.outline}]}>
           {['AM', 'PM'].map((p) => (
-            <Pressable key={p} onPress={() => set({period: p})} accessibilityRole="button" accessibilityState={{selected: st.period === p}}
+            <Pressable key={p} onPress={() => set({period: p})} accessibilityRole="button" accessibilityState={{selected: st.period === p}} {...webProps(webAria({pressed: st.period === p}))}
               style={[styles.periodBtn, st.period === p ? {backgroundColor: colors.tertiaryContainer} : null]}>
               <Text style={[typescale.labelLarge, {color: st.period === p ? colors.onTertiaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
             </Pressable>
@@ -142,7 +145,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
             const on = v === activeValue;
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
-                accessibilityRole="button" accessibilityState={{selected: on}} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
+                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
                 style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 <Text style={{fontSize: 16, color: on ? colors.onPrimary : colors.onSurface}}>{pad(v)}</Text>
               </Pressable>

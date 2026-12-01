@@ -2,6 +2,10 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {navItemLabel} from './navCopy';
 
 /**
@@ -37,7 +41,7 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
   const active = activeKey ?? destinations[0]?.key;
 
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
+    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
       {destinations.map((d) => {
         const on = d.key === active;
         return (
@@ -46,8 +50,12 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
             onPress={() => onChange?.(d.key)}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
+            /* Native keeps tablist/tab. On the web this bar navigates instead of switching panels, and a tablist
+               promises arrow-key behaviour it does not have, so web gets a nav landmark and aria-current="page". */
+            {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
             accessibilityLabel={navItemLabel(d.label, d.badge, d.badgeLabel)}
             style={styles.item}>
+            {({pressed, hovered, focused}: PressState) => (<>
             {/* The label comes first in the DOM and `column-reverse` draws it below the pill, so the visible text reads "Label 3" and the accessible name "Label, 3 new" contains it (WCAG 2.5.3). */}
             {/* No `numberOfLines` clamp: it compiles to `text-overflow: ellipsis` on a box that
                 flex-shrink settles at exactly content width, so a sub-pixel metric difference
@@ -61,9 +69,11 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
                 announced. Measured with axe 4.14: removing it brings the violation back. */}
             {d.badge ? <Text style={{position: 'absolute'}}>{' '}</Text> : null}
             <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
-              {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
+              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={16} pressed={pressed} hovered={hovered} focused={focused} />
+              {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant, 24)}
               {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
             </View>
+            </>)}
           </Pressable>
         );
       })}

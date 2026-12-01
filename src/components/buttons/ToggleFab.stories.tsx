@@ -8,6 +8,7 @@ import {narrowRtl} from '../navigation/storyFrames';
 
 const meta = {
   title: 'Buttons/ToggleFab',
+  tags: ['autodocs'],
   component: ToggleFab,
   args: {expanded: false, label: 'Create', size: 'medium', controlsMenu: true, icon: <Icon name="add" />},
   argTypes: {

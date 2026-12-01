@@ -1,11 +1,13 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, fn, userEvent, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {OTPInput} from './OTPInput';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
   title: 'Forms/OTPInput',
+  tags: ['autodocs'],
   component: OTPInput,
   args: {length: 6, label: 'Verification code', alphanumeric: false, secure: false, error: false, disabled: false},
   argTypes: {
@@ -77,5 +79,52 @@ export const SingleFieldPaste: Story = {
       await expect(input.value).toBe('');
       await expect(args.onComplete).not.toHaveBeenCalled();
     });
+  },
+};
+
+/** Web: the live region is in the DOM, empty, before any error text arrives; the text then arrives in that SAME node, so it is announced. */
+export const LiveRegionMounted: Story = {
+  args: {error: false, errorText: 'The code is incorrect'},
+  render: (args) => {
+    const [failed, setFailed] = React.useState(false);
+    return (
+      <View>
+        <OTPInput {...args} error={failed} value="123456" onChangeText={() => {}} />
+        <button type="button" onClick={() => setFailed(true)}>Show error</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const region = canvasElement.querySelector('[aria-live="polite"]') as HTMLElement;
+    await step('the region is mounted and empty', async () => {
+      await expect(region).not.toBeNull();
+      await expect(region.textContent).toBe('');
+    });
+    await step('the error text arrives in the same node', async () => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Show error'}));
+      await waitFor(() => expect(region.textContent).toBe('The code is incorrect'));
+      await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(region);
+    });
+  },
+};
+
+/** Text scale 2x (toolbar global): the cells are 56dp at least and grow with the digits instead of clipping them. */
+export const TextScale2x: Story = {
+  globals: {textScale: '2'},
+  args: {value: '123456'},
+  play: async ({canvasElement}) => {
+    const digit = within(canvasElement).getByText('1');
+    await expectGrowsWithText(digit.parentElement as HTMLElement, digit, 56);
+  },
+};
+
+/** Text scale 2x, single-field variant: the one field is 56dp at least and grows with the digits instead of clipping them. */
+export const SingleField2x: Story = {
+  globals: {textScale: '2'},
+  args: {variant: 'single', value: '123456'},
+  play: async ({canvasElement}) => {
+    const field = within(canvasElement).getByRole('textbox');
+    await expectGrowsWithText(field, field, 56);
   },
 };

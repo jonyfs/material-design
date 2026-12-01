@@ -1,6 +1,10 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeProvider';
+import {webProps} from '../../webStyle';
+import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
 
 /**
  * Tooltip — plain and rich.
@@ -31,46 +35,135 @@ export interface TooltipProps {
   actions?: {label: string; onPress?: () => void}[];
   placement?: 'top' | 'bottom' | 'left' | 'right';
   onDismiss?: () => void;
+  /** DOM id the trigger's `aria-describedby` points at; `useTooltipTrigger` returns the pair. */
+  id?: string;
+  /** Pointer entered / left the tooltip itself; `useTooltipTrigger().contentProps` wires these so the tooltip is hoverable. */
+  onHoverIn?: () => void;
+  onHoverOut?: () => void;
   style?: object;
 }
 
-const OFFSET = {top: {marginBottom: 8}, bottom: {marginTop: 8}, left: {marginRight: 8}, right: {marginLeft: 8}};
+type TriggerHandlers = {
+  onHoverIn?: (e?: unknown) => void;
+  onHoverOut?: (e?: unknown) => void;
+  onFocus?: (e?: unknown) => void;
+  onBlur?: (e?: unknown) => void;
+  onLongPress?: (e?: unknown) => void;
+  onPressIn?: (e?: unknown) => void;
+  onPressOut?: (e?: unknown) => void;
+  onKeyDown?: (e: {key?: string; nativeEvent?: {key?: string}}) => void;
+};
+
+/**
+ * Wires a trigger to a tooltip: hover, keyboard focus and long press open it, Escape closes it, and the
+ * trigger gets `aria-describedby` pointing at the tooltip. Spread `triggerProps` on a `Pressable` (or any
+ * element that takes these handlers) and render `<Tooltip open={open} id={tooltipId} {...contentProps} />`.
+ * The trigger's `aria-describedby` points at `id` for both variants: a plain tooltip is `role="tooltip"`, a rich
+ * one is a `dialog` with the same id, so the reference always resolves.
+ *
+ * - Hoverable (WCAG 1.4.13): `contentProps` tracks the pointer over the tooltip, so it stays open while
+ *   the pointer moves from the trigger onto it.
+ * - Dismissable: while it is shown, Escape closes it from anywhere on the page (web), not only from the
+ *   trigger.
+ * - Touch: a long press keeps it open after the finger lifts. It closes on the next press of the trigger,
+ *   a tap elsewhere (web only), blur, Escape or `dismiss()`. On device there is no tap-elsewhere dismissal:
+ *   the hook cannot see touches that land outside its trigger without a full-screen backdrop that would
+ *   swallow the tap meant for another control, so the supported native paths are the trigger's next press,
+ *   blur, a hardware-keyboard Escape and `dismiss()` (wire it to your own scrim or navigation event if the
+ *   screen needs a tap-away).
+ * - If the trigger has handlers of its own, pass them to `getTriggerProps(own)`: the caller's handler
+ *   runs first, then the tooltip's. Spreading `triggerProps` and then writing your own handler would
+ *   replace the tooltip's.
+ */
+export function useTooltipTrigger() {
+  const [state, setState] = React.useState<{hover: boolean; focus: boolean; press: boolean; content: boolean}>(CLOSED);
+  const tooltipId = `md-tooltip-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const send = (event: string) => setState((s) => tooltipReduce(s, event));
+  const open = isOpen(state);
+
+  React.useEffect(() => {
+    if (!open || typeof document === 'undefined') return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setState((s) => tooltipReduce(s, 'escape')); };
+    const onDown = () => setState((s) => tooltipReduce(s, 'outside'));
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [open]);
+
+  const getTriggerProps = (own: TriggerHandlers = {}) => {
+    const both = (mine: ((e?: unknown) => void) | undefined, event: string) =>
+      (e?: unknown) => { mine?.(e); send(event); };
+    return {
+      ...own,
+      onHoverIn: both(own.onHoverIn, 'hoverIn'),
+      onHoverOut: both(own.onHoverOut, 'hoverOut'),
+      onFocus: both(own.onFocus, 'focus'),
+      onBlur: both(own.onBlur, 'blur'),
+      onLongPress: both(own.onLongPress, 'longPress'),
+      onPressIn: both(own.onPressIn, 'pressIn'),
+      // Releasing after a long press keeps the tooltip open (touch); see the reducer.
+      onPressOut: own.onPressOut,
+      onKeyDown: (e: {key?: string; nativeEvent?: {key?: string}}) => {
+        own.onKeyDown?.(e);
+        if ((e.key ?? e.nativeEvent?.key) === 'Escape') send('escape');
+      },
+      ...webProps({'aria-describedby': open ? tooltipId : undefined}),
+    };
+  };
+  const contentProps = {onHoverIn: () => send('contentIn'), onHoverOut: () => send('contentOut')};
+  return {open, tooltipId, triggerProps: getTriggerProps(), getTriggerProps, contentProps, dismiss: () => send('escape')};
+}
+
+/* The 8dp gap is padding on an outer, transparent wrapper (not margin) so it belongs to the tooltip's hover area: the pointer crossing the gap from the trigger is still over the tooltip (WCAG 1.4.13 hoverable). */
+const OFFSET = {top: {paddingBottom: 8}, bottom: {paddingTop: 8}, left: {paddingRight: 8}, right: {paddingLeft: 8}};
 
 const styles = StyleSheet.create({
-  plain: {minHeight: 24, maxWidth: 200, borderRadius: 4, paddingHorizontal: 8, justifyContent: 'center'},
-  rich: {maxWidth: 320, minWidth: 200, borderRadius: 12, padding: 16},
+  plain: {minHeight: 24, maxWidth: 200, borderRadius: shape.extraSmall, paddingHorizontal: 8, justifyContent: 'center'},
+  rich: {maxWidth: 320, minWidth: 200, borderRadius: shape.medium, padding: 16},
   subhead: {marginBottom: 4},
   actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginStart: -12},
-  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: shape.extraSmall, justifyContent: 'center'},
 });
 
 export function Tooltip({
-  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, style,
+  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, onHoverIn, onHoverOut, style,
 }: TooltipProps) {
   const {colors, elevation, typescale} = useTheme();
-  if (!open) return null;
+  const {mounted, fade} = useOverlayMotion(open, 'hint');
+  if (!mounted) return null;
   const offset = OFFSET[placement];
+  const hover = webProps({onMouseEnter: onHoverIn, onMouseLeave: onHoverOut});
 
   if (variant === 'plain') {
     return (
-      <View
+      <Animated.View
         accessibilityRole="tooltip"
-        style={[styles.plain, offset, {backgroundColor: colors.inverseSurface}, style]}>
+        {...webProps({id})}
+        {...hover}
+        style={[offset, fade, style]}>
+        <View style={[styles.plain, {backgroundColor: colors.inverseSurface}]}>
         {/* No clamp: a plain tooltip is content-sized, so the ellipsis could only fire on text that
             fits. M3 caps plain tooltips at a short phrase by contract — if the string is long enough
             to need truncating, the right component is the rich variant. */}
         <Text style={[typescale.bodySmall, {color: colors.inverseOnSurface}]}>
           {children}
         </Text>
-      </View>
+        </View>
+      </Animated.View>
     );
   }
 
   return (
-    <View
+    <Animated.View
       accessibilityRole="dialog"
       accessibilityLabel={subhead || undefined}
-      style={[styles.rich, offset, {backgroundColor: colors.surfaceContainer}, elevation.level2, style]}>
+      {...webProps({id})}
+      {...hover}
+      style={[offset, fade, style]}>
+      <View style={[styles.rich, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
       {subhead ? (
         <Text style={[typescale.titleSmall, styles.subhead, {color: colors.onSurfaceVariant}]}>{subhead}</Text>
       ) : null}
@@ -91,6 +184,7 @@ export function Tooltip({
           ))}
         </View>
       ) : null}
-    </View>
+      </View>
+    </Animated.View>
   );
 }

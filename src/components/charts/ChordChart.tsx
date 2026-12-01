@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -20,6 +21,8 @@ export interface ChordChartProps {
   thickness?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -31,8 +34,9 @@ export interface ChordChartProps {
  * first so a large flow cannot bury a small one, and each node's arc is sized by its TOTAL involvement,
  * so the ring itself is a readable summary before any ribbon is followed.
  */
-export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, title, accessibilityLabel, style}: ChordChartProps) {
+export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, title, emptyText = 'No data to show', accessibilityLabel, style}: ChordChartProps) {
   const {colors, typescale} = useTheme();
+  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
   const cx = size / 2, cy = size / 2;
   const longest = nodes.reduce((m, k) => Math.max(m, String(k || '').length), 0);
   const band = Math.min(size * 0.2, Math.max(14, longest * 5.6 + 4));

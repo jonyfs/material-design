@@ -1,5 +1,9 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
 
@@ -30,6 +34,8 @@ export interface BottomSheetProps {
   /** Optional sticky header row above the scrolling content. */
   header?: React.ReactNode;
   height?: number | string;
+  /** Accessible name of the drag handle. */
+  handleLabel?: string;
   onDismiss?: () => void;
   style?: object;
 }
@@ -37,34 +43,37 @@ export interface BottomSheetProps {
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end'},
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 0},
-  surface: {borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden'},
-  handleHit: {height: 28, alignItems: 'center', justifyContent: 'center'},
+  surface: {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge, overflow: 'hidden'},
+  /* A real 48dp row in the flow (the M3 minimum target), bar centred: no overlap with the content and no reach outside the sheet. */
+  handleHit: {height: 48, alignItems: 'center', justifyContent: 'center'},
   handle: {width: 32, height: 4, borderRadius: 2},
   header: {paddingHorizontal: 24, paddingBottom: 8},
   body: {paddingHorizontal: 24, paddingBottom: 24},
 });
 
 export function BottomSheet({
-  open = false, variant = 'modal', onHeightChange, children, header, height, onDismiss, style,
+  open = false, variant = 'modal', onHeightChange, children, header, height, handleLabel = 'Adjust sheet height', onDismiss, style,
 }: BottomSheetProps) {
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
   const [expanded, setExpanded] = React.useState(false);
   const modal = variant === 'modal';
-  useModalFocus(open && modal, {ref: surface, onDismiss});
+  const {mounted, fade, rise} = useOverlayMotion(open);
+  useModalFocus(open && modal, {ref: surface, onDismiss, mounted});
   const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
-  if (!open) return null;
+  if (!mounted) return null;
 
   const sheet = (
-    <View
+    <Animated.View
       ref={surface}
       accessibilityRole={modal ? 'dialog' : undefined}
-      accessibilityViewIsModal={modal || undefined}
+      accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={typeof header === 'string' ? header : undefined}
       style={[
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%'},
         elevation.level1,
+        rise(48),
         style,
       ]}>
       {onHeightChange ? (
@@ -72,7 +81,8 @@ export function BottomSheet({
           onPress={() => { const next = expanded ? 'collapse' : 'expand'; setExpanded(!expanded); onHeightChange(next); }}
           accessibilityRole="button"
           accessibilityState={{expanded}}
-          accessibilityLabel="Adjust sheet height"
+          {...webProps(webAria({expanded}))}
+          accessibilityLabel={handleLabel}
           style={styles.handleHit}>
           <View style={[styles.handle, {backgroundColor: colors.outlineVariant}]} />
         </Pressable>
@@ -87,14 +97,18 @@ export function BottomSheet({
         </View>
       ) : null}
       <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{children}</ScrollView>
-    </View>
+    </Animated.View>
   );
 
   if (!modal) return <View style={styles.anchor}>{sheet}</View>;
+  /* Leaving, the whole overlay is inert and hidden from assistive tech: no second press reaches an action
+     or the scrim during the exit, and the surface no longer claims to be modal. */
   return (
-    <View style={styles.scrim}>
-      <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
-        accessibilityElementsHidden tabIndex={-1} />
+    <View style={styles.scrim} pointerEvents={open ? undefined : 'none'} {...webProps(open ? {} : {'aria-hidden': true})}>
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, fade]}>
+        <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
+          accessibilityElementsHidden tabIndex={-1} />
+      </Animated.View>
       {sheet}
     </View>
   );

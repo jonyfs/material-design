@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -23,6 +24,8 @@ export interface WaffleChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -34,8 +37,9 @@ export interface WaffleChartProps {
  * without a legend of numbers. Squares are filled row by row so the boundary between categories is a
  * straight edge rather than a ragged one.
  */
-export function WaffleChart({slices = [], columns = 10, rows = 10, cell = 14, gap = 3, title, unit = '', accessibilityLabel, style}: WaffleChartProps) {
+export function WaffleChart({slices = [], columns = 10, rows = 10, cell = 14, gap = 3, title, unit = '', emptyText = 'No data to show', accessibilityLabel, style}: WaffleChartProps) {
   const {colors} = useTheme();
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
   const cells = columns * rows;
   // Largest-remainder allocation: plain rounding loses or gains squares and the grid stops summing to 100.

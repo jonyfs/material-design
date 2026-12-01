@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readReduced, subscribeReduced} from './reducedMotion.ts';
+import {readReduced, subscribeReduced, forceReduced} from './reducedMotion.ts';
 
 /* A fake window whose preference can be flipped while "the page is open". */
 function fakeHost(initial) {
@@ -37,4 +37,37 @@ test('no matchMedia (server, native) means motion is allowed and nothing to subs
   assert.equal(readReduced(undefined), false);
   assert.equal(readReduced({}), false);
   assert.equal(subscribeReduced({}, () => {}), null);
+});
+
+/* The Storybook motion toolbar: 'full' must leave the global unset so the OS preference still applies. */
+test('forceReduced: full motion leaves the global unset, reduced sets it, cleanup clears it', () => {
+  const g = {};
+  const clear = forceReduced(g, false);
+  assert.equal('__mdReducedMotion' in g, false);
+  assert.equal(readReduced({matchMedia: () => ({matches: true, addEventListener() {}, removeEventListener() {}})}, g.__mdReducedMotion), true);
+  const clear2 = forceReduced(g, true);
+  assert.equal(g.__mdReducedMotion, true);
+  clear2();
+  assert.equal('__mdReducedMotion' in g, false);
+  clear();
+  assert.equal('__mdReducedMotion' in g, false);
+});
+
+/* `moveTo` is what every Animated.Value mover uses: under reduced motion the value jumps and no animation is built. */
+test('moveTo jumps the value and builds no animation when reduced', async () => {
+  const {moveTo} = await import('./reducedMotion.ts');
+  let value = 0;
+  let built = 0;
+  moveTo({setValue: (v) => { value = v; }}, 1, true, () => { built += 1; return {start() {}}; });
+  assert.equal(value, 1);
+  assert.equal(built, 0);
+});
+
+test('moveTo starts the animation when motion is allowed', async () => {
+  const {moveTo} = await import('./reducedMotion.ts');
+  let started = 0;
+  let value = 0;
+  moveTo({setValue: (v) => { value = v; }}, 1, false, () => ({start: () => { started += 1; }}));
+  assert.equal(started, 1);
+  assert.equal(value, 0);
 });

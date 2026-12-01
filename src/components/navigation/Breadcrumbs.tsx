@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 
 /**
@@ -82,13 +84,19 @@ export function Breadcrumbs({items = [], maxItems = 4, lastIsCurrent = true, lab
                   accessibilityRole="button"
                   accessibilityLabel={L.showMore(items.length - 3)}
                   style={styles.link}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={colors.onSurface} radius={4} pressed={pressed} hovered={hovered} focused={focused} />
                   <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>…</Text>
+                  </>)}
                 </Pressable>
               ) : current ? (
                 <Text aria-current="page" style={[typescale.bodyMedium, {color: colors.onSurface, fontWeight: '500'}]}>{c.label}</Text>
               ) : c.onPress ? (
                 <Pressable onPress={c.onPress} accessibilityRole="link" style={styles.link}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={colors.primary} radius={4} pressed={pressed} hovered={hovered} focused={focused} />
                   <Text style={[typescale.bodyMedium, {color: colors.primary}]}>{c.label}</Text>
+                  </>)}
                 </Pressable>
               ) : (
                 <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{c.label}</Text>

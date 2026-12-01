@@ -12,6 +12,7 @@ const options = [
 
 const meta = {
   title: 'Forms/Select',
+  tags: ['autodocs'],
   component: Select,
   args: {label: 'Service', options, disabled: false, error: false, placeholder: 'Select'},
   argTypes: {disabled: {control: 'boolean'}, error: {control: 'boolean'}},
@@ -128,4 +129,32 @@ export const Disabled: Story = {args: {disabled: true, value: 'haircut'}};
 export const LongOptionNarrow: Story = {
   args: {label: 'Service', value: 'long', options: [{label: 'Full colour treatment with toner, deep conditioning and blow dry', value: 'long'}, ...options]},
   decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
+};
+
+/** Web: the live region is in the DOM, empty, before any error text arrives; the text then arrives in that SAME node, so it is announced. */
+export const LiveRegionMounted: Story = {
+  args: {error: false, errorText: 'Choose a service'},
+  render: (args) => {
+    const [failed, setFailed] = React.useState(false);
+    return (
+      <View>
+        <Select {...args} error={failed} />
+        <button type="button" onClick={() => setFailed(true)}>Show error</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const region = canvasElement.querySelector('[aria-live="polite"]') as HTMLElement;
+    await step('the region is mounted and empty', async () => {
+      await expect(region).not.toBeNull();
+      await expect(region.textContent).toBe('');
+    });
+    await step('the error text arrives in the same node', async () => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Show error'}));
+      await waitFor(() => expect(region.textContent).toBe('Choose a service'));
+      await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(region);
+      await expect(within(region).getByText('Choose a service')).toBeInTheDocument();
+    });
+  },
 };

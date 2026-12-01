@@ -1,9 +1,12 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {state} from '../../theme/tokens.js';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
-import {chipSemantics, removeName} from './chipA11y';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {chipSemantics, removeName, chipLabelProps} from './chipA11y';
 import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
 import {chipSlops} from '../targetSlop';
 
@@ -33,8 +36,10 @@ export interface ChipProps {
 }
 
 const styles = StyleSheet.create({
-  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, height: CHIP_HEIGHT, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
+  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: CHIP_HEIGHT, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
   label: {flexShrink: 1},
+  content: {flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0},
+  disabledSkin: {position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, borderRadius: 8},
 });
 
 export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, removeLabel, touchSlop = 4, style}: ChipProps) {
@@ -53,18 +58,30 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
   const showCheck = variant === 'filter' && selected;
   const sem = chipSemantics(variant, selected, disabled);
 
-  const skin = filled ? {backgroundColor: colors.secondaryContainer} : {borderWidth: 1, borderColor: colors.outline};
+  /* Disabled (M3): container or outline at 12% of onSurface, content at 38%. A separate layer carries the 12%, because a
+     border or fill cannot take its own opacity; the host keeps a transparent border so the layout does not shift. */
+  const skin = disabled
+    ? (filled ? null : {borderWidth: 1, borderColor: 'transparent'})
+    : filled ? {backgroundColor: colors.secondaryContainer} : {borderWidth: 1, borderColor: colors.outline};
+  const disabledSkin = disabled ? (
+    <View pointerEvents="none" style={[styles.disabledSkin, filled ? {backgroundColor: colors.onSurface} : {borderWidth: 1, borderColor: colors.onSurface}, {opacity: state.disabledContainer}]} />
+  ) : null;
+  const content = disabled ? {opacity: state.disabledContent} : null;
   if (variant === 'input' && onClose) {
     return (
-      <View style={[styles.chip, skin, disabled ? {opacity: 0.38} : null, style]}>
+      <View style={[styles.chip, skin, style]}>
+        {disabledSkin}
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} onLayout={(e) => setLabelW(e.nativeEvent.layout.width)}
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
-          hitSlop={labelSlop} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
+          hitSlop={labelSlop} style={[{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}, content]}>
+          {({pressed, hovered, focused}: PressState) => (<>
+          <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
-          <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+          <Text {...chipLabelProps()} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+          </>)}
         </Pressable>
-        <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={{borderRadius: 9}}>
+        <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={[{borderRadius: 9}, content]}>
           {disabled ? null : <TouchTarget slop={closeSlop} />}
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
@@ -86,13 +103,14 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       hitSlop={slop}
       style={[
         styles.chip,
-        filled
-          ? {backgroundColor: colors.secondaryContainer}
-          : {borderWidth: 1, borderColor: colors.outline},
-        disabled ? {opacity: 0.38} : null,
+        skin,
         style,
       ]}>
+      {({pressed, hovered, focused}: PressState) => (<>
+      <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+      {disabledSkin}
       {disabled ? null : <TouchTarget slop={slop} border={filled ? 0 : 1} />}
+      <View style={[styles.content, content]}>
       {showCheck ? <Icon name="check" size={18} color={colors.onSecondaryContainer} />
         : icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
       {/* No `numberOfLines` clamp — the FIFTH instance of this defect, after `NavigationBar`,
@@ -102,7 +120,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           ellipsis fired on labels that fit and the raster read "Desi…", "Engineeri…". A chip label is
           one or two short words by contract and the box can never be compressed below content width,
           so the clamp could only ever fire spuriously. */}
-      <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+      <Text {...chipLabelProps()} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
       {variant === 'input' && onClose ? (
         /* The glyph is 18dp, so `closeSlop` reaches 15dp each side (48dp wide) and follows the text size. The
            close affordance is the smallest target in the library. */
@@ -111,6 +129,8 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
       ) : null}
+      </View>
+      </>)}
     </Pressable>
   );
 }

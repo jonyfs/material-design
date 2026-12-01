@@ -1,8 +1,12 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect} from 'storybook/test';
+import {Animated} from 'react-native';
+import {countAnimated, wait} from '../../testing/motionProbe';
 import {Skeleton} from './Skeleton';
 
 const meta = {
   title: 'Collections/Skeleton',
+  tags: ['autodocs'],
   component: Skeleton,
   args: {variant: 'text', lines: 3},
   argTypes: {
@@ -14,14 +18,33 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const TextLines: Story = {};
+export const Default: Story = {};
 export const Circle: Story = {args: {variant: 'circle', width: 48, height: 48}};
 export const Rect: Story = {args: {variant: 'rect', width: 240, aspectRatio: 16 / 9}};
 
-/* `globalThis.__mdReducedMotion` forces the shared `useReducedMotion` on; the pulse holds at a static 75%. */
+let spy: ReturnType<typeof countAnimated>;
+const spyLoop = () => { spy = countAnimated(Animated, ['loop']); return spy.restore; };
+const bars = (canvas: HTMLElement) => Array.from(canvas.querySelectorAll<HTMLElement>('[aria-hidden="true"] > div'));
+const opacities = (canvas: HTMLElement) => bars(canvas).map((b) => getComputedStyle(b).opacity);
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on; no pulse loop starts and the bars hold at a static 75%. */
 export const ReducedMotion: Story = {
-  beforeEach: () => {
-    (globalThis as any).__mdReducedMotion = true;
-    return () => { delete (globalThis as any).__mdReducedMotion; };
+  globals: {motion: 'reduced'},
+  beforeEach: spyLoop,
+  play: async ({canvasElement}) => {
+    await expect(bars(canvasElement).length).toBeGreaterThan(0);
+    await wait(200);
+    await expect(spy.calls.loop).toBe(0);
+    for (const o of opacities(canvasElement)) await expect(Number(o)).toBeCloseTo(0.75, 2);
+  },
+};
+
+/* Control: under full motion the same bars start their pulse loop and are not parked at 75%. */
+export const PulsesUnderFullMotion: Story = {
+  globals: {motion: 'full'},
+  beforeEach: spyLoop,
+  play: async ({canvasElement}) => {
+    await expect(spy.calls.loop).toBeGreaterThan(0);
+    for (const o of opacities(canvasElement)) await expect(Number(o)).not.toBeCloseTo(0.75, 2);
   },
 };

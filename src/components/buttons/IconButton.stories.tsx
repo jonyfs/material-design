@@ -2,13 +2,15 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from './IconButton';
 import {Icon} from '../core/Icon';
-import {within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
 
 const meta = {
   title: 'Buttons/IconButton',
+  tags: ['autodocs'],
   component: IconButton,
   args: {variant: 'standard', icon: <Icon name="favorite" />, accessibilityLabel: 'Add to favorites'},
   argTypes: {
@@ -50,5 +52,31 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Add to favorites'})), {height: 96, width: 48});
+  },
+};
+
+/** Web: a toggle publishes aria-pressed and a disabled button publishes aria-disabled. */
+export const AriaState: Story = {
+  args: {variant: 'filled', selected: true, disabled: true},
+  play: async ({canvasElement}) => {
+    const b = await within(canvasElement).findByRole('button', {name: 'Add to favorites'});
+    await expect(b).toHaveAttribute('aria-pressed', 'true');
+    await expect(b).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the icon button. */
+export const StateLayersFilled: Story = {
+  args: {variant: 'filled'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the icon button. */
+export const StateLayersTonal: Story = {
+  args: {variant: 'tonal'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };

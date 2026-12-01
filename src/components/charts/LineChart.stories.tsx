@@ -1,10 +1,12 @@
 import {View} from '../../rn';
+import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {LineChart, AreaChart, Sparkline} from './LineChart';
 import {revenueSeries, months, manyPointsSeries, manyLabels, sparkData} from './sampleData';
 
 const meta = {
   title: 'Charts/LineChart',
+  tags: ['autodocs'],
   component: LineChart,
   args: {
     series: revenueSeries, labels: months, height: 180, area: false, curve: 'linear', points: false,
@@ -33,7 +35,7 @@ export const AutoBaseline: Story = {args: {baseline: 'auto'}};
 export const ColorOnly: Story = {args: {distinguishBy: 'color'}};
 export const ManyPoints: Story = {args: {series: manyPointsSeries, labels: manyLabels, title: 'Daily active users'}};
 export const LongLabels: Story = {args: {labels: months.map(m => `${m} fiscal period`)}};
-export const Empty: Story = {args: {series: [], labels: []}};
+export const Empty: Story = {args: {series: [], labels: []}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 export const Area: Story = {render: () => <AreaChart series={revenueSeries} labels={months} curve="smooth" title="Monthly revenue" />};
 export const AreaEmpty: Story = {render: () => <AreaChart series={[]} labels={[]} />};

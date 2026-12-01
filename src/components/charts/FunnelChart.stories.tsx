@@ -1,10 +1,13 @@
 import {View} from '../../rn';
+import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FunnelChart, WaterfallChart, SankeyChart, TreemapChart} from './FunnelChart';
 import {funnelStages, waterfallSteps, sankeyLinks, treemapNodes, longLabels} from './sampleData';
 
 const meta = {
   title: 'Charts/FunnelChart',
+  tags: ['autodocs'],
   component: FunnelChart,
   args: {stages: funnelStages, height: 220, showRate: true, title: 'Signup funnel'},
   argTypes: {
@@ -20,7 +23,26 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const WithoutRates: Story = {args: {showRate: false}};
 export const LongLabels: Story = {args: {stages: longLabels.map((label, i) => ({label, value: 1000 - i * 180}))}};
-export const Empty: Story = {args: {stages: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {stages: []},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(c.getByRole('img', {name: 'Signup funnel. No data to show'})).toBeInTheDocument();
+  },
+};
+/** Stages that are all zero are no data either: no bars scaled by a made-up 1, the empty state instead. */
+export const EmptyAllZero: Story = {
+  args: {stages: [{label: 'Visits', value: 0}, {label: 'Signups', value: 0}]},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(c.queryByText('Visits')).toBeNull();
+  },
+};
 
 export const Waterfall: Story = {render: () => <WaterfallChart steps={waterfallSteps} title="Monthly recurring revenue bridge" />};
 export const WaterfallEmpty: Story = {render: () => <WaterfallChart steps={[]} />};

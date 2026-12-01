@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Circle, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -23,12 +24,15 @@ export interface ScatterChartProps {
   maxRadius?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
-export function ScatterChart({series = [], height = 200, grid = true, bubble = false, maxRadius = 18, title, accessibilityLabel, style}: ScatterChartProps) {
+export function ScatterChart({series = [], height = 200, grid = true, bubble = false, maxRadius = 18, title, emptyText = 'No data to show', accessibilityLabel, style}: ScatterChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!series.some(s => s.points.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 38, padR = 10, padT = 10, padB = 22;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const all = series.flatMap(s => s.points);
@@ -134,7 +138,7 @@ const quantile = (sorted: number[], q: number) => {
 };
 
 export function BoxPlotChart({groups = [], height = 200, labels = [], title, accessibilityLabel, style}: BoxPlotChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 38, padR = 10, padT = 10, padB = labels.length ? 22 : 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
@@ -166,7 +170,7 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, acc
                 <SvgLine x1={cx} y1={sy(s.hi)} x2={cx} y2={sy(s.lo)} stroke={colors.outline} strokeWidth={1.5} />
                 <SvgLine x1={cx - bw / 3} y1={sy(s.hi)} x2={cx + bw / 3} y2={sy(s.hi)} stroke={colors.outline} strokeWidth={1.5} />
                 <SvgLine x1={cx - bw / 3} y1={sy(s.lo)} x2={cx + bw / 3} y2={sy(s.lo)} stroke={colors.outline} strokeWidth={1.5} />
-                <Rect x={cx - bw / 2} y={sy(s.q3)} width={bw} height={Math.max(1, sy(s.q1) - sy(s.q3))} rx={4}
+                <Rect x={cx - bw / 2} y={sy(s.q3)} width={bw} height={Math.max(1, sy(s.q1) - sy(s.q3))} rx={shape.extraSmall}
                   fill={c} fillOpacity={0.28} stroke={c} strokeWidth={1.5} />
                 <SvgLine x1={cx - bw / 2} y1={sy(s.med)} x2={cx + bw / 2} y2={sy(s.med)} stroke={c} strokeWidth={2.5} />
                 {s.outliers.map((o, oi) => <Circle key={oi} cx={cx} cy={sy(o)} r={2.5} fill={colors.error} />)}

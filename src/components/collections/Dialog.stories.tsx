@@ -1,13 +1,16 @@
 import React from 'react';
 import {View, useWindowDimensions} from 'react-native';
+import {Animated} from '../../rn';
+import {holdExit} from '../../testing/holdExit';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Dialog',
+  tags: ['autodocs'],
   component: Dialog,
   args: {headline: 'Discard draft?', stackedActions: false},
   argTypes: {stackedActions: {control: 'boolean'}},
@@ -58,10 +61,73 @@ export const OpenModalAria: Story = {
       await expect(canvasElement.querySelector('#' + surface.getAttribute('aria-describedby'))?.textContent).toBe('You can keep editing instead.');
     });
     await step('the unnamed scrim is hidden from assistive technology', async () => {
-      const scrim = surface.previousElementSibling as HTMLElement;
+      const fade = surface.previousElementSibling as HTMLElement; // the fade wrapper holds exactly the scrim
+      await expect(fade.children).toHaveLength(1);
+      const scrim = fade.firstElementChild as HTMLElement;
       await expect(scrim).toHaveAttribute('aria-hidden', 'true');
       await expect(scrim).not.toHaveAttribute('role', 'button');
     });
+  },
+};
+/** Leaving takes the exit duration token (short4, 200ms): the dialog fades out instead of vanishing. */
+export const ExitMotion: Story = {
+  render: (args) => <Demo {...args} initialOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Keep editing'})).click(); // synchronous: no user-event delay eats the 200ms exit
+    await expect(canvasElement.querySelector('[aria-modal]')).not.toBeNull(); // still mounted while it leaves
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+  },
+};
+/**
+ * While it leaves, the dialog is inert: hidden from assistive tech, no longer modal, and a second click
+ * on an action lands on nothing, so the handler runs once.
+ */
+function InertDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
+  const [open, setOpen] = React.useState(false);
+  const [count, setCount] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Open dialog</Button>
+      <ThemedText>{'handler calls: ' + count}</ThemedText>
+      <Dialog {...args} open={open} onDismiss={() => setOpen(false)}
+        actions={<Button variant="text" onPress={() => { setCount((c) => c + 1); setOpen(false); }}>Discard draft</Button>}>
+        Your unsaved changes will be lost.
+      </Dialog>
+    </Stage>
+  );
+}
+export const ExitIsInert: Story = {
+  render: (args) => <InertDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    trigger.focus(); // a keyboard user opens it from the trigger
+    await userEvent.keyboard('{Enter}');
+    const action = await canvas.findByRole('button', {name: 'Discard draft'});
+    const surface = canvas.getByRole('dialog');
+    const rect = action.getBoundingClientRect();
+    action.click(); // first click closes; the 200ms exit starts
+    await step('the exiting surface is aria-hidden and no longer modal', async () => {
+      await waitFor(() => expect(surface.closest('[aria-hidden="true"]')).not.toBeNull());
+      await expect(canvasElement.querySelector('[aria-modal="true"]')).toBeNull();
+    });
+    await step('a second click lands on nothing, so the handler ran once', async () => {
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) as HTMLElement | null;
+      if (hit && action.contains(hit)) hit.click();
+      await expect(canvas.getByText('handler calls: 1')).toBeInTheDocument();
+    });
+    await waitFor(() => expect(canvasElement.querySelector('[aria-hidden="true"][role="dialog"]')).toBeNull());
+  },
+};
+/** Reduced motion: no exit animation, the dialog is gone on the next frame. */
+export const ExitMotionReduced: Story = {
+  globals: {motion: 'reduced'},
+  render: (args) => <Demo {...args} initialOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Keep editing'}));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
   },
 };
 /** An open dialog in a container that is only as tall as its trigger: the surface must keep its content height. */
@@ -117,3 +183,179 @@ export const LongActionLabels: Story = {
   render: (args) => <Demo {...args} />,
 };
 export const RightToLeft: Story = {render: (args) => <Rtl><Demo {...args} /></Rtl>};
+
+/** Focus goes back to the control that opened the dialog, whichever way it closes, and is not lost to the page body while it leaves. */
+export const ExitReturnsFocus: Story = {
+  render: (args) => <InertDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    const openFromKeyboard = async () => {
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await canvas.findByRole('dialog');
+    };
+    await step('Escape returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('an action returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      (await canvas.findByRole('button', {name: 'Discard draft'})).click();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('open, close, open again mid-exit keeps a working dialog', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      trigger.click();
+      await expect(await canvas.findByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};
+
+/** A trigger, a second control outside the dialog, and a hand-back count the stories can read. */
+function HandBackDemo({args, removeTrigger = false}: {args: React.ComponentProps<typeof Dialog>; removeTrigger?: boolean}) {
+  const [open, setOpen] = React.useState(false);
+  const [gone, setGone] = React.useState(false);
+  return (
+    <Stage>
+      {gone ? null : <Button onPress={() => setOpen(true)}>Open dialog</Button>}
+      <Button variant="outlined">Other control</Button>
+      <Dialog {...args} open={open} onDismiss={() => { setOpen(false); if (removeTrigger) setGone(true); }}
+        actions={<Button variant="text" onPress={() => { setOpen(false); if (removeTrigger) setGone(true); }}>Discard draft</Button>}>
+        Your unsaved changes will be lost.
+      </Dialog>
+    </Stage>
+  );
+}
+
+/**
+ * The hand-back is deterministic: focus returns to the trigger when the dialog closes, once after the close
+ * commit and once when the exiting surface unmounts, with no timer. Under Vitest `Animated` jumps to the
+ * end, so each step holds the exit half way (see `holdExit`), pokes focus while the surface is leaving,
+ * then lets it finish and reads where focus ended up.
+ */
+export const FocusHandBack: Story = {
+  render: (args) => <HandBackDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    const leaveAnd = async (duringExit: () => void | Promise<void>) => {
+      const hold = holdExit(Animated);
+      try {
+        trigger.focus();
+        await userEvent.keyboard('{Enter}');
+        await canvas.findByRole('dialog');
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(hold.exits).toHaveLength(1));
+        await expect(canvas.getByRole('dialog', {hidden: true})).toBeInTheDocument(); // still leaving
+        await duringExit();
+      } finally {
+        hold.release();
+        hold.restore();
+      }
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    };
+    await step('focus that lands back inside the leaving surface is handed to the trigger when it unmounts', async () => {
+      await leaveAnd(() => canvas.getByRole('button', {name: 'Discard draft', hidden: true}).focus());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('a control the user focuses during the exit keeps focus', async () => {
+      const other = canvas.getByRole('button', {name: 'Other control'});
+      await leaveAnd(() => other.focus());
+      await expect(other).toHaveFocus();
+    });
+    await step('a blur to the body during the exit is handed back when the surface unmounts', async () => {
+      /* Between the blur and the unmount nobody owns focus (the body keeps it by design: the only hand-back
+         points are the close commit and the unmount). The unmount then finds focus lost and returns it. This
+         is the "blur on body 20 ms into the exit" probe of the old polling hook, which was not pulled back. */
+      await leaveAnd(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};
+
+/** The trigger disappears when the dialog closes: nothing to hand focus to, and nothing throws. */
+export const FocusHandBackTriggerRemoved: Story = {
+  render: (args) => <HandBackDemo args={args} removeTrigger />,
+  play: async ({canvasElement}) => {
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => errors.push(e.error);
+    window.addEventListener('error', onError);
+    try {
+      const canvas = within(canvasElement);
+      const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await canvas.findByRole('dialog');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(canvas.queryByRole('button', {name: 'Open dialog'})).toBeNull();
+      await expect(errors).toEqual([]);
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  },
+};
+
+function NestedDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
+  const [outer, setOuter] = React.useState(false);
+  const [inner, setInner] = React.useState(false);
+  return (
+    <Stage>
+      <Button onPress={() => setOuter(true)}>Open outer</Button>
+      <Dialog {...args} headline="Outer" open={outer} onDismiss={() => setOuter(false)}
+        actions={<Button variant="text" onPress={() => setInner(true)}>Open inner</Button>}>
+        Outer body
+      </Dialog>
+      <Dialog {...args} headline="Inner" open={inner} onDismiss={() => setInner(false)}
+        actions={<Button variant="text" onPress={() => setInner(false)}>Close inner</Button>}>
+        Inner body
+      </Dialog>
+    </Stage>
+  );
+}
+
+/** Closing a dialog opened from another dialog returns focus to the control in the outer one. */
+export const FocusHandBackNested: Story = {
+  render: (args) => <NestedDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const outerTrigger = await canvas.findByRole('button', {name: 'Open outer'});
+    outerTrigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const openInner = await canvas.findByRole('button', {name: 'Open inner'});
+    openInner.focus();
+    await userEvent.keyboard('{Enter}');
+    await canvas.findByRole('dialog', {name: 'Inner'});
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('dialog', {name: 'Inner', hidden: true})).toBeNull());
+    await expect(openInner).toHaveFocus();
+    await expect(canvas.getByRole('dialog', {name: 'Outer'})).toHaveAttribute('aria-modal', 'true');
+  },
+};
+
+/** React.StrictMode runs every effect twice in development: the hand-back must still return focus once, to the trigger. */
+export const FocusHandBackStrictMode: Story = {
+  render: (args) => <React.StrictMode><HandBackDemo args={args} /></React.StrictMode>,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await canvas.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(trigger).toHaveFocus();
+  },
+};

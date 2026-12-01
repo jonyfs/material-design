@@ -1,5 +1,7 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
@@ -53,10 +55,13 @@ export function Radio({
       hitSlop={4}
       {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onSelect?.())} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
+      <StateLayer color={error ? colors.error : selected ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       <View style={[styles.ring, {borderColor: error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant}]}>
         {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}
       </View>
+      </>)}
     </Pressable>
   );
 }

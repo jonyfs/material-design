@@ -1,5 +1,8 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectIconSize} from '../../testing/expectIconSize';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {WideNavigationRail, ModalWideNavigationRail} from './WideNavigationRail';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
@@ -14,6 +17,7 @@ const items = [
 const meta = {
   title: 'Expressive/WideNavigationRail',
   component: WideNavigationRail,
+  tags: ['autodocs'],
   args: {items, activeKey: 'inbox', expanded: false},
   argTypes: {
     expanded: {control: 'boolean'},
@@ -25,7 +29,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Collapsed: Story = {};
+export const Default: Story = {};
+export const Collapsed: Story = {args: {expanded: false}};
 export const Expanded: Story = {args: {expanded: true}};
 export const WithHeader: Story = {
   args: {expanded: true, header: <IconButton variant="standard" icon={<Icon name="menu" />} accessibilityLabel="Menu" />},
@@ -46,3 +51,28 @@ export const Interactive: Story = {
   },
 };
 export const Modal: Story = {render: (args) => <ModalWideNavigationRail {...args} />};
+
+/** Web: a nav landmark with exactly one aria-current=page destination, and no tab role. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
+    await expect(canvasElement.querySelector('[role="navigation"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
+  },
+};
+
+/** Web: every destination icon is 24dp, not the 14px default of an untinted glyph. */
+export const IconSize: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    await expectIconSize(canvasElement, 24);
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+  },
+};

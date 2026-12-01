@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -23,6 +24,8 @@ export interface LollipopChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -34,7 +37,7 @@ export interface LollipopChartProps {
  * descending by default, because a ranking is what this chart is for and an unsorted one makes the reader
  * do the sorting.
  */
-export function LollipopChart({rows = [], height, unit = '', sort = true, accent = 'primary', title, accessibilityLabel, style}: LollipopChartProps) {
+export function LollipopChart({rows = [], height, unit = '', sort = true, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: LollipopChartProps) {
   const {colors, typescale} = useTheme();
   /* ONE role for every row, not one per row. These rows are five values of the SAME measure, so
      colouring them differently encodes a distinction that does not exist — and with six roles in the
@@ -42,6 +45,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
      right only where the categories ARE the series (treemap, waffle, funnel, marimekko). */
   const bar = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
+  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const data = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
   const labelW = 104, rowH = 26;
   const hi = Math.max(1, ...data.map(r => r.value));

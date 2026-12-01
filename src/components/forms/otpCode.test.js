@@ -22,3 +22,13 @@ test('non-string input is treated as empty', () => {
   assert.equal(cleanCode(undefined, 6, false), '');
   assert.equal(cleanCode(null, 6, false), '');
 });
+
+test('the caret is 24dp at normal size, grows with the font scale and stops at the dense cap of 2x', async () => {
+  const {caretHeight} = await import('./otpCode.js');
+  assert.equal(caretHeight(1), 24);
+  assert.equal(caretHeight(0.8), 24);
+  assert.equal(caretHeight(1.5), 36);
+  assert.equal(caretHeight(2), 48);
+  assert.equal(caretHeight(3.5), 48);
+  assert.equal(caretHeight(NaN), 24);
+});

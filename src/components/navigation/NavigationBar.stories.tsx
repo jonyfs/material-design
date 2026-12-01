@@ -1,9 +1,12 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor, within} from 'storybook/test';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationBar, type NavDestination} from './NavigationBar';
 import {narrow, narrowRtl} from './storyFrames';
+import {expectIconOnPill} from '../../testing/expectIconOnPill';
 
 const destinations: NavDestination[] = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />, activeIcon: <Icon name="home" filled />},
@@ -15,6 +18,7 @@ const destinations: NavDestination[] = [
 const meta = {
   title: 'Navigation/NavigationBar',
   component: NavigationBar,
+  tags: ['autodocs'],
   args: {destinations, activeKey: 'home'},
   argTypes: {activeKey: {control: 'select', options: destinations.map((d) => d.key)}},
   render: (args) => {
@@ -43,3 +47,33 @@ const longLabels: NavDestination[] = [
 /** Five destinations with two-word labels at 320dp: labels wrap under their icon instead of clipping, and the badge stays on the icon. */
 export const LongLabelsNarrow: Story = {args: {destinations: longLabels}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {destinations: longLabels}, decorators: [narrowRtl]};
+
+/** Web: a navigation bar is a nav landmark and the current destination is aria-current=page, not a tab. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('navigation')).toBeTruthy();
+    const items = await c.findAllByRole('button');
+    await expect(items[0]).toHaveAttribute('aria-current', 'page');
+    await expect(items[1]).not.toHaveAttribute('aria-current');
+    await expect(c.queryByRole('tab')).toBeNull();
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    /* The layer sits on the 64x32 pill (radius 16), not on the whole item. */
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: 16});
+  },
+};
+
+/** Icons are 24dp (the web default for an untinted glyph is 14px) and readable on the active pill, also in dark. */
+export const IconSize: Story = {
+  globals: {mode: 'dark'},
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('button');
+    await expectIconOnPill(items[0]);
+  },
+};

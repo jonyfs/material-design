@@ -3,13 +3,15 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {ToggleButton, ElevatedToggleButton, TonalToggleButton, OutlinedToggleButton} from './ToggleButton';
 import {Icon} from '../core/Icon';
-import {expect, within} from 'storybook/test';
+import {expect, within, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Expressive/ToggleButton',
+  tags: ['autodocs'],
   component: ToggleButton,
   args: {children: 'Favorite', variant: 'filled', size: 's', selected: false, disabled: false},
   argTypes: {
@@ -70,5 +72,29 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Favorite'})), {height: 96, width: 48});
+  },
+};
+
+/** Web: a toggle publishes aria-pressed in both states. Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaPressed: Story = {
+  args: {selected: true},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-pressed="true"]')).not.toBeNull());
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the toggle button. */
+export const StateLayersSelectedFilled: Story = {
+  args: {selected: true, variant: 'filled'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the toggle button. */
+export const StateLayersSelectedTonal: Story = {
+  args: {selected: true, variant: 'tonal'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };

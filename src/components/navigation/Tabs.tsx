@@ -1,6 +1,11 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
+import {tabDomId, tabPanelAttrs, indicatorStyle, inferRtl} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -24,6 +29,8 @@ export interface TabsProps {
   tabs?: TabItem[];
   activeKey?: string;
   scrollable?: boolean;
+  /** Web: when set, each tab gets an `id` and the selected one `aria-controls` (only the selected panel is normally mounted, and `aria-controls` must name an element that exists) so a panel built with `tabPanelProps(idPrefix, key)` is linked to its tab. */
+  idPrefix?: string;
   onChange?: (key: string) => void;
   style?: object;
 }
@@ -31,15 +38,21 @@ export interface TabsProps {
 const styles = StyleSheet.create({
   bar: {flexDirection: 'row', position: 'relative'},
   tab: {flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4, flexDirection: 'row'},
-  indicator: {position: 'absolute', bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3},
 });
 
-export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = false, onChange, style}: TabsProps) {
+/** Props for the content a tab controls: spread on the panel `View`. Web only; on device they are ignored. */
+export function tabPanelProps(idPrefix: string, key: string): object {
+  return webProps(tabPanelAttrs(idPrefix, key));
+}
+
+export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = false, idPrefix, onChange, style}: TabsProps) {
   const {colors, typescale} = useTheme();
   const [layouts, setLayouts] = React.useState<Record<string, {x: number; width: number}>>({});
   const active = activeKey ?? tabs[0]?.key;
   const idx = tabs.findIndex((t) => t.key === active);
   const lay = active === undefined ? undefined : layouts[active];
+  const [barWidth, setBarWidth] = React.useState(0);
+  const rtl = inferRtl(tabs.map((t) => layouts[t.key]?.x), I18nManager.isRTL);
   const nodes = React.useRef<Record<string, any>>({});
 
   /* Web-only: RN has no key events on a View, and the platform's own tab gestures cover the same
@@ -61,6 +74,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const bar = (
     <View
       accessibilityRole="tablist"
+      onLayout={(e: any) => setBarWidth(e.nativeEvent.layout.width)}
       {...({onKeyDown} as object)}
       style={[styles.bar, {borderBottomWidth: 1, borderBottomColor: colors.surfaceVariant, backgroundColor: colors.surface}]}>
       {tabs.map((t) => {
@@ -76,23 +90,22 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             }}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
+            {...webProps({...webAria({selected: on}), ...(idPrefix ? {id: tabDomId(idPrefix, 'tab', t.key), ...(on ? {'aria-controls': tabDomId(idPrefix, 'panel', t.key)} : {})} : {})})}
             /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
             tabIndex={on ? 0 : -1}
             style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={on ? colors.primary : colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
             {t.icon}
             <Text style={[typescale.titleSmall, {flexShrink: scrollable ? 0 : 1, textAlign: 'center', color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
+            </>)}
           </Pressable>
         );
       })}
-      {lay ? (
+      {lay && (barWidth > 0 || !rtl) ? (
         <View
-          style={[
-            styles.indicator,
-            {backgroundColor: colors.primary},
-            variant === 'primary'
-              ? {left: lay.x + lay.width / 2 - 16, width: 32}
-              : {left: lay.x, width: lay.width},
-          ]}
+          /* The whole indicator style comes from the pure builder: a logical `start`, never a physical offset (native swaps it under RTL while onLayout x stays physical). */
+          style={indicatorStyle({x: lay.x, width: lay.width, barWidth, variant, rtl, color: colors.primary})}
         />
       ) : null}
     </View>

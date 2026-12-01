@@ -1,8 +1,12 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
+import {Animated} from 'react-native';
+import {countAnimated, wait} from '../../testing/motionProbe';
 import {CircularProgress} from './CircularProgress';
 
 const meta = {
   title: 'Collections/CircularProgress',
+  tags: ['autodocs'],
   component: CircularProgress,
   args: {value: 0.6, accessibilityLabel: 'Loading'},
   argTypes: {
@@ -19,3 +23,30 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Indeterminate: Story = {args: {indeterminate: true}};
 export const Large: Story = {args: {size: 96, strokeWidth: 8}};
+
+let spy: ReturnType<typeof countAnimated>;
+const spyLoop = () => { spy = countAnimated(Animated, ['loop']); return spy.restore; };
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: no spin loop is ever started, and the spinner stays a labelled, busy progressbar. */
+export const ReducedMotion: Story = {
+  args: {indeterminate: true},
+  globals: {motion: 'reduced'},
+  beforeEach: spyLoop,
+  play: async ({canvasElement}) => {
+    const bar = within(canvasElement).getByRole('progressbar', {name: 'Loading'});
+    await expect(bar).toHaveAttribute('aria-busy', 'true');
+    await wait(200);
+    await expect(spy.calls.loop).toBe(0);
+  },
+};
+
+/* Control: under full motion the same spinner starts its loop. */
+export const SpinsUnderFullMotion: Story = {
+  args: {indeterminate: true},
+  globals: {motion: 'full'},
+  beforeEach: spyLoop,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-busy', 'true');
+    await expect(spy.calls.loop).toBeGreaterThan(0);
+  },
+};

@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect} from './stateLayer-core.js';
+
+test('clipRadius: the largest px radius, or null when a corner is a percentage or elliptical (not safe to reduce to one number)', () => {
+  assert.equal(clipRadius(['0px', '0px', '0px', '0px']), 0);
+  assert.equal(clipRadius(['4px', '24px', '0px', '8.5px']), 24);
+  assert.equal(clipRadius(['', undefined, '0px', '0px']), 0, 'missing values read as no radius');
+  assert.equal(clipRadius(['50%', '50%', '50%', '50%']), null, 'a percentage is not pixels');
+  assert.equal(clipRadius(['10px 200px', '10px 200px', '10px 200px', '10px 200px']), null, 'elliptical: two values');
+  assert.equal(clipRadius(['10px', '10px', '10px', '5%']), null, 'one risky corner is enough');
+  assert.equal(clipRadius(['calc(10px + 5%)', '0px', '0px', '0px']), null);
+});
+
+test('clipsByMaskOrRect: a mask image or a legacy clip on an absolutely positioned box is a clip the ring cannot rely on', () => {
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'auto', position: 'static'}), false);
+  assert.equal(clipsByMaskOrRect({maskImage: 'linear-gradient(black, transparent)', clip: 'auto', position: 'static'}), true);
+  assert.equal(clipsByMaskOrRect({webkitMaskImage: 'url(a.png)', position: 'static'}), true);
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'rect(0px, 9px, 9px, 0px)', position: 'absolute'}), true);
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'rect(0px, 9px, 9px, 0px)', position: 'fixed'}), true);
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'rect(0px, 9px, 9px, 0px)', position: 'relative'}), false, 'clip only applies to absolute and fixed');
+  assert.equal(clipsByMaskOrRect({maskImage: '', clip: '', position: ''}), false);
+});
+
+test('isTranslationOnly: none and pure translations pass, anything that scales, rotates or skews does not', () => {
+  assert.equal(isTranslationOnly('none'), true);
+  assert.equal(isTranslationOnly('matrix(1, 0, 0, 1, 0, 0)'), true);
+  assert.equal(isTranslationOnly('matrix(1, 0, 0, 1, 12.5, -4)'), true);
+  assert.equal(isTranslationOnly('matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 4, 0, 1)'), true);
+  assert.equal(isTranslationOnly('matrix(2, 0, 0, 2, 0, 0)'), false);
+  assert.equal(isTranslationOnly('matrix(0.7071, 0.7071, -0.7071, 0.7071, 0, 0)'), false);
+  assert.equal(isTranslationOnly('matrix(1, 0, 0.5, 1, 0, 0)'), false);
+  assert.equal(isTranslationOnly('matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0.001, 0, 0, 0, 1)'), false, 'perspective');
+  assert.equal(isTranslationOnly('garbage'), false);
+});
+
+const clip = {left: 0, top: 0, right: 200, bottom: 100};
+const box = (l, t, r, b) => ({left: l, top: t, right: r, bottom: b});
+
+test('ringFitsInClip: a ring inside a padding box fits, one crossing an edge does not', () => {
+  assert.equal(ringFitsInClip(box(50, 20, 120, 60), clip, 0), true);
+  assert.equal(ringFitsInClip(box(0, 20, 120, 60), clip, 0), true, 'touching the edge is not cut');
+  assert.equal(ringFitsInClip(box(-1, 20, 120, 60), clip, 0), false);
+  assert.equal(ringFitsInClip(box(50, 20, 201, 60), clip, 0), false);
+  assert.equal(ringFitsInClip(box(50, -0.6, 120, 60), clip, 0), false);
+  assert.equal(ringFitsInClip(box(50, 20, 120, 100.6), clip, 0), false);
+});
+
+test('ringFitsInClip: a rounded clip cuts a ring whose corner lies outside the arc, not one along the straight edge', () => {
+  assert.equal(ringFitsInClip(box(0, 0, 40, 30), clip, 24), false);
+  assert.equal(ringFitsInClip(box(5, 5, 40, 30), clip, 24), false, 'corner point (5,5) is outside a 24px arc');
+  assert.equal(ringFitsInClip(box(10, 10, 40, 30), clip, 24), true, 'corner point (10,10) is inside it');
+  assert.equal(ringFitsInClip(box(60, 0, 120, 30), clip, 24), true, 'along the top edge, past the arc');
+  assert.equal(ringFitsInClip(box(176, 76, 195, 95), clip, 24), false, 'bottom-right arc');
+});
+
+const state = {hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16};
+
+test('native: pressed is the pressed token, hovered and focused never draw a layer', () => {
+  assert.equal(stateLayerOpacity(state, {pressed: true}, {isWeb: false}), state.pressed);
+  assert.equal(stateLayerOpacity(state, {pressed: false, hovered: true}, {isWeb: false}), 0);
+  assert.equal(stateLayerOpacity(state, {pressed: false, focused: true}, {isWeb: false, keyboard: true}), 0);
+  assert.equal(stateLayerOpacity(state, {pressed: false}, {isWeb: false}), 0);
+});
+
+test('web: pressed beats focus beats hover, and focus needs keyboard modality', () => {
+  const web = {isWeb: true, keyboard: true};
+  assert.equal(stateLayerOpacity(state, {pressed: true, focused: true, hovered: true}, web), state.pressed);
+  assert.equal(stateLayerOpacity(state, {pressed: false, focused: true, hovered: true}, web), state.focus);
+  assert.equal(stateLayerOpacity(state, {pressed: false, hovered: true}, web), state.hover);
+  assert.equal(stateLayerOpacity(state, {pressed: false, focused: true}, {isWeb: true, keyboard: false}), 0);
+  /* mouse focus while the pointer is still over the item falls back to hover */
+  assert.equal(stateLayerOpacity(state, {pressed: false, focused: true, hovered: true}, {isWeb: true, keyboard: false}), state.hover);
+});
+
+test('modality: starts keyboard, a pointer press switches to pointer, a real key switches back', () => {
+  const m = createModality();
+  assert.equal(m.keyboard, true);
+  m.pointerDown();
+  assert.equal(m.keyboard, false);
+  m.keyDown({key: 'Meta', metaKey: true});
+  assert.equal(m.keyboard, false);
+  m.keyDown({key: 'c', ctrlKey: true});
+  assert.equal(m.keyboard, false);
+  m.keyDown({key: 'Tab'});
+  assert.equal(m.keyboard, true);
+});
+
+test('focus ring: only for keyboard focus on the web, never while pressed', () => {
+  assert.equal(showsFocusRing({focused: true}, {isWeb: true, keyboard: true}), true);
+  assert.equal(showsFocusRing({focused: true}, {isWeb: true, keyboard: false}), false);
+  assert.equal(showsFocusRing({focused: true, pressed: true}, {isWeb: true, keyboard: true}), false);
+  assert.equal(showsFocusRing({focused: false}, {isWeb: true, keyboard: true}), false);
+  assert.equal(showsFocusRing({focused: true}, {isWeb: false, keyboard: true}), false);
+});
+
+test('modality: a screen-reader chord (ctrl+alt) is keyboard input, a lone browser shortcut is not', () => {
+  const m = createModality();
+  m.pointerDown();
+  m.keyDown({ctrlKey: true, altKey: true});
+  assert.equal(m.keyboard, true);
+  m.pointerDown();
+  m.keyDown({metaKey: true});
+  assert.equal(m.keyboard, false);
+  m.keyDown({key: 'Tab'});
+  assert.equal(m.keyboard, true);
+});
+
+/* The ring colour is chosen from the surface the ring sits on. Worst case over every shipped scheme, both modes,
+   against the backdrops a ring can land on (outward: the surrounding surface; inset fallback: the host's own fill). */
+import {loadScheme, catalogueSlugs, loadBaseline} from '../theme/catalogue-node.js';
+import {platformSchemes, platformSlugs} from '../theme/platform-schemes.js';
+import {pickRingColor, contrastRatio} from './stateLayer-core.js';
+
+const BACKDROPS = ['surface', 'surfaceDim', 'surfaceBright', 'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer',
+  'surfaceContainerHigh', 'surfaceContainerHighest', 'primaryContainer', 'secondaryContainer', 'tertiaryContainer', 'errorContainer',
+  'inverseSurface', 'primary', 'secondary', 'tertiary', 'error'];
+
+test('focus ring colour: at least 3:1 on every backdrop of every shipped scheme, light and dark', async () => {
+  const schemes = [await loadBaseline(), ...platformSlugs.map((s) => platformSchemes[s])];
+  for (const slug of catalogueSlugs()) schemes.push(await loadScheme(slug));
+  let checked = 0;
+  for (const scheme of schemes) {
+    for (const mode of ['light', 'dark']) {
+      const c = scheme[mode] ?? scheme;
+      if (!c.surface) continue;
+      for (const b of BACKDROPS) {
+        const ring = pickRingColor(c[b], c);
+        const r = contrastRatio(ring, c[b]);
+        assert.ok(r >= 3, `${mode} ${b}: ${ring} is ${r.toFixed(2)}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 1000);
+});
+
+test('focus ring colour: the M3 secondary wherever it already reaches 3:1', () => {
+  assert.equal(pickRingColor('#fef7ff', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
+  assert.notEqual(pickRingColor('#6750a4', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
+});

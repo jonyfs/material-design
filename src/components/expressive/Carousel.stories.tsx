@@ -14,6 +14,7 @@ const items = [
 
 const meta = {
   title: 'Expressive/Carousel',
+  tags: ['autodocs'],
   component: Carousel,
   args: {items, variant: 'multi-browse', label: 'Travel ideas'},
   argTypes: {

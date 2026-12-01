@@ -1,6 +1,7 @@
 import React from 'react';
 import {Animated, Pressable, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {motion} from '../../theme/tokens.js';
 import {webProps} from '../../webStyle';
 
 /**
@@ -48,7 +49,7 @@ export function ToggleFab({
   const progress = React.useRef(new Animated.Value(expanded ? 1 : 0)).current;
   React.useEffect(() => {
     if (reduced) { progress.setValue(expanded ? 1 : 0); return undefined; }
-    const anim = Animated.timing(progress, {toValue: expanded ? 1 : 0, duration: 200, useNativeDriver: false});
+    const anim = Animated.timing(progress, {toValue: expanded ? 1 : 0, duration: motion.duration.short4, useNativeDriver: false});
     anim.start();
     return () => anim.stop();
   }, [expanded, reduced, progress]);

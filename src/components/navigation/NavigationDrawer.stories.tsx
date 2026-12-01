@@ -1,5 +1,8 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectIconSize} from '../../testing/expectIconSize';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationDrawer, type DrawerSection} from './NavigationDrawer';
@@ -24,6 +27,7 @@ const sections: DrawerSection[] = [
 
 const meta = {
   title: 'Navigation/NavigationDrawer',
+  tags: ['autodocs'],
   component: NavigationDrawer,
   args: {sections, activeKey: 'inbox', headline: 'Mail'},
   argTypes: {activeKey: {control: 'text'}, headline: {control: 'text'}},
@@ -50,3 +54,46 @@ const longSections: DrawerSection[] = [
 /** A label long enough to wrap, with a badge, in a 320dp column: the item grows past 56dp and the badge keeps its place. */
 export const LongLabelNarrow: Story = {args: {sections: longSections, activeKey: 'inbox'}, decorators: [narrow]};
 export const LongLabelNarrowRtl: Story = {args: {sections: longSections, activeKey: 'inbox'}, decorators: [narrowRtl]};
+
+/** Web: a nav landmark with exactly one aria-current=page destination, and no tab role. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
+    /* One landmark, named, instead of one unnamed landmark per section. */
+    const navs = canvasElement.querySelectorAll('[role="navigation"]');
+    await expect(navs).toHaveLength(1);
+    await expect(navs[0]).toHaveAttribute('aria-label', 'Mail');
+    await expect(canvasElement.querySelector('[role="group"][aria-label="Labels"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
+  },
+};
+
+/** Web: every destination icon is 24dp, not the 14px default of an untinted glyph. */
+export const IconSize: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    await expectIconSize(canvasElement, 24);
+  },
+};
+
+/** Web: a section with a header is a named group; a section without one is not an unnamed group. */
+export const GroupsAreNamed: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    const groups = [...canvasElement.querySelectorAll<HTMLElement>('[role="group"]')];
+    await expect(groups).toHaveLength(1);
+    await expect(groups[0].getAttribute('aria-label')).toBe('Labels');
+    await expect(canvasElement.querySelector('[role="group"]:not([aria-label])')).toBeNull();
+    // The headerless section must not fall back to a tablist: its items are buttons, which a tablist may not contain.
+    await expect(canvasElement.querySelector('[role="tablist"]')).toBeNull();
+    await expect(canvasElement.querySelectorAll('[role="button"]').length).toBe(5);
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+  },
+};
