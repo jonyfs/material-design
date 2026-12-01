@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect} from './stateLayer-core.js';
+
+test('clipRadius: the largest px radius, or null when a corner is a percentage or elliptical (not safe to reduce to one number)', () => {
+  assert.equal(clipRadius(['0px', '0px', '0px', '0px']), 0);
+  assert.equal(clipRadius(['4px', '24px', '0px', '8.5px']), 24);
+  assert.equal(clipRadius(['', undefined, '0px', '0px']), 0, 'missing values read as no radius');
+  assert.equal(clipRadius(['50%', '50%', '50%', '50%']), null, 'a percentage is not pixels');
+  assert.equal(clipRadius(['10px 200px', '10px 200px', '10px 200px', '10px 200px']), null, 'elliptical: two values');
+  assert.equal(clipRadius(['10px', '10px', '10px', '5%']), null, 'one risky corner is enough');
+  assert.equal(clipRadius(['calc(10px + 5%)', '0px', '0px', '0px']), null);
+});
+
+test('clipsByMaskOrRect: a mask image or a legacy clip on an absolutely positioned box is a clip the ring cannot rely on', () => {
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'auto', position: 'static'}), false);
+  assert.equal(clipsByMaskOrRect({maskImage: 'linear-gradient(black, transparent)', clip: 'auto', position: 'static'}), true);
+  assert.equal(clipsByMaskOrRect({webkitMaskImage: 'url(a.png)', position: 'static'}), true);
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'rect(0px, 9px, 9px, 0px)', position: 'absolute'}), true);
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'rect(0px, 9px, 9px, 0px)', position: 'fixed'}), true);
+  assert.equal(clipsByMaskOrRect({maskImage: 'none', clip: 'rect(0px, 9px, 9px, 0px)', position: 'relative'}), false, 'clip only applies to absolute and fixed');
+  assert.equal(clipsByMaskOrRect({maskImage: '', clip: '', position: ''}), false);
+});
 
 test('isTranslationOnly: none and pure translations pass, anything that scales, rotates or skews does not', () => {
   assert.equal(isTranslationOnly('none'), true);
