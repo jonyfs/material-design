@@ -970,7 +970,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
           <Text numberOfLines={short ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
             {o.editable === false ? <Icon name="lock" size={12} color={c.fg} /> : null}{title}
           </Text>
-          {!o.allDay ? <Text numberOfLines={1} style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0}]}>{fmt.time(o.startMs)}</Text> : null}
+          {!o.allDay ? <Text style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0, flexShrink: 0}]}>{fmt.time(o.startMs)}</Text> : null}
         </View>
       )}
     </Pressable>

@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor, within} from 'storybook/test';
 import {ExpressiveNavBar} from './ExpressiveNavBar';
 import {Icon} from '../core/Icon';
+import {expectIconOnPill} from '../../testing/expectIconOnPill';
 
 const destinations = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />},
@@ -52,5 +53,14 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+  },
+};
+
+/** Dark mode: the active icon sits on the primary pill, so it must be tinted onPrimary (it was onSurfaceVariant, about 1:1) and be 24dp. */
+export const ActiveIconDark: Story = {
+  globals: {mode: 'dark'},
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('button');
+    await expectIconOnPill(items[0]);
   },
 };

@@ -70,7 +70,7 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
             {d.badge ? <Text style={{position: 'absolute'}}>{' '}</Text> : null}
             <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
               <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={16} pressed={pressed} hovered={hovered} focused={focused} />
-              {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
+              {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant, 24)}
               {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
             </View>
             </>)}

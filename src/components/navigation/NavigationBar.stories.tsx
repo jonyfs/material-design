@@ -6,6 +6,7 @@ import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationBar, type NavDestination} from './NavigationBar';
 import {narrow, narrowRtl} from './storyFrames';
+import {expectIconOnPill} from '../../testing/expectIconOnPill';
 
 const destinations: NavDestination[] = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />, activeIcon: <Icon name="home" filled />},
@@ -64,5 +65,14 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+  },
+};
+
+/** Icons are 24dp (the web default for an untinted glyph is 14px) and readable on the active pill, also in dark. */
+export const IconSize: Story = {
+  globals: {mode: 'dark'},
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('button');
+    await expectIconOnPill(items[0]);
   },
 };

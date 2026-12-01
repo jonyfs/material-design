@@ -5,6 +5,7 @@ import {within, expect, waitFor} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
+import {cssContrast} from '../../testing/expectIconOnPill';
 
 const meta = {
   title: 'Forms/Rating',
@@ -25,6 +26,20 @@ export const Default: Story = {
   },
 };
 export const ReadOnly: Story = {args: {value: 4.5, readOnly: true}};
+/** Unfilled stars are non-text graphics and need 3:1 against the surface (outlineVariant gave 1.6:1 light, 2.0:1 dark). */
+const unfilledContrast: Story['play'] = async ({canvasElement}) => {
+  const stars = await waitFor(() => {
+    const found = [...canvasElement.querySelectorAll<HTMLElement>('*')].filter((n) => n.children.length === 0 && n.textContent === 'star' && getComputedStyle(n).fontFamily.includes('Symbols'));
+    expect(found.length).toBeGreaterThan(0);
+    return found;
+  });
+  const unfilled = stars[stars.length - 1];
+  let bg: HTMLElement | null = unfilled;
+  while (bg && getComputedStyle(bg).backgroundColor === 'rgba(0, 0, 0, 0)') bg = bg.parentElement;
+  expect(cssContrast(getComputedStyle(unfilled).color, getComputedStyle(bg!).backgroundColor)).toBeGreaterThanOrEqual(3);
+};
+export const UnfilledContrastLight: Story = {args: {value: 1, readOnly: true}, play: unfilledContrast};
+export const UnfilledContrastDark: Story = {args: {value: 1, readOnly: true}, globals: {mode: 'dark'}, play: unfilledContrast};
 export const ReadOnlyWithCount: Story = {args: {value: 4.3, count: 128, readOnly: true}};
 export const Large: Story = {args: {value: 4, size: 40, readOnly: true}};
 export const TenStars: Story = {args: {value: 7, max: 10, readOnly: true}};

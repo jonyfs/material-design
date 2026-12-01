@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
+import {expect, waitFor} from 'storybook/test';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -53,6 +54,17 @@ type Story = StoryObj<typeof meta>;
 
 /** English by default; pass `locale="pt-BR"` for the Portuguese strings. */
 export const Default: Story = {};
+
+/** An event time is short and fixed: it must never be ellipsized (the title yields instead). */
+export const EventTimeNotClipped: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => {
+      const times = [...canvasElement.querySelectorAll<HTMLElement>('*')].filter((n) => n.children.length === 0 && /^\d{1,2}:\d{2}/.test(n.textContent ?? '') && getComputedStyle(n).fontFamily.indexOf('Symbols') < 0);
+      expect(times.length).toBeGreaterThan(0);
+      for (const t of times) expect(t.scrollWidth).toBeLessThanOrEqual(t.clientWidth);
+    });
+  },
+};
 export const Week: Story = {};
 export const Day: Story = {args: {defaultView: 'day'}};
 export const WorkWeek: Story = {args: {defaultView: 'workweek'}};
