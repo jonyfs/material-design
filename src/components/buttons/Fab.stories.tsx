@@ -102,7 +102,7 @@ export const WarnsOnceUnderStrictMode: Story = {
   },
 };
 
-const atScale =(scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
+const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
 
 /** The FAB is 56dp already, so text size changes nothing. Measured with real hit tests (web). */
 export const HitTarget: Story = {

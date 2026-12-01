@@ -5,7 +5,7 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {tabDomId, tabPanelAttrs, indicatorPosition, inferRtl} from './tabsLayout';
+import {tabDomId, tabPanelAttrs, indicatorStyle, inferRtl} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -38,7 +38,6 @@ export interface TabsProps {
 const styles = StyleSheet.create({
   bar: {flexDirection: 'row', position: 'relative'},
   tab: {flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4, flexDirection: 'row'},
-  indicator: {position: 'absolute', bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3},
 });
 
 /** Props for the content a tab controls: spread on the panel `View`. Web only; on device they are ignored. */
@@ -105,12 +104,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
       })}
       {lay && (barWidth > 0 || !rtl) ? (
         <View
-          style={[
-            styles.indicator,
-            {backgroundColor: colors.primary},
-            /* A logical `start`, not a physical `left`: native swaps `left` under RTL while onLayout x stays physical. */
-            indicatorPosition({x: lay.x, width: lay.width, barWidth, variant, rtl}),
-          ]}
+          /* The whole indicator style comes from the pure builder: a logical `start`, never a physical offset (native swaps it under RTL while onLayout x stays physical). */
+          style={indicatorStyle({x: lay.x, width: lay.width, barWidth, variant, rtl, color: colors.primary})}
         />
       ) : null}
     </View>

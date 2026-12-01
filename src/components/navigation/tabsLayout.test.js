@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tabDomId, tabPanelAttrs} from './tabsLayout.ts';
+import {tabDomId, tabPanelAttrs, indicatorStyle} from './tabsLayout.ts';
 
 test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and stays distinct', () => {
   const id = tabDomId('my demo/1', 'tab', 'one');
@@ -12,19 +12,56 @@ test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and st
   assert.equal(/\s/.test(a.id + a['aria-labelledby']), false);
 });
 
-// Web `left` was already right, so no web story can go red when Tabs stops using the logical offset.
-// Check the source instead: Tabs must import and call indicatorPosition for the indicator and must not
-// set a physical left/right on it.
-test('Tabs.tsx positions the indicator with indicatorPosition and never a physical left', () => {
-  const src = readFileSync(new URL('./Tabs.tsx', import.meta.url), 'utf8');
-  assert.match(src, /import \{[^}]*\bindicatorPosition\b[^}]*\} from '\.\/tabsLayout'/);
-  assert.match(src, /indicatorPosition\(\{x: lay\.x,/);
-  const at = src.indexOf('styles.indicator,');
-  assert.ok(at > 0, 'indicator style not found');
-  const indicator = src.slice(at, src.indexOf('/>', at));
-  assert.match(indicator, /indicatorPosition\(/);
-  assert.doesNotMatch(indicator, /\bleft\s*:/);
-  assert.doesNotMatch(indicator, /\bright\s*:/);
+/*
+ * What guards the Tabs indicator, and what it cannot catch.
+ *
+ * The indicator's WHOLE style comes from `indicatorStyle` (pure). These tests pin its result: a logical `start`, never
+ * `left`/`right`, mirrored in RTL. node:test cannot render Tabs (no react-test-renderer), so a regression that bypasses the
+ * builder inside Tabs.tsx is caught only by (a) the last test, a token check that Tabs.tsx uses `indicatorStyle` outside
+ * comments (aliasing and line breaks tolerated) and has no `left:` key, and (b) the web stories IndicatorUnderTab*, which
+ * measure the real indicator in LTR and in an RTL frame. Limits, stated plainly: on web a physical `left` equals `start` in
+ * LTR, so no web story sees it there (the RTL frame does see a wrong offset); a physical offset added through a computed key
+ * (`['le' + 'ft']`) passes the token check and only the RTL story can catch it; a call that stays in the file but whose result
+ * is not applied passes the token check and is caught only by the stories if the offset is wrong; native I18nManager RTL
+ * (where React Native swaps `left`) has never been run on a device.
+ */
+const bar = {x: 10, width: 80, barWidth: 300, variant: 'secondary', color: '#123'};
+
+test('indicatorStyle: a logical start and no physical left/right, LTR', () => {
+  const st = indicatorStyle({...bar, rtl: false});
+  assert.equal(st.start, 10);
+  assert.equal(st.width, 80);
+  assert.equal('left' in st, false);
+  assert.equal('right' in st, false);
+  assert.equal(st.position, 'absolute');
+  assert.equal(st.backgroundColor, '#123');
+});
+
+test('indicatorStyle: RTL measures from the start edge, so it mirrors', () => {
+  const st = indicatorStyle({...bar, rtl: true});
+  assert.equal(st.start, 300 - 10 - 80);
+  assert.equal('left' in st || 'right' in st, false);
+});
+
+test('indicatorStyle: primary is a 32dp pill centred under the tab', () => {
+  const st = indicatorStyle({...bar, variant: 'primary', rtl: false});
+  assert.equal(st.width, 32);
+  assert.equal(st.start, 10 + 40 - 16);
+  assert.equal(indicatorStyle({...bar, variant: 'primary', rtl: true}).start, 300 - 34 - 32);
+});
+
+test('tabDomId: "-" is encoded too, so the joiner is unambiguous', () => {
+  assert.notEqual(tabDomId('a', 'tab', 'b-tab-c'), tabDomId('a-tab-b', 'tab', 'c'));
+  assert.equal(/^[A-Za-z0-9_-]+$/.test(tabDomId('x-y', 'panel', 'k-1')), true);
+});
+
+test('Tabs.tsx uses indicatorStyle for the indicator (tokens outside comments, alias and line breaks tolerated)', () => {
+  const src = readFileSync(new URL('./Tabs.tsx', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, ' ');
+  const alias = /\bindicatorStyle\s+as\s+(\w+)/.exec(src)?.[1] ?? 'indicatorStyle';
+  assert.match(src, /import\s*\{[^}]*\bindicatorStyle\b[^}]*\}\s*from\s*'\.\/tabsLayout'/);
+  assert.match(src, new RegExp('\\b' + alias + '\\s*\\('));
+  assert.doesNotMatch(src, /\bleft\s*:/);
+  assert.doesNotMatch(src, /\bindicatorPosition\b/, 'the builder is the only path to the offset');
 });
 
 test('tabDomId keeps a key with spaces or punctuation a valid, distinct id token', () => {
