@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 
@@ -56,7 +58,7 @@ export function SegmentedList({items = [], selectedIndex, onSelect, style}: Segm
           {backgroundColor: on ? colors.secondaryContainer : colors.surfaceContainer},
         ];
         return interactive
-          ? <Pressable key={i} onPress={() => onSelect(i)} accessibilityRole="button" accessibilityState={{selected: on}} style={rowStyle}>{body}</Pressable>
+          ? <Pressable key={i} onPress={() => onSelect(i)} accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} style={rowStyle}>{body}</Pressable>
           : <View key={i} style={rowStyle}>{body}</View>;
       })}
     </View>

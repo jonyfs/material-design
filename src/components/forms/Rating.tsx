@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
@@ -56,7 +58,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
         const n = k + 1, on = Math.round(value) >= n;
         return (
           <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
-            accessibilityState={{checked: Math.round(value) === n}} accessibilityLabel={n + ' of ' + max + ' stars'}
+            accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={n + ' of ' + max + ' stars'}
             hitSlop={4} style={styles.hit}>
             <TouchTarget slop={slop} />
             <Icon name="star" filled={on} size={size} color={on ? colors.tertiary : colors.outline} />

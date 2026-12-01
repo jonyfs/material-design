@@ -24,13 +24,15 @@ export interface CommandPaletteProps {
   commands: Command[];
   placeholder?: string;
   emptyText?: string;
+  /** Accessible name of the backdrop button that closes the palette. */
+  closeLabel?: string;
   style?: object;
 }
 
 const fold = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let uid = 0;
 
-export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', style}: CommandPaletteProps) {
+export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', closeLabel = 'Close command palette', style}: CommandPaletteProps) {
   const {colors, typescale, shape, elevation} = useTheme();
   const [q, setQ] = React.useState('');
   const [hi, setHi] = React.useState(0);
@@ -59,7 +61,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   let last: string | null | undefined = null;
   return (
     <View style={[styles.scrim, {backgroundColor: 'rgba(0,0,0,.32)'}]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close command palette" tabIndex={-1} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} tabIndex={-1} />
       <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label="Command palette"
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>
         <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]}>

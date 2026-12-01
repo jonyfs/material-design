@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
@@ -35,7 +37,7 @@ export function WideNavigationRail({items = [], activeKey, expanded = false, hea
   return (
     <View style={[styles.rail, {width: expanded ? 260 : 96, backgroundColor: colors.surface}, style]}>
       {header ? <View style={styles.header}>{header}</View> : null}
-      <View accessibilityRole="tablist" style={styles.items}>
+      <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={styles.items}>
         {items.map((it) => {
           const on = it.key === active;
           const itemStyle = expanded
@@ -47,6 +49,7 @@ export function WideNavigationRail({items = [], activeKey, expanded = false, hea
               onPress={() => onChange?.(it.key)}
               accessibilityRole="tab"
               accessibilityState={{selected: on}}
+              {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
               accessibilityLabel={it.label}
               style={[itemStyle, on ? {backgroundColor: colors.secondaryContainer} : null]}>
               {tintIcon(on && it.activeIcon ? it.activeIcon : it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}

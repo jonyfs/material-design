@@ -21,6 +21,8 @@ export interface SwipeableRowProps {
   children: React.ReactNode;
   actions: SwipeAction[];
   showMore?: boolean;
+  /** Accessible name of the overflow button. */
+  moreLabel?: string;
   /** Mirror the swipe: drag toward the right to reveal actions that sit on the left. Defaults to `I18nManager.isRTL`; on the web set it together with `dir="rtl"` on a parent. */
   rtl?: boolean;
   style?: object;
@@ -28,7 +30,7 @@ export interface SwipeableRowProps {
 
 const W = 72;
 
-export function SwipeableRow({children, actions = [], showMore = false, rtl: rtlProp, style}: SwipeableRowProps) {
+export function SwipeableRow({children, actions = [], showMore = false, moreLabel = 'More actions', rtl: rtlProp, style}: SwipeableRowProps) {
   const {colors, typescale} = useTheme();
   const rtl = rtlProp ?? I18nManager.isRTL;
   const x = React.useRef(new Animated.Value(0)).current;
@@ -59,7 +61,7 @@ export function SwipeableRow({children, actions = [], showMore = false, rtl: rtl
       <Animated.View {...pan.panHandlers} style={[styles.front, {backgroundColor: colors.surface, transform: [{translateX: x}]}]}>
         <View style={styles.content}>{children}</View>
         {showMore ? (
-          <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel="More actions" onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+          <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
         ) : null}
       </Animated.View>
     </View>

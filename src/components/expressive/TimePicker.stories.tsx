@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {TimePicker} from './TimePicker';
 
 const meta = {
@@ -27,5 +28,13 @@ export const Interactive: Story = {
   render: (args) => {
     const [v, setV] = React.useState({hour: 9, minute: 30, period: 'AM'});
     return <TimePicker {...args} hour={v.hour} minute={v.minute} period={v.period as 'AM' | 'PM'} onChange={setV} />;
+  },
+};
+
+/** Web: the active unit and period publish aria-pressed. Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaPressed: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-pressed="true"]')).not.toBeNull());
+    await expect(canvasElement.querySelector('[aria-pressed="false"]')).not.toBeNull();
   },
 };

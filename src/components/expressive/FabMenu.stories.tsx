@@ -44,3 +44,11 @@ export const AriaExpandedOpen: Story = {
     await expect(await within(canvasElement).findByRole('button', {name: 'Close menu'})).toHaveAttribute('aria-expanded', 'true');
   },
 };
+
+/** The accessible name of the trigger can be replaced. */
+export const OpenLabelOverride: Story = {
+  args: {openLabel: 'Show actions'},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('button', {name: 'Show actions'})).toBeTruthy();
+  },
+};

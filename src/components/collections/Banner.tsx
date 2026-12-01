@@ -24,6 +24,8 @@ export interface BannerProps {
   /** Material Symbol; defaults by tone. Pass `null` for none. */
   icon?: string | null;
   title?: string;
+  /** Accessible name of the dismiss button. */
+  dismissLabel?: string;
   children?: React.ReactNode;
   /** At most two. M3 banners carry one or two actions; a third is a dialog. */
   actions?: {label: string; onPress?: () => void}[];
@@ -34,7 +36,7 @@ export interface BannerProps {
 
 const ICON = {info: 'info', success: 'check_circle', warning: 'warning', error: 'error'};
 
-export function Banner({tone = 'info', icon, title, children, actions = [], onDismiss, style}: BannerProps) {
+export function Banner({tone = 'info', icon, title, children, actions = [], onDismiss, dismissLabel = 'Dismiss', style}: BannerProps) {
   const {colors, typescale, shape} = useTheme();
   /* No `warning` role exists in M3, so warning borrows tertiary — the palette's accent family — rather
      than inventing an amber that would not follow the theme. Success borrows secondary for the same
@@ -62,7 +64,7 @@ export function Banner({tone = 'info', icon, title, children, actions = [], onDi
           {children ? <Text style={[typescale.bodyMedium, {color: fg}]}>{children}</Text> : null}
         </View>
         {onDismiss ? (
-          <IconButton variant="standard" onPress={onDismiss} accessibilityLabel="Dismiss" icon={<Icon name="close" color={fg} />} />
+          <IconButton variant="standard" onPress={onDismiss} accessibilityLabel={dismissLabel} icon={<Icon name="close" color={fg} />} />
         ) : null}
       </View>
       {shown.length ? (

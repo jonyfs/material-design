@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationDrawer, type DrawerSection} from './NavigationDrawer';
@@ -51,3 +52,12 @@ const longSections: DrawerSection[] = [
 /** A label long enough to wrap, with a badge, in a 320dp column: the item grows past 56dp and the badge keeps its place. */
 export const LongLabelNarrow: Story = {args: {sections: longSections, activeKey: 'inbox'}, decorators: [narrow]};
 export const LongLabelNarrowRtl: Story = {args: {sections: longSections, activeKey: 'inbox'}, decorators: [narrowRtl]};
+
+/** Web: a nav landmark with exactly one aria-current=page destination, and no tab role. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
+    await expect(canvasElement.querySelector('[role="navigation"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
+  },
+};

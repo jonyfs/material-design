@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {ShortNavigationBar} from './ShortNavigationBar';
 import {Icon} from '../core/Icon';
 
@@ -30,5 +31,14 @@ export const Interactive: Story = {
   render: (args) => {
     const [key, setKey] = React.useState('home');
     return <ShortNavigationBar {...args} activeKey={key} onChange={setKey} />;
+  },
+};
+
+/** Web: a nav landmark with exactly one aria-current=page destination, and no tab role. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
+    await expect(canvasElement.querySelector('[role="navigation"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
   },
 };

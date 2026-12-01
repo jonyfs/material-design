@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {WideNavigationRail, ModalWideNavigationRail} from './WideNavigationRail';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
@@ -46,3 +47,12 @@ export const Interactive: Story = {
   },
 };
 export const Modal: Story = {render: (args) => <ModalWideNavigationRail {...args} />};
+
+/** Web: a nav landmark with exactly one aria-current=page destination, and no tab role. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
+    await expect(canvasElement.querySelector('[role="navigation"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
+  },
+};

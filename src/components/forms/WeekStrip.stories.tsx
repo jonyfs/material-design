@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {WeekStrip, type WeekStripDay} from './WeekStrip';
 
 const days: WeekStripDay[] = [
@@ -33,3 +34,12 @@ export const Default: Story = {};
 export const Preselected: Story = {args: {selected: '2030-01-17'}};
 export const Portuguese: Story = {args: {locale: 'pt-BR'}};
 export const AllOpen: Story = {args: {days: days.map((d) => ({...d, availability: 'open' as const}))}};
+
+/** Web: the chosen day tab publishes aria-selected. Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaSelected: Story = {
+  args: {selected: '2030-01-17'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-selected="true"]')).not.toBeNull());
+    await expect(canvasElement.querySelector('[aria-selected="false"]')).not.toBeNull();
+  },
+};

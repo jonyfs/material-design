@@ -130,3 +130,13 @@ export const LongOptionNarrow: Story = {
   args: {label: 'Service', value: 'long', options: [{label: 'Full colour treatment with toner, deep conditioning and blow dry', value: 'long'}, ...options]},
   decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
 };
+
+/** Web: the live region is in the DOM, empty, before any error text arrives, so the text is announced when it is added. */
+export const LiveRegionMounted: Story = {
+  args: {error: false},
+  play: async ({canvasElement}) => {
+    const region = canvasElement.querySelector('[aria-live="polite"]');
+    await expect(region).not.toBeNull();
+    await expect(region?.textContent ?? '').toBe('');
+  },
+};

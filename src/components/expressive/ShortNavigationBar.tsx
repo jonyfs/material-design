@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {tintIcon} from '../tintIcon';
@@ -52,7 +54,7 @@ export function ShortNavigationBar({items = [], activeKey, arrangement = 'equal-
      padding. Tightening is the honest response — the alternative is a row of truncated words. */
   const tight = arrangement === 'equal-weight' && items.length > 3;
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, {backgroundColor: colors.surfaceContainer, justifyContent: arrangement === 'centered' ? 'center' : 'flex-start'}, style]}>
+    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer, justifyContent: arrangement === 'centered' ? 'center' : 'flex-start'}, style]}>
       {items.map((it) => {
         const on = it.key === active;
         return (
@@ -61,6 +63,7 @@ export function ShortNavigationBar({items = [], activeKey, arrangement = 'equal-
             onPress={() => onChange?.(it.key)}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
+            {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
             accessibilityLabel={it.label}
             style={[
               styles.item,

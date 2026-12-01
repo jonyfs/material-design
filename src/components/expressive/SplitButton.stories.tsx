@@ -49,3 +49,11 @@ export const AriaExpandedOpen: Story = {
     await expect(await within(canvasElement).findByRole('button', {name: 'More actions'})).toHaveAttribute('aria-expanded', 'true');
   },
 };
+
+/** The accessible name of the trailing half can be replaced. */
+export const MoreLabelOverride: Story = {
+  args: {moreLabel: 'Send options'},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('button', {name: 'Send options'})).toBeTruthy();
+  },
+};
