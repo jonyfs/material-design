@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text, ScrollView} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
 import {Icon} from '../core/Icon';
@@ -222,3 +222,32 @@ export const StateLayersInScrollView: Story = {
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };
+
+/* Containers that could clip or distort the outward ring. The rule is conservative: the ring is not trusted outward, and the
+   browser outline stays on, so at least one indicator is visible whatever the container does. */
+const wrapped = (style: object): Story => ({
+  render: (args) => (
+    <View style={{alignSelf: 'flex-start', ...style} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    const host = canvasElement.querySelector<HTMLElement>('[role="button"]')!;
+    await expectStateLayers(host);
+    await expectOutlineKept(host);
+  },
+});
+
+/** overflow hidden with a 6px border: overflow clips at the padding box, so the ring would be cut even though the border box is big enough. */
+export const StateLayersBorderedClip: Story = wrapped({overflow: 'hidden', borderWidth: 6, borderStyle: 'solid', borderColor: 'transparent'});
+/** clip-path inset(6px) with 7px padding: almost the whole outward ring is cut. */
+export const StateLayersClipPathInset6: Story = wrapped({clipPath: 'inset(6px)', padding: 7});
+/** clip-path inset(12px) with a flush host: even the host's own edge is cut. */
+export const StateLayersClipPathInset12: Story = wrapped({clipPath: 'inset(12px)'});
+/** CSS zoom 2 (the text-scale toolbar) with overflow hidden: rects are scaled, the ring extent is not. */
+export const StateLayersZoomed: Story = wrapped({zoom: 2, overflow: 'hidden', padding: 3});
+/** A scaled ancestor distorts every measurement taken in layout pixels. */
+export const StateLayersScaled: Story = wrapped({transform: [{scale: 2}], transformOrigin: 'top left', padding: 4});
+/** The surface behind the ring is a gradient, so its colour cannot be sampled: the outline stays. */
+export const StateLayersOverGradient: Story = wrapped({backgroundImage: 'linear-gradient(90deg, #ffffff, #000000)', padding: 8});

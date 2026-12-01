@@ -13,12 +13,12 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   for (const type of ['pointerdown', 'mousedown', 'touchstart']) document.addEventListener(type, () => modality.pointerDown(), opts);
 }
 
-/* One indicator only, and never zero: the browser's own outline on the focused host is switched off only once the ring is KNOWN
-   visible ('outer-visible', or 'inset' inside an unclipped host). While the ring is 'pending' or 'unknown' the outline stays on. */
+/* One indicator when the ring is known visible, two rather than zero otherwise: the browser's own outline on the focused host is
+   switched off ONLY for 'outer-visible'. 'pending', 'inset' and 'unknown' keep it. */
 if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('md-focus-ring-css')) {
   const el = document.createElement('style');
   el.id = 'md-focus-ring-css';
-  el.textContent = ':focus-visible:has([data-focus-ring="outer-visible"], [data-focus-ring="inset"]){outline:none !important}';
+  el.textContent = ':focus-visible:has([data-focus-ring="outer-visible"]){outline:none !important}';
   document.head.appendChild(el);
 }
 
@@ -27,20 +27,22 @@ const RING_OFFSET = 2;
 const RING_EXTENT = RING_WIDTH + RING_OFFSET;
 
 /**
- * Is the box `box` (viewport coordinates) cut by an ancestor of `from`? Decided by geometry: every ancestor that can clip
- * (overflow, clip-path, contain paint/content/strict, content-visibility) must hold the whole box. A non-none clip-path
- * cannot be evaluated, so it counts as clipping its border box.
+ * Conservative on purpose. The outward ring is trusted only when nothing between the host and the root could clip or distort it:
+ * every ancestor (and the host) has overflow visible, clip-path none, contain none, content-visibility visible, no transform,
+ * scale, rotate or zoom, the host's drawn size equals its layout size (no scaled ancestor), and the ring lies inside the viewport.
+ * Anything else, even where the ring would happen to fit, is `risky`: no geometry is attempted.
  */
-function isClipped(from, box) {
-  for (let n = from; n && n !== document.documentElement; n = n.parentElement) {
+function isRisky(host) {
+  for (let n = host; n && n !== document.documentElement; n = n.parentElement) {
     const cs = getComputedStyle(n);
-    const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none'
-      || /paint|content|strict/.test(cs.contain) || (cs.contentVisibility && cs.contentVisibility !== 'visible');
-    if (!clips) continue;
-    const r = n.getBoundingClientRect();
-    if (box.left < r.left - 0.5 || box.top < r.top - 0.5 || box.right > r.right + 0.5 || box.bottom > r.bottom + 0.5) return true;
+    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.contain !== 'none'
+      || (cs.contentVisibility && cs.contentVisibility !== 'visible') || cs.transform !== 'none'
+      || (cs.scale && cs.scale !== 'none') || (cs.rotate && cs.rotate !== 'none') || (cs.zoom && cs.zoom !== '1')) return true;
   }
-  return false;
+  const r = host.getBoundingClientRect();
+  if (host.offsetWidth && Math.abs(r.width / host.offsetWidth - 1) > 0.01) return true;
+  if (host.offsetHeight && Math.abs(r.height / host.offsetHeight - 1) > 0.01) return true;
+  return r.left - RING_EXTENT < 0 || r.top - RING_EXTENT < 0 || r.right + RING_EXTENT > window.innerWidth || r.bottom + RING_EXTENT > window.innerHeight;
 }
 
 /** What the ring is read against: outward it is the surface around the host, inset it is the host's own fill. `known` is false over an image or gradient. */
@@ -59,10 +61,11 @@ function backdropOf(start) {
 
 /**
  * The M3 keyboard focus ring: 3dp, `secondary`, drawn 2dp OUTSIDE the focused box (so its backdrop is the surrounding
- * surface, not the host's fill). It is re-evaluated every time it shows (this component mounts on each keyboard focus) and on resize:
- * where an ancestor would clip the outward ring it falls back to an inset ring on the host's own fill; where it cannot be proved
- * visible (still measuring, or over an image) the browser outline stays on. The colour is `secondary` when that reaches 3:1 on the
- * backdrop, else the first theme role that does. The focused host is raised above its siblings so a neighbour never paints over the ring.
+ * surface, not the host's fill). It is decided each time it shows (this component mounts on each keyboard focus) and again on
+ * window resize, not on scroll: a scroll can only push the ring toward the viewport edge, which cuts the browser outline the same way.
+ * Outward only where `isRisky` finds nothing that could clip or distort it; otherwise an inset ring on the host's own fill, with the
+ * browser outline kept as well. The colour is `secondary` when that reaches 3:1 on the backdrop, else the first theme role that does.
+ * The focused host is raised above its siblings so a neighbour never paints over the ring.
  */
 function FocusRing({colors, radius}) {
   const ref = useRef(null);
@@ -76,19 +79,9 @@ function FocusRing({colors, radius}) {
     const measure = () => {
       const hs = getComputedStyle(host);
       const border = [hs.borderTopWidth, hs.borderRightWidth, hs.borderBottomWidth, hs.borderLeftWidth].map(parseFloat);
-      const r = host.getBoundingClientRect();
-      const outer = {left: r.left - RING_EXTENT, top: r.top - RING_EXTENT, right: r.right + RING_EXTENT, bottom: r.bottom + RING_EXTENT};
-      let mode;
-      let back;
-      if (!isClipped(host, outer)) {
-        mode = 'outer-visible';
-        back = backdropOf(host.parentElement);
-      } else {
-        back = backdropOf(host);
-        /* Inset is only a known indicator when the host itself is whole inside every clipping ancestor. */
-        mode = isClipped(host, r) ? 'unknown' : 'inset';
-      }
-      if (!back.known) mode = 'unknown';
+      const risky = isRisky(host);
+      const back = backdropOf(risky ? host : host.parentElement);
+      const mode = risky ? 'inset' : back.known ? 'outer-visible' : 'unknown';
       const color = pickRingColor(back.color, colors);
       setLook((l) => (l.mode === mode && l.color === color && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border}));
     };

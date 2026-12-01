@@ -103,21 +103,38 @@ export function expectFocusRing(host: Element) {
     const geo = ringGeometry(ring);
     expect(geo).not.toBe('other');
     const mode = ring.getAttribute('data-focus-ring');
-    const clipped = ringIsClipped(ring);
-    if (mode === 'outer-visible') expect(geo).toBe('outer');
-    if (mode === 'inset') expect(geo).toBe('inset');
-    if (mode === 'outer-visible' || mode === 'inset') expect(clipped).toBe(false);
-    if (!clipped) {
-      const backdrops = ringBackdrops(ring);
-      expect(backdrops.length).toBeGreaterThan(0);
-      for (const under of backdrops) {
+    if (mode === 'outer-visible') {
+      /* Known visible: the ring is outward, nothing cuts it, it reads 3:1 on the surface outside it, and it is the only indicator. */
+      expect(geo).toBe('outer');
+      expect(ringIsClipped(ring)).toBe(false);
+      for (const under of ringBackdrops(ring)) {
         expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
       }
+      expect(outlineVisible).toBe(false);
+    } else {
+      /* Anything not proved visible keeps the browser outline: two indicators beat zero. */
+      if (mode === 'inset') expect(geo).toBe('inset');
+      expect(outlineVisible).toBe(true);
+      if (!ringIsClipped(ring)) {
+        for (const under of ringBackdrops(ring)) {
+          expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
+        }
+      }
     }
-    /* Never zero indicators; never two once the ring is known visible. */
-    expect(!clipped || outlineVisible).toBe(true);
-    if (mode === 'outer-visible' || mode === 'inset') expect(outlineVisible).toBe(false);
   }
+}
+
+/** For hosts under something that clips or distorts: focus by keyboard and require that the outline was NOT switched off and the ring is not 'outer-visible'. */
+export async function expectOutlineKept(host: HTMLElement) {
+  host.blur();
+  await userEvent.keyboard('{Shift}');
+  host.focus();
+  await waitFor(() => expect(host.querySelector('[data-focus-ring]')).not.toBeNull());
+  const ring = host.querySelector('[data-focus-ring]')!;
+  expect(ring.getAttribute('data-focus-ring')).not.toBe('outer-visible');
+  const hs = getComputedStyle(host);
+  expect(hs.outlineStyle !== 'none' && parseFloat(hs.outlineWidth) > 0).toBe(true);
+  host.blur();
 }
 
 /** The layer must sit inside the host element and be shaped like it, so moving it to a bigger or squarer box fails. */
