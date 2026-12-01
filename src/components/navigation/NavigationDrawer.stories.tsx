@@ -84,6 +84,8 @@ export const GroupsAreNamed: Story = {
     await expect(groups).toHaveLength(1);
     await expect(groups[0].getAttribute('aria-label')).toBe('Labels');
     await expect(canvasElement.querySelector('[role="group"]:not([aria-label])')).toBeNull();
+    // The headerless section must not fall back to a tablist: its items are buttons, which a tablist may not contain.
+    await expect(canvasElement.querySelector('[role="tablist"]')).toBeNull();
     await expect(canvasElement.querySelectorAll('[role="button"]').length).toBe(5);
   },
 };
