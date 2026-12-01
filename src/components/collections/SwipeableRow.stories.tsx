@@ -1,7 +1,9 @@
 import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, within} from 'storybook/test';
+import {Animated} from 'react-native';
+import {expect, within} from 'storybook/test';
+import {countAnimated, wait} from '../../testing/motionProbe';
 import {SwipeableRow} from './SwipeableRow';
 import {ThemedText} from './StoryText';
 
@@ -57,14 +59,37 @@ export const RightToLeft: Story = {
   decorators: [(Story) => <View {...({dir: 'rtl'} as object)}><Story /></View>],
 };
 
-/* The Motion toolbar global forces the shared `useReducedMotion` on: opening the row jumps to the revealed position with no spring. */
+let spy: ReturnType<typeof countAnimated>;
+const spyAnimated = () => { spy = countAnimated(Animated, ['spring']); return spy.restore; };
+const rowLeft = (c: ReturnType<typeof within>) => c.getByText('Swipe this row to reveal actions').getBoundingClientRect().left;
+
+/* The Motion toolbar global forces the shared `useReducedMotion` on: the row is at its end offset right after the gesture, with no spring frame in between. */
 export const ReducedMotion: Story = {
   args: {showMore: true},
   globals: {motion: 'reduced'},
+  beforeEach: spyAnimated,
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
-    await userEvent.click(await c.findByRole('button', {name: 'More actions'}));
-    await expect(await c.findByRole('button', {name: 'Archive'})).toBeTruthy();
+    const before = rowLeft(c);
+    (await c.findByRole('button', {name: 'More actions'})).click();
+    await wait(50);
+    const now = rowLeft(c);
+    await expect(before - now).toBe(72);
+    await wait(250);
+    await expect(rowLeft(c)).toBe(now);
+    await expect(spy.calls.spring).toBe(0);
+  },
+};
+
+/* Control: under full motion the same gesture goes through a spring. */
+export const SpringsUnderFullMotion: Story = {
+  args: {showMore: true},
+  globals: {motion: 'full'},
+  beforeEach: spyAnimated,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await c.findByRole('button', {name: 'More actions'})).click();
+    await expect(spy.calls.spring).toBeGreaterThan(0);
   },
 };
 

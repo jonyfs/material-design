@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Animated, Easing, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * Circular progress. This is the component with NO honest pure-RN implementation of the determinate
@@ -56,7 +58,8 @@ export function CircularProgress({
 
   const rotate = spin.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
   return (
-    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}>
+    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}
+      {...webProps(webAria({busy: indeterminate || undefined}))}>
       <Animated.View
         style={{
           width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth,
