@@ -1,3 +1,5 @@
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expect, waitFor} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Breadcrumbs} from './Breadcrumbs';
 import {narrow, narrowRtl} from './storyFrames';
@@ -53,3 +55,11 @@ const longCrumbs = [
 /** Long crumbs at 320dp wrap inside the row instead of running off the screen. */
 export const LongLabelsNarrow: Story = {args: {items: longCrumbs}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {items: longCrumbs}, decorators: [narrowRtl]};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="link"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="link"]')[0]);
+  },
+};

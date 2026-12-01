@@ -1,6 +1,7 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import {Stepper} from './Stepper';
 import {narrow, narrowRtl} from './storyFrames';
 
@@ -61,5 +62,13 @@ export const LabelOverrides: Story = {
     const c = within(canvasElement);
     await expect(await c.findByLabelText(/^Progress \d+ of \d+$/)).toBeTruthy();
     await expect((await c.findAllByLabelText(/^Item 1 /)).length).toBeGreaterThan(0);
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]);
   },
 };

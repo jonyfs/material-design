@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {pageWindow, numberedRowFits} from './paginationWindow.js';
@@ -95,9 +97,12 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
           aria-current={p === page ? 'page' : undefined}
           accessibilityState={{selected: p === page}}
           style={styles.num}>
+          {({pressed, hovered, focused}: PressState) => (<>
           <View style={[styles.dot, p === page ? {backgroundColor: colors.secondaryContainer} : null]}>
+            <StateLayer color={p === page ? colors.onSecondaryContainer : colors.onSurface} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={[typescale.labelLarge, {color: p === page ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
           </View>
+          </>)}
         </Pressable>
       ))}
       {next}

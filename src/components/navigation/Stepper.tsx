@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 
 /**
@@ -71,7 +73,12 @@ export function Stepper({steps = [], active = 0, orientation = 'horizontal', onS
               aria-current={current ? 'step' : undefined}
               accessibilityLabel={stepLabel ? stepLabel({index: i, total: steps.length, label: s.label, supporting: s.supporting, state}) : 'Step ' + (i + 1) + ', ' + s.label + (s.supporting ? ', ' + s.supporting : '') + ', ' + state}>
               {reachable ? (
-                <Pressable onPress={() => onStepPress(i)} accessibilityRole="button" style={styles.press}>{node}</Pressable>
+                <Pressable onPress={() => onStepPress(i)} accessibilityRole="button" style={styles.press}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={colors.onSurface} radius={8} pressed={pressed} hovered={hovered} focused={focused} />
+                  {node}
+                  </>)}
+                </Pressable>
               ) : node}
             </View>
           </React.Fragment>
