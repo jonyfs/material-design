@@ -99,7 +99,7 @@ export function ExpressiveTextField({
         style={[styles.box, boxSkin]}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
-        onClick={IS_WEB && !disabled ? (e: any) => { if (e.target?.tagName !== 'INPUT') inputRef.current?.focus?.(); } : undefined}>
+        {...(IS_WEB && !disabled ? {onClick: (e: any) => { if (e.target?.tagName !== 'INPUT') inputRef.current?.focus?.(); }} : {})}>
         {hover && !cutout ? <View pointerEvents="none" style={[styles.fill, {backgroundColor: colors.onSurface, opacity: 0.08, borderRadius: radius}]} /> : null}
         {stroke ? <View pointerEvents="none" style={[styles.fill, stroke, {borderRadius: radius}]} /> : null}
         {leading}

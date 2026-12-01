@@ -43,7 +43,7 @@ export function FabMenu({items = [], open = false, icon, closeIcon, onToggle, op
           <Text style={[typescale.labelLarge, {color: colors.onSurface}]}>{it.label}</Text>
         </Pressable>
       )) : null}
-      <Fab icon={open && closeIcon ? closeIcon : icon} onPress={onToggle} accessibilityLabel={open ? closeLabel : openLabel} {...webProps(webAria({haspopup: 'menu', expanded: open}))} />
+      <Fab icon={open && closeIcon ? closeIcon : icon} {...(onToggle ? {onPress: onToggle} : {})} accessibilityLabel={open ? closeLabel : openLabel} {...webProps(webAria({haspopup: 'menu', expanded: open}))} />
     </View>
   );
 }

@@ -161,7 +161,12 @@ export function shapePoints(name: string): Pt[] {
 
 /** Linear interpolation between two point sets — this is the morph. */
 export function lerpPoints(a: Pt[], b: Pt[], t: number): Pt[] {
-  return a.map(([ax, ay], i): Pt => [ax + (b[i][0] - ax) * t, ay + (b[i][1] - ay) * t]);
+  return a.map(([ax, ay], i): Pt => {
+    /* Every shape is sampled to the same count, so `b` has a point for each of `a`'s. A short `b` used to
+       throw a TypeError here; the point now stays where it is instead. */
+    const [bx, by] = b[i] ?? [ax, ay];
+    return [ax + (bx - ax) * t, ay + (by - ay) * t];
+  });
 }
 
 /** Closed cubic path through the points (Catmull-Rom converted to beziers). */
@@ -169,7 +174,12 @@ export function pointsToPath(pts: Pt[], size = 100) {
   const h = size / 2;
   const p = pts.map(([x, y]): Pt => [h + x * h, h + y * h]);
   const n = p.length;
-  const at = (i: number) => p[((i % n) + n) % n];
+  const at = (i: number): Pt => {
+    const q = p[((i % n) + n) % n];
+    /* An empty point list used to fail on `undefined[0]`; it still throws, now with a message. */
+    if (!q) throw new RangeError('pointsToPath needs at least one point');
+    return q;
+  };
   let d = `M${at(0)[0].toFixed(2)},${at(0)[1].toFixed(2)}`;
   for (let i = 0; i < n; i++) {
     const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);

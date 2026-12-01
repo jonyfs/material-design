@@ -60,7 +60,10 @@ export function LoadingIndicator({size = 48, contained = false, color, style}: L
   }, [frames.length, reduced]);
 
   const i = Math.floor(t);
-  const d = pointsToPath(lerpPoints(frames[i], frames[i + 1] || frames[0], t - i), glyph);
+  /* `t` stays below `frames.length - 1`, so `from` always exists; `to` wraps to the first frame. */
+  const from = frames[i];
+  const to = frames[i + 1] ?? frames[0];
+  const d = from && to ? pointsToPath(lerpPoints(from, to, t - i), glyph) : '';
 
   const indicator = (
     <View
