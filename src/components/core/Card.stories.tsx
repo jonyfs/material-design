@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text} from '../../rn';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {useTheme} from '../../theme/ThemeContext';
 import {Card} from './Card';
 
@@ -65,3 +66,11 @@ export const LongText: Story = {
 };
 
 export const Rtl: Story = {args: {style: {width: '100%', maxWidth: 320, direction: 'rtl'} as object}};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the card. */
+export const StateLayers: Story = {
+  args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};

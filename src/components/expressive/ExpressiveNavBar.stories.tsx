@@ -64,3 +64,11 @@ export const ActiveIconDark: Story = {
     await expectIconOnPill(items[0]);
   },
 };
+
+/** Web: the selected pill (primary fill) gets a focus ring readable against what surrounds it. */
+export const StateLayersSelectedPill: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0], {radius: 16});
+  },
+};

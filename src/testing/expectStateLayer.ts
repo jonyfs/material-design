@@ -1,5 +1,6 @@
 import {expect, userEvent, waitFor} from 'storybook/test';
 import {state} from '../theme/tokens.js';
+import {compositeOver, contrastRatio} from '../components/stateLayer-core.js';
 
 /* The layer is the only descendant that is click-through (`pointer-events: none`), tinted and visible. */
 export function findStateLayers(host: Element): Element[] {
@@ -27,33 +28,28 @@ export type StateLayerOptions = {
   programmaticFocus?: boolean;
 };
 
-type Rgba = [number, number, number, number];
+type Rgba = number[];
 
-function parseColor(c: string): Rgba {
-  const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
-  return [m[0], m[1], m[2], m[3] ?? 1];
+/** Backgrounds of these elements, topmost first, composited over a white page. */
+function paintedUnder(stack: Element[]): Rgba {
+  return stack.reduceRight((under, n) => compositeOver(getComputedStyle(n).backgroundColor, under), [255, 255, 255, 1] as Rgba);
 }
 
-function over(top: Rgba, bottom: Rgba): Rgba {
-  const a = top[3];
-  return [0, 1, 2].map((i) => top[i] * a + bottom[i] * (1 - a)).concat(1) as Rgba;
-}
-
-function luminance([r, g, b]: Rgba): number {
-  const f = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
-  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-}
-
-export function contrastRatio(a: Rgba, b: Rgba): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** The opaque colour the host sits on: its ancestors' backgrounds composited, white page as the floor. */
-function backdrop(host: Element): Rgba {
-  const stack: Rgba[] = [];
-  for (let n: Element | null = host; n; n = n.parentElement) stack.push(parseColor(getComputedStyle(n).backgroundColor));
-  return stack.reduceRight((under, c) => over(c, under), [255, 255, 255, 1] as Rgba);
+/** The surface a ring is read against: for an outward ring, what is painted just outside its outer edge (worst of four sides);
+ *  for an inset ring (an ancestor clips the outward one) the host's own fill and its ancestors. */
+function ringBackdrops(ring: Element): Rgba[] {
+  if (ring.getAttribute('data-focus-ring') === 'inset') {
+    const chain: Element[] = [];
+    for (let n = ring.parentElement; n; n = n.parentElement) chain.push(n);
+    return [paintedUnder(chain)];
+  }
+  const r = ring.getBoundingClientRect();
+  const pts: [number, number][] = [
+    [r.left - 2, r.top + r.height / 2], [r.right + 2, r.top + r.height / 2],
+    [r.left + r.width / 2, r.top - 2], [r.left + r.width / 2, r.bottom + 2],
+  ];
+  return pts.filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)
+    .map(([x, y]) => paintedUnder(document.elementsFromPoint(x, y).filter((n) => n !== ring)));
 }
 
 /** Keyboard focus rings the host itself draws: click-through absolute descendants with a >= 2px border. */
@@ -68,11 +64,16 @@ function findFocusRings(host: Element): Element[] {
 function expectFocusRing(host: Element) {
   const rings = findFocusRings(host);
   expect(rings.length).toBeGreaterThan(0);
-  const under = backdrop(host);
   for (const ring of rings) {
     const s = getComputedStyle(ring);
     expect(parseFloat(s.borderTopWidth)).toBeGreaterThanOrEqual(2);
-    expect(contrastRatio(over(parseColor(s.borderTopColor), under), under)).toBeGreaterThanOrEqual(3);
+    const backdrops = ringBackdrops(ring);
+    expect(backdrops.length).toBeGreaterThan(0);
+    for (const under of backdrops) {
+      expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
+    }
+    /* One indicator only: the browser's own outline is off while the ring shows. */
+    expect(getComputedStyle(host).outlineStyle === 'none' || parseFloat(getComputedStyle(host).outlineWidth) === 0).toBe(true);
   }
 }
 
@@ -133,7 +134,7 @@ export async function expectStateLayers(host: HTMLElement, opts: StateLayerOptio
   /* Keyboard focus (Tab) shows the focus layer; mouse focus must not keep it after release. */
   await tabTo(host, opts.programmaticFocus);
   await waitFor(() => near(layerOpacity(host), state.focus));
-  expectFocusRing(host);
+  await waitFor(() => expectFocusRing(host));
   expectPlacement(host, opts);
   host.blur();
   await waitFor(() => near(layerOpacity(host), 0));

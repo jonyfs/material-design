@@ -53,3 +53,37 @@ test('modality: a screen-reader chord (ctrl+alt) is keyboard input, a lone brows
   m.keyDown({key: 'Tab'});
   assert.equal(m.keyboard, true);
 });
+
+/* The ring colour is chosen from the surface the ring sits on. Worst case over every shipped scheme, both modes,
+   against the backdrops a ring can land on (outward: the surrounding surface; inset fallback: the host's own fill). */
+import {loadScheme, catalogueSlugs, loadBaseline} from '../theme/catalogue-node.js';
+import {platformSchemes, platformSlugs} from '../theme/platform-schemes.js';
+import {pickRingColor, contrastRatio} from './stateLayer-core.js';
+
+const BACKDROPS = ['surface', 'surfaceDim', 'surfaceBright', 'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer',
+  'surfaceContainerHigh', 'surfaceContainerHighest', 'primaryContainer', 'secondaryContainer', 'tertiaryContainer', 'errorContainer',
+  'inverseSurface', 'primary', 'secondary', 'tertiary', 'error'];
+
+test('focus ring colour: at least 3:1 on every backdrop of every shipped scheme, light and dark', async () => {
+  const schemes = [await loadBaseline(), ...platformSlugs.map((s) => platformSchemes[s])];
+  for (const slug of catalogueSlugs()) schemes.push(await loadScheme(slug));
+  let checked = 0;
+  for (const scheme of schemes) {
+    for (const mode of ['light', 'dark']) {
+      const c = scheme[mode] ?? scheme;
+      if (!c.surface) continue;
+      for (const b of BACKDROPS) {
+        const ring = pickRingColor(c[b], c);
+        const r = contrastRatio(ring, c[b]);
+        assert.ok(r >= 3, `${mode} ${b}: ${ring} is ${r.toFixed(2)}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 1000);
+});
+
+test('focus ring colour: the M3 secondary wherever it already reaches 3:1', () => {
+  assert.equal(pickRingColor('#fef7ff', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
+  assert.notEqual(pickRingColor('#6750a4', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
+});

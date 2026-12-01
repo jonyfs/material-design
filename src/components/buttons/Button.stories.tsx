@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text} from '../../rn';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
 import {Icon} from '../core/Icon';
@@ -139,5 +140,46 @@ export const MaxSlop: Story = {
     await expect(m.reach.top).toBeGreaterThanOrEqual(5);
     await expect(m.reach.top).toBeLessThanOrEqual(7);
     await expect(m.reach.bottom).toBeGreaterThanOrEqual(27);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the button. */
+export const StateLayersFilled: Story = {
+  args: {variant: 'filled'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the button. */
+export const StateLayersTonal: Story = {
+  args: {variant: 'tonal'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the button. */
+export const StateLayersOutlined: Story = {
+  args: {variant: 'outlined'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: inside an ancestor that clips (overflow hidden), the ring falls back to an inset ring and is still readable and the only indicator. */
+export const StateLayersClipped: Story = {
+  render: (args) => (
+    <View style={{overflow: 'hidden', alignSelf: 'flex-start'}}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    const host = canvasElement.querySelector<HTMLElement>('[role="button"]')!;
+    await expectStateLayers(host);
+    await userEvent.keyboard('{Shift}');
+    host.focus();
+    await waitFor(() => expect(host.querySelector('[data-focus-ring="inset"]')).not.toBeNull());
   },
 };

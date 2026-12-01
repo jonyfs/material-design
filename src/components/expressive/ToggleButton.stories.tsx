@@ -4,6 +4,7 @@ import {View} from 'react-native';
 import {ToggleButton, ElevatedToggleButton, TonalToggleButton, OutlinedToggleButton} from './ToggleButton';
 import {Icon} from '../core/Icon';
 import {expect, within, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -79,5 +80,21 @@ export const AriaPressed: Story = {
   args: {selected: true},
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[aria-pressed="true"]')).not.toBeNull());
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the toggle button. */
+export const StateLayersSelectedFilled: Story = {
+  args: {selected: true, variant: 'filled'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the toggle button. */
+export const StateLayersSelectedTonal: Story = {
+  args: {selected: true, variant: 'tonal'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };

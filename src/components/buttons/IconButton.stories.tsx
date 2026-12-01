@@ -2,7 +2,8 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from './IconButton';
 import {Icon} from '../core/Icon';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
@@ -61,5 +62,21 @@ export const AriaState: Story = {
     const b = await within(canvasElement).findByRole('button', {name: 'Add to favorites'});
     await expect(b).toHaveAttribute('aria-pressed', 'true');
     await expect(b).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the icon button. */
+export const StateLayersFilled: Story = {
+  args: {variant: 'filled'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the icon button. */
+export const StateLayersTonal: Story = {
+  args: {variant: 'tonal'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };
