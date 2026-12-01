@@ -3,6 +3,7 @@ import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../r
 import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
 import {TextField} from '../forms/TextField';
+import {isRtlElement} from '../../rtl';
 import {CELL_BASIS} from './dateGrid';
 import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
 
@@ -168,7 +169,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     pendingFocus.current = true;
   };
   const onGridKey = (day: number) => (e: any) => {
-    const rtl = I18nManager.isRTL;
+    const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const step = ({ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[e.key];
     const base = new Date(view.y, view.m, day);
     if (step) { e.preventDefault(); base.setDate(day + step); moveFocus(base.getFullYear(), base.getMonth(), base.getDate()); return; }

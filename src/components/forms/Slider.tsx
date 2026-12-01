@@ -2,6 +2,7 @@ import React from 'react';
 import {View, StyleSheet, PanResponder, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {isRtlElement} from '../../rtl';
 
 /**
  * Continuous slider — active track, inactive track, and a handle you can drag.
@@ -108,7 +109,7 @@ export function Slider({
   const onKeyDown = (e: any) => {
     /* WAI-ARIA slider pattern: in RTL, Right decreases and Left increases, because "increase" means
        toward the end of the track and the end is on the left. Up/Down/Page keep their meaning. */
-    const rtl = I18nManager.isRTL;
+    const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const map: Record<string, number> = {ArrowRight: rtl ? -1 : 1, ArrowUp: 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: -1, PageUp: 10, PageDown: -10};
     const dir = map[e.key];
     if (dir !== undefined) { e.preventDefault(); nudge(dir); return; }

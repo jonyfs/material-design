@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, PanResponder, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {isRtlElement} from '../../rtl';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {thumbBounds} from './rangeSliderBounds';
@@ -31,7 +32,7 @@ export interface RangeSliderProps {
 }
 
 const THUMBS = [0, 1] as const;
-type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
+type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
   const {colors, typescale} = useTheme();
@@ -76,7 +77,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   const bounds = (i: 0 | 1) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
   const pct = (n: number) => ((n - min) / (max - min)) * 100;
   const keys = (i: 0 | 1) => (e: KeyEvt) => {
-    const k = e.key || e.nativeEvent?.key, rtl = I18nManager.isRTL;
+    const k = e.key || e.nativeEvent?.key, rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? step : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -step : 0;
     if (d) { e.preventDefault?.(); set(i, ref.current.value[i] + d); }
   };
