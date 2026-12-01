@@ -20,13 +20,13 @@ export const Default: Story = {};
 export const Phone: Story = {args: {device: 'phone'}};
 export const Tablet: Story = {args: {device: 'tablet'}};
 export const Desktop: Story = {args: {device: 'desktop'}};
-/** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Across the 22 desktop apps about 93% of hosts are outward; 0.6 leaves room for viewport-dependent edge rows. */
+/** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Across the 22 desktop apps about 93% of hosts are outward. Measured here (headless Chromium, desktop frame): 16 of 17 (0.941). The floor is 0.88: the measured share minus one host of 17, so one more host flipping to inset fails. The outer >= 8 floor stays. */
 export const FocusRingsInShell: Story = {
   args: {device: 'desktop'},
   play: async () => {
     const s = await sweepFocusRings(30);
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
-    await expect(s.share).toBeGreaterThanOrEqual(0.6);
+    await expect(s.share).toBeGreaterThanOrEqual(0.88);
   },
 };

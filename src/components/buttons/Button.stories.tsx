@@ -238,9 +238,10 @@ export const StateLayersInScrollView: Story = {
 
 /* Containers that could clip or distort the outward ring. The rule is conservative: the ring is not trusted outward, and the
    browser outline stays on, so at least one indicator is visible whatever the container does. */
-const wrapped = (style: object): Story => ({
+const wrapped = (style: object, rawCss: Record<string, string> = {}): Story => ({
   render: (args) => (
-    <View style={{alignSelf: 'flex-start', ...style} as object}>
+    /* `rawCss` is for values react-native-web's style objects cannot carry (an elliptical `10px / 200px` radius). */
+    <View ref={(n: any) => { if (n?.style) for (const [k, v] of Object.entries(rawCss)) n.style.setProperty(k, v); }} style={{alignSelf: 'flex-start', ...style} as object}>
       <Button {...args} />
     </View>
   ),
@@ -264,3 +265,51 @@ export const StateLayersZoomed: Story = wrapped({zoom: 2, overflow: 'hidden', pa
 export const StateLayersScaled: Story = wrapped({transform: [{scale: 2}], transformOrigin: 'top left', padding: 4});
 /** The surface behind the ring is a gradient, so its colour cannot be sampled: the outline stays. */
 export const StateLayersOverGradient: Story = wrapped({backgroundImage: 'linear-gradient(90deg, #ffffff, #000000)', padding: 8});
+
+/* Radius the old parser misread. `parseFloat('50%')` is 50 (px), so a 300x300 circle clip looked like a 50px arc and a host at 38px
+   'fit' while the circle cut the ring's corners. An elliptical radius `10px / 200px` computes to `10px 200px`, and only the 10 was read. */
+/** overflow hidden on a 300x300 box with border-radius 50% and the host 38px in: the circle cuts the ring corners. */
+export const StateLayersPercentRadiusClip: Story = wrapped({width: 300, height: 300, borderRadius: '50%', overflow: 'hidden', padding: 38});
+/** An elliptical radius: 10px across, 200px down. */
+export const StateLayersEllipticalRadiusClip: Story = wrapped({width: 300, height: 300, overflow: 'hidden', padding: 10}, {'border-radius': '10px / 200px'});
+/* A rotated or skewed ancestor distorts every rect the check reads. These must stay conservative whatever the angle: 180deg and a 1deg
+   skew leave the host's size within 1%, so the size check alone would not catch them. */
+/** rotate 15deg. */
+export const StateLayersRotated: Story = wrapped({transform: [{rotate: '15deg'}], padding: 12});
+/** rotate 180deg: the bounding box is unchanged, only the transform says it is distorted. */
+export const StateLayersRotated180: Story = wrapped({transform: [{rotate: '180deg'}], padding: 12});
+/** skewX 1deg: the host's box grows by under 1%. */
+export const StateLayersSkewed: Story = wrapped({transform: [{skewX: '1deg'}], padding: 12});
+/** A mask hides part of the ring without any overflow, clip-path or transform. */
+export const StateLayersMasked: Story = wrapped({maskImage: 'linear-gradient(90deg, black 50%, transparent 100%)', padding: 12});
+/** The ring fits at focus, then the nearest scrollable ancestor scrolls so the host's top sits 3px under the clip edge: the decision is
+ *  taken again, so the browser outline comes back (or the ring goes inset). Never zero indicators. */
+export const FocusRingAfterScroll: Story = {
+  render: (args) => (
+    <View style={{height: 160, width: 320, overflow: 'auto'} as object}>
+      <View style={{paddingTop: 30, paddingBottom: 400, paddingHorizontal: 30, alignItems: 'flex-start'}}>
+        <Button {...args} />
+      </View>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    const host = canvasElement.querySelector<HTMLElement>('[role="button"]')!;
+    let scroller: HTMLElement | null = host.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    if (!scroller) throw new Error('FocusRingAfterScroll: no scrollable ancestor');
+    scroller.scrollTop = 0;
+    host.blur();
+    await userEvent.keyboard('{Shift}');
+    host.focus({preventScroll: true});
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    scroller.scrollTop = 28; // the host sits at y=30 and the ring reaches 5 above it: its top edge is now 3px above the clip
+    const ring = host.querySelector('[data-focus-ring]')!;
+    await waitFor(() => expect(ring.getAttribute('data-focus-ring')).not.toBe('outer-visible'));
+    const hs = getComputedStyle(host);
+    await expect(hs.outlineStyle !== 'none' && parseFloat(hs.outlineWidth) > 0).toBe(true);
+    host.blur();
+  },
+};
+/** The legacy `clip` property (position absolute) cuts the ring at the rect. */
+export const StateLayersLegacyClip: Story = wrapped({position: 'absolute', top: 40, left: 40, padding: 12, clip: 'rect(0px, 1000px, 1000px, 0px)'});
