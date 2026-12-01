@@ -11,7 +11,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {analyse, buildCleanProject, copiedOutsideComponents, VARIANTS} from './vendoring-clean.mjs';
+import {analyse, buildCleanProject, copiedOutsideComponents, KNOWN_FAILING, VARIANTS} from './vendoring-clean.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tscBin = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
@@ -69,4 +69,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log('vendoring check passed: seam files, public .d.ts and a clean-project copy of the theme and components (minus the allowlist in scripts/vendoring-clean.mjs) compile under the strict flags');
+console.log('vendoring check passed: seam files, public .d.ts and a clean-project copy of the theme and components compile under the strict flags' + (KNOWN_FAILING.length ? ` (minus ${KNOWN_FAILING.length} allowlisted file(s) in scripts/vendoring-clean.mjs)` : ' (the KNOWN_FAILING allowlist is empty: every copied file passes)'));

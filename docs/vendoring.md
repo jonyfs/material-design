@@ -64,9 +64,8 @@ cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendor
 - `isolatedModules`
 - `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`
 
-Components on the `KNOWN_FAILING` allowlist (tracked in issue #99) are checked by the regular `pnpm typecheck`
-only (strict, without the extra flags). If your app turns these flags on and a component you copied fails, report
-it; the allowlist shrinks as files are fixed.
+Every copied component and theme file passes these flags: the `KNOWN_FAILING` allowlist (issue #99) is empty.
+If your app turns these flags on and a file you copied fails, report it.
 
 ## Checking it
 
@@ -87,7 +86,8 @@ reaches is copied at the same relative path (`src/fontScale.js`, `src/isDev.js`,
 helper therefore needs no list entry. An import that does not resolve fails the check with a readable message.
 Every copied `.ts` and `.tsx` file is type-checked.
 
-Known failures: a file that does not yet pass the strict flags, or imports one that does (tsc reports the error
-in the imported file wherever it is pulled in), sits on `KNOWN_FAILING` in `scripts/vendoring-clean.mjs`, tracked
-in issue #99. Everything else, including every new component, must pass. The allowlist cleans itself: the check
-fails with `stale allowlist entry, remove it` when an entry no longer fails, so the list only shrinks.
+Known failures: the `KNOWN_FAILING` allowlist in `scripts/vendoring-clean.mjs` is empty (issue #99 is done), so
+every copied file, including every new component, must pass. The mechanism stays for a future exception: a file
+that does not pass the strict flags, or imports one that does (tsc reports the error in the imported file wherever
+it is pulled in), can be listed there, and an empty array is a valid state. The allowlist cleans itself: the check
+fails with `stale allowlist entry, remove it` when an entry no longer fails.

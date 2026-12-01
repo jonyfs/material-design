@@ -30,7 +30,10 @@ const luminance = (hex: string): number => {
 };
 /** WCAG 2.x contrast ratio of two `#rrggbb` colours. */
 export function wcagRatio(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  const la = luminance(a);
+  const lb = luminance(b);
+  const hi = Math.max(la, lb);
+  const lo = Math.min(la, lb);
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -60,11 +63,11 @@ function Card({variant, mode, seed, contrast, engine}: {variant: Variant; mode: 
       {SWATCHES.map(([fill, on, label]) => (
         <View key={fill} style={{backgroundColor: c[fill], borderRadius: 8, paddingVertical: 6, paddingHorizontal: 8, marginBottom: 4, flexDirection: 'row', justifyContent: 'space-between'}}>
           <Text style={{color: c[on], fontSize: 12}}>{label}</Text>
-          <Text style={{color: c[on], fontSize: 12}}>{wcagRatio(c[on], c[fill]).toFixed(1)}:1</Text>
+          <Text style={{color: c[on], fontSize: 12}}>{wcagRatio(c[on] ?? '', c[fill] ?? '').toFixed(1)}:1</Text>
         </View>
       ))}
       <Text style={{color: c.onSurfaceVariant, fontSize: 11, marginTop: 4}}>
-        text on surface {wcagRatio(c.onSurface, c.surface).toFixed(1)}:1
+        text on surface {wcagRatio(c.onSurface ?? '', c.surface ?? '').toFixed(1)}:1
       </Text>
     </View>
   );
