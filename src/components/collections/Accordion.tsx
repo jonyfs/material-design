@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, Pressable, Animated, StyleSheet} from '../../rn';
+import {View, Text, Pressable, Animated, StyleSheet, useReducedMotion} from '../../rn';
+import {motion} from '../../theme/tokens.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
@@ -40,9 +41,10 @@ let uid = 0;
 
 function Chevron({open, color}: {open: boolean; color: string}) {
   const v = React.useRef(new Animated.Value(open ? 1 : 0)).current;
+  const reduced = useReducedMotion();
   React.useEffect(() => {
-    Animated.timing(v, {toValue: open ? 1 : 0, duration: 200, useNativeDriver: true}).start();
-  }, [open]);
+    Animated.timing(v, {toValue: open ? 1 : 0, duration: reduced ? 0 : motion.duration.short4, useNativeDriver: true}).start();
+  }, [open, reduced]);
   const rotate = v.interpolate ? v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '180deg']}) : (open ? '180deg' : '0deg');
   return <Animated.View style={{transform: [{rotate}]}}><Icon name="expand_more" size={24} color={color} /></Animated.View>;
 }

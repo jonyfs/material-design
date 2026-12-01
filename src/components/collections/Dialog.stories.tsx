@@ -4,7 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Dialog',
@@ -59,10 +59,71 @@ export const OpenModalAria: Story = {
       await expect(canvasElement.querySelector('#' + surface.getAttribute('aria-describedby'))?.textContent).toBe('You can keep editing instead.');
     });
     await step('the unnamed scrim is hidden from assistive technology', async () => {
-      const scrim = surface.previousElementSibling as HTMLElement;
+      const scrim = surface.previousElementSibling!.querySelector('[aria-hidden]') as HTMLElement; // the fade wrapper holds the scrim
       await expect(scrim).toHaveAttribute('aria-hidden', 'true');
       await expect(scrim).not.toHaveAttribute('role', 'button');
     });
+  },
+};
+/** Leaving takes the exit duration token (short4, 200ms): the dialog fades out instead of vanishing. */
+export const ExitMotion: Story = {
+  render: (args) => <Demo {...args} initialOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Keep editing'})).click(); // synchronous: no user-event delay eats the 200ms exit
+    await expect(canvasElement.querySelector('[aria-modal]')).not.toBeNull(); // still mounted while it leaves
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+  },
+};
+/**
+ * While it leaves, the dialog is inert: hidden from assistive tech, no longer modal, and a second click
+ * on an action lands on nothing, so the handler runs once.
+ */
+function InertDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
+  const [open, setOpen] = React.useState(false);
+  const [count, setCount] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Open dialog</Button>
+      <ThemedText>{'handler calls: ' + count}</ThemedText>
+      <Dialog {...args} open={open} onDismiss={() => setOpen(false)}
+        actions={<Button variant="text" onPress={() => { setCount((c) => c + 1); setOpen(false); }}>Discard draft</Button>}>
+        Your unsaved changes will be lost.
+      </Dialog>
+    </Stage>
+  );
+}
+export const ExitIsInert: Story = {
+  render: (args) => <InertDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    trigger.focus(); // a keyboard user opens it from the trigger
+    await userEvent.keyboard('{Enter}');
+    const action = await canvas.findByRole('button', {name: 'Discard draft'});
+    const surface = canvas.getByRole('dialog');
+    const rect = action.getBoundingClientRect();
+    action.click(); // first click closes; the 200ms exit starts
+    await step('the exiting surface is aria-hidden and no longer modal', async () => {
+      await waitFor(() => expect(surface.closest('[aria-hidden="true"]')).not.toBeNull());
+      await expect(canvasElement.querySelector('[aria-modal="true"]')).toBeNull();
+    });
+    await step('a second click lands on nothing, so the handler ran once', async () => {
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) as HTMLElement | null;
+      if (hit && action.contains(hit)) hit.click();
+      await expect(canvas.getByText('handler calls: 1')).toBeInTheDocument();
+    });
+    await waitFor(() => expect(canvasElement.querySelector('[aria-hidden="true"][role="dialog"]')).toBeNull());
+  },
+};
+/** Reduced motion: no exit animation, the dialog is gone on the next frame. */
+export const ExitMotionReduced: Story = {
+  globals: {motion: 'reduced'},
+  render: (args) => <Demo {...args} initialOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Keep editing'}));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
   },
 };
 /** An open dialog in a container that is only as tall as its trigger: the surface must keep its content height. */
@@ -118,3 +179,40 @@ export const LongActionLabels: Story = {
   render: (args) => <Demo {...args} />,
 };
 export const RightToLeft: Story = {render: (args) => <Rtl><Demo {...args} /></Rtl>};
+
+/** Focus goes back to the control that opened the dialog, whichever way it closes, and is not lost to the page body while it leaves. */
+export const ExitReturnsFocus: Story = {
+  render: (args) => <InertDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    const openFromKeyboard = async () => {
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await canvas.findByRole('dialog');
+    };
+    await step('Escape returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('an action returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      (await canvas.findByRole('button', {name: 'Discard draft'})).click();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('open, close, open again mid-exit keeps a working dialog', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      trigger.click();
+      await expect(await canvas.findByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};

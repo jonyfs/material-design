@@ -1,7 +1,9 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
 
@@ -41,7 +43,7 @@ export interface BottomSheetProps {
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end'},
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 0},
-  surface: {borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden'},
+  surface: {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge, overflow: 'hidden'},
   handleHit: {height: 28, alignItems: 'center', justifyContent: 'center'},
   handle: {width: 32, height: 4, borderRadius: 2},
   header: {paddingHorizontal: 24, paddingBottom: 8},
@@ -57,18 +59,20 @@ export function BottomSheet({
   const modal = variant === 'modal';
   useModalFocus(open && modal, {ref: surface, onDismiss});
   const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
-  if (!open) return null;
+  const {mounted, fade, rise} = useOverlayMotion(open);
+  if (!mounted) return null;
 
   const sheet = (
-    <View
+    <Animated.View
       ref={surface}
       accessibilityRole={modal ? 'dialog' : undefined}
-      accessibilityViewIsModal={modal || undefined}
+      accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={typeof header === 'string' ? header : undefined}
       style={[
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%'},
         elevation.level1,
+        rise(48),
         style,
       ]}>
       {onHeightChange ? (
@@ -92,14 +96,18 @@ export function BottomSheet({
         </View>
       ) : null}
       <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{children}</ScrollView>
-    </View>
+    </Animated.View>
   );
 
   if (!modal) return <View style={styles.anchor}>{sheet}</View>;
+  /* Leaving, the whole overlay is inert and hidden from assistive tech: no second press reaches an action
+     or the scrim during the exit, and the surface no longer claims to be modal. */
   return (
-    <View style={styles.scrim}>
-      <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
-        accessibilityElementsHidden tabIndex={-1} />
+    <View style={styles.scrim} pointerEvents={open ? undefined : 'none'} {...webProps(open ? {} : {'aria-hidden': true})}>
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, fade]}>
+        <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
+          accessibilityElementsHidden tabIndex={-1} />
+      </Animated.View>
       {sheet}
     </View>
   );

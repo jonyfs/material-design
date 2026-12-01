@@ -37,8 +37,9 @@ import {messageDuration, consume} from './snackbarTimer.js';
  * same-id update. It PAUSES while the pointer is over the snackbar or focus is inside it, and resumes with
  * the time that was left, so a message cannot vanish under the cursor or while a keyboard user is on its
  * action. Escape dismisses the visible message while the pointer is over it or focus is inside it (web), and is ignored otherwise so it cannot close a dialog's Escape. An action press runs its handler and dismisses; the
- * close control dismisses. Nothing here animates, so there is no motion to reduce; the only motion-related
- * rule that applies is that the message never leaves while the user is interacting with it.
+ * close control dismisses. The bar fades out on the exit duration token (`Snackbar` keeps the last message and action
+ * through the exit, and is inert while it leaves); with reduced motion it leaves at once. The motion-related
+ * rule that matters here is that the message never leaves while the user is interacting with it.
  *
  * Accessibility: the live region of `Snackbar` stays mounted for the whole life of the host, empty when
  * nothing shows, so each new message is a change that screen readers announce. `closeLabel` is a prop.
