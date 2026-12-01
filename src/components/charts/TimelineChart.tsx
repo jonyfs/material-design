@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -22,6 +23,8 @@ export interface TimelineChartProps {
   ticks?: string[];
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -32,9 +35,10 @@ export interface TimelineChartProps {
  * both live on a time axis. Labels alternate above and below the line, which is what keeps closely-spaced
  * events readable — the usual failure of this form is overlapping labels, not overlapping marks.
  */
-export function TimelineChart({events = [], min, max, height = 120, ticks = [], title, accessibilityLabel, style}: TimelineChartProps) {
+export function TimelineChart({events = [], min, max, height = 120, ticks = [], title, emptyText = 'No data to show', accessibilityLabel, style}: TimelineChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!events.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
   const padX = 14, midY = height / 2;
   const iw = Math.max(0, w - padX * 2);
   const lo = min ?? Math.min(...events.map(e => e.at), 0);

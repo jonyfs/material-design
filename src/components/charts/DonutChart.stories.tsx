@@ -1,3 +1,4 @@
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DonutChart, GaugeChart, ChartLegend} from './DonutChart';
 import {slices, longSlices} from './sampleData';
@@ -24,7 +25,13 @@ export const Default: Story = {};
 export const Thin: Story = {args: {thickness: 0.16}};
 export const LongLabels: Story = {args: {slices: longSlices, size: 220}};
 export const ManyPoints: Story = {args: {slices: Array.from({length: 16}, (_, i) => ({label: `Segment ${i + 1}`, value: 20 - i}))}};
-export const Empty: Story = {args: {slices: [], centerValue: undefined, centerLabel: undefined}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {slices: [], centerValue: undefined, centerLabel: undefined},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Gauge: Story = {render: () => <GaugeChart value={72} label="CPU" unit="%" />};
 export const GaugeSecondary: Story = {render: () => <GaugeChart value={40} min={0} max={50} size={200} thickness={0.3} label="Latency" unit="ms" accent="secondary" />};

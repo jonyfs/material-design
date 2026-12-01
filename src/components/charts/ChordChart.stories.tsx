@@ -1,3 +1,4 @@
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ChordChart, ArcDiagram, NetworkChart, ParallelCoordinatesChart, ScatterMatrixChart} from './ChordChart';
 import {people, chordLinks, networkNodes, networkLinks, carDimensions, carRows, matrixRows, matrixDimensions, longLabels} from './sampleData';
@@ -23,7 +24,13 @@ export const LongLabels: Story = {args: {nodes: longLabels, links: [
   {from: longLabels[2], to: longLabels[3], value: 5}, {from: longLabels[3], to: longLabels[4], value: 3},
   {from: longLabels[4], to: longLabels[0], value: 2},
 ]}};
-export const Empty: Story = {args: {nodes: [], links: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {nodes: [], links: []},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Arc: Story = {render: () => <ArcDiagram nodes={people} links={chordLinks} title="Arc diagram" />};
 export const ArcEmpty: Story = {render: () => <ArcDiagram nodes={[]} links={[]} />};

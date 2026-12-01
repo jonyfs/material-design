@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Circle, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -23,12 +24,15 @@ export interface ScatterChartProps {
   maxRadius?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
-export function ScatterChart({series = [], height = 200, grid = true, bubble = false, maxRadius = 18, title, accessibilityLabel, style}: ScatterChartProps) {
+export function ScatterChart({series = [], height = 200, grid = true, bubble = false, maxRadius = 18, title, emptyText = 'No data to show', accessibilityLabel, style}: ScatterChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!series.some(s => s.points.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
   const padL = 38, padR = 10, padT = 10, padB = 22;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const all = series.flatMap(s => s.points);

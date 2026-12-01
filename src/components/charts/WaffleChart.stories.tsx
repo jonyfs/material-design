@@ -1,3 +1,4 @@
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {WaffleChart, PictogramChart, SunburstChart, MarimekkoChart, RadialBarChart} from './WaffleChart';
 import {waffleSlices, pictogramRows, hierarchy, marimekkoColumns, radialBarRows} from './sampleData';
@@ -23,7 +24,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Wide: Story = {args: {columns: 20, rows: 5}};
 export const LongLabels: Story = {args: {slices: [{label: 'Completed and verified by QA', value: 50}, {label: 'Waiting on external stakeholder review', value: 30}, {label: 'Not started', value: 20}]}};
-export const Empty: Story = {args: {slices: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {slices: []},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Pictogram: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} title="Orders (each icon = 50)" />};
 export const PictogramPerson: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="person" size={20} />};

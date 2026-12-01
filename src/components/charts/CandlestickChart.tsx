@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -18,6 +19,8 @@ export interface CandlestickChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -29,9 +32,10 @@ export interface CandlestickChartProps {
  * role to begin with. Direction is also carried by the body being HOLLOW when up and filled when down,
  * so the encoding survives without colour at all.
  */
-export function CandlestickChart({candles = [], height = 200, title, accessibilityLabel, style}: CandlestickChartProps) {
+export function CandlestickChart({candles = [], height = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CandlestickChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
   const padL = 40, padR = 8, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const lo = Math.min(...candles.map(c => c.l), 0);

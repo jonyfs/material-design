@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -18,6 +19,8 @@ export interface CirclePackChartProps {
   size?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -29,8 +32,9 @@ export interface CirclePackChartProps {
  * rectangles read as one surface — at the cost of the gaps between them, which encode nothing. Placement
  * is largest-first in a spiral, deterministic so the same data always packs identically.
  */
-export function CirclePackChart({nodes = [], size = 200, title, accessibilityLabel, style}: CirclePackChartProps) {
+export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CirclePackChartProps) {
   const {colors} = useTheme();
+  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} /></View>;
   const sorted = [...nodes].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
   const cx = size / 2, cy = size / 2;
