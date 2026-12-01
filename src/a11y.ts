@@ -49,8 +49,8 @@ const FOCUSABLE =
 
 type ModalFocusOptions = {
   ref?: AnyRef;
-  onDismiss?: () => void;
-  initialFocusRef?: AnyRef;
+  onDismiss?: (() => void) | undefined;
+  initialFocusRef?: AnyRef | undefined;
   trap?: boolean;
   restoreFocus?: boolean;
   /** Whether the surface is still in the tree. An overlay that animates out passes `useOverlayMotion`'s `mounted`. */

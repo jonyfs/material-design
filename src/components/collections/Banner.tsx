@@ -23,7 +23,7 @@ export interface BannerProps {
   tone?: 'info' | 'success' | 'warning' | 'error';
   /** Material Symbol; defaults by tone. Pass `null` for none. */
   icon?: string | null;
-  title?: string;
+  title?: string | undefined;
   /** Accessible name of the dismiss button. */
   dismissLabel?: string;
   children?: React.ReactNode;

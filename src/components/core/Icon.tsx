@@ -33,7 +33,7 @@ export interface IconProps {
   /** Omit on the web and the cascade sizes the icon contextually; required on native. */
   size?: number;
   /** Omit on the web and the cascade tints the icon contextually; required on native. */
-  color?: string;
+  color?: string | undefined;
   /** The filled optical variant. Web only — RN cannot reach the FILL axis. */
   filled?: boolean;
   /**

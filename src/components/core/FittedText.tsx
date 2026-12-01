@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   probe: {alignSelf: 'flex-start'},
 });
 
-type RoleStyle = {fontSize?: number; lineHeight?: number};
+type RoleStyle = {fontSize?: number | undefined; lineHeight?: number | undefined};
 
 export function FittedText({children, roles, minRole, fontScale = 1, style}: FittedTextProps) {
   const {colors, typescale} = useTheme();
@@ -65,7 +65,7 @@ export function FittedText({children, roles, minRole, fontScale = 1, style}: Fit
   const keyOf = (role: string) => `${role}|${fontScale}|${children}`;
   const widths = ladder.map((r) => measured[keyOf(r)]);
   const pick = pickRole(widths, available);
-  const role = ladder[pick ? pick.index : 0];
+  const role = ladder[pick ? pick.index : 0] ?? '';
   const base = scale(role);
 
   const onRoot = (e: LayoutChangeEvent) => {
