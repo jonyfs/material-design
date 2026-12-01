@@ -132,8 +132,8 @@ export function ListDetailLayout({
                 variant="standard"
                 size={48}
                 accessibilityLabel={backLabel}
-                onPress={onBack}
-                icon={<Icon name="arrow_back" style={rtl ? webStyle({transform: [{scaleX: -1}]}) : undefined} />}
+                {...(onBack ? {onPress: onBack} : {})}
+                icon={<Icon name="arrow_back" {...(rtl ? {style: webStyle({transform: [{scaleX: -1}]})} : {})} />}
               />
             </View>
           ) : null}

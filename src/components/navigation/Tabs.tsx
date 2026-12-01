@@ -65,10 +65,11 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
     if (step) next = (idx + step + tabs.length) % tabs.length;
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = tabs.length - 1;
-    if (next < 0 || !tabs[next]) return;
+    const target = next < 0 ? undefined : tabs[next];
+    if (!target) return;
     e.preventDefault();
-    onChange?.(tabs[next].key);
-    nodes.current[tabs[next].key]?.focus?.();
+    onChange?.(target.key);
+    nodes.current[target.key]?.focus?.();
   };
 
   const bar = (

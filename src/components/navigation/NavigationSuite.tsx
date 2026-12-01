@@ -49,18 +49,22 @@ export function NavigationSuite({
   const win = useWindowDimensions();
   const type: NavigationSuiteType = navigationSuiteType(width ?? win.width, height ?? win.height, {drawerWhenExpanded});
 
+  const navState = {
+    ...(activeKey !== undefined ? {activeKey} : {}),
+    ...(onChange ? {onChange} : {}),
+  };
+
   const nav =
     type === 'bar' ? (
-      <NavigationBar destinations={destinations} activeKey={activeKey} onChange={onChange} />
+      <NavigationBar destinations={destinations} {...navState} />
     ) : type === 'drawer' ? (
       <NavigationDrawer
-        headline={drawerHeadline}
+        {...(drawerHeadline !== undefined ? {headline: drawerHeadline} : {})}
         sections={[{items: destinations.map((d) => ({key: d.key, label: d.label, icon: d.icon, badge: d.badge}))}]}
-        activeKey={activeKey}
-        onChange={onChange}
+        {...navState}
       />
     ) : (
-      <WideNavigationRail items={destinations} activeKey={activeKey} onChange={onChange} />
+      <WideNavigationRail items={destinations} {...navState} />
     );
 
   return (
