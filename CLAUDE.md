@@ -9,9 +9,9 @@ All files are written in English (the GitHub Pages docs also ship in pt-BR and e
 pnpm install           # run first: every command below needs node_modules
 pnpm storybook         # dev server on http://127.0.0.1:6006 (fixed port, --exact-port), MCP at /mcp
 pnpm build-storybook   # static build; CI runs this on every pull request
-pnpm test              # calendar-core unit tests (node:test)
+pnpm test              # scripts/run-tests.mjs: node:test over src/**/*.test.js and scripts/**/*.test.mjs, minus the Vitest suite Calendar.test.js and two timing-sensitive calendar-core cases (--test-skip-pattern)
 pnpm test-storybook    # every story as a browser test (Vitest + Playwright); run `pnpm exec playwright install chromium` once first, see docs/testing.md
-pnpm check:vendoring  # strict type-check of every component, src/theme and seam file a consumer copies, in a clean project; the KNOWN_FAILING allowlist is empty by default; see [README](README.md) "Vendoring" and [docs/vendoring.md](docs/vendoring.md); slower than pnpm test, run it when you touch src/rn.ts, a11y.ts, svg.ts, blur.tsx, webStyle.ts or a .d.ts
+pnpm check:vendoring  # strict type-check of every component, src/theme and seam file a consumer copies, in a clean project; the KNOWN_FAILING allowlist is empty by default; see [README](README.md) "Vendoring" and [docs/vendoring.md](docs/vendoring.md); slower than pnpm test, run it when you touch any file listed by `pnpm check:vendoring --list` or a seam or helper named in docs/vendoring.md
 pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
 ```
 
