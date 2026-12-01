@@ -16,6 +16,7 @@ const destinations: NavDestination[] = [
 const meta = {
   title: 'Navigation/NavigationBar',
   component: NavigationBar,
+  tags: ['autodocs'],
   args: {destinations, activeKey: 'home'},
   argTypes: {activeKey: {control: 'select', options: destinations.map((d) => d.key)}},
   render: (args) => {

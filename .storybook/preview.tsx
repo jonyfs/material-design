@@ -47,9 +47,6 @@ function Surface({children, viewMode}: {children: React.ReactNode; viewMode?: st
 }
 
 const preview: Preview = {
-  // Autodocs is also set per file (tags: ['autodocs'], enforced by pnpm check:stories). This global tag stays only
-  // until the files on the check:stories allowlist carry their own; then delete it. Opt a file out with tags: ['!autodocs'].
-  tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
     controls: {expanded: true, sort: 'requiredFirst', matchers: {color: /(background|color)$/i, date: /Date$/i}},
