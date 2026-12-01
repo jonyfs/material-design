@@ -288,3 +288,34 @@ test('import-looking text in strings, templates and trailing comments is not fol
     rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('an ambient .d.ts the consumer copies (rn-web.d.ts) is a root of the clean project: a prop declared only there type-checks, a sibling contract .d.ts is not a root', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {spawnSync} = await import('node:child_process');
+  const {createRequire} = await import('node:module');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-amb-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-ambo-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of SEAMS) put(f);
+    put('src/rn-web.d.ts', "import 'react-native';\ndeclare module 'react-native' { interface TextInputProps { focusRing?: boolean } }\n");
+    put('src/components/x/A.tsx', "import {TextInput} from 'react-native';\nexport const A = () => <TextInput focusRing />;\n");
+    put('src/theme/t.ts');
+    put('src/components/x/helper.js');
+    put('src/components/x/helper.d.ts', 'export const nope: number = "not a number";\n'); // a sibling contract: must not become a root
+    buildCleanProject(out, repo);
+    const cfg = JSON.parse(readFileSync(join(out, VARIANTS[0].file), 'utf8'));
+    assert.ok(cfg.files.includes('src/rn-web.d.ts'), 'rn-web.d.ts must be a root');
+    assert.ok(!cfg.files.some((f) => f.startsWith('src/components/') && f.endsWith('.d.ts')), 'sibling .d.ts must not be a root');
+    for (const v of VARIANTS) {
+      const r = spawnSync(process.execPath, [tsc, '-p', v.file, '--pretty', 'false'], {cwd: out, encoding: 'utf8'});
+      assert.doesNotMatch(`${r.stdout}${r.stderr}`, /A\.tsx/, `${v.name}: focusRing declared in rn-web.d.ts must type-check`);
+    }
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
