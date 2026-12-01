@@ -1,5 +1,6 @@
 import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
+import {state} from '../../theme/tokens.js';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Chip, ChipSet} from './Chip';
 import {View} from '../../rn';
@@ -104,5 +105,17 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(0));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]);
+  },
+};
+
+/** Disabled follows M3: the chip itself stays opaque, its content is 38% and its outline 12% (not the whole chip at 38%). */
+export const DisabledTokens: Story = {
+  args: {disabled: true},
+  play: async ({canvasElement}) => {
+    const chip = await within(canvasElement).findByRole('button');
+    await expect(Number(getComputedStyle(chip).opacity)).toBe(1);
+    const opacities = [...chip.querySelectorAll('*')].map((n) => Number(getComputedStyle(n).opacity));
+    await expect(opacities.some((o) => Math.abs(o - state.disabledContent) < 0.005)).toBe(true);
+    await expect(opacities.some((o) => Math.abs(o - state.disabledContainer) < 0.005)).toBe(true);
   },
 };
