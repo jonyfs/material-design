@@ -1,6 +1,7 @@
 import React from 'react';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Platform, View} from '../../rn';
 import {Switch} from './Switch';
 import {TextScaleContext} from '../TouchTarget';
@@ -61,12 +62,13 @@ export const ToggleInteraction: Story = {
 };
 
 /** The track is the switch's first child that is not the invisible web touch target (`TouchTarget`, aria-hidden). */
+const thumbOf = (sw: Element) => sw.querySelector('[data-testid="switch-thumb"]') as HTMLElement;
 const trackOf = (sw: Element) => sw.querySelector(':scope > :not([data-md-touch-target])') as HTMLElement;
 
 /** Thumb left edge relative to the track, sampled once per animation frame for `ms`. */
 async function sampleThumb(sw: HTMLElement, ms: number, taps: number[] = [0]) {
   const track = trackOf(sw);
-  const thumb = track.firstElementChild as HTMLElement;
+  const thumb = thumbOf(sw);
   const read = () => thumb.getBoundingClientRect().left - track.getBoundingClientRect().left;
   const samples: number[] = [read()];
   const t0 = performance.now();
@@ -160,7 +162,7 @@ export const RtlMirrors: Story = {
     const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
     await wait(300);
     const track = trackOf(sw);
-    const thumb = track.firstElementChild as HTMLElement;
+    const thumb = thumbOf(sw);
     const edge = () => Math.round(track.getBoundingClientRect().right - thumb.getBoundingClientRect().right);
     await expect(edge()).toBe(OFF_X);
     await userEvent.click(sw);
@@ -172,7 +174,7 @@ export const RtlMirrors: Story = {
 /** Thumb width while the pointer is held down on the switch, then released. Reduced motion keeps it instant. */
 async function pressedWidths(canvasElement: HTMLElement) {
   const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
-  const thumb = () => trackOf(sw).firstElementChild as HTMLElement;
+  const thumb = () => thumbOf(sw);
   const width = () => Math.round(thumb().getBoundingClientRect().width);
   await wait(100);
   const rest = width();
@@ -228,5 +230,29 @@ export const HitTarget200: Story = {
   decorators: [(Story) => <TextScaleContext.Provider value={2}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>],
   play: async ({canvasElement}) => {
     expectHitTarget(await within(canvasElement).findByRole('switch'), {height: 96, width: 96});
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="switch"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="switch"]')[0]);
+  },
+};
+
+/** M3 paints the handle above the state layer: the halo is a sibling before the thumb, never inside it, so the fill is not tinted. */
+export const ThumbAboveStateLayer: Story = {
+  args: {accessibilityLabel: 'Layer order', value: true},
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch', {name: 'Layer order'});
+    await userEvent.hover(sw);
+    await waitFor(() => expect(findStateLayers(sw).length).toBeGreaterThan(0));
+    const thumb = thumbOf(sw);
+    for (const layer of findStateLayers(sw)) {
+      await expect(thumb.contains(layer)).toBe(false);
+      await expect(Boolean(thumb.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_PRECEDING)).toBe(true);
+    }
+    await userEvent.unhover(sw);
   },
 };
