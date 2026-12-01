@@ -122,6 +122,22 @@ export const SecondaryIndicatorUnderTabRtl: Story = {
   play: async ({canvasElement}) => expectIndicatorUnder(canvasElement),
 };
 
+/** Web: a tablist holds only tabs (or presentational nodes such as the indicator), never buttons. */
+export const TablistContainsOnlyTabs: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
+    const lists = canvasElement.querySelectorAll('[role="tablist"]');
+    await expect(lists.length).toBeGreaterThan(0);
+    for (const list of lists) {
+      for (const child of Array.from(list.children)) {
+        const role = child.getAttribute('role');
+        await expect(role === 'tab' || role === 'presentation' || role === 'none' || role === null).toBe(true);
+        await expect(child.querySelector('[role="button"]')).toBeNull();
+      }
+    }
+  },
+};
+
 /** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {

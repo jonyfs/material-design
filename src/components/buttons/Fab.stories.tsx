@@ -77,6 +77,31 @@ export const WarnsOncePerMount: Story = {
   },
 };
 
+/** StrictMode renders twice and remounts effects in development; the missing-name warning must still fire exactly once. */
+export const WarnsOnceUnderStrictMode: Story = {
+  args: {accessibilityLabel: undefined},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <React.StrictMode>
+        <View>
+          <Fab {...args} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+        </View>
+      </React.StrictMode>
+    );
+  },
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Rerender'}));
+    const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Fab:'));
+    await expect(calls).toHaveLength(1);
+  },
+};
+
 const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
 
 /** The FAB is 56dp already, so text size changes nothing. Measured with real hit tests (web). */
