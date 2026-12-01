@@ -63,7 +63,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
           hitSlop={labelSlop} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
           {({pressed, hovered, focused}: PressState) => (<>
-          <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed} hovered={hovered} focused={focused} />
+          <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
@@ -98,7 +98,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         style,
       ]}>
       {({pressed, hovered, focused}: PressState) => (<>
-      <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed} hovered={hovered} focused={focused} />
+      <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       {disabled ? null : <TouchTarget slop={slop} border={filled ? 0 : 1} />}
       {showCheck ? <Icon name="check" size={18} color={colors.onSecondaryContainer} />
         : icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}

@@ -57,7 +57,7 @@ export function Radio({
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
       {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
-      <StateLayer color={selected ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+      <StateLayer color={error ? colors.error : selected ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       <View style={[styles.ring, {borderColor: error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant}]}>
         {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}
       </View>
