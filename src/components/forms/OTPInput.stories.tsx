@@ -101,3 +101,13 @@ export const TextScale2x: Story = {
     await expectGrowsWithText(digit.parentElement as HTMLElement, digit, 56);
   },
 };
+
+/** Text scale 2x, single-field variant: the one field is 56dp at least and grows with the digits instead of clipping them. */
+export const SingleField2x: Story = {
+  globals: {textScale: '2'},
+  args: {variant: 'single', value: '123456'},
+  play: async ({canvasElement}) => {
+    const field = within(canvasElement).getByRole('textbox');
+    await expectGrowsWithText(field, field, 56);
+  },
+};

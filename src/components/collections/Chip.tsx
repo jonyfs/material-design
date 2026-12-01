@@ -4,10 +4,9 @@ import {useTheme} from '../../theme/ThemeContext';
 import {state} from '../../theme/tokens.js';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
-import {denseFontScale} from '../../fontScale.js';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
-import {chipSemantics, removeName} from './chipA11y';
+import {chipSemantics, removeName, chipLabelProps} from './chipA11y';
 import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
 import {chipSlops} from '../targetSlop';
 
@@ -79,7 +78,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
-          <Text numberOfLines={1} {...denseFontScale} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+          <Text {...chipLabelProps(variant, true)} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
           </>)}
         </Pressable>
         <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={[{borderRadius: 9}, content]}>
@@ -121,7 +120,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           ellipsis fired on labels that fit and the raster read "Desi…", "Engineeri…". A chip label is
           one or two short words by contract and the box can never be compressed below content width,
           so the clamp could only ever fire spuriously. */}
-      <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+      <Text {...chipLabelProps(variant, !!onClose)} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
       {variant === 'input' && onClose ? (
         /* The glyph is 18dp, so `closeSlop` reaches 15dp each side (48dp wide) and follows the text size. The
            close affordance is the smallest target in the library. */
