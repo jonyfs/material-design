@@ -9,7 +9,7 @@ canvas and in docs pages (`.storybook/preview.tsx`, `Environment`).
 | --- | --- | --- |
 | Direction | Left to right, Right to left | Sets `dir` and CSS `direction` on the story wrapper and on `<html>`. Rows flip, text aligns to the end edge. |
 | Text scale | 1x, 1.5x, 2x | Feeds `TextScaleContext` (the minimum touch target grows to 48 x scale) and applies CSS `zoom` to the canvas. |
-| Motion | Full motion, Reduced motion | Sets `globalThis.__mdReducedMotion`, which `useReducedMotion` reads (see `src/a11y.ts`). The wrapper remounts so components pick it up. |
+| Motion | Full motion, Reduced motion | Sets `globalThis.__mdReducedMotion` to true for Reduced motion and leaves it unset for Full motion (so the OS preference applies), which `useReducedMotion` reads (see `src/a11y.ts`). The wrapper remounts so components pick it up. |
 
 Limits. react-native-web has no system font scale, so `useWindowDimensions().fontScale` stays 1 in the browser
 and the real hook cannot be driven; `zoom` scales the whole canvas (text, spacing and icons together), which is
