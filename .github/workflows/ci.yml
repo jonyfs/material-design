@@ -32,3 +32,25 @@ jobs:
       - name: Audit production dependencies (non-blocking)
         run: pnpm audit --prod
         continue-on-error: true
+
+  storybook-tests:
+    name: storybook-tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Non-required while it earns trust; drop this line after about two weeks of green runs.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the Chromium headless shell
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm test-storybook --shard=${{ matrix.shard }}/2
