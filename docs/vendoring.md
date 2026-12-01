@@ -16,6 +16,7 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | `a11y.ts` | Implementation of those hooks (imported by `rn.ts`) |
 | `svg.ts` | `react-native-svg` re-exports used by `MaterialShape`, `LinearWavyProgress`, `LoadingIndicator` |
 | `blur.tsx` | `BlurView` and `hasNativeBlur` for `GlassSurface`; a translucent `View` by default, replace it to use a native blur |
+| `rtl.ts` | `isRtlElement(el, flag)` and `elementDirection(el)`: the computed `direction` of a DOM element, so arrow keys mirror under `dir="rtl"` even with the React Native flag off; the flag is the fallback without a DOM |
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
 
 Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` file): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
@@ -29,7 +30,7 @@ The complete set the resolver copies besides `src/components` and `src/theme` (a
 resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/catalogue-node.js`, see above.
 
 - Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
-- Shared helpers: `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
+- Shared helpers: `src/rtl.ts`, `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
 - Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
 
 `rn-web.d.ts` is an ambient declaration file: nothing imports it, so a consumer who copies it must also list it in the `include` (or `files`) of their tsconfig, or props such as `focusRing`, `onHoverIn` and `onClick` do not type-check. The check does the same: it is a root of the clean project. Other `.d.ts` files next to components are typings of a sibling `.js` file and are found through the import, so they are not roots.

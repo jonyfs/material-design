@@ -1,7 +1,8 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Rating} from './Rating';
-import {within, expect, waitFor} from 'storybook/test';
+import {within, expect, waitFor, userEvent} from 'storybook/test';
+import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
@@ -70,3 +71,36 @@ export const AriaChecked: Story = {
     await expect(canvasElement.querySelector('[aria-checked="false"]')).not.toBeNull();
   },
 };
+
+const ratingBox = (v: number, onChange: (n: number) => void) => <Rating value={v} max={5} label="Rating" onChange={onChange} />;
+const Controlled = ({start}: {start: number}) => { const [v, setV] = React.useState(start); return ratingBox(v, setV); };
+const stars = (root: HTMLElement) => within(root).getAllByRole('radio');
+const checkedCount = (root: HTMLElement) => stars(root).findIndex((s) => s.getAttribute('aria-checked') === 'true') + 1;
+/**
+ * LTR: the first star is on the left, so ArrowRight goes up (toward the last star) and ArrowLeft goes down.
+ */
+export const KeyboardLtr: Story = {
+  render: () => <Controlled start={3} />,
+  play: async ({canvasElement}) => {
+    stars(canvasElement)[2]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(4));
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(2));
+  },
+};
+/* Decision: the row mirrors in RTL (the first star is on the right), so the arrows follow the visual direction:
+   ArrowRight moves toward the first star and lowers the value; ArrowLeft raises it. */
+const rtlRatingPlay: Story['play'] = async ({canvasElement}) => {
+  const all = stars(canvasElement);
+  await expect(all[0]!.getBoundingClientRect().left).toBeGreaterThan(all[4]!.getBoundingClientRect().left);
+  all[2]!.focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await waitFor(() => expect(checkedCount(canvasElement)).toBe(2));
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  await waitFor(() => expect(checkedCount(canvasElement)).toBe(4));
+};
+/** `dir="rtl"` without the React Native flag. */
+export const KeyboardRtlDirOnly: Story = {render: () => <Controlled start={3} />, decorators: [rtlDirOnly], play: rtlRatingPlay};
+/** `dir="rtl"` with the flag on. */
+export const KeyboardRtlDirAndFlag: Story = {render: () => <Controlled start={3} />, decorators: [rtlDirAndFlag], play: rtlRatingPlay};

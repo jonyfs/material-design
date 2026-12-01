@@ -6,6 +6,7 @@ import {Icon} from '../core/Icon';
 import {View, Text, I18nManager} from '../../rn';
 import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl, rtl} from './storyFrames';
+import {rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const tabs = [
   {key: 'overview', label: 'Overview'},
@@ -163,14 +164,7 @@ export const FocusRingAboveNeighbours: Story = {
 
 /* Keyboard roving. The direction comes from the DOM (`dir`), with the app flag as fallback: the flag story
    sets both, the DOM-only story sets just `dir`. */
-const rtlFlag = (Story: React.ComponentType) => {
-  const Frame = () => {
-    I18nManager.isRTL = true;
-    React.useEffect(() => () => { I18nManager.isRTL = false; }, []);
-    return <View {...({dir: 'rtl'} as object)}><Story /></View>;
-  };
-  return <Frame />;
-};
+const rtlFlag = rtlDirAndFlag;
 const tabEls = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
 const selectedLabel = (root: HTMLElement) => tabEls(root).find((t) => t.getAttribute('aria-selected') === 'true')?.textContent;
 /** Focus tab `from` (the roving stop), then press `key`; selection follows focus. */
@@ -252,4 +246,14 @@ export const KeyboardDomDirRtlFlipsArrows: Story = {
     await userEvent.keyboard('{ArrowLeft}');
     await expectOn(canvasElement, 'Activity', 1);
   },
+};
+
+/* Leak guard for the decorator above: the first story runs under the flag, the second runs right after it
+   with no decorator and must find the flag back where it was. */
+export const FlagDecoratorSetsFlag: Story = {
+  decorators: [rtlFlag],
+  play: async () => { await expect(I18nManager.isRTL).toBe(true); },
+};
+export const FlagDecoratorDoesNotLeak: Story = {
+  play: async () => { await expect(I18nManager.isRTL).toBe(false); },
 };

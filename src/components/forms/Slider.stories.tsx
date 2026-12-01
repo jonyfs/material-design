@@ -5,6 +5,7 @@ import {Slider} from './Slider';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
+import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const meta = {
   title: 'Forms/Slider',
@@ -75,3 +76,35 @@ export const HitTarget200: Story = {
     expectHitTarget((await within(canvasElement).findByRole('slider', {name: 'Volume'})), {height: 48, width: 48});
   },
 };
+
+/* The thumb is the last child of the slider; its left edge is where it visually sits. */
+const thumbLeft = (slider: HTMLElement) => (slider.lastElementChild as HTMLElement).getBoundingClientRect().left;
+
+/** LTR: ArrowRight raises the value and the thumb moves right; ArrowLeft lowers it and the thumb moves left. */
+export const KeyboardLtrThumbFollowsArrows: Story = {
+  args: {value: 40},
+  play: async ({canvasElement}) => {
+    const slider = await within(canvasElement).findByRole('slider', {name: 'Volume'});
+    slider.focus();
+    const x0 = thumbLeft(slider);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(slider).toHaveAttribute('aria-valuenow', '41');
+    await expect(thumbLeft(slider)).toBeGreaterThan(x0);
+  },
+};
+
+const rtlThumbPlay: Story['play'] = async ({canvasElement}) => {
+  const slider = await within(canvasElement).findByRole('slider', {name: 'Volume'});
+  slider.focus();
+  const x0 = thumbLeft(slider);
+  /* The track is mirrored, so "toward the end" is toward the left: ArrowLeft raises the value and the thumb goes left. */
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+  await expect(slider).toHaveAttribute('aria-valuenow', '45');
+  await expect(thumbLeft(slider)).toBeLessThan(x0);
+  await userEvent.keyboard('{ArrowRight}');
+  await expect(slider).toHaveAttribute('aria-valuenow', '44');
+};
+/** A page with `dir="rtl"` and no React Native flag: the arrows follow the mirrored track (ArrowLeft raises the value). */
+export const KeyboardRtlDirOnly: Story = {args: {value: 40}, decorators: [rtlDirOnly], play: rtlThumbPlay};
+/** `dir="rtl"` with the flag on: same behaviour. */
+export const KeyboardRtlDirAndFlag: Story = {args: {value: 40}, decorators: [rtlDirAndFlag], play: rtlThumbPlay};

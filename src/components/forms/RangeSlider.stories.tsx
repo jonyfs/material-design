@@ -1,10 +1,11 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RangeSlider} from './RangeSlider';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
+import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const meta = {
   title: 'Forms/RangeSlider',
@@ -81,5 +82,33 @@ export const AriaDisabled: Story = {
     const s = await within(canvasElement).findAllByRole('slider');
     await expect(s[0]).toHaveAttribute('aria-disabled', 'true');
     await expect(s[0]).toHaveAttribute('tabindex', '-1');
+  },
+};
+
+const rtlRangePlay: Story['play'] = async ({canvasElement}) => {
+  const thumbs = await within(canvasElement).findAllByRole('slider');
+  const first = thumbs[0] as HTMLElement;
+  first.focus();
+  const x0 = first.getBoundingClientRect().left;
+  /* Mirrored track: ArrowLeft raises the value, and the thumb moves left. */
+  await userEvent.keyboard('{ArrowLeft}');
+  await expect(first).toHaveAttribute('aria-valuenow', '21');
+  await expect(first.getBoundingClientRect().left).toBeLessThan(x0);
+  await userEvent.keyboard('{ArrowRight}');
+  await expect(first).toHaveAttribute('aria-valuenow', '20');
+};
+/** `dir="rtl"` without the React Native flag: the arrows follow the mirrored track. */
+export const KeyboardRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rtlRangePlay};
+/** `dir="rtl"` with the flag on: same behaviour. */
+export const KeyboardRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rtlRangePlay};
+/** LTR: ArrowRight raises the value and moves the thumb right. */
+export const KeyboardLtr: Story = {
+  play: async ({canvasElement}) => {
+    const first = (await within(canvasElement).findAllByRole('slider'))[0] as HTMLElement;
+    first.focus();
+    const x0 = first.getBoundingClientRect().left;
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(first).toHaveAttribute('aria-valuenow', '21');
+    await expect(first.getBoundingClientRect().left).toBeGreaterThan(x0);
   },
 };
