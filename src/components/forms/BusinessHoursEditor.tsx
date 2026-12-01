@@ -8,6 +8,16 @@ import {IconButton} from '../buttons/IconButton';
 import {Button} from '../buttons/Button';
 import {withAlpha} from './TextField';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {MIN_TARGET} from '../targetSlop';
+
+/** Gap between the interval row and the links under it, in dp. */
+const BODY_GAP = 8;
+/** Height of a time box. */
+const TIME_HEIGHT = 44;
+/** What a time box claims above and below itself to reach the 48dp minimum. */
+const TIME_REACH = (MIN_TARGET - TIME_HEIGHT) / 2;
+/** What the links may claim upward: the gap minus the reach the time boxes above already use. */
+const LINK_TOP_CAP = BODY_GAP - TIME_REACH;
 
 /**
  * Opening hours for each weekday, with breaks — the shop's base availability.
@@ -58,7 +68,7 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
   const input = React.useRef<any>(null);
   /* The field is 44dp tall: 2dp above and below reach 48dp. The invisible target belongs to a wrapper that is not a
      tab stop and hands the press to the input, so a tap just above or below the box still focuses it. */
-  const slop = useSlop(84, 44, {y: 2});
+  const slop = useSlop(84, TIME_HEIGHT, {y: TIME_REACH});
   const fmt = (t: string) => { const d = t.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
   /* The invisible target is web-only, so the Pressable that carries it is too; on device the input is the only node
      and takes the slop as its own hitSlop. */
@@ -131,12 +141,12 @@ export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labe
                   </View>
                 ))}
                 {disabled ? null : <View style={styles.links}>
-                  {/* The row above is 8dp away and its time boxes need 2dp of that to reach 48dp, so reach up at most 6dp. */}
-                  <Button variant="text" icon={<Icon name="add" />} maxSlop={{top: 6}}
+                  {/* The row above is BODY_GAP away and its time boxes need TIME_REACH of that to reach 48dp, so reach up at most LINK_TOP_CAP. */}
+                  <Button variant="text" icon={<Icon name="add" />} maxSlop={{top: LINK_TOP_CAP}}
                     onPress={() => { const last = day.intervals[day.intervals.length - 1]; set(i, {...day, intervals: [...day.intervals, {start: last ? last.end : '13:00', end: '19:00'}]}); }}>
                     {L.addBreak}
                   </Button>
-                  {i === 0 ? <Button variant="text" icon={<Icon name="content_copy" />} maxSlop={{top: 6}} onPress={() => copyToWeekdays(0)}>{L.copy}</Button> : null}
+                  {i === 0 ? <Button variant="text" icon={<Icon name="content_copy" />} maxSlop={{top: LINK_TOP_CAP}} onPress={() => copyToWeekdays(0)}>{L.copy}</Button> : null}
                 </View>}
               </View>
             ) : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{L.closed}</Text>}
@@ -152,8 +162,8 @@ const styles = StyleSheet.create({
   day: {paddingVertical: 12, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
   name: {flex: 1},
-  body: {gap: 8},
+  body: {gap: BODY_GAP},
   row: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  time: {width: 84, height: 44, textAlign: 'center', paddingHorizontal: 8},
+  time: {width: 84, height: TIME_HEIGHT, textAlign: 'center', paddingHorizontal: 8},
   links: {flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginStart: -12},
 });

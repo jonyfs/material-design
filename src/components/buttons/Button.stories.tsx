@@ -16,6 +16,8 @@ const meta = {
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},
     align: {control: 'select', options: ['center', 'start']},
     disabled: {control: 'boolean'},
+    minTarget: {control: 'number'},
+    maxSlop: {control: 'object'},
   },
 } satisfies Meta<typeof Button>;
 
@@ -109,5 +111,17 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Save changes'})), {height: 96, width: 48});
+  },
+};
+
+/** `maxSlop` caps how far the invisible target reaches past each side: at a 96dp minimum the target would reach 28dp
+ * above and below the 40dp button, and the cap holds the top at 6dp while the bottom stays free. */
+export const MaxSlop: Story = {
+  args: {minTarget: 96, maxSlop: {top: 6}},
+  play: async ({canvasElement}) => {
+    const m = expectHitTarget(await within(canvasElement).findByRole('button', {name: 'Save changes'}), {height: 40, width: 48});
+    await expect(m.reach.top).toBeGreaterThanOrEqual(5);
+    await expect(m.reach.top).toBeLessThanOrEqual(7);
+    await expect(m.reach.bottom).toBeGreaterThanOrEqual(27);
   },
 };

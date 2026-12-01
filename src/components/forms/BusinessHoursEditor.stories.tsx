@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BusinessHoursEditor, type DayHours} from './BusinessHoursEditor';
-import {within} from 'storybook/test';
+import {expect, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
@@ -59,5 +59,19 @@ export const HitTarget200: Story = {
   decorators: [(Story) => <TextScaleContext.Provider value={2}><Story /></TextScaleContext.Provider>],
   play: async ({canvasElement}) => {
     expectHitTarget(await within(canvasElement).findByLabelText('Monday interval 1 start'), {height: 48, width: 48});
+  },
+};
+
+/** Both links under a day ("Add break", "Copy to weekdays") cap their reach upward at 6dp (the 8dp gap minus the 2dp the
+ * time boxes above use) while the bottom stays free. */
+export const LinksCapTopReach: Story = {
+  decorators: [(Story) => <TextScaleContext.Provider value={2}><Story /></TextScaleContext.Provider>],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const name of ['Add break', 'Copy to weekdays']) {
+      const m = expectHitTarget((await c.findAllByRole('button', {name}))[0], {height: 40, width: 48});
+      await expect(m.reach.top).toBeGreaterThanOrEqual(5);
+      await expect(m.reach.top).toBeLessThanOrEqual(7);
+    }
   },
 };
