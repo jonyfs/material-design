@@ -161,8 +161,8 @@ export const FocusRingAboveNeighbours: Story = {
   },
 };
 
-/* Keyboard roving. The handler reads `I18nManager.isRTL` (the app-level direction), not the DOM `dir`, so the
-   RTL story sets both: `dir` for layout and the flag for the arrow mapping. */
+/* Keyboard roving. The direction comes from the DOM (`dir`), with the app flag as fallback: the flag story
+   sets both, the DOM-only story sets just `dir`. */
 const rtlFlag = (Story: React.ComponentType) => {
   const Frame = () => {
     I18nManager.isRTL = true;
@@ -242,12 +242,14 @@ export const KeyboardRtl: Story = {
   },
 };
 
-/** Web: a `dir="rtl"` frame alone does not flip the arrows, because the handler reads the app direction flag, not the DOM. */
-export const KeyboardDomDirOnly: Story = {
+/** Web: a `dir="rtl"` frame alone (no React Native flag) flips the arrows too: the direction comes from the DOM, like the indicator. */
+export const KeyboardDomDirRtlFlipsArrows: Story = {
   args: {activeKey: 'activity'},
   decorators: [rtl],
   play: async ({canvasElement}) => {
     await press(canvasElement, 1, '{ArrowRight}');
-    await expectOn(canvasElement, 'Files', 2);
+    await expectOn(canvasElement, 'Overview', 0);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expectOn(canvasElement, 'Activity', 1);
   },
 };

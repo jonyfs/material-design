@@ -58,3 +58,16 @@ export function inferRtl(xs: Array<number | undefined>, fallback: boolean): bool
   if (xs.length < 2 || first === undefined || last === undefined || first === last) return fallback;
   return first > last;
 }
+
+/**
+ * Index step for an arrow key: ArrowRight is +1 in LTR and -1 in RTL (WAI-ARIA tabs), ArrowLeft the
+ * opposite, anything else 0. The direction is the computed DOM `direction` of the tablist when known
+ * (exact on web, wherever it was set: `dir`, CSS, a mirrored ancestor); otherwise it is inferred from
+ * where the tabs landed, and with one or no measured tab that falls back to `I18nManager.isRTL`.
+ * Layout inference alone is not enough: a single tab or tabs not yet measured give no signal.
+ */
+export function arrowStep(key: string, o: {domDirection?: string | undefined; xs: Array<number | undefined>; flag: boolean}): number {
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft') return 0;
+  const rtl = o.domDirection === 'rtl' ? true : o.domDirection === 'ltr' ? false : inferRtl(o.xs, o.flag);
+  return (key === 'ArrowRight') === rtl ? -1 : 1;
+}
