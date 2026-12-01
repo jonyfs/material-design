@@ -6,6 +6,7 @@ import {Rtl} from '../collections/StoryText';
 
 const meta = {
   title: 'Expressive/DatePicker',
+  tags: ['autodocs'],
   component: DatePicker,
   args: {value: '2026-06-15', month: 5, year: 2026, mode: 'calendar', locale: 'en-US', firstDayOfWeek: 0},
   argTypes: {

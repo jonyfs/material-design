@@ -47,7 +47,8 @@ function Surface({children, viewMode}: {children: React.ReactNode; viewMode?: st
 }
 
 const preview: Preview = {
-  // Every story file gets an autodocs page; opt a file out with `tags: ['!autodocs']`.
+  // Autodocs is also set per file (tags: ['autodocs'], enforced by pnpm check:stories). This global tag stays only
+  // until the files on the check:stories allowlist carry their own; then delete it. Opt a file out with tags: ['!autodocs'].
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',

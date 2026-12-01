@@ -16,6 +16,7 @@ const commands: Command[] = [
 
 const meta = {
   title: 'Navigation/CommandPalette',
+  tags: ['autodocs'],
   component: CommandPalette,
   args: {open: true, commands, placeholder: 'Search commands', emptyText: 'No matching commands'},
   argTypes: {

@@ -11,6 +11,7 @@ const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon 
 
 const meta = {
   title: 'Navigation/AppBarWithSearch',
+  tags: ['autodocs'],
   component: AppBarWithSearch,
   args: {placeholder: 'Search mail', query: '', trailing},
   argTypes: {placeholder: {control: 'text'}, query: {control: 'text'}, onExpand: {action: 'expand'}},

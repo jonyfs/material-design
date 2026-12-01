@@ -4,6 +4,7 @@ import {LinearWavyProgress, CircularWavyProgress} from './LinearWavyProgress';
 
 const meta = {
   title: 'Expressive/LinearWavyProgress',
+  tags: ['autodocs'],
   component: LinearWavyProgress,
   args: {value: 0.6, amplitude: 4, wavelength: 40, thickness: 4, width: 280},
   argTypes: {
@@ -18,7 +19,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Determinate: Story = {};
+export const Default: Story = {};
 export const Indeterminate: Story = {args: {value: undefined}};
 export const Flat: Story = {args: {amplitude: 0}};
 export const Thick: Story = {args: {thickness: 8, amplitude: 6}};

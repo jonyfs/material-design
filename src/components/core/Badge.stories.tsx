@@ -5,7 +5,7 @@ const meta = {
   title: 'Core/Badge',
   component: Badge,
   // Example for storybook-addon-tag-badges (see docs/storybook-toolbar.md).
-  tags: ['new'],
+  tags: ['autodocs', 'new'],
   args: {count: 3, label: 'unread messages'},
   argTypes: {
     count: {control: 'number'},

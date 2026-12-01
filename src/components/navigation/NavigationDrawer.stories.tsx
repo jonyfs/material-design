@@ -24,6 +24,7 @@ const sections: DrawerSection[] = [
 
 const meta = {
   title: 'Navigation/NavigationDrawer',
+  tags: ['autodocs'],
   component: NavigationDrawer,
   args: {sections, activeKey: 'inbox', headline: 'Mail'},
   argTypes: {activeKey: {control: 'text'}, headline: {control: 'text'}},

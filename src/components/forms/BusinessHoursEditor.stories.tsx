@@ -10,6 +10,7 @@ const week: DayHours[] = [day(true), day(true), day(true), day(true), day(true),
 
 const meta = {
   title: 'Forms/BusinessHoursEditor',
+  tags: ['autodocs'],
   component: BusinessHoursEditor,
   args: {value: week, disabled: false},
   argTypes: {disabled: {control: 'boolean'}},

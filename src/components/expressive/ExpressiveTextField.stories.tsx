@@ -6,6 +6,7 @@ import {Icon} from '../core/Icon';
 
 const meta = {
   title: 'Expressive/ExpressiveTextField',
+  tags: ['autodocs'],
   component: ExpressiveTextField,
   args: {label: 'Email', placeholder: 'name@example.com', supporting: 'We never share your address', shape: 'rounded', tone: 'tonal', labelPosition: 'inside'},
   argTypes: {
@@ -19,6 +20,8 @@ const meta = {
   },
   render: (args) => {
     const [value, setValue] = React.useState(args.value ?? '');
+    // Resync when the value control (or a story's args) changes, otherwise the control does nothing.
+    React.useEffect(() => setValue(args.value ?? ''), [args.value]);
     return <ExpressiveTextField {...args} value={value} onChangeText={(t) => { setValue(t); args.onChangeText?.(t); }} />;
   },
 } satisfies Meta<typeof ExpressiveTextField>;

@@ -6,6 +6,7 @@ import {ThemedText} from '../collections/StoryText';
 
 const meta = {
   title: 'Core/FittedText',
+  tags: ['autodocs'],
   component: FittedText,
   args: {children: '$1,250,000.00', fontScale: 1},
   argTypes: {

@@ -12,6 +12,7 @@ const steps = [
 
 const meta = {
   title: 'Navigation/Stepper',
+  tags: ['autodocs'],
   component: Stepper,
   args: {steps, active: 1, orientation: 'horizontal'},
   argTypes: {
@@ -29,7 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Horizontal: Story = {};
+export const Default: Story = {};
 export const Vertical: Story = {args: {orientation: 'vertical'}};
 export const FirstStep: Story = {args: {active: 0}};
 /** The last step is current and every earlier step shows its check. `active` is zero-based, so this is 3 of a 4-step list; the component has no "all done" state. */

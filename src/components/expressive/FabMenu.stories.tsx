@@ -11,6 +11,7 @@ const items = [
 
 const meta = {
   title: 'Expressive/FabMenu',
+  tags: ['autodocs'],
   component: FabMenu,
   args: {items, open: false, icon: <Icon name="add" />, closeIcon: <Icon name="close" />},
   argTypes: {open: {control: 'boolean'}, onToggle: {action: 'toggle'}},
@@ -19,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Closed: Story = {};
+export const Default: Story = {};
 export const Open: Story = {args: {open: true}};
 export const Interactive: Story = {
   render: (args) => {

@@ -3,6 +3,7 @@ import {Timeline} from './Timeline';
 
 const meta = {
   title: 'Collections/Timeline',
+  tags: ['autodocs'],
   component: Timeline,
   args: {
     events: [
@@ -11,6 +12,10 @@ const meta = {
       {key: '3', title: 'Out for delivery', time: '14:10', status: 'current'},
       {key: '4', title: 'Delivered', status: 'upcoming'},
     ],
+  },
+  argTypes: {
+    events: {control: 'object'},
+    labels: {control: 'object'},
   },
 } satisfies Meta<typeof Timeline>;
 

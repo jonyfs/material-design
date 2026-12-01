@@ -12,6 +12,7 @@ const Stage = ({children}: {children: React.ReactNode}) => (
 
 const meta = {
   title: 'Sheets/BottomSheet',
+  tags: ['autodocs'],
   component: BottomSheet,
   args: {open: false, variant: 'modal'},
   argTypes: {

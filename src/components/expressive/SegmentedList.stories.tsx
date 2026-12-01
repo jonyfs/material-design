@@ -12,6 +12,7 @@ const items = [
 
 const meta = {
   title: 'Expressive/SegmentedList',
+  tags: ['autodocs'],
   component: SegmentedList,
   args: {items},
   argTypes: {selectedIndex: {control: {type: 'number', min: 0, max: 3}}, onSelect: {action: 'select'}},

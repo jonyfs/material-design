@@ -9,6 +9,7 @@ const VERDICT = "Reads no theme token at all. It only animates its children.";
 
 const meta = {
   title: 'Futurist/ElasticPress',
+  tags: ['autodocs'],
   component: ElasticPress,
   args: {},
   parameters: {

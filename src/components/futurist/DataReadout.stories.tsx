@@ -9,6 +9,7 @@ const VERDICT = "Reads colour roles only. The monospace face is a fixed fallback
 
 const meta = {
   title: 'Futurist/DataReadout',
+  tags: ['autodocs'],
   component: DataReadout,
   args: {label: 'Core temperature', value: 72.4, unit: '°C', size: 'md', accent: 'primary', live: false},
   argTypes: {

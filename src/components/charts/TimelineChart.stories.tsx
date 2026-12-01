@@ -5,6 +5,7 @@ import {timelineEvents, incomeValues, smallPanels, radarAxes, radarSeries} from 
 
 const meta = {
   title: 'Charts/TimelineChart',
+  tags: ['autodocs'],
   component: TimelineChart,
   args: {events: timelineEvents, height: 120, ticks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'], title: 'Release timeline'},
   argTypes: {

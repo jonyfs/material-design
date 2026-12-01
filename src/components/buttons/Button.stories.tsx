@@ -9,6 +9,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Buttons/Button',
+  tags: ['autodocs'],
   component: Button,
   args: {children: 'Save changes', variant: 'filled', size: 's'},
   argTypes: {

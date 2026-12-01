@@ -5,6 +5,7 @@ import {SignaturePad} from './SignaturePad';
 
 const meta = {
   title: 'Forms/SignaturePad',
+  tags: ['autodocs'],
   component: SignaturePad,
   args: {label: 'Signature', height: 180, strokeWidth: 2.5, allowTyped: true, onChange: fn(), onTypeInstead: fn()},
   argTypes: {height: {control: {type: 'range', min: 100, max: 320, step: 10}}, strokeWidth: {control: {type: 'range', min: 1, max: 8, step: 0.5}}, allowTyped: {control: 'boolean'}},

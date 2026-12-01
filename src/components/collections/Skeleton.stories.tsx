@@ -3,6 +3,7 @@ import {Skeleton} from './Skeleton';
 
 const meta = {
   title: 'Collections/Skeleton',
+  tags: ['autodocs'],
   component: Skeleton,
   args: {variant: 'text', lines: 3},
   argTypes: {
@@ -14,7 +15,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const TextLines: Story = {};
+export const Default: Story = {};
 export const Circle: Story = {args: {variant: 'circle', width: 48, height: 48}};
 export const Rect: Story = {args: {variant: 'rect', width: 240, aspectRatio: 16 / 9}};
 

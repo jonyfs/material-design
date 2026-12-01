@@ -4,6 +4,7 @@ import {people, chordLinks, networkNodes, networkLinks, carDimensions, carRows, 
 
 const meta = {
   title: 'Charts/ChordChart',
+  tags: ['autodocs'],
   component: ChordChart,
   args: {nodes: people, links: chordLinks, size: 220, thickness: 12, title: 'Message volume between teammates'},
   argTypes: {

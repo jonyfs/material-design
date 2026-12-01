@@ -3,6 +3,7 @@ import {EmptyState} from './EmptyState';
 
 const meta = {
   title: 'Collections/EmptyState',
+  tags: ['autodocs'],
   component: EmptyState,
   args: {variant: 'empty'},
   argTypes: {

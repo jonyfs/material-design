@@ -5,6 +5,7 @@ import {ForkGoApp} from './App';
 
 const meta = {
   title: 'Apps/Food ordering',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

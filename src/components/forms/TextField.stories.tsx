@@ -11,6 +11,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/TextField',
+  tags: ['autodocs'],
   component: TextField,
   parameters: {a11y: {test: 'error'}},
 
@@ -36,7 +37,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Outlined: Story = {};
+export const Default: Story = {};
 export const Filled: Story = {args: {variant: 'filled'}};
 export const WithPlaceholder: Story = {args: {placeholder: 'Jane Doe'}};
 export const WithHelperText: Story = {args: {supporting: 'As shown on your ID'}};

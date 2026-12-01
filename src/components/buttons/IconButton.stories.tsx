@@ -9,6 +9,7 @@ import {View} from '../../rn';
 
 const meta = {
   title: 'Buttons/IconButton',
+  tags: ['autodocs'],
   component: IconButton,
   args: {variant: 'standard', icon: <Icon name="favorite" />, accessibilityLabel: 'Add to favorites'},
   argTypes: {

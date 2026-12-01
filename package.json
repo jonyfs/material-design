@@ -18,6 +18,7 @@
     "build-storybook": "storybook build -o storybook-static && node scripts/pwa-postbuild.mjs storybook-static",
     "icons": "node scripts/generate-icons.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "check:stories": "node scripts/check-stories.mjs",
     "typecheck": "tsc --noEmit",
     "check:vendoring": "node scripts/check-vendoring.mjs",
     "test": "node scripts/run-tests.mjs",

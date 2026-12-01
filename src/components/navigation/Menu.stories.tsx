@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Text} from 'react-native';
+import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Menu, type MenuOption} from './Menu';
 import {narrow, narrowRtl} from './storyFrames';
@@ -15,6 +16,7 @@ const options: MenuOption[] = [
 
 const meta = {
   title: 'Navigation/Menu',
+  tags: ['autodocs'],
   component: Menu,
   args: {open: true, options, accessibilityLabel: 'Actions'},
   argTypes: {open: {control: 'boolean'}, accessibilityLabel: {control: 'text'}},
@@ -32,10 +34,11 @@ export const Closed: Story = {args: {open: false}};
 export const Interactive: Story = {
   render: (args) => {
     const [last, setLast] = React.useState<string>('none');
+    const {colors, typescale} = useTheme();
     return (
       <>
         <Menu {...args} onSelect={(k) => setLast(k)} />
-        <Text accessibilityLiveRegion="polite" style={{marginTop: 16}}>
+        <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, {marginTop: 16, color: colors.onSurface}]}>
           Last selected: {last}
         </Text>
       </>

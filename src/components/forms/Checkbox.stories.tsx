@@ -8,6 +8,7 @@ import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/Checkbox',
+  tags: ['autodocs'],
   component: Checkbox,
   args: {checked: false, indeterminate: false, disabled: false, error: false, accessibilityLabel: 'Accept terms'},
   argTypes: {checked: {control: 'boolean'}, indeterminate: {control: 'boolean'}, disabled: {control: 'boolean'}, error: {control: 'boolean'}},

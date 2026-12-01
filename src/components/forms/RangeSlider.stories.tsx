@@ -8,6 +8,7 @@ import {View} from '../../rn';
 
 const meta = {
   title: 'Forms/RangeSlider',
+  tags: ['autodocs'],
   component: RangeSlider,
   args: {value: [20, 80], min: 0, max: 100, step: 1, minGap: 0},
   argTypes: {

@@ -5,6 +5,7 @@ import {EnergyApp} from './App';
 
 const meta = {
   title: 'Apps/Energy dashboard',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

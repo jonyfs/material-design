@@ -5,6 +5,7 @@ import {GatePassApp} from './App';
 
 const meta = {
   title: 'Apps/Event ticketing',
+  tags: ['autodocs'],
   parameters: appParameters,
   argTypes: appArgTypes,
   args: appArgs,

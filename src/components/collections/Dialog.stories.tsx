@@ -8,6 +8,7 @@ import {expect, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Dialog',
+  tags: ['autodocs'],
   component: Dialog,
   args: {headline: 'Discard draft?', stackedActions: false},
   argTypes: {stackedActions: {control: 'boolean'}},

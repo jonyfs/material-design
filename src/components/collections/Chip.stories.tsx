@@ -8,6 +8,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Collections/Chip',
+  tags: ['autodocs'],
   component: Chip,
   args: {label: 'Add reminder', variant: 'assist'},
   argTypes: {

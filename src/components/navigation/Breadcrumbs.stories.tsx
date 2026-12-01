@@ -22,6 +22,7 @@ const longTrail = [
 
 const meta = {
   title: 'Navigation/Breadcrumbs',
+  tags: ['autodocs'],
   component: Breadcrumbs,
   args: {items, maxItems: 4, lastIsCurrent: true},
   argTypes: {

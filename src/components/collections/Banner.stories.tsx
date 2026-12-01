@@ -3,6 +3,7 @@ import {Banner} from './Banner';
 
 const meta = {
   title: 'Collections/Banner',
+  tags: ['autodocs'],
   component: Banner,
   parameters: {a11y: {test: 'error'}},
   args: {tone: 'info', title: 'Update available', children: 'A new version is ready to install.'},

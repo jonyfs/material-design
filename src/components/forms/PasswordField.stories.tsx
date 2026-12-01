@@ -8,6 +8,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Forms/PasswordField',
+  tags: ['autodocs'],
   component: PasswordField,
   parameters: {a11y: {test: 'error'}},
 

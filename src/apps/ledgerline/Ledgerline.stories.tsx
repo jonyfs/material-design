@@ -7,6 +7,7 @@ import {CtlContext, createCtl} from './store';
 
 const meta = {
   title: 'Apps/Ledgerline ERP',
+  tags: ['autodocs'],
   parameters: {...appParameters, docs: {...appParameters.docs, description: {component: 'A complete fictional ERP for a wholesale distributor (Harbor & Pine Supply Co.): sign in, workspace picker, then Home, Finance, Operations, People and Admin with a live, seeded simulation. Demo access is shown on the sign-in screen. Demo data, not real accounting or financial advice.'}}},
   argTypes: appArgTypes,
   args: appArgs,

@@ -12,6 +12,7 @@ const row = (
 
 const meta = {
   title: 'Collections/SwipeableRow',
+  tags: ['autodocs'],
   component: SwipeableRow,
   args: {
     children: row,

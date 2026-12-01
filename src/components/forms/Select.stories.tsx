@@ -12,6 +12,7 @@ const options = [
 
 const meta = {
   title: 'Forms/Select',
+  tags: ['autodocs'],
   component: Select,
   args: {label: 'Service', options, disabled: false, error: false, placeholder: 'Select'},
   argTypes: {disabled: {control: 'boolean'}, error: {control: 'boolean'}},

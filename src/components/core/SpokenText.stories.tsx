@@ -8,6 +8,7 @@ import {ThemedText} from '../collections/StoryText';
 
 const meta = {
   title: 'Core/SpokenText',
+  tags: ['autodocs'],
   component: SpokenText,
   args: {shown: '13:05', spoken: 'one oh five PM'},
   argTypes: {

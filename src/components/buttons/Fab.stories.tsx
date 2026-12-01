@@ -9,6 +9,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 
 const meta = {
   title: 'Buttons/Fab',
+  tags: ['autodocs'],
   component: Fab,
   args: {variant: 'primary', size: 'medium', icon: <Icon name="add" />, accessibilityLabel: 'Create'},
   argTypes: {
