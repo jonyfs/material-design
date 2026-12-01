@@ -1,7 +1,7 @@
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import {View, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
-import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, compositeOver, parseColor} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, compositeOver, parseColor, ringFitsInClip, isTranslationOnly} from './stateLayer-core.js';
 
 /* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
    react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
@@ -28,18 +28,32 @@ const RING_EXTENT = RING_WIDTH + RING_OFFSET;
 
 /**
  * Conservative on purpose. The outward ring is trusted only when nothing between the host and the root could clip or distort it:
- * every ancestor (and the host) has overflow visible, clip-path none, contain none, content-visibility visible, no transform,
- * scale, rotate or zoom, the host's drawn size equals its layout size (no scaled ancestor), and the ring lies inside the viewport.
- * Anything else, even where the ring would happen to fit, is `risky`: no geometry is attempted.
+ * every ancestor (and the host) has clip-path none, contain none, content-visibility visible, no transform beyond a pure translation
+ * (react-native-web's ScrollView is `translateZ(0)`, the identity), no scale, rotate or zoom,
+ * the host's drawn size equals its layout size (no scaled ancestor), and the ring lies inside the viewport. Anything else, even
+ * where the ring would happen to fit, is `risky`: no geometry is attempted for those.
+ * Overflow is the one clip judged by geometry: it cuts at the ancestor's padding box, so an ancestor (the AppShell root, a Card, a
+ * scroll container) whose padding box holds the ring's whole outer box, corner arcs included, does not demote the host.
  */
 function isRisky(host) {
+  const r = host.getBoundingClientRect();
+  /* The ring's outer box: the host's border box grown by the ring extent on every side. */
+  const ring = {left: r.left - RING_EXTENT, top: r.top - RING_EXTENT, right: r.right + RING_EXTENT, bottom: r.bottom + RING_EXTENT};
   for (let n = host; n && n !== document.documentElement; n = n.parentElement) {
     const cs = getComputedStyle(n);
-    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.contain !== 'none'
-      || (cs.contentVisibility && cs.contentVisibility !== 'visible') || cs.transform !== 'none'
+    if (cs.clipPath !== 'none' || cs.contain !== 'none'
+      || (cs.contentVisibility && cs.contentVisibility !== 'visible') || !isTranslationOnly(cs.transform)
       || (cs.scale && cs.scale !== 'none') || (cs.rotate && cs.rotate !== 'none') || (cs.zoom && cs.zoom !== '1')) return true;
+    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+      /* overflow (hidden, clip, auto, scroll) cuts at the PADDING box: an ancestor whose padding box holds the whole ring cuts nothing,
+         however far or near it is. The host itself is part of the walk: its own overflow clips the ring (a child of the host), and the ring
+         never fits its own padding box. A scrollable ancestor is judged by its visible area at focus, like any other clip. */
+      const b = n.getBoundingClientRect();
+      const pad = {left: b.left + n.clientLeft, top: b.top + n.clientTop, right: b.left + n.clientLeft + n.clientWidth, bottom: b.top + n.clientTop + n.clientHeight};
+      const radius = Math.max(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map((k) => parseFloat(cs[k]) || 0));
+      if (!ringFitsInClip(ring, pad, radius)) return true;
+    }
   }
-  const r = host.getBoundingClientRect();
   if (host.offsetWidth && Math.abs(r.width / host.offsetWidth - 1) > 0.01) return true;
   if (host.offsetHeight && Math.abs(r.height / host.offsetHeight - 1) > 0.01) return true;
   return r.left - RING_EXTENT < 0 || r.top - RING_EXTENT < 0 || r.right + RING_EXTENT > window.innerWidth || r.bottom + RING_EXTENT > window.innerHeight;
