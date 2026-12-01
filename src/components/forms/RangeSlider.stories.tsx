@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RangeSlider} from './RangeSlider';
-import {within} from 'storybook/test';
+import {expect, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
@@ -47,5 +47,26 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findAllByRole('slider'))[0].parentElement, {height: 48, width: 48});
+  },
+};
+
+/** Web: each thumb is a slider with aria-valuemin, aria-valuemax and aria-valuenow. */
+export const AriaSlider: Story = {
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expect(s).toHaveLength(2);
+    await expect(s[0]).toHaveAttribute('aria-valuemin', '0');
+    await expect(s[0]).toHaveAttribute('aria-valuemax', '100');
+    await expect(s[0]).toHaveAttribute('aria-valuenow', '20');
+    await expect(s[1]).toHaveAttribute('aria-valuenow', '80');
+  },
+};
+/** Web: a disabled range slider says so and is out of the tab order. */
+export const AriaDisabled: Story = {
+  args: {disabled: true},
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expect(s[0]).toHaveAttribute('aria-disabled', 'true');
+    await expect(s[0]).toHaveAttribute('tabindex', '-1');
   },
 };

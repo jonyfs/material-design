@@ -4,6 +4,8 @@ import {useTheme} from '../../theme/ThemeProvider';
 import {Button} from '../buttons/Button';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * Split button (M3 Expressive) — a primary action joined to a trailing chevron that opens more. The
@@ -22,6 +24,8 @@ export interface SplitButtonProps {
   disabled?: boolean;
   onPress?: () => void;
   onToggle?: () => void;
+  /** Accessible name of the trailing half. */
+  moreLabel?: string;
   style?: object;
 }
 
@@ -29,7 +33,7 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', gap: 2, alignSelf: 'flex-start'},
 });
 
-export function SplitButton({label, icon, variant = 'filled', open = false, disabled = false, onPress, onToggle, style}: SplitButtonProps) {
+export function SplitButton({label, icon, variant = 'filled', open = false, disabled = false, onPress, onToggle, moreLabel = 'More actions', style}: SplitButtonProps) {
   const {colors, shape} = useTheme();
   return (
     <View style={[styles.row, style]}>
@@ -46,7 +50,8 @@ export function SplitButton({label, icon, variant = 'filled', open = false, disa
         icon={<Icon name={open ? 'arrow_drop_up' : 'arrow_drop_down'} />}
         disabled={disabled}
         onPress={onToggle}
-        accessibilityLabel="More actions"
+        accessibilityLabel={moreLabel}
+        {...webProps(webAria({haspopup: 'menu', expanded: open}))}
         size={56}
         style={{borderTopStartRadius: shape.small, borderBottomStartRadius: shape.small}}
       />

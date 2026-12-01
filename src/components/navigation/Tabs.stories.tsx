@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
 import {Tabs} from './Tabs';
 import {narrow, narrowRtl} from './storyFrames';
@@ -58,3 +59,14 @@ const longTabs = [
 /** Three tabs, two of them two words, at 320dp: tabs share the width and labels wrap rather than clip. */
 export const LongLabelsNarrow: Story = {args: {tabs: longTabs}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {tabs: longTabs}, decorators: [narrowRtl]};
+
+/** Web: the selected tab publishes aria-selected, the others publish false, and each tab names its panel. */
+export const AriaSelected: Story = {
+  args: {idPrefix: 'demo'},
+  play: async ({canvasElement}) => {
+    const tabs = await within(canvasElement).findAllByRole('tab');
+    await expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
+    await expect(tabs[0]).toHaveAttribute('aria-controls', 'demo-panel-overview');
+  },
+};

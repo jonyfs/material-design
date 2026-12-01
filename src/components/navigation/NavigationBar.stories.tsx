@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationBar, type NavDestination} from './NavigationBar';
@@ -43,3 +44,15 @@ const longLabels: NavDestination[] = [
 /** Five destinations with two-word labels at 320dp: labels wrap under their icon instead of clipping, and the badge stays on the icon. */
 export const LongLabelsNarrow: Story = {args: {destinations: longLabels}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {destinations: longLabels}, decorators: [narrowRtl]};
+
+/** Web: a navigation bar is a nav landmark and the current destination is aria-current=page, not a tab. */
+export const AriaCurrent: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('navigation')).toBeTruthy();
+    const items = await c.findAllByRole('button');
+    await expect(items[0]).toHaveAttribute('aria-current', 'page');
+    await expect(items[1]).not.toHaveAttribute('aria-current');
+    await expect(c.queryByRole('tab')).toBeNull();
+  },
+};

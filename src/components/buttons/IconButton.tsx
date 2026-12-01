@@ -3,6 +3,8 @@ import {Pressable, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -88,6 +90,8 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
       accessibilityState={{disabled, selected}}
+      /* react-native-web drops accessibilityState. A toggle (one with a selected icon, or on now) publishes aria-pressed. */
+      {...webProps(webAria({pressed: selectedIcon || selected ? selected : undefined, disabled: disabled || undefined}))}
       {...rest}
       /* 40dp visual, 48dp touch. RN does not pad the target for you. */
       hitSlop={Math.max(0, Math.round((48 - size) / 2))}
