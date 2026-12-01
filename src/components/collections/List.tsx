@@ -3,6 +3,8 @@ import {View, Text, Pressable, StyleSheet} from '../../rn';
 import type {ViewProps} from '../../rn';
 import {hintProps, useHintRef} from '../a11yProps';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * List and ListItem — a vertical run of rows, each with a leading slot, headline + optional
@@ -68,8 +70,11 @@ export function ListItem({headline, supporting, leading, trailing, onPress, acce
       accessibilityLabel={custom}
       onPress={onPress}
       accessibilityRole="button"
-      style={({pressed}) => [...rowStyle, pressed ? {backgroundColor: colors.surfaceContainerHighest} : null]}>
+      style={rowStyle}>
+      {({pressed, hovered, focused}: PressState) => (<>
+      <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
       {body}
+      </>)}
     </Pressable>
   );
 }

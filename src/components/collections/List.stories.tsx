@@ -1,7 +1,8 @@
 import {ThemedText} from './StoryText';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {List, ListItem} from './List';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/List',
@@ -58,5 +59,14 @@ export const AccessibleRow: Story = {
     await step('without a label the row is named by its content', async () => {
       await expect(canvas.getByRole('button', {name: /Privacy.*Control your data/})).toBeInTheDocument();
     });
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  ...Pressable,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]);
   },
 };

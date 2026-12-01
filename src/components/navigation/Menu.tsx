@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useRovingFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * A menu surface — a rounded elevated container of items, with optional leading icons, trailing
@@ -46,12 +48,15 @@ export function Menu({open = true, options = [], onSelect, onDismiss, accessibil
               onPress={() => !o.disabled && onSelect?.(o.key)}
               disabled={o.disabled}
               accessibilityRole="menuitem"
-              style={({hovered}: any) => [styles.item, hovered && !o.disabled ? {backgroundColor: colors.onSurface + '14'} : null, o.disabled ? {opacity: 0.38} : null]}>
+              style={[styles.item, o.disabled ? {opacity: 0.38} : null]}>
+              {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.onSurface} pressed={pressed && !o.disabled} hovered={hovered && !o.disabled} focused={focused && !o.disabled} />
               {o.icon}
               <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: colors.onSurface}]}>{o.label}</Text>
               {o.trailing ? <Text style={[typescale.labelLarge, {flexShrink: 0, color: colors.onSurfaceVariant}]}>{o.trailing}</Text> : null}
+              </>)}
             </Pressable>
-            {o.divider ? <View role="separator" style={[styles.divider, {backgroundColor: colors.surfaceVariant}]} /> : null}
+            {o.divider ? <View role="separator" style={[styles.divider, {backgroundColor: colors.outlineVariant}]} /> : null}
           </View>
         ))}
       </ScrollView>

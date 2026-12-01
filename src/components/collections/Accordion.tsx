@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, Animated, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 
 /**
@@ -78,11 +80,14 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
               aria-expanded={on}
               aria-controls={pid}
               style={[styles.head, it.disabled ? {opacity: 0.38} : null]}>
+              {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.onSurface} pressed={pressed && !it.disabled} hovered={hovered && !it.disabled} focused={focused && !it.disabled} />
               <View style={styles.headText}>
                 <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{it.title}</Text>
                 {it.supporting ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{it.supporting}</Text> : null}
               </View>
               <Chevron open={on} color={colors.onSurfaceVariant} />
+              </>)}
             </Pressable>
             {on ? (
               <View nativeID={pid} role="region" aria-labelledby={hid} style={styles.panel}>
