@@ -1,4 +1,5 @@
 import {View} from '../../rn';
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FunnelChart, WaterfallChart, SankeyChart, TreemapChart} from './FunnelChart';
 import {funnelStages, waterfallSteps, sankeyLinks, treemapNodes, longLabels} from './sampleData';
@@ -21,7 +22,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const WithoutRates: Story = {args: {showRate: false}};
 export const LongLabels: Story = {args: {stages: longLabels.map((label, i) => ({label, value: 1000 - i * 180}))}};
-export const Empty: Story = {args: {stages: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {stages: []},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Waterfall: Story = {render: () => <WaterfallChart steps={waterfallSteps} title="Monthly recurring revenue bridge" />};
 export const WaterfallEmpty: Story = {render: () => <WaterfallChart steps={[]} />};

@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -28,6 +29,8 @@ export interface DonutChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -62,9 +65,10 @@ function centerTypeFor(size: number, typescale: Record<string, {fontSize?: numbe
 
 export function DonutChart({
   slices = [], size = 160, thickness = 0.38, centerLabel, centerValue, unit = '', title,
-  accessibilityLabel, style,
+  emptyText = 'No data to show', accessibilityLabel, style,
 }: DonutChartProps) {
   const {colors, typescale} = useTheme();
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.wrap, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0);
   const cx = size / 2, cy = size / 2;
   const rOuter = size / 2 - 2;

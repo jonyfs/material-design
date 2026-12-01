@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
+import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -20,6 +21,8 @@ export interface FunnelChartProps {
   showRate?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -34,9 +37,10 @@ export interface FunnelChartProps {
  * single colour could fix it. A funnel's late stages are narrow BY CONSTRUCTION, so any inside-the-bar
  * label is guaranteed to fail at the bottom of the funnel, which is the part being read most closely.
  */
-export function FunnelChart({stages = [], height = 220, showRate = true, title, accessibilityLabel, style}: FunnelChartProps) {
+export function FunnelChart({stages = [], height = 220, showRate = true, title, emptyText = 'No data to show', accessibilityLabel, style}: FunnelChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
+  if (!stages.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
   const top = stages[0]?.value || 1;
   /* Rows never get shorter than their two text lines, or the label of one stage prints over the next. */
   const rowH = Math.max(44, height / Math.max(1, stages.length));

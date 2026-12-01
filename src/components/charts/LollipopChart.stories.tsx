@@ -1,3 +1,4 @@
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {LollipopChart, DumbbellChart, SlopeChart, BumpChart, ParetoChart, PopulationPyramidChart, TornadoChart} from './LollipopChart';
 import {rankRows, longRankRows, manyRankRows, lollipopChangeRows, slopeSeries, paretoRows, pyramidRows, accentControl} from './sampleData';
@@ -23,7 +24,13 @@ export const Default: Story = {};
 export const Unsorted: Story = {args: {sort: false}};
 export const LongLabels: Story = {args: {rows: longRankRows}};
 export const ManyPoints: Story = {args: {rows: manyRankRows, height: 520}};
-export const Empty: Story = {args: {rows: []}};
+/** No data: a message instead of an empty box that looks like a failed render. */
+export const Empty: Story = {
+  args: {rows: []},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  },
+};
 
 export const Dumbbell: Story = {render: () => <DumbbellChart rows={lollipopChangeRows} fromLabel="Q1" toLabel="Q2" improveWhen="up" title="Rating change" />};
 export const DumbbellEmpty: Story = {render: () => <DumbbellChart rows={[]} />};
