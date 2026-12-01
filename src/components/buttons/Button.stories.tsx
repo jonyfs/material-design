@@ -32,7 +32,20 @@ export const Tonal: Story = {args: {variant: 'tonal'}};
 export const Elevated: Story = {args: {variant: 'elevated'}};
 export const Outlined: Story = {args: {variant: 'outlined'}};
 export const TextButton: Story = {args: {variant: 'text', children: 'Learn more'}};
-export const Disabled: Story = {args: {disabled: true}};
+/** Web: a disabled button is exposed as disabled to assistive technology, and an enabled one is not. */
+export const Disabled: Story = {
+  args: {disabled: true},
+  play: async ({canvasElement}) => {
+    const button = within(canvasElement).getByRole('button', {name: 'Save changes'});
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+export const EnabledNotAriaDisabled: Story = {
+  play: async ({canvasElement}) => {
+    const button = within(canvasElement).getByRole('button', {name: 'Save changes'});
+    await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+  },
+};
 export const WithIcon: Story = {args: {icon: <Icon name="add" />, children: 'Add item'}};
 
 /** A label longer than its container wraps inside the button instead of overflowing it. */

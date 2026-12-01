@@ -51,8 +51,10 @@ export function Fab({
   const theme = useTheme();
   const {colors, shape, elevation} = theme;
   /* An icon-only FAB with no name is an unlabelled button. Types cannot require it (a migrating call site may
-     pass `aria-label`), so say so in development. */
-  if (process.env.NODE_ENV !== 'production' && !accessibilityLabel && !rest['aria-label'] && !label) {
+     pass `aria-label`), so say so in development, once per mount rather than on every render. */
+  const warned = React.useRef(false);
+  if (!warned.current && process.env.NODE_ENV !== 'production' && !accessibilityLabel && !rest['aria-label'] && !label) {
+    warned.current = true;
     console.warn('Fab: pass accessibilityLabel (or label); an icon-only FAB has no accessible name.');
   }
   const dim = SIZES[size] || SIZES.medium;

@@ -1,8 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from '../../rn';
+import React from 'react';
+import {View, Pressable, Text} from '../../rn';
 import {Fab} from './Fab';
 import {Icon} from '../core/Icon';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
@@ -48,6 +49,32 @@ export const Rtl: Story = {
       <Fab {...args} />
     </View>
   ),
+};
+
+/** Dev only: an icon-only FAB with no name warns once per mount, however often it re-renders. */
+export const WarnsOncePerMount: Story = {
+  args: {accessibilityLabel: undefined},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <View>
+        <Fab {...args} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Fab:'));
+    await expect(calls).toHaveLength(1);
+  },
 };
 
 const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;

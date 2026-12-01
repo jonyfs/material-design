@@ -58,7 +58,11 @@ export const LongLabelNarrowRtl: Story = {args: {sections: longSections, activeK
 export const AriaCurrent: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[aria-current="page"]')).toHaveLength(1));
-    await expect(canvasElement.querySelector('[role="navigation"]')).not.toBeNull();
+    /* One landmark, named, instead of one unnamed landmark per section. */
+    const navs = canvasElement.querySelectorAll('[role="navigation"]');
+    await expect(navs).toHaveLength(1);
+    await expect(navs[0]).toHaveAttribute('aria-label', 'Mail');
+    await expect(canvasElement.querySelector('[role="group"][aria-label="Labels"]')).not.toBeNull();
     await expect(canvasElement.querySelector('[role="tab"]')).toBeNull();
   },
 };

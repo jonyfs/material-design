@@ -15,6 +15,9 @@ import {tintIcon} from '../tintIcon';
  * drawer is a Modal + Animated translate in your app. Rendered inline, this is the standard (always
  * visible) drawer for a tablet/desktop layout, and the body of a modal one.
  *
+ * On the web the whole panel is ONE named `navigation` landmark (the headline, else "Navigation"), and each
+ * section is a `group` named by its header: several identical unnamed landmarks are noise for a screen reader.
+ *
  * Each item's active state is a full-width pill (secondary container) — the same indicator language
  * as the bar, stretched horizontally.
  */
@@ -42,10 +45,10 @@ const styles = StyleSheet.create({
 export function NavigationDrawer({sections = [], activeKey, onChange, headline, style}: NavigationDrawerProps) {
   const {colors, shape, typescale} = useTheme();
   return (
-    <ScrollView style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
+    <ScrollView {...webProps({role: 'navigation', 'aria-label': headline ?? 'Navigation'})} style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
       {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
       {sections.map((sec, si) => (
-        <View key={si} accessibilityRole="tablist" {...webProps({role: 'navigation'})}>
+        <View key={si} accessibilityRole="tablist" {...webProps({role: 'group', 'aria-label': sec.header})}>
           {sec.header ? <Text style={[styles.header, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{sec.header}</Text> : null}
           {sec.items.map((it) => {
             const on = it.key === activeKey;

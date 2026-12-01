@@ -3,7 +3,8 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
-import {Tabs} from './Tabs';
+import {View, Text} from '../../rn';
+import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl} from './storyFrames';
 
 const tabs = [
@@ -71,6 +72,28 @@ export const AriaSelected: Story = {
     await expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     await expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
     await expect(tabs[0]).toHaveAttribute('aria-controls', 'demo-panel-overview');
+    /* Only the selected tab names its panel: the others' panels are normally not mounted. */
+    await expect(tabs[1]).not.toHaveAttribute('aria-controls');
+  },
+};
+
+const spacedTabs = [{key: 'my tab', label: 'My tab'}, {key: 'other/one', label: 'Other'}];
+/** Web: a key with a space or a slash still gives valid ids, and the panel from `tabPanelProps` matches the tab. */
+export const SpacedKeys: Story = {
+  args: {tabs: spacedTabs, activeKey: 'my tab', idPrefix: 'demo'},
+  render: (args) => (
+    <>
+      <Tabs {...args} />
+      <View {...(tabPanelProps('demo', 'my tab') as object)}><Text>Panel</Text></View>
+    </>
+  ),
+  play: async ({canvasElement}) => {
+    const tab = (await within(canvasElement).findAllByRole('tab'))[0];
+    const panel = canvasElement.querySelector('[role="tabpanel"]') as HTMLElement;
+    await expect(tab.id).toMatch(/^[A-Za-z0-9_-]+$/);
+    await expect(tab).toHaveAttribute('aria-controls', panel.id);
+    await expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+    await expect(canvasElement.querySelector(`#${panel.id}`)).toBe(panel);
   },
 };
 

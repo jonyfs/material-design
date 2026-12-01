@@ -92,10 +92,10 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
             onKeyDown={keys(i)}
             accessibilityRole="adjustable"
             accessibilityLabel={labels[i]}
-            accessibilityValue={{min, max, now: value[i], text: format(value[i])}}
+            accessibilityValue={{min: i === 0 ? min : Math.min(max, value[0] + minGap), max: i === 0 ? Math.max(min, value[1] - minGap) : max, now: value[i], text: format(value[i])}}
             accessibilityState={{disabled}}
             /* react-native-web drops accessibilityValue and accessibilityState, so the web gets slider semantics from aria-*. */
-            {...webProps({role: 'slider', 'aria-valuemin': min, 'aria-valuemax': max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
+            {...webProps({role: 'slider', 'aria-valuemin': i === 0 ? min : Math.min(max, value[0] + minGap), 'aria-valuemax': i === 0 ? Math.max(min, value[1] - minGap) : max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
             style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: colors.primary, borderColor: colors.surface}]}
           />
         ))}
