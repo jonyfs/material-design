@@ -15,23 +15,6 @@ const AMBIENT = ['rn-web.d.ts'];
 // Everything not listed here, including every new component, is type-checked. The check fails when an entry
 // no longer fails (stale allowlist entry), so the list can only shrink or be edited on purpose.
 export const KNOWN_FAILING = [
-  'src/components/expressive/DatePicker.tsx', // clean itself; fails only through src/components/forms/TextField.tsx
-  'src/components/expressive/ExpressiveTextField.tsx', // fails only through src/components/forms/TextField.tsx
-  'src/components/expressive/SearchBar.tsx', // fails only through src/components/forms/TextField.tsx
-  'src/components/forms/Autocomplete.tsx',
-  'src/components/forms/BusinessHoursEditor.tsx',
-  'src/components/forms/ChipInput.tsx',
-  'src/components/forms/MaskedField.tsx',
-  'src/components/forms/NumberStepper.tsx',
-  'src/components/forms/OTPInput.tsx',
-  'src/components/forms/PasswordField.tsx',
-  'src/components/forms/RangeSlider.tsx',
-  'src/components/forms/Select.tsx',
-  'src/components/forms/SignaturePad.tsx',
-  'src/components/forms/Slider.tsx',
-  'src/components/forms/StaffPicker.tsx',
-  'src/components/forms/TextField.tsx',
-  'src/components/forms/TimeSlotPicker.tsx',
   'src/theme/VariantsGrid.tsx',
 ];
 

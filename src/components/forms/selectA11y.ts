@@ -4,7 +4,7 @@
  * empty one sounded the same. The visible text of the trigger (label and value) stays inside the name,
  * which is what WCAG 2.5.3 "label in name" and axe `label-content-name-mismatch` ask for.
  */
-export function selectName({label, valueText, placeholder, errorText}: {label?: string; valueText?: string; placeholder?: string; errorText?: string}): string | undefined {
+export function selectName({label, valueText, placeholder, errorText}: {label?: string | undefined; valueText?: string | undefined; placeholder?: string | undefined; errorText?: string | undefined}): string | undefined {
   const parts = [label, valueText || placeholder, errorText].filter((p): p is string => !!p);
   return parts.length ? parts.join(', ') : undefined;
 }
