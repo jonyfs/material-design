@@ -27,3 +27,15 @@ export function subscribeReduced(host: MediaHost | undefined, onChange: () => vo
   mq.addEventListener('change', onChange);
   return () => mq.removeEventListener('change', onChange);
 }
+
+/**
+ * Applies the Storybook motion toolbar to `target` (`globalThis`). Reduced sets `__mdReducedMotion` to true;
+ * full motion leaves it unset so the OS preference still decides. Returns a cleanup that unsets it.
+ */
+export function forceReduced(target: {__mdReducedMotion?: unknown}, reduced: boolean): () => void {
+  if (reduced) target.__mdReducedMotion = true;
+  else delete target.__mdReducedMotion;
+  return () => {
+    delete target.__mdReducedMotion;
+  };
+}

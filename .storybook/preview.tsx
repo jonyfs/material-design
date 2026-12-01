@@ -2,6 +2,7 @@ import React from 'react';
 import './fonts.css';
 import type {Preview} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {forceReduced} from '../src/reducedMotion';
 import {TextScaleContext} from '../src/components/TouchTarget';
 import {ThemeProvider} from '../src/theme/ThemeProvider';
 import {useTheme} from '../src/theme/ThemeContext';
@@ -16,7 +17,8 @@ const themeItems = Object.entries(themeMeta as Record<string, {name: string}>).m
 /** Re-reads reduced motion (`globalThis.__mdReducedMotion`, see src/a11y.ts) and direction on every toolbar change. */
 function Environment({dir, scale, reduced, children}: {dir: string; scale: number; reduced: boolean; children: React.ReactNode}) {
   // Set during render so the first read of useReducedMotion on the remount below already sees it.
-  (globalThis as any).__mdReducedMotion = reduced;
+  forceReduced(globalThis as any, reduced);
+  React.useEffect(() => () => { delete (globalThis as any).__mdReducedMotion; }, []);
   React.useEffect(() => {
     document.documentElement.dir = dir;
     return () => {
