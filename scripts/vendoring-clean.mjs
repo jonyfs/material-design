@@ -32,9 +32,8 @@ export const KNOWN_FAILING = [
   'src/components/charts/ViolinChart.tsx',
   'src/components/charts/WaffleChart.tsx',
   'src/components/expressive/DatePicker.tsx', // clean itself; fails only through src/components/forms/TextField.tsx
-  'src/components/expressive/ExpressiveTextField.tsx', // rn-web.d.ts is not a root of the clean project (focusRing, onHoverIn); also imports forms/TextField.tsx
-  'src/components/expressive/SearchBar.tsx', // rn-web.d.ts is not a root of the clean project (focusRing, onHoverIn); also imports forms/TextField.tsx
-  'src/components/expressive/TimePicker.tsx', // rn-web.d.ts is not a root of the clean project (focusRing)
+  'src/components/expressive/ExpressiveTextField.tsx', // fails only through src/components/forms/TextField.tsx
+  'src/components/expressive/SearchBar.tsx', // fails only through src/components/forms/TextField.tsx
   'src/components/forms/Autocomplete.tsx',
   'src/components/forms/BusinessHoursEditor.tsx',
   'src/components/forms/ChipInput.tsx',
@@ -49,7 +48,6 @@ export const KNOWN_FAILING = [
   'src/components/forms/StaffPicker.tsx',
   'src/components/forms/TextField.tsx',
   'src/components/forms/TimeSlotPicker.tsx',
-  'src/components/navigation/CommandPalette.tsx', // focusRing comes from rn-web.d.ts, which the clean project does not load
   'src/theme/VariantsGrid.tsx',
 ];
 
@@ -164,11 +162,15 @@ export function buildCleanProject(dir, repo = root) {
       types: ['react', 'react-native'],
       ...(v.ext ? {allowImportingTsExtensions: true} : {}),
     };
-    // Every copied .ts/.tsx file (components, theme, helpers they import), allowlisted ones included: the
+    // Roots: every copied .ts/.tsx file, plus the AMBIENT declaration files (rn-web.d.ts augments react-native's
+    // props, so a consumer who copies it must list it in their tsconfig `include`; without it focusRing, onHoverIn...
+    // would not type-check here). Other .d.ts files are NOT roots: those next to components are typings of a
+    // sibling .js and are loaded when imported, like in a consumer project.
+    // Allowlisted files are roots too (components, theme, helpers they import): the
     // allowlist is applied to the result (see analyse), so it can notice when an entry stops failing.
     // The theme .js files are roots too: a consumer who copies src/theme wholesale gets them, and the ones with
     // `// @ts-check` are type-checked.
-    const files = globSync('src/**/*.{ts,tsx}', {cwd: dir}).concat(globSync('src/theme/*.js', {cwd: dir})).filter((f) => !f.endsWith('.d.ts')).sort();
+    const files = globSync('src/**/*.{ts,tsx}', {cwd: dir}).concat(globSync('src/theme/*.js', {cwd: dir})).filter((f) => !f.endsWith('.d.ts') || AMBIENT.includes(relative('src', f))).sort();
     writeFileSync(join(dir, v.file), JSON.stringify({compilerOptions, include: [], files}, null, 2));
   }
 }

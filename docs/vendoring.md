@@ -32,6 +32,8 @@ resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/cat
 - Shared helpers: `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
 - Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
 
+`rn-web.d.ts` is an ambient declaration file: nothing imports it, so a consumer who copies it must also list it in the `include` (or `files`) of their tsconfig, or props such as `focusRing`, `onHoverIn` and `onClick` do not type-check. The check does the same: it is a root of the clean project. Other `.d.ts` files next to components are typings of a sibling `.js` file and are found through the import, so they are not roots.
+
 ## Rules you may rely on
 
 - Seam imports are extensionless (`'../../rn'`). They compile with or without `allowImportingTsExtensions`.
