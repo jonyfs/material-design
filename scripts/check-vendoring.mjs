@@ -11,7 +11,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {buildCleanProject, VARIANTS} from './vendoring-clean.mjs';
+import {analyse, buildCleanProject, VARIANTS} from './vendoring-clean.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tscBin = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
@@ -26,13 +26,22 @@ function run(project, keep) {
 //    checked as is and with allowImportingTsExtensions (what a vendoring consumer actually has).
 const clean = mkdtempSync(join(tmpdir(), 'vendoring-'));
 const cleanProblems = [];
+const stale = new Set();
 try {
   buildCleanProject(clean);
+  const seen = new Map();
   for (const v of VARIANTS) {
-    const r = spawnSync(process.execPath, [tscBin, '-p', v.file, '--pretty', 'false'], {cwd: clean, encoding: 'utf8'});
+    const r = spawnSync(process.execPath, [tscBin, '-p', v.file, '--pretty', 'false'], {cwd: clean, encoding: 'utf8', maxBuffer: 1 << 28});
     const lines = `${r.stdout}${r.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l) && !l.startsWith('node_modules/'));
-    cleanProblems.push(...lines.map((l) => `[clean ${v.name}] ${l}`));
+    const verdict = analyse(clean, lines);
+    cleanProblems.push(...verdict.problems.map((l) => `[clean ${v.name}] ${l}`));
+    for (const f of verdict.stale) seen.set(f, (seen.get(f) ?? 0) + 1);
   }
+  // An entry is stale only when it passes in every variant.
+  for (const [f, n] of seen) if (n === VARIANTS.length) stale.add(f);
+  for (const f of stale) cleanProblems.push(`stale allowlist entry, remove it from KNOWN_FAILING in scripts/vendoring-clean.mjs: ${f}`);
+} catch (e) {
+  cleanProblems.push(String(e.message ?? e));
 } finally {
   rmSync(clean, {recursive: true, force: true});
 }

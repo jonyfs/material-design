@@ -121,7 +121,7 @@ export function resolveColors(input) {
 
     /** @type {Roles|null} */
     let status = null;
-    if (p.keepStatic) status = Object.fromEntries(SEMANTIC_ROLES.map((k) => [k, base[k]]));
+    if (p.keepStatic) status = /** @type {Roles} */ (Object.fromEntries(SEMANTIC_ROLES.map((k) => [k, base[k]])));
     else if (engine) status = engine.semanticRoles(p.generateFrom || normalizeSeed(base.primary) || BASELINE_SEED, mode);
     if (!status) return colors;
     const merged = {...colors, ...status};

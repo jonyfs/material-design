@@ -3,6 +3,7 @@
  * Seed normalisation and one-time warnings. No dependencies, so the default theme path can use it without pulling in the
  * variant engine.
  */
+import {isDev} from '../isDev.js';
 
 /**
  * Turns whatever a caller passed as a seed into `#rrggbb` (lower case), or null when it is not a colour.
@@ -36,8 +37,7 @@ export function warnOnce(message) {
   if (warned.has(message)) return;
   warned.add(message);
   try {
-    const dev = typeof process === 'undefined' || process.env?.NODE_ENV !== 'production';
-    if (dev && typeof console !== 'undefined') console.warn(`[theme] ${message}`);
+    if (isDev() && typeof console !== 'undefined') console.warn(`[theme] ${message}`);
   } catch {
     /* a warning must never break rendering */
   }

@@ -1,28 +1,27 @@
 // Builds a clean consumer project for the vendoring check (docs/vendoring.md): copies the seam files,
 // src/theme and src/components into an empty directory that has its own tsconfig (not the repo's), then
 // the check type-checks it under the strict flags, once as is and once with allowImportingTsExtensions.
-import {cpSync, globSync, mkdirSync, symlinkSync, writeFileSync} from 'node:fs';
-import {dirname, join} from 'node:path';
+import {cpSync, existsSync, globSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync} from 'node:fs';
+import {dirname, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEAMS = ['rn.ts', 'a11y.ts', 'svg.ts', 'blur.tsx', 'webStyle.ts'];
-// Helpers the seams import from beside them; a consumer copies these with the seams.
-const SEAM_HELPERS = ['a11y-core.js', 'reducedMotion.ts', 'rnText.tsx', 'rn-web.d.ts'];
+// Ambient declarations nothing imports, but the seams rely on. Every helper a copied file imports (a11y-core.js,
+// reducedMotion.ts, fontScale.js, isDev.js, ...) is found by following imports, see copyImports.
+const AMBIENT = ['rn-web.d.ts'];
 // Files that fail the strict flags today, or import one that does (tsc reports the error in the imported file
 // too). Tracked in https://github.com/jonyfs/material-design/issues/99; remove an entry when its file is fixed.
-// Everything not listed here, including every new component, is type-checked.
+// Everything not listed here, including every new component, is type-checked. The check fails when an entry
+// no longer fails (stale allowlist entry), so the list can only shrink or be edited on purpose.
 export const KNOWN_FAILING = [
   'src/components/charts/BarChart.tsx',
   'src/components/charts/CandlestickChart.tsx',
-  'src/components/charts/ChartAxis.tsx',
-  'src/components/charts/ChartTooltip.tsx',
   'src/components/charts/ChordChart.tsx',
   'src/components/charts/CirclePackChart.tsx',
   'src/components/charts/ComboChart.tsx',
   'src/components/charts/DonutChart.tsx',
   'src/components/charts/FunnelChart.tsx',
-  'src/components/charts/Grade.tsx',
   'src/components/charts/HexbinChart.tsx',
   'src/components/charts/LineChart.tsx',
   'src/components/charts/LollipopChart.tsx',
@@ -39,26 +38,19 @@ export const KNOWN_FAILING = [
   'src/components/collections/EmptyState.tsx',
   'src/components/collections/LoadingState.tsx',
   'src/components/collections/SnackbarHost.tsx',
-  'src/components/collections/Tooltip.tsx',
   'src/components/core/Avatar.tsx',
   'src/components/core/FittedText.tsx',
   'src/components/core/StatusPill.tsx',
   'src/components/expressive/Calendar.tsx',
-  'src/components/expressive/Carousel.tsx',
   'src/components/expressive/DatePicker.tsx',
-  'src/components/expressive/DockedToolbar.tsx',
-  'src/components/expressive/ExpressiveNavBar.tsx',
   'src/components/expressive/ExpressiveTextField.tsx',
   'src/components/expressive/FabMenu.tsx',
   'src/components/expressive/LoadingIndicator.tsx',
   'src/components/expressive/MaterialShape.tsx',
   'src/components/expressive/SearchBar.tsx',
-  'src/components/expressive/SegmentedList.tsx',
-  'src/components/expressive/ShortNavigationBar.tsx',
   'src/components/expressive/SplitButton.tsx',
   'src/components/expressive/TimePicker.tsx',
   'src/components/expressive/ToggleButton.tsx',
-  'src/components/expressive/Toolbar.tsx',
   'src/components/forms/Autocomplete.tsx',
   'src/components/forms/BusinessHoursEditor.tsx',
   'src/components/forms/ChipInput.tsx',
@@ -73,13 +65,8 @@ export const KNOWN_FAILING = [
   'src/components/forms/StaffPicker.tsx',
   'src/components/forms/TextField.tsx',
   'src/components/forms/TimeSlotPicker.tsx',
-  'src/components/futurist/ChamferPanel.tsx',
-  'src/components/futurist/DataReadout.tsx',
   'src/components/futurist/ElasticPress.tsx',
-  'src/components/futurist/GlassSurface.tsx',
-  'src/components/futurist/NeonCard.tsx',
   'src/components/futurist/OutsideFuturist.tsx',
-  'src/components/futurist/VariableHeading.tsx',
   'src/components/navigation/AppBarRow.tsx',
   'src/components/navigation/AppBarWithSearch.tsx',
   'src/components/navigation/Breadcrumbs.tsx',
@@ -100,12 +87,57 @@ export const VARIANTS = [
 ];
 
 const keep = (src) => !/\.(stories|test|typecheck)\.[jt]sx?$/.test(src) && !/__fixtures__/.test(src);
+const CODE = /\.(tsx?|jsx?)$/;
+const RESOLVE_TRIES = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js', '/index.jsx'];
 
-export function buildCleanProject(dir) {
+// The file a relative specifier points to, or null. A `.js` specifier may name a `.ts` or `.tsx` file.
+function resolveSpecifier(fromFile, spec) {
+  const base = resolve(dirname(fromFile), spec);
+  const bases = /\.js$/.test(base) ? [base, base.replace(/\.js$/, '.ts'), base.replace(/\.js$/, '.tsx')] : [base];
+  for (const b of bases) for (const t of RESOLVE_TRIES) {
+    const p = b + t;
+    if (existsSync(p) && statSync(p).isFile()) return p;
+  }
+  return null;
+}
+
+function relativeImports(file) {
+  // Comments can show an import as an example; only real statements count.
+  const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const specs = [];
+  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)'(\.{1,2}\/[^']*|\.{1,2})'/g)) specs.push(m[1]);
+  return specs;
+}
+
+// A consumer copies the seams, the theme and the components, and whatever else they import from src/.
+// Follow every relative import of a copied file and copy what it reaches, transitively, so a new top-level
+// helper never breaks the check by being missing from a list. Theme code also reaches repository-level files
+// (tokens/_hct.js), which are copied at the same relative path. An import that cannot be resolved throws.
+function copyImports(dir, repo) {
+  const queue = globSync('src/**/*', {cwd: dir}).filter((f) => CODE.test(f) && !f.endsWith('.d.ts'));
+  const seen = new Set(queue);
+  while (queue.length) {
+    const rel = queue.pop();
+    for (const spec of relativeImports(join(repo, rel))) {
+      const target = resolveSpecifier(join(repo, rel), spec);
+      if (!target) throw new Error(`vendoring check: ${rel} imports '${spec}', which does not resolve to a file in the repository`);
+      const targetRel = relative(repo, target);
+      if (targetRel.startsWith('..')) throw new Error(`vendoring check: ${rel} imports '${spec}', which is outside the repository`);
+      if (seen.has(targetRel)) continue;
+      seen.add(targetRel);
+      mkdirSync(dirname(join(dir, targetRel)), {recursive: true});
+      cpSync(target, join(dir, targetRel));
+      if (CODE.test(targetRel)) queue.push(targetRel);
+    }
+  }
+}
+
+export function buildCleanProject(dir, repo = root) {
   mkdirSync(join(dir, 'src'), {recursive: true});
-  for (const f of [...SEAMS, ...SEAM_HELPERS]) cpSync(join(root, 'src', f), join(dir, 'src', f));
-  cpSync(join(root, 'src/theme'), join(dir, 'src/theme'), {recursive: true, filter: keep});
-  cpSync(join(root, 'src/components'), join(dir, 'src/components'), {recursive: true, filter: keep});
+  for (const f of [...SEAMS, ...AMBIENT]) cpSync(join(repo, 'src', f), join(dir, 'src', f));
+  cpSync(join(repo, 'src/theme'), join(dir, 'src/theme'), {recursive: true, filter: keep});
+  cpSync(join(repo, 'src/components'), join(dir, 'src/components'), {recursive: true, filter: keep});
+  copyImports(dir, repo);
   // The consumer's own node_modules, standing in for `pnpm add react react-native react-native-svg`.
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
   for (const v of VARIANTS) {
@@ -117,9 +149,45 @@ export function buildCleanProject(dir) {
       types: ['react', 'react-native'],
       ...(v.ext ? {allowImportingTsExtensions: true} : {}),
     };
-    // Every copied component and theme .ts/.tsx file, so a type error anywhere in them fails the check.
-    const copied = globSync('src/{components,theme}/**/*.{ts,tsx}', {cwd: dir}).filter((f) => !KNOWN_FAILING.includes(f) && !f.endsWith('.d.ts'));
-    const files = [...SEAMS.map((f) => `src/${f}`), ...copied.sort()];
+    // Every copied .ts/.tsx file (components, theme, helpers they import), allowlisted ones included: the
+    // allowlist is applied to the result (see analyse), so it can notice when an entry stops failing.
+    const files = globSync('src/**/*.{ts,tsx}', {cwd: dir}).filter((f) => !f.endsWith('.d.ts')).sort();
     writeFileSync(join(dir, v.file), JSON.stringify({compilerOptions, include: [], files}, null, 2));
   }
+}
+
+// Turns tsc's error lines (paths relative to `dir`) into the check's verdict. A file "fails" when it has an
+// error or imports (transitively) a file that has one: tsc reports the error in the imported file wherever
+// it is pulled in, so the importer has to be on the allowlist as well.
+//   problems  lines to print: errors in files that are not allowlisted
+//   stale     allowlist entries that neither fail nor import a failing file: remove them
+export function analyse(dir, errorLines, known = KNOWN_FAILING) {
+  const errored = new Set();
+  for (const l of errorLines) {
+    const m = /^(src\/[^(]+)\(\d+,\d+\): error/.exec(l);
+    if (m) errored.add(m[1]);
+  }
+  const files = globSync('src/**/*', {cwd: dir}).filter((f) => CODE.test(f));
+  const imports = new Map(files.map((f) => [f, relativeImports(join(dir, f))
+    .map((s) => resolveSpecifier(join(dir, f), s)).filter(Boolean).map((p) => relative(dir, p))]));
+  const failing = new Set(errored);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const f of files) {
+      if (!failing.has(f) && imports.get(f).some((d) => failing.has(d))) { failing.add(f); changed = true; }
+    }
+  }
+  const allow = new Set(known);
+  const problems = [];
+  for (const l of errorLines) {
+    const m = /^(src\/[^(]+)\(/.exec(l);
+    if (!m || !allow.has(m[1])) problems.push(l);
+  }
+  for (const f of failing) {
+    if (!errored.has(f) && !allow.has(f) && /^src\/(components|theme)\//.test(f) && /\.tsx?$/.test(f)) {
+      problems.push(`${f}: imports a file that fails the strict flags (${imports.get(f).filter((d) => failing.has(d)).join(', ')}); fix that file or add this one to KNOWN_FAILING`);
+    }
+  }
+  const stale = known.filter((f) => !failing.has(f));
+  return {problems, stale};
 }

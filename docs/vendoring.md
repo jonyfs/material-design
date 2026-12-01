@@ -19,7 +19,8 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
 
 Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`) and any shared helper the component
-imports, such as `src/components/StateLayer.jsx`. Follow its imports; there are no deep imports into anything
+imports, such as `src/components/StateLayer.jsx`, `src/isDev.js` (the development flag the warn-once messages
+use; it reads `process.env.NODE_ENV`, then `__DEV__`, and needs no Node types) and `src/fontScale.js`. Follow its imports; there are no deep imports into anything
 that is not listed here or sits beside the component.
 
 ## Rules you may rely on
@@ -59,7 +60,7 @@ one is reported.
 ## Checking it
 
 ```bash
-pnpm check:vendoring   # strict-flag type-check of the seams, sample components and public .d.ts (about 10 s CPU)
+pnpm check:vendoring   # strict-flag type-check of the seams, the public .d.ts and a clean-project copy of src/theme and src/components (about 10 s CPU)
 pnpm test              # includes the fast static half: seam files exist, peer ranges match this page, no direct react-native value imports
 ```
 
@@ -67,3 +68,14 @@ pnpm test              # includes the fast static half: seam files exist, peer r
 the seams, `src/theme` and `src/components` into an empty temporary project with its own strict tsconfig and
 checks it twice: as is, and with `allowImportingTsExtensions`. CI runs it as the `vendoring` job in
 `.github/workflows/ci.yml` (pull requests only, read-only permissions, no secrets).
+
+How the copy is built (`scripts/vendoring-clean.mjs`): the seams, `src/theme` and `src/components` are copied
+without stories and tests, then every relative import of a copied file is followed, transitively, and what it
+reaches is copied at the same relative path (`src/fontScale.js`, `src/isDev.js`, `tokens/_hct.js`, ...). A new
+helper therefore needs no list entry. An import that does not resolve fails the check with a readable message.
+Every copied `.ts` and `.tsx` file is type-checked.
+
+Known failures: a file that does not yet pass the strict flags, or imports one that does (tsc reports the error
+in the imported file wherever it is pulled in), sits on `KNOWN_FAILING` in `scripts/vendoring-clean.mjs`, tracked
+in issue #99. Everything else, including every new component, must pass. The allowlist cleans itself: the check
+fails with `stale allowlist entry, remove it` when an entry no longer fails, so the list only shrinks.

@@ -1,6 +1,7 @@
 import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {isDev} from '../../isDev.js';
 import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
@@ -53,7 +54,7 @@ export function Fab({
   /* An icon-only FAB with no name is an unlabelled button. Types cannot require it (a migrating call site may
      pass `aria-label`), so say so in development, once per mount rather than on every render. */
   const warned = React.useRef(false);
-  if (!warned.current && process.env.NODE_ENV !== 'production' && !accessibilityLabel && !rest['aria-label'] && !label) {
+  if (!warned.current && isDev() && !accessibilityLabel && !rest['aria-label'] && !label) {
     warned.current = true;
     console.warn('Fab: pass accessibilityLabel (or label); an icon-only FAB has no accessible name.');
   }

@@ -71,7 +71,7 @@ export function Stepper({steps = [], active = 0, orientation = 'horizontal', onS
               style={styles.cell}
               accessibilityRole="listitem"
               aria-current={current ? 'step' : undefined}
-              accessibilityLabel={stepLabel ? stepLabel({index: i, total: steps.length, label: s.label, supporting: s.supporting, state}) : 'Step ' + (i + 1) + ', ' + s.label + (s.supporting ? ', ' + s.supporting : '') + ', ' + state}>
+              accessibilityLabel={stepLabel ? stepLabel({index: i, total: steps.length, label: s.label, ...(s.supporting !== undefined ? {supporting: s.supporting} : {}), state}) : 'Step ' + (i + 1) + ', ' + s.label + (s.supporting ? ', ' + s.supporting : '') + ', ' + state}>
               {reachable ? (
                 <Pressable onPress={() => onStepPress(i)} accessibilityRole="button" style={styles.press}>
                   {({pressed, hovered, focused}: PressState) => (<>

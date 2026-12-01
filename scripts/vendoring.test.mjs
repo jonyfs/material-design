@@ -94,3 +94,82 @@ test('every known-failing allowlist entry names a real file', async () => {
   const {KNOWN_FAILING} = await import('./vendoring-clean.mjs');
   for (const f of KNOWN_FAILING) assert.ok(existsSync(join(root, f)), `${f} is on the allowlist but does not exist`);
 });
+
+test('every relative import of a copied file resolves inside the clean project (helpers are found by following imports)', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-imp-'));
+  try {
+    buildCleanProject(dir);
+    assert.ok(existsSync(join(dir, 'src/fontScale.js')), 'chipA11y.ts imports ../../fontScale.js, so it must be copied');
+    const files = globSync('src/**/*.{ts,tsx,js,jsx}', {cwd: dir});
+    const missing = [];
+    for (const f of files) {
+      for (const m of readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').matchAll(/from\s*'(\.{1,2}\/[^']*)'/g)) {
+        const base = join(dirname(join(dir, f)), m[1]);
+        const hit = ['', '.ts', '.tsx', '.js', '.jsx', '/index.js', '/index.ts', '/index.tsx'].some((e) => existsSync(base + e))
+          || existsSync(base.replace(/\.js$/, '.ts')) || existsSync(base.replace(/\.js$/, '.tsx'));
+        if (!hit) missing.push(`${f} -> ${m[1]}`);
+      }
+    }
+    assert.deepEqual(missing, []);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('a new top-level helper imported by a copied component is copied; an unresolvable import fails with a readable message', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject} = await import('./vendoring-clean.mjs');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-repo-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-out-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of [...SEAMS, 'src/rn-web.d.ts']) put(f);
+    put('src/theme/t.ts');
+    put('src/components/x/A.tsx', "import {h} from '../../brandNewHelper.js';\nimport {g} from '../../deep.js';\nexport const a = h + g;\n");
+    put('src/brandNewHelper.js', "export const h = 1;\n");
+    put('src/deep.js', "import {z} from './nested/z.js';\nexport const g = z;\n");
+    put('src/nested/z.js', 'export const z = 1;\n');
+    buildCleanProject(out, repo);
+    assert.ok(existsSync(join(out, 'src/brandNewHelper.js')), 'new top-level helper not copied');
+    assert.ok(existsSync(join(out, 'src/nested/z.js')), 'transitive import not copied');
+    put('src/components/x/B.tsx', "import {q} from '../../doesNotExist.js';\nexport const b = q;\n");
+    const out2 = mkdtempSync(join(tmpdir(), 'vendoring-out-'));
+    try {
+      assert.throws(() => buildCleanProject(out2, repo), /B\.tsx imports '\.\.\/\.\.\/doesNotExist\.js', which does not resolve/);
+    } finally { rmSync(out2, {recursive: true, force: true}); }
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
+
+test('analyse: an allowlisted file that no longer fails is reported stale; a failing one and its importers are not', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, analyse} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-an-'));
+  try {
+    buildCleanProject(dir);
+    const err = 'src/components/buttons/Fab.tsx(1,1): error TS2322: x';
+    // Nothing fails: every entry is stale.
+    assert.deepEqual(analyse(dir, [], ['src/components/buttons/Fab.tsx']).stale, ['src/components/buttons/Fab.tsx']);
+    // Fab fails and is listed: not stale, and its own error is not a problem (its importers, unlisted, are).
+    const listed = analyse(dir, [err], ['src/components/buttons/Fab.tsx']);
+    assert.deepEqual(listed.stale, []);
+    assert.ok(!listed.problems.includes(err));
+    // Fab fails and is not listed: its error is a problem.
+    assert.deepEqual(analyse(dir, [err], []).problems.includes(err), true);
+    // A file that imports a failing file counts as failing: it is not stale and, unlisted, it is a problem.
+    const importer = globSync('src/components/**/*.tsx', {cwd: dir}).find((f) => /from '\.\/Fab'/.test(readFileSync(join(dir, f), 'utf8')));
+    if (importer) {
+      assert.deepEqual(analyse(dir, [err], ['src/components/buttons/Fab.tsx', importer]).stale, []);
+      assert.ok(analyse(dir, [err], ['src/components/buttons/Fab.tsx']).problems.some((p) => p.startsWith(importer)));
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
