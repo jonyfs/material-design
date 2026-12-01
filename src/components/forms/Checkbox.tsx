@@ -59,7 +59,7 @@ export function Checkbox({
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
       {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
-      <StateLayer color={on ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+      <StateLayer color={error ? colors.error : on ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       <View
         style={[
           styles.box,
