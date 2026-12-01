@@ -1,4 +1,5 @@
 import React from 'react';
+import {denseFontScale} from '../../fontScale.js';
 import {View, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
@@ -27,7 +28,7 @@ export interface SearchBarProps {
 }
 
 const styles = StyleSheet.create({
-  bar: {flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingStart: 16, paddingEnd: 8, borderRadius: 9999, position: 'relative'},
+  bar: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingStart: 16, paddingEnd: 8, borderRadius: 9999, position: 'relative'},
   fill: {position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 9999},
   ring: {position: 'absolute', top: -5, bottom: -5, left: -5, right: -5, borderRadius: 9999, borderWidth: 3},
   input: {flex: 1, fontSize: 16, lineHeight: 24, alignSelf: 'stretch'},
@@ -56,6 +57,7 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
       {focused ? <View pointerEvents="none" style={[styles.ring, {borderColor: colors.secondary}]} /> : null}
       {leading || <Icon name="search" size={24} color={disabled ? dim : colors.onSurfaceVariant} />}
       <TextInput
+        {...denseFontScale}
         ref={ref}
         value={value}
         placeholder={placeholder}
