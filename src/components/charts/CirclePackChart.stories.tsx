@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {CirclePackChart, IcicleChart, WordCloudChart, ActivityRingsChart, SpiralChart} from './CirclePackChart';
 import {packNodes, hierarchy, words, rings, spiralData, longLabels} from './sampleData';
@@ -23,7 +24,8 @@ export const ManyPoints: Story = {args: {nodes: Array.from({length: 40}, (_, i) 
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {nodes: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
   },
 };

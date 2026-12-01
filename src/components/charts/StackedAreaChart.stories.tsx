@@ -1,4 +1,5 @@
 import {View} from '../../rn';
+import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {StackedAreaChart, StreamGraph, StepLineChart, RangeAreaChart, CalendarHeatmap} from './StackedAreaChart';
 import {stackedSeries, stackedLabels, rangeBand, months, calendarValues, manyPointsSeries, manyLabels} from './sampleData';
@@ -24,7 +25,7 @@ export const Default: Story = {};
 export const Normalised: Story = {args: {normalise: true}};
 export const Linear: Story = {args: {curve: 'linear'}};
 export const ManyPoints: Story = {args: {series: [...manyPointsSeries, {label: 'Mobile', data: manyPointsSeries[0].data.map(v => v * 0.6)}], labels: manyLabels}};
-export const Empty: Story = {args: {series: [], labels: []}};
+export const Empty: Story = {args: {series: [], labels: []}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 export const Stream: Story = {render: () => <StreamGraph series={stackedSeries} labels={stackedLabels} title="Stream graph" />};
 export const StreamEmpty: Story = {render: () => <StreamGraph series={[]} labels={[]} />};

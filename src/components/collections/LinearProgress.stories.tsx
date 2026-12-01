@@ -1,7 +1,8 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, within} from 'storybook/test';
-import {Animated} from 'react-native';
+import {Animated} from '../../rn';
 import {countAnimated, sampleApart, wait} from '../../testing/motionProbe';
+import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
 import {LinearProgress} from './LinearProgress';
 
 const meta = {
@@ -29,7 +30,7 @@ const parts = (canvas: HTMLElement) => {
   return {track, bar: track.firstElementChild as HTMLElement};
 };
 
-/* The Motion toolbar global forces the shared `useReducedMotion` on: no sweep. The bar is a centred segment at half opacity,
+/* The Motion toolbar global forces the shared `useReducedMotion` on: no sweep. The bar is a centred segment at a measured opacity (3:1 against the track),
    not a bar parked at the left edge, so indeterminate loading never looks partly done. */
 export const ReducedMotion: Story = {
   args: {indeterminate: true},
@@ -45,7 +46,7 @@ export const ReducedMotion: Story = {
     const r = bar.getBoundingClientRect();
     await expect(Math.abs((r.left - t.left) - (t.right - r.right))).toBeLessThan(1.5);
     await expect(r.width).toBeLessThan(t.width * 0.6);
-    await expect(getComputedStyle(bar).opacity).toBe('0.5');
+    await expect(getComputedStyle(bar).opacity).toBe(String(REDUCED_SEGMENT_OPACITY));
   },
 };
 
@@ -59,5 +60,31 @@ export const SweepsUnderFullMotion: Story = {
     await expect(track).toHaveAttribute('aria-busy', 'true');
     await expect(spy.calls.loop).toBeGreaterThan(0);
     await expect(getComputedStyle(bar).opacity).toBe('1');
+  },
+};
+
+/**
+ * Control for the probe itself: a story that proves "no animation under reduced motion" is only as good as
+ * what `countAnimated` can see. These three loops (an `Animated.timing`, an `Animated.loop`, a hand-rolled
+ * `requestAnimationFrame` loop) must each show up in its counts, or a component using one would pass a
+ * reduced-motion story it should fail.
+ */
+export const ProbeSeesTimingAndFrameLoops: Story = {
+  play: async () => {
+    const probe = countAnimated(Animated);
+    try {
+      const v = new Animated.Value(0);
+      Animated.timing(v, {toValue: 1, duration: 10, useNativeDriver: false}).start();
+      Animated.loop(Animated.timing(v, {toValue: 0, duration: 10, useNativeDriver: false})).start();
+      let frames = 0;
+      const tick = () => { if (++frames < 3) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      await wait(100);
+      await expect(probe.calls.timing).toBeGreaterThanOrEqual(2);
+      await expect(probe.calls.loop).toBe(1);
+      await expect(probe.calls.requestAnimationFrame).toBeGreaterThanOrEqual(3);
+    } finally {
+      probe.restore();
+    }
   },
 };

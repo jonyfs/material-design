@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DonutChart, GaugeChart, ChartLegend} from './DonutChart';
 import {slices, longSlices} from './sampleData';
@@ -28,8 +29,24 @@ export const ManyPoints: Story = {args: {slices: Array.from({length: 16}, (_, i)
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {slices: [], centerValue: undefined, centerLabel: undefined},
-  play: async ({canvasElement}) => {
-    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
+    // One image named by the title and the message, as tall as the donut would be.
+    const empty = c.getByRole('img', {name: 'Traffic sources. No data to show'});
+    await expect(empty.getBoundingClientRect().height).toBe(160);
+  },
+};
+/** Slices that are all zero are no data either: same empty state, same name, same height. */
+export const EmptyAllZero: Story = {
+  args: {slices: [{label: 'A', value: 0}, {label: 'B', value: 0}], size: 200, centerValue: undefined, centerLabel: undefined},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
+    const empty = c.getByRole('img', {name: 'Traffic sources. No data to show'});
+    await expect(empty.getBoundingClientRect().height).toBe(200);
   },
 };
 

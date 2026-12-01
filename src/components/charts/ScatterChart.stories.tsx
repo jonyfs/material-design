@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ScatterChart, BubbleChart, HistogramChart, BoxPlotChart} from './ScatterChart';
 import {scatterSeries, boxGroups, normalSamples} from './sampleData';
@@ -26,7 +27,8 @@ export const ManyPoints: Story = {args: {series: [{label: 'Samples', points: nor
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {series: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
   },
 };

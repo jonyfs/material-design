@@ -35,7 +35,7 @@ export interface CandlestickChartProps {
 export function CandlestickChart({candles = [], height = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CandlestickChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
+  if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 40, padR = 8, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const lo = Math.min(...candles.map(c => c.l), 0);

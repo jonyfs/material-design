@@ -32,7 +32,7 @@ export interface ScatterChartProps {
 export function ScatterChart({series = [], height = 200, grid = true, bubble = false, maxRadius = 18, title, emptyText = 'No data to show', accessibilityLabel, style}: ScatterChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!series.some(s => s.points.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
+  if (!series.some(s => s.points.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 38, padR = 10, padT = 10, padB = 22;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const all = series.flatMap(s => s.points);

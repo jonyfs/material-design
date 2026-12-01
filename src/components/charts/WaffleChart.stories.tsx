@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {WaffleChart, PictogramChart, SunburstChart, MarimekkoChart, RadialBarChart} from './WaffleChart';
 import {waffleSlices, pictogramRows, hierarchy, marimekkoColumns, radialBarRows} from './sampleData';
@@ -27,8 +28,23 @@ export const LongLabels: Story = {args: {slices: [{label: 'Completed and verifie
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {slices: []},
-  play: async ({canvasElement}) => {
-    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
+    // The empty state keeps the height of the grid (10 rows of 14 with 3 gaps = 167), so nothing below jumps.
+    const empty = c.getByRole('img', {name: 'Task status. No data to show'});
+    await expect(empty.getBoundingClientRect().height).toBe(167);
+  },
+};
+/** Slices that are all zero are no data either: same empty state. */
+export const EmptyAllZero: Story = {
+  args: {slices: [{label: 'A', value: 0}, {label: 'B', value: 0}]},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(c.getByRole('img', {name: 'Task status. No data to show'}).getBoundingClientRect().height).toBe(167);
   },
 };
 

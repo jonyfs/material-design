@@ -110,7 +110,7 @@ export function LineChart({
           pitch={innerW / Math.max(1, labels.length - 1)} xAt={i => x(i)} containerWidth={w} />
       ) : null}
       {w > 0 && !nPts ? (
-        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} nested /></View>
       ) : null}
       {series.length > 1 ? (
         <ChartLegend style={{marginTop: 12}} distinguishBy={distinguishBy}

@@ -40,7 +40,7 @@ export interface FunnelChartProps {
 export function FunnelChart({stages = [], height = 220, showRate = true, title, emptyText = 'No data to show', accessibilityLabel, style}: FunnelChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!stages.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
+  if (!stages.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const top = stages[0]?.value || 1;
   /* Rows never get shorter than their two text lines, or the label of one stage prints over the next. */
   const rowH = Math.max(44, height / Math.max(1, stages.length));

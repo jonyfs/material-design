@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {HexbinChart, ContourChart, QuadrantChart, VoronoiChart, MatrixChart} from './HexbinChart';
 import {clusterPoints, quadrantPoints, people, chordLinks, accentControl} from './sampleData';
@@ -24,7 +25,8 @@ export const Tertiary: Story = {args: {accent: 'tertiary', radius: 16}};
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {points: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
   },
 };
