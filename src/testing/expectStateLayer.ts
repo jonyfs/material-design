@@ -19,7 +19,62 @@ export type StateLayerOptions = {
   radius?: number;
   /** Set false only where the M3 layer is meant to overhang the host (the Switch's 40dp circle around its handle). */
   contained?: boolean;
+  /** Required with `contained: false`: the layer may overhang the host but must fit a box this many px wide and tall (Switch: 40)
+   *  and stay centred inside the host. */
+  maxSize?: number;
+  /** Set true only for a roving-tabindex group (Tabs, SegmentedButton) where Tab never lands on every item: the host is
+   *  then focused programmatically after key input. Without it, failing to reach the host with Tab fails the story. */
+  programmaticFocus?: boolean;
 };
+
+type Rgba = [number, number, number, number];
+
+function parseColor(c: string): Rgba {
+  const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
+  return [m[0], m[1], m[2], m[3] ?? 1];
+}
+
+function over(top: Rgba, bottom: Rgba): Rgba {
+  const a = top[3];
+  return [0, 1, 2].map((i) => top[i] * a + bottom[i] * (1 - a)).concat(1) as Rgba;
+}
+
+function luminance([r, g, b]: Rgba): number {
+  const f = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+
+export function contrastRatio(a: Rgba, b: Rgba): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The opaque colour the host sits on: its ancestors' backgrounds composited, white page as the floor. */
+function backdrop(host: Element): Rgba {
+  const stack: Rgba[] = [];
+  for (let n: Element | null = host; n; n = n.parentElement) stack.push(parseColor(getComputedStyle(n).backgroundColor));
+  return stack.reduceRight((under, c) => over(c, under), [255, 255, 255, 1] as Rgba);
+}
+
+/** Keyboard focus rings the host itself draws: click-through absolute descendants with a >= 2px border. */
+function findFocusRings(host: Element): Element[] {
+  return [...host.querySelectorAll('*')].filter((n) => {
+    const s = getComputedStyle(n);
+    return s.pointerEvents === 'none' && s.position === 'absolute' && parseFloat(s.borderTopWidth) >= 2 && s.borderTopStyle === 'solid';
+  });
+}
+
+/** WCAG 2.4.7 / 1.4.11 / 2.4.13: after keyboard focus the host has its own ring, at least 2px wide and 3:1 against what it sits on. */
+function expectFocusRing(host: Element) {
+  const rings = findFocusRings(host);
+  expect(rings.length).toBeGreaterThan(0);
+  const under = backdrop(host);
+  for (const ring of rings) {
+    const s = getComputedStyle(ring);
+    expect(parseFloat(s.borderTopWidth)).toBeGreaterThanOrEqual(2);
+    expect(contrastRatio(over(parseColor(s.borderTopColor), under), under)).toBeGreaterThanOrEqual(3);
+  }
+}
 
 /** The layer must sit inside the host element and be shaped like it, so moving it to a bigger or squarer box fails. */
 function expectPlacement(host: Element, opts: StateLayerOptions) {
@@ -29,7 +84,15 @@ function expectPlacement(host: Element, opts: StateLayerOptions) {
   const want = opts.radius ?? parseFloat(getComputedStyle(host).borderTopLeftRadius);
   for (const layer of layers) {
     const r = layer.getBoundingClientRect();
-    if (opts.contained !== false) {
+    if (opts.contained === false) {
+      if (opts.maxSize === undefined) throw new Error('expectStateLayers: contained:false needs a maxSize bound');
+      expect(r.width).toBeLessThanOrEqual(opts.maxSize + 0.5);
+      expect(r.height).toBeLessThanOrEqual(opts.maxSize + 0.5);
+      expect(r.left + r.width / 2).toBeGreaterThanOrEqual(box.left);
+      expect(r.left + r.width / 2).toBeLessThanOrEqual(box.right);
+      expect(r.top + r.height / 2).toBeGreaterThanOrEqual(box.top);
+      expect(r.top + r.height / 2).toBeLessThanOrEqual(box.bottom);
+    } else {
       expect(r.left).toBeGreaterThanOrEqual(box.left - 0.5);
       expect(r.top).toBeGreaterThanOrEqual(box.top - 0.5);
       expect(r.right).toBeLessThanOrEqual(box.right + 0.5);
@@ -40,9 +103,12 @@ function expectPlacement(host: Element, opts: StateLayerOptions) {
 }
 
 /** Tabs from the top of the page until the host has focus, as a keyboard user would (a `:focus-visible` focus). */
-async function tabTo(host: HTMLElement) {
+async function tabTo(host: HTMLElement, programmaticFocus = false) {
   (document.activeElement as HTMLElement | null)?.blur();
   for (let i = 0; i < 60 && document.activeElement !== host; i++) await userEvent.tab();
+  if (document.activeElement !== host && !programmaticFocus) {
+    throw new Error('expectStateLayers: Tab never reached the host; pass {programmaticFocus: true} for a roving-tabindex group');
+  }
   if (document.activeElement !== host) {
     /* A roving-tabindex group (Tabs, SegmentedButton) is entered once and then moved with the arrow keys, so Tab
        never lands on every item. Key input makes the focus keyboard focus all the same. */
@@ -65,11 +131,13 @@ export async function expectStateLayers(host: HTMLElement, opts: StateLayerOptio
   await userEvent.unhover(host);
   await waitFor(() => near(layerOpacity(host), 0));
   /* Keyboard focus (Tab) shows the focus layer; mouse focus must not keep it after release. */
-  await tabTo(host);
+  await tabTo(host, opts.programmaticFocus);
   await waitFor(() => near(layerOpacity(host), state.focus));
+  expectFocusRing(host);
   expectPlacement(host, opts);
   host.blur();
   await waitFor(() => near(layerOpacity(host), 0));
+  expect(findFocusRings(host)).toHaveLength(0);
   /* Pressing normally focuses the host, and `state.pressed` equals `state.focus` (0.10), so reading the layer
      then would pass with a broken press layer. Cancel the default of mousedown so the host is never focused
      while the button is down: the pointer is still over it, so a missing press layer would fall back to the
@@ -92,5 +160,6 @@ export async function expectStateLayers(host: HTMLElement, opts: StateLayerOptio
   await userEvent.unhover(host);
   await waitFor(() => expect(document.activeElement).toBe(host));
   await waitFor(() => near(layerOpacity(host), 0));
+  expect(findFocusRings(host)).toHaveLength(0);
   host.blur();
 }

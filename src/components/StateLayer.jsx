@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
-import {stateLayerOpacity, createModality} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality} from './stateLayer-core.js';
 
 /* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
    react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
@@ -35,9 +35,13 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
  */
 export function StateLayer({color, pressed, hovered, focused, radius = 0, style}) {
   const {colors, state} = useTheme();
-  const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, {isWeb: Platform.OS === 'web', keyboard: modality.keyboard});
-  if (!opacity) return null;
-  return (
+  const mode = {isWeb: Platform.OS === 'web', keyboard: modality.keyboard};
+  const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, mode);
+  /* The 0.10 layer alone is about 1.2:1 against its surroundings: the keyboard cue is this ring (M3: 3dp, secondary),
+     drawn inside the host's bounds so no ancestor's overflow can clip it. The browser's own outline stays as well. */
+  const ring = showsFocusRing({focused, pressed}, mode);
+  if (!opacity && !ring) return null;
+  const layer = opacity ? (
     <View
       pointerEvents="none"
       style={[
@@ -49,5 +53,15 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, style}
         style,
       ]}
     />
+  ) : null;
+  if (!ring) return layer;
+  return (
+    <>
+      {layer}
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, {borderWidth: 3, borderColor: colors.secondary, borderRadius: radius}, style]}
+      />
+    </>
   );
 }

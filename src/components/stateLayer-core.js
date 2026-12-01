@@ -14,12 +14,18 @@ export function stateLayerOpacity(state, {pressed, hovered, focused}, {isWeb, ke
   return 0;
 }
 
+/** The keyboard focus ring (M3: 3dp, secondary) follows the same rule as the focus layer, and gives way to the press. */
+export function showsFocusRing({focused, pressed}, {isWeb, keyboard} = {}) {
+  return Boolean(isWeb && focused && keyboard && !pressed);
+}
+
 /** Last input modality, the way the focus-visible polyfill tracks it. Starts as keyboard so programmatic focus shows the layer. */
 export function createModality() {
   const m = {
     keyboard: true,
     pointerDown() { m.keyboard = false; },
-    keyDown(e) { if (!(e.metaKey || e.altKey || e.ctrlKey)) m.keyboard = true; },
+    /* ctrl/alt/meta alone are browser shortcuts (ctrl+click), but ctrl+alt is the VoiceOver chord: keyboard input. */
+    keyDown(e) { if (!(e.metaKey || e.altKey || e.ctrlKey) || (e.ctrlKey && e.altKey)) m.keyboard = true; },
   };
   return m;
 }

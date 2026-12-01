@@ -78,6 +78,6 @@ export const AriaSelected: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')[1]);
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')[1], {programmaticFocus: true});
   },
 };
