@@ -1,5 +1,7 @@
 import React from 'react';
-import {Pressable, Animated, StyleSheet, I18nManager, useReducedMotion} from '../../rn';
+import {Pressable, View, Animated, StyleSheet, I18nManager, useReducedMotion} from '../../rn';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
 import {scaleCap} from '../targetSlop';
 import {useTheme} from '../../theme/ThemeContext';
@@ -35,6 +37,8 @@ export interface SwitchProps {
 
 const styles = StyleSheet.create({
   track: {width: 52, height: 32, borderRadius: 16, justifyContent: 'center', paddingHorizontal: 2},
+  haloAnchor: {position: 'absolute', top: '50%', start: '50%', width: 0, height: 0, alignItems: 'center', justifyContent: 'center'},
+  halo: {width: 40, height: 40},
   thumb: {position: 'absolute', alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -90,12 +94,20 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       hitSlop={slop}
       {...({onKeyDown: spaceKeyHandler(() => !disabled && onValueChange?.(!value))} as object)}
       style={[disabled ? {opacity: 0.38} : null, style]}>
+      {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
       <Animated.View style={[styles.track, {backgroundColor: trackColor, borderWidth: 2, borderColor}]}>
         <Animated.View style={[styles.thumb, {width: size, height: size, borderRadius: radius, backgroundColor: thumbColor, ...(rtl ? {right: start} : {left: start})}]}>
+          {/* 40dp halo centred on the thumb: a zero-size box at the thumb's centre, whose centred child overflows equally. */}
+          <View pointerEvents="none" style={styles.haloAnchor}>
+            <View style={styles.halo}>
+              <StateLayer color={value ? colors.primary : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+            </View>
+          </View>
           {icons && value ? <Icon name="check" size={16} color={colors.onPrimaryContainer} /> : null}
         </Animated.View>
       </Animated.View>
+      </>)}
     </Pressable>
   );
 }

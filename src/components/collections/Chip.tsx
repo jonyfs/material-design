@@ -3,6 +3,8 @@ import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {chipSemantics, removeName} from './chipA11y';
 import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
 import {chipSlops} from '../targetSlop';
@@ -60,9 +62,12 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} onLayout={(e) => setLabelW(e.nativeEvent.layout.width)}
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
           hitSlop={labelSlop} style={{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}}>
+          {({pressed, hovered, focused}: PressState) => (<>
+          <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed} hovered={hovered} focused={focused} />
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+          </>)}
         </Pressable>
         <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={{borderRadius: 9}}>
           {disabled ? null : <TouchTarget slop={closeSlop} />}
@@ -92,6 +97,8 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
         disabled ? {opacity: 0.38} : null,
         style,
       ]}>
+      {({pressed, hovered, focused}: PressState) => (<>
+      <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed} hovered={hovered} focused={focused} />
       {disabled ? null : <TouchTarget slop={slop} border={filled ? 0 : 1} />}
       {showCheck ? <Icon name="check" size={18} color={colors.onSecondaryContainer} />
         : icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
@@ -111,6 +118,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
       ) : null}
+      </>)}
     </Pressable>
   );
 }

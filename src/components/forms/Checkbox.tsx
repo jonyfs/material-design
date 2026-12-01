@@ -1,5 +1,7 @@
 import React from 'react';
 import {Pressable, View, StyleSheet} from '../../rn';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
@@ -55,7 +57,9 @@ export function Checkbox({
       hitSlop={4}
       {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onChange?.(!checked))} as object))}
       style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
+      <StateLayer color={on ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       <View
         style={[
           styles.box,
@@ -71,6 +75,7 @@ export function Checkbox({
           />
         ) : null}
       </View>
+      </>)}
     </Pressable>
   );
 }

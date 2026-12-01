@@ -4,6 +4,8 @@ import {spaceKeyHandler} from '../forms/space-key.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {segmentSemantics} from './segmentSemantics';
 
 /**
@@ -102,6 +104,9 @@ export function SegmentedButton({
                 borderBottomEndRadius: last ? shape.full : 0,
               },
             ]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} focused={focused}
+              style={{borderTopStartRadius: first ? shape.full : 0, borderBottomStartRadius: first ? shape.full : 0, borderTopEndRadius: last ? shape.full : 0, borderBottomEndRadius: last ? shape.full : 0}} />
             {on ? <Icon name="check" size={18} color={colors.onSecondaryContainer} /> : (s.icon ? <Icon name={s.icon} size={18} color={colors.onSurface} /> : null)}
             {/* No `numberOfLines` clamp — the third instance of the same defect, after `NavigationBar`
                 and `ShortNavigationBar`. It compiles to `text-overflow: ellipsis` on a box that
@@ -111,6 +116,7 @@ export function SegmentedButton({
                 Chart axis labels keep their clamp: those have an explicit `width` and truncating them
                 IS the intent — the defect only exists where the box is content-sized. */}
             {s.label ? <Text style={[typescale.labelLarge, {flexShrink: 1, textAlign: 'center', color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{s.label}</Text> : null}
+            </>)}
           </Pressable>
         );
       })}
