@@ -90,9 +90,10 @@ export function OTPInput({
             backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : error ? colors.errorContainer : colors.surfaceContainerHighest,
           }]}
         />
-        {error && errorText ? (
-          <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text>
-        ) : null}
+        {/* Mounted with the field so the error text is announced when it arrives. */}
+        <View accessibilityLiveRegion="polite">
+          {error && errorText ? <Text style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text> : null}
+        </View>
       </View>
     );
   }
@@ -144,9 +145,9 @@ export function OTPInput({
         accessibilityLabel={name}
         style={[styles.input, {color: 'transparent'}]}
       />
-      {error && errorText ? (
-        <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text>
-      ) : null}
+      <View accessibilityLiveRegion="polite">
+        {error && errorText ? <Text style={[typescale.bodySmall, styles.err, {color: colors.error}]}>{errorText}</Text> : null}
+      </View>
     </View>
   );
 }

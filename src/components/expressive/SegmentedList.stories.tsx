@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor} from 'storybook/test';
 import {SegmentedList, StaticListItem} from './SegmentedList';
 import {Icon} from '../core/Icon';
 
@@ -31,4 +32,13 @@ export const Interactive: Story = {
 };
 export const StaticItem: Story = {
   render: () => <StaticListItem leading={<Icon name="info" />} headline="Storage" supporting="12 GB of 64 GB used" />,
+};
+
+/** Web: the selected row publishes aria-pressed. Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaPressed: Story = {
+  args: {selectedIndex: 1, onSelect: () => {}},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-pressed="true"]')).not.toBeNull());
+    await expect(canvasElement.querySelector('[aria-pressed="false"]')).not.toBeNull();
+  },
 };

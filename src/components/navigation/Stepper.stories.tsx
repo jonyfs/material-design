@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {Stepper} from './Stepper';
 import {narrow, narrowRtl} from './storyFrames';
 
@@ -48,3 +49,16 @@ const longSteps = [
 export const LongLabelsNarrow: Story = {args: {steps: longSteps, active: 1}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {steps: longSteps, active: 1}, decorators: [narrowRtl]};
 export const VerticalNarrow: Story = {args: {steps: longSteps, active: 1, orientation: 'vertical'}, decorators: [narrow]};
+
+/** The accessible names of the list and of each step can be replaced. */
+export const LabelOverrides: Story = {
+  args: {
+    summaryLabel: (active, total) => 'Progress ' + (active + 1) + ' of ' + total,
+    stepLabel: ({index, label, state}) => 'Item ' + (index + 1) + ' ' + label + ' ' + state,
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByLabelText(/^Progress \d+ of \d+$/)).toBeTruthy();
+    await expect((await c.findAllByLabelText(/^Item 1 /)).length).toBeGreaterThan(0);
+  },
+};

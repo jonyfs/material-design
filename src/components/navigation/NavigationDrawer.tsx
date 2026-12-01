@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
@@ -41,7 +43,7 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
     <ScrollView style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
       {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
       {sections.map((sec, si) => (
-        <View key={si} accessibilityRole="tablist">
+        <View key={si} accessibilityRole="tablist" {...webProps({role: 'navigation'})}>
           {sec.header ? <Text style={[styles.header, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{sec.header}</Text> : null}
           {sec.items.map((it) => {
             const on = it.key === activeKey;
@@ -51,6 +53,7 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
                 onPress={() => onChange?.(it.key)}
                 accessibilityRole="tab"
                 accessibilityState={{selected: on}}
+                {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
                 style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                 {tintIcon(it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
                 <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>

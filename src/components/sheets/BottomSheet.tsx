@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -30,6 +32,8 @@ export interface BottomSheetProps {
   /** Optional sticky header row above the scrolling content. */
   header?: React.ReactNode;
   height?: number | string;
+  /** Accessible name of the drag handle. */
+  handleLabel?: string;
   onDismiss?: () => void;
   style?: object;
 }
@@ -45,7 +49,7 @@ const styles = StyleSheet.create({
 });
 
 export function BottomSheet({
-  open = false, variant = 'modal', onHeightChange, children, header, height, onDismiss, style,
+  open = false, variant = 'modal', onHeightChange, children, header, height, handleLabel = 'Adjust sheet height', onDismiss, style,
 }: BottomSheetProps) {
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
@@ -72,7 +76,8 @@ export function BottomSheet({
           onPress={() => { const next = expanded ? 'collapse' : 'expand'; setExpanded(!expanded); onHeightChange(next); }}
           accessibilityRole="button"
           accessibilityState={{expanded}}
-          accessibilityLabel="Adjust sheet height"
+          {...webProps(webAria({expanded}))}
+          accessibilityLabel={handleLabel}
           style={styles.handleHit}>
           <View style={[styles.handle, {backgroundColor: colors.outlineVariant}]} />
         </Pressable>

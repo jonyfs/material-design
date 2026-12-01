@@ -145,11 +145,15 @@ export function ExpressiveTextField({
         </View>
         {trailing}
       </View>
-      {error && errorText ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.supporting, {color: t.supporting}]}>{errorText}</Text>
-      ) : supporting ? (
-        <Text style={[styles.supporting, {color: t.supporting}]}>{supporting}</Text>
-      ) : null}
+      {/* The live region is mounted with the field and the text arrives later: a region that appears together with
+          its content is not announced by most screen readers. */}
+      <View accessibilityLiveRegion="polite">
+        {error && errorText ? (
+          <Text style={[styles.supporting, {color: t.supporting}]}>{errorText}</Text>
+        ) : supporting ? (
+          <Text style={[styles.supporting, {color: t.supporting}]}>{supporting}</Text>
+        ) : null}
+      </View>
     </View>
   );
 }

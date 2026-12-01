@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
@@ -43,6 +45,7 @@ export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekSt
             disabled={d.availability === 'closed'}
             accessibilityRole="tab"
             accessibilityState={{selected: on, disabled: d.availability === 'closed'}}
+            {...webProps(webAria({selected: on, disabled: d.availability === 'closed' || undefined}))}
             accessibilityLabel={spoken.format(dt) + (NOTE[d.availability || 'open'])}
             style={[styles.day, {borderRadius: shape.large}, on ? {backgroundColor: colors.primary} : null,
               d.availability === 'closed' ? {opacity: 0.38} : null]}>

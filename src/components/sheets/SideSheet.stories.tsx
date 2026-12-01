@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {View} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
@@ -63,4 +64,12 @@ export const LongHeadlineAndContent: Story = {
       </SideSheet>
     </Stage>
   ),
+};
+
+/** The accessible name of the close button can be replaced. */
+export const CloseLabelOverride: Story = {
+  args: {open: true, onDismiss: () => {}, closeLabel: 'Dismiss panel'},
+  play: async () => {
+    await expect(await within(document.body).findByRole('button', {name: 'Dismiss panel'})).toBeTruthy();
+  },
 };

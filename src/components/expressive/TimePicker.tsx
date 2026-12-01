@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import type {AccessibilityRole, Role} from '../../rn';
@@ -97,7 +99,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
   const activeValue = unit === 'hour' ? st.hour : st.minute;
 
   const unitChip = (u: string, val: number, label: string) => (
-    <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}}
+    <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}} {...webProps(webAria({pressed: unit === u}))}
       accessibilityLabel={label + ', currently ' + val}
       style={[styles.unit, {backgroundColor: unit === u ? colors.primaryContainer : colors.surfaceContainerHighest}]}>
       <Text style={{fontSize: 40, lineHeight: 48, color: unit === u ? colors.onPrimaryContainer : colors.onSurface}}>{pad(val)}</Text>
@@ -128,7 +130,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
         )}
         <View style={[styles.period, {borderColor: colors.outline}]}>
           {['AM', 'PM'].map((p) => (
-            <Pressable key={p} onPress={() => set({period: p})} accessibilityRole="button" accessibilityState={{selected: st.period === p}}
+            <Pressable key={p} onPress={() => set({period: p})} accessibilityRole="button" accessibilityState={{selected: st.period === p}} {...webProps(webAria({pressed: st.period === p}))}
               style={[styles.periodBtn, st.period === p ? {backgroundColor: colors.tertiaryContainer} : null]}>
               <Text style={[typescale.labelLarge, {color: st.period === p ? colors.onTertiaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
             </Pressable>
@@ -142,7 +144,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
             const on = v === activeValue;
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
-                accessibilityRole="button" accessibilityState={{selected: on}} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
+                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
                 style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 <Text style={{fontSize: 16, color: on ? colors.onPrimary : colors.onSurface}}>{pad(v)}</Text>
               </Pressable>

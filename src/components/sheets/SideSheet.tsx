@@ -30,6 +30,8 @@ export interface SideSheetProps {
   /** Action row pinned below a divider at the bottom of the sheet. */
   actions?: React.ReactNode;
   onDismiss?: () => void;
+  /** Accessible name of the close button. */
+  closeLabel?: string;
   style?: object;
 }
 
@@ -53,7 +55,7 @@ const styles = StyleSheet.create({
 });
 
 export function SideSheet({
-  open = false, variant = 'modal', width = 320, headline, children, actions, onDismiss, style,
+  open = false, variant = 'modal', width = 320, headline, children, actions, onDismiss, closeLabel = 'Close panel', style,
 }: SideSheetProps) {
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
@@ -79,7 +81,7 @@ export function SideSheet({
         <View style={styles.header}>
           <Text style={[typescale.titleLarge, styles.headline, {color: colors.onSurface}]}>{headline}</Text>
           {modal ? (
-            <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Close panel" style={styles.closeHit}>
+            <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={closeLabel} style={styles.closeHit}>
               <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', color: colors.onSurfaceVariant, fontSize: 24, lineHeight: 24}}>close</Text>
             </Pressable>
           ) : null}

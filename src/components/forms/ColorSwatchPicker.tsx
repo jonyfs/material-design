@@ -1,4 +1,6 @@
 import React from 'react';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import {View, Pressable, Platform, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
@@ -44,7 +46,7 @@ export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colo
         const on = s.value.toLowerCase() === (value || '').toLowerCase();
         return (
           <Pressable key={s.value} onPress={() => onChange?.(s.value)} accessibilityRole="radio"
-            accessibilityState={{checked: on}} accessibilityLabel={s.name} hitSlop={Platform.OS === 'web' ? undefined : slop}
+            accessibilityState={{checked: on}} {...webProps(webAria({checked: on}))} accessibilityLabel={s.name} hitSlop={Platform.OS === 'web' ? undefined : slop}
             style={[styles.ring, {width: size + 8, height: size + 8, borderRadius: (size + 8) / 2, borderColor: on ? colors.onSurface : 'transparent'}]}>
             <TouchTarget slop={slop} border={2} />
             <View style={[styles.dot, {width: size, height: size, borderRadius: size / 2, backgroundColor: s.value, borderColor: colors.outlineVariant}]}>

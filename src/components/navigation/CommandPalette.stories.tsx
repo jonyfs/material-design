@@ -95,3 +95,11 @@ export const FocusReturn: Story = {
     await closedWithFocusOnTrigger();
   },
 };
+
+/** The accessible name of the backdrop close button can be replaced. */
+export const CloseLabelOverride: Story = {
+  args: {open: true, onClose: () => {}, closeLabel: 'Dismiss palette'},
+  play: async () => {
+    await expect(await within(document.body).findByRole('button', {name: 'Dismiss palette'})).toBeTruthy();
+  },
+};

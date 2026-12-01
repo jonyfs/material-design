@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {Banner} from './Banner';
 
 const meta = {
@@ -24,5 +25,13 @@ export const LongText: Story = {
     tone: 'warning', title: 'Your subscription renews automatically in 3 days unless you change your plan', onDismiss: () => {},
     children: 'We will charge the card ending in 4242. You can switch plans, update your card or cancel from billing settings at any time before then.',
     actions: [{label: 'Change plan'}, {label: 'Update payment method'}],
+  },
+};
+
+/** The accessible name of the dismiss button can be replaced; the English default stays. */
+export const DismissLabelOverride: Story = {
+  args: {onDismiss: () => {}, dismissLabel: 'Close notice'},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('button', {name: 'Close notice'})).toBeTruthy();
   },
 };

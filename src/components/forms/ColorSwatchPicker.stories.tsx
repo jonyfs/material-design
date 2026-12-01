@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ColorSwatchPicker} from './ColorSwatchPicker';
-import {within} from 'storybook/test';
+import {within, expect, waitFor} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
@@ -44,5 +44,13 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('radio', {name: 'Blue'})), {height: 50, width: 50});
+  },
+};
+
+/** Web: each swatch radio publishes aria-checked. Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaChecked: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-checked="true"]')).not.toBeNull());
+    await expect(canvasElement.querySelector('[aria-checked="false"]')).not.toBeNull();
   },
 };

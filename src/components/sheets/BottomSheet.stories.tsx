@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {View} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
@@ -64,4 +65,12 @@ export const TallContent: Story = {
       </BottomSheet>
     </Stage>
   ),
+};
+
+/** The accessible name of the drag handle can be replaced. */
+export const HandleLabelOverride: Story = {
+  args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet'},
+  play: async () => {
+    await expect(await within(document.body).findByLabelText('Resize sheet')).toHaveAttribute('aria-expanded');
+  },
 };
