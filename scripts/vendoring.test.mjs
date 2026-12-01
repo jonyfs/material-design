@@ -46,3 +46,26 @@ test('components import seams extensionless, so a copy compiles with or without 
   const offenders = files.filter((f) => /from\s+'\.[^']*\.(ts|tsx)'/.test(read(f)));
   assert.deepEqual(offenders, []);
 });
+
+test('the clean-project fixture holds the seams, theme and sample components, with its own strict tsconfig and a ts-extensions variant', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-test-'));
+  try {
+    buildCleanProject(dir);
+    for (const f of SEAMS) assert.ok(existsSync(join(dir, f)), `${f} not copied`);
+    assert.ok(existsSync(join(dir, 'src/theme/ThemeContext.jsx')));
+    assert.ok(existsSync(join(dir, 'src/components/buttons/Button.tsx')));
+    assert.ok(!existsSync(join(dir, 'tsconfig.json')), 'must not reuse the repo tsconfig');
+    assert.deepEqual(VARIANTS.map((v) => v.name), ['strict', 'strict+allowImportingTsExtensions']);
+    for (const v of VARIANTS) {
+      const cfg = JSON.parse(readFileSync(join(dir, v.file), 'utf8'));
+      assert.equal(cfg.compilerOptions.strict, true);
+      assert.equal(cfg.compilerOptions.exactOptionalPropertyTypes, true);
+      assert.equal(cfg.compilerOptions.allowImportingTsExtensions, v.ext ? true : undefined);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});

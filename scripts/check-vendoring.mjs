@@ -9,6 +9,9 @@ import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {buildCleanProject, VARIANTS} from './vendoring-clean.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tscBin = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
@@ -19,9 +22,25 @@ function run(project, keep) {
   return lines.filter(keep);
 }
 
+// 3. a clean project holding only a copy of the seams, theme and components, with its own tsconfig,
+//    checked as is and with allowImportingTsExtensions (what a vendoring consumer actually has).
+const clean = mkdtempSync(join(tmpdir(), 'vendoring-'));
+const cleanProblems = [];
+try {
+  buildCleanProject(clean);
+  for (const v of VARIANTS) {
+    const r = spawnSync(process.execPath, [tscBin, '-p', v.file, '--pretty', 'false'], {cwd: clean, encoding: 'utf8'});
+    const lines = `${r.stdout}${r.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l) && !l.startsWith('node_modules/'));
+    cleanProblems.push(...lines.map((l) => `[clean ${v.name}] ${l}`));
+  }
+} finally {
+  rmSync(clean, {recursive: true, force: true});
+}
+
 const problems = [
   ...run('tsconfig.vendoring.json', () => true),
   ...run('tsconfig.vendoring-dts.json', (l) => l.startsWith('docs/')),
+  ...cleanProblems,
 ];
 
 if (problems.length) {
