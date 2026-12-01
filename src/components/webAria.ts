@@ -5,14 +5,14 @@
  * Undefined entries are omitted so a state that was not given is never announced.
  */
 export type WebAriaState = {
-  selected?: boolean;
-  checked?: boolean | 'mixed';
-  expanded?: boolean;
-  disabled?: boolean;
-  busy?: boolean;
-  pressed?: boolean | 'mixed';
-  current?: boolean | 'page' | 'step' | 'location' | 'date' | 'time';
-  haspopup?: 'menu' | 'listbox' | 'dialog' | boolean;
+  selected?: boolean | undefined;
+  checked?: boolean | 'mixed' | undefined;
+  expanded?: boolean | undefined;
+  disabled?: boolean | undefined;
+  busy?: boolean | undefined;
+  pressed?: boolean | 'mixed' | undefined;
+  current?: boolean | 'page' | 'step' | 'location' | 'date' | 'time' | undefined;
+  haspopup?: 'menu' | 'listbox' | 'dialog' | boolean | undefined;
 };
 
 const KEYS: [keyof WebAriaState, string][] = [
