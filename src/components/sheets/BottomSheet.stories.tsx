@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
@@ -73,5 +73,43 @@ export const HandleLabelOverride: Story = {
   args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet'},
   play: async () => {
     await expect(await within(document.body).findByLabelText('Resize sheet')).toHaveAttribute('aria-expanded');
+  },
+};
+
+function ExitDemo({args}: {args: React.ComponentProps<typeof BottomSheet>}) {
+  const [open, setOpen] = React.useState(false);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Share album</Button>
+      <ThemedText>{'dismiss calls: ' + calls}</ThemedText>
+      <BottomSheet {...args} open={open} onDismiss={() => { setCalls((c) => c + 1); setOpen(false); }}>
+        <ThemedText>Content</ThemedText>
+      </BottomSheet>
+    </Stage>
+  );
+}
+/** While it leaves, the surface is hidden from assistive tech and not modal, and the scrim takes no second press. */
+export const ExitIsInert: Story = {
+  args: {variant: 'modal'},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Share album'}));
+    const surface = await canvas.findByRole('dialog');
+    const scrim = (surface.previousElementSibling as HTMLElement).getBoundingClientRect(); // the fade wrapper fills the scrim
+    const x = scrim.right - 6, y = scrim.top + 6;
+    const first = document.elementFromPoint(x, y) as HTMLElement;
+    first.click(); // scrim press: dismisses, the 200ms exit starts
+    await step('the exiting surface is aria-hidden', async () => {
+      await waitFor(() => expect(surface.closest('[aria-hidden="true"]')).not.toBeNull());
+      await expect(canvasElement.querySelector('[aria-modal="true"]')).toBeNull();
+    });
+    await step('a second press lands on nothing, so onDismiss ran once', async () => {
+      const second = document.elementFromPoint(x, y) as HTMLElement | null;
+      if (second && first.contains(second)) second.click();
+      await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+    });
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
   },
 };

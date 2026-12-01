@@ -66,7 +66,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
   const {mounted, fade, rise} = useOverlayMotion(open);
   if (!mounted) return null;
   return (
-    <View style={styles.scrim}>
+    <View style={styles.scrim} pointerEvents={open ? undefined : 'none'} {...webProps(open ? {} : {'aria-hidden': true})}>
       {/* The scrim is a pointer target only — invisible to the keyboard and to assistive tech. */}
       <Animated.View style={[StyleSheet.absoluteFill, fade]}>
       <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
@@ -78,8 +78,8 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
       <Animated.View
         ref={surface}
         accessibilityRole={dialogRole(role) as any}
-        {...webProps({role: dialogRole(role), 'aria-modal': true})}
-        accessibilityViewIsModal
+        {...webProps({role: dialogRole(role), 'aria-modal': open ? true : undefined})}
+        accessibilityViewIsModal={open}
         aria-labelledby={headline ? hid : undefined}
         aria-describedby={describedBy({role, textBody: typeof children === 'string', hasBody: children != null, id: bid})}
         style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, rise(24), style]}>

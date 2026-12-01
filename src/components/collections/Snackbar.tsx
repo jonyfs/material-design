@@ -53,9 +53,15 @@ const styles = StyleSheet.create({
 });
 
 export function Snackbar({
-  open = true, children, action, showClose = false, closeLabel = 'Close', onDismiss, multiline = false, inline = false, style,
+  open = true, children: liveChildren, action: liveAction, showClose: liveShowClose = false, closeLabel = 'Close', onDismiss, multiline: liveMultiline = false, inline = false, style,
 }: SnackbarProps) {
   const {colors, elevation, typescale} = useTheme();
+  /* Callers clear the message and the action in the same render that closes the bar (`toast?.msg ?? ''`,
+     the host's `current?.message`). Leaving, the bar keeps what it last showed while open, so the exit
+     fades the message out instead of fading out an empty bar. */
+  const last = React.useRef({children: liveChildren, action: liveAction, showClose: liveShowClose, multiline: liveMultiline});
+  if (open) last.current = {children: liveChildren, action: liveAction, showClose: liveShowClose, multiline: liveMultiline};
+  const {children, action, showClose, multiline} = last.current;
   /* The live region must exist BEFORE its text arrives, or screen readers skip the announcement: an
      element that mounts already holding its message is not a change. Closed, the same node stays as an
      empty status region. */
@@ -86,7 +92,7 @@ export function Snackbar({
   ) : null;
 
   return (
-    <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="box-none">
+    <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents={open ? 'box-none' : 'none'}>
       <Animated.View
         style={[
           styles.surface,

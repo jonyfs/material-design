@@ -66,7 +66,7 @@ export function BottomSheet({
     <Animated.View
       ref={surface}
       accessibilityRole={modal ? 'dialog' : undefined}
-      accessibilityViewIsModal={modal || undefined}
+      accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={typeof header === 'string' ? header : undefined}
       style={[
         styles.surface,
@@ -100,8 +100,10 @@ export function BottomSheet({
   );
 
   if (!modal) return <View style={styles.anchor}>{sheet}</View>;
+  /* Leaving, the whole overlay is inert and hidden from assistive tech: no second press reaches an action
+     or the scrim during the exit, and the surface no longer claims to be modal. */
   return (
-    <View style={styles.scrim}>
+    <View style={styles.scrim} pointerEvents={open ? undefined : 'none'} {...webProps(open ? {} : {'aria-hidden': true})}>
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, fade]}>
         <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
           accessibilityElementsHidden tabIndex={-1} />
