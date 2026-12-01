@@ -1,11 +1,12 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RangeSlider} from './RangeSlider';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
+import {pointAt, clickAt, dragAcross, pause} from '../../testing/pointerAt';
 
 const meta = {
   title: 'Forms/RangeSlider',
@@ -112,3 +113,33 @@ export const KeyboardLtr: Story = {
     await expect(first.getBoundingClientRect().left).toBeGreaterThan(x0);
   },
 };
+
+const nowOf = (thumb: HTMLElement) => Number(thumb.getAttribute('aria-valuenow'));
+const centerOf = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+/** The thumb at `index` must hold `expected` and sit under the pointer, within a thumb's width. */
+const expectThumb = async (thumbs: HTMLElement[], index: 0 | 1, track: HTMLElement, frac: number, expected: number) => {
+  const thumb = thumbs[index] as HTMLElement;
+  await waitFor(() => expect(Math.abs(nowOf(thumb) - expected)).toBeLessThanOrEqual(3));
+  await waitFor(() => expect(Math.abs(centerOf(thumb) - pointAt(track, frac).clientX)).toBeLessThanOrEqual(12));
+};
+const rangePointerPlay = (rtl: boolean): Story['play'] => async ({canvasElement}) => {
+  const thumbs = await within(canvasElement).findAllByRole('slider');
+  const track = (thumbs[0] as HTMLElement).parentElement as HTMLElement;
+  /* The track measures its width in a layout pass; a press before it maps to nothing. */
+  await pause(200);
+  /* [20, 80]. In RTL the HIGH thumb sits at the visual left (20%), the LOW one at the visual right (80%): the nearest thumb by sight is the one grabbed. */
+  await clickAt(track, 0.1);
+  await expectThumb(thumbs, rtl ? 1 : 0, track, 0.1, rtl ? 90 : 10);
+  await expect(nowOf(thumbs[rtl ? 0 : 1] as HTMLElement)).toBe(rtl ? 20 : 80);
+  await clickAt(track, 0.9);
+  await expectThumb(thumbs, rtl ? 0 : 1, track, 0.9, rtl ? 10 : 90);
+  /* Drag the thumb that now sits nearest the visual left further left. */
+  await dragAcross(track, 0.1, 0.05);
+  await expectThumb(thumbs, rtl ? 1 : 0, track, 0.05, rtl ? 95 : 5);
+};
+/** LTR: the nearer thumb follows a click and a drag, and ends under the pointer. */
+export const PointerLtr: Story = {play: rangePointerPlay(false)};
+/** `dir="rtl"` without the flag: pointer, keyboard and thumbs agree on the mirrored track. */
+export const PointerRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rangePointerPlay(true)};
+/** `dir="rtl"` with the flag on. */
+export const PointerRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rangePointerPlay(true)};

@@ -154,7 +154,11 @@ export const Interactive: Story = {
   },
 };
 
-const dayNamed = (root: HTMLElement, prefix: string) => dayButtons(root).find((b) => (b.getAttribute('aria-label') ?? '').startsWith(prefix))!;
+const dayNamed = (root: HTMLElement, prefix: string): HTMLElement => {
+  const found = dayButtons(root).find((b) => (b.getAttribute('aria-label') ?? '').startsWith(prefix));
+  if (!found) throw new Error('No day button whose label starts with "' + prefix + '"');
+  return found;
+};
 /* In a right-to-left grid the earlier day sits to the RIGHT, so ArrowRight steps back one day and ArrowLeft forward. */
 const rtlGridPlay: Story['play'] = async ({canvasElement}) => {
   await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
@@ -178,3 +182,14 @@ export const KeyboardLtr: Story = {
     await waitFor(() => expect(dayNamed(canvasElement, 'Tuesday, June 16')).toHaveFocus());
   },
 };
+
+/* The previous-month chevron points toward the start edge: left in LTR, right when the page reads right to left. */
+const chevronGlyph = (root: HTMLElement, name: string) => within(root).getByRole('button', {name}).textContent;
+const chevronsPlay = (rtl: boolean): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(chevronGlyph(canvasElement, 'Previous month')).toBe(rtl ? 'chevron_right' : 'chevron_left'));
+  await expect(chevronGlyph(canvasElement, 'Next month')).toBe(rtl ? 'chevron_left' : 'chevron_right');
+};
+export const ChevronsLtr: Story = {play: chevronsPlay(false)};
+/** `dir="rtl"` without the React Native flag mirrors the month chevrons. */
+export const ChevronsRtlDirOnly: Story = {decorators: [rtlDirOnly], play: chevronsPlay(true)};
+export const ChevronsRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: chevronsPlay(true)};

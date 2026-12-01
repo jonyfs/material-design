@@ -51,9 +51,11 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     const v = Math.round((Math.min(max, Math.max(min, n)) - min) / step) * step + min;
     onChange?.(i === 0 ? [Math.min(v, hi - minGap), hi] : [lo, Math.max(v, lo + minGap)]);
   };
+  /* Direction of the gesture in progress, read from the pressed element at the start of the press (see Slider). */
+  const gestureRtl = React.useRef(I18nManager.isRTL);
   const toVal = (px: number) => {
     const {w, min, max} = ref.current;
-    return min + (Math.max(0, Math.min(w, I18nManager.isRTL ? w - px : px)) / (w || 1)) * (max - min);
+    return min + (Math.max(0, Math.min(w, gestureRtl.current ? w - px : px)) / (w || 1)) * (max - min);
   };
   /* One responder on the track. A press moves whichever thumb is NEARER, so grabbing anywhere on the
      track works and the thumbs never need their own hit areas — two overlapping responders fought over
@@ -62,6 +64,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   const handlers = React.useRef<any>({});
   handlers.current = {
     grant: (e: any) => {
+      gestureRtl.current = isRtlElement(e.nativeEvent?.target ?? e.currentTarget, I18nManager.isRTL);
       const v = toVal(e.nativeEvent.locationX ?? 0), [lo, hi] = ref.current.value;
       grab.current = Math.abs(v - lo) <= Math.abs(v - hi) ? 0 : 1;
       set(grab.current, v);

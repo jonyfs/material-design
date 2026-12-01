@@ -75,6 +75,24 @@ export const AriaChecked: Story = {
 const ratingBox = (v: number, onChange: (n: number) => void) => <Rating value={v} max={5} label="Rating" onChange={onChange} />;
 const Controlled = ({start}: {start: number}) => { const [v, setV] = React.useState(start); return ratingBox(v, setV); };
 const stars = (root: HTMLElement) => within(root).getAllByRole('radio');
+const starAt = (root: HTMLElement, i: number): HTMLElement => {
+  const found = stars(root)[i];
+  if (!found) throw new Error('No star at index ' + i);
+  return found;
+};
+/* A filled star takes the tertiary colour and an empty one the outline colour; the first star is always filled (the value never drops below 1). */
+const glyphColor = (st: HTMLElement) => {
+  const glyph = [...st.querySelectorAll<HTMLElement>('*')].find((n) => n.children.length === 0 && n.textContent === 'star');
+  return glyph ? getComputedStyle(glyph).color : '';
+};
+const filledStars = (root: HTMLElement) => stars(root).filter((st) => glyphColor(st) === glyphColor(starAt(root, 0)));
+/** The filled stars must be the ones at the start edge: the three leftmost in LTR, the three rightmost when the row mirrors. */
+const expectFilledAtStart = async (root: HTMLElement, count: number, rtl: boolean) => {
+  await waitFor(() => expect(filledStars(root).length).toBe(count));
+  const lefts = (list: HTMLElement[]) => list.map((st) => st.getBoundingClientRect().left);
+  const filled = lefts(filledStars(root)), rest = lefts(stars(root).filter((st) => !filledStars(root).includes(st)));
+  await expect(rtl ? Math.min(...filled) > Math.max(...rest) : Math.max(...filled) < Math.min(...rest)).toBe(true);
+};
 const checkedCount = (root: HTMLElement) => stars(root).findIndex((s) => s.getAttribute('aria-checked') === 'true') + 1;
 /**
  * LTR: the first star is on the left, so ArrowRight goes up (toward the last star) and ArrowLeft goes down.
@@ -82,23 +100,25 @@ const checkedCount = (root: HTMLElement) => stars(root).findIndex((s) => s.getAt
 export const KeyboardLtr: Story = {
   render: () => <Controlled start={3} />,
   play: async ({canvasElement}) => {
-    stars(canvasElement)[2]!.focus();
+    starAt(canvasElement, 2).focus();
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(checkedCount(canvasElement)).toBe(4));
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
     await waitFor(() => expect(checkedCount(canvasElement)).toBe(2));
+    await expectFilledAtStart(canvasElement, 2, false);
   },
 };
 /* Decision: the row mirrors in RTL (the first star is on the right), so the arrows follow the visual direction:
    ArrowRight moves toward the first star and lowers the value; ArrowLeft raises it. */
 const rtlRatingPlay: Story['play'] = async ({canvasElement}) => {
-  const all = stars(canvasElement);
-  await expect(all[0]!.getBoundingClientRect().left).toBeGreaterThan(all[4]!.getBoundingClientRect().left);
-  all[2]!.focus();
+  await expect(starAt(canvasElement, 0).getBoundingClientRect().left).toBeGreaterThan(starAt(canvasElement, 4).getBoundingClientRect().left);
+  await expectFilledAtStart(canvasElement, 3, true);
+  starAt(canvasElement, 2).focus();
   await userEvent.keyboard('{ArrowRight}');
   await waitFor(() => expect(checkedCount(canvasElement)).toBe(2));
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   await waitFor(() => expect(checkedCount(canvasElement)).toBe(4));
+  await expectFilledAtStart(canvasElement, 4, true);
 };
 /** `dir="rtl"` without the React Native flag. */
 export const KeyboardRtlDirOnly: Story = {render: () => <Controlled start={3} />, decorators: [rtlDirOnly], play: rtlRatingPlay};

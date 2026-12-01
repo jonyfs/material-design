@@ -198,8 +198,13 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     return key === todayKey ? 'today' : '';
   };
 
+  /* The chevron glyphs depend on the reading direction of the card: read it from the card element once it is mounted
+     (a `dir="rtl"` page without the React Native flag mirrors them too); the flag is the first guess and the fallback. */
+  const [mirrored, setMirrored] = React.useState(I18nManager.isRTL);
+  const cardRef = React.useCallback((node: unknown) => { if (node) setMirrored(isRtlElement(node, I18nManager.isRTL)); }, []);
+
   return (
-    <View style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
+    <View ref={cardRef} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
       <View style={styles.head}>
         <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
           {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}
@@ -214,10 +219,10 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
           <View style={styles.nav}>
             <Text accessibilityLiveRegion="polite" style={[typescale.labelLarge, {flex: 1, color: colors.onSurfaceVariant}]}>{fmt.monthYear.format(new Date(view.y, view.m, 1))}</Text>
             <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={L.previousMonth} hitSlop={4} style={styles.icon}>
-              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{I18nManager.isRTL ? 'chevron_right' : 'chevron_left'}</Text>
+              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_right' : 'chevron_left'}</Text>
             </Pressable>
             <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={L.nextMonth} hitSlop={4} style={styles.icon}>
-              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{I18nManager.isRTL ? 'chevron_left' : 'chevron_right'}</Text>
+              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_left' : 'chevron_right'}</Text>
             </Pressable>
           </View>
           <View style={styles.dowRow}>

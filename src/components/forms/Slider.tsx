@@ -59,12 +59,16 @@ export function Slider({
   const live = React.useRef({width, min, max, step, disabled, value, onValueChange, onSlidingStart, onSlidingComplete});
   live.current = {width, min, max, step, disabled, value, onValueChange, onSlidingStart, onSlidingComplete};
 
+  /* Direction of the gesture in progress, read from the pressed element when the press starts so click, drag and
+     keyboard agree (the keyboard reads the same element direction). */
+  const gestureRtl = React.useRef(I18nManager.isRTL);
+
   const valueAt = (x: number) => {
     const s = live.current;
     /* Touch coordinates are PHYSICAL — locationX counts from the left edge whatever the reading
        direction — while the track fills from the LEADING edge. In RTL the leading edge is the right one,
        so the distance has to be measured from there, or dragging toward the fill shrinks it. */
-    const lead = I18nManager.isRTL ? (s.width || 0) - x : x;
+    const lead = gestureRtl.current ? (s.width || 0) - x : x;
     let v = s.min + (lead / (s.width || 1)) * (s.max - s.min);
     if (s.step) v = Math.round(v / s.step) * s.step;
     return Math.max(s.min, Math.min(s.max, v));
@@ -84,6 +88,7 @@ export function Slider({
       onStartShouldSetPanResponder: () => !live.current.disabled,
       onMoveShouldSetPanResponder: () => !live.current.disabled,
       onPanResponderGrant: (e: any, g: any) => {
+        gestureRtl.current = isRtlElement(e.nativeEvent?.target ?? e.currentTarget, I18nManager.isRTL);
         startX = e.nativeEvent.locationX;
         startPage = g.x0;
         last = live.current.value;

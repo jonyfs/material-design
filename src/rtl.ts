@@ -5,12 +5,23 @@
  * `dir` attribute or CSS with the flag off, and the WAI-ARIA patterns still mirror the arrows there. The
  * computed `direction` of the element is exact wherever it was set (`dir`, CSS, a mirrored ancestor).
  * Where there is no DOM (native, server rendering) the caller's flag decides.
+ *
+ * The element is recognised by its shape and read through its OWN window, not through `instanceof Element`
+ * and the global `getComputedStyle`: an element from another realm (an iframe, a popup window) fails
+ * `instanceof` against this realm's `Element`, and would silently fall back to the flag.
  */
 
-/** The computed `direction` of `el` when it can be read, otherwise undefined (not an Element, no DOM, unknown value). */
+/** An element-shaped value: a node of type 1 (ELEMENT_NODE). Duck-typed so it also holds across realms. */
+function isElement(el: unknown): el is Element {
+  return typeof el === 'object' && el !== null && 'nodeType' in el && el.nodeType === 1;
+}
+
+/** The computed `direction` of `el` when it can be read, otherwise undefined (not an Element, no window, unknown value). */
 export function elementDirection(el: unknown): 'rtl' | 'ltr' | undefined {
-  if (typeof getComputedStyle !== 'function' || typeof Element === 'undefined' || !(el instanceof Element)) return undefined;
-  const d = getComputedStyle(el).direction;
+  if (!isElement(el)) return undefined;
+  const win = el.ownerDocument?.defaultView;
+  if (!win || typeof win.getComputedStyle !== 'function') return undefined;
+  const d = win.getComputedStyle(el).direction;
   return d === 'rtl' || d === 'ltr' ? d : undefined;
 }
 
