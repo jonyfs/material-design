@@ -49,7 +49,7 @@ export function SplitButton({label, icon, variant = 'filled', open = false, disa
         variant={variant === 'filled' ? 'filled' : variant === 'tonal' ? 'tonal' : 'standard'}
         icon={<Icon name={open ? 'arrow_drop_up' : 'arrow_drop_down'} />}
         disabled={disabled}
-        onPress={onToggle}
+        {...(onToggle ? {onPress: onToggle} : {})}
         accessibilityLabel={moreLabel}
         {...webProps(webAria({haspopup: 'menu', expanded: open}))}
         size={56}

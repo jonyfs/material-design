@@ -318,7 +318,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 /* react-native-web forwards these to the DOM; RN's own types do not declare them. Cast once, here. */
-type WebPressExtras = {tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
+type WebPressExtras = {tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string | undefined; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
 type KeyEvent = {key: string; altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void; stopPropagation?: () => void};
 const web = (p: WebPressExtras) => p as Record<string, unknown>;
 type Focusable = {focus?: () => void} | null;
@@ -385,9 +385,9 @@ export function Calendar(props: CalendarProps) {
 
   /* calendars */
   const calendars = React.useMemo(() => {
-    if (calendarsProp && calendarsProp.length) return calendarsProp.map((c, i) => ({...c, color: c.color || DEFAULT_ROLES[i % DEFAULT_ROLES.length]}));
+    if (calendarsProp && calendarsProp.length) return calendarsProp.map((c, i) => ({...c, color: c.color || DEFAULT_ROLES[i % DEFAULT_ROLES.length] || 'primary'}));
     const ids = [...new Set(rawEvents.map((e) => e.calendarId).filter((x) => x != null))] as Array<string | number>;
-    return ids.map((id, i) => ({id, name: String(id), color: DEFAULT_ROLES[i % DEFAULT_ROLES.length]}));
+    return ids.map((id, i) => ({id, name: String(id), color: DEFAULT_ROLES[i % DEFAULT_ROLES.length] || 'primary'}));
   }, [calendarsProp, rawEvents]);
   const calMap = React.useMemo(() => Object.fromEntries(calendars.map((c) => [String(c.id), c])) as Record<string, {id: string | number; name: string; color: string}>, [calendars]);
   const [hidden, setHidden] = React.useState<Set<string>>(() => new Set());
@@ -400,8 +400,8 @@ export function Calendar(props: CalendarProps) {
     const cs = colors as Record<string, string>;
     let base: {bg: string; fg: string; accent: string};
     if (ROLES.includes(c)) {
-      const cap = c[0].toUpperCase() + c.slice(1);
-      base = {bg: cs[c + 'Container'], fg: cs['on' + cap + 'Container'], accent: cs[c]};
+      const cap = c.charAt(0).toUpperCase() + c.slice(1);
+      base = {bg: cs[c + 'Container'] ?? '', fg: cs['on' + cap + 'Container'] ?? '', accent: cs[c] ?? ''};
     } else base = CC.eventColors(c, mode);
     let past = base.bg;
     try { past = CC.mix(base.bg, colors.surface, 0.45); } catch { /* not a hex: keep the fill */ }
@@ -421,8 +421,9 @@ export function Calendar(props: CalendarProps) {
     if (effView === 'timeline') return [date];
     return CC.viewDays(effView, date, viewOpts);
   }, [effView, date, viewOpts.weekStart, viewOpts.days, hideWeekends]); // eslint-disable-line react-hooks/exhaustive-deps
-  const firstKey = keys[0];
-  const lastKey = keys[keys.length - 1];
+  /* `viewDays` never returns an empty list; the anchor date stands in for the type's sake. */
+  const firstKey = keys[0] ?? date;
+  const lastKey = keys[keys.length - 1] ?? date;
   const fromMs = CC.dayStart(firstKey, tz);
   const toMs = CC.dayStart(CC.addDays(lastKey, 1), tz);
   const idx = React.useMemo(() => CC.rangeIndex(P, fromMs, toMs, tz), [P, fromMs, toMs, tz]);
@@ -466,14 +467,14 @@ export function Calendar(props: CalendarProps) {
   /* selection and surfaces */
   const [selected, setSelected] = React.useState<string | null>(null);
   const [openOcc, setOpenOcc] = React.useState<Occ | null>(null);
-  const [quick, setQuick] = React.useState<{startMs: number; endMs: number; allDay: boolean; resourceId?: string | number} | null>(null);
+  const [quick, setQuick] = React.useState<{startMs: number; endMs: number; allDay: boolean; resourceId?: string | number | undefined} | null>(null);
   const [quickText, setQuickText] = React.useState('');
-  const [scopeAsk, setScopeAsk] = React.useState<{kind: 'edit' | 'delete'; occ: Occ; patch?: Partial<CalendarEvent>; label?: string; said?: string} | null>(null);
+  const [scopeAsk, setScopeAsk] = React.useState<{kind: 'edit' | 'delete'; occ: Occ; patch?: Partial<CalendarEvent>; label?: string; said?: string | undefined} | null>(null);
   const returnFocus = React.useRef<Focusable>(null);
 
   /* ── mutations: the web's apply / undo / rollback, unchanged in behaviour ── */
   const undoStack = React.useRef<Array<{ops: CalendarOp[]; inverse: CalendarOp[]; label: string}>>([]);
-  const apply = React.useCallback((ops: CalendarOp[], label: string, opt: {silent?: boolean; announce?: string} = {}) => {
+  const apply = React.useCallback((ops: CalendarOp[], label: string, opt: {silent?: boolean; announce?: string | undefined} = {}) => {
     if (!ops || !ops.length) return;
     const {next, inverse} = CC.applyOps(rawRef.current, ops);
     rawRef.current = next;
@@ -569,7 +570,7 @@ export function Calendar(props: CalendarProps) {
     setQuick({startMs, endMs, allDay, resourceId});
   };
   const openQuickDefault = () => {
-    const base = keys.includes(today) || effView === 'list' || effView === 'timeline' ? today : (effView === 'day' || effView === 'days' ? date : keys[0]);
+    const base = keys.includes(today) || effView === 'list' || effView === 'timeline' ? today : (effView === 'day' || effView === 'days' ? date : keys[0] ?? date);
     let s = base === today ? Math.ceil(nowMs / (slotMinutes * 60000)) * slotMinutes * 60000 : CC.dayStart(base, tz) + scrollToHour * 3600000;
     if (effView === 'timeline' && date !== today) s = CC.dayStart(date, tz) + scrollToHour * 3600000;
     openQuick(s, s + defaultDuration * 60000);
@@ -619,7 +620,8 @@ export function Calendar(props: CalendarProps) {
     }
     const k = e.key;
     const map: Record<string, CalendarView> = {d: 'day', w: 'week', m: 'month', y: 'year', l: 'list', r: 'timeline'};
-    if (map[k.toLowerCase()] && !(k.toLowerCase() === 'r' && !resources.length)) { setView(map[k.toLowerCase()]); return; }
+    const target = map[k.toLowerCase()];
+    if (target && !(k.toLowerCase() === 'r' && !resources.length)) { setView(target); return; }
     if (k === 't' || k === 'T') { goToday(); return; }
     /* the month grid handles its own PageUp/PageDown (and stops them); J/K move the period in every view */
     if (k === 'j' || k === 'J' || k === 'PageDown') { e.preventDefault(); go(1); return; }
@@ -825,7 +827,9 @@ function ViewPicker({rtl, views, view, label, viewLabel, onChange}: {rtl: boolea
     if (!d) return;
     e.preventDefault(); e.stopPropagation?.();
     const n = (i + d + views.length) % views.length;
-    onChange(views[n]); setTimeout(() => refs.current[n]?.focus?.(), 0);
+    const next = views[n];
+    if (next) onChange(next);
+    setTimeout(() => refs.current[n]?.focus?.(), 0);
   };
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.viewScroll} contentContainerStyle={styles.viewRow}
@@ -881,7 +885,7 @@ function Sheet({label, onDismiss, children}: {label: string; onDismiss: () => vo
 }
 
 function Details({S, fmt, occ, colorsFor, calName, locale, canEdit, onClose, onDelete, onDuplicate}: {
-  S: Strings; fmt: Fmt; occ: Occ; colorsFor: Shared['colorsFor']; calName?: string; locale: string; canEdit: boolean; onClose: () => void; onDelete: () => void; onDuplicate: () => void;
+  S: Strings; fmt: Fmt; occ: Occ; colorsFor: Shared['colorsFor']; calName?: string | undefined; locale: string; canEdit: boolean; onClose: () => void; onDelete: () => void; onDuplicate: () => void;
 }) {
   const {colors, typescale, shape} = useTheme();
   const c = colorsFor(occ);
@@ -978,7 +982,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
 }
 
 /* ── day / N days / week / work week ─────────────────────────────────────────────────────────── */
-function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string}) {
+function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
   const sh = props;
   const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
@@ -1030,6 +1034,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
     if (!d) return;
     e.preventDefault(); e.stopPropagation?.();
     const i = order.indexOf(id); const n = order[clamp(i + d, 0, order.length - 1)];
+    if (n === undefined) return;
     setFocusId(n); refs.current[n]?.focus?.();
   };
 
@@ -1043,7 +1048,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
       {/* day headers */}
       <View style={[styles.row, {borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth}]}>
         <View style={{width: gutter, justifyContent: 'flex-end', padding: 4}}>
-          {showWeekNumbers ? <Text accessibilityLabel={S.weekNumber(CC.isoWeek(keys[0]))} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{`${str(S, 'week_short')}${CC.isoWeek(keys[0])}`}</Text> : null}
+          {showWeekNumbers ? <Text accessibilityLabel={S.weekNumber(CC.isoWeek(keys[0] ?? today))} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{`${str(S, 'week_short')}${CC.isoWeek(keys[0] ?? today)}`}</Text> : null}
         </View>
         {keys.map((k) => {
           const isToday = k === today;
@@ -1089,7 +1094,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
             <View style={{width: 48}}>
               {hours.map((h) => (
                 <Text key={h} style={[typescale.labelSmall, styles.hourLabel, {top: h * hourHeight - 8, color: colors.onSurfaceVariant}]}>
-                  {h ? fmt.timeIn(CC.dayStart(keys[0], tz) + h * 3600000, secondaryTimeZone) : ''}
+                  {h ? fmt.timeIn(CC.dayStart(keys[0] ?? today, tz) + h * 3600000, secondaryTimeZone) : ''}
                 </Text>
               ))}
             </View>
@@ -1197,7 +1202,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
             <View key={row[0]} style={[styles.row, {height: cellH, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}]}>
               {showWeekNumbers ? (
                 <View style={{width: wn, alignItems: 'center', paddingTop: 6}}>
-                  <Text accessibilityLabel={S.weekNumber(CC.isoWeek(row[0]))} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{CC.isoWeek(row[0])}</Text>
+                  <Text accessibilityLabel={S.weekNumber(CC.isoWeek(row[0] ?? date))} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{CC.isoWeek(row[0] ?? date)}</Text>
                 </View>
               ) : null}
               <View style={{width: cellW * 7, height: cellH}}>
@@ -1263,8 +1268,9 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
   }, [idx, visible]);
   const max = Math.max(1, ...counts.values());
   const level = (n: number) => (!n ? 0 : Math.min(4, 1 + Math.floor(((n - 1) / max) * 4)));
+  const none = {bg: 'transparent', fg: colors.onSurface};
   const heat = [
-    {bg: 'transparent', fg: colors.onSurface}, {bg: colors.surfaceContainerHighest, fg: colors.onSurface}, {bg: colors.secondaryContainer, fg: colors.onSecondaryContainer},
+    none, {bg: colors.surfaceContainerHighest, fg: colors.onSurface}, {bg: colors.secondaryContainer, fg: colors.onSecondaryContainer},
     {bg: colors.primaryContainer, fg: colors.onPrimaryContainer}, {bg: colors.primary, fg: colors.onPrimary},
   ];
   const perRow = width < 600 ? 2 : width < 1040 ? 3 : 4;
@@ -1287,7 +1293,7 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
               {Array.from({length: lead}, (_, i) => <View key={'b' + i} style={{width: cell, height: cell}} />)}
               {days.map((k) => {
                 const n = counts.get(k) || 0;
-                const h = heat[level(n)];
+                const h = heat[level(n)] ?? none;
                 return (
                   <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.full(k)}, ${S.events(n)}`} {...web({tabIndex: -1, 'aria-current': k === today ? 'date' : undefined})}
                     style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>

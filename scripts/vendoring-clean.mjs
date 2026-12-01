@@ -31,16 +31,10 @@ export const KNOWN_FAILING = [
   'src/components/charts/TimelineChart.tsx',
   'src/components/charts/ViolinChart.tsx',
   'src/components/charts/WaffleChart.tsx',
-  'src/components/expressive/Calendar.tsx',
-  'src/components/expressive/DatePicker.tsx',
-  'src/components/expressive/ExpressiveTextField.tsx',
-  'src/components/expressive/FabMenu.tsx',
-  'src/components/expressive/LoadingIndicator.tsx',
-  'src/components/expressive/MaterialShape.tsx',
-  'src/components/expressive/SearchBar.tsx',
-  'src/components/expressive/SplitButton.tsx',
-  'src/components/expressive/TimePicker.tsx',
-  'src/components/expressive/ToggleButton.tsx',
+  'src/components/expressive/DatePicker.tsx', // clean itself; fails only through src/components/forms/TextField.tsx
+  'src/components/expressive/ExpressiveTextField.tsx', // rn-web.d.ts is not a root of the clean project (focusRing, onHoverIn); also imports forms/TextField.tsx
+  'src/components/expressive/SearchBar.tsx', // rn-web.d.ts is not a root of the clean project (focusRing, onHoverIn); also imports forms/TextField.tsx
+  'src/components/expressive/TimePicker.tsx', // rn-web.d.ts is not a root of the clean project (focusRing)
   'src/components/forms/Autocomplete.tsx',
   'src/components/forms/BusinessHoursEditor.tsx',
   'src/components/forms/ChipInput.tsx',

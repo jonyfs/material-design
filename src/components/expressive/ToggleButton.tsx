@@ -52,13 +52,14 @@ export function ToggleButton({
   /* xs 32dp and s 40dp are visual sizes: reach 48dp vertically, as Button does; horizontal reach would steal a neighbour in a row. */
   const slop = useSlop(48, s.height);
 
-  const skins: Record<string, {c: string; t: string; border?: string}> = {
+  type Skin = {c: string; t: string; border?: string};
+  const skins: Record<NonNullable<ToggleButtonProps['variant']>, Skin> = {
     filled: selected ? {c: colors.primary, t: colors.onPrimary} : {c: colors.surfaceContainer, t: colors.onSurfaceVariant},
     elevated: selected ? {c: colors.primary, t: colors.onPrimary} : {c: colors.surfaceContainerLow, t: colors.onSurfaceVariant},
     tonal: selected ? {c: colors.secondary, t: colors.onSecondary} : {c: colors.secondaryContainer, t: colors.onSecondaryContainer},
     outlined: selected ? {c: colors.inverseSurface, t: colors.inverseOnSurface} : {c: 'transparent', t: colors.onSurfaceVariant, border: colors.outline},
   };
-  const skin = skins[variant] || skins.filled;
+  const skin = skins[variant] ?? skins.filled;
 
   /* The icon is tinted by cloning, the same way Button does it. RN has no colour inheritance, so an Icon
      passed in as a prop keeps its own default — `onSurfaceVariant` — no matter what the button is filled

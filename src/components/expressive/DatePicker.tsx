@@ -114,7 +114,8 @@ const styles = StyleSheet.create({
 const picked0 = (start: string | null, view: {y: number; m: number}) => {
   if (!start) return null;
   const [y, m, d] = start.split('-').map(Number);
-  return y === view.y && m - 1 === view.m ? d : null;
+  /* `m` is missing only for a string with no dash; NaN keeps that case a mismatch, as `undefined - 1` did. */
+  return y === view.y && (m ?? NaN) - 1 === view.m ? d ?? null : null;
 };
 
 export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', month, year, locale, firstDayOfWeek = 0,
@@ -272,7 +273,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                 keyboardType="numbers-and-punctuation"
                 inputProps={{maxLength: 10}}
                 error={bad}
-                errorText={bad ? errorText ?? L.invalid : undefined}
+                {...(bad ? {errorText: errorText ?? L.invalid} : {})}
                 supporting={L.inputSupporting ?? L.inputPlaceholder}
                 onChangeText={(v: string) => {
                   setTyped(v);
