@@ -39,3 +39,17 @@ export function forceReduced(target: {__mdReducedMotion?: unknown}, reduced: boo
     delete target.__mdReducedMotion;
   };
 }
+
+/**
+ * Moves an `Animated.Value` to `to`. Reduced: the value jumps and `build` is never called, so no
+ * animation runs. Otherwise `build()` makes the animation and it starts.
+ */
+export function moveTo(
+  value: {setValue: (v: number) => void},
+  to: number,
+  reduced: boolean,
+  build: () => {start: () => void},
+): void {
+  if (reduced) value.setValue(to);
+  else build().start();
+}

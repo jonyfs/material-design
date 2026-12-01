@@ -1,6 +1,8 @@
 import React from 'react';
-import {View, Animated, Easing, StyleSheet} from '../../rn';
+import {View, Animated, Easing, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 
 /**
  * Circular progress. This is the component with NO honest pure-RN implementation of the determinate
@@ -34,14 +36,17 @@ export function CircularProgress({
   value = 0, indeterminate = true, size = 48, strokeWidth = 4, renderArc, accessibilityLabel, style,
 }: CircularProgressProps) {
   const {colors} = useTheme();
+  const reduced = useReducedMotion();
   const spin = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
     if (!indeterminate) return;
+    /* Reduced motion: the arc holds still. The label still says what is loading. */
+    if (reduced) { spin.setValue(0); return; }
     const loop = Animated.loop(Animated.timing(spin, {toValue: 1, duration: 900, easing: Easing?.linear, useNativeDriver: false}));
     loop.start();
     return () => loop.stop && loop.stop();
-  }, [indeterminate]);
+  }, [indeterminate, reduced]);
 
   if (!indeterminate && renderArc) {
     return <View style={style}>{renderArc({value, size, strokeWidth, color: colors.primary, track: colors.secondaryContainer})}</View>;
@@ -53,7 +58,8 @@ export function CircularProgress({
 
   const rotate = spin.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
   return (
-    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}>
+    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}
+      {...webProps(webAria({busy: indeterminate || undefined}))}>
       <Animated.View
         style={{
           width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth,

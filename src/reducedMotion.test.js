@@ -52,3 +52,22 @@ test('forceReduced: full motion leaves the global unset, reduced sets it, cleanu
   clear();
   assert.equal('__mdReducedMotion' in g, false);
 });
+
+/* `moveTo` is what every Animated.Value mover uses: under reduced motion the value jumps and no animation is built. */
+test('moveTo jumps the value and builds no animation when reduced', async () => {
+  const {moveTo} = await import('./reducedMotion.ts');
+  let value = 0;
+  let built = 0;
+  moveTo({setValue: (v) => { value = v; }}, 1, true, () => { built += 1; return {start() {}}; });
+  assert.equal(value, 1);
+  assert.equal(built, 0);
+});
+
+test('moveTo starts the animation when motion is allowed', async () => {
+  const {moveTo} = await import('./reducedMotion.ts');
+  let started = 0;
+  let value = 0;
+  moveTo({setValue: (v) => { value = v; }}, 1, false, () => ({start: () => { started += 1; }}));
+  assert.equal(started, 1);
+  assert.equal(value, 0);
+});

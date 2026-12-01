@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Platform} from '../../rn';
+import {View, Platform, useReducedMotion} from '../../rn';
 import {Svg, Path, ClipPath, Defs, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
 
@@ -267,6 +267,7 @@ export function ShapeMorph({
   size = 96, color, duration = 400, style,
 }: ShapeMorphProps) {
   const {colors} = useTheme();
+  const reduced = useReducedMotion();
   const [t, setT] = React.useState(0);
   const tRef = React.useRef(0);
   const raf = React.useRef(0);
@@ -276,6 +277,8 @@ export function ShapeMorph({
 
   const animateTo = React.useCallback((target: number) => {
     cancelAnimationFrame(raf.current);
+    /* Reduced motion: land on the target shape at once, no overshoot. */
+    if (reduced) { tRef.current = target; setT(target); return; }
     const start = Date.now();
     const from0 = tRef.current;
     const step = () => {
@@ -289,15 +292,15 @@ export function ShapeMorph({
       else { tRef.current = target; setT(target); }
     };
     raf.current = requestAnimationFrame(step);
-  }, [duration]);
+  }, [duration, reduced]);
 
   React.useEffect(() => () => cancelAnimationFrame(raf.current), []);
   React.useEffect(() => {
-    if (controlled || trigger !== 'loop') return undefined;
+    if (controlled || trigger !== 'loop' || reduced) return undefined;
     let dir = 1;
     const id = setInterval(() => { animateTo(dir > 0 ? 1 : 0); dir *= -1; }, duration + 500);
     return () => clearInterval(id);
-  }, [controlled, trigger, duration, animateTo]);
+  }, [controlled, trigger, duration, animateTo, reduced]);
 
   const handlers = controlled || trigger === 'loop'
     ? {}
