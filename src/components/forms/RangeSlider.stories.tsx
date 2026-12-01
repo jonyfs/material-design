@@ -56,9 +56,22 @@ export const AriaSlider: Story = {
     const s = await within(canvasElement).findAllByRole('slider');
     await expect(s).toHaveLength(2);
     await expect(s[0]).toHaveAttribute('aria-valuemin', '0');
-    await expect(s[0]).toHaveAttribute('aria-valuemax', '100');
+    await expect(s[0]).toHaveAttribute('aria-valuemax', '80');
     await expect(s[0]).toHaveAttribute('aria-valuenow', '20');
+    await expect(s[1]).toHaveAttribute('aria-valuemin', '20');
+    await expect(s[1]).toHaveAttribute('aria-valuemax', '100');
     await expect(s[1]).toHaveAttribute('aria-valuenow', '80');
+  },
+};
+/** Web: with a minimum gap each thumb's range stops at the other thumb plus the gap, so the exposed bounds are reachable values. */
+export const AriaBoundsWithGap: Story = {
+  args: {minGap: 20, value: [40, 60]},
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expect(s[0]).toHaveAttribute('aria-valuemin', '0');
+    await expect(s[0]).toHaveAttribute('aria-valuemax', '40');
+    await expect(s[1]).toHaveAttribute('aria-valuemin', '60');
+    await expect(s[1]).toHaveAttribute('aria-valuemax', '100');
   },
 };
 /** Web: a disabled range slider says so and is out of the tab order. */

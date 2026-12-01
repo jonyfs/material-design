@@ -5,6 +5,7 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {tabDomId, tabPanelAttrs} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -28,7 +29,7 @@ export interface TabsProps {
   tabs?: TabItem[];
   activeKey?: string;
   scrollable?: boolean;
-  /** Web: when set, each tab gets `id` and `aria-controls` so a panel built with `tabPanelProps(idPrefix, key)` is linked to its tab. */
+  /** Web: when set, each tab gets an `id` and the selected one `aria-controls` (only the selected panel is normally mounted, and `aria-controls` must name an element that exists) so a panel built with `tabPanelProps(idPrefix, key)` is linked to its tab. */
   idPrefix?: string;
   onChange?: (key: string) => void;
   style?: object;
@@ -42,7 +43,7 @@ const styles = StyleSheet.create({
 
 /** Props for the content a tab controls: spread on the panel `View`. Web only; on device they are ignored. */
 export function tabPanelProps(idPrefix: string, key: string): object {
-  return webProps({role: 'tabpanel', id: `${idPrefix}-panel-${key}`, 'aria-labelledby': `${idPrefix}-tab-${key}`});
+  return webProps(tabPanelAttrs(idPrefix, key));
 }
 
 export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = false, idPrefix, onChange, style}: TabsProps) {
@@ -87,7 +88,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             }}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
-            {...webProps({...webAria({selected: on}), ...(idPrefix ? {id: `${idPrefix}-tab-${t.key}`, 'aria-controls': `${idPrefix}-panel-${t.key}`} : {})})}
+            {...webProps({...webAria({selected: on}), ...(idPrefix ? {id: tabDomId(idPrefix, 'tab', t.key), ...(on ? {'aria-controls': tabDomId(idPrefix, 'panel', t.key)} : {})} : {})})}
             /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
             tabIndex={on ? 0 : -1}
             style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>

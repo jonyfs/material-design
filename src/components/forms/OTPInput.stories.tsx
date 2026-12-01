@@ -1,7 +1,7 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, fn, userEvent, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {OTPInput} from './OTPInput';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
@@ -82,13 +82,30 @@ export const SingleFieldPaste: Story = {
   },
 };
 
-/** Web: the live region is in the DOM, empty, before any error text arrives, so the text is announced when it is added. */
+/** Web: the live region is in the DOM, empty, before any error text arrives; the text then arrives in that SAME node, so it is announced. */
 export const LiveRegionMounted: Story = {
-  args: {error: false},
-  play: async ({canvasElement}) => {
-    const region = canvasElement.querySelector('[aria-live="polite"]');
-    await expect(region).not.toBeNull();
-    await expect(region?.textContent ?? '').toBe('');
+  args: {error: false, errorText: 'The code is incorrect'},
+  render: (args) => {
+    const [failed, setFailed] = React.useState(false);
+    return (
+      <View>
+        <OTPInput {...args} error={failed} value="123456" onChangeText={() => {}} />
+        <button type="button" onClick={() => setFailed(true)}>Show error</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const region = canvasElement.querySelector('[aria-live="polite"]') as HTMLElement;
+    await step('the region is mounted and empty', async () => {
+      await expect(region).not.toBeNull();
+      await expect(region.textContent).toBe('');
+    });
+    await step('the error text arrives in the same node', async () => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Show error'}));
+      await waitFor(() => expect(region.textContent).toBe('The code is incorrect'));
+      await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(region);
+    });
   },
 };
 
