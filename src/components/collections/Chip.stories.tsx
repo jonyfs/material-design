@@ -7,6 +7,7 @@ import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
   title: 'Collections/Chip',
@@ -117,5 +118,15 @@ export const DisabledTokens: Story = {
     const opacities = [...chip.querySelectorAll('*')].map((n) => Number(getComputedStyle(n).opacity));
     await expect(opacities.some((o) => Math.abs(o - state.disabledContent) < 0.005)).toBe(true);
     await expect(opacities.some((o) => Math.abs(o - state.disabledContainer) < 0.005)).toBe(true);
+  },
+};
+
+/** Text scale 2x (toolbar global): the chip is 32dp at least and grows with its label instead of clipping it. */
+export const TextScale2x: Story = {
+  globals: {textScale: '2'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const chip = c.getByRole('button', {name: 'Add reminder'});
+    await expectGrowsWithText(chip, c.getByText('Add reminder'), 32);
   },
 };

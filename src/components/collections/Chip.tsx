@@ -4,6 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {state} from '../../theme/tokens.js';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
+import {denseFontScale} from '../../fontScale.js';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {chipSemantics, removeName} from './chipA11y';
@@ -36,7 +37,7 @@ export interface ChipProps {
 }
 
 const styles = StyleSheet.create({
-  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, height: CHIP_HEIGHT, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
+  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: CHIP_HEIGHT, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
   label: {flexShrink: 1},
   content: {flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0},
   disabledSkin: {position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, borderRadius: 8},
@@ -78,7 +79,7 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
-          <Text numberOfLines={1} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
+          <Text numberOfLines={1} {...denseFontScale} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
           </>)}
         </Pressable>
         <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={[{borderRadius: 9}, content]}>

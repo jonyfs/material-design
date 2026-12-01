@@ -3,6 +3,7 @@ import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, within} from 'storybook/test';
 import {OTPInput} from './OTPInput';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
   title: 'Forms/OTPInput',
@@ -88,5 +89,15 @@ export const LiveRegionMounted: Story = {
     const region = canvasElement.querySelector('[aria-live="polite"]');
     await expect(region).not.toBeNull();
     await expect(region?.textContent ?? '').toBe('');
+  },
+};
+
+/** Text scale 2x (toolbar global): the cells are 56dp at least and grow with the digits instead of clipping them. */
+export const TextScale2x: Story = {
+  globals: {textScale: '2'},
+  args: {value: '123456'},
+  play: async ({canvasElement}) => {
+    const digit = within(canvasElement).getByText('1');
+    await expectGrowsWithText(digit.parentElement as HTMLElement, digit, 56);
   },
 };
