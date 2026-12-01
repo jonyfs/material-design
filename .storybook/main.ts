@@ -8,6 +8,8 @@ const config: StorybookConfig = {
     // Serves component docs and story tooling to AI agents at /mcp on the local dev server.
     '@storybook/addon-mcp',
     '@storybook/addon-vitest',
+    // Sidebar and toolbar badges from story tags (new, experimental, deprecated...). Config lives in manager.ts.
+    'storybook-addon-tag-badges',
   ],
   // The component manifest feeds the MCP docs toolset. It also writes /manifests/*.json into the
   // published site; those files contain component docs only.

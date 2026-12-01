@@ -17,6 +17,15 @@ const dropVendorSourceMapComment = {
 // Runs every story as a test in headless Chromium: `pnpm test-storybook`. See docs/testing.md.
 export default defineConfig({
   test: {
+    // `pnpm test-storybook:coverage`. V8 coverage of the library source while the stories run in Chromium.
+    // No threshold yet: the baseline is reported in the pull request and a floor is set from it later.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx,js,jsx}'],
+      exclude: ['src/**/*.stories.*', 'src/**/*.test.*', 'src/**/*.d.ts', 'src/theme/vendor/**', 'src/testing/**'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      reportsDirectory: 'coverage',
+    },
     projects: [
       {
         extends: true,
