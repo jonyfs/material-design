@@ -1,4 +1,6 @@
 import React from 'react';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
@@ -71,11 +73,14 @@ export function ShortNavigationBar({items = [], activeKey, arrangement = 'equal-
               arrangement === 'equal-weight' ? {flex: 1, minWidth: 0} : null,
               on ? {backgroundColor: colors.secondaryContainer} : null,
             ]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={9999} pressed={pressed} hovered={hovered} focused={focused} />
             {tintIcon(on && it.activeIcon ? it.activeIcon : it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
             <Text
               style={[typescale.labelLarge, styles.label, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>
               {it.label}
             </Text>
+            </>)}
           </Pressable>
         );
       })}

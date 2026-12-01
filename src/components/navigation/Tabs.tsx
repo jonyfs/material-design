@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 
@@ -89,8 +91,11 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
             tabIndex={on ? 0 : -1}
             style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={on ? colors.primary : colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
             {t.icon}
             <Text style={[typescale.titleSmall, {flexShrink: scrollable ? 0 : 1, textAlign: 'center', color: on ? colors.primary : colors.onSurfaceVariant}]}>{t.label}</Text>
+            </>)}
           </Pressable>
         );
       })}
