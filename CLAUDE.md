@@ -11,8 +11,7 @@ pnpm storybook         # dev server on http://127.0.0.1:6006 (fixed port, --exac
 pnpm build-storybook   # static build; CI runs this on every pull request
 pnpm test              # calendar-core unit tests (node:test)
 pnpm test-storybook    # every story as a browser test (Vitest + Playwright); run `pnpm exec playwright install chromium` once first, see docs/testing.md
-pnpm check:vendoring   # strict-flag check of what consumers copy (seams, sample components, public .d.ts), see docs/vendoring.md; slower than pnpm test, run it when you touch src/rn.ts, a11y.ts, svg.ts, blur.tsx, webStyle.ts or a .d.ts
-pnpm check:vendoring  # strict type-check of a vendored copy in a clean project, see README "Vendoring" and docs/vendoring.md
+pnpm check:vendoring  # strict type-check of every component, src/theme and seam file a consumer copies, in a clean project; the KNOWN_FAILING allowlist is empty by default; see [README](README.md) "Vendoring" and [docs/vendoring.md](docs/vendoring.md); slower than pnpm test, run it when you touch src/rn.ts, a11y.ts, svg.ts, blur.tsx, webStyle.ts or a .d.ts
 pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
 ```
 
@@ -40,5 +39,5 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 - A control that changes nothing is a bug: if a story keeps its own state, resync it from args or drop the control.
 - Text inside a story must take its color from `useTheme()`, or it is unreadable in dark mode.
 - Do not put non-English text in stories or sample data.
-- Components are copied by consumers: keep seam imports extensionless and import platform values only from the seams (README "Vendoring", [docs/vendoring.md](docs/vendoring.md)).
+- Components are copied by consumers: keep seam imports extensionless and import platform values only from the seams ([README](README.md) "Vendoring", [docs/vendoring.md](docs/vendoring.md)).
 - Never commit Google Sans. Roboto is the fallback.
