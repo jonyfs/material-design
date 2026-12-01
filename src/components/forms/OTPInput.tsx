@@ -3,7 +3,7 @@ import {denseFontScale, DENSE_MAX_FONT_SCALE} from '../../fontScale.js';
 import {View, Text, TextInput, Pressable, StyleSheet, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
-import {cleanCode} from './otpCode.js';
+import {cleanCode, caretHeight as caretHeightFor} from './otpCode.js';
 
 /**
  * A one-time code — the 4–8 digits sent by SMS or email to confirm a sign-in.
@@ -48,7 +48,7 @@ export function OTPInput({
   /* The digit grows with the system font size up to the dense cap, so the caret does too: a fixed 24dp bar in a
      cell that is 48dp of text at 2x read as a stub. (On the web the font scale is always 1.) */
   const {fontScale} = useWindowDimensions();
-  const caretHeight = Math.round(24 * Math.min(DENSE_MAX_FONT_SCALE, Math.max(1, fontScale)));
+  const caretHeight = caretHeightFor(fontScale, DENSE_MAX_FONT_SCALE);
   const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');

@@ -36,7 +36,7 @@ export interface ChordChartProps {
  */
 export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, title, emptyText = 'No data to show', accessibilityLabel, style}: ChordChartProps) {
   const {colors, typescale} = useTheme();
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} /></View>;
+  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
   const cx = size / 2, cy = size / 2;
   const longest = nodes.reduce((m, k) => Math.max(m, String(k || '').length), 0);
   const band = Math.min(size * 0.2, Math.max(14, longest * 5.6 + 4));

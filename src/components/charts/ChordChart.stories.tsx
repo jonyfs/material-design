@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ChordChart, ArcDiagram, NetworkChart, ParallelCoordinatesChart, ScatterMatrixChart} from './ChordChart';
 import {people, chordLinks, networkNodes, networkLinks, carDimensions, carRows, matrixRows, matrixDimensions, longLabels} from './sampleData';
@@ -27,7 +28,8 @@ export const LongLabels: Story = {args: {nodes: longLabels, links: [
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {nodes: [], links: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
   },
 };

@@ -45,7 +45,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
      right only where the categories ARE the series (treemap, waffle, funnel, marimekko). */
   const bar = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
+  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const data = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
   const labelW = 104, rowH = 26;
   const hi = Math.max(1, ...data.map(r => r.value));

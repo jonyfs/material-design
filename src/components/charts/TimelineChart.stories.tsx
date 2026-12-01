@@ -1,5 +1,6 @@
 import {View} from '../../rn';
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TimelineChart, LorenzCurveChart, SmallMultiplesChart, BigNumberChart, RadialLineChart} from './TimelineChart';
 import {timelineEvents, incomeValues, smallPanels, radarAxes, radarSeries} from './sampleData';
@@ -26,7 +27,8 @@ export const ManyPoints: Story = {args: {height: 200, events: Array.from({length
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {events: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
   },
 };

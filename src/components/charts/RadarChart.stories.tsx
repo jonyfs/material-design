@@ -1,3 +1,4 @@
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RadarChart, PolarAreaChart, HeatmapChart} from './RadarChart';
 import {radarAxes, radarSeries, slices, heatMatrix, heatRows, heatCols, longLabels} from './sampleData';
@@ -22,7 +23,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Outline: Story = {args: {fill: false}};
 export const LongLabels: Story = {args: {axes: longLabels, series: [{label: 'Score', data: [80, 55, 70, 40, 90]}], size: 300}};
-export const Empty: Story = {args: {axes: [], series: []}};
+export const Empty: Story = {args: {axes: [], series: []}, play: async ({canvasElement, args}) => { await expectEmptyRoot(canvasElement, args.title); }};
 
 export const PolarArea: Story = {render: () => <PolarAreaChart slices={slices} title="Traffic sources" />};
 export const PolarAreaEmpty: Story = {render: () => <PolarAreaChart slices={[]} />};

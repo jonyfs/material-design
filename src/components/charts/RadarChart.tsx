@@ -33,7 +33,7 @@ export interface RadarChartProps {
 export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, fill = true, title, emptyText = 'No data to show', accessibilityLabel, style}: RadarChartProps) {
   const {colors, typescale} = useTheme();
   const n = axes.length;
-  if (!n) return <View style={[{width: size}, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} /></View>;
+  if (!n) return <View style={[{width: size}, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
   const cx = size / 2, cy = size / 2;
   const longest = axes.reduce((m, a) => Math.max(m, String(a || '').length), 0);
   const band = Math.min(size * 0.26, Math.max(16, longest * 5.6 + 6));

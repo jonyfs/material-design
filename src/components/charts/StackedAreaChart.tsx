@@ -85,7 +85,7 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
         <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
           xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
       ) : null}
-      {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} /></View> : null}
+      {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} nested /></View> : null}
       {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `${seriesLabel} ${i + 1}`}))} /> : null}
     </View>
   );

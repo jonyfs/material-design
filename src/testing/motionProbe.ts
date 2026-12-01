@@ -18,7 +18,9 @@ export async function sampleApart<T>(read: () => T, gap = 200): Promise<[T, T]> 
  * `loop().start()` does nothing. A time-sampled control would pass or fail for the wrong reason. Instead
  * this wraps the real entry points and counts calls: a reduced branch must never start one, and full
  * motion must. `names` is configurable (default `loop`, `spring`, `timing`); `calls.requestAnimationFrame`
- * counts frame requests too, so a hand-rolled frame loop cannot escape the probe.
+ * counts frame requests too, so a hand-rolled frame loop cannot escape the probe. The frame count is global to
+ * the window (React, the scheduler and other components request frames too), so compare it before and after, and
+ * call `restore()` in the reverse order of the probes you started so each puts back what it replaced.
  */
 export function countAnimated(
   animated: any,

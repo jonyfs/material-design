@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ViolinChart, RidgelineChart, DensityChart, BeeswarmChart, ErrorBarChart} from './ViolinChart';
 import {violinGroups, errorPoints, normalSamples} from './sampleData';
@@ -25,7 +26,8 @@ export const LongLabels: Story = {args: {groups: violinGroups.map((g, i) => ({..
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {groups: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
   },
 };

@@ -1,5 +1,6 @@
 import {View} from '../../rn';
 import {expect, within} from 'storybook/test';
+import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FunnelChart, WaterfallChart, SankeyChart, TreemapChart} from './FunnelChart';
 import {funnelStages, waterfallSteps, sankeyLinks, treemapNodes, longLabels} from './sampleData';
@@ -25,18 +26,20 @@ export const LongLabels: Story = {args: {stages: longLabels.map((label, i) => ({
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
   args: {stages: []},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
     const c = within(canvasElement);
     await expect(c.getByText('No data to show')).toBeVisible();
-    await expect(c.getByRole('img', {name: 'No data to show'})).toBeInTheDocument();
+    await expectEmptyRoot(canvasElement, args.title);
+    await expect(c.getByRole('img', {name: 'Signup funnel. No data to show'})).toBeInTheDocument();
   },
 };
 /** Stages that are all zero are no data either: no bars scaled by a made-up 1, the empty state instead. */
 export const EmptyAllZero: Story = {
   args: {stages: [{label: 'Visits', value: 0}, {label: 'Signups', value: 0}]},
-  play: async ({canvasElement}) => {
+  play: async ({canvasElement, args}) => {
     const c = within(canvasElement);
     await expect(c.getByText('No data to show')).toBeVisible();
+    await expectEmptyRoot(canvasElement, args.title);
     await expect(c.queryByText('Visits')).toBeNull();
   },
 };

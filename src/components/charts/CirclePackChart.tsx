@@ -34,7 +34,7 @@ export interface CirclePackChartProps {
  */
 export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CirclePackChartProps) {
   const {colors} = useTheme();
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} /></View>;
+  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
   const sorted = [...nodes].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
   const cx = size / 2, cy = size / 2;

@@ -39,7 +39,7 @@ export interface HexbinChartProps {
 export function HexbinChart({points = [], height = 200, radius = 11, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: HexbinChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
+  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const pad = 6;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
   const xs = points.map(p => p.x), ys = points.map(p => p.y);

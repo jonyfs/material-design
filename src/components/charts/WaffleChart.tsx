@@ -39,7 +39,7 @@ export interface WaffleChartProps {
  */
 export function WaffleChart({slices = [], columns = 10, rows = 10, cell = 14, gap = 3, title, unit = '', emptyText = 'No data to show', accessibilityLabel, style}: WaffleChartProps) {
   const {colors} = useTheme();
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} label={accessibilityLabel || (title ? `${title}. ${emptyText}` : emptyText)} /></View>;
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
   const cells = columns * rows;
   // Largest-remainder allocation: plain rounding loses or gains squares and the grid stops summing to 100.

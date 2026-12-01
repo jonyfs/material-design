@@ -66,7 +66,7 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
   const {colors, typescale} = useTheme();
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
-  if (!groups.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} /></View>;
+  if (!groups.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const slot = iw / Math.max(1, groups.length);

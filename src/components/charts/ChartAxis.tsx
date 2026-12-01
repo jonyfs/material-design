@@ -53,14 +53,18 @@ export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Inf
 }
 
 /**
- * What a chart shows with no data, instead of an empty box that looks like a failed render. Every chart's
- * empty state is one `image` (the same role its drawn form has) whose accessible name is the message, or
- * `label` when the chart has a longer name to give (its title before the message).
+ * What a chart shows with no data, instead of an empty box that looks like a failed render.
+ *
+ * As the chart root (the default) it is one `image`, the role the drawn chart has, named by `label`, else by
+ * `title` then the message, else by the message alone. Rendered `nested` inside a chart's own `image`
+ * wrapper (Bar, Line, Combo, StackedArea) it is plain text: the children of an image are presentational, so a
+ * second image there would be dropped or announced twice.
  */
-export function ChartEmpty({height = 96, message = 'No data to show', label}: {height?: number; message?: string; label?: string}) {
+export function ChartEmpty({height = 96, message = 'No data to show', title, label, nested = false}: {height?: number; message?: string; title?: string; label?: string; nested?: boolean}) {
   const {colors, typescale} = useTheme();
+  const name = label ?? (title ? `${title}. ${message}` : message);
   return (
-    <View accessibilityRole="image" accessibilityLabel={label ?? message}
+    <View {...(nested ? {} : {accessibilityRole: 'image' as const, accessibilityLabel: name})}
       style={{height, alignItems: 'center', justifyContent: 'center'}}>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{message}</Text>
     </View>
