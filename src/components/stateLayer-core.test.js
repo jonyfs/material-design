@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stateLayerOpacity, createModality} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality} from './stateLayer-core.js';
 
 const state = {hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16};
 
@@ -32,4 +32,58 @@ test('modality: starts keyboard, a pointer press switches to pointer, a real key
   assert.equal(m.keyboard, false);
   m.keyDown({key: 'Tab'});
   assert.equal(m.keyboard, true);
+});
+
+test('focus ring: only for keyboard focus on the web, never while pressed', () => {
+  assert.equal(showsFocusRing({focused: true}, {isWeb: true, keyboard: true}), true);
+  assert.equal(showsFocusRing({focused: true}, {isWeb: true, keyboard: false}), false);
+  assert.equal(showsFocusRing({focused: true, pressed: true}, {isWeb: true, keyboard: true}), false);
+  assert.equal(showsFocusRing({focused: false}, {isWeb: true, keyboard: true}), false);
+  assert.equal(showsFocusRing({focused: true}, {isWeb: false, keyboard: true}), false);
+});
+
+test('modality: a screen-reader chord (ctrl+alt) is keyboard input, a lone browser shortcut is not', () => {
+  const m = createModality();
+  m.pointerDown();
+  m.keyDown({ctrlKey: true, altKey: true});
+  assert.equal(m.keyboard, true);
+  m.pointerDown();
+  m.keyDown({metaKey: true});
+  assert.equal(m.keyboard, false);
+  m.keyDown({key: 'Tab'});
+  assert.equal(m.keyboard, true);
+});
+
+/* The ring colour is chosen from the surface the ring sits on. Worst case over every shipped scheme, both modes,
+   against the backdrops a ring can land on (outward: the surrounding surface; inset fallback: the host's own fill). */
+import {loadScheme, catalogueSlugs, loadBaseline} from '../theme/catalogue-node.js';
+import {platformSchemes, platformSlugs} from '../theme/platform-schemes.js';
+import {pickRingColor, contrastRatio} from './stateLayer-core.js';
+
+const BACKDROPS = ['surface', 'surfaceDim', 'surfaceBright', 'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer',
+  'surfaceContainerHigh', 'surfaceContainerHighest', 'primaryContainer', 'secondaryContainer', 'tertiaryContainer', 'errorContainer',
+  'inverseSurface', 'primary', 'secondary', 'tertiary', 'error'];
+
+test('focus ring colour: at least 3:1 on every backdrop of every shipped scheme, light and dark', async () => {
+  const schemes = [await loadBaseline(), ...platformSlugs.map((s) => platformSchemes[s])];
+  for (const slug of catalogueSlugs()) schemes.push(await loadScheme(slug));
+  let checked = 0;
+  for (const scheme of schemes) {
+    for (const mode of ['light', 'dark']) {
+      const c = scheme[mode] ?? scheme;
+      if (!c.surface) continue;
+      for (const b of BACKDROPS) {
+        const ring = pickRingColor(c[b], c);
+        const r = contrastRatio(ring, c[b]);
+        assert.ok(r >= 3, `${mode} ${b}: ${ring} is ${r.toFixed(2)}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 1000);
+});
+
+test('focus ring colour: the M3 secondary wherever it already reaches 3:1', () => {
+  assert.equal(pickRingColor('#fef7ff', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
+  assert.notEqual(pickRingColor('#6750a4', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
 });

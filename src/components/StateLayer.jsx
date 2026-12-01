@@ -1,7 +1,7 @@
-import React from 'react';
+import React, {useLayoutEffect, useRef, useState} from 'react';
 import {View, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
-import {stateLayerOpacity, createModality} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, compositeOver, parseColor} from './stateLayer-core.js';
 
 /* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
    react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
@@ -11,6 +11,97 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const opts = {capture: true, passive: true};
   document.addEventListener('keydown', (e) => modality.keyDown(e), opts);
   for (const type of ['pointerdown', 'mousedown', 'touchstart']) document.addEventListener(type, () => modality.pointerDown(), opts);
+}
+
+/* One indicator when the ring is known visible, two rather than zero otherwise: the browser's own outline on the focused host is
+   switched off ONLY for 'outer-visible'. 'pending', 'inset' and 'unknown' keep it. */
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('md-focus-ring-css')) {
+  const el = document.createElement('style');
+  el.id = 'md-focus-ring-css';
+  el.textContent = ':focus-visible:has([data-focus-ring="outer-visible"]){outline:none !important}';
+  document.head.appendChild(el);
+}
+
+const RING_WIDTH = 3;
+const RING_OFFSET = 2;
+const RING_EXTENT = RING_WIDTH + RING_OFFSET;
+
+/**
+ * Conservative on purpose. The outward ring is trusted only when nothing between the host and the root could clip or distort it:
+ * every ancestor (and the host) has overflow visible, clip-path none, contain none, content-visibility visible, no transform,
+ * scale, rotate or zoom, the host's drawn size equals its layout size (no scaled ancestor), and the ring lies inside the viewport.
+ * Anything else, even where the ring would happen to fit, is `risky`: no geometry is attempted.
+ */
+function isRisky(host) {
+  for (let n = host; n && n !== document.documentElement; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.contain !== 'none'
+      || (cs.contentVisibility && cs.contentVisibility !== 'visible') || cs.transform !== 'none'
+      || (cs.scale && cs.scale !== 'none') || (cs.rotate && cs.rotate !== 'none') || (cs.zoom && cs.zoom !== '1')) return true;
+  }
+  const r = host.getBoundingClientRect();
+  if (host.offsetWidth && Math.abs(r.width / host.offsetWidth - 1) > 0.01) return true;
+  if (host.offsetHeight && Math.abs(r.height / host.offsetHeight - 1) > 0.01) return true;
+  return r.left - RING_EXTENT < 0 || r.top - RING_EXTENT < 0 || r.right + RING_EXTENT > window.innerWidth || r.bottom + RING_EXTENT > window.innerHeight;
+}
+
+/** What the ring is read against: outward it is the surface around the host, inset it is the host's own fill. `known` is false over an image or gradient. */
+function backdropOf(start) {
+  const chain = [];
+  let known = true;
+  for (let n = start; n; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    chain.push(cs.backgroundColor);
+    /* A background-image above the first opaque colour is a surface this cannot sample. */
+    if (cs.backgroundImage !== 'none') known = false;
+    if (parseColor(cs.backgroundColor)[3] === 1) break;
+  }
+  return {color: chain.reduceRight((under, c) => compositeOver(c, under), [255, 255, 255, 1]), known};
+}
+
+/**
+ * The M3 keyboard focus ring: 3dp, `secondary`, drawn 2dp OUTSIDE the focused box (so its backdrop is the surrounding
+ * surface, not the host's fill). It is decided each time it shows (this component mounts on each keyboard focus) and again on
+ * window resize, not on scroll: a scroll can only push the ring toward the viewport edge, which cuts the browser outline the same way.
+ * Outward only where `isRisky` finds nothing that could clip or distort it; otherwise an inset ring on the host's own fill, with the
+ * browser outline kept as well. The colour is `secondary` when that reaches 3:1 on the backdrop, else the first theme role that does.
+ * The focused host is raised above its siblings so a neighbour never paints over the ring.
+ */
+function FocusRing({colors, radius}) {
+  const ref = useRef(null);
+  const [look, setLook] = useState({mode: 'pending', color: colors.secondary, border: [0, 0, 0, 0]});
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const host = el && el.parentElement;
+    if (!host) return undefined;
+    const prevZ = host.style.zIndex;
+    host.style.zIndex = '1';
+    const measure = () => {
+      const hs = getComputedStyle(host);
+      const border = [hs.borderTopWidth, hs.borderRightWidth, hs.borderBottomWidth, hs.borderLeftWidth].map(parseFloat);
+      const risky = isRisky(host);
+      const back = backdropOf(risky ? host : host.parentElement);
+      const mode = risky ? 'inset' : back.known ? 'outer-visible' : 'unknown';
+      const color = pickRingColor(back.color, colors);
+      setLook((l) => (l.mode === mode && l.color === color && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border}));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => { window.removeEventListener('resize', measure); host.style.zIndex = prevZ; };
+  }, [colors]);
+  const inset = look.mode === 'inset';
+  /* Absolute offsets are measured from the host's padding box, so a bordered host (outlined button) adds its border width. */
+  const [bt, br, bb, bl] = look.border;
+  const e = RING_EXTENT;
+  const pos = inset ? {top: 0, right: 0, bottom: 0, left: 0} : {top: -(e + bt), right: -(e + br), bottom: -(e + bb), left: -(e + bl)};
+  return (
+    <View
+      ref={ref}
+      pointerEvents="none"
+      {...{dataSet: {focusRing: look.mode}}}
+      style={{position: 'absolute', ...pos, borderWidth: RING_WIDTH, borderColor: look.color, borderRadius: inset ? radius : radius + e}}
+    />
+  );
 }
 
 /**
@@ -35,9 +126,12 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
  */
 export function StateLayer({color, pressed, hovered, focused, radius = 0, style}) {
   const {colors, state} = useTheme();
-  const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, {isWeb: Platform.OS === 'web', keyboard: modality.keyboard});
-  if (!opacity) return null;
-  return (
+  const mode = {isWeb: Platform.OS === 'web', keyboard: modality.keyboard};
+  const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, mode);
+  /* The 0.10 layer alone is about 1.1:1 against its surroundings: the keyboard cue is the ring (see FocusRing). */
+  const ring = showsFocusRing({focused, pressed}, mode);
+  if (!opacity && !ring) return null;
+  const layer = opacity ? (
     <View
       pointerEvents="none"
       style={[
@@ -49,5 +143,12 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, style}
         style,
       ]}
     />
+  ) : null;
+  if (!ring) return layer;
+  return (
+    <>
+      {layer}
+      <FocusRing colors={colors} radius={radius} />
+    </>
   );
 }

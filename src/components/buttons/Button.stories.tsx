@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View, Text} from '../../rn';
-import {expect, within} from 'storybook/test';
+import {View, Text, ScrollView} from '../../rn';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
 import {Icon} from '../core/Icon';
@@ -141,3 +142,112 @@ export const MaxSlop: Story = {
     await expect(m.reach.bottom).toBeGreaterThanOrEqual(27);
   },
 };
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the button. */
+export const StateLayersFilled: Story = {
+  args: {variant: 'filled'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the button. */
+export const StateLayersTonal: Story = {
+  args: {variant: 'tonal'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the button. */
+export const StateLayersOutlined: Story = {
+  args: {variant: 'outlined'}, play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: inside an ancestor that clips (overflow hidden), the ring falls back to an inset ring and is still readable and the only indicator. */
+export const StateLayersClipped: Story = {
+  render: (args) => (
+    <View style={{overflow: 'hidden', alignSelf: 'flex-start'}}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    const host = canvasElement.querySelector<HTMLElement>('[role="button"]')!;
+    await expectStateLayers(host);
+    await userEvent.keyboard('{Shift}');
+    host.focus();
+    await waitFor(() => expect(host.querySelector('[data-focus-ring="inset"]')).not.toBeNull());
+  },
+};
+
+/** Web: an ancestor with `clip-path: inset(0)` cuts an outward ring. A visible indicator must survive (inset ring or the browser outline). */
+export const StateLayersClipPath: Story = {
+  render: (args) => (
+    <View style={{alignSelf: 'flex-start', clipPath: 'inset(0)'} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: `contain: paint` clips to the padding box like overflow hidden. */
+export const StateLayersContainPaint: Story = {
+  render: (args) => (
+    <View style={{alignSelf: 'flex-start', contain: 'paint'} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: a ScrollView hugging the button clips the outward ring too. */
+export const StateLayersInScrollView: Story = {
+  render: (args) => (
+    <ScrollView style={{alignSelf: 'flex-start', flexGrow: 0}}>
+      <Button {...args} />
+    </ScrollView>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/* Containers that could clip or distort the outward ring. The rule is conservative: the ring is not trusted outward, and the
+   browser outline stays on, so at least one indicator is visible whatever the container does. */
+const wrapped = (style: object): Story => ({
+  render: (args) => (
+    <View style={{alignSelf: 'flex-start', ...style} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    const host = canvasElement.querySelector<HTMLElement>('[role="button"]')!;
+    await expectStateLayers(host);
+    await expectOutlineKept(host);
+  },
+});
+
+/** overflow hidden with a 6px border: overflow clips at the padding box, so the ring would be cut even though the border box is big enough. */
+export const StateLayersBorderedClip: Story = wrapped({overflow: 'hidden', borderWidth: 6, borderStyle: 'solid', borderColor: 'transparent'});
+/** clip-path inset(6px) with 7px padding: almost the whole outward ring is cut. */
+export const StateLayersClipPathInset6: Story = wrapped({clipPath: 'inset(6px)', padding: 7});
+/** clip-path inset(12px) with a flush host: even the host's own edge is cut. */
+export const StateLayersClipPathInset12: Story = wrapped({clipPath: 'inset(12px)'});
+/** CSS zoom 2 (the text-scale toolbar) with overflow hidden: rects are scaled, the ring extent is not. */
+export const StateLayersZoomed: Story = wrapped({zoom: 2, overflow: 'hidden', padding: 3});
+/** A scaled ancestor distorts every measurement taken in layout pixels. */
+export const StateLayersScaled: Story = wrapped({transform: [{scale: 2}], transformOrigin: 'top left', padding: 4});
+/** The surface behind the ring is a gradient, so its colour cannot be sampled: the outline stays. */
+export const StateLayersOverGradient: Story = wrapped({backgroundImage: 'linear-gradient(90deg, #ffffff, #000000)', padding: 8});

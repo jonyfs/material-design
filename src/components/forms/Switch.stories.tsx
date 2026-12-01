@@ -241,6 +241,7 @@ export const StateLayers: Story = {
       radius: 20,
       /* M3: the 40dp layer is centred on the handle and overhangs the 32dp track at its ends. */
       contained: false,
+      maxSize: 40,
     });
   },
 };

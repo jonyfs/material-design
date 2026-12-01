@@ -2,7 +2,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
 import {Fab} from './Fab';
 import {Icon} from '../core/Icon';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -77,5 +78,13 @@ export const CustomTypeface: Story = {
     const c = within(canvasElement);
     await expect(getComputedStyle(c.getByText('Compose')).fontFamily).toContain('Acme Sans');
     await expect(getComputedStyle(c.getByText('edit')).fontFamily).toContain('Material Symbols');
+  },
+};
+
+/** Web: keyboard focus draws the themed focus ring, readable against the surface around the FAB. */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };

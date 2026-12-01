@@ -6,6 +6,7 @@ import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
 
 /** The sheet is absolutely positioned, so the stage gives it a bounded frame. */
 const Stage = ({children}: {children: React.ReactNode}) => (
@@ -217,5 +218,22 @@ export const ScrimAboveSheetDismisses: Story = {
       }
     }
     expect(args.onHeightChange).not.toHaveBeenCalled();
+  },
+};
+
+/** Web: a control inside an open sheet is reached by Tab and keeps a visible focus indicator (the stage clips, so the ring is inset and the outline stays). */
+export const ControlInSheetFocusRing: Story = {
+  args: {open: true, variant: 'standard'},
+  render: (args) => (
+    <Stage>
+      <BottomSheet {...args}>
+        <Button onPress={() => {}}>Copy link</Button>
+      </BottomSheet>
+    </Stage>
+  ),
+  play: async ({canvasElement}) => {
+    const host = await within(canvasElement).findByRole('button', {name: 'Copy link'});
+    await expectStateLayers(host);
+    await expectOutlineKept(host);
   },
 };
