@@ -50,8 +50,13 @@ test('the type-face contract is a name map from tokens, delivered to components 
   assert.match(src('./ThemeContext.jsx'), /typeface/);
 });
 
-test('the rn seam injects no font and stays a pure re-export, so there is nothing to double-apply or to fight', () => {
+test('the rn seam injects the text face only through rnText, and loads, bundles and downloads no font file', () => {
   const rn = src('../rn.ts');
-  assert.doesNotMatch(rn, /fontFamily|typeface|font-face|document\./i);
+  const text = src('../rnText.tsx');
   assert.match(rn, /export \* from 'react-native'/);
+  assert.match(rn, /export \{Text, TextInput\} from '\.\/rnText'/);
+  // The seam file itself stays a re-export: no font logic, no DOM access.
+  assert.doesNotMatch(rn.replace(/\/\*[\s\S]*?\*\//, ''), /fontFamily|font-face|document\./i);
+  // The injection is style-only: it never loads a font (ADR 0001: no loading, bundling or downloading).
+  for (const code of [text, src('./typeface.js')]) assert.doesNotMatch(code, /@font-face|FontFace|loadAsync|document\.fonts|fetch\(|\.(ttf|otf|woff2?)\b/i);
 });
