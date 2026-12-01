@@ -52,7 +52,9 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
     <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={[styles.row, style]}>
       {actions.slice(0, shown).map((a) => (
         <View key={a.key} style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
-          <IconButton size={48} accessibilityLabel={a.label} icon={a.icon} disabled={a.disabled} onPress={a.onPress} />
+          <IconButton size={48} accessibilityLabel={a.label} icon={a.icon}
+            {...(a.disabled !== undefined ? {disabled: a.disabled} : {})}
+            {...(a.onPress !== undefined ? {onPress: a.onPress} : {})} />
         </View>
       ))}
       {overflowing ? (
@@ -69,7 +71,7 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
         <Menu
           style={styles.menu}
           accessibilityLabel={l.overflow}
-          options={hidden.map((a) => ({key: a.key, label: a.label, icon: a.icon, disabled: a.disabled}))}
+          options={hidden.map((a) => ({key: a.key, label: a.label, icon: a.icon, ...(a.disabled !== undefined ? {disabled: a.disabled} : {})}))}
           onSelect={(k) => { actions.find((a) => a.key === k)?.onPress?.(); setOpen(false); }}
           onDismiss={() => setOpen(false)}
         />

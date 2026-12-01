@@ -68,7 +68,8 @@ export function Breadcrumbs({items = [], maxItems = 4, lastIsCurrent = true, lab
   const sep = rtl ? 'chevron_left' : 'chevron_right';
 
   const collapse = !expanded && items.length > maxItems;
-  const shown: (Crumb | 'more')[] = collapse ? [items[0], 'more', ...items.slice(-2)] : items;
+  const first = items[0];
+  const shown: (Crumb | 'more')[] = collapse && first ? [first, 'more', ...items.slice(-2)] : items;
 
   return (
     <View role="navigation" aria-label={L.navigation} style={style}>

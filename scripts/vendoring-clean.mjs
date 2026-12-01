@@ -49,13 +49,7 @@ export const KNOWN_FAILING = [
   'src/components/forms/StaffPicker.tsx',
   'src/components/forms/TextField.tsx',
   'src/components/forms/TimeSlotPicker.tsx',
-  'src/components/navigation/AppBarRow.tsx',
-  'src/components/navigation/AppBarWithSearch.tsx',
-  'src/components/navigation/Breadcrumbs.tsx',
-  'src/components/navigation/CommandPalette.tsx',
-  'src/components/navigation/ListDetailLayout.tsx',
-  'src/components/navigation/NavigationSuite.tsx',
-  'src/components/navigation/Tabs.tsx',
+  'src/components/navigation/CommandPalette.tsx', // focusRing comes from rn-web.d.ts, which the clean project does not load
   'src/theme/VariantsGrid.tsx',
 ];
 

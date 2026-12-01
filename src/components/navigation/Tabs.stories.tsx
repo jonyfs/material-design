@@ -3,9 +3,9 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
-import {View, Text} from '../../rn';
+import {View, Text, I18nManager} from '../../rn';
 import {Tabs, tabPanelProps} from './Tabs';
-import {narrow, narrowRtl} from './storyFrames';
+import {narrow, narrowRtl, rtl} from './storyFrames';
 
 const tabs = [
   {key: 'overview', label: 'Overview'},
@@ -158,5 +158,96 @@ export const FocusRingAboveNeighbours: Story = {
     expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThan(Number(getComputedStyle(items[0]).zIndex) || 0);
     items[1].blur();
     await waitFor(() => expect(Number(getComputedStyle(items[1]).zIndex) || 0).toBeLessThanOrEqual(0));
+  },
+};
+
+/* Keyboard roving. The handler reads `I18nManager.isRTL` (the app-level direction), not the DOM `dir`, so the
+   RTL story sets both: `dir` for layout and the flag for the arrow mapping. */
+const rtlFlag = (Story: React.ComponentType) => {
+  const Frame = () => {
+    I18nManager.isRTL = true;
+    React.useEffect(() => () => { I18nManager.isRTL = false; }, []);
+    return <View {...({dir: 'rtl'} as object)}><Story /></View>;
+  };
+  return <Frame />;
+};
+const tabEls = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
+const selectedLabel = (root: HTMLElement) => tabEls(root).find((t) => t.getAttribute('aria-selected') === 'true')?.textContent;
+/** Focus tab `from` (the roving stop), then press `key`; selection follows focus. */
+const press = async (root: HTMLElement, from: number, key: string) => {
+  await waitFor(() => expect(tabEls(root).length).toBeGreaterThan(0));
+  tabEls(root)[from].focus();
+  await userEvent.keyboard(key);
+};
+const expectOn = async (root: HTMLElement, label: string, index: number) => {
+  await waitFor(() => expect(selectedLabel(root)).toBe(label));
+  await expect(document.activeElement).toBe(tabEls(root)[index]);
+};
+
+/** Web: ArrowRight/ArrowLeft step to the next/previous tab, moving focus and selection together; Home and End jump to the ends. */
+export const KeyboardArrows: Story = {
+  args: {activeKey: 'activity'},
+  play: async ({canvasElement}) => {
+    await press(canvasElement, 1, '{ArrowRight}');
+    await expectOn(canvasElement, 'Files', 2);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expectOn(canvasElement, 'Activity', 1);
+    await userEvent.keyboard('{Home}');
+    await expectOn(canvasElement, 'Overview', 0);
+    await userEvent.keyboard('{End}');
+    await expectOn(canvasElement, 'Files', 2);
+    /* Keys the tablist does not own change nothing. */
+    await userEvent.keyboard('{ArrowUp}');
+    await expectOn(canvasElement, 'Files', 2);
+  },
+};
+
+/** Web: the arrows wrap at both ends. */
+export const KeyboardWrapAround: Story = {
+  args: {activeKey: 'files'},
+  play: async ({canvasElement}) => {
+    await press(canvasElement, 2, '{ArrowRight}');
+    await expectOn(canvasElement, 'Overview', 0);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expectOn(canvasElement, 'Files', 2);
+  },
+};
+
+/** Web: with one tab every key lands on that tab and nothing breaks. */
+export const KeyboardSingleTab: Story = {
+  args: {tabs: [{key: 'only', label: 'Only'}], activeKey: 'only'},
+  play: async ({canvasElement}) => {
+    for (const k of ['{ArrowRight}', '{ArrowLeft}', '{Home}', '{End}']) {
+      await press(canvasElement, 0, k);
+      await expectOn(canvasElement, 'Only', 0);
+    }
+  },
+};
+
+/** Web, right to left: the app direction flips the arrows (ArrowRight goes to the previous tab); Home and End keep their meaning; wrap-around holds. */
+export const KeyboardRtl: Story = {
+  args: {activeKey: 'activity'},
+  decorators: [rtlFlag],
+  play: async ({canvasElement}) => {
+    await press(canvasElement, 1, '{ArrowRight}');
+    await expectOn(canvasElement, 'Overview', 0);
+    await userEvent.keyboard('{ArrowRight}');
+    await expectOn(canvasElement, 'Files', 2);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expectOn(canvasElement, 'Overview', 0);
+    await userEvent.keyboard('{End}');
+    await expectOn(canvasElement, 'Files', 2);
+    await userEvent.keyboard('{Home}');
+    await expectOn(canvasElement, 'Overview', 0);
+  },
+};
+
+/** Web: a `dir="rtl"` frame alone does not flip the arrows, because the handler reads the app direction flag, not the DOM. */
+export const KeyboardDomDirOnly: Story = {
+  args: {activeKey: 'activity'},
+  decorators: [rtl],
+  play: async ({canvasElement}) => {
+    await press(canvasElement, 1, '{ArrowRight}');
+    await expectOn(canvasElement, 'Files', 2);
   },
 };

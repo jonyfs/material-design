@@ -89,7 +89,7 @@ export function ExpandedFullScreenSearchBar({
       {...webProps({role: 'dialog', 'aria-modal': true, 'aria-label': l.search})}
       style={[styles.full, {backgroundColor: colors.surfaceContainerHigh}, style]}>
       <View style={styles.head}>
-        <IconButton size={48} accessibilityLabel={l.back} icon={<Icon name="arrow_back" />} onPress={onClose} />
+        <IconButton size={48} accessibilityLabel={l.back} icon={<Icon name="arrow_back" />} {...(onClose ? {onPress: onClose} : {})} />
         <TextInput
           ref={input}
           value={query}
