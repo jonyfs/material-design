@@ -18,9 +18,19 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | `blur.tsx` | `BlurView` and `hasNativeBlur` for `GlassSurface`; a translucent `View` by default, replace it to use a native blur |
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
 
-Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`) and any shared helper the component
-imports, such as `src/components/StateLayer.jsx`. Follow its imports; there are no deep imports into anything
+Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` file): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
+imports, such as `src/components/StateLayer.jsx`, `src/isDev.js` (the development flag the warn-once messages
+use; it reads `process.env.NODE_ENV`, then `__DEV__`, and needs no Node types) and `src/fontScale.js`. Follow its imports; there are no deep imports into anything
 that is not listed here or sits beside the component.
+
+### Files a consumer copies besides components and theme
+
+The complete set the resolver copies besides `src/components` and `src/theme` (a test fails when this list and the
+resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/catalogue-node.js`, see above.
+
+- Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
+- Shared helpers: `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
+- Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
 
 ## Rules you may rely on
 
@@ -43,7 +53,7 @@ namespace. Install `@types/react` 19 alongside.
 ## TypeScript settings
 
 The base is `strict`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `allowJs` (a few files are `.js`/`.jsx`
-with JSDoc types). On top of that the seams, a sample of components and every public `.d.ts` also compile
+with JSDoc types). On top of that the seams, every component and `src/theme` (minus the known failures below) and every public `.d.ts` also compile
 cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendoring-dts.json`):
 
 - `exactOptionalPropertyTypes`
@@ -52,21 +62,30 @@ cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendor
 - `isolatedModules`
 - `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`
 
-Components outside the sample are checked by the regular `pnpm typecheck` only (strict, without the extra
-flags). If your app turns these flags on and a component you copied fails, report it; the sample grows when
-one is reported.
+Components on the `KNOWN_FAILING` allowlist (tracked in issue #99) are checked by the regular `pnpm typecheck`
+only (strict, without the extra flags). If your app turns these flags on and a component you copied fails, report
+it; the allowlist shrinks as files are fixed.
 
 ## Checking it
 
 ```bash
-pnpm check:vendoring   # strict-flag type-check of the seams, sample components and public .d.ts (about 10 s CPU)
+pnpm check:vendoring --list   # print the exact set a consumer copies besides src/components and src/theme
+pnpm check:vendoring   # strict-flag type-check of the seams, the public .d.ts and a clean-project copy of src/theme and src/components (about 10 s CPU)
 pnpm test              # includes the fast static half: seam files exist, peer ranges match this page, no direct react-native value imports
 ```
 
-`check:vendoring` is a separate command because it roughly doubles the time of `pnpm test`. It is not wired
-into CI yet: a person with workflow access must add this step to the `check` job in
-`.github/workflows/ci.yml`, after `pnpm test`:
+`check:vendoring` is a separate command because it roughly doubles the time of `pnpm test`. It also copies
+the seams, `src/theme` and `src/components` into an empty temporary project with its own strict tsconfig and
+checks it twice: as is, and with `allowImportingTsExtensions`. CI runs it as the `vendoring` job in
+`.github/workflows/ci.yml` (pull requests only, read-only permissions, no secrets).
 
-```yaml
-      - run: pnpm check:vendoring
-```
+How the copy is built (`scripts/vendoring-clean.mjs`): the seams, `src/theme` and `src/components` are copied
+without stories and tests, then every relative import of a copied file is followed, transitively, and what it
+reaches is copied at the same relative path (`src/fontScale.js`, `src/isDev.js`, `tokens/_hct.js`, ...). A new
+helper therefore needs no list entry. An import that does not resolve fails the check with a readable message.
+Every copied `.ts` and `.tsx` file is type-checked.
+
+Known failures: a file that does not yet pass the strict flags, or imports one that does (tsc reports the error
+in the imported file wherever it is pulled in), sits on `KNOWN_FAILING` in `scripts/vendoring-clean.mjs`, tracked
+in issue #99. Everything else, including every new component, must pass. The allowlist cleans itself: the check
+fails with `stale allowlist entry, remove it` when an entry no longer fails, so the list only shrinks.

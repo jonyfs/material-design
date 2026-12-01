@@ -33,6 +33,14 @@ Requires Node 24 or newer and pnpm.
 | `docs/` | Reference notes, component contracts, research |
 | `.storybook/` | Storybook config with theme, mode and contrast toolbar |
 
+## Vendoring
+
+Apps can copy components into their own tree instead of installing a package. Copy the seam files
+`rn.ts`, `a11y.ts`, `svg.ts`, `blur.tsx` and `webStyle.ts` next to them (peers: `react` `^19.3.0`,
+`react-native` `>=0.88.0`, `react-native-svg` `>=15.0.0`). The full contract, strict TypeScript settings and
+the CI job that type-checks a copy in a clean project are in [docs/vendoring.md](docs/vendoring.md).
+Run it locally with `pnpm check:vendoring`.
+
 ## Install as an app (PWA)
 
 The published Storybook can be installed from the browser's install button and works offline for pages you have visited. The service worker runs in production builds only; add `?nosw=1` to a URL to remove it. Details, caching strategy and risks: [docs/pwa.md](docs/pwa.md).

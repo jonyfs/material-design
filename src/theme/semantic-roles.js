@@ -58,7 +58,7 @@ export function semanticRoles(source, mode) {
   /** @type {Record<string, string>} */
   const out = {};
   for (const name of SEMANTICS) {
-    const Name = name[0].toUpperCase() + name.slice(1);
+    const Name = name.charAt(0).toUpperCase() + name.slice(1);
     const harmonised = Blend.harmonize(toArgb(SEMANTIC_SOURCES[name]), toArgb(source));
     const palette = TonalPalette.fromHct(Hct.fromInt(harmonised));
     out[name] = toHex(palette.tone(t.base));

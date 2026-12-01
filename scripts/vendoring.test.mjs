@@ -46,3 +46,245 @@ test('components import seams extensionless, so a copy compiles with or without 
   const offenders = files.filter((f) => /from\s+'\.[^']*\.(ts|tsx)'/.test(read(f)));
   assert.deepEqual(offenders, []);
 });
+
+test('the clean-project fixture holds the seams, theme and sample components, with its own strict tsconfig and a ts-extensions variant', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-test-'));
+  try {
+    buildCleanProject(dir);
+    for (const f of SEAMS) assert.ok(existsSync(join(dir, f)), `${f} not copied`);
+    assert.ok(existsSync(join(dir, 'src/theme/ThemeContext.jsx')));
+    assert.ok(existsSync(join(dir, 'src/components/buttons/Button.tsx')));
+    assert.ok(!existsSync(join(dir, 'tsconfig.json')), 'must not reuse the repo tsconfig');
+    assert.deepEqual(VARIANTS.map((v) => v.name), ['strict', 'strict+allowImportingTsExtensions']);
+    for (const v of VARIANTS) {
+      const cfg = JSON.parse(readFileSync(join(dir, v.file), 'utf8'));
+      assert.equal(cfg.compilerOptions.strict, true);
+      assert.equal(cfg.compilerOptions.exactOptionalPropertyTypes, true);
+      assert.equal(cfg.compilerOptions.allowImportingTsExtensions, v.ext ? true : undefined);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('a type error in a component outside the old sample makes the clean-project check fail', async () => {
+  const {mkdtempSync, rmSync, appendFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {spawnSync} = await import('node:child_process');
+  const {createRequire} = await import('node:module');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-neg-'));
+  try {
+    buildCleanProject(dir);
+    appendFileSync(join(dir, 'src/components/buttons/Fab.tsx'), '\nexport const x: number = "x";\n');
+    for (const v of VARIANTS) {
+      const r = spawnSync(process.execPath, [tsc, '-p', v.file, '--pretty', 'false'], {cwd: dir, encoding: 'utf8'});
+      assert.match(`${r.stdout}${r.stderr}`, /Fab\.tsx.*error TS2322/, `${v.name} did not report the Fab.tsx error`);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('every known-failing allowlist entry names a real file', async () => {
+  const {KNOWN_FAILING} = await import('./vendoring-clean.mjs');
+  for (const f of KNOWN_FAILING) assert.ok(existsSync(join(root, f)), `${f} is on the allowlist but does not exist`);
+});
+
+test('every relative import of a copied file resolves inside the clean project (helpers are found by following imports)', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-imp-'));
+  try {
+    buildCleanProject(dir);
+    assert.ok(existsSync(join(dir, 'src/fontScale.js')), 'chipA11y.ts imports ../../fontScale.js, so it must be copied');
+    const files = globSync('src/**/*.{ts,tsx,js,jsx}', {cwd: dir});
+    const missing = [];
+    for (const f of files) {
+      for (const m of readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').matchAll(/from\s*'(\.{1,2}\/[^']*)'/g)) {
+        const base = join(dirname(join(dir, f)), m[1]);
+        const hit = ['', '.ts', '.tsx', '.js', '.jsx', '/index.js', '/index.ts', '/index.tsx'].some((e) => existsSync(base + e))
+          || existsSync(base.replace(/\.js$/, '.ts')) || existsSync(base.replace(/\.js$/, '.tsx'));
+        if (!hit) missing.push(`${f} -> ${m[1]}`);
+      }
+    }
+    assert.deepEqual(missing, []);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('a new top-level helper imported by a copied component is copied; an unresolvable import fails with a readable message', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject} = await import('./vendoring-clean.mjs');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-repo-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-out-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of [...SEAMS, 'src/rn-web.d.ts']) put(f);
+    put('src/theme/t.ts');
+    put('src/components/x/A.tsx', "import {h} from '../../brandNewHelper.js';\nimport {g} from '../../deep.js';\nexport const a = h + g;\n");
+    put('src/brandNewHelper.js', "export const h = 1;\n");
+    put('src/deep.js', "import {z} from './nested/z.js';\nexport const g = z;\n");
+    put('src/nested/z.js', 'export const z = 1;\n');
+    buildCleanProject(out, repo);
+    assert.ok(existsSync(join(out, 'src/brandNewHelper.js')), 'new top-level helper not copied');
+    assert.ok(existsSync(join(out, 'src/nested/z.js')), 'transitive import not copied');
+    put('src/components/x/B.tsx', "import {q} from '../../doesNotExist.js';\nexport const b = q;\n");
+    const out2 = mkdtempSync(join(tmpdir(), 'vendoring-out-'));
+    try {
+      assert.throws(() => buildCleanProject(out2, repo), /B\.tsx imports '\.\.\/\.\.\/doesNotExist\.js', which does not resolve/);
+    } finally { rmSync(out2, {recursive: true, force: true}); }
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
+
+test('analyse: an allowlisted file that no longer fails is reported stale; a failing one and its importers are not', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, analyse} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-an-'));
+  try {
+    buildCleanProject(dir);
+    const err = 'src/components/buttons/Fab.tsx(1,1): error TS2322: x';
+    // Nothing fails: every entry is stale.
+    assert.deepEqual(analyse(dir, [], ['src/components/buttons/Fab.tsx']).stale, ['src/components/buttons/Fab.tsx']);
+    // Fab fails and is listed: not stale, and its own error is not a problem (its importers, unlisted, are).
+    const listed = analyse(dir, [err], ['src/components/buttons/Fab.tsx']);
+    assert.deepEqual(listed.stale, []);
+    assert.ok(!listed.problems.includes(err));
+    // Fab fails and is not listed: its error is a problem.
+    assert.deepEqual(analyse(dir, [err], []).problems.includes(err), true);
+    // A file that imports a failing file counts as failing: it is not stale and, unlisted, it is a problem.
+    const importer = globSync('src/components/**/*.tsx', {cwd: dir}).find((f) => /from '\.\/Fab'/.test(readFileSync(join(dir, f), 'utf8')));
+    if (importer) {
+      assert.deepEqual(analyse(dir, [err], ['src/components/buttons/Fab.tsx', importer]).stale, []);
+      assert.ok(analyse(dir, [err], ['src/components/buttons/Fab.tsx']).problems.some((p) => p.startsWith(importer)));
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('imports in every quoting and statement form are followed (single, double, backtick, import type, export from, dynamic import)', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject} = await import('./vendoring-clean.mjs');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-q-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-qo-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of [...SEAMS, 'src/rn-web.d.ts']) put(f);
+    put('src/theme/t.ts');
+    put('src/components/x/A.tsx', "import {a} from '../../dq.js';\nexport const x = a;\n");
+    put('src/dq.js', 'import {b} from "./viaDouble.js";\nimport type {T} from "./typeOnly.js";\nexport * from "./reexport.js";\nconst l = () => import("./lazyDouble.js");\nconst m = () => import(`./lazyTick.js`);\nimport "./sideEffect.js";\nexport const a = b;\n');
+    for (const f of ['viaDouble', 'typeOnly', 'reexport', 'lazyDouble', 'lazyTick', 'sideEffect']) put(`src/${f}.js`);
+    buildCleanProject(out, repo);
+    for (const f of ['viaDouble', 'typeOnly', 'reexport', 'lazyDouble', 'lazyTick', 'sideEffect']) {
+      assert.ok(existsSync(join(out, `src/${f}.js`)), `${f}.js was not followed`);
+    }
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
+
+test('docs/vendoring.md names by path every file the resolver copies outside src/components and src/theme', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, copiedOutsideComponents, listSection} = await import('./vendoring-clean.mjs');
+  const section = listSection(doc);
+  assert.ok(section, 'docs/vendoring.md needs the list section');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-doc-'));
+  try {
+    buildCleanProject(dir);
+    const files = copiedOutsideComponents(dir);
+    assert.ok(files.includes('tokens/_hct.js'), 'the resolver must reach tokens/_hct.js through the theme code');
+    const missing = files.filter((f) => !section.includes(`\`${f}\``));
+    assert.deepEqual(missing, [], 'add these paths (in backticks) to docs/vendoring.md; `pnpm check:vendoring --list` prints the set');
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('the clean project type-checks a theme .js file even when no .ts file imports it', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {spawnSync} = await import('node:child_process');
+  const {createRequire} = await import('node:module');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-js-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-jso-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of [...SEAMS, 'src/rn-web.d.ts']) put(f);
+    put('src/theme/lonely.js', "// @ts-check\n/** @type {number} */\nexport const n = 'not a number';\n");
+    put('src/components/x/A.tsx');
+    buildCleanProject(out, repo);
+    const r = spawnSync(process.execPath, [tsc, '-p', VARIANTS[0].file, '--pretty', 'false'], {cwd: out, encoding: 'utf8'});
+    assert.match(`${r.stdout}${r.stderr}`, /src\/theme\/lonely\.js.*error TS2322/);
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
+
+test('NODE_ONLY theme files are real, import node:*, are not copied, and the doc says to skip them', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, NODE_ONLY} = await import('./vendoring-clean.mjs');
+  assert.ok(NODE_ONLY.includes('src/theme/catalogue-node.js'));
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-node-'));
+  try {
+    buildCleanProject(dir);
+    for (const f of NODE_ONLY) {
+      assert.ok(existsSync(join(root, f)), `${f} does not exist`);
+      assert.match(read(f), /from\s+'node:/, `${f} does not import node:*`);
+      assert.ok(!existsSync(join(dir, f)), `${f} must not be copied`);
+      assert.ok(doc.includes(`\`${f}\``), `docs/vendoring.md must tell the consumer to skip ${f}`);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('the doc-vs-resolver test reads only the dedicated list section, not prose elsewhere', async () => {
+  const {listSection} = await import('./vendoring-clean.mjs');
+  const text = '# T\n\nprose mentions `src/isDev.js`.\n\n### Files a consumer copies besides components and theme\n\n- `src/rn.ts`\n\n## Next\n\n`src/other.js`\n';
+  assert.ok(listSection(text).includes('`src/rn.ts`'));
+  assert.ok(!listSection(text).includes('src/isDev.js'));
+  assert.ok(!listSection(text).includes('src/other.js'));
+  assert.equal(listSection('no such heading'), '');
+});
+
+test('import-looking text in strings, templates and trailing comments is not followed; real imports are', async () => {
+  const {mkdtempSync, rmSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {relativeImports} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-tok-'));
+  try {
+    const f = join(dir, 'x.js');
+    writeFileSync(f, [
+      "import {a} from './real1.js'; // import {z} from './trailingComment.js'",
+      'const doc = `import {y} from "./inTemplate.js"`;',
+      "const str = \"from './inString.js'\";",
+      "const s2 = 'import(\"./inString2.js\")';",
+      "/* import './inBlock.js' */",
+      'export * from "./real2.js";',
+      "const lazy = () => import('./real3.js');",
+      'import type {T} from "./real4.js";',
+    ].join('\n'));
+    assert.deepEqual(relativeImports(f).sort(), ['./real1.js', './real2.js', './real3.js', './real4.js']);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
