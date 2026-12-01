@@ -1,7 +1,7 @@
 import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
 import {Tabs} from './Tabs';
 import {narrow, narrowRtl} from './storyFrames';
@@ -79,5 +79,20 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')[1], {programmaticFocus: true});
+  },
+};
+
+/** Web: the focused item is raised above its siblings, so the ring that bleeds into a neighbour is never painted over by it. */
+export const FocusRingAboveNeighbours: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
+    const items = [...canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')];
+    await userEvent.keyboard('{Shift}');
+    items[1].focus();
+    await waitFor(() => expect(items[1].querySelector('[data-focus-ring]')).not.toBeNull());
+    expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThanOrEqual(1);
+    expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThan(Number(getComputedStyle(items[0]).zIndex) || 0);
+    items[1].blur();
+    await waitFor(() => expect(Number(getComputedStyle(items[1]).zIndex) || 0).toBeLessThanOrEqual(0));
   },
 };

@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View, Text} from '../../rn';
+import {View, Text, ScrollView} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
@@ -181,5 +181,44 @@ export const StateLayersClipped: Story = {
     await userEvent.keyboard('{Shift}');
     host.focus();
     await waitFor(() => expect(host.querySelector('[data-focus-ring="inset"]')).not.toBeNull());
+  },
+};
+
+/** Web: an ancestor with `clip-path: inset(0)` cuts an outward ring. A visible indicator must survive (inset ring or the browser outline). */
+export const StateLayersClipPath: Story = {
+  render: (args) => (
+    <View style={{alignSelf: 'flex-start', clipPath: 'inset(0)'} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: `contain: paint` clips to the padding box like overflow hidden. */
+export const StateLayersContainPaint: Story = {
+  render: (args) => (
+    <View style={{alignSelf: 'flex-start', contain: 'paint'} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** Web: a ScrollView hugging the button clips the outward ring too. */
+export const StateLayersInScrollView: Story = {
+  render: (args) => (
+    <ScrollView style={{alignSelf: 'flex-start', flexGrow: 0}}>
+      <Button {...args} />
+    </ScrollView>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
 };

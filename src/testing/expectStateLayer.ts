@@ -35,10 +35,36 @@ function paintedUnder(stack: Element[]): Rgba {
   return stack.reduceRight((under, n) => compositeOver(getComputedStyle(n).backgroundColor, under), [255, 255, 255, 1] as Rgba);
 }
 
-/** The surface a ring is read against: for an outward ring, what is painted just outside its outer edge (worst of four sides);
- *  for an inset ring (an ancestor clips the outward one) the host's own fill and its ancestors. */
+type Box = {left: number; top: number; right: number; bottom: number};
+const boxOf = (r: DOMRect): Box => ({left: r.left, top: r.top, right: r.right, bottom: r.bottom});
+
+/** Where the ring really is, from its own geometry: 'outer' extends past the host's box on every side, 'inset' lies within it. */
+function ringGeometry(ring: Element): 'outer' | 'inset' | 'other' {
+  const h = boxOf((ring.parentElement as Element).getBoundingClientRect());
+  const r = boxOf(ring.getBoundingClientRect());
+  const e = 0.5;
+  if (r.left <= h.left - 4.5 && r.top <= h.top - 4.5 && r.right >= h.right + 4.5 && r.bottom >= h.bottom + 4.5) return 'outer';
+  if (r.left >= h.left - e && r.top >= h.top - e && r.right <= h.right + e && r.bottom <= h.bottom + e) return 'inset';
+  return 'other';
+}
+
+/** True when some ancestor cuts the ring: a clipping property (overflow, clip-path, contain, content-visibility) whose box does not hold the ring. */
+function ringIsClipped(ring: Element): boolean {
+  const r = boxOf(ring.getBoundingClientRect());
+  for (let n = ring.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || /paint|content|strict/.test(cs.contain) || cs.contentVisibility !== 'visible';
+    if (!clips) continue;
+    const b = n.getBoundingClientRect();
+    if (r.left < b.left - 0.5 || r.top < b.top - 0.5 || r.right > b.right + 0.5 || r.bottom > b.bottom + 0.5) return true;
+  }
+  return false;
+}
+
+/** The surface a ring is read against, decided by its geometry: outer, what is painted just outside its actual edge (worst of four
+ *  sides); inset, the host's own fill and its ancestors. */
 function ringBackdrops(ring: Element): Rgba[] {
-  if (ring.getAttribute('data-focus-ring') === 'inset') {
+  if (ringGeometry(ring) === 'inset') {
     const chain: Element[] = [];
     for (let n = ring.parentElement; n; n = n.parentElement) chain.push(n);
     return [paintedUnder(chain)];
@@ -60,20 +86,37 @@ function findFocusRings(host: Element): Element[] {
   });
 }
 
-/** WCAG 2.4.7 / 1.4.11 / 2.4.13: after keyboard focus the host has its own ring, at least 2px wide and 3:1 against what it sits on. */
-function expectFocusRing(host: Element) {
+/**
+ * WCAG 2.4.7 / 1.4.11 / 2.4.13: after keyboard focus some indicator is visible, and the ring the host draws is at least 2px wide and
+ * 3:1 against what it is read against. Everything is judged from geometry and computed style, never from the ring's own attribute:
+ * the attribute must agree with the geometry, a clipped ring must not have switched the browser outline off, and with the ring
+ * showing unclipped the browser outline must be off (one indicator).
+ */
+export function expectFocusRing(host: Element) {
   const rings = findFocusRings(host);
   expect(rings.length).toBeGreaterThan(0);
+  const hs = getComputedStyle(host);
+  const outlineVisible = hs.outlineStyle !== 'none' && parseFloat(hs.outlineWidth) > 0;
   for (const ring of rings) {
     const s = getComputedStyle(ring);
     expect(parseFloat(s.borderTopWidth)).toBeGreaterThanOrEqual(2);
-    const backdrops = ringBackdrops(ring);
-    expect(backdrops.length).toBeGreaterThan(0);
-    for (const under of backdrops) {
-      expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
+    const geo = ringGeometry(ring);
+    expect(geo).not.toBe('other');
+    const mode = ring.getAttribute('data-focus-ring');
+    const clipped = ringIsClipped(ring);
+    if (mode === 'outer-visible') expect(geo).toBe('outer');
+    if (mode === 'inset') expect(geo).toBe('inset');
+    if (mode === 'outer-visible' || mode === 'inset') expect(clipped).toBe(false);
+    if (!clipped) {
+      const backdrops = ringBackdrops(ring);
+      expect(backdrops.length).toBeGreaterThan(0);
+      for (const under of backdrops) {
+        expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
+      }
     }
-    /* One indicator only: the browser's own outline is off while the ring shows. */
-    expect(getComputedStyle(host).outlineStyle === 'none' || parseFloat(getComputedStyle(host).outlineWidth) === 0).toBe(true);
+    /* Never zero indicators; never two once the ring is known visible. */
+    expect(!clipped || outlineVisible).toBe(true);
+    if (mode === 'outer-visible' || mode === 'inset') expect(outlineVisible).toBe(false);
   }
 }
 
