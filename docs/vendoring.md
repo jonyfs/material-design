@@ -23,6 +23,13 @@ imports, such as `src/components/StateLayer.jsx`, `src/isDev.js` (the developmen
 use; it reads `process.env.NODE_ENV`, then `__DEV__`, and needs no Node types) and `src/fontScale.js`. Follow its imports; there are no deep imports into anything
 that is not listed here or sits beside the component.
 
+The complete set the resolver copies besides `src/components` and `src/theme` (a test fails when this list and the
+resolver disagree; `pnpm check:vendoring --list` prints it):
+
+- Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
+- Shared helpers: `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
+- Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
+
 ## Rules you may rely on
 
 - Seam imports are extensionless (`'../../rn'`). They compile with or without `allowImportingTsExtensions`.
@@ -44,7 +51,7 @@ namespace. Install `@types/react` 19 alongside.
 ## TypeScript settings
 
 The base is `strict`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `allowJs` (a few files are `.js`/`.jsx`
-with JSDoc types). On top of that the seams, a sample of components and every public `.d.ts` also compile
+with JSDoc types). On top of that the seams, every component and `src/theme` (minus the known failures below) and every public `.d.ts` also compile
 cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendoring-dts.json`):
 
 - `exactOptionalPropertyTypes`
@@ -53,13 +60,14 @@ cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendor
 - `isolatedModules`
 - `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`
 
-Components outside the sample are checked by the regular `pnpm typecheck` only (strict, without the extra
-flags). If your app turns these flags on and a component you copied fails, report it; the sample grows when
-one is reported.
+Components on the `KNOWN_FAILING` allowlist (tracked in issue #99) are checked by the regular `pnpm typecheck`
+only (strict, without the extra flags). If your app turns these flags on and a component you copied fails, report
+it; the allowlist shrinks as files are fixed.
 
 ## Checking it
 
 ```bash
+pnpm check:vendoring --list   # print the exact set a consumer copies besides src/components and src/theme
 pnpm check:vendoring   # strict-flag type-check of the seams, the public .d.ts and a clean-project copy of src/theme and src/components (about 10 s CPU)
 pnpm test              # includes the fast static half: seam files exist, peer ranges match this page, no direct react-native value imports
 ```

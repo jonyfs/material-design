@@ -173,3 +173,42 @@ test('analyse: an allowlisted file that no longer fails is reported stale; a fai
     rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('imports in every quoting and statement form are followed (single, double, backtick, import type, export from, dynamic import)', async () => {
+  const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject} = await import('./vendoring-clean.mjs');
+  const repo = mkdtempSync(join(tmpdir(), 'vendoring-q-'));
+  const out = mkdtempSync(join(tmpdir(), 'vendoring-qo-'));
+  const put = (f, text = 'export {};\n') => { mkdirSync(dirname(join(repo, f)), {recursive: true}); writeFileSync(join(repo, f), text); };
+  try {
+    for (const f of [...SEAMS, 'src/rn-web.d.ts']) put(f);
+    put('src/theme/t.ts');
+    put('src/components/x/A.tsx', "import {a} from '../../dq.js';\nexport const x = a;\n");
+    put('src/dq.js', 'import {b} from "./viaDouble.js";\nimport type {T} from "./typeOnly.js";\nexport * from "./reexport.js";\nconst l = () => import("./lazyDouble.js");\nconst m = () => import(`./lazyTick.js`);\nimport "./sideEffect.js";\nexport const a = b;\n');
+    for (const f of ['viaDouble', 'typeOnly', 'reexport', 'lazyDouble', 'lazyTick', 'sideEffect']) put(`src/${f}.js`);
+    buildCleanProject(out, repo);
+    for (const f of ['viaDouble', 'typeOnly', 'reexport', 'lazyDouble', 'lazyTick', 'sideEffect']) {
+      assert.ok(existsSync(join(out, `src/${f}.js`)), `${f}.js was not followed`);
+    }
+  } finally {
+    rmSync(repo, {recursive: true, force: true});
+    rmSync(out, {recursive: true, force: true});
+  }
+});
+
+test('docs/vendoring.md names by path every file the resolver copies outside src/components and src/theme', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, copiedOutsideComponents} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-doc-'));
+  try {
+    buildCleanProject(dir);
+    const files = copiedOutsideComponents(dir);
+    assert.ok(files.includes('tokens/_hct.js'), 'the resolver must reach tokens/_hct.js through the theme code');
+    const missing = files.filter((f) => !doc.includes(`\`${f}\``));
+    assert.deepEqual(missing, [], 'add these paths (in backticks) to docs/vendoring.md; `pnpm check:vendoring --list` prints the set');
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});

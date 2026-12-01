@@ -11,7 +11,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {analyse, buildCleanProject, VARIANTS} from './vendoring-clean.mjs';
+import {analyse, buildCleanProject, copiedOutsideComponents, VARIANTS} from './vendoring-clean.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tscBin = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
@@ -24,6 +24,18 @@ function run(project, keep) {
 
 // 3. a clean project holding only a copy of the seams, theme and components, with its own tsconfig,
 //    checked as is and with allowImportingTsExtensions (what a vendoring consumer actually has).
+if (process.argv.includes('--list')) {
+  // The exact set a consumer copies besides src/components and src/theme, from the resolver the check uses.
+  const tmp = mkdtempSync(join(tmpdir(), 'vendoring-list-'));
+  try {
+    buildCleanProject(tmp);
+    console.log(copiedOutsideComponents(tmp).join('\n'));
+  } finally {
+    rmSync(tmp, {recursive: true, force: true});
+  }
+  process.exit(0);
+}
+
 const clean = mkdtempSync(join(tmpdir(), 'vendoring-'));
 const cleanProblems = [];
 const stale = new Set();

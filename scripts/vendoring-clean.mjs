@@ -101,12 +101,22 @@ function resolveSpecifier(fromFile, spec) {
   return null;
 }
 
-function relativeImports(file) {
+export function relativeImports(file) {
   // Comments can show an import as an example; only real statements count.
   const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const specs = [];
-  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)'(\.{1,2}\/[^']*|\.{1,2})'/g)) specs.push(m[1]);
+  // `from`, `import 'x'`, `import('x')`, `require('x')`, in single, double or (literal) backtick quotes.
+  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)(['"`])(\.{1,2}(?:\/[^'"`$]*)?)\1/g)) specs.push(m[2]);
   return specs;
+}
+
+// Everything the resolver copied that a consumer must take besides src/components and src/theme (the seams,
+// helpers such as src/fontScale.js and src/isDev.js, repository files such as tokens/_hct.js). docs/vendoring.md
+// must name each one by path; `pnpm check:vendoring --list` prints this set.
+export function copiedOutsideComponents(dir) {
+  return globSync('**/*', {cwd: dir})
+    .filter((f) => !/^node_modules(\/|$)|^tsconfig\./.test(f) && !/^src\/(components|theme)\//.test(f) && /\.[a-z]+$/.test(f))
+    .sort();
 }
 
 // A consumer copies the seams, the theme and the components, and whatever else they import from src/.
