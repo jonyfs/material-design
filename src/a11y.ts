@@ -9,6 +9,7 @@ import React from 'react';
 import {AccessibilityInfo, I18nManager} from 'react-native';
 import {readReduced, subscribeReduced} from './reducedMotion';
 import {useTheme} from './theme/ThemeContext';
+import {isRtlElement} from './rtl';
 import {opaqueColor, pickParentBackground} from './a11y-core.js';
 
 type AnyRef = {current: any};
@@ -213,7 +214,7 @@ export function useRovingFocus(
   /* `any` on purpose: on the web the handler receives the DOM KeyboardEvent (`e.key`), while React Native's
      typings describe `onKeyDown` with a different event shape. See RovingKeyEvent for what is read. */
   const keyDown = (i: number) => (e: any) => {
-    const rtl = I18nManager.isRTL;
+    const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const h = orientation !== 'vertical';
     const v = orientation !== 'horizontal' || columns > 0;
     let d = 0;

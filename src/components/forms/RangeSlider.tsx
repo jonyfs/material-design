@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, PanResponder, I18nManager, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {isRtlElement} from '../../rtl';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {thumbBounds} from './rangeSliderBounds';
@@ -31,7 +32,7 @@ export interface RangeSliderProps {
 }
 
 const THUMBS = [0, 1] as const;
-type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
+type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
   const {colors, typescale} = useTheme();
@@ -50,9 +51,11 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     const v = Math.round((Math.min(max, Math.max(min, n)) - min) / step) * step + min;
     onChange?.(i === 0 ? [Math.min(v, hi - minGap), hi] : [lo, Math.max(v, lo + minGap)]);
   };
+  /* Direction of the gesture in progress, read from the pressed element at the start of the press (see Slider). */
+  const gestureRtl = React.useRef(I18nManager.isRTL);
   const toVal = (px: number) => {
     const {w, min, max} = ref.current;
-    return min + (Math.max(0, Math.min(w, I18nManager.isRTL ? w - px : px)) / (w || 1)) * (max - min);
+    return min + (Math.max(0, Math.min(w, gestureRtl.current ? w - px : px)) / (w || 1)) * (max - min);
   };
   /* One responder on the track. A press moves whichever thumb is NEARER, so grabbing anywhere on the
      track works and the thumbs never need their own hit areas — two overlapping responders fought over
@@ -61,6 +64,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   const handlers = React.useRef<any>({});
   handlers.current = {
     grant: (e: any) => {
+      gestureRtl.current = isRtlElement(e.nativeEvent?.target ?? e.currentTarget, I18nManager.isRTL);
       const v = toVal(e.nativeEvent.locationX ?? 0), [lo, hi] = ref.current.value;
       grab.current = Math.abs(v - lo) <= Math.abs(v - hi) ? 0 : 1;
       set(grab.current, v);
@@ -76,7 +80,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   const bounds = (i: 0 | 1) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
   const pct = (n: number) => ((n - min) / (max - min)) * 100;
   const keys = (i: 0 | 1) => (e: KeyEvt) => {
-    const k = e.key || e.nativeEvent?.key, rtl = I18nManager.isRTL;
+    const k = e.key || e.nativeEvent?.key, rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? step : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -step : 0;
     if (d) { e.preventDefault?.(); set(i, ref.current.value[i] + d); }
   };

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tabDomId, tabPanelAttrs, indicatorStyle, arrowStep} from './tabsLayout.ts';
+import {tabDomId, tabPanelAttrs, indicatorStyle, tabArrowStep} from './tabsLayout.ts';
 
 test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and stays distinct', () => {
   const id = tabDomId('my demo/1', 'tab', 'one');
@@ -78,30 +78,30 @@ test('tabPanelAttrs: the panel id and aria-labelledby match the ids Tabs gives t
   assert.equal(/\s/.test(a.id + a['aria-labelledby']), false);
 });
 
-test('arrowStep: LTR moves ArrowRight forward and ArrowLeft back', () => {
-  assert.equal(arrowStep('ArrowRight', {domDirection: 'ltr', xs: [0, 100, 200], flag: false}), 1);
-  assert.equal(arrowStep('ArrowLeft', {domDirection: 'ltr', xs: [0, 100, 200], flag: false}), -1);
+test('tabArrowStep: LTR moves ArrowRight forward and ArrowLeft back', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'ltr', xs: [0, 100, 200], flag: false}), 1);
+  assert.equal(tabArrowStep('ArrowLeft', {domDirection: 'ltr', xs: [0, 100, 200], flag: false}), -1);
 });
-test('arrowStep: RTL by the app flag (no DOM direction) inverts', () => {
-  assert.equal(arrowStep('ArrowRight', {domDirection: undefined, xs: [], flag: true}), -1);
-  assert.equal(arrowStep('ArrowLeft', {domDirection: undefined, xs: [], flag: true}), 1);
+test('tabArrowStep: RTL by the app flag (no DOM direction) inverts', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: undefined, xs: [], flag: true}), -1);
+  assert.equal(tabArrowStep('ArrowLeft', {domDirection: undefined, xs: [], flag: true}), 1);
 });
-test('arrowStep: RTL by DOM direction alone inverts, even with the flag off', () => {
-  assert.equal(arrowStep('ArrowRight', {domDirection: 'rtl', xs: [200, 100, 0], flag: false}), -1);
-  assert.equal(arrowStep('ArrowLeft', {domDirection: 'rtl', xs: [200, 100, 0], flag: false}), 1);
+test('tabArrowStep: RTL by DOM direction alone inverts, even with the flag off', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'rtl', xs: [200, 100, 0], flag: false}), -1);
+  assert.equal(tabArrowStep('ArrowLeft', {domDirection: 'rtl', xs: [200, 100, 0], flag: false}), 1);
 });
-test('arrowStep: the DOM direction wins over a stale flag', () => {
-  assert.equal(arrowStep('ArrowRight', {domDirection: 'ltr', xs: [0, 100], flag: true}), 1);
+test('tabArrowStep: the DOM direction wins over a stale flag', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'ltr', xs: [0, 100], flag: true}), 1);
 });
-test('arrowStep: single tab and unmeasured tabs fall back to the flag', () => {
-  assert.equal(arrowStep('ArrowRight', {domDirection: undefined, xs: [0], flag: true}), -1);
-  assert.equal(arrowStep('ArrowRight', {domDirection: undefined, xs: [undefined, undefined], flag: false}), 1);
-  assert.equal(arrowStep('ArrowRight', {domDirection: undefined, xs: [undefined, 100], flag: true}), -1);
+test('tabArrowStep: single tab and unmeasured tabs fall back to the flag', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: undefined, xs: [0], flag: true}), -1);
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: undefined, xs: [undefined, undefined], flag: false}), 1);
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: undefined, xs: [undefined, 100], flag: true}), -1);
 });
-test('arrowStep: measured layout decides when there is no DOM direction', () => {
-  assert.equal(arrowStep('ArrowRight', {domDirection: undefined, xs: [200, 100, 0], flag: false}), -1);
+test('tabArrowStep: measured layout decides when there is no DOM direction', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: undefined, xs: [200, 100, 0], flag: false}), -1);
 });
-test('arrowStep: other keys have no step', () => {
-  assert.equal(arrowStep('Home', {domDirection: 'rtl', xs: [], flag: true}), 0);
-  assert.equal(arrowStep('ArrowUp', {domDirection: 'ltr', xs: [], flag: false}), 0);
+test('tabArrowStep: other keys have no step', () => {
+  assert.equal(tabArrowStep('Home', {domDirection: 'rtl', xs: [], flag: true}), 0);
+  assert.equal(tabArrowStep('ArrowUp', {domDirection: 'ltr', xs: [], flag: false}), 0);
 });

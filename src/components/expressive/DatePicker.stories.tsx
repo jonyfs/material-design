@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DatePicker, DateRangePicker} from './DatePicker';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
+import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const meta = {
   title: 'Expressive/DatePicker',
@@ -152,3 +153,43 @@ export const Interactive: Story = {
     return <DatePicker {...args} value={sel.start ?? undefined} onChange={setSel} />;
   },
 };
+
+const dayNamed = (root: HTMLElement, prefix: string): HTMLElement => {
+  const found = dayButtons(root).find((b) => (b.getAttribute('aria-label') ?? '').startsWith(prefix));
+  if (!found) throw new Error('No day button whose label starts with "' + prefix + '"');
+  return found;
+};
+/* In a right-to-left grid the earlier day sits to the RIGHT, so ArrowRight steps back one day and ArrowLeft forward. */
+const rtlGridPlay: Story['play'] = async ({canvasElement}) => {
+  await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+  dayNamed(canvasElement, 'Monday, June 15').focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await waitFor(() => expect(dayNamed(canvasElement, 'Sunday, June 14')).toHaveFocus());
+  await expect(dayNamed(canvasElement, 'Sunday, June 14').getBoundingClientRect().left).toBeGreaterThan(dayNamed(canvasElement, 'Monday, June 15').getBoundingClientRect().left);
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  await waitFor(() => expect(dayNamed(canvasElement, 'Tuesday, June 16')).toHaveFocus());
+};
+/** `dir="rtl"` without the React Native flag: the grid arrows follow the mirrored grid. */
+export const KeyboardRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rtlGridPlay};
+/** `dir="rtl"` with the flag on: same behaviour. */
+export const KeyboardRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rtlGridPlay};
+/** LTR: ArrowRight is the next day, to the right. */
+export const KeyboardLtr: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    dayNamed(canvasElement, 'Monday, June 15').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(dayNamed(canvasElement, 'Tuesday, June 16')).toHaveFocus());
+  },
+};
+
+/* The previous-month chevron points toward the start edge: left in LTR, right when the page reads right to left. */
+const chevronGlyph = (root: HTMLElement, name: string) => within(root).getByRole('button', {name}).textContent;
+const chevronsPlay = (rtl: boolean): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(chevronGlyph(canvasElement, 'Previous month')).toBe(rtl ? 'chevron_right' : 'chevron_left'));
+  await expect(chevronGlyph(canvasElement, 'Next month')).toBe(rtl ? 'chevron_left' : 'chevron_right');
+};
+export const ChevronsLtr: Story = {play: chevronsPlay(false)};
+/** `dir="rtl"` without the React Native flag mirrors the month chevrons. */
+export const ChevronsRtlDirOnly: Story = {decorators: [rtlDirOnly], play: chevronsPlay(true)};
+export const ChevronsRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: chevronsPlay(true)};

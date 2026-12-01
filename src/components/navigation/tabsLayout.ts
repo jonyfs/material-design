@@ -66,7 +66,7 @@ export function inferRtl(xs: Array<number | undefined>, fallback: boolean): bool
  * where the tabs landed, and with one or no measured tab that falls back to `I18nManager.isRTL`.
  * Layout inference alone is not enough: a single tab or tabs not yet measured give no signal.
  */
-export function arrowStep(key: string, o: {domDirection?: string | undefined; xs: Array<number | undefined>; flag: boolean}): number {
+export function tabArrowStep(key: string, o: {domDirection?: string | undefined; xs: Array<number | undefined>; flag: boolean}): number {
   if (key !== 'ArrowRight' && key !== 'ArrowLeft') return 0;
   const rtl = o.domDirection === 'rtl' ? true : o.domDirection === 'ltr' ? false : inferRtl(o.xs, o.flag);
   return (key === 'ArrowRight') === rtl ? -1 : 1;

@@ -5,7 +5,8 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {tabDomId, tabPanelAttrs, indicatorStyle, inferRtl, arrowStep} from './tabsLayout';
+import {elementDirection} from '../../rtl';
+import {tabDomId, tabPanelAttrs, indicatorStyle, inferRtl, tabArrowStep} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -59,8 +60,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
      ground there. Focus moves with selection so the ring never sits on a tab that is not the current
      one. */
   const onKeyDown = (e: any) => {
-    const domDirection = typeof getComputedStyle === 'function' && typeof Element !== 'undefined' && e.currentTarget instanceof Element ? getComputedStyle(e.currentTarget).direction : undefined;
-    const step = arrowStep(e.key, {domDirection, xs: tabs.map((t) => layouts[t.key]?.x), flag: I18nManager.isRTL});
+    const domDirection = elementDirection(e.currentTarget);
+    const step = tabArrowStep(e.key, {domDirection, xs: tabs.map((t) => layouts[t.key]?.x), flag: I18nManager.isRTL});
     let next = -1;
     if (step) next = (idx + step + tabs.length) % tabs.length;
     else if (e.key === 'Home') next = 0;

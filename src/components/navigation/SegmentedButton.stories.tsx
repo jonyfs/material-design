@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
 import {narrow, narrowRtl} from './storyFrames';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const segments = [
   {key: 'day', label: 'Day'},
@@ -143,3 +144,19 @@ export const FocusRingAboveNeighbours: Story = {
     await waitFor(() => expect(Number(getComputedStyle(items[1]).zIndex) || 0).toBeLessThanOrEqual(0));
   },
 };
+
+/* Right to left: Day sits at the right edge, so ArrowRight goes to the PREVIOUS segment (Week to Day). */
+const rtlSegmentedPlay: Story['play'] = async ({canvasElement}) => {
+  const radio = (name: string) => within(canvasElement).getByRole('radio', {name});
+  await userEvent.tab();
+  await expect(radio('Week')).toHaveFocus();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect(radio('Day')).toHaveFocus();
+  await expect(radio('Day')).toHaveAttribute('aria-checked', 'true');
+  await userEvent.keyboard('{ArrowLeft}');
+  await expect(radio('Week')).toHaveFocus();
+};
+/** `dir="rtl"` without the React Native flag mirrors the arrows (the roving-focus hook reads the DOM direction). */
+export const KeyboardRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rtlSegmentedPlay};
+/** `dir="rtl"` with the flag on: same behaviour. */
+export const KeyboardRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rtlSegmentedPlay};

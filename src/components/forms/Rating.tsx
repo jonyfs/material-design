@@ -1,7 +1,8 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, I18nManager} from '../../rn';
+import {isRtlElement} from '../../rtl';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
@@ -28,7 +29,7 @@ export interface RatingProps {
   style?: object;
 }
 
-type KeyEvt = {key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
+type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size = 24, count, label = 'Rating', style}: RatingProps) {
   const {colors, typescale} = useTheme();
@@ -49,8 +50,13 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
   }
   const key = (e: KeyEvt) => {
     const k = e.nativeEvent?.key || e.key;
-    if (k === 'ArrowRight' || k === 'ArrowUp') onChange?.(Math.min(max, Math.round(value) + 1));
-    if (k === 'ArrowLeft' || k === 'ArrowDown') onChange?.(Math.max(1, Math.round(value) - 1));
+    /* The row mirrors in RTL (the first star sits at the right), so Right/Left follow the VISUAL direction: toward the
+       last star raises the value. Up/Down keep their meaning. */
+    const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
+    const up = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight');
+    const down = k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft');
+    if (up) onChange?.(Math.min(max, Math.round(value) + 1));
+    if (down) onChange?.(Math.max(1, Math.round(value) - 1));
   };
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} onKeyDown={key} style={[styles.row, style]}>

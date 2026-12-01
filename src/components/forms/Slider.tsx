@@ -2,6 +2,7 @@ import React from 'react';
 import {View, StyleSheet, PanResponder, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {isRtlElement} from '../../rtl';
 
 /**
  * Continuous slider — active track, inactive track, and a handle you can drag.
@@ -58,12 +59,16 @@ export function Slider({
   const live = React.useRef({width, min, max, step, disabled, value, onValueChange, onSlidingStart, onSlidingComplete});
   live.current = {width, min, max, step, disabled, value, onValueChange, onSlidingStart, onSlidingComplete};
 
+  /* Direction of the gesture in progress, read from the pressed element when the press starts so click, drag and
+     keyboard agree (the keyboard reads the same element direction). */
+  const gestureRtl = React.useRef(I18nManager.isRTL);
+
   const valueAt = (x: number) => {
     const s = live.current;
     /* Touch coordinates are PHYSICAL — locationX counts from the left edge whatever the reading
        direction — while the track fills from the LEADING edge. In RTL the leading edge is the right one,
        so the distance has to be measured from there, or dragging toward the fill shrinks it. */
-    const lead = I18nManager.isRTL ? (s.width || 0) - x : x;
+    const lead = gestureRtl.current ? (s.width || 0) - x : x;
     let v = s.min + (lead / (s.width || 1)) * (s.max - s.min);
     if (s.step) v = Math.round(v / s.step) * s.step;
     return Math.max(s.min, Math.min(s.max, v));
@@ -83,6 +88,7 @@ export function Slider({
       onStartShouldSetPanResponder: () => !live.current.disabled,
       onMoveShouldSetPanResponder: () => !live.current.disabled,
       onPanResponderGrant: (e: any, g: any) => {
+        gestureRtl.current = isRtlElement(e.nativeEvent?.target ?? e.currentTarget, I18nManager.isRTL);
         startX = e.nativeEvent.locationX;
         startPage = g.x0;
         last = live.current.value;
@@ -108,7 +114,7 @@ export function Slider({
   const onKeyDown = (e: any) => {
     /* WAI-ARIA slider pattern: in RTL, Right decreases and Left increases, because "increase" means
        toward the end of the track and the end is on the left. Up/Down/Page keep their meaning. */
-    const rtl = I18nManager.isRTL;
+    const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const map: Record<string, number> = {ArrowRight: rtl ? -1 : 1, ArrowUp: 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: -1, PageUp: 10, PageDown: -10};
     const dir = map[e.key];
     if (dir !== undefined) { e.preventDefault(); nudge(dir); return; }
