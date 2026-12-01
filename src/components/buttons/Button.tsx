@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import type {TextStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor, capSlop} from '../targetSlop';
@@ -89,7 +90,8 @@ export function Button({
   variant = 'filled', size = 's', align = 'center', disabled = false, icon, trailingIcon,
   onPress, accessibilityLabel, minTarget, maxSlop, style, children, ...rest
 }: ButtonProps) {
-  const {colors, shape, elevation, state} = useTheme();
+  const theme = useTheme();
+  const {colors, shape, elevation, state} = theme;
   const s = SIZES[size] || SIZES.s;
   const radius = shape.full;
   const minT = useMinTarget(minTarget);
@@ -202,7 +204,7 @@ export function Button({
                  shrinks when the container is genuinely narrower than the text; then it wraps
                  inside the pill and the pill grows (`minHeight`, not `height`). Nothing is cut. */
               <Text
-                style={[styles.label, {fontSize: s.fontSize, lineHeight: s.fontSize * 1.45, color: disabled ? colors.onSurface : skin.content}]}>
+                style={[styles.label, textFace(theme), {fontSize: s.fontSize, lineHeight: s.fontSize * 1.45, color: disabled ? colors.onSurface : skin.content}]}>
                 {children}
               </Text>
             ) : null}
