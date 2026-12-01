@@ -113,3 +113,34 @@ export const ExitIsInert: Story = {
     await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
   },
 };
+
+/** Focus goes back to the control that opened the sheet, and is not lost to the page body while it leaves. */
+export const ExitReturnsFocus: Story = {
+  args: {variant: 'modal'},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Share album'});
+    const openFromKeyboard = async () => {
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await canvas.findByRole('dialog');
+    };
+    await step('Escape returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('open, close, open again mid-exit keeps a working sheet', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      trigger.click();
+      await canvas.findByRole('dialog');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};

@@ -179,3 +179,40 @@ export const LongActionLabels: Story = {
   render: (args) => <Demo {...args} />,
 };
 export const RightToLeft: Story = {render: (args) => <Rtl><Demo {...args} /></Rtl>};
+
+/** Focus goes back to the control that opened the dialog, whichever way it closes, and is not lost to the page body while it leaves. */
+export const ExitReturnsFocus: Story = {
+  render: (args) => <InertDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    const openFromKeyboard = async () => {
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await canvas.findByRole('dialog');
+    };
+    await step('Escape returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('an action returns focus to the trigger', async () => {
+      await openFromKeyboard();
+      (await canvas.findByRole('button', {name: 'Discard draft'})).click();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('open, close, open again mid-exit keeps a working dialog', async () => {
+      await openFromKeyboard();
+      await userEvent.keyboard('{Escape}');
+      trigger.click();
+      await expect(await canvas.findByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};

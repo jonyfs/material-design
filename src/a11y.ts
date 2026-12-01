@@ -66,7 +66,9 @@ export function useModalFocus(
 ): void {
   const dismiss = React.useRef(onDismiss);
   dismiss.current = onDismiss;
+  const session = React.useRef(0);
   React.useLayoutEffect(() => {
+    const mine = ++session.current; // a later open or close makes an earlier hand-back stale
     if (!open || typeof document === 'undefined') return undefined;
     const node: HTMLElement | null | undefined = ref && ref.current;
     if (!node || typeof node.querySelectorAll !== 'function') return undefined;
@@ -111,6 +113,24 @@ export function useModalFocus(
       node.removeEventListener('keydown', onKey);
       if (restoreFocus && prev && typeof prev.focus === 'function' && document.contains(prev)) {
         prev.focus({preventScroll: true});
+        /* An overlay that animates out stays mounted after `open` goes false, and the commit that closed it
+           can put focus back on the exiting surface; when that surface finally unmounts focus falls to the
+           body. So keep handing focus back while the node is still leaving, and once more when it is gone,
+           but only while focus is lost (body) or still inside the leaving node: never take it from a control
+           the user moved to. */
+        const lost = () => {
+          const a = document.activeElement;
+          return !a || a === document.body || node.contains(a);
+        };
+        const giveBack = () => {
+          if (session.current === mine + 1 && document.contains(prev) && lost()) prev.focus({preventScroll: true});
+        };
+        let tries = 0;
+        const watch = () => {
+          giveBack();
+          if (session.current === mine + 1 && node.isConnected && ++tries < 40) setTimeout(watch, 50);
+        };
+        setTimeout(watch, 0);
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
