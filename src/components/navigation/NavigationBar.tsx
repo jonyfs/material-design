@@ -4,6 +4,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {navItemLabel} from './navCopy';
 
 /**
@@ -53,6 +55,7 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
             {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
             accessibilityLabel={navItemLabel(d.label, d.badge, d.badgeLabel)}
             style={styles.item}>
+            {({pressed, hovered, focused}: PressState) => (<>
             {/* The label comes first in the DOM and `column-reverse` draws it below the pill, so the visible text reads "Label 3" and the accessible name "Label, 3 new" contains it (WCAG 2.5.3). */}
             {/* No `numberOfLines` clamp: it compiles to `text-overflow: ellipsis` on a box that
                 flex-shrink settles at exactly content width, so a sub-pixel metric difference
@@ -66,9 +69,11 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
                 announced. Measured with axe 4.14: removing it brings the violation back. */}
             {d.badge ? <Text style={{position: 'absolute'}}>{' '}</Text> : null}
             <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={16} pressed={pressed} hovered={hovered} focused={focused} />
               {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
               {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
             </View>
+            </>)}
           </Pressable>
         );
       })}

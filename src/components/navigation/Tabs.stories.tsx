@@ -1,6 +1,7 @@
 import React from 'react';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
 import {Tabs} from './Tabs';
 import {narrow, narrowRtl} from './storyFrames';
@@ -70,5 +71,13 @@ export const AriaSelected: Story = {
     await expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     await expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
     await expect(tabs[0]).toHaveAttribute('aria-controls', 'demo-panel-overview');
+  },
+};
+
+/** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="tab"]').length).toBeGreaterThan(1));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="tab"]')[1]);
   },
 };

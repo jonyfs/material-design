@@ -1,5 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -33,10 +35,13 @@ export function ExpressiveNavBar({destinations = [], activeKey, onChange, style}
         const on = d.key === active;
         return (
           <Pressable key={d.key} onPress={() => onChange?.(d.key)} accessibilityRole="tab" accessibilityState={{selected: on}} {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})} accessibilityLabel={d.label} style={styles.item}>
+            {({pressed, hovered, focused}: PressState) => (<>
             <View style={[styles.pill, on ? {backgroundColor: colors.primary} : null]}>
+              <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={16} pressed={pressed} hovered={hovered} focused={focused} />
               {on && d.activeIcon ? d.activeIcon : d.icon}
             </View>
             <Text style={[typescale.labelMedium, {color: on ? colors.primary : colors.onSurfaceVariant}]}>{d.label}</Text>
+            </>)}
           </Pressable>
         );
       })}

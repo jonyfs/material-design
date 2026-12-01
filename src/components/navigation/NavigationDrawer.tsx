@@ -1,4 +1,6 @@
 import React from 'react';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
@@ -55,9 +57,12 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
                 accessibilityState={{selected: on}}
                 {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
                 style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={28} pressed={pressed} hovered={hovered} focused={focused} />
                 {tintIcon(it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
                 <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
                 {it.badge}
+                </>)}
               </Pressable>
             );
           })}
