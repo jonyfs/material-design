@@ -4,7 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
-import {expect, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 
 const meta = {
   title: 'Collections/Dialog',
@@ -59,10 +59,30 @@ export const OpenModalAria: Story = {
       await expect(canvasElement.querySelector('#' + surface.getAttribute('aria-describedby'))?.textContent).toBe('You can keep editing instead.');
     });
     await step('the unnamed scrim is hidden from assistive technology', async () => {
-      const scrim = surface.previousElementSibling as HTMLElement;
+      const scrim = surface.previousElementSibling!.querySelector('[aria-hidden]') as HTMLElement; // the fade wrapper holds the scrim
       await expect(scrim).toHaveAttribute('aria-hidden', 'true');
       await expect(scrim).not.toHaveAttribute('role', 'button');
     });
+  },
+};
+/** Leaving takes the exit duration token (short4, 200ms): the dialog fades out instead of vanishing. */
+export const ExitMotion: Story = {
+  render: (args) => <Demo {...args} initialOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Keep editing'})).click(); // synchronous: no user-event delay eats the 200ms exit
+    await expect(canvasElement.querySelector('[aria-modal]')).not.toBeNull(); // still mounted while it leaves
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+  },
+};
+/** Reduced motion: no exit animation, the dialog is gone on the next frame. */
+export const ExitMotionReduced: Story = {
+  globals: {motion: 'reduced'},
+  render: (args) => <Demo {...args} initialOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Keep editing'}));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull(), {timeout: 100});
   },
 };
 /** An open dialog in a container that is only as tall as its trigger: the surface must keep its content height. */

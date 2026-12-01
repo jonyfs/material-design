@@ -1,5 +1,7 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
 
@@ -46,7 +48,7 @@ const styles = StyleSheet.create({
      clamped to 400. The clamp was computed right and then overridden by the layout on one path only.
      Stretch fills the cross axis on both axes without touching the main one, so `width` stays
      authoritative either way. */
-  surface: {alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, borderTopStartRadius: 28, borderBottomStartRadius: 28, overflow: 'hidden'},
+  surface: {alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge, overflow: 'hidden'},
   header: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 24, paddingEnd: 8, minHeight: 72},
   headline: {flex: 1},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
@@ -62,11 +64,12 @@ export function SideSheet({
   const modal = variant === 'modal';
   useModalFocus(open && modal, {ref: surface, onDismiss});
   const bodyProps = useScrollableBody(headline ?? 'Side sheet content');
-  if (!open) return null;
+  const {mounted, fade} = useOverlayMotion(open);
+  if (!mounted) return null;
   const w = Math.max(256, Math.min(400, width));
 
   const sheet = (
-    <View
+    <Animated.View
       ref={surface}
       accessibilityRole={modal ? 'dialog' : undefined}
       accessibilityViewIsModal={modal || undefined}
@@ -75,6 +78,7 @@ export function SideSheet({
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, width: w},
         modal ? elevation.level1 : null,
+        fade,
         style,
       ]}>
       {headline || modal ? (
@@ -91,14 +95,16 @@ export function SideSheet({
       {actions ? (
         <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{actions}</View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 
   if (!modal) return <View style={styles.anchor}>{sheet}</View>;
   return (
     <View style={styles.scrim}>
-      <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
-        accessibilityElementsHidden tabIndex={-1} />
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, fade]}>
+        <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
+          accessibilityElementsHidden tabIndex={-1} />
+      </Animated.View>
       {sheet}
     </View>
   );

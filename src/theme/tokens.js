@@ -59,7 +59,11 @@ export const palette = {
   },
 };
 
-export const shape = {none: 0, extraSmall: 4, small: 8, medium: 12, large: 16, extraLarge: 28, full: 9999};
+export const shape = {
+  none: 0, extraSmall: 4, small: 8, medium: 12, large: 16,
+  /* M3 Expressive steps (tokens.css `*-increased` and `extra-extra-large`). */
+  largeIncreased: 20, extraLarge: 28, extraLargeIncreased: 32, extraExtraLarge: 48, full: 9999,
+};
 
 /** Typescale, rem resolved to dp. `fontWeight` is a string because that is what RN expects. */
 export const typescale = {

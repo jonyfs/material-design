@@ -1,5 +1,7 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -40,13 +42,13 @@ export interface SnackbarProps {
 
 const styles = StyleSheet.create({
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 16, alignItems: 'center', paddingHorizontal: 16},
-  surface: {width: '100%', maxWidth: 600, minWidth: 288, borderRadius: 4, paddingStart: 16, paddingEnd: 8, flexDirection: 'row', alignItems: 'center', gap: 8},
+  surface: {width: '100%', maxWidth: 600, minWidth: 288, borderRadius: shape.extraSmall, paddingStart: 16, paddingEnd: 8, flexDirection: 'row', alignItems: 'center', gap: 8},
   single: {minHeight: 48},
   multi: {minHeight: 68, flexDirection: 'column', alignItems: 'stretch', paddingTop: 14, paddingBottom: 10},
   text: {flex: 1, paddingVertical: 12},
   trailing: {flexDirection: 'row', alignItems: 'center', gap: 4},
   multiTrailing: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4},
-  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: shape.extraSmall, justifyContent: 'center'},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -57,7 +59,8 @@ export function Snackbar({
   /* The live region must exist BEFORE its text arrives, or screen readers skip the announcement: an
      element that mounts already holding its message is not a change. Closed, the same node stays as an
      empty status region. */
-  if (!open) return <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="none" />;
+  const {mounted, rise} = useOverlayMotion(open);
+  if (!mounted) return <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="none" />;
 
   const trailing = (action || showClose) ? (
     <View style={multiline ? styles.multiTrailing : styles.trailing}>
@@ -84,12 +87,13 @@ export function Snackbar({
 
   return (
     <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="box-none">
-      <View
+      <Animated.View
         style={[
           styles.surface,
           multiline ? styles.multi : styles.single,
           {backgroundColor: colors.inverseSurface},
           elevation.level3,
+          rise(16),
           style,
         ]}>
         {typeof children === 'string' ? (
@@ -98,7 +102,7 @@ export function Snackbar({
           <View style={styles.text}>{children}</View>
         )}
         {trailing}
-      </View>
+      </Animated.View>
     </View>
   );
 }

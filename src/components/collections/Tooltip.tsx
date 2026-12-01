@@ -1,5 +1,7 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeProvider';
 
 /**
@@ -37,40 +39,41 @@ export interface TooltipProps {
 const OFFSET = {top: {marginBottom: 8}, bottom: {marginTop: 8}, left: {marginRight: 8}, right: {marginLeft: 8}};
 
 const styles = StyleSheet.create({
-  plain: {minHeight: 24, maxWidth: 200, borderRadius: 4, paddingHorizontal: 8, justifyContent: 'center'},
-  rich: {maxWidth: 320, minWidth: 200, borderRadius: 12, padding: 16},
+  plain: {minHeight: 24, maxWidth: 200, borderRadius: shape.extraSmall, paddingHorizontal: 8, justifyContent: 'center'},
+  rich: {maxWidth: 320, minWidth: 200, borderRadius: shape.medium, padding: 16},
   subhead: {marginBottom: 4},
   actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginStart: -12},
-  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: 4, justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: shape.extraSmall, justifyContent: 'center'},
 });
 
 export function Tooltip({
   open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, style,
 }: TooltipProps) {
   const {colors, elevation, typescale} = useTheme();
-  if (!open) return null;
+  const {mounted, fade} = useOverlayMotion(open, 'hint');
+  if (!mounted) return null;
   const offset = OFFSET[placement];
 
   if (variant === 'plain') {
     return (
-      <View
+      <Animated.View
         accessibilityRole="tooltip"
-        style={[styles.plain, offset, {backgroundColor: colors.inverseSurface}, style]}>
+        style={[styles.plain, offset, {backgroundColor: colors.inverseSurface}, fade, style]}>
         {/* No clamp: a plain tooltip is content-sized, so the ellipsis could only fire on text that
             fits. M3 caps plain tooltips at a short phrase by contract — if the string is long enough
             to need truncating, the right component is the rich variant. */}
         <Text style={[typescale.bodySmall, {color: colors.inverseOnSurface}]}>
           {children}
         </Text>
-      </View>
+      </Animated.View>
     );
   }
 
   return (
-    <View
+    <Animated.View
       accessibilityRole="dialog"
       accessibilityLabel={subhead || undefined}
-      style={[styles.rich, offset, {backgroundColor: colors.surfaceContainer}, elevation.level2, style]}>
+      style={[styles.rich, offset, {backgroundColor: colors.surfaceContainer}, elevation.level2, fade, style]}>
       {subhead ? (
         <Text style={[typescale.titleSmall, styles.subhead, {color: colors.onSurfaceVariant}]}>{subhead}</Text>
       ) : null}
@@ -91,6 +94,6 @@ export function Tooltip({
           ))}
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

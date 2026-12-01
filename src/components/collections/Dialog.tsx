@@ -1,5 +1,7 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useWindowDimensions} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus, useWindowDimensions} from '../../rn';
+import {shape} from '../../theme/tokens.js';
+import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 import {dialogMaxHeight} from './dialogSizing';
 import {useScrollableBody} from '../useScrollableBody';
@@ -40,7 +42,7 @@ export interface DialogProps {
 
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 24},
-  surface: {width: '100%', maxWidth: 560, minWidth: 280, borderRadius: 28, padding: 24},
+  surface: {width: '100%', maxWidth: 560, minWidth: 280, borderRadius: shape.extraLarge, padding: 24},
   headline: {marginBottom: 16},
   body: {flexShrink: 1, minHeight: 0},
   actions: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 24},
@@ -61,23 +63,26 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
      trapped, Escape dismisses, and focus returns to the control that opened it. */
   useModalFocus(open, {ref: surface, onDismiss, initialFocusRef});
   const scrim = scrimA11y(dismissLabel);
-  if (!open) return null;
+  const {mounted, fade, rise} = useOverlayMotion(open);
+  if (!mounted) return null;
   return (
     <View style={styles.scrim}>
       {/* The scrim is a pointer target only — invisible to the keyboard and to assistive tech. */}
+      <Animated.View style={[StyleSheet.absoluteFill, fade]}>
       <Pressable style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} onPress={onDismiss}
         accessibilityElementsHidden={scrim.hidden} accessibilityRole={scrim.accessibilityRole}
         accessibilityLabel={scrim.accessibilityLabel} tabIndex={-1}
         /* react-native-web 0.21 drops accessibilityElementsHidden, so the web gets aria-hidden itself. */
         {...webProps(scrimWebProps(dismissLabel))} />
-      <View
+      </Animated.View>
+      <Animated.View
         ref={surface}
         accessibilityRole={dialogRole(role) as any}
         {...webProps({role: dialogRole(role), 'aria-modal': true})}
         accessibilityViewIsModal
         aria-labelledby={headline ? hid : undefined}
         aria-describedby={describedBy({role, textBody: typeof children === 'string', hasBody: children != null, id: bid})}
-        style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, style]}>
+        style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, rise(24), style]}>
         {icon ? <View style={{alignItems: 'center', marginBottom: 16}}>{icon}</View> : null}
         {headline ? (
           <Text nativeID={hid} style={[typescale.headlineSmall, styles.headline, {color: colors.onSurface, textAlign: icon ? 'center' : undefined}]}>
@@ -96,7 +101,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
             {actions}
           </View>
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }
