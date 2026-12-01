@@ -14,6 +14,7 @@ const destinations = [
 const meta = {
   title: 'Expressive/ExpressiveNavBar',
   component: ExpressiveNavBar,
+  tags: ['autodocs'],
   args: {destinations, activeKey: 'home'},
   argTypes: {
     activeKey: {control: 'select', options: destinations.map((d) => d.key)},

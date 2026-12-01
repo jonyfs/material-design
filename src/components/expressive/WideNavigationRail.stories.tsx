@@ -15,6 +15,7 @@ const items = [
 const meta = {
   title: 'Expressive/WideNavigationRail',
   component: WideNavigationRail,
+  tags: ['autodocs'],
   args: {items, activeKey: 'inbox', expanded: false},
   argTypes: {
     expanded: {control: 'boolean'},
@@ -26,7 +27,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Collapsed: Story = {};
+export const Default: Story = {};
+export const Collapsed: Story = {args: {expanded: false}};
 export const Expanded: Story = {args: {expanded: true}};
 export const WithHeader: Story = {
   args: {expanded: true, header: <IconButton variant="standard" icon={<Icon name="menu" />} accessibilityLabel="Menu" />},

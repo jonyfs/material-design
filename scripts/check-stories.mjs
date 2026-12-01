@@ -5,14 +5,7 @@ import {pathToFileURL} from 'node:url';
 
 // Files temporarily exempt while another change owns them. Remove an entry when its file is fixed;
 // the script fails on an entry that no longer needs the exemption, so the list cannot go stale.
-export const ALLOWLIST = new Set([
-  'src/components/navigation/Tabs.stories.tsx',
-  'src/components/forms/Rating.stories.tsx',
-  'src/components/expressive/TimePicker.stories.tsx',
-  'src/components/expressive/WideNavigationRail.stories.tsx',
-  'src/components/navigation/NavigationBar.stories.tsx',
-  'src/components/expressive/ExpressiveNavBar.stories.tsx',
-]);
+export const ALLOWLIST = new Set([]);
 
 export function problemsIn(source) {
   const out = [];

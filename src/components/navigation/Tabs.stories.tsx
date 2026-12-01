@@ -14,6 +14,7 @@ const tabs = [
 const meta = {
   title: 'Navigation/Tabs',
   component: Tabs,
+  tags: ['autodocs'],
   args: {variant: 'primary', tabs, activeKey: 'overview', scrollable: false},
   argTypes: {
     variant: {control: 'inline-radio', options: ['primary', 'secondary']},
@@ -29,7 +30,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = {};
+export const Default: Story = {};
+export const Primary: Story = {args: {variant: 'primary'}};
 export const Secondary: Story = {args: {variant: 'secondary'}};
 export const WithIcons: Story = {
   args: {
