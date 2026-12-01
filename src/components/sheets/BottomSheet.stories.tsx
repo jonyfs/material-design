@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {View, Pressable} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
@@ -154,27 +154,26 @@ export const ExitReturnsFocus: Story = {
   },
 };
 
-/** Growing the handle to a 48dp target must not move the content: the header stays 28dp below the surface top. */
-export const HandleKeepsLayout: Story = {
+/** The handle is a real 48dp row inside the sheet: content starts directly below it and the bar is centred in it. */
+export const HandleRowLayout: Story = {
   args: {open: true, onHeightChange: () => {}, header: 'Layout probe'},
   play: async () => {
     const body = within(document.body);
     const handle = await body.findByLabelText('Adjust sheet height');
     const title = await body.findByText('Layout probe');
-    const surface = handle.closest('[role="dialog"]') ?? handle.parentElement;
-    const offset = title.getBoundingClientRect().top - (surface as Element).getBoundingClientRect().top;
-    expect(Math.round(offset)).toBeLessThanOrEqual(30);
-    expect(Math.round(offset)).toBeGreaterThanOrEqual(28);
+    const surface = handle.closest('[role="dialog"]') as Element;
+    const h = handle.getBoundingClientRect();
+    expect(Math.round(h.height)).toBe(48);
+    expect(Math.round(h.top - surface.getBoundingClientRect().top)).toBe(0);
+    expect(Math.round(title.getBoundingClientRect().top - h.bottom)).toBe(0);
+    const bar = handle.firstElementChild as Element;
+    const b = bar.getBoundingClientRect();
+    expect(Math.abs((b.top + b.bottom) / 2 - (h.top + h.bottom) / 2)).toBeLessThanOrEqual(1);
     expectHitTarget(handle, {height: 48, width: 48});
   },
 };
 
-/**
- * The handle reaches 48dp by growing UPWARD over the scrim (nothing lives there), never downward over the
- * content: the first 20dp of a 40dp first button still answers the button, not the handle. The sheet's
- * surface does not clip, so the 20dp above its top edge is reachable; the sheet is at most 92% of the
- * screen, so that room exists on any screen taller than 250dp.
- */
+/** The 48dp handle row sits in the flow above the content, so it never covers it: the top 20dp of a 40dp first button still answers the button. */
 export const HandleDoesNotCoverContent: Story = {
   args: {open: true, variant: 'standard', onHeightChange: () => {}},
   render: (args) => (
@@ -197,5 +196,26 @@ export const HandleDoesNotCoverContent: Story = {
     }
     expect(handle.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 2))).toBe(false);
     expectHitTarget(handle, {height: 48, width: 48});
+  },
+};
+
+/** The scrim above a modal sheet still dismisses: the handle's target is inside the sheet, not reaching over the scrim. */
+export const ScrimAboveSheetDismisses: Story = {
+  args: {open: true, variant: 'modal', onHeightChange: fn(), onDismiss: fn(), header: 'Scrim probe'},
+  render: (args) => (<Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>),
+  play: async ({args}) => {
+    const body = within(document.body);
+    const surface = (await body.findByText('Scrim probe')).closest('[role="dialog"]') as Element;
+    const r = surface.getBoundingClientRect();
+    let calls = 0;
+    for (const x of [r.left + 4, r.left + r.width / 2, r.right - 4]) {
+      for (const dy of [2, 10, 18]) {
+        const hit = document.elementFromPoint(x, r.top - dy) as Element;
+        await userEvent.click(hit);
+        calls += 1;
+        await waitFor(() => expect(args.onDismiss).toHaveBeenCalledTimes(calls));
+      }
+    }
+    expect(args.onHeightChange).not.toHaveBeenCalled();
   },
 };

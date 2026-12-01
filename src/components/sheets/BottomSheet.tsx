@@ -3,7 +3,6 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
 import {shape} from '../../theme/tokens.js';
-import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -41,15 +40,12 @@ export interface BottomSheetProps {
   style?: object;
 }
 
-const HANDLE_HEIGHT = 28;
-
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end'},
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 0},
-  /* No overflow clip: the handle's target reaches above the top edge. Content starts below the 28dp corner radius, so nothing needs clipping. */
-  surface: {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge},
-  /* 28dp of layout. The 48dp target is reached upward (TouchTarget on the web, hitSlop on device) over the scrim, never downward over the content. */
-  handleHit: {height: 28, alignItems: 'center', justifyContent: 'center'},
+  surface: {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge, overflow: 'hidden'},
+  /* A real 48dp row in the flow (the M3 minimum target), bar centred: no overlap with the content and no reach outside the sheet. */
+  handleHit: {height: 48, alignItems: 'center', justifyContent: 'center'},
   handle: {width: 32, height: 4, borderRadius: 2},
   header: {paddingHorizontal: 24, paddingBottom: 8},
   body: {paddingHorizontal: 24, paddingBottom: 24},
@@ -65,9 +61,6 @@ export function BottomSheet({
   useModalFocus(open && modal, {ref: surface, onDismiss});
   const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   const {mounted, fade, rise} = useOverlayMotion(open);
-  /* 28dp handle: reach up to the minimum target, upward only (bottom 0). */
-  const reach = Math.max(0, Math.ceil(useMinTarget() - HANDLE_HEIGHT));
-  const handleSlop = reach ? {top: reach, bottom: 0, left: 0, right: 0} : undefined;
   if (!mounted) return null;
 
   const sheet = (
@@ -90,9 +83,7 @@ export function BottomSheet({
           accessibilityState={{expanded}}
           {...webProps(webAria({expanded}))}
           accessibilityLabel={handleLabel}
-          hitSlop={handleSlop}
           style={styles.handleHit}>
-          <TouchTarget slop={handleSlop} />
           <View style={[styles.handle, {backgroundColor: colors.outlineVariant}]} />
         </Pressable>
       ) : (
