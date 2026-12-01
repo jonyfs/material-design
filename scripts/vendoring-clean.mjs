@@ -10,13 +10,11 @@ const SEAMS = ['rn.ts', 'a11y.ts', 'svg.ts', 'blur.tsx', 'webStyle.ts'];
 // Ambient declarations nothing imports, but the seams rely on. Every helper a copied file imports (a11y-core.js,
 // reducedMotion.ts, fontScale.js, isDev.js, ...) is found by following imports, see copyImports.
 const AMBIENT = ['rn-web.d.ts'];
-// Files that fail the strict flags today, or import one that does (tsc reports the error in the imported file
-// too). Tracked in https://github.com/jonyfs/material-design/issues/99; remove an entry when its file is fixed.
-// Everything not listed here, including every new component, is type-checked. The check fails when an entry
-// no longer fails (stale allowlist entry), so the list can only shrink or be edited on purpose.
-export const KNOWN_FAILING = [
-  'src/theme/VariantsGrid.tsx',
-];
+// Files that fail the strict flags, or import one that does (tsc reports the error in the imported file too).
+// Empty since #99 was closed: every copied file passes. The mechanism stays for a future exception; an empty
+// array is a valid state. Everything not listed here, including every new component, is type-checked. The check
+// fails when an entry no longer fails (stale allowlist entry), so a listed file is fixed rather than forgotten.
+export const KNOWN_FAILING = [];
 
 export const VARIANTS = [
   {name: 'strict', file: 'tsconfig.strict.json', ext: false},

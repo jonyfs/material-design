@@ -147,6 +147,23 @@ test('a new top-level helper imported by a copied component is copied; an unreso
   }
 });
 
+test('analyse: an empty allowlist is a valid state, nothing is stale and every error is a problem', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {buildCleanProject, analyse, KNOWN_FAILING} = await import('./vendoring-clean.mjs');
+  assert.ok(Array.isArray(KNOWN_FAILING));
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-empty-'));
+  try {
+    buildCleanProject(dir);
+    const err = 'src/components/buttons/Fab.tsx(1,1): error TS2322: x';
+    assert.deepEqual(analyse(dir, [], []), {problems: [], stale: []});
+    assert.deepEqual(analyse(dir, [], undefined).stale, KNOWN_FAILING);
+    assert.ok(analyse(dir, [err], []).problems.includes(err));
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
 test('analyse: an allowlisted file that no longer fails is reported stale; a failing one and its importers are not', async () => {
   const {mkdtempSync, rmSync} = await import('node:fs');
   const {tmpdir} = await import('node:os');
