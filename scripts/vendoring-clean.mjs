@@ -15,22 +15,6 @@ const AMBIENT = ['rn-web.d.ts'];
 // Everything not listed here, including every new component, is type-checked. The check fails when an entry
 // no longer fails (stale allowlist entry), so the list can only shrink or be edited on purpose.
 export const KNOWN_FAILING = [
-  'src/components/charts/BarChart.tsx',
-  'src/components/charts/CandlestickChart.tsx',
-  'src/components/charts/ChordChart.tsx',
-  'src/components/charts/CirclePackChart.tsx',
-  'src/components/charts/ComboChart.tsx',
-  'src/components/charts/DonutChart.tsx',
-  'src/components/charts/FunnelChart.tsx',
-  'src/components/charts/HexbinChart.tsx',
-  'src/components/charts/LineChart.tsx',
-  'src/components/charts/LollipopChart.tsx',
-  'src/components/charts/RadarChart.tsx',
-  'src/components/charts/ScatterChart.tsx',
-  'src/components/charts/StackedAreaChart.tsx',
-  'src/components/charts/TimelineChart.tsx',
-  'src/components/charts/ViolinChart.tsx',
-  'src/components/charts/WaffleChart.tsx',
   'src/components/expressive/DatePicker.tsx', // clean itself; fails only through src/components/forms/TextField.tsx
   'src/components/expressive/ExpressiveTextField.tsx', // fails only through src/components/forms/TextField.tsx
   'src/components/expressive/SearchBar.tsx', // fails only through src/components/forms/TextField.tsx

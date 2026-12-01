@@ -135,8 +135,9 @@ export function StreamGraph({series = [], labels = [], height = 180, title, acce
       {w > 0 ? (
         <Svg width={w} height={height}>
           {series.map((s, si) => {
-            const top = cols.map((c, i) => [sx(i), sy(c[si].hi)]);
-            const bottom = cols.map((c, i) => [sx(i), sy(c[si].lo)]).reverse();
+            // Every column holds one band per series, so `c[si]` is always there.
+            const top = cols.flatMap((c, i) => { const b = c[si]; return b ? [[sx(i), sy(b.hi)]] : []; });
+            const bottom = cols.flatMap((c, i) => { const b = c[si]; return b ? [[sx(i), sy(b.lo)]] : []; }).reverse();
             if (!top.length) return null;
             const d = U.smoothPath(top) + ' L' + bottom.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' L') + ' Z';
             return <Path key={si} d={d} fill={U.seriesColor(colors, si)} fillOpacity={0.85} />;
@@ -207,7 +208,7 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
           {series.map((s, si) => (
             <G key={si}>
               <Path d={stepPath(s.data)} fill="none" stroke={U.seriesColor(colors, si)} strokeWidth={2.5}
-                strokeLinejoin="miter" strokeDasharray={U.seriesDash(si)?.join(',')} />
+                strokeLinejoin="miter" {...U.dashAttr(si)} />
             </G>
           ))}
         </Svg>
@@ -314,7 +315,8 @@ export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, ac
   const cw = Math.min(cell, fitCell);
 
   // Anchor on the latest date supplied so the grid ends where the data does, not on today.
-  const last = values.length ? new Date(values[values.length - 1].date + 'T00:00:00') : new Date();
+  const latest = values[values.length - 1];
+  const last = latest ? new Date(latest.date + 'T00:00:00') : new Date();
   const end = new Date(last);
   end.setDate(end.getDate() + ((7 + startWeekday - 1 - end.getDay()) % 7));   // finish the final week
   const days = shown * 7;
@@ -344,8 +346,9 @@ export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, ac
         <Svg width={gridW} height={h}>
           {cols.map((col, wk) => col.map((d, dow) => {
             const lv = level(d.v);
+            const fillOpacity = lv === 0 ? 1 : opacity[lv];
             return <Rect key={wk + '-' + dow} x={wk * (cw + gap)} y={dow * (cw + gap)} width={cw} height={cw} rx={Math.min(3, cw / 4)}
-              fill={lv === 0 ? colors.surfaceContainerHighest : c} fillOpacity={lv === 0 ? 1 : opacity[lv]} />;
+              fill={lv === 0 ? colors.surfaceContainerHighest : c} {...(fillOpacity === undefined ? {} : {fillOpacity})} />;
           }))}
         </Svg>
       ) : null}

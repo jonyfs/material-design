@@ -185,7 +185,7 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
     const out = series.map(s => [...s.data]);
     for (let c = 0; c < n; c++) {
       const col = series.map((s, i) => ({i, v: s.data[c] ?? 0})).sort((a, b) => b.v - a.v);
-      col.forEach((e, pos) => { out[e.i][c] = pos + 1; });
+      col.forEach((e, pos) => { const row = out[e.i]; if (row) row[c] = pos + 1; }); // e.i indexes `series`, so the row exists
     }
     return out;
   }, [series, rank, n]);
@@ -200,7 +200,7 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || (rank ? 'Bump chart' : 'Slope chart')}. ` + series.map((s, i) =>
-        `${s.label || 'series'}: ${rank ? 'rank ' : ''}${ranked[i][0]} to ${ranked[i][n - 1]}`).join('. ') + '.'}>
+        `${s.label || 'series'}: ${rank ? 'rank ' : ''}${ranked[i]?.[0]} to ${ranked[i]?.[n - 1]}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {Array.from({length: n}, (_, i) => (
@@ -212,7 +212,7 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
             return (
               <G key={si}>
                 <Path d={U.linePath(pts)} fill="none" stroke={c} strokeWidth={2.5} strokeLinecap="round"
-                  strokeDasharray={U.seriesDash(si)?.join(',')} />
+                  {...U.dashAttr(si)} />
                 {pts.map((p, i) => <Circle key={i} cx={p[0]} cy={p[1]} r={4} fill={colors.surface} stroke={c} strokeWidth={2.5} />)}
               </G>
             );
@@ -223,14 +223,14 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
       <View style={{position: 'absolute', left: 0, top: 0, width: padL - 8}} pointerEvents="none">
         {series.map((s, i) => (
           <Text key={i} style={[typescale.labelSmall, {color: U.seriesColor(colors, i), position: 'absolute',
-            top: sy(ranked[i][0]) - 8, right: 0, textAlign: 'right'}]} numberOfLines={1}>{s.label}</Text>
+            top: sy(ranked[i]?.[0] ?? NaN) - 8, right: 0, textAlign: 'right'}]} numberOfLines={1}>{s.label}</Text>
         ))}
       </View>
       <View style={{position: 'absolute', right: 0, top: 0, width: padR - 8}} pointerEvents="none">
         {series.map((s, i) => (
           <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, position: 'absolute',
-            top: sy(ranked[i][n - 1]) - 8, left: 0}]} numberOfLines={1}>
-            {rank ? '#' + ranked[i][n - 1] : s.data[n - 1] + unit}
+            top: sy(ranked[i]?.[n - 1] ?? NaN) - 8, left: 0}]} numberOfLines={1}>
+            {rank ? '#' + ranked[i]?.[n - 1] : s.data[n - 1] + unit}
           </Text>
         ))}
       </View>
@@ -281,7 +281,7 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Pareto chart'}. ` +
         `${vital} of ${data.length} categories account for ${threshold} percent. ` +
-        data.map((r, i) => `${r.label || 'item'}: ${r.value}${unit}, cumulative ${Math.round(cum[i])} percent`).join('. ') + '.'}>
+        data.map((r, i) => `${r.label || 'item'}: ${r.value}${unit}, cumulative ${Math.round(cum[i] ?? NaN)} percent`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           <SvgLine x1={padL} y1={syPct(threshold)} x2={padL + iw} y2={syPct(threshold)}

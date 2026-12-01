@@ -40,7 +40,7 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
   const r = Math.max(size * 0.22, size / 2 - band);
   const hi = max ?? Math.max(1, ...series.flatMap(s => s.data));
   const angle = (i: number) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
-  const pt = (i: number, v: number) => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
+  const pt = (i: number, v: number): [number, number] => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
 
   return (
     <View style={[styles.root, {width: size, height: size}, style]} accessibilityRole="image"
@@ -70,7 +70,7 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
             <G key={si}>
               {fill ? <Path d={d} fill={c} fillOpacity={0.18} /> : null}
               <Path d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
-                strokeDasharray={U.seriesDash(si)?.join(',')} />
+                {...U.dashAttr(si)} />
               {pts.map((p, i) => <Circle key={i} cx={p[0]} cy={p[1]} r={2.5} fill={c} />)}
             </G>
           );

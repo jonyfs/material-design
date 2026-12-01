@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
  * It lives here rather than in `chartUtils.js` on purpose: both readers are in this file, and a
  * cross-module helper would buy nothing while adding a scope binding that has to stay in step.
  */
-function centerTypeFor(size: number, typescale: Record<string, {fontSize?: number}>) {
+function centerTypeFor(size: number, typescale: Record<string, {fontSize?: number | undefined}>) {
   const roleValue = typescale?.headlineSmall?.fontSize || 24;
   const roleLabel = typescale?.labelMedium?.fontSize || 12;
   const v = Math.max(13, Math.min(roleValue, Math.round(size * 0.15)));
@@ -180,7 +180,7 @@ export function ChartLegend({series = [], distinguishBy = 'color+dash', style}: 
           <View key={i} accessibilityRole="listitem" style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
             <Svg width={18} height={10}>
               <Path d="M1 5 L17 5" stroke={c} strokeWidth={3} strokeLinecap="round"
-                strokeDasharray={dash ? dash.join(',') : undefined} />
+                {...(dash ? {strokeDasharray: dash.join(',')} : {})} />
             </Svg>
             <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{s.label}</Text>
             {s.value ? <Text style={[typescale.labelMedium, {color: colors.onSurface}]}>{s.value}</Text> : null}

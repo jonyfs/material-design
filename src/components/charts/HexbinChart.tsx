@@ -114,7 +114,8 @@ export function ContourChart({points = [], height = 200, levels = 5, grid = 26, 
   const field: number[][] = [];
   let peak = 0;
   for (let r = 0; r < grid; r++) {
-    field.push([]);
+    const row: number[] = [];
+    field.push(row);
     for (let cI = 0; cI < grid; cI++) {
       const gx = pad + cw * (cI + 0.5), gy = pad + chH * (r + 0.5);
       let v = 0;
@@ -124,7 +125,7 @@ export function ContourChart({points = [], height = 200, levels = 5, grid = 26, 
         const d2 = (gx - px) ** 2 + (gy - py) ** 2;
         v += Math.exp(-d2 / (2 * sigma * sigma));
       }
-      field[r].push(v);
+      row.push(v);
       if (v > peak) peak = v;
     }
   }
@@ -242,7 +243,9 @@ export function VoronoiChart({points = [], height = 200, cell = 6, title, access
       for (let x = 0; x < w; x += cell) {
         let best = 0, bd = Infinity;
         for (let i = 0; i < px.length; i++) {
-          const d = (px[i][0] - x - cell / 2) ** 2 + (px[i][1] - y - cell / 2) ** 2;
+          const pt = px[i];
+          if (!pt) continue; // unreachable: i < px.length
+          const d = (pt[0] - x - cell / 2) ** 2 + (pt[1] - y - cell / 2) ** 2;
           if (d < bd) { bd = d; best = i; }
         }
         tiles.push(<Rect key={x + '-' + y} x={x} y={y} width={cell + 0.5} height={cell + 0.5}
@@ -296,7 +299,9 @@ export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent 
     const a = idx.get(l.from), b = idx.get(l.to);
     if (a == null || b == null) continue;
     const v = l.value ?? 1;
-    grid[a][b] = v; grid[b][a] = v;
+    const rowA = grid[a], rowB = grid[b];
+    if (!rowA || !rowB) continue; // unreachable: idx values are node positions, below n
+    rowA[b] = v; rowB[a] = v;
     if (v > peak) peak = v;
   }
   const c = colors[accent] || colors.primary;

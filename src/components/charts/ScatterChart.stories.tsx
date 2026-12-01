@@ -39,3 +39,10 @@ export const HistogramFine: Story = {render: () => <HistogramChart data={normalS
 export const HistogramEmpty: Story = {render: () => <HistogramChart data={[]} />};
 export const BoxPlot: Story = {render: () => <BoxPlotChart groups={boxGroups} title="Conversion by variant" />};
 export const BoxPlotEmpty: Story = {render: () => <BoxPlotChart groups={[]} />};
+/** One group has no observations: it has no quantiles, so its summary reads NaN instead of the chart throwing. */
+export const BoxPlotEmptyGroup: Story = {
+  render: () => <BoxPlotChart groups={[{label: 'No data', data: []}, ...boxGroups.slice(0, 1)]} title="Conversion by variant" />,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('image', {name: /No data: median NaN/})).toBeVisible();
+  },
+};

@@ -315,7 +315,7 @@ export function NormalizedBarChart({series = [], labels = [], height = 180, orie
       accessibilityLabel={accessibilityLabel || `${title || 'Proportional bars'}. ` + (labels.length ? labels : Array.from({length: n}, (_, i) => 'category ' + (i + 1))).map((lab, i) => {
         const col = series.map(s => Math.max(0, s.data[i] || 0));
         const sum = col.reduce((a, b) => a + b, 0) || 1;
-        return `${lab}: ` + col.map((v, si) => `${series[si].label || 'part'} ${Math.round((v / sum) * 100)} percent`).join(', ');
+        return `${lab}: ` + col.map((v, si) => `${series[si]?.label || 'part'} ${Math.round((v / sum) * 100)} percent`).join(', ');
       }).join('. ') + '.'}>
       {w > 0 ? <Svg width={w} height={height}>{cells}</Svg> : null}
       {horiz && labels.length ? (

@@ -51,7 +51,7 @@ export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, 
     spans[k] = {a0: a, a1: a + span, cursor: a};
     a += span + gap;
   }
-  const at = (angle: number, r: number) => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+  const at = (angle: number, r: number): [number, number] => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
@@ -71,12 +71,15 @@ export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, 
             + ` L${x3.toFixed(1)} ${y3.toFixed(1)} Q${cx} ${cy} ${x1.toFixed(1)} ${y1.toFixed(1)} Z`;
           return <Path key={i} d={d} fill={U.seriesColor(colors, nodes.indexOf(l.from))} fillOpacity={0.3} />;
         })}
-        {nodes.map((k, i) => (
-          <Path key={k} d={U.arcPath(cx, cy, rOuter, rInner, spans[k].a0, spans[k].a1)} fill={U.seriesColor(colors, i)} />
-        ))}
+        {nodes.map((k, i) => {
+          const sp = spans[k];
+          return sp ? <Path key={k} d={U.arcPath(cx, cy, rOuter, rInner, sp.a0, sp.a1)} fill={U.seriesColor(colors, i)} /> : null;
+        })}
       </Svg>
       {nodes.map((k, i) => {
-        const mid = (spans[k].a0 + spans[k].a1) / 2;
+        const sp = spans[k];
+        if (!sp) return null; // unreachable: spans holds every node
+        const mid = (sp.a0 + sp.a1) / 2;
         const [lx, ly] = at(mid, rOuter + 6);
         const cos = Math.cos(mid);
         const w = Math.max(26, band + 6);
@@ -183,20 +186,29 @@ export function NetworkChart({nodes = [], links = [], height = 220, iterations =
       y: cy + R * Math.sin((i / n) * Math.PI * 2),
     }));
     const idx = new Map(nodes.map((nd, i) => [nd.id, i]));
-    const edges = links.map(l => [idx.get(l.from), idx.get(l.to)]).filter(e => e[0] != null && e[1] != null) as number[][];
+    const edges = links.flatMap(l => {
+      const a = idx.get(l.from), b = idx.get(l.to);
+      if (a == null || b == null) return [];
+      const edge: [number, number] = [a, b];
+      return [edge];
+    });
     const k = Math.sqrt((w * height) / Math.max(1, n)) * 0.5;
     for (let it = 0; it < iterations; it++) {
       const cool = 1 - it / iterations;
       const fx = new Array(n).fill(0), fy = new Array(n).fill(0);
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-        let dx = p[i].x - p[j].x, dy = p[i].y - p[j].y;
+        const pi = p[i], pj = p[j];
+        if (!pi || !pj) continue; // unreachable: i, j < n = p.length
+        let dx = pi.x - pj.x, dy = pi.y - pj.y;
         let d2 = dx * dx + dy * dy;
         if (d2 < 0.01) { dx = (i - j) * 0.1 + 0.1; dy = 0.1; d2 = dx * dx + dy * dy; }
         const rep = (k * k) / d2;
         fx[i] += dx * rep; fy[i] += dy * rep; fx[j] -= dx * rep; fy[j] -= dy * rep;
       }
       for (const [a, b] of edges) {
-        const dx = p[a].x - p[b].x, dy = p[a].y - p[b].y;
+        const pa = p[a], pb = p[b];
+        if (!pa || !pb) continue; // unreachable: edge ends are node indexes
+        const dx = pa.x - pb.x, dy = pa.y - pb.y;
         const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
         const att = (d * d) / k / d;
         fx[a] -= dx * att; fy[a] -= dy * att; fx[b] += dx * att; fy[b] += dy * att;
@@ -204,8 +216,10 @@ export function NetworkChart({nodes = [], links = [], height = 220, iterations =
       for (let i = 0; i < n; i++) {
         const m = Math.sqrt(fx[i] * fx[i] + fy[i] * fy[i]) || 1;
         const step = Math.min(m, 8 * cool) / m;
-        p[i].x = Math.max(14, Math.min(w - 14, p[i].x + fx[i] * step));
-        p[i].y = Math.max(14, Math.min(height - 14, p[i].y + fy[i] * step));
+        const pi = p[i];
+        if (!pi) continue; // unreachable: i < n = p.length
+        pi.x = Math.max(14, Math.min(w - 14, pi.x + fx[i] * step));
+        pi.y = Math.max(14, Math.min(height - 14, pi.y + fy[i] * step));
       }
     }
     return p;
@@ -221,23 +235,31 @@ export function NetworkChart({nodes = [], links = [], height = 220, iterations =
           {links.map((l, i) => {
             const a = idx.get(l.from), b = idx.get(l.to);
             if (a == null || b == null) return null;
-            return <SvgLine key={i} x1={positions[a].x} y1={positions[a].y} x2={positions[b].x} y2={positions[b].y}
+            const pa = positions[a], pb = positions[b];
+            if (!pa || !pb) return null; // unreachable: positions has one entry per node
+            return <SvgLine key={i} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y}
               stroke={colors.outline} strokeWidth={1.2} strokeOpacity={0.55} />;
           })}
-          {nodes.map((nd, i) => (
-            <Circle key={nd.id} cx={positions[i].x} cy={positions[i].y} r={5 + Math.min(6, (nd.weight || 0))}
-              fill={U.seriesColor(colors, nd.group ?? i)} stroke={colors.surface} strokeWidth={1.5} />
-          ))}
+          {nodes.map((nd, i) => {
+            const pos = positions[i];
+            return pos ? (
+              <Circle key={nd.id} cx={pos.x} cy={pos.y} r={5 + Math.min(6, (nd.weight || 0))}
+                fill={U.seriesColor(colors, nd.group ?? i)} stroke={colors.surface} strokeWidth={1.5} />
+            ) : null;
+          })}
         </Svg>
       ) : null}
-      {positions.length ? nodes.map((nd, i) => (
-        <Text key={nd.id} numberOfLines={1} pointerEvents="none"
-          style={[typescale.labelSmall, {
-            position: 'absolute', width: 60, textAlign: 'center',
-            left: positions[i].x - 30, top: positions[i].y + 7,
-            color: colors.onSurfaceVariant,
-          }]}>{nd.label || nd.id}</Text>
-      )) : null}
+      {positions.length ? nodes.map((nd, i) => {
+        const pos = positions[i];
+        return pos ? (
+          <Text key={nd.id} numberOfLines={1} pointerEvents="none"
+            style={[typescale.labelSmall, {
+              position: 'absolute', width: 60, textAlign: 'center',
+              left: pos.x - 30, top: pos.y + 7,
+              color: colors.onSurfaceVariant,
+            }]}>{nd.label || nd.id}</Text>
+        ) : null;
+      }) : null}
     </View>
   );
 }
@@ -267,7 +289,7 @@ export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 2
   const iw = Math.max(0, w - padX * 2), ih = Math.max(0, height - padT - padB);
   const n = dimensions.length;
   const x = (i: number) => padX + (iw * i) / Math.max(1, n - 1);
-  const extents = dimensions.map((_, i) => {
+  const extents = dimensions.map((_, i): [number, number] => {
     const col = rows.map(r => r.values[i] ?? 0);
     return [Math.min(...col), Math.max(...col)];
   });
@@ -288,7 +310,7 @@ export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 2
           {rows.map((r, ri) => (
             <Path key={ri} d={U.linePath(r.values.slice(0, n).map((v, i) => [x(i), y(i, v)]))}
               fill="none" stroke={U.seriesColor(colors, ri)} strokeWidth={2} strokeOpacity={0.75}
-              strokeDasharray={U.seriesDash(ri)?.join(',')} />
+              {...U.dashAttr(ri)} />
           ))}
         </Svg>
       ) : null}
@@ -320,7 +342,7 @@ export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap =
   const {colors, typescale} = useTheme();
   const n = dimensions.length;
   const size = Math.max(0, n * (cell + gap) - gap);   // no dimensions: a negative width is an invalid <svg>
-  const extents = dimensions.map((_, i) => {
+  const extents = dimensions.map((_, i): [number, number] => {
     const col = rows.map(r => r[i] ?? 0);
     return [Math.min(...col), Math.max(...col)];
   });
@@ -336,7 +358,9 @@ export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap =
             return <Rect key={r + '-' + c} x={ox} y={oy} width={cell} height={cell} rx={6}
               fill={U.seriesColor(colors, r)} fillOpacity={0.16} />;
           }
-          const [xlo, xhi] = extents[c], [ylo, yhi] = extents[r];
+          const ex = extents[c], ey = extents[r];
+          if (!ex || !ey) return null; // unreachable: one extent per dimension
+          const [xlo, xhi] = ex, [ylo, yhi] = ey;
           return (
             <G key={r + '-' + c}>
               <Rect x={ox} y={oy} width={cell} height={cell} rx={6} fill={colors.surfaceContainerHighest} fillOpacity={0.5} />

@@ -20,6 +20,11 @@ const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
  * hand-picked bandwidth is the single easiest way to make a distribution say whatever you want: too
  * small invents modes out of noise, too large flattens real ones away.
  */
+/** The density's (x, y) pairs; `kde` builds `xs` and `ys` together, so they always have the same length. */
+function densityPoints(e: {xs: number[]; ys: number[]}) {
+  return e.xs.flatMap((x, k) => { const y = e.ys[k]; return y === undefined ? [] : [{x, y}]; });
+}
+
 function kde(data: number[], steps = 48, bandwidth?: number) {
   if (!data.length) return {xs: [], ys: [], max: 0};
   const n = data.length;
@@ -89,11 +94,14 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
           {est.map((e, i) => {
             const cx = padL + slot * i + slot / 2;
             const halfW = Math.min(slot * 0.42, 44);
-            const right = e.xs.map((x, k) => [cx + (e.ys[k] / peak) * halfW, sy(x)]);
-            const left = [...e.xs].map((x, k) => [cx - (e.ys[k] / peak) * halfW, sy(x)]).reverse();
+            const dens = densityPoints(e);
+            const right = dens.map(({x, y}) => [cx + (y / peak) * halfW, sy(x)]);
+            const left = dens.map(({x, y}) => [cx - (y / peak) * halfW, sy(x)]).reverse();
             const d = U.linePath([...right, ...left]) + ' Z';
             const c = U.seriesColor(colors, i);
-            const sorted = [...groups[i].data].sort((a, b) => a - b);
+            const group = groups[i];
+            if (!group) return null; // unreachable: est has one entry per group
+            const sorted = [...group.data].sort((a, b) => a - b);
             const med = sorted[Math.floor(sorted.length / 2)] ?? 0;
             return (
               <G key={i}>
@@ -149,10 +157,9 @@ export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title
       accessibilityLabel={accessibilityLabel || `${title || 'Ridgeline plot'}. ${rows} distributions from ${lo} to ${hi}.`}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {est.map((e, i) => i).reverse().map(i => {
-            const e = est[i];
+          {est.map((e, i) => ({e, i})).reverse().map(({e, i}) => {
             const base = (i + 1) * rowH;
-            const pts = e.xs.map((x, k) => [sx(x), base - (e.ys[k] / peak) * amp]);
+            const pts = densityPoints(e).map(({x, y}) => [sx(x), base - (y / peak) * amp]);
             const c = U.seriesColor(colors, i);
             return (
               <G key={i}>
@@ -214,7 +221,7 @@ export function DensityChart({series = [], height = 180, fill = true, title, acc
               <G key={i}>
                 {fill ? <Path d={U.areaPath(d, pts, padT + ih)} fill={c} fillOpacity={0.22} /> : null}
                 <Path d={d} fill="none" stroke={c} strokeWidth={2.5}
-                  strokeDasharray={U.seriesDash(i)?.join(',')} />
+                  {...U.dashAttr(i)} />
               </G>
             );
           })}

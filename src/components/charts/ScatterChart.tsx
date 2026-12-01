@@ -132,11 +132,6 @@ export interface BoxPlotChartProps {
   style?: object;
 }
 
-const quantile = (sorted: number[], q: number) => {
-  const pos = (sorted.length - 1) * q, base = Math.floor(pos), rest = pos - base;
-  return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
-};
-
 export function BoxPlotChart({groups = [], height = 200, labels = [], title, accessibilityLabel, style}: BoxPlotChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
@@ -144,7 +139,7 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, acc
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const stats = groups.map(g => {
     const s = [...g.data].sort((a, b) => a - b);
-    const q1 = quantile(s, 0.25), med = quantile(s, 0.5), q3 = quantile(s, 0.75);
+    const q1 = U.quantile(s, 0.25), med = U.quantile(s, 0.5), q3 = U.quantile(s, 0.75);
     const iqr = q3 - q1;
     const lowFence = q1 - 1.5 * iqr, highFence = q3 + 1.5 * iqr;
     const inliers = s.filter(v => v >= lowFence && v <= highFence);
@@ -160,7 +155,7 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, acc
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Box plot'}. ` + stats.map((s, i) =>
-        `${groups[i].label || 'group ' + (i + 1)}: median ${s.med.toFixed(1)}, quartiles ${s.q1.toFixed(1)} to ${s.q3.toFixed(1)}`).join('. ') + '.'}>
+        `${groups[i]?.label || 'group ' + (i + 1)}: median ${s.med.toFixed(1)}, quartiles ${s.q1.toFixed(1)} to ${s.q3.toFixed(1)}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {stats.map((s, i) => {

@@ -95,7 +95,7 @@ export function LineChart({
               <G key={si}>
                 {area ? <Path d={U.areaPath(d, pts, y(Math.max(lo, 0)))} fill={c} fillOpacity={0.16} /> : null}
                 <Path d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"
-                  strokeDasharray={dash ? dash.join(',') : undefined} />
+                  {...(dash ? {strokeDasharray: dash.join(',')} : {})} />
                 {points ? pts.map((p, i) => (
                   <Circle key={i} cx={p[0]} cy={p[1]} r={3} fill={colors.surface} stroke={c} strokeWidth={2} />
                 )) : null}
@@ -150,6 +150,7 @@ export function Sparkline({data = [], height = 32, width = 96, area = true, acce
   const d = U.smoothPath(pts);
   const c = colors[accent] || colors.primary;
   const last = pts[pts.length - 1];
+  if (!last) return null; // unreachable: data is non-empty here
   return (
     <View style={style} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || U.summarise([{label: 'trend', data}])}>
