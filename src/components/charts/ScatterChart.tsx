@@ -128,16 +128,21 @@ export interface BoxPlotChartProps {
   height?: number;
   labels?: string[];
   title?: string;
+  /** Text shown when no group has data. */
+  emptyText?: string;
   accessibilityLabel?: string;
   style?: object;
 }
 
-export function BoxPlotChart({groups = [], height = 200, labels = [], title, accessibilityLabel, style}: BoxPlotChartProps) {
+export function BoxPlotChart({groups = [], height = 200, labels = [], title, emptyText = 'No data to show', accessibilityLabel, style}: BoxPlotChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 38, padR = 10, padT = 10, padB = labels.length ? 22 : 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
+  // A group with no observations has no quantiles: it gets no stats (and no marks, no words in the accessible
+  // name), but it keeps its slot below, so the other groups do not shift and still line up with `labels`.
   const stats = groups.map(g => {
+    if (!g.data.length) return null;
     const s = [...g.data].sort((a, b) => a - b);
     const q1 = U.quantile(s, 0.25), med = U.quantile(s, 0.5), q3 = U.quantile(s, 0.75);
     const iqr = q3 - q1;
@@ -145,6 +150,7 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, acc
     const inliers = s.filter(v => v >= lowFence && v <= highFence);
     return {q1, med, q3, lo: Math.min(...inliers), hi: Math.max(...inliers), outliers: s.filter(v => v < lowFence || v > highFence)};
   });
+  if (!stats.some(Boolean)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const allV = groups.flatMap(g => g.data);
   const [y0, y1] = [Math.min(...allV, 0), Math.max(...allV, 1)];
   const sy = U.scale(y0, y1, padT + ih, padT);
@@ -154,11 +160,12 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, acc
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Box plot'}. ` + stats.map((s, i) =>
-        `${groups[i]?.label || 'group ' + (i + 1)}: median ${s.med.toFixed(1)}, quartiles ${s.q1.toFixed(1)} to ${s.q3.toFixed(1)}`).join('. ') + '.'}>
+      accessibilityLabel={accessibilityLabel || `${title || 'Box plot'}. ` + stats.flatMap((s, i) => s ?
+        [`${groups[i]?.label || 'group ' + (i + 1)}: median ${s.med.toFixed(1)}, quartiles ${s.q1.toFixed(1)} to ${s.q3.toFixed(1)}`] : []).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {stats.map((s, i) => {
+            if (!s) return null;
             const cx = padL + slot * i + slot / 2, c = U.seriesColor(colors, i);
             return (
               <G key={i}>

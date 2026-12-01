@@ -37,3 +37,17 @@ test('quantile interpolates between neighbours and returns the last value at q =
 test('quantile of an empty array is NaN', () => {
   assert.ok(Number.isNaN(quantile([], 0.5)));
 });
+
+// The inline version BoxPlotChart used before `quantile` was lifted into chartUtils.
+const inlineQuantile = (sorted, q) => {
+  const pos = (sorted.length - 1) * q, base = Math.floor(pos), rest = pos - base;
+  return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
+};
+
+test('quantile differs from the old inline version only for empty input (undefined became NaN)', () => {
+  assert.equal(inlineQuantile([], 0.5), undefined);
+  assert.ok(Number.isNaN(quantile([], 0.5)));
+  for (const s of [[5], [1, 2], [1, 2, 3, 4, 9], [-3, 0, 0, 8]]) {
+    for (const q of [0, 0.25, 0.5, 0.75, 1]) assert.equal(quantile(s, q), inlineQuantile(s, q));
+  }
+});
