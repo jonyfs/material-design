@@ -1,7 +1,7 @@
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import {View, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
-import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, compositeOver, parseColor, ringFitsInClip, isTranslationOnly} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, compositeOver, parseColor, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect} from './stateLayer-core.js';
 
 /* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
    react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
@@ -32,6 +32,8 @@ const RING_EXTENT = RING_WIDTH + RING_OFFSET;
  * (react-native-web's ScrollView is `translateZ(0)`, the identity), no scale, rotate or zoom,
  * the host's drawn size equals its layout size (no scaled ancestor), and the ring lies inside the viewport. Anything else, even
  * where the ring would happen to fit, is `risky`: no geometry is attempted for those.
+ * A `mask-image` and the legacy `clip` (absolutely positioned) are risky too. A percentage or elliptical corner radius on a clip is risky: it is
+ * not one number of pixels.
  * Overflow is the one clip judged by geometry: it cuts at the ancestor's padding box, so an ancestor (the AppShell root, a Card, a
  * scroll container) whose padding box holds the ring's whole outer box, corner arcs included, does not demote the host.
  */
@@ -43,6 +45,7 @@ function isRisky(host) {
     const cs = getComputedStyle(n);
     if (cs.clipPath !== 'none' || cs.contain !== 'none'
       || (cs.contentVisibility && cs.contentVisibility !== 'visible') || !isTranslationOnly(cs.transform)
+      || clipsByMaskOrRect(cs)
       || (cs.scale && cs.scale !== 'none') || (cs.rotate && cs.rotate !== 'none') || (cs.zoom && cs.zoom !== '1')) return true;
     if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
       /* overflow (hidden, clip, auto, scroll) cuts at the PADDING box: an ancestor whose padding box holds the whole ring cuts nothing,
@@ -50,8 +53,9 @@ function isRisky(host) {
          never fits its own padding box. A scrollable ancestor is judged by its visible area at focus, like any other clip. */
       const b = n.getBoundingClientRect();
       const pad = {left: b.left + n.clientLeft, top: b.top + n.clientTop, right: b.left + n.clientLeft + n.clientWidth, bottom: b.top + n.clientTop + n.clientHeight};
-      const radius = Math.max(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map((k) => parseFloat(cs[k]) || 0));
-      if (!ringFitsInClip(ring, pad, radius)) return true;
+      /* A percentage or elliptical radius is not one number of pixels: risky, not guessed. */
+      const radius = clipRadius([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius]);
+      if (radius === null || !ringFitsInClip(ring, pad, radius)) return true;
     }
   }
   if (host.offsetWidth && Math.abs(r.width / host.offsetWidth - 1) > 0.01) return true;
@@ -76,7 +80,9 @@ function backdropOf(start) {
 /**
  * The M3 keyboard focus ring: 3dp, `secondary`, drawn 2dp OUTSIDE the focused box (so its backdrop is the surrounding
  * surface, not the host's fill). It is decided each time it shows (this component mounts on each keyboard focus) and again on
- * window resize, not on scroll: a scroll can only push the ring toward the viewport edge, which cuts the browser outline the same way.
+ * window resize and on scroll of the window or of any scrollable ancestor while it is shown (passive listeners, removed on blur).
+ * While shown the host carries an inline `z-index: 1` so a neighbour never paints over the ring. A consumer overlay that overlaps a
+ * focused host and sits at `z-index: auto` is therefore covered by the host; give such an overlay a z-index of 1 or more.
  * Outward only where `isRisky` finds nothing that could clip or distort it; otherwise an inset ring on the host's own fill, with the
  * browser outline kept as well. The colour is `secondary` when that reaches 3:1 on the backdrop, else the first theme role that does.
  * The focused host is raised above its siblings so a neighbour never paints over the ring.
@@ -100,8 +106,23 @@ function FocusRing({colors, radius}) {
       setLook((l) => (l.mode === mode && l.color === color && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border}));
     };
     measure();
+    /* The decision is taken again while focused when the viewport or a scrollable ancestor moves: scrolling can push the host under the clip
+       edge of the container, which the browser outline then has to cover. The listeners live exactly as long as the ring (it mounts on keyboard
+       focus and unmounts on blur), are passive, and are removed here. `scroll` does not bubble, so each scrollable ancestor gets its own. */
+    const scrollers = [];
+    for (let n = host.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll|overlay)/.test(cs.overflowX + cs.overflowY)) scrollers.push(n);
+    }
+    scrollers.push(window);
+    const opts = {passive: true};
     window.addEventListener('resize', measure);
-    return () => { window.removeEventListener('resize', measure); host.style.zIndex = prevZ; };
+    for (const t of scrollers) t.addEventListener('scroll', measure, opts);
+    return () => {
+      window.removeEventListener('resize', measure);
+      for (const t of scrollers) t.removeEventListener('scroll', measure, opts);
+      host.style.zIndex = prevZ;
+    };
   }, [colors]);
   const inset = look.mode === 'inset';
   /* Absolute offsets are measured from the host's padding box, so a bordered host (outlined button) adds its border width. */
