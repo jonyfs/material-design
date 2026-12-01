@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Vendoring contract check (docs/vendoring.md). Type-checks what a consumer copies into their own app
 // under the strictest compiler flags, so a change that breaks a strict consumer fails here first:
-//   1. tsconfig.vendoring.json      the seam files and a sample of components
+//   1. tsconfig.vendoring.json      the seam files (the clean-project step below covers theme and components)
 //   2. tsconfig.vendoring-dts.json  every public .d.ts under docs/components
 // Errors that come from node_modules are ignored in step 2 (skipLibCheck must be off to check our own
 // .d.ts files, which also turns it off for react-native's); only errors located under docs/ count.
@@ -48,4 +48,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log('vendoring check passed: seam files, sample components and public .d.ts compile under the strict flags');
+console.log('vendoring check passed: seam files, public .d.ts and a clean-project copy of the theme and components (minus the allowlist in scripts/vendoring-clean.mjs) compile under the strict flags');

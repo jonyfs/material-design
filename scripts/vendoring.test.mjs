@@ -69,3 +69,28 @@ test('the clean-project fixture holds the seams, theme and sample components, wi
     rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('a type error in a component outside the old sample makes the clean-project check fail', async () => {
+  const {mkdtempSync, rmSync, appendFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {spawnSync} = await import('node:child_process');
+  const {createRequire} = await import('node:module');
+  const {buildCleanProject, VARIANTS} = await import('./vendoring-clean.mjs');
+  const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-neg-'));
+  try {
+    buildCleanProject(dir);
+    appendFileSync(join(dir, 'src/components/buttons/Fab.tsx'), '\nexport const x: number = "x";\n');
+    for (const v of VARIANTS) {
+      const r = spawnSync(process.execPath, [tsc, '-p', v.file, '--pretty', 'false'], {cwd: dir, encoding: 'utf8'});
+      assert.match(`${r.stdout}${r.stderr}`, /Fab\.tsx.*error TS2322/, `${v.name} did not report the Fab.tsx error`);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('every known-failing allowlist entry names a real file', async () => {
+  const {KNOWN_FAILING} = await import('./vendoring-clean.mjs');
+  for (const f of KNOWN_FAILING) assert.ok(existsSync(join(root, f)), `${f} is on the allowlist but does not exist`);
+});
