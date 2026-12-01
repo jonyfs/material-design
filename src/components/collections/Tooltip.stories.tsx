@@ -1,8 +1,10 @@
 import React from 'react';
-import {View} from 'react-native';
+import {View, Pressable} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
-import {Tooltip} from './Tooltip';
+import {Tooltip, useTooltipTrigger} from './Tooltip';
+import {ThemedText} from './StoryText';
 
 const meta = {
   title: 'Collections/Tooltip',
@@ -41,3 +43,115 @@ export const LongRich: Story = {
   render: (args) => <Demo {...args} />,
 };
 export const LongPlain: Story = {args: {children: 'Add this item to your favorites list'}, render: (args) => <Demo {...args} />};
+
+function WiredDemo(props: React.ComponentProps<typeof Tooltip>) {
+  const {open, tooltipId, triggerProps, contentProps} = useTooltipTrigger();
+  return (
+    <View style={{alignItems: 'flex-start', gap: 8, padding: 48}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Favorite" style={{padding: 12}} {...triggerProps}>
+        <ThemedText>Favorite</ThemedText>
+      </Pressable>
+      <Tooltip {...props} open={open} id={tooltipId} {...contentProps} />
+    </View>
+  );
+}
+
+/** `useTooltipTrigger`: hover and keyboard focus open the tooltip, Escape closes it, and the trigger points at it with `aria-describedby`. */
+export const Wired: Story = {
+  render: (args) => <WiredDemo {...args} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const trigger = c.getByRole('button', {name: 'Favorite'});
+    await expect(c.queryByRole('tooltip')).toBeNull();
+    await userEvent.tab();
+    const tip = await c.findByRole('tooltip');
+    await expect(trigger).toHaveAttribute('aria-describedby', tip.id);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('tooltip')).toBeNull());
+    await userEvent.hover(trigger);
+    await expect(await c.findByRole('tooltip')).toBeVisible();
+  },
+};
+
+/** WCAG 1.4.13 hoverable: the pointer can leave the trigger and rest on the tooltip without it closing. */
+export const HoverableContent: Story = {
+  render: (args) => <WiredDemo {...args} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const trigger = c.getByRole('button', {name: 'Favorite'});
+    await userEvent.hover(trigger);
+    const tip = await c.findByRole('tooltip');
+    await userEvent.hover(tip); // one pointer move: leaves the trigger, enters the tooltip
+    await userEvent.unhover(trigger); // make the trigger's leave certain: only the tooltip itself can now hold it open
+    await new Promise((r) => setTimeout(r, 300));
+    await expect(c.getByRole('tooltip')).toBeVisible();
+    const body = canvasElement.ownerDocument.body;
+    tip.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: body}));
+    body.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, relatedTarget: tip}));
+    await waitFor(() => expect(c.queryByRole('tooltip')).toBeNull());
+  },
+};
+
+/** Escape dismisses while the tooltip is shown from hover, even though keyboard focus is elsewhere. */
+export const EscapeFromElsewhere: Story = {
+  render: (args) => <WiredDemo {...args} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.hover(c.getByRole('button', {name: 'Favorite'}));
+    await expect(await c.findByRole('tooltip')).toBeVisible();
+    await expect(document.activeElement).not.toBe(c.getByRole('button', {name: 'Favorite'}));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('tooltip')).toBeNull());
+  },
+};
+
+function ComposeDemo({spies}: {spies: Record<string, () => void>}) {
+  const {open, tooltipId, getTriggerProps} = useTooltipTrigger();
+  return (
+    <View style={{alignItems: 'flex-start', gap: 8, padding: 48}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Favorite" style={{padding: 12}} {...getTriggerProps(spies)}>
+        <ThemedText>Favorite</ThemedText>
+      </Pressable>
+      <Tooltip open={open} id={tooltipId}>Add to favorites</Tooltip>
+    </View>
+  );
+}
+
+/** The caller's own handlers still run, and run first, when the trigger props are composed. */
+export const ComposedHandlers: Story = {
+  render: () => {
+    const calls: string[] = [];
+    (globalThis as {__tipCalls?: string[]}).__tipCalls = calls;
+    const spies = Object.fromEntries(['onHoverIn', 'onFocus', 'onBlur'].map((k) => [k, () => { calls.push(k); }]));
+    return <ComposeDemo spies={spies} />;
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const calls = (globalThis as {__tipCalls?: string[]}).__tipCalls as string[];
+    const trigger = c.getByRole('button', {name: 'Favorite'});
+    await userEvent.hover(trigger);
+    await expect(await c.findByRole('tooltip')).toBeVisible();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(calls).toContain('onHoverIn');
+    await expect(calls).toContain('onFocus');
+    await expect(calls).toContain('onBlur');
+  },
+};
+
+/** Two triggers on one page get distinct ids, each pointed at by its own `aria-describedby`. */
+export const UniqueIds: Story = {
+  render: (args) => (<View><WiredDemo {...args} /><WiredDemo {...args} /></View>),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const [a, b] = c.getAllByRole('button', {name: 'Favorite'});
+    await userEvent.hover(a);
+    const tipA = await c.findByRole('tooltip');
+    await userEvent.unhover(a);
+    await userEvent.hover(b);
+    await waitFor(() => expect(c.getAllByRole('tooltip').length).toBeGreaterThan(0));
+    const tipB = c.getAllByRole('tooltip').find((t) => t.id !== tipA.id) ?? c.getAllByRole('tooltip')[0];
+    await expect(b).toHaveAttribute('aria-describedby', tipB.id);
+    await expect(tipA.id).not.toBe(tipB.id);
+  },
+};

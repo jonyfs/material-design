@@ -1,10 +1,11 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {View} from '../../rn';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
+import {View, Pressable} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 /** The sheet is absolutely positioned, so the stage gives it a bounded frame. */
 const Stage = ({children}: {children: React.ReactNode}) => (
@@ -76,6 +77,14 @@ export const HandleLabelOverride: Story = {
   },
 };
 
+/** The drag handle is a 4dp bar inside a 48dp button: the M3 minimum target. */
+export const HandleTarget: Story = {
+  args: {open: true, onHeightChange: () => {}},
+  play: async () => {
+    expectHitTarget(await within(document.body).findByLabelText('Adjust sheet height'), {height: 48, width: 48});
+  },
+};
+
 function ExitDemo({args}: {args: React.ComponentProps<typeof BottomSheet>}) {
   const [open, setOpen] = React.useState(false);
   const [calls, setCalls] = React.useState(0);
@@ -142,5 +151,71 @@ export const ExitReturnsFocus: Story = {
       await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
       await expect(trigger).toHaveFocus();
     });
+  },
+};
+
+/** The handle is a real 48dp row inside the sheet: content starts directly below it and the bar is centred in it. */
+export const HandleRowLayout: Story = {
+  args: {open: true, onHeightChange: () => {}, header: 'Layout probe'},
+  play: async () => {
+    const body = within(document.body);
+    const handle = await body.findByLabelText('Adjust sheet height');
+    const title = await body.findByText('Layout probe');
+    const surface = handle.closest('[role="dialog"]') as Element;
+    const h = handle.getBoundingClientRect();
+    expect(Math.round(h.height)).toBe(48);
+    expect(Math.round(h.top - surface.getBoundingClientRect().top)).toBe(0);
+    expect(Math.round(title.getBoundingClientRect().top - h.bottom)).toBe(0);
+    const bar = handle.firstElementChild as Element;
+    const b = bar.getBoundingClientRect();
+    expect(Math.abs((b.top + b.bottom) / 2 - (h.top + h.bottom) / 2)).toBeLessThanOrEqual(1);
+    expectHitTarget(handle, {height: 48, width: 48});
+  },
+};
+
+/** The 48dp handle row sits in the flow above the content, so it never covers it: the top 20dp of a 40dp first button still answers the button. */
+export const HandleDoesNotCoverContent: Story = {
+  args: {open: true, variant: 'standard', onHeightChange: () => {}},
+  render: (args) => (
+    <Stage>
+      <BottomSheet {...args}>
+        <Pressable accessibilityRole="button" accessibilityLabel="First action" style={{height: 40, justifyContent: 'center'}}>
+          <ThemedText>First action</ThemedText>
+        </Pressable>
+      </BottomSheet>
+    </Stage>
+  ),
+  play: async () => {
+    const body = within(document.body);
+    const handle = await body.findByLabelText('Adjust sheet height');
+    const first = await body.findByLabelText('First action');
+    const r = first.getBoundingClientRect();
+    for (const dy of [2, 10, 18]) {
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + dy);
+      expect(first.contains(hit), `${dy}dp below the button top answers ${hit?.tagName}`).toBe(true);
+    }
+    expect(handle.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 2))).toBe(false);
+    expectHitTarget(handle, {height: 48, width: 48});
+  },
+};
+
+/** The scrim above a modal sheet still dismisses: the handle's target is inside the sheet, not reaching over the scrim. */
+export const ScrimAboveSheetDismisses: Story = {
+  args: {open: true, variant: 'modal', onHeightChange: fn(), onDismiss: fn(), header: 'Scrim probe'},
+  render: (args) => (<Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>),
+  play: async ({args}) => {
+    const body = within(document.body);
+    const surface = (await body.findByText('Scrim probe')).closest('[role="dialog"]') as Element;
+    const r = surface.getBoundingClientRect();
+    let calls = 0;
+    for (const x of [r.left + 4, r.left + r.width / 2, r.right - 4]) {
+      for (const dy of [2, 10, 18]) {
+        const hit = document.elementFromPoint(x, r.top - dy) as Element;
+        await userEvent.click(hit);
+        calls += 1;
+        await waitFor(() => expect(args.onDismiss).toHaveBeenCalledTimes(calls));
+      }
+    }
+    expect(args.onHeightChange).not.toHaveBeenCalled();
   },
 };
