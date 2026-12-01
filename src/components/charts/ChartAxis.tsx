@@ -52,11 +52,15 @@ export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Inf
   );
 }
 
-/** What a chart shows with no data, instead of an empty box that looks like a failed render. */
-export function ChartEmpty({height = 96, message = 'No data to show'}: {height?: number; message?: string}) {
+/**
+ * What a chart shows with no data, instead of an empty box that looks like a failed render. Every chart's
+ * empty state is one `image` (the same role its drawn form has) whose accessible name is the message, or
+ * `label` when the chart has a longer name to give (its title before the message).
+ */
+export function ChartEmpty({height = 96, message = 'No data to show', label}: {height?: number; message?: string; label?: string}) {
   const {colors, typescale} = useTheme();
   return (
-    <View accessibilityRole="text" accessibilityLabel={message}
+    <View accessibilityRole="image" accessibilityLabel={label ?? message}
       style={{height, alignItems: 'center', justifyContent: 'center'}}>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{message}</Text>
     </View>

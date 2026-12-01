@@ -26,7 +26,7 @@ export function removeName(label: string, removeLabel?: string | ((label: string
   return 'Remove ' + label;
 }
 
-/** Props of every chip label `Text`, whatever the variant or whether a close button follows: one line and the dense 2x font cap (docs/font-scale.md). */
-export function chipLabelProps(_variant: ChipVariant, _closable: boolean) {
+/** Props of every chip label `Text` (the same for every variant, with or without a close button; it takes no arguments): one line and the dense 2x font cap (docs/font-scale.md). */
+export function chipLabelProps() {
   return {numberOfLines: 1, ...denseFontScale};
 }

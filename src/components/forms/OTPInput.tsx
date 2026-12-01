@@ -1,6 +1,6 @@
 import React from 'react';
-import {denseFontScale} from '../../fontScale.js';
-import {View, Text, TextInput, Pressable, StyleSheet} from '../../rn';
+import {denseFontScale, DENSE_MAX_FONT_SCALE} from '../../fontScale.js';
+import {View, Text, TextInput, Pressable, StyleSheet, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
 import {cleanCode} from './otpCode.js';
@@ -45,6 +45,10 @@ export function OTPInput({
   error = false, errorText, label = 'Verification code', variant = 'cells', autoFocus, disabled, style,
 }: OTPInputProps) {
   const {colors, typescale, shape} = useTheme();
+  /* The digit grows with the system font size up to the dense cap, so the caret does too: a fixed 24dp bar in a
+     cell that is 48dp of text at 2x read as a stub. (On the web the font scale is always 1.) */
+  const {fontScale} = useWindowDimensions();
+  const caretHeight = Math.round(24 * Math.min(DENSE_MAX_FONT_SCALE, Math.max(1, fontScale)));
   const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
@@ -122,7 +126,7 @@ export function OTPInput({
               <Text {...denseFontScale} style={[typescale.headlineSmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface}]}>
                 {ch ? (secure ? '•' : ch) : ''}
               </Text>
-              {isActive && !ch ? <View style={[styles.caret, {backgroundColor: colors.primary}]} /> : null}
+              {isActive && !ch ? <View style={[styles.caret, {height: caretHeight, backgroundColor: colors.primary}]} /> : null}
             </View>
           );
         })}

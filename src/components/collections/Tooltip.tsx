@@ -58,14 +58,19 @@ type TriggerHandlers = {
  * Wires a trigger to a tooltip: hover, keyboard focus and long press open it, Escape closes it, and the
  * trigger gets `aria-describedby` pointing at the tooltip. Spread `triggerProps` on a `Pressable` (or any
  * element that takes these handlers) and render `<Tooltip open={open} id={tooltipId} {...contentProps} />`.
- * Only a plain tooltip is described this way; a rich one is a dialog the trigger controls.
+ * The trigger's `aria-describedby` points at `id` for both variants: a plain tooltip is `role="tooltip"`, a rich
+ * one is a `dialog` with the same id, so the reference always resolves.
  *
  * - Hoverable (WCAG 1.4.13): `contentProps` tracks the pointer over the tooltip, so it stays open while
  *   the pointer moves from the trigger onto it.
  * - Dismissable: while it is shown, Escape closes it from anywhere on the page (web), not only from the
  *   trigger.
- * - Touch: a long press keeps it open after the finger lifts. It closes on the next press, a tap
- *   elsewhere (web), blur, Escape or `dismiss()`.
+ * - Touch: a long press keeps it open after the finger lifts. It closes on the next press of the trigger,
+ *   a tap elsewhere (web only), blur, Escape or `dismiss()`. On device there is no tap-elsewhere dismissal:
+ *   the hook cannot see touches that land outside its trigger without a full-screen backdrop that would
+ *   swallow the tap meant for another control, so the supported native paths are the trigger's next press,
+ *   blur, a hardware-keyboard Escape and `dismiss()` (wire it to your own scrim or navigation event if the
+ *   screen needs a tap-away).
  * - If the trigger has handlers of its own, pass them to `getTriggerProps(own)`: the caller's handler
  *   runs first, then the tooltip's. Spreading `triggerProps` and then writing your own handler would
  *   replace the tooltip's.
@@ -155,6 +160,7 @@ export function Tooltip({
     <Animated.View
       accessibilityRole="dialog"
       accessibilityLabel={subhead || undefined}
+      {...webProps({id})}
       {...hover}
       style={[offset, fade, style]}>
       <View style={[styles.rich, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>

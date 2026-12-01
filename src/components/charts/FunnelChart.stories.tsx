@@ -26,7 +26,18 @@ export const LongLabels: Story = {args: {stages: longLabels.map((label, i) => ({
 export const Empty: Story = {
   args: {stages: []},
   play: async ({canvasElement}) => {
-    await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expect(c.getByRole('img', {name: 'No data to show'})).toBeInTheDocument();
+  },
+};
+/** Stages that are all zero are no data either: no bars scaled by a made-up 1, the empty state instead. */
+export const EmptyAllZero: Story = {
+  args: {stages: [{label: 'Visits', value: 0}, {label: 'Signups', value: 0}]},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('No data to show')).toBeVisible();
+    await expect(c.queryByText('Visits')).toBeNull();
   },
 };
 

@@ -68,7 +68,7 @@ export function DonutChart({
   emptyText = 'No data to show', accessibilityLabel, style,
 }: DonutChartProps) {
   const {colors, typescale} = useTheme();
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.wrap, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} /></View>;
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.wrap, style]}><ChartEmpty height={size} message={emptyText} label={accessibilityLabel || (title ? `${title}. ${emptyText}` : emptyText)} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0);
   const cx = size / 2, cy = size / 2;
   const rOuter = size / 2 - 2;

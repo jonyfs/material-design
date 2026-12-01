@@ -155,3 +155,54 @@ export const UniqueIds: Story = {
     await expect(tipA.id).not.toBe(tipB.id);
   },
 };
+
+/** The rich tooltip carries the id too, so the trigger's `aria-describedby` resolves to the dialog. */
+export const RichWiredId: Story = {
+  args: {variant: 'rich', subhead: 'Favorites', children: 'Saved items appear in your library.', actions: [{label: 'Learn more'}]},
+  render: (args) => <WiredDemo {...args} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const trigger = c.getByRole('button', {name: 'Favorite'});
+    await userEvent.tab();
+    const tip = await c.findByRole('dialog', {name: 'Favorites'});
+    await expect(tip.id).not.toBe('');
+    await expect(trigger).toHaveAttribute('aria-describedby', tip.id);
+  },
+};
+
+/**
+ * Touch persistence on the real handlers: a long press opens the tooltip and it stays open after the finger
+ * lifts, while a plain tap does not open it at all. The pointer is moved off the trigger before reading, so
+ * hover cannot be what holds it open: only the long press can. A tap elsewhere then closes it.
+ */
+export const LongPressStaysOpen: Story = {
+  render: (args) => <WiredDemo {...args} />,
+  play: async ({canvasElement, step}) => {
+    const c = within(canvasElement);
+    const user = userEvent.setup(); // one instance: the pressed button is state it keeps between calls
+    const trigger = c.getByRole('button', {name: 'Favorite'});
+    const away = canvasElement.ownerDocument.body;
+    /* A touch does not move keyboard focus to the trigger, and focus alone would open the tooltip, so the
+       mouse stand-in must not focus it either: cancelling mousedown keeps focus where it was. */
+    const noFocus = (e: Event) => e.preventDefault();
+    trigger.addEventListener('mousedown', noFocus);
+    await step('a short tap, then the pointer leaves: nothing is left open', async () => {
+      await user.pointer([{keys: '[MouseLeft>]', target: trigger}, {keys: '[/MouseLeft]'}]);
+      await user.unhover(trigger);
+      await new Promise((r) => setTimeout(r, 150));
+      await expect(c.queryByRole('tooltip')).toBeNull();
+    });
+    await step('a long press opens it and it survives the release and the pointer leaving', async () => {
+      await user.pointer([{keys: '[MouseLeft>]', target: trigger}]);
+      await waitFor(() => expect(c.getByRole('tooltip')).toBeVisible(), {timeout: 2000});
+      await user.pointer({keys: '[/MouseLeft]'});
+      await user.unhover(trigger);
+      await new Promise((r) => setTimeout(r, 300));
+      await expect(c.getByRole('tooltip')).toBeVisible();
+    });
+    await step('a tap elsewhere closes it', async () => {
+      await user.pointer([{keys: '[MouseLeft>]', target: away}, {keys: '[/MouseLeft]'}]);
+      await waitFor(() => expect(c.queryByRole('tooltip')).toBeNull());
+    });
+  },
+};

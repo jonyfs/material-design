@@ -3,6 +3,7 @@ import {View, Animated, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
 
 /**
  * Linear progress — determinate (a fraction) or indeterminate (a looping sweep).
@@ -52,9 +53,11 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
       accessibilityValue={indeterminate ? undefined : {min: 0, max: 1, now: pct}}
       {...webProps(webAria({busy: indeterminate || undefined}))}>
       {indeterminate && reduced ? (
-        /* Reduced motion: a centred segment at half opacity. It sits symmetrically in the track and does
-           not start at the left edge, so it never reads as a fraction of progress. */
-        <View style={{width: '50%', height: '100%', alignSelf: 'center', opacity: 0.5, backgroundColor: colors.primary}} />
+        /* Reduced motion: a static centred segment. It sits symmetrically in the track and does not start at
+           the left edge, so it never reads as a fraction of progress. Its opacity is measured, not chosen by eye:
+           at 0.5 `primary` over the track was 1.8:1 in some schemes; linearProgressContrast.test.js holds it
+           to 3:1 against the track in every shipped scheme. */
+        <View style={{width: '50%', height: '100%', alignSelf: 'center', opacity: REDUCED_SEGMENT_OPACITY, backgroundColor: colors.primary}} />
       ) : indeterminate ? (
         <Animated.View style={{width: width * 0.6, height: '100%', backgroundColor: colors.primary, transform: [{translateX: translate}]}} />
       ) : (
