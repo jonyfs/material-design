@@ -3,6 +3,8 @@ import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
 import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeProvider';
+import {webProps} from '../../webStyle';
+import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
 
 /**
  * Tooltip — plain and rich.
@@ -33,7 +35,37 @@ export interface TooltipProps {
   actions?: {label: string; onPress?: () => void}[];
   placement?: 'top' | 'bottom' | 'left' | 'right';
   onDismiss?: () => void;
+  /** DOM id the trigger's `aria-describedby` points at; `useTooltipTrigger` returns the pair. */
+  id?: string;
   style?: object;
+}
+
+let tipUid = 0;
+
+/**
+ * Wires a trigger to a tooltip: hover, keyboard focus and long press open it, Escape closes it, and the
+ * trigger gets `aria-describedby` pointing at the tooltip. Spread `triggerProps` on a `Pressable` (or any
+ * element that takes these handlers) and render `<Tooltip open={open} id={tooltipId} />`. Only a plain
+ * tooltip is described this way; a rich one is a dialog the trigger controls.
+ */
+export function useTooltipTrigger() {
+  const [state, setState] = React.useState<{hover: boolean; focus: boolean; press: boolean}>(CLOSED);
+  const tooltipId = React.useMemo(() => `md-tooltip-${++tipUid}`, []);
+  const send = (event: string) => setState((s) => tooltipReduce(s, event));
+  const open = isOpen(state);
+  const triggerProps = {
+    onHoverIn: () => send('hoverIn'),
+    onHoverOut: () => send('hoverOut'),
+    onFocus: () => send('focus'),
+    onBlur: () => send('blur'),
+    onLongPress: () => send('longPress'),
+    onPressOut: () => send('pressOut'),
+    onKeyDown: (e: {key?: string; nativeEvent?: {key?: string}}) => {
+      if ((e.key ?? e.nativeEvent?.key) === 'Escape') send('escape');
+    },
+    ...webProps({'aria-describedby': open ? tooltipId : undefined}),
+  };
+  return {open, tooltipId, triggerProps, dismiss: () => send('escape')};
 }
 
 const OFFSET = {top: {marginBottom: 8}, bottom: {marginTop: 8}, left: {marginRight: 8}, right: {marginLeft: 8}};
@@ -47,7 +79,7 @@ const styles = StyleSheet.create({
 });
 
 export function Tooltip({
-  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, style,
+  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, style,
 }: TooltipProps) {
   const {colors, elevation, typescale} = useTheme();
   const {mounted, fade} = useOverlayMotion(open, 'hint');
@@ -58,6 +90,7 @@ export function Tooltip({
     return (
       <Animated.View
         accessibilityRole="tooltip"
+        {...webProps({id})}
         style={[styles.plain, offset, {backgroundColor: colors.inverseSurface}, fade, style]}>
         {/* No clamp: a plain tooltip is content-sized, so the ellipsis could only fire on text that
             fits. M3 caps plain tooltips at a short phrase by contract — if the string is long enough

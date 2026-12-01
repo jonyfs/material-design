@@ -5,6 +5,7 @@ import {View} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
+import {expectHitTarget} from '../../testing/expectHitTarget';
 
 /** The sheet is absolutely positioned, so the stage gives it a bounded frame. */
 const Stage = ({children}: {children: React.ReactNode}) => (
@@ -73,6 +74,14 @@ export const HandleLabelOverride: Story = {
   args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet'},
   play: async () => {
     await expect(await within(document.body).findByLabelText('Resize sheet')).toHaveAttribute('aria-expanded');
+  },
+};
+
+/** The drag handle is a 4dp bar inside a 48dp button: the M3 minimum target. */
+export const HandleTarget: Story = {
+  args: {open: true, onHeightChange: () => {}},
+  play: async () => {
+    expectHitTarget(await within(document.body).findByLabelText('Adjust sheet height'), {height: 48, width: 48});
   },
 };
 
