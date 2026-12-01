@@ -64,7 +64,8 @@ export const AriaCurrent: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+    /* The layer sits on the 64x32 pill (radius 16), not on the whole item. */
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: 16});
   },
 };
 

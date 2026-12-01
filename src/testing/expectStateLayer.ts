@@ -14,20 +14,60 @@ function layerOpacity(host: Element): number {
   return hits.length ? Math.max(...hits.map((n) => Number(getComputedStyle(n).opacity))) : 0;
 }
 
+export type StateLayerOptions = {
+  /** Expected corner radius of the layer in px. Defaults to the host's own radius (the layer is shaped like its host). */
+  radius?: number;
+  /** Set false only where the M3 layer is meant to overhang the host (the Switch's 40dp circle around its handle). */
+  contained?: boolean;
+};
+
+/** The layer must sit inside the host element and be shaped like it, so moving it to a bigger or squarer box fails. */
+function expectPlacement(host: Element, opts: StateLayerOptions) {
+  const layers = findStateLayers(host);
+  expect(layers.length).toBeGreaterThan(0);
+  const box = host.getBoundingClientRect();
+  const want = opts.radius ?? parseFloat(getComputedStyle(host).borderTopLeftRadius);
+  for (const layer of layers) {
+    const r = layer.getBoundingClientRect();
+    if (opts.contained !== false) {
+      expect(r.left).toBeGreaterThanOrEqual(box.left - 0.5);
+      expect(r.top).toBeGreaterThanOrEqual(box.top - 0.5);
+      expect(r.right).toBeLessThanOrEqual(box.right + 0.5);
+      expect(r.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+    }
+    expect(parseFloat(getComputedStyle(layer).borderTopLeftRadius)).toBeCloseTo(want, 0);
+  }
+}
+
+/** Tabs from the top of the page until the host has focus, as a keyboard user would (a `:focus-visible` focus). */
+async function tabTo(host: HTMLElement) {
+  (document.activeElement as HTMLElement | null)?.blur();
+  for (let i = 0; i < 60 && document.activeElement !== host; i++) await userEvent.tab();
+  if (document.activeElement !== host) {
+    /* A roving-tabindex group (Tabs, SegmentedButton) is entered once and then moved with the arrow keys, so Tab
+       never lands on every item. Key input makes the focus keyboard focus all the same. */
+    await userEvent.keyboard('{Shift}');
+    host.focus();
+  }
+  await expect(document.activeElement).toBe(host);
+}
+
 /**
  * Asserts the M3 state layer of a control on the web: none at rest, `state.hover` while hovered,
  * `state.focus` while focused and `state.pressed` while pressed. Expected values come from the
  * tokens, so the assertion moves with them.
  */
-export async function expectStateLayers(host: HTMLElement) {
+export async function expectStateLayers(host: HTMLElement, opts: StateLayerOptions = {}) {
   const near = (got: number, want: number) => expect(got).toBeCloseTo(want, 2);
   await waitFor(() => near(layerOpacity(host), 0));
   await userEvent.hover(host);
   await waitFor(() => near(layerOpacity(host), state.hover));
   await userEvent.unhover(host);
   await waitFor(() => near(layerOpacity(host), 0));
-  host.focus();
+  /* Keyboard focus (Tab) shows the focus layer; mouse focus must not keep it after release. */
+  await tabTo(host);
   await waitFor(() => near(layerOpacity(host), state.focus));
+  expectPlacement(host, opts);
   host.blur();
   await waitFor(() => near(layerOpacity(host), 0));
   /* Pressing normally focuses the host, and `state.pressed` equals `state.focus` (0.10), so reading the layer
@@ -45,4 +85,12 @@ export async function expectStateLayers(host: HTMLElement) {
   }
   await userEvent.pointer({keys: '[/MouseLeft]'});
   await userEvent.unhover(host);
+  host.blur();
+  /* A click focuses the host (react-native-web reports `focused` for it) but is not keyboard focus: once the
+     pointer has left and the button is up the layer is gone. */
+  await userEvent.click(host);
+  await userEvent.unhover(host);
+  await waitFor(() => expect(document.activeElement).toBe(host));
+  await waitFor(() => near(layerOpacity(host), 0));
+  host.blur();
 }

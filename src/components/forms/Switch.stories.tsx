@@ -237,7 +237,11 @@ export const HitTarget200: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="switch"]').length).toBeGreaterThan(0));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="switch"]')[0]);
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="switch"]')[0], {
+      radius: 20,
+      /* M3: the 40dp layer is centred on the handle and overhangs the 32dp track at its ends. */
+      contained: false,
+    });
   },
 };
 

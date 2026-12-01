@@ -62,6 +62,6 @@ export const HitTarget200: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(0));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="checkbox"]')[0]);
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="checkbox"]')[0], {radius: 20});
   },
 };

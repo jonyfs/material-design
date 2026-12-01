@@ -1,6 +1,17 @@
 import React from 'react';
-import {View, StyleSheet} from '../rn';
+import {View, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
+import {stateLayerOpacity, createModality} from './stateLayer-core.js';
+
+/* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
+   react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
+   which is what `:focus-visible` does. Native has no document, and no focus layer. */
+const modality = createModality();
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const opts = {capture: true, passive: true};
+  document.addEventListener('keydown', (e) => modality.keyDown(e), opts);
+  for (const type of ['pointerdown', 'mousedown', 'touchstart']) document.addEventListener(type, () => modality.pointerDown(), opts);
+}
 
 /**
  * The M3 state layer, as an overlay View.
@@ -24,7 +35,7 @@ import {useTheme} from '../theme/ThemeContext';
  */
 export function StateLayer({color, pressed, hovered, focused, radius = 0, style}) {
   const {colors, state} = useTheme();
-  const opacity = pressed ? state.pressed : focused ? state.focus : hovered ? state.hover : 0;
+  const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, {isWeb: Platform.OS === 'web', keyboard: modality.keyboard});
   if (!opacity) return null;
   return (
     <View
