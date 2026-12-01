@@ -171,7 +171,7 @@ export interface QuadrantChartProps {
  * editorial act, so `quadrantLabels` is where the interpretation lives, in the caller's words.
  */
 export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadrantLabels, midX, midY, title, accessibilityLabel, style}: QuadrantChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const pad = 22;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
@@ -189,7 +189,7 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
         `${p.label || 'item'}: ${quadrantLabels ? quadrantLabels[quad(p)] : `x ${p.x}, y ${p.y}`}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          <Rect x={pad} y={pad} width={iw} height={ih} rx={8} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
+          <Rect x={pad} y={pad} width={iw} height={ih} rx={shape.small} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
           <SvgLine x1={sx(mx)} y1={pad} x2={sx(mx)} y2={pad + ih} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           <SvgLine x1={pad} y1={sy(my)} x2={pad + iw} y2={sy(my)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           {points.map((p, i) => (

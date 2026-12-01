@@ -91,7 +91,7 @@ export interface BulletChartProps {
  * target where the eye can check it in one pass.
  */
 export function BulletChart({rows = [], max, unit = '', accent = 'primary', title, accessibilityLabel, style}: BulletChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   // Stacked metrics against their own targets — the comparison is measure-to-target, not row-to-row, so
   // one role. A fourth row was landing on `error` and reading as a failing metric.
   const measure = colors[accent] || colors.primary;
@@ -112,7 +112,7 @@ export function BulletChart({rows = [], max, unit = '', accent = 'primary', titl
           {w > 0 ? (
             <Svg width={iw} height={barH}>
               {(r.ranges || []).map((b, bi, arr) => (
-                <Rect key={bi} x={0} y={0} width={sx(b)} height={barH} rx={4}
+                <Rect key={bi} x={0} y={0} width={sx(b)} height={barH} rx={shape.extraSmall}
                   fill={colors.onSurface} fillOpacity={0.05 + 0.05 * (arr.length - bi)} />
               ))}
               <Rect x={0} y={barH * 0.28} width={sx(r.value)} height={barH * 0.44} rx={3} fill={measure} />
@@ -163,7 +163,7 @@ export function GanttChart({tasks = [], height, min, max, title, accessibilityLa
           <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, width: labelW}]} numberOfLines={1}>{t.label}</Text>
           {w > 0 ? (
             <Svg width={iw} height={rowH - 8}>
-              <Rect x={0} y={0} width={iw} height={rowH - 8} rx={4} fill={colors.surfaceContainerHighest} />
+              <Rect x={0} y={0} width={iw} height={rowH - 8} rx={shape.extraSmall} fill={colors.surfaceContainerHighest} />
               <Rect x={sx(t.start)} y={0} width={Math.max(3, sx(t.end) - sx(t.start))} height={rowH - 8}
                 rx={shape.extraSmall ?? 4} fill={U.seriesColor(colors, t.row ?? i)} />
             </Svg>

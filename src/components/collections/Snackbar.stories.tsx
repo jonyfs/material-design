@@ -1,5 +1,6 @@
 import React from 'react';
-import {View} from 'react-native';
+import {View, Animated} from '../../rn';
+import {holdExit} from '../../testing/holdExit';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Snackbar} from './Snackbar';
@@ -70,6 +71,34 @@ export const ExitKeepsLastMessage: Story = {
     });
     await step('then it is gone', async () => {
       await waitFor(() => expect(canvas.queryByText('Conversation archived')).toBeNull());
+    });
+  },
+};
+
+/**
+ * Leaving takes the exit duration token (short4, 200ms). The exit is held half way (see `holdExit`): the bar
+ * is still mounted and inert, then it is released and gone, leaving the empty live region.
+ */
+export const ExitMotion: Story = {
+  render: () => <ClearsOnClose />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const hold = holdExit(Animated);
+    try {
+      (await canvas.findByRole('button', {name: 'Close'})).click();
+      await step('it runs the short4 exit and stays mounted and inert while it leaves', async () => {
+        await waitFor(() => expect(hold.exits).toHaveLength(1));
+        await expect(hold.exits[0]!.duration).toBe(200);
+        await expect(canvas.getByText('Conversation archived')).toBeInTheDocument();
+        await expect(getComputedStyle(canvas.getByRole('status')).pointerEvents).toBe('none');
+      });
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await step('then it is gone, leaving the empty live region', async () => {
+      await waitFor(() => expect(canvas.queryByText('Conversation archived')).toBeNull());
+      await expect(canvas.getByRole('status')).toBeInTheDocument();
     });
   },
 };

@@ -58,9 +58,9 @@ export function BottomSheet({
   const surface = React.useRef(null);
   const [expanded, setExpanded] = React.useState(false);
   const modal = variant === 'modal';
-  useModalFocus(open && modal, {ref: surface, onDismiss});
-  const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   const {mounted, fade, rise} = useOverlayMotion(open);
+  useModalFocus(open && modal, {ref: surface, onDismiss, mounted});
+  const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   if (!mounted) return null;
 
   const sheet = (

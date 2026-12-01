@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Pressable} from '../../rn';
+import {View, Pressable, Animated} from '../../rn';
+import {holdExit} from '../../testing/holdExit';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
@@ -43,6 +44,31 @@ export const LongRich: Story = {
   render: (args) => <Demo {...args} />,
 };
 export const LongPlain: Story = {args: {children: 'Add this item to your favorites list'}, render: (args) => <Demo {...args} />};
+/** Leaving takes the hint exit token (short2, 100ms): held half way (see `holdExit`) the tooltip is still mounted, then it is gone. */
+export const ExitMotion: Story = {
+  render: (args) => <Demo {...args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const toggle = await canvas.findByRole('button', {name: 'Toggle tooltip'});
+    toggle.click();
+    await canvas.findByRole('tooltip');
+    const hold = holdExit(Animated);
+    try {
+      toggle.click();
+      await step('it runs the short2 exit and stays mounted while it leaves', async () => {
+        await waitFor(() => expect(hold.exits).toHaveLength(1));
+        await expect(hold.exits[0]!.duration).toBe(100);
+        await expect(canvas.getByRole('tooltip')).toBeInTheDocument();
+      });
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await step('then it is gone', async () => {
+      await waitFor(() => expect(canvas.queryByRole('tooltip')).toBeNull());
+    });
+  },
+};
 
 function WiredDemo(props: React.ComponentProps<typeof Tooltip>) {
   const {open, tooltipId, triggerProps, contentProps} = useTooltipTrigger();

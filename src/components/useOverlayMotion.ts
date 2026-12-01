@@ -1,5 +1,5 @@
 import React from 'react';
-import {Animated, useReducedMotion} from '../rn';
+import {Animated, Platform, useReducedMotion} from '../rn';
 import {overlayDurations} from './overlayDurations.js';
 
 /**
@@ -10,6 +10,9 @@ import {overlayDurations} from './overlayDurations.js';
  *
  * `fade` and `rise(px)` are ready-made styles: opacity, and opacity plus a vertical slide from `px` away.
  */
+/* react-native-web has no native driver: it warns and falls back to JS. Device builds animate opacity and transform natively. */
+const native = Platform.OS !== 'web';
+
 export function useOverlayMotion(open: boolean, kind: 'surface' | 'hint' = 'surface') {
   const reduced = useReducedMotion();
   const progress = React.useRef(new Animated.Value(open ? 1 : 0)).current;
@@ -19,7 +22,7 @@ export function useOverlayMotion(open: boolean, kind: 'surface' | 'hint' = 'surf
     if (open) {
       setMounted(true);
       if (enter === 0) progress.setValue(1);
-      else Animated.timing(progress, {toValue: 1, duration: enter, useNativeDriver: false}).start();
+      else Animated.timing(progress, {toValue: 1, duration: enter, useNativeDriver: native}).start();
       return undefined;
     }
     if (exit === 0) {
@@ -27,7 +30,7 @@ export function useOverlayMotion(open: boolean, kind: 'surface' | 'hint' = 'surf
       setMounted(false);
       return undefined;
     }
-    Animated.timing(progress, {toValue: 0, duration: exit, useNativeDriver: false}).start(({finished}: {finished: boolean}) => {
+    Animated.timing(progress, {toValue: 0, duration: exit, useNativeDriver: native}).start(({finished}: {finished: boolean}) => {
       if (finished) setMounted(false);
     });
     return () => progress.stopAnimation();
@@ -36,5 +39,10 @@ export function useOverlayMotion(open: boolean, kind: 'surface' | 'hint' = 'surf
     opacity: progress,
     transform: [{translateY: progress.interpolate({inputRange: [0, 1], outputRange: [px, 0]})}],
   });
-  return {mounted: mounted || open, progress, fade: {opacity: progress}, rise};
+  /** Opacity plus a horizontal slide from `px` away (negative: from the left). */
+  const slideX = (px: number) => ({
+    opacity: progress,
+    transform: [{translateX: progress.interpolate({inputRange: [0, 1], outputRange: [px, 0]})}],
+  });
+  return {mounted: mounted || open, progress, fade: {opacity: progress}, rise, slideX};
 }

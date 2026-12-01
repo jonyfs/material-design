@@ -38,7 +38,7 @@ export interface ChartDatum {
 const styles = StyleSheet.create({
   layer: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
   hit: {position: 'absolute'},
-  tip: {position: 'absolute', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, maxWidth: 220},
+  tip: {position: 'absolute', paddingVertical: 8, paddingHorizontal: 12, maxWidth: 220},
   tipRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
 });
 
@@ -74,7 +74,7 @@ export function useChartSelection({onSelect, format}: {onSelect?: (d: ChartDatum
 
 /** The tooltip surface. Render it after the marks so it sits above them. */
 export function ChartTooltip({active, describe, width = 0}: {active: {d: ChartDatum; x: number; y: number} | null; describe: (d: ChartDatum) => string; width?: number}) {
-  const {colors, typescale, elevation} = useTheme();
+  const {colors, shape, typescale, elevation} = useTheme();
   if (!active) return null;
   const text = describe(active.d);
   // Flip to the left of the mark when it would otherwise run off the right edge.
@@ -82,7 +82,7 @@ export function ChartTooltip({active, describe, width = 0}: {active: {d: ChartDa
   const left = width && active.x + estimated > width ? Math.max(0, active.x - estimated) : active.x;
   return (
     <View pointerEvents="none" style={[styles.tip, elevation.level2, {
-      left, top: Math.max(0, active.y - 40), backgroundColor: colors.inverseSurface,
+      left, top: Math.max(0, active.y - 40), backgroundColor: colors.inverseSurface, borderRadius: shape.small,
     }]}>
       <Text style={[typescale.labelMedium, {color: colors.inverseOnSurface}]}>{text}</Text>
     </View>

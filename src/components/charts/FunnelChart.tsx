@@ -38,7 +38,7 @@ export interface FunnelChartProps {
  * label is guaranteed to fail at the bottom of the funnel, which is the part being read most closely.
  */
 export function FunnelChart({stages = [], height = 220, showRate = true, title, emptyText = 'No data to show', accessibilityLabel, style}: FunnelChartProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   if (!stages.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const top = stages[0]?.value || 1;
@@ -64,7 +64,7 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
             </View>
             {barArea > 0 ? (
               <Svg width={barArea} height={Math.max(6, rowH - 8)}>
-                <Rect x={(barArea - bw) / 2} y={0} width={bw} height={Math.max(6, rowH - 8)} rx={8}
+                <Rect x={(barArea - bw) / 2} y={0} width={bw} height={Math.max(6, rowH - 8)} rx={shape.small}
                   fill={U.seriesColor(colors, i)} fillOpacity={0.9} />
               </Svg>
             ) : null}
