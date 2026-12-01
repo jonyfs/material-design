@@ -110,7 +110,10 @@ export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labe
   const {colors, typescale} = useTheme();
   const L = {closed: 'Closed', addBreak: 'Add break', copy: 'Copy to weekdays', endsBefore: 'Ends before it starts', overlaps: 'Overlaps the previous interval', invalid: 'Use HH:MM', ...labels};
   const set = (i: number, d: DayHours) => onChange?.(value.map((x, k) => (k === i ? d : x)));
-  const copyToWeekdays = (i: number) => onChange?.(value.map((x, k) => (k < 5 ? {open: value[i].open, intervals: value[i].intervals.map((iv) => ({...iv}))} : x)));
+  const copyToWeekdays = (i: number) => {
+    const src = value[i];
+    onChange?.(value.map((x, k) => (k < 5 && src ? {open: src.open, intervals: src.intervals.map((iv) => ({...iv}))} : x)));
+  };
   return (
     <View style={[styles.root, style]}>
       {value.map((day, i) => {

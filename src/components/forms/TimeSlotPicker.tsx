@@ -35,7 +35,7 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
   const fmt = React.useMemo(() => new Intl.DateTimeFormat(locale, {hour: '2-digit', minute: '2-digit', timeZone}), [locale, timeZone]);
   const hourOf = React.useMemo(() => new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone}), [timeZone]);
   const L: Record<string, string> = {morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', none: 'Nothing free', taken: 'taken', ...labels};
-  const groups: Record<string, any[]> = {morning: [], afternoon: [], evening: []};
+  const groups: {morning: any[]; afternoon: any[]; evening: any[]} = {morning: [], afternoon: [], evening: []};
   for (const s of slots) {
     const h = Number(hourOf.format(new Date(s.start)));
     (h < 12 ? groups.morning : h < 18 ? groups.afternoon : groups.evening).push(s);

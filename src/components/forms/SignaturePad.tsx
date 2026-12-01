@@ -41,13 +41,17 @@ type Stroke = Point[];
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 function toPath(strokes: Stroke[]) {
   return strokes.map((s) => {
-    if (s.length === 1) return `M${s[0][0]} ${s[0][1]}l0.1 0`;
-    let d = `M${s[0][0].toFixed(1)} ${s[0][1].toFixed(1)}`;
+    const first = s[0];
+    if (!first) return ''; // an empty stroke used to throw; strokes always start with a point
+    if (s.length === 1) return `M${first[0]} ${first[1]}l0.1 0`;
+    let d = `M${first[0].toFixed(1)} ${first[1].toFixed(1)}`;
     for (let i = 1; i < s.length - 1; i++) {
-      const m = mid(s[i], s[i + 1]);
-      d += `Q${s[i][0].toFixed(1)} ${s[i][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+      const p = s[i], q = s[i + 1];
+      if (!p || !q) continue; // unreachable: i + 1 < s.length
+      const m = mid(p, q);
+      d += `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
     }
-    const l = s[s.length - 1];
+    const l = s[s.length - 1] ?? first;
     return d + `L${l[0].toFixed(1)} ${l[1].toFixed(1)}`;
   }).join('');
 }

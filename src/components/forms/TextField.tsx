@@ -30,58 +30,58 @@ import {inputFocusReset, inputCaret} from '../core/focusReset.js';
  * field is real and typeable; on device it is the platform TextInput.
  */
 export interface TextFieldProps {
-  variant?: 'filled' | 'outlined';
-  label?: string;
-  value?: string;
-  placeholder?: string;
-  supporting?: string;
-  error?: boolean;
-  errorText?: string;
-  disabled?: boolean;
-  leading?: React.ReactNode;
-  trailing?: React.ReactNode;
-  onChangeText?: (text: string) => void;
-  keyboardType?: KeyboardTypeOptions;
-  secureTextEntry?: boolean;
-  multiline?: boolean;
+  variant?: 'filled' | 'outlined' | undefined;
+  label?: string | undefined;
+  value?: string | undefined;
+  placeholder?: string | undefined;
+  supporting?: string | undefined;
+  error?: boolean | undefined;
+  errorText?: string | undefined;
+  disabled?: boolean | undefined;
+  leading?: React.ReactNode | undefined;
+  trailing?: React.ReactNode | undefined;
+  onChangeText?: ((text: string) => void) | undefined;
+  keyboardType?: KeyboardTypeOptions | undefined;
+  secureTextEntry?: boolean | undefined;
+  multiline?: boolean | undefined;
   /** Chained with the internal handler that floats the label — see `inputProps`. */
-  onFocus?: TextInputProps['onFocus'];
-  onBlur?: TextInputProps['onBlur'];
+  onFocus?: TextInputProps['onFocus'] | undefined;
+  onBlur?: TextInputProps['onBlur'] | undefined;
   /** Overrides `label` as the announced name. Only needed when the visible label is not the name. */
-  accessibilityLabel?: string;
+  accessibilityLabel?: string | undefined;
   /** Passed to the underlying input: what end-to-end tests and the host app address the field by. */
-  testID?: string;
+  testID?: string | undefined;
   /** Extra props for the underlying TextInput — keyboard handlers, ARIA state, autofill hints. Cannot
    *  override `value`, the accessible name or the focus handlers, which the field owns. */
-  inputProps?: Record<string, unknown>;
+  inputProps?: Record<string, unknown> | undefined;
   /** Focusable and selectable, but not editable. */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   /** Fixed text before the value ("R$", "https://"). Shown once the label floats, so it never sits under it. */
-  prefix?: string;
+  prefix?: string | undefined;
   /** Fixed text after the value ("kg", "@empresa.com"). */
-  suffix?: string;
+  suffix?: string | undefined;
   /** Caps the input and shows an "n/max" counter at the end of the supporting line. */
-  maxLength?: number;
+  maxLength?: number | undefined;
   /** Adds " *" to the label and `aria-required`. */
-  required?: boolean;
+  required?: boolean | undefined;
   /** Colour behind the outlined field's notched label. Defaults to `surface`; pass the parent's colour
    *  when the field sits on a container (a card, a dialog), or the notch shows as a patch. */
-  labelBackground?: string;
+  labelBackground?: string | undefined;
   /** Rows a multiline field starts with; it grows with its content after that. Default 3. */
-  numberOfLines?: number;
+  numberOfLines?: number | undefined;
   /** Adds a clear (×) button while the field has a value and is editable. */
-  clearable?: boolean;
+  clearable?: boolean | undefined;
   /** Name of the clear button. Default "Clear". */
-  clearLabel?: string;
-  autoFocus?: boolean;
+  clearLabel?: string | undefined;
+  autoFocus?: boolean | undefined;
   /** Autofill hint: 'email', 'name', 'tel', 'postal-code', 'one-time-code', 'current-password'… */
-  autoComplete?: string;
-  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoComplete?: string | undefined;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters' | undefined;
   /** Label of the keyboard's Enter key: 'done', 'next', 'go', 'search', 'send'. */
-  returnKeyType?: string;
-  onSubmitEditing?: (e: any) => void;
-  onKeyPress?: (e: any) => void;
-  style?: object;
+  returnKeyType?: string | undefined;
+  onSubmitEditing?: ((e: any) => void) | undefined;
+  onKeyPress?: ((e: any) => void) | undefined;
+  style?: object | undefined;
 }
 
 const IS_WEB = Platform.OS === 'web';
@@ -95,7 +95,7 @@ export function withAlpha(c: string, a: number) {
   if (typeof c !== 'string') return c;
   if (/^#[0-9a-f]{6}$/i.test(c)) return c + Math.round(a * 255).toString(16).padStart(2, '0');
   const m = /^rgba?\(([^)]+)\)$/.exec(c);
-  if (m) { const [r, g, b] = m[1].split(',').map((x) => x.trim()); return `rgba(${r}, ${g}, ${b}, ${a})`; }
+  if (m) { const [r, g, b] = (m[1] ?? '').split(',').map((x) => x.trim()); return `rgba(${r}, ${g}, ${b}, ${a})`; }
   return c;
 }
 
