@@ -1,8 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {View} from '../../rn';
-import {ThemedText} from '../collections/StoryText';
+import {View, Animated} from '../../rn';
+import {holdExit} from '../../testing/holdExit';
+import {ThemedText, Rtl} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {SideSheet} from './SideSheet';
 
@@ -148,5 +149,44 @@ export const ExitReturnsFocus: Story = {
       await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
       await expect(trigger).toHaveFocus();
     });
+  },
+};
+
+const slideOffset = (el: HTMLElement) => {
+  const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform);
+  return m ? Number(m[1]!.split(',')[4]) : 0;
+};
+
+async function exitHalfWay(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const hold = holdExit(Animated);
+  try {
+    await userEvent.click(await canvas.findByRole('button', {name: 'Show filters'}));
+    const surface = await canvas.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(hold.exits).toHaveLength(1));
+    await expect(hold.exits[0]!.duration).toBe(200); // short4
+    return slideOffset(surface);
+  } finally {
+    hold.release();
+    hold.restore();
+  }
+}
+
+/** The modal sheet slides toward the inline end while it leaves: half way out it sits 160 dp to the right in LTR. */
+export const ExitSlidesToInlineEnd: Story = {
+  args: {variant: 'modal', width: 320},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement}) => {
+    await expect(await exitHalfWay(canvasElement)).toBe(160);
+  },
+};
+
+/** Under right-to-left layout the inline end is the left edge, so the sheet slides to the left. */
+export const ExitSlidesToInlineEndRtl: Story = {
+  args: {variant: 'modal', width: 320},
+  render: (args) => <Rtl><ExitDemo args={args} /></Rtl>,
+  play: async ({canvasElement}) => {
+    await expect(await exitHalfWay(canvasElement)).toBe(-160);
   },
 };

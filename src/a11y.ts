@@ -53,6 +53,8 @@ type ModalFocusOptions = {
   initialFocusRef?: AnyRef;
   trap?: boolean;
   restoreFocus?: boolean;
+  /** Whether the surface is still in the tree. An overlay that animates out passes `useOverlayMotion`'s `mounted`. */
+  mounted?: boolean;
 };
 
 /**
@@ -62,11 +64,12 @@ type ModalFocusOptions = {
  */
 export function useModalFocus(
   open: boolean,
-  {ref, onDismiss, initialFocusRef, trap = true, restoreFocus = true}: ModalFocusOptions = {},
+  {ref, onDismiss, initialFocusRef, trap = true, restoreFocus = true, mounted = open}: ModalFocusOptions = {},
 ): void {
   const dismiss = React.useRef(onDismiss);
   dismiss.current = onDismiss;
   const session = React.useRef(0);
+  const pending = React.useRef<{prev: HTMLElement; node: HTMLElement; mine: number} | null>(null);
   React.useLayoutEffect(() => {
     const mine = ++session.current; // a later open or close makes an earlier hand-back stale
     if (!open || typeof document === 'undefined') return undefined;
@@ -115,26 +118,37 @@ export function useModalFocus(
         prev.focus({preventScroll: true});
         /* An overlay that animates out stays mounted after `open` goes false, and the commit that closed it
            can put focus back on the exiting surface; when that surface finally unmounts focus falls to the
-           body. So keep handing focus back while the node is still leaving, and once more when it is gone,
-           but only while focus is lost (body) or still inside the leaving node: never take it from a control
-           the user moved to. */
-        const lost = () => {
-          const a = document.activeElement;
-          return !a || a === document.body || node.contains(a);
-        };
-        const giveBack = () => {
-          if (session.current === mine + 1 && document.contains(prev) && lost()) prev.focus({preventScroll: true});
-        };
-        let tries = 0;
-        const watch = () => {
-          giveBack();
-          if (session.current === mine + 1 && node.isConnected && ++tries < 40) setTimeout(watch, 50);
-        };
-        setTimeout(watch, 0);
+           body. So remember where focus belongs: the effects below hand it back once after the close commit
+           and once when the surface is gone (`mounted` false), and only while focus is lost (body) or still
+           inside the leaving node: never taken from a control the user moved to. No timer. */
+        pending.current = {prev, node, mine};
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const giveBack = () => {
+    const p = pending.current;
+    if (!p) return;
+    if (session.current !== p.mine + 1 || !document.contains(p.prev)) {
+      pending.current = null;
+      return;
+    }
+    const a = document.activeElement;
+    if (!a || a === document.body || p.node.contains(a)) p.prev.focus({preventScroll: true});
+  };
+  // After the close commit: the exiting surface may have taken focus back.
+  React.useEffect(() => {
+    if (!open && typeof document !== 'undefined') giveBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  // The surface is gone: focus that fell to the body returns to the trigger, then the hand-back is done.
+  React.useLayoutEffect(() => {
+    if (!open && !mounted && typeof document !== 'undefined') {
+      giveBack();
+      pending.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, mounted]);
 }
 
 /**

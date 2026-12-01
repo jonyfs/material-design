@@ -61,9 +61,9 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
   /* Was `role="alert"` with no modal behaviour: focus stayed behind the scrim, Tab walked the page
      underneath and the scrim's "Dismiss" was the first tab stop. Now a dialog: focus moves in, Tab is
      trapped, Escape dismisses, and focus returns to the control that opened it. */
-  useModalFocus(open, {ref: surface, onDismiss, initialFocusRef});
-  const scrim = scrimA11y(dismissLabel);
   const {mounted, fade, rise} = useOverlayMotion(open);
+  useModalFocus(open, {ref: surface, onDismiss, initialFocusRef, mounted});
+  const scrim = scrimA11y(dismissLabel);
   if (!mounted) return null;
   return (
     <View style={styles.scrim} pointerEvents={open ? undefined : 'none'} {...webProps(open ? {} : {'aria-hidden': true})}>
