@@ -41,7 +41,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     return (
       <View accessibilityRole="image" accessibilityLabel={value.toFixed(1).replace('.0', '') + ' out of ' + max + (count != null ? ', ' + count + ' reviews' : '')} style={[styles.row, style]}>
         {Array.from({length: max}, (_, k) => (
-          <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outlineVariant} />
+          <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outline} />
         ))}
         {count != null ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, marginStart: 6}]}>{value.toFixed(1)} · {count}</Text> : null}
       </View>

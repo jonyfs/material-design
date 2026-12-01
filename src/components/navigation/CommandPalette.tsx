@@ -60,7 +60,9 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   };
   let last: string | null | undefined = null;
   return (
-    <View style={[styles.scrim, {backgroundColor: 'rgba(0,0,0,.32)'}]}>
+    <View style={styles.scrim}>
+      {/* The scrim token at the M3 32% scrim opacity, as Dialog does; the panel stays opaque. */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} tabIndex={-1} />
       <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label="Command palette"
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>

@@ -42,6 +42,18 @@ export const NoGroups: Story = {
 };
 export const Empty: Story = {args: {commands: []}};
 
+/** The backdrop is the theme scrim token at 32% opacity (as Dialog), not a literal rgba, and the panel stays opaque. */
+export const ScrimToken: Story = {
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    await waitFor(() => {
+      const fill = [...canvasElement.querySelectorAll<HTMLElement>('*')].find((n) => getComputedStyle(n).opacity === '0.32' && getComputedStyle(n).backgroundColor === 'rgb(0, 0, 0)');
+      expect(fill).toBeTruthy();
+    });
+    expect(getComputedStyle(panel).opacity).toBe('1');
+  },
+};
+
 /** Open and close the palette from a button; Escape and the scrim also close it. */
 export const Interactive: Story = {
   args: {open: false},
