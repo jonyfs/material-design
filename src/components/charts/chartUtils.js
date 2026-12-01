@@ -39,9 +39,25 @@ export const SERIES_ROLES = ['primary', 'tertiary', 'secondary', 'error', 'onSur
 export const SERIES_DASH = [null, [6, 4], [2, 3], [10, 4, 2, 4], [4, 4], [1, 3]];
 
 export const seriesColor = (colors, i) => colors[SERIES_ROLES[i % SERIES_ROLES.length]] || colors.primary;
+/** @param {number} i @returns {number[] | null} */
 export const seriesDash = (i) => SERIES_DASH[i % SERIES_DASH.length];
+/**
+ * The dash attribute of series `i` as props to spread: `{}` for a solid series, so no `strokeDasharray={undefined}`
+ * is passed (the strict `exactOptionalPropertyTypes` flag rejects an explicit undefined on an SVG prop).
+ * @param {number} i
+ * @returns {{strokeDasharray?: string}}
+ */
+export const dashAttr = (i) => {
+  const dash = seriesDash(i);
+  return dash ? {strokeDasharray: dash.join(',')} : {};
+};
 
-/** Min and max across every series, padded so a flat line does not divide by zero. */
+/**
+ * Min and max across every series, padded so a flat line does not divide by zero.
+ * @param {Array<{data: number[]}>} series
+ * @param {{baseline?: boolean}} [options]
+ * @returns {[number, number]}
+ */
 export function extent(series, {baseline = true} = {}) {
   let lo = Infinity, hi = -Infinity;
   for (const s of series) for (const v of s.data) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -54,7 +70,10 @@ export function extent(series, {baseline = true} = {}) {
 /** A value → pixel mapper for one axis. */
 export const scale = (lo, hi, px0, px1) => (v) => px0 + ((v - lo) / (hi - lo)) * (px1 - px0);
 
-/** `M x y L x y …` through the points. */
+/**
+ * `M x y L x y …` through the points.
+ * @param {number[][]} pts
+ */
 export function linePath(pts) {
   return pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ');
 }
@@ -62,6 +81,8 @@ export function linePath(pts) {
 /**
  * A Catmull-Rom spline expressed as cubic béziers, for `curve="smooth"`.
  * Tension 0.5 is the standard Catmull-Rom; higher overshoots, which on a chart invents data.
+ * @param {number[][]} pts
+ * @param {number} [tension]
  */
 export function smoothPath(pts, tension = 0.5) {
   if (pts.length < 3) return linePath(pts);
@@ -77,7 +98,12 @@ export function smoothPath(pts, tension = 0.5) {
   return d;
 }
 
-/** Closes a line down to the baseline so it can be filled as an area. */
+/**
+ * Closes a line down to the baseline so it can be filled as an area.
+ * @param {string} d
+ * @param {number[][]} pts
+ * @param {number} baselineY
+ */
 export const areaPath = (d, pts, baselineY) =>
   d + ` L${pts[pts.length - 1][0].toFixed(2)} ${baselineY.toFixed(2)} L${pts[0][0].toFixed(2)} ${baselineY.toFixed(2)} Z`;
 
@@ -88,6 +114,20 @@ export const areaPath = (d, pts, baselineY) =>
   const [x2, y2] = p(rInner, a1), [x3, y3] = p(rInner, a0);
   return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${rOuter} ${rOuter} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`
     + ` L${x2.toFixed(2)} ${y2.toFixed(2)} A${rInner} ${rInner} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
+}
+
+/**
+ * Linear-interpolated quantile `q` (0..1) of an ascending array. An empty array has no quantile: NaN
+ * (the BoxPlotChart this was lifted from returned `undefined` there, then threw on `.toFixed`).
+ * @param {number[]} sorted
+ * @param {number} q
+ * @returns {number}
+ */
+export function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q, base = Math.floor(pos), rest = pos - base;
+  const lower = sorted[base], upper = sorted[base + 1];
+  if (lower === undefined) return NaN;
+  return upper !== undefined ? lower + rest * (upper - lower) : lower;
 }
 
 /** Rounded "nice" ticks, so a y-axis reads 0/25/50 rather than 0/23.7/47.4. */
@@ -107,7 +147,7 @@ export function ticks(lo, hi, count = 4) {
  */
 /**
  * @param {Array<{label?: string, data: number[]}>} series
- * @param {{title?: string, unit?: string}} [options]
+ * @param {{title?: string | undefined, unit?: string}} [options]
  */
 export function summarise(series, {title, unit = ''} = {}) {
   const parts = series.map(s => {
@@ -121,4 +161,4 @@ export function summarise(series, {title, unit = ''} = {}) {
   return (title ? title + '. ' : '') + parts.join('. ') + '.';
 }
 
-export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, extent, scale, linePath, smoothPath, areaPath, arcPath, ticks, summarise};
+export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, extent, scale, linePath, smoothPath, areaPath, arcPath, ticks, quantile, summarise};

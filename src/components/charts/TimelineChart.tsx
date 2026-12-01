@@ -102,7 +102,7 @@ export function LorenzCurveChart({values = [], height = 190, showGini = true, ti
   const side = Math.max(0, Math.min(w - pad * 2, height - pad * 2));
   const sorted = [...values].sort((a, b) => a - b);
   const total = sorted.reduce((s, v) => s + Math.max(0, v), 0) || 1;
-  const pts: number[][] = [[pad, pad + side]];
+  const pts: Array<[number, number]> = [[pad, pad + side]];
   let acc = 0;
   sorted.forEach((v, i) => {
     acc += Math.max(0, v);
@@ -111,8 +111,10 @@ export function LorenzCurveChart({values = [], height = 190, showGini = true, ti
   // Gini = 2 × the area between the diagonal and the curve, by the trapezoid rule.
   let areaUnder = 0;
   for (let i = 1; i < pts.length; i++) {
-    const x0 = (pts[i - 1][0] - pad) / side, x1 = (pts[i][0] - pad) / side;
-    const y0 = 1 - (pts[i - 1][1] - pad) / side, y1 = 1 - (pts[i][1] - pad) / side;
+    const prev = pts[i - 1], cur = pts[i];
+    if (!prev || !cur) continue; // unreachable: 1 <= i < pts.length
+    const x0 = (prev[0] - pad) / side, x1 = (cur[0] - pad) / side;
+    const y0 = 1 - (prev[1] - pad) / side, y1 = 1 - (cur[1] - pad) / side;
     areaUnder += ((y0 + y1) / 2) * (x1 - x0);
   }
   const gini = Math.max(0, Math.min(1, 1 - 2 * areaUnder));
@@ -280,7 +282,7 @@ export function RadialLineChart({series = [], axes = [], size = 190, max, title,
   const n = Math.max(1, axes.length || series[0]?.data.length || 1);
   const hi = max ?? Math.max(1, ...series.flatMap(s => s.data));
   const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
-  const pt = (i: number, v: number) => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
+  const pt = (i: number, v: number): [number, number] => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
@@ -296,7 +298,7 @@ export function RadialLineChart({series = [], axes = [], size = 190, max, title,
           const c = U.seriesColor(colors, si);
           // Closed: the loop is the reason to use this form.
           return <Path key={si} d={U.linePath(pts) + ' Z'} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
-            strokeDasharray={U.seriesDash(si)?.join(',')} />;
+            {...U.dashAttr(si)} />;
         })}
       </Svg>
       {axes.map((label, i) => {

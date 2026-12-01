@@ -50,7 +50,7 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Funnel'}. ` + stages.map((s, i) =>
-        `${s.label || 'stage ' + (i + 1)}: ${s.value}` + (i ? `, ${Math.round((s.value / (stages[i - 1].value || 1)) * 100)} percent of previous` : '')).join('. ') + '.'}>
+        `${s.label || 'stage ' + (i + 1)}: ${s.value}` + (i ? `, ${Math.round((s.value / (stages[i - 1]?.value || 1)) * 100)} percent of previous` : '')).join('. ') + '.'}>
       {stages.map((s, i) => {
         const frac = Math.max(0, s.value) / top;
         const bw = Math.max(3, frac * barArea);
@@ -59,7 +59,7 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
             <View style={{width: labelW, paddingRight: 10}}>
               <Text style={[typescale.labelLarge, {color: colors.onSurface}]} numberOfLines={1}>{s.label}</Text>
               <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>
-                {s.value}{showRate && i ? '  ·  ' + Math.round((s.value / (stages[i - 1].value || 1)) * 100) + '%' : ''}
+                {s.value}{showRate && i ? '  ·  ' + Math.round((s.value / (stages[i - 1]?.value || 1)) * 100) + '%' : ''}
               </Text>
             </View>
             {barArea > 0 ? (
@@ -183,8 +183,8 @@ export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, ac
               + ` L${x1} ${by + th} C${xm} ${by + th} ${xm} ${ay + th} ${x0 + nodeWidth} ${ay + th} Z`;
             return <Path key={i} d={d} fill={U.seriesColor(colors, sources.indexOf(l.from))} fillOpacity={0.32} />;
           })}
-          {sources.map((k, i) => <Rect key={'s' + i} x={x0} y={L[k].y0} width={nodeWidth} height={Math.max(2, L[k].y1 - L[k].y0)} rx={3} fill={U.seriesColor(colors, i)} />)}
-          {targets.map((k, i) => <Rect key={'t' + i} x={x1} y={R[k].y0} width={nodeWidth} height={Math.max(2, R[k].y1 - R[k].y0)} rx={3} fill={colors.onSurfaceVariant} />)}
+          {sources.map((k, i) => { const n = L[k]; return n ? <Rect key={'s' + i} x={x0} y={n.y0} width={nodeWidth} height={Math.max(2, n.y1 - n.y0)} rx={3} fill={U.seriesColor(colors, i)} /> : null; })}
+          {targets.map((k, i) => { const n = R[k]; return n ? <Rect key={'t' + i} x={x1} y={n.y0} width={nodeWidth} height={Math.max(2, n.y1 - n.y0)} rx={3} fill={colors.onSurfaceVariant} /> : null; })}
         </Svg>
       ) : null}
     </View>

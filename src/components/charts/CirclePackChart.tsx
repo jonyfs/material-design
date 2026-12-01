@@ -100,7 +100,7 @@ export function IcicleChart({root, height = 180, depth = 3, title, accessibility
   };
   const grand = total(root) || 1;
 
-  const bands: {x: number; w: number; d: number; label?: string; ci: number}[] = [];
+  const bands: {x: number; w: number; d: number; label?: string | undefined; ci: number}[] = [];
   let colourIdx = 0;
   const walk = (node: IcicleNode, d: number, x0: number, x1: number, inherited?: number) => {
     if (d >= depth) return;

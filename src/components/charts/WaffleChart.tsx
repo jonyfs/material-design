@@ -47,7 +47,7 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell = 14, ga
   const alloc = exact.map(Math.floor);
   let left = cells - alloc.reduce((a, b) => a + b, 0);
   exact.map((e, i) => ({i, r: e - Math.floor(e)})).sort((a, b) => b.r - a.r)
-    .forEach(({i}) => { if (left > 0) { alloc[i]++; left--; } });
+    .forEach(({i}) => { const a = alloc[i]; if (left > 0 && a !== undefined) { alloc[i] = a + 1; left--; } });
 
   const seq: number[] = [];
   alloc.forEach((n, i) => { for (let k = 0; k < n; k++) seq.push(i); });

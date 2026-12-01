@@ -146,7 +146,7 @@ export function comboLegendSeries({bars, line} = {}, barsLabel = 'Bars', lineLab
 
 /**
  * Accessible name of a ComboChart: title, then one clause per drawn series, so no clause or separator dangles.
- * @param {{title?: string, bars?: {data?: number[], label?: string}, line?: {data?: number[], label?: string}, barUnit?: string, lineUnit?: string}} [o]
+ * @param {{title?: string | undefined, bars?: {data?: number[], label?: string} | undefined, line?: {data?: number[], label?: string} | undefined, barUnit?: string, lineUnit?: string}} [o]
  */
 export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} = {}) {
   const bd = bars?.data || [], ld = line?.data || [];

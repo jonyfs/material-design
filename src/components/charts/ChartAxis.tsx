@@ -60,7 +60,7 @@ export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Inf
  * wrapper (Bar, Line, Combo, StackedArea) it is plain text: the children of an image are presentational, so a
  * second image there would be dropped or announced twice.
  */
-export function ChartEmpty({height = 96, message = 'No data to show', title, label, nested = false}: {height?: number; message?: string; title?: string; label?: string; nested?: boolean}) {
+export function ChartEmpty({height = 96, message = 'No data to show', title, label, nested = false}: {height?: number | undefined; message?: string; title?: string | undefined; label?: string | undefined; nested?: boolean}) {
   const {colors, typescale} = useTheme();
   const name = label ?? (title ? `${title}. ${message}` : message);
   return (
