@@ -57,6 +57,41 @@ export function pickRingColor(backdrop, colors) {
   return ok ?? roles.reduce((best, c) => (contrastRatio(c, backdrop) > contrastRatio(best, backdrop) ? c : best));
 }
 
+/**
+ * Does the ring's outer box survive a clipping ancestor? `clip` is the ancestor's PADDING box (overflow clips there, inside
+ * its border), `radius` the largest corner radius of that clip (the padding box is rounded like the border box, so a corner
+ * of the ring that lies outside the arc is cut). Boxes are {left, top, right, bottom}. Touching an edge is not cut.
+ */
+export function ringFitsInClip(ring, clip, radius) {
+  const e = 0.5;
+  if (ring.left < clip.left - e || ring.top < clip.top - e || ring.right > clip.right + e || ring.bottom > clip.bottom + e) return false;
+  if (!(radius > 0)) return true;
+  const r = radius;
+  /* [ring corner x, y, arc centre x, y, direction toward the clip corner on each axis] */
+  const corners = [
+    [ring.left, ring.top, clip.left + r, clip.top + r, -1, -1],
+    [ring.right, ring.top, clip.right - r, clip.top + r, 1, -1],
+    [ring.left, ring.bottom, clip.left + r, clip.bottom - r, -1, 1],
+    [ring.right, ring.bottom, clip.right - r, clip.bottom - r, 1, 1],
+  ];
+  return corners.every(([x, y, cx, cy, sx, sy]) => (x - cx) * sx <= 0 || (y - cy) * sy <= 0 || (x - cx) ** 2 + (y - cy) ** 2 <= (r + e) ** 2);
+}
+
+/**
+ * Is a computed `transform` harmless to the ring? `none` and pure translations are: every rect the check reads already includes the
+ * translation, and nothing scales, rotates, skews or gets perspective. react-native-web's ScrollView ships `translateZ(0)`, which
+ * computes to the identity matrix.
+ */
+export function isTranslationOnly(transform) {
+  if (!transform || transform === 'none') return true;
+  const m = /^matrix(3d)?\(([^)]*)\)$/.exec(transform.trim());
+  if (!m) return false;
+  const v = m[2].split(',').map((x) => parseFloat(x));
+  if (v.some((x) => !Number.isFinite(x))) return false;
+  const want = m[1] ? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, null, null, null, 1] : [1, 0, 0, 1, null, null];
+  return v.length === want.length && want.every((w, i) => w === null || Math.abs(v[i] - w) < 1e-6);
+}
+
 /** Last input modality, the way the focus-visible polyfill tracks it. Starts as keyboard so programmatic focus shows the layer. */
 export function createModality() {
   const m = {

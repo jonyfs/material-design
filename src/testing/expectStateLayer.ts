@@ -224,3 +224,36 @@ export async function expectStateLayers(host: HTMLElement, opts: StateLayerOptio
   expect(findFocusRings(host)).toHaveLength(0);
   host.blur();
 }
+
+export type FocusSweep = {outer: number; inset: number; unknown: number; total: number; share: number};
+
+/**
+ * Tabs through the first `max` focusable hosts that draw a focus ring, as a keyboard user would, and checks each one with
+ * `expectFocusRing` (geometry, contrast, never zero indicators). Returns how many rings were outward-and-visible, so a screen
+ * inside an AppShell (an `overflow: hidden` root) can pin that ordinary hosts keep the single outward ring.
+ */
+export async function sweepFocusRings(max = 30): Promise<FocusSweep> {
+  await waitFor(() => expect(document.querySelectorAll('[role="button"], [role="tab"], a[href], button').length).toBeGreaterThan(8));
+  (document.activeElement as HTMLElement | null)?.blur();
+  await userEvent.keyboard('{Shift}');
+  const seen = new Set<Element>();
+  const sweep: FocusSweep = {outer: 0, inset: 0, unknown: 0, total: 0, share: 0};
+  for (let i = 0; i < max * 2 && sweep.total < max; i++) {
+    await userEvent.tab();
+    const host = document.activeElement;
+    if (!host || host === document.body || seen.has(host)) continue;
+    seen.add(host);
+    const ring = host.querySelector('[data-focus-ring]');
+    if (!ring) continue;
+    await waitFor(() => expect(ring.getAttribute('data-focus-ring')).not.toBe('pending'));
+    await waitFor(() => expectFocusRing(host));
+    const mode = ring.getAttribute('data-focus-ring');
+    sweep.total++;
+    if (mode === 'outer-visible') sweep.outer++;
+    else if (mode === 'inset') sweep.inset++;
+    else sweep.unknown++;
+  }
+  sweep.share = sweep.total ? sweep.outer / sweep.total : 0;
+  (document.activeElement as HTMLElement | null)?.blur();
+  return sweep;
+}

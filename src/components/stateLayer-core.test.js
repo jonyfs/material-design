@@ -1,6 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stateLayerOpacity, showsFocusRing, createModality} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly} from './stateLayer-core.js';
+
+test('isTranslationOnly: none and pure translations pass, anything that scales, rotates or skews does not', () => {
+  assert.equal(isTranslationOnly('none'), true);
+  assert.equal(isTranslationOnly('matrix(1, 0, 0, 1, 0, 0)'), true);
+  assert.equal(isTranslationOnly('matrix(1, 0, 0, 1, 12.5, -4)'), true);
+  assert.equal(isTranslationOnly('matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 4, 0, 1)'), true);
+  assert.equal(isTranslationOnly('matrix(2, 0, 0, 2, 0, 0)'), false);
+  assert.equal(isTranslationOnly('matrix(0.7071, 0.7071, -0.7071, 0.7071, 0, 0)'), false);
+  assert.equal(isTranslationOnly('matrix(1, 0, 0.5, 1, 0, 0)'), false);
+  assert.equal(isTranslationOnly('matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0.001, 0, 0, 0, 1)'), false, 'perspective');
+  assert.equal(isTranslationOnly('garbage'), false);
+});
+
+const clip = {left: 0, top: 0, right: 200, bottom: 100};
+const box = (l, t, r, b) => ({left: l, top: t, right: r, bottom: b});
+
+test('ringFitsInClip: a ring inside a padding box fits, one crossing an edge does not', () => {
+  assert.equal(ringFitsInClip(box(50, 20, 120, 60), clip, 0), true);
+  assert.equal(ringFitsInClip(box(0, 20, 120, 60), clip, 0), true, 'touching the edge is not cut');
+  assert.equal(ringFitsInClip(box(-1, 20, 120, 60), clip, 0), false);
+  assert.equal(ringFitsInClip(box(50, 20, 201, 60), clip, 0), false);
+  assert.equal(ringFitsInClip(box(50, -0.6, 120, 60), clip, 0), false);
+  assert.equal(ringFitsInClip(box(50, 20, 120, 100.6), clip, 0), false);
+});
+
+test('ringFitsInClip: a rounded clip cuts a ring whose corner lies outside the arc, not one along the straight edge', () => {
+  assert.equal(ringFitsInClip(box(0, 0, 40, 30), clip, 24), false);
+  assert.equal(ringFitsInClip(box(5, 5, 40, 30), clip, 24), false, 'corner point (5,5) is outside a 24px arc');
+  assert.equal(ringFitsInClip(box(10, 10, 40, 30), clip, 24), true, 'corner point (10,10) is inside it');
+  assert.equal(ringFitsInClip(box(60, 0, 120, 30), clip, 24), true, 'along the top edge, past the arc');
+  assert.equal(ringFitsInClip(box(176, 76, 195, 95), clip, 24), false, 'bottom-right arc');
+});
 
 const state = {hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16};
 
