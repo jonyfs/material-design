@@ -34,7 +34,7 @@ export function Calendar() {
       </View>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
         <Button variant="tonal" size="m" onPress={() => setDay((d) => addDays(d, -1))}>Previous day</Button>
-        <Text accessibilityLiveRegion="polite" style={[typescale.titleMedium, {color: colors.onSurface, flexGrow: 1}]}>{`${day} (${dayOf(Date.parse(`${day}T12:00:00Z`), s.tz)})`}</Text>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[typescale.titleMedium, {color: colors.onSurface, flexGrow: 1}]}>{`${day} (${dayOf(Date.parse(`${day}T12:00:00Z`), s.tz)})`}</Text>
         <Button variant="tonal" size="m" onPress={() => setDay((d) => addDays(d, 1))}>Next day</Button>
         <Button variant="text" size="m" onPress={() => setDay(s.startDay)}>Back to first day</Button>
       </View>

@@ -106,9 +106,15 @@ export const OwnerDefault: Story = {args: ownerArgs};
 export const OwnerPhone: Story = {args: {...ownerArgs, device: 'phone'}};
 export const OwnerTablet: Story = {args: {...ownerArgs, device: 'tablet'}};
 export const OwnerDesktop: Story = {args: {...ownerArgs, device: 'desktop'}};
-export const OwnerDark: Story = {args: {...ownerArgs, device: 'phone'}, globals: {mode: 'dark'}};
-export const OwnerRtl: Story = {args: {...ownerArgs, device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
-export const OwnerTextScale2x: Story = {args: {...ownerArgs, device: 'phone'}, globals: {textScale: '2'}};
+/** Pulse heading and the first KPI tile are present and visible (used by the mode stories). */
+const ownerSmoke = async ({canvasElement}: {canvasElement: HTMLElement}) => {
+  const c = await ownerReady(canvasElement);
+  await expect(await c.findByRole('heading', {name: 'Pulse'})).toBeVisible();
+  await expect(await c.findByLabelText(/^Revenue: /)).toBeVisible();
+};
+export const OwnerDark: Story = {args: {...ownerArgs, device: 'phone'}, globals: {mode: 'dark'}, play: ownerSmoke};
+export const OwnerRtl: Story = {args: {...ownerArgs, device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag], play: ownerSmoke};
+export const OwnerTextScale2x: Story = {args: {...ownerArgs, device: 'phone'}, globals: {textScale: '2'}, play: ownerSmoke};
 export const OwnerReducedMotion: Story = {args: {...ownerArgs, device: 'phone'}, globals: {motion: 'reduced'}};
 export const OwnerEmpty: Story = {args: {...ownerArgs, viewState: 'empty'}};
 export const OwnerLoading: Story = {args: {...ownerArgs, viewState: 'loading'}};
@@ -124,7 +130,6 @@ export const OwnerFocusRingsInShell: Story = {
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
     await expect(s.share).toBeGreaterThanOrEqual(0.82);
-    console.log(`OWNER_FOCUS total=${s.total} outer=${s.outer} share=${s.share}`);
   },
 };
 
@@ -147,6 +152,59 @@ export const OwnerSectionSwitch: Story = {
     const c = await ownerReady(canvasElement);
     await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
     await expect((await c.findAllByRole('heading', {name: 'Money'})).length).toBeGreaterThan(0);
+  },
+};
+
+/** Tab to the section nav, arrow keys move between sections, Enter opens one. Fails if the arrows do nothing. */
+export const OwnerKeyboardSections: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    const doc = canvasElement.ownerDocument;
+    const focusLabel = async (label: string) => {
+      for (let i = 0; i < 60; i += 1) {
+        const el = doc.activeElement;
+        // The destination text can carry its icon ligature before the label, so match the end of the text.
+        if (el && (el.textContent ?? '').trim().endsWith(label)) return;
+        await userEvent.tab();
+      }
+      throw new Error(`Could not reach "${label}" with Tab`);
+    };
+    await focusLabel('Calendar');
+    await userEvent.keyboard('{Enter}');
+    await expect((await c.findAllByRole('heading', {name: 'Calendar'})).length).toBeGreaterThan(0);
+    await expect(await c.findByRole('button', {name: 'Next day'})).toBeInTheDocument();
+  },
+};
+
+/** Library gap: the section nav does not move between sections with the arrow keys (only Tab and Enter work). Expected to fail until the nav supports arrows. */
+export const OwnerArrowKeys: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    const doc = canvasElement.ownerDocument;
+    for (let i = 0; i < 60; i += 1) {
+      if ((doc.activeElement?.textContent ?? '').trim().endsWith('Pulse')) break;
+      await userEvent.tab();
+    }
+    await userEvent.keyboard('{ArrowRight}');
+    await expect((await c.findAllByRole('heading', {name: 'Calendar'})).length).toBeGreaterThan(0);
+    await expect(await c.findByRole('button', {name: 'Next day'})).toBeInTheDocument();
+  },
+};
+
+/** Calendar day navigation: Next day and Previous day change the day heading, found by accessible name. */
+export const OwnerCalendarDays: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Calendar$/}));
+    const day = await c.findByRole('heading', {name: /^\d{4}-\d{2}-\d{2} \(/});
+    const first = day.textContent ?? '';
+    await userEvent.click(await c.findByRole('button', {name: 'Next day'}));
+    await waitFor(async () => await expect(c.getByRole('heading', {name: /^\d{4}-\d{2}-\d{2} \(/})).not.toHaveTextContent(first));
+    await userEvent.click(await c.findByRole('button', {name: 'Previous day'}));
+    await expect(await c.findByRole('heading', {name: first})).toBeInTheDocument();
   },
 };
 

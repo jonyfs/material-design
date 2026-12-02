@@ -58,8 +58,21 @@ export function Pulse() {
       <Block title="Club and past due">
         <Text style={[typescale.bodyLarge, {color: colors.onSurface}]}>{`${data.pastDue.clubMembers} club members, ${data.pastDue.clubSuspended} suspended. Subscription: ${data.pastDue.subscription.status.replace('_', ' ')}.`}</Text>
       </Block>
-      <Button variant="tonal" size="m" onPress={() => nav.push({screen: 'reviews', title: 'Reviews'})}>Open reviews</Button>
+      <QuickActions onCalendar={() => nav.select('calendar')} onMoney={() => nav.select('money')} onReviews={() => nav.push({screen: 'reviews', title: 'Reviews'})} />
     </ScrollView>
+  );
+}
+
+/** Shortcuts from the numbers to the work behind them. */
+function QuickActions({onCalendar, onMoney, onReviews}: {onCalendar: () => void; onMoney: () => void; onReviews: () => void}) {
+  const {typescale} = useTheme();
+  return (
+    <View accessibilityRole="toolbar" accessibilityLabel="Shortcuts" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+      <Button variant="tonal" size="m" onPress={onCalendar}>Open Calendar</Button>
+      <Button variant="tonal" size="m" onPress={onMoney}>Open Money</Button>
+      <Button variant="tonal" size="m" onPress={onReviews}>{`Open reviews`}</Button>
+      <Text style={[typescale.bodySmall, {width: '100%'}]}>Shortcuts open the matching section.</Text>
+    </View>
   );
 }
 
