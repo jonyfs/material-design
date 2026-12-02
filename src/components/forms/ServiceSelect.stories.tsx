@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor} from 'storybook/test';
+import {expect, userEvent, waitFor} from 'storybook/test';
 import {ServiceSelect} from './ServiceSelect';
 
 const services = [
@@ -36,5 +36,18 @@ export const AriaChecked: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[aria-checked="true"]')).not.toBeNull());
     await expect(canvasElement.querySelector('[aria-checked="false"]')).not.toBeNull();
+  },
+};
+
+/** Space toggles the focused row, as Enter does (SegmentedButton and Radio already do this on the web). */
+export const SpaceTogglesRow: Story = {
+  args: {selected: []},
+  play: async ({canvas}) => {
+    const nails = canvas.getByRole('checkbox', {name: /Manicure/});
+    nails.focus();
+    await userEvent.keyboard(' ');
+    await expect(nails).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard(' ');
+    await expect(nails).toHaveAttribute('aria-checked', 'false');
   },
 };

@@ -4,6 +4,7 @@ import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {spaceKeyHandler} from './space-key.js';
 
 /**
  * Pick one or more services, with the duration and the price adding up as you go.
@@ -55,6 +56,7 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
               accessibilityRole={multiple ? 'checkbox' : 'radio'}
               accessibilityState={{checked: on}}
               {...webProps(webAria({checked: on}))}
+              {...({onKeyDown: spaceKeyHandler(() => toggle(s.id))} as object)}
               accessibilityLabel={[s.name, formatDuration(s.minutes), price].filter(Boolean).join(', ')}
               style={[styles.row, {borderRadius: shape.medium, backgroundColor: on ? colors.secondaryContainer : colors.surfaceContainerLow}]}>
               <View style={[styles.box, {borderRadius: multiple ? 4 : 12, borderColor: on ? colors.primary : colors.outline, backgroundColor: on ? colors.primary : 'transparent'}]}>
