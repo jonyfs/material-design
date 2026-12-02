@@ -52,9 +52,23 @@ export function controlsIn(root = document) {
  * @param {Element} el
  * @param {Element | null} h
  */
-export function answersFor(el, h) {
+export function answersFor(el, h, x, y) {
   if (!h) return false;
   if (h === el || el.contains(h)) return true;
+  /* A dial touch surface (`data-md-dial-surface`) answers a press with the nearest `data-md-dial-tick` of its host. */
+  const surface = h.closest('[data-md-dial-surface]');
+  if (surface && x !== undefined) {
+    const ticks = Array.from(surface.parentElement.querySelectorAll('[data-md-dial-tick]'));
+    if (!ticks.includes(el)) return false;
+    let best = null;
+    let bestD = Infinity;
+    for (const t of ticks) {
+      const r = t.getBoundingClientRect();
+      const d = (r.left + r.width / 2 - x) ** 2 + (r.top + r.height / 2 - y) ** 2;
+      if (d < bestD) { bestD = d; best = t; }
+    }
+    return best === el;
+  }
   const host = h.closest('[data-md-touch-target]')?.parentElement;
   if (!host || !host.contains(el)) return false;
   const inside = host.querySelectorAll(CONTROL_SELECTOR);
@@ -79,7 +93,7 @@ export function measureHitTarget(el, opts = {}) {
   };
   const cx = (r.left + r.right) / 2;
   const cy = (r.top + r.bottom) / 2;
-  const owns = (x, y) => answersFor(el, document.elementFromPoint(x, y));
+  const owns = (x, y) => answersFor(el, document.elementFromPoint(x, y), x, y);
   if (!owns(cx, cy)) return null;
   /* Probe the first pixel past each rounded edge, then the next, at whole-pixel coordinates (a point on a
      half pixel is rounded by the browser, which made one side read a pixel more than the other). */
@@ -121,7 +135,7 @@ export function findStolenPresses(root = document) {
     ];
     for (const [x, y] of pts) {
       const h = document.elementFromPoint(x, y);
-      if (!h || answersFor(el, h)) continue;
+      if (!h || answersFor(el, h, x, y)) continue;
       const other = h.closest(CONTROL_SELECTOR);
       /* A transparent rounded corner of the control's own box may show what is under it; only another control counts. */
       if (other && other !== el && !other.contains(el)) {
