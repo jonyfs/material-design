@@ -100,11 +100,22 @@ test('RRULE monthly by -1 monthday and nth weekday; until; interval; exdate', ()
 
 test('expansion jumps to the window instead of walking from 2016', () => {
   const ev = { id: 'old', title: 'x', start: '2016-01-01T08:00:00-02:00', end: '2016-01-01T09:00:00-02:00', rrule: 'FREQ=DAILY' };
-  const t0 = Date.now();
-  const occ = C.expand(C.normalize(ev, SP), ...winOf('2026-11-08', '2026-11-15'), SP);
+  const norm = C.normalize(ev, SP);
+  const win = winOf('2026-11-08', '2026-11-15');
+  // Every day the walk visits costs one Date.UTC (keyToUTC inside addDays). Counting those is deterministic;
+  // a walk from 2016 makes about 4000 of them, the jump makes a few dozen.
+  const realUTC = Date.UTC;
+  let utcCalls = 0;
+  Date.UTC = (...args) => { utcCalls += 1; return realUTC(...args); };
+  let occ;
+  try {
+    occ = C.expand(norm, ...win, SP);
+  } finally {
+    Date.UTC = realUTC;
+  }
   assert.equal(occ.length, 7);
   assert.equal(C.zoned(occ[0].startMs, SP).h, 8); // wall clock kept across DST rules
-  assert.ok(Date.now() - t0 < 50);
+  assert.ok(utcCalls < 300, `expansion visited ${utcCalls} day steps, want a jump to the window`);
 });
 
 test('overrides replace and cancel occurrences', () => {
