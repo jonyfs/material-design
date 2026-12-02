@@ -4,9 +4,9 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {sweepFocusRings} from '../../testing/expectStateLayer';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
 import {AppFrame, appArgTypes, appParameters, type Device} from '../_shared';
-import {BarberSuiteApp, type BarberSuiteProps} from './App';
-import {loadTenant, queries} from './engine';
-import {money} from './fmt';
+import {BarberSuiteApp, type BarberSuiteProps} from './features/shell/App';
+import {loadTenant, queries} from './features/engine/engine';
+import {money} from './features/ui/fmt';
 
 type Args = BarberSuiteProps & {device: Device};
 const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-blade-lab', 'studio-nine'];
