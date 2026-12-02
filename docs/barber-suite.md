@@ -9,7 +9,8 @@ Everything is invented, English, ASCII only. Money is integer minor units and ne
 | File | What it is |
 | --- | --- |
 | `features/engine/model.js` (+ `.d.ts`) | Enums, the appointment status machine, money helpers, time zone helpers, the entity and foreign key catalogue |
-| `tenants/index.js` (+ `.d.ts`) | The six tenant archetypes as data, name pools, products, holidays |
+| `tenants/index.js` (+ `.d.ts`) | Registry of the six shops, name pools, products, holidays |
+| `tenants/<slug>/index.js` (+ `.d.ts`) | One shop as data (`old-mill`, `neon-fade`, `gilded-chair`, `corner-cuts`, `beard-blade-lab`, `studio-nine`) |
 | `features/engine/generate.js` (+ `.d.ts`) | `generateTenant(slug, opts)`, `generateAll(opts)`, `createWorld(opts)` (lazy per tenant) |
 | `features/engine/queries.js` (+ `.d.ts`) | Pure read functions: availability, conflicts, fees, price chain, KPIs, segments, reconciliation, agendas |
 | `features/engine/*.test.js`, `profiles/**/*.test.js` | `node:test` suites found by `pnpm test` |
@@ -196,7 +197,9 @@ Barber session state (`profiles/barber/session.js`) lives in memory only: check-
 ```
 src/apps/barbershop/
   BarberSuite.stories.tsx   story 'Apps/Barber Suite' (entry point, stays at the root)
-  tenants/                  one shop per tenant: index.js (registry, data), identity.ts, theme.tsx
+  stories/                  device story objects (one file per device, same title, IDs unchanged): phone.tsx, tablet.tsx, desktop.tsx; support.tsx holds the shared args and play helpers. Not story files: the single stories file imports them.
+  tenants/                  index.js (registry), identity.ts (registry of looks), identity-helpers.ts, helpers.js, theme.tsx
+    <slug>/                 one folder per shop: index.js (+ .d.ts) data, identity.ts look
   features/
     shell/App.tsx           BarberSuiteApp: role gate, tenant load, shell, switcher sheet, re-skin curtain
     suite/suite.tsx         context, lazy tenant hook with loading/error/ready, the demo client
