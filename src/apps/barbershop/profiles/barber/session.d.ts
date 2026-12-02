@@ -4,7 +4,7 @@ export type SessionAction =
   | {type: 'checkIn' | 'noShow'; id: string; from: string}
   | {type: 'walkIn'; name: string}
   | {type: 'serve' | 'leave'; id: string};
-export type UndoStep = {id: string; prev?: string | undefined; kind?: 'walkIn' | 'queue'};
+export type UndoStep = {id: string; prev?: string | undefined; kind?: 'walkIn' | 'queue' | 'payment'};
 export interface WalkIn { id: string; name: string }
 export interface SessionState { overrides: Record<string, string>; undo: UndoStep[]; walkIns: WalkIn[]; queue: Record<string, 'served' | 'left'> }
 export interface TimelineRow { id: string; startMs: number; endMs: number; status: string }

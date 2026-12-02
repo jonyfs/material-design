@@ -20,7 +20,7 @@ const meta = {
   argTypes: {
     ...appArgTypes,
     tenant: {control: 'select', options: TENANTS, description: 'The shop. Changes colour, shape language, type, hero art and motion together.'},
-    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Client, barber and owner are built; front desk shows a placeholder.'},
+    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Client, barber, owner and front desk are built.'},
     density: {control: 'radio', options: ['comfortable', 'compact'], description: 'Spacing between blocks.'},
     viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
     clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
@@ -93,6 +93,106 @@ export const Loading: Story = {args: {device: 'phone', viewState: 'loading'}};
 export const NewClient: Story = {
   parameters: weekStripGap, args: {device: 'phone', viewState: 'empty'}};
 export const ErrorState: Story = {args: {device: 'phone', viewState: 'error'}};
+
+/* ---- Front desk (floor, calendar, checkout, clients) ---- */
+const frontArgs: Partial<Args> = {persona: 'frontDesk', device: 'desktop'};
+const frontReady = async (canvasElement: HTMLElement) => {
+  const c = within(canvasElement);
+  await c.findByRole('radio', {name: 'Floor'}, SLOW);
+  return c;
+};
+const frontSmoke = async ({canvasElement}: {canvasElement: HTMLElement}) => {
+  const c = await frontReady(canvasElement);
+  await expect(await c.findByRole('heading', {name: 'Floor'})).toBeVisible();
+};
+
+export const FrontDeskDefault: Story = {args: frontArgs, play: frontSmoke};
+export const FrontDeskPhone: Story = {args: {...frontArgs, device: 'phone'}, play: frontSmoke};
+export const FrontDeskTablet: Story = {args: {...frontArgs, device: 'tablet'}, play: frontSmoke};
+export const FrontDeskDesktop: Story = {args: frontArgs, play: frontSmoke};
+export const FrontDeskDark: Story = {args: {...frontArgs, device: 'phone'}, globals: {mode: 'dark'}, play: frontSmoke};
+export const FrontDeskRtl: Story = {args: {...frontArgs, device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag], play: frontSmoke};
+export const FrontDeskTextScale2x: Story = {args: {...frontArgs, device: 'phone'}, globals: {textScale: '2'}, play: frontSmoke};
+export const FrontDeskReducedMotion: Story = {args: {...frontArgs, device: 'phone'}, globals: {motion: 'reduced'}};
+export const FrontDeskEmpty: Story = {args: {...frontArgs, viewState: 'empty'}};
+export const FrontDeskLoading: Story = {args: {...frontArgs, viewState: 'loading'}};
+export const FrontDeskError: Story = {args: {...frontArgs, viewState: 'error'}};
+
+/** Keyboard sweep inside the front desk AppShell: same floors as the other shells (total >= 8, outer >= 8, share >= 0.82). The measured numbers are logged. */
+export const FrontDeskFocusRingsInShell: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    await frontReady(canvasElement);
+    const s = await sweepFocusRings(30);
+    console.log('FRONT DESK FOCUS RINGS', JSON.stringify(s));
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
+  },
+};
+
+/** Check a visit in from the floor, then undo: the count of arriving visits goes down by one and back. */
+export const FrontDeskCheckInUndo: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    const before = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const count = before.length;
+    const first = before[0];
+    if (!first) throw new Error('No visit is waiting to be checked in');
+    await user.click(first);
+    await expect(await c.findByText(/checked in\./)).toBeVisible();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(count - 1);
+    await user.click(c.getByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findByText('Last action undone.')).toBeVisible();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(count);
+  },
+};
+
+/** Add a walk-in: the name is listed with its waiting status. */
+export const FrontDeskWalkIn: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    await user.type(await c.findByRole('textbox', {name: /Walk-in name/}, SLOW), 'Pat Walker');
+    await user.click(c.getByRole('button', {name: 'Add walk-in'}));
+    await expect(await c.findByText(/Walk-in Pat Walker added\./)).toBeVisible();
+    await expect(await c.findByText('Pat Walker')).toBeVisible();
+  },
+};
+
+/** Take a payment on Checkout, then undo: the button comes back. Nothing is written to the dataset. */
+export const FrontDeskTakePaymentUndo: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    const arriving = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const first = arriving[0];
+    if (!first) throw new Error('No visit is waiting to be checked in');
+    await user.click(first);
+    await expect(await c.findByText(/checked in\./)).toBeVisible();
+    await user.click(c.getByRole('radio', {name: 'Checkout'}));
+    await user.click(await c.findByRole('button', {name: /^Take payment/}, SLOW));
+    await expect(await c.findByText(/this session only/)).toBeVisible();
+    await user.click(c.getByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findByRole('button', {name: /^Take payment/})).toBeVisible();
+  },
+};
+
+/** Keyboard path: a section is reached with the keyboard and opens with Enter. */
+export const FrontDeskKeyboard: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    c.getByRole('radio', {name: 'Calendar'}).focus();
+    await user.keyboard('{Enter}');
+    await expect(await c.findByRole('heading', {name: /^Calendar/})).toBeVisible();
+  },
+};
 
 /* ---- Owner back office ---- */
 const ownerReady = async (canvasElement: HTMLElement) => {
