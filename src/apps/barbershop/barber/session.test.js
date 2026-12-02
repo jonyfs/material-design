@@ -58,3 +58,36 @@ test('a confirmed visit gets the effective status after a session override', () 
   const st = s.apply(s.initial(), {type: 'noShow', id: 'd2', from: 'confirmed'});
   assert.strictEqual(s.actionFor(visit, st, 'checkIn').from, 'no_show');
 });
+
+test('a walk-in is added to the queue and undo removes it again', () => {
+  let st = s.initial();
+  st = s.apply(st, {type: 'walkIn', name: 'Ana Lee'});
+  assert.deepStrictEqual(st.walkIns.map((w) => [w.id, w.name]), [['walk-1', 'Ana Lee']]);
+  assert.strictEqual(st.undo.length, 1);
+  st = s.undo(st);
+  assert.deepStrictEqual(st.walkIns, []);
+});
+
+test('a walk-in name must be ASCII, trimmed and 1 to 40 characters, or the add is refused', () => {
+  const st = s.initial();
+  assert.strictEqual(s.apply(st, {type: 'walkIn', name: '   '}), st);
+  assert.strictEqual(s.apply(st, {type: 'walkIn', name: `Jose ${String.fromCharCode(233)}`}), st);
+  assert.strictEqual(s.apply(st, {type: 'walkIn', name: 'x'.repeat(41)}), st);
+  assert.strictEqual(s.apply(st, {type: 'walkIn', name: '  Ana  '}).walkIns[0].name, 'Ana');
+});
+
+test('a waiting walk-in can be marked served or left once, and undo puts it back to waiting', () => {
+  let st = s.apply(s.initial(), {type: 'walkIn', name: 'Ben'});
+  st = s.apply(st, {type: 'serve', id: 'walk-1'});
+  assert.strictEqual(st.queue['walk-1'], 'served');
+  assert.strictEqual(s.apply(st, {type: 'leave', id: 'walk-1'}), st);
+  st = s.undo(st);
+  assert.strictEqual(st.queue['walk-1'], undefined);
+  st = s.apply(st, {type: 'leave', id: 'walk-1'});
+  assert.strictEqual(st.queue['walk-1'], 'left');
+});
+
+test('serve and leave for an unknown walk-in change nothing', () => {
+  const st = s.initial();
+  assert.strictEqual(s.apply(st, {type: 'serve', id: 'walk-9'}), st);
+});

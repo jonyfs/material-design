@@ -9,7 +9,7 @@ import {BarberSuiteApp, type BarberSuiteProps} from './App';
 type Args = BarberSuiteProps & {device: Device};
 const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-blade-lab', 'studio-nine'];
 
-const defaultArgs: Args = {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', clock: 'anchor', contested: false};
+const defaultArgs: Args = {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', clock: 'anchor', contested: false, barberTab: 'today'};
 
 const meta = {
   title: 'Apps/Barber Suite',
@@ -23,11 +23,12 @@ const meta = {
     viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
     clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
     contested: {control: 'boolean', description: 'A scripted rival takes the first time you confirm, so the slot-taken and waitlist path shows.'},
+    barberTab: {control: 'select', options: ['today', 'week', 'queue', 'clients', 'me'], description: 'The barber section that opens first (persona Barber only).'},
   },
   args: defaultArgs,
   render: (a: Args) => (
     <AppFrame device={a.device}>
-      <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} clock={a.clock} contested={a.contested} />
+      <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}-${a.barberTab}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} clock={a.clock} contested={a.contested} barberTab={a.barberTab} />
     </AppFrame>
   ),
 } satisfies Meta<Args>;
@@ -329,7 +330,11 @@ const barberArgs = {persona: 'barber' as const, device: 'phone' as const, tenant
 
 /** Default: the barber's day, timeline with the now line and the time-off blocks. */
 export const BarberDefault: Story = {name: 'Barber: default', args: barberArgs,
-  play: async ({canvasElement}) => { await barberReady(canvasElement); },
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    // neon-fade is open on the anchor day, so the now line is placed in the timeline with its label.
+    await expect(await c.findByLabelText(/^Now, /)).toBeInTheDocument();
+  },
 };
 export const BarberPhone: Story = {name: 'Barber: phone', args: {...barberArgs, device: 'phone'}};
 export const BarberTablet: Story = {name: 'Barber: tablet', args: {...barberArgs, device: 'tablet'}};
@@ -338,11 +343,11 @@ export const BarberDesktop: Story = {
   args: {...barberArgs, device: 'desktop'},
   play: async ({canvasElement}) => {
     const c = await barberReady(canvasElement);
-    // The footer (undo, switch) shares the content column with the Today heading: same left edge.
-    const heading = await c.findByRole('heading', {name: 'Today'});
-    const note = await c.findByText('Queue, Clients and Me arrive in the next release.');
+    // The footer buttons (undo, switch) share one content column: same left edge.
+    const undo = await c.findByRole('button', {name: 'Undo last action'});
+    const sw = await c.findByRole('button', {name: /Switch shop or view/});
     const left = (el: Element) => el.getBoundingClientRect().left;
-    await expect(Math.abs(left(note) - left(heading))).toBeLessThanOrEqual(1);
+    await expect(Math.abs(left(undo) - left(sw))).toBeLessThanOrEqual(1);
   },
 };
 export const BarberDark: Story = {name: 'Barber: dark', args: barberArgs, globals: {mode: 'dark'}};
@@ -425,5 +430,241 @@ export const BarberKeyboardOnly: Story = {
     await expect(isCheckIn()).toBe(true);
     await userEvent.keyboard('{Enter}');
     await within(canvasElement).findByText(/Checked in /);
+  },
+};
+
+/* Barber sections Queue, Clients and Me. Each opens by the barberTab control; the keyboard stories start on Today and tab to the section. */
+type BarberTabArg = 'today' | 'week' | 'queue' | 'clients' | 'me';
+const barberTabArgs = (barberTab: BarberTabArg, extra: Partial<Args> = {}) => ({...barberArgs, barberTab, ...extra});
+const screenReady = async (canvasElement: HTMLElement, heading: string) => {
+  const c = within(canvasElement);
+  await c.findByRole('heading', {name: heading}, SLOW);
+  return c;
+};
+/** Tab from the focused element until the matcher accepts it; the tab bar, the fields and the buttons are all in the tab order. */
+const tabTo = async (matches: (el: Element) => boolean) => {
+  for (let i = 0; i < 80 && !matches(document.activeElement ?? document.body); i++) await userEvent.tab();
+  return matches(document.activeElement ?? document.body);
+};
+const named = (name: RegExp | string) => (el: Element) => {
+  const label = el.getAttribute('aria-label') ?? el.textContent ?? '';
+  return typeof name === 'string' ? label === name : name.test(label);
+};
+
+/** Queue: the default, the viewports and the modes, then the empty state and a walk-in with serve and undo. */
+export const BarberQueueDefault: Story = {name: 'Barber queue: default', args: barberTabArgs('queue'),
+  play: async ({canvasElement}) => { await screenReady(canvasElement, 'Queue'); },
+};
+export const BarberQueuePhone: Story = {name: 'Barber queue: phone', args: barberTabArgs('queue', {device: 'phone'})};
+export const BarberQueueTablet: Story = {name: 'Barber queue: tablet', args: barberTabArgs('queue', {device: 'tablet'})};
+export const BarberQueueDesktop: Story = {name: 'Barber queue: desktop', args: barberTabArgs('queue', {device: 'desktop'})};
+export const BarberQueueDark: Story = {name: 'Barber queue: dark', args: barberTabArgs('queue'), globals: {mode: 'dark'}};
+export const BarberQueueRtl: Story = {name: 'Barber queue: right to left', args: barberTabArgs('queue'), globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
+export const BarberQueueTextScale2x: Story = {name: 'Barber queue: text scale 2x', args: barberTabArgs('queue'), globals: {textScale: '2'}};
+export const BarberQueueReducedMotion: Story = {name: 'Barber queue: reduced motion', args: barberTabArgs('queue'), globals: {motion: 'reduced'}};
+export const BarberQueueEmpty: Story = {
+  name: 'Barber queue: nobody waiting',
+  args: barberTabArgs('queue', {viewState: 'empty'}),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Queue');
+    await expect(await c.findByText('Nobody in the queue')).toBeInTheDocument();
+  },
+};
+/** Visible on the phone: laid out, inside the viewport, and the topmost hit at its centre (a clipping scroll region fails this). */
+const expectVisible = async (canvasElement: HTMLElement, c: ReturnType<typeof within>, text: string, scroll = false) => {
+  const win = canvasElement.ownerDocument.defaultView ?? window;
+  const el = await c.findByText(text);
+  if (scroll) el.scrollIntoView({block: 'center'});
+  const box = el.getBoundingClientRect();
+  expect(box.width, `${text}: width`).toBeGreaterThan(0);
+  expect(box.height, `${text}: height`).toBeGreaterThan(0);
+  expect(box.top, `${text}: top in viewport`).toBeGreaterThanOrEqual(0);
+  expect(box.bottom, `${text}: bottom in viewport`).toBeLessThanOrEqual(win.innerHeight);
+  // The web touch target is an invisible aria-hidden overlay (no paint): skip it when checking what is on top.
+  const top = win.document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    .find((h) => !h.hasAttribute('data-md-touch-target')) ?? null;
+  expect(top !== null && el.contains(top), `${text}: clipped or covered`).toBe(true);
+};
+/** Phone, light, nobody waiting: the headline and the body of the empty state must be laid out and inside the viewport, not only the icon tile. */
+export const BarberQueueEmptyPhone: Story = {
+  name: 'Barber queue: nobody waiting, phone',
+  args: barberTabArgs('queue', {viewState: 'empty', device: 'phone'}),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Queue');
+    await expectVisible(canvasElement, c, 'Nobody in the queue');
+    await expectVisible(canvasElement, c, 'Add a walk-in below, or wait for the waitlist to ask for your chair.');
+  },
+};
+/** Phone, light, no hours and no time off: both empty states must show their headline and body, not clip below the scroll region. */
+export const BarberMeEmptyPhone: Story = {
+  name: 'Barber me: no hours and no time off, phone',
+  args: barberTabArgs('me', {viewState: 'empty', device: 'phone'}),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Me');
+    await expectVisible(canvasElement, c, 'No working hours set');
+    await expectVisible(canvasElement, c, 'The owner has not set hours on your chair yet.');
+    // The second block sits below the phone's first screen; it must be reachable by scrolling, which this asserts.
+    await expectVisible(canvasElement, c, 'No time off planned', true);
+    await expectVisible(canvasElement, c, 'Time off that has not ended yet shows here.', true);
+  },
+};
+/** A walk-in is added, marked served, and the two undo steps take it back out, each announced. */
+export const BarberQueueWalkInUndo: Story = {
+  name: 'Barber queue: add a walk-in, serve, undo',
+  args: barberTabArgs('queue'),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Queue');
+    await userEvent.type(await c.findByRole('textbox', {name: /Walk-in name/}), 'Bea Ross');
+    await userEvent.click(await c.findByRole('button', {name: 'Add walk-in to the queue'}));
+    await expect(await c.findByText(/Walk-in Bea Ross added/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Mark Bea Ross served'}));
+    await expect(await c.findByText(/Bea Ross marked served/)).toBeInTheDocument();
+    await expect(c.queryByRole('button', {name: 'Mark Bea Ross served'})).toBeNull();
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findByRole('button', {name: 'Mark Bea Ross served'})).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findByText('Walk-in removed.')).toBeInTheDocument();
+    await expect(c.queryByText('Bea Ross')).toBeNull();
+  },
+};
+/** Keyboard only: tab to the Queue section, type a walk-in name, tab to the add button and press Enter. */
+export const BarberQueueKeyboard: Story = {
+  name: 'Barber queue: keyboard only',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    await expect(await tabTo(named('Queue'))).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await screenReady(canvasElement, 'Queue');
+    await expect(await tabTo((el) => el.getAttribute('aria-label') === 'Walk-in name')).toBe(true);
+    await userEvent.keyboard('Cy Park');
+    await expect(await tabTo(named('Add walk-in to the queue'))).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await expect(await c.findByText(/Walk-in Cy Park added/)).toBeInTheDocument();
+  },
+};
+
+/** Clients: the default, the viewports and the modes, the empty state, search with a client detail, and the keyboard path. */
+export const BarberClientsDefault: Story = {name: 'Barber clients: default', args: barberTabArgs('clients'),
+  play: async ({canvasElement}) => { await screenReady(canvasElement, 'Clients'); },
+};
+export const BarberClientsPhone: Story = {name: 'Barber clients: phone', args: barberTabArgs('clients', {device: 'phone'})};
+export const BarberClientsTablet: Story = {name: 'Barber clients: tablet', args: barberTabArgs('clients', {device: 'tablet'})};
+export const BarberClientsDesktop: Story = {name: 'Barber clients: desktop', args: barberTabArgs('clients', {device: 'desktop'})};
+export const BarberClientsDark: Story = {name: 'Barber clients: dark', args: barberTabArgs('clients'), globals: {mode: 'dark'}};
+export const BarberClientsRtl: Story = {name: 'Barber clients: right to left', args: barberTabArgs('clients'), globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
+export const BarberClientsTextScale2x: Story = {name: 'Barber clients: text scale 2x', args: barberTabArgs('clients'), globals: {textScale: '2'}};
+export const BarberClientsReducedMotion: Story = {name: 'Barber clients: reduced motion', args: barberTabArgs('clients'), globals: {motion: 'reduced'}};
+export const BarberClientsEmpty: Story = {
+  name: 'Barber clients: no clients yet',
+  args: barberTabArgs('clients', {viewState: 'empty'}),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByText('No clients yet', {}, SLOW)).toBeInTheDocument();
+    await expect(c.queryByRole('textbox', {name: /Search clients/})).toBeNull();
+  },
+};
+/** Search narrows the list (the count says how many), a client opens with the visit history and notes, and Back returns. */
+export const BarberClientsSearchDetail: Story = {
+  name: 'Barber clients: search, open a client, back',
+  args: barberTabArgs('clients'),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Clients');
+    const rowName = (el: Element) => (el.getAttribute('aria-label') ?? '').replace(/, \d+ visits?, last .*$/, '');
+    const rows = await c.findAllByRole('button', {name: /, \d+ visits?, last /}, SLOW);
+    const probe = rowName(rows[0]).slice(0, 4);
+    await userEvent.type(await c.findByRole('textbox', {name: /Search clients/}), probe);
+    await expect(await c.findByText(/^\d+ of \d+ clients$/)).toBeInTheDocument();
+    const shown = c.getAllByRole('button', {name: /, \d+ visits?, last /});
+    await expect(shown.length).toBeGreaterThanOrEqual(1);
+    await expect(shown.every((el) => rowName(el).toLowerCase().includes(probe.toLowerCase()))).toBe(true);
+    const name = rowName(shown[0]);
+    await userEvent.click(shown[0]);
+    await expect(await c.findByRole('heading', {name})).toBeInTheDocument();
+    await expect(await c.findByText('Visits with you')).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Back to clients'}));
+    await expect(await c.findByRole('heading', {name: 'Clients'})).toBeInTheDocument();
+  },
+};
+/** Keyboard only: tab to Clients, Enter, tab to a client row, Enter, tab to Back, Enter. */
+export const BarberClientsKeyboard: Story = {
+  name: 'Barber clients: keyboard only',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    await expect(await tabTo(named('Clients'))).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await screenReady(canvasElement, 'Clients');
+    await expect(await tabTo((el) => /, \d+ visits?, last /.test(el.getAttribute('aria-label') ?? ''))).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await expect(await c.findByText('Visits with you')).toBeInTheDocument();
+    await expect(await tabTo(named('Back to clients'))).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await expect(await c.findByRole('heading', {name: 'Clients'})).toBeInTheDocument();
+  },
+};
+
+/** Me: the working hours and time off as a summary, with the honest note that editing is an owner action. */
+export const BarberMeDefault: Story = {name: 'Barber me: default', args: barberTabArgs('me'),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Me');
+    await expect(await c.findByText(/Changing them is an owner action in a later release/)).toBeInTheDocument();
+    await expect(await c.findByRole('heading', {name: 'Working hours'})).toBeInTheDocument();
+  },
+};
+export const BarberMePhone: Story = {name: 'Barber me: phone', args: barberTabArgs('me', {device: 'phone'})};
+export const BarberMeTablet: Story = {name: 'Barber me: tablet', args: barberTabArgs('me', {device: 'tablet'})};
+export const BarberMeDesktop: Story = {name: 'Barber me: desktop', args: barberTabArgs('me', {device: 'desktop'})};
+export const BarberMeDark: Story = {name: 'Barber me: dark', args: barberTabArgs('me'), globals: {mode: 'dark'}};
+export const BarberMeRtl: Story = {name: 'Barber me: right to left', args: barberTabArgs('me'), globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
+export const BarberMeTextScale2x: Story = {name: 'Barber me: text scale 2x', args: barberTabArgs('me'), globals: {textScale: '2'}};
+export const BarberMeReducedMotion: Story = {name: 'Barber me: reduced motion', args: barberTabArgs('me'), globals: {motion: 'reduced'}};
+export const BarberMeEmpty: Story = {
+  name: 'Barber me: no hours and no time off',
+  args: barberTabArgs('me', {viewState: 'empty'}),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Me');
+    await expect(await c.findByText('No working hours set')).toBeInTheDocument();
+    await expect(await c.findByText('No time off planned')).toBeInTheDocument();
+  },
+};
+/** Keyboard only: from Today, tab to the Me section and press Enter. */
+export const BarberMeKeyboard: Story = {
+  name: 'Barber me: keyboard only',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await barberReady(canvasElement);
+    await expect(await tabTo(named('Me'))).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await screenReady(canvasElement, 'Me');
+  },
+};
+
+/** Barber shell: dark on desktop, and the keyboard focus ring sweep at desktop width (the barber counterpart of FocusRingsInShell). */
+export const BarberDesktopDark: Story = {name: 'Barber: desktop dark', args: {...barberArgs, device: 'desktop'}, globals: {mode: 'dark'},
+  play: async ({canvasElement}) => { await barberReady(canvasElement); },
+};
+export const BarberFocusRingsInShell: Story = {
+  name: 'Barber: focus rings in shell',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await barberReady(canvasElement);
+    const s = await sweepFocusRings(30);
+    // Measured (headless Chromium, desktop frame, Neon Fade, barber Today): outer 20, inset 2, unknown 0, total 22, share 20/22 = 0.909.
+    // Floors as in the other apps: total >= 8 and outer >= 8. The share floor is the measured share minus one host of 22, (20-1)/22 = 0.863, so one more host flipping to inset fails.
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.86);
+  },
+};
+
+/** The barber states from the shared tenant load: a skeleton while the shop loads, and the error with Try again. */
+export const BarberLoading: Story = {name: 'Barber: loading', args: {...barberArgs, viewState: 'loading'}};
+export const BarberError: Story = {
+  name: 'Barber: load error',
+  args: {...barberArgs, viewState: 'error'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByText(/Could not load this shop/, {}, SLOW)).toBeInTheDocument();
   },
 };

@@ -189,7 +189,9 @@ Known simplifications: platform fee is always 0 (the platform only records payme
 
 ## UI
 
-The client view is built; the barber, owner and front desk views show an honest "coming in the next release" placeholder (themed, no fake screens). The owner and barber views arrive in later changes; they consume this engine and do not change it.
+The client view and the barber view are built. The barber view has five sections: Today and Week (the day agenda, check-in and no-show with undo), Queue (walk-ins added to the session queue, marked served or left, and the engine waitlist matched to each open gap), Clients (search, a virtualised list, one client's visit history and the notes the barber may read) and Me (working hours and time off, read only; editing is an owner action in a later release). The owner and front desk views still show an honest "coming in the next release" placeholder (themed, no fake screens). The owner view arrives in a later change; it consumes this engine and does not change it.
+
+Barber session state (`barber/session.js`) lives in memory only: check-ins, no-shows, walk-ins and queue marks are overrides and rows of one undo stack. The dataset is never mutated. The pure view models (`barber/queueModel.js`, `barber/clientsModel.js`, `barber/meModel.js`) are tested with `node:test`.
 
 ```
 src/apps/barbershop/
