@@ -257,3 +257,48 @@ export async function sweepFocusRings(max = 30): Promise<FocusSweep> {
   (document.activeElement as HTMLElement | null)?.blur();
   return sweep;
 }
+
+/**
+ * For a row that is already keyboard-focused by the story (a listbox that moves focus with the arrow keys and closes on Tab, so
+ * `expectStateLayers` cannot Tab to it): the focus layer shows at `state.focus`, with the keyboard ring, shaped like the row.
+ */
+export async function expectKeyboardFocusLayer(host: HTMLElement, opts: StateLayerOptions = {}) {
+  await waitFor(() => expect(host).toHaveFocus());
+  await waitFor(() => expect(layerOpacity(host)).toBeCloseTo(state.focus, 2));
+  await waitFor(() => expectFocusRing(host));
+  expectPlacement(host, opts);
+}
+
+/**
+ * For rows that never show a focus layer from a Tab stop: none at rest, `state.hover` while hovered, `state.pressed` while pressed,
+ * and the layer sits inside the row shaped like it. The press is released over the row; when the row's own action unmounts it the
+ * final check is skipped.
+ */
+export async function expectPointerLayers(host: HTMLElement, opts: StateLayerOptions = {}) {
+  const near = (got: number, want: number) => expect(got).toBeCloseTo(want, 2);
+  await waitFor(() => near(layerOpacity(host), 0));
+  await userEvent.hover(host);
+  await waitFor(() => near(layerOpacity(host), state.hover));
+  expectPlacement(host, opts);
+  await userEvent.unhover(host);
+  await waitFor(() => near(layerOpacity(host), 0));
+  const keepBlurred = (e: Event) => e.preventDefault();
+  host.addEventListener('mousedown', keepBlurred);
+  try {
+    await userEvent.pointer({keys: '[MouseLeft>]', target: host});
+    await waitFor(() => near(layerOpacity(host), state.pressed));
+  } finally {
+    host.removeEventListener('mousedown', keepBlurred);
+  }
+  await userEvent.pointer({keys: '[/MouseLeft]'});
+  await userEvent.unhover(host);
+  /* The press focuses the host; that is pointer focus, which the layer ignores once the button is up (as in expectStateLayers). */
+  if (document.activeElement === host) host.blur();
+  /* As in expectStateLayers, a real click after the held press settles the press; the pointer has left and the click is not keyboard focus. */
+  if (host.isConnected) {
+    await userEvent.click(host);
+    await userEvent.unhover(host);
+    if (document.activeElement === host) host.blur();
+  }
+  if (host.isConnected) await waitFor(() => near(layerOpacity(host), 0));
+}

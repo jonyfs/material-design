@@ -2,6 +2,8 @@ import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {fieldTones} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
@@ -169,10 +171,13 @@ export function Select({
                   accessibilityState={{selected: on}}
                   /* react-native-web 0.21 does not map accessibilityState, so the web gets aria-selected itself. */
                   {...webProps({role: 'option', 'aria-selected': on})}
-                  style={({hovered}: any) => [styles.item, on ? {backgroundColor: colors.secondaryContainer} : hovered ? {backgroundColor: colors.onSurface + '14'} : null]}>
+                  style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
                   <Text style={{flexShrink: 1, fontSize: 16, lineHeight: 24, color: on ? colors.onSecondaryContainer : colors.onSurface}}>{o.label}</Text>
                   {/* A second signal besides the container colour (WCAG 1.4.1). */}
                   {on ? <Icon name="check" size={24} color={colors.onSecondaryContainer} /> : null}
+                  </>)}
                 </Pressable>
               );
             })}

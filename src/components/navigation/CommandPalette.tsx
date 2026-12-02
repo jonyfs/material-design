@@ -3,6 +3,8 @@ import {View, Text, TextInput, Pressable, ScrollView, StyleSheet, useModalFocus}
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * ⌘K — jump to any screen or run any command by typing.
@@ -86,9 +88,12 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
                 {head ? <Text style={[typescale.labelMedium, styles.group, {color: colors.onSurfaceVariant}]}>{head}</Text> : null}
                 <Pressable nativeID={id + '-' + i} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => setHi(i)}
                   style={[styles.row, {borderRadius: shape.medium}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                  {({pressed, hovered}: PressState) => (<>
+                  <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} />
                   {c.icon ? <Icon name={c.icon} size={20} color={on ? colors.onSecondaryContainer : colors.onSurfaceVariant} /> : null}
                   <Text style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{c.label}</Text>
                   {c.shortcut ? <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{c.shortcut}</Text> : null}
+                  </>)}
                 </Pressable>
               </React.Fragment>
             );

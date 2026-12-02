@@ -4,6 +4,8 @@ import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps, type KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {TextField} from './TextField';
 
 /**
@@ -162,8 +164,11 @@ export function Autocomplete({
                     onPress={() => commit(o)}
                     onHoverIn={() => setHi(i)}
                     style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+                    {({pressed, hovered}: PressState) => (<>
+                    <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} />
                     <Text style={[typescale.bodyLarge, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{highlight(o.label)}</Text>
                     {o.supporting ? <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{o.supporting}</Text> : null}
+                    </>)}
                   </Pressable>
                 );
               }) : (

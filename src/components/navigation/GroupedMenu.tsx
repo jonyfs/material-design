@@ -1,9 +1,10 @@
 import React from 'react';
-import type {PressableStateCallbackType} from 'react-native';
 import {View, Text, Pressable, StyleSheet, useModalFocus, useRovingFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {spaceKeyHandler} from '../forms/space-key.js';
 import {nextSelection, itemRole, isChecked, flattenGroups, type MenuSelectionMode} from './menuSelection.js';
 
@@ -55,11 +56,13 @@ export interface GroupedMenuProps {
 const DEFAULT_LABELS = {menu: 'Menu'};
 const NONE: string[] = [];
 
+const ITEM_RADIUS = 12;
+
 const styles = StyleSheet.create({
   surface: {minWidth: 220, maxWidth: '100%', gap: 2, alignSelf: 'flex-start'},
   group: {borderRadius: 16, paddingVertical: 4, overflow: 'hidden'},
   heading: {paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4},
-  item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 16, marginHorizontal: 4, marginVertical: 1, borderRadius: 12},
+  item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 16, marginHorizontal: 4, marginVertical: 1, borderRadius: ITEM_RADIUS},
   check: {width: 24, height: 24, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -109,17 +112,20 @@ export function GroupedMenu({open = true, groups, onSelectionChange, onAction, o
                   onPress={press}
                   disabled={it.disabled}
                   accessibilityState={{disabled: !!it.disabled, checked}}
-                  style={({hovered}: PressableStateCallbackType & {hovered?: boolean}) => [
+                  style={[
                     styles.item,
-                    checked ? {backgroundColor: colors.secondaryContainer} : hovered && !it.disabled ? {backgroundColor: colors.onSurface + '14'} : null,
+                    checked ? {backgroundColor: colors.secondaryContainer} : null,
                     it.disabled ? {opacity: 0.38} : null,
                   ]}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={checked ? colors.onSecondaryContainer : colors.onSurface} radius={ITEM_RADIUS} pressed={pressed && !it.disabled} hovered={hovered && !it.disabled} focused={focused && !it.disabled} />
                   {mode !== 'none' ? (
                     <View style={styles.check}>{checked ? <Icon name="check" size={20} color={colors.onSecondaryContainer} /> : null}</View>
                   ) : null}
                   {it.icon}
                   <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: checked ? colors.onSecondaryContainer : colors.onSurface}]}>{it.label}</Text>
                   {it.trailing ? <Text style={[typescale.labelLarge, {flexShrink: 0, color: colors.onSurfaceVariant}]}>{it.trailing}</Text> : null}
+                  </>)}
                 </Pressable>
               );
             })}
