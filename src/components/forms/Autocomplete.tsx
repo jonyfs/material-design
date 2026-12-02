@@ -75,6 +75,8 @@ export function Autocomplete({
   const id = React.useMemo(() => 'ac' + ++uid, []);
   const [open, setOpen] = React.useState(false);
   const [hi, setHi] = React.useState(-1);
+  /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
+  const [byKey, setByKey] = React.useState(true);
   const results = value.length >= minChars ? filter(value, options).slice(0, maxResults) : [];
   const showList = open && value.length >= minChars;
 
@@ -90,8 +92,8 @@ export function Autocomplete({
 
   const onKeyPress = (e: KeyEvent) => {
     const k = e.nativeEvent.key;
-    if (k === 'ArrowDown') { e.preventDefault?.(); setOpen(true); setHi((h) => Math.min(results.length - 1, h + 1)); }
-    else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(-1, h - 1)); }
+    if (k === 'ArrowDown') { e.preventDefault?.(); setOpen(true); setByKey(true); setHi((h) => Math.min(results.length - 1, h + 1)); }
+    else if (k === 'ArrowUp') { e.preventDefault?.(); setByKey(true); setHi((h) => Math.max(-1, h - 1)); }
     else if (k === 'Escape') { setOpen(false); setHi(-1); }
     else if (k === 'Enter') {
       if (hi >= 0 && results[hi]) { e.preventDefault?.(); commit(results[hi]); }
@@ -123,7 +125,7 @@ export function Autocomplete({
           error={error}
           errorText={errorText}
           disabled={disabled}
-          onChangeText={(t) => { onChangeText?.(t); setOpen(true); }}
+          onChangeText={(t) => { onChangeText?.(t); setOpen(true); setByKey(true); }}
           onFocus={() => setOpen(true)}
           /* Deferred so a tap on an option lands before the list unmounts. */
           onBlur={() => { clearTimeout(blurTimer.current); blurTimer.current = setTimeout(() => setOpen(false), 120); }}
@@ -162,10 +164,10 @@ export function Autocomplete({
                     /* Focus stays in the input (aria-activedescendant); options must not be tab stops. */
                     tabIndex={-1}
                     onPress={() => commit(o)}
-                    onHoverIn={() => setHi(i)}
+                    onHoverIn={() => { setByKey(false); setHi(i); }}
                     style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                     {({pressed, hovered}: PressState) => (<>
-                    <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} />
+                    <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} focused={on && byKey} />
                     <Text style={[typescale.bodyLarge, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{highlight(o.label)}</Text>
                     {o.supporting ? <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{o.supporting}</Text> : null}
                     </>)}

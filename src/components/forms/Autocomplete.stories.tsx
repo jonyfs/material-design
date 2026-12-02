@@ -3,7 +3,7 @@ import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete} from './Autocomplete';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {expectPointerLayers} from '../../testing/expectStateLayer';
+import {expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
@@ -70,7 +70,7 @@ export const HitTarget200: Story = {
   },
 };
 
-/** Web: hover and press tint a suggestion with the state-layer tokens. Focus stays in the input (aria-activedescendant), so a row has no focus layer. */
+/** Web: hover and press tint a suggestion with the state-layer tokens. The keyboard-active row is covered by ActiveRow. */
 export const StateLayers: Story = {
   args: {value: 'a'},
   play: async ({canvasElement}) => {
@@ -80,3 +80,23 @@ export const StateLayers: Story = {
     await expectPointerLayers(canvas.getAllByRole('option')[1]);
   },
 };
+
+const activeRow: Story['play'] = async ({canvasElement}) => {
+  const canvas = within(canvasElement);
+  const input = canvas.getByRole('combobox');
+  await userEvent.click(input);
+  await waitFor(() => expect(canvas.getAllByRole('option').length).toBeGreaterThan(2));
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  const rows = canvas.getAllByRole('option');
+  await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', rows[1].id));
+  await expectActiveRow(rows[1]);
+  await userEvent.keyboard('{ArrowDown}');
+  await expectActiveRow(canvas.getAllByRole('option')[2]);
+  /* The pointer moves the active row too, but paints only the hover layer. */
+  await userEvent.hover(canvas.getAllByRole('option')[0]);
+  await expectNoActiveIndicator(canvas.getAllByRole('option')[0]);
+};
+
+/** Web: DOM focus stays in the input, so the active row is driven by the index and shows the focus layer and a 3:1 ring after arrow keys, but not under the pointer. */
+export const ActiveRow: Story = {args: {value: 'a'}, play: activeRow};
+export const ActiveRowDark: Story = {args: {value: 'a'}, globals: {mode: 'dark'}, play: activeRow};

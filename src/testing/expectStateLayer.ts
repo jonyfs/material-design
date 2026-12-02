@@ -92,7 +92,7 @@ function findFocusRings(host: Element): Element[] {
  * the attribute must agree with the geometry, a clipped ring must not have switched the browser outline off, and with the ring
  * showing unclipped the browser outline must be off (one indicator).
  */
-export function expectFocusRing(host: Element) {
+export function expectFocusRing(host: Element, domFocus = true) {
   const rings = findFocusRings(host);
   expect(rings.length).toBeGreaterThan(0);
   const hs = getComputedStyle(host);
@@ -110,11 +110,13 @@ export function expectFocusRing(host: Element) {
       for (const under of ringBackdrops(ring)) {
         expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
       }
-      expect(outlineVisible).toBe(false);
+      if (domFocus) expect(outlineVisible).toBe(false);
     } else {
       /* Anything not proved visible keeps the browser outline: two indicators beat zero. */
       if (mode === 'inset') expect(geo).toBe('inset');
-      expect(outlineVisible).toBe(true);
+      /* A row that only the index marks active has no DOM focus, so no browser outline exists to keep: its ring must then be unclipped. */
+      if (domFocus) expect(outlineVisible).toBe(true);
+      else expect(ringIsClipped(ring)).toBe(false);
       if (!ringIsClipped(ring)) {
         for (const under of ringBackdrops(ring)) {
           expect(contrastRatio(compositeOver(s.borderTopColor, under), under)).toBeGreaterThanOrEqual(3);
@@ -301,4 +303,43 @@ export async function expectPointerLayers(host: HTMLElement, opts: StateLayerOpt
     if (document.activeElement === host) host.blur();
   }
   if (host.isConnected) await waitFor(() => near(layerOpacity(host), 0));
+}
+
+/** What the ring of an active row is judged against: the surface the row sits on (its ancestors' fills, not the row's own). */
+function surfaceAround(host: Element): Rgba {
+  const chain: Element[] = [];
+  for (let n = host.parentElement; n; n = n.parentElement) chain.push(n);
+  return paintedUnder(chain);
+}
+
+/** The ring, the layer opacity and the contrast of the indicator against the surface the row sits on, as measured. */
+export function measureActiveRow(host: HTMLElement) {
+  const ring = findFocusRings(host)[0];
+  const surface = surfaceAround(host);
+  const fill = compositeOver(getComputedStyle(host).backgroundColor, surface);
+  return {
+    layer: layerOpacity(host),
+    ring: ring ? getComputedStyle(ring).borderTopColor : null,
+    ringContrast: ring ? contrastRatio(compositeOver(getComputedStyle(ring).borderTopColor, surface), surface) : 0,
+    fillContrast: contrastRatio(fill, surface),
+  };
+}
+
+/**
+ * For the row a combobox marks active while DOM focus stays in its input (`aria-activedescendant`): driven by the active index, so the
+ * row shows the focus layer at `state.focus` and a ring reading at least 3:1 (WCAG 1.4.11) against the surface the list sits on,
+ * without `toHaveFocus`. Returns the measurement for the PR.
+ */
+export async function expectActiveRow(host: HTMLElement, opts: StateLayerOptions = {}) {
+  await waitFor(() => expect(layerOpacity(host)).toBeCloseTo(state.focus, 2));
+  await waitFor(() => expectFocusRing(host, false));
+  expect(measureActiveRow(host).ringContrast).toBeGreaterThanOrEqual(3);
+  expectPlacement(host, opts);
+  return measureActiveRow(host);
+}
+
+/** The pointer is over a row the list has made active: no keyboard indicator, only the hover layer. */
+export async function expectNoActiveIndicator(host: HTMLElement) {
+  await waitFor(() => expect(layerOpacity(host)).toBeCloseTo(state.hover, 2));
+  expect(findFocusRings(host).length).toBe(0);
 }

@@ -38,8 +38,10 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   const {colors, typescale, shape, elevation} = useTheme();
   const [q, setQ] = React.useState('');
   const [hi, setHi] = React.useState(0);
+  /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
+  const [byKey, setByKey] = React.useState(true);
   const id = React.useMemo(() => 'cmd' + ++uid, []);
-  React.useEffect(() => { if (open) { setQ(''); setHi(0); } }, [open]);
+  React.useEffect(() => { if (open) { setQ(''); setHi(0); setByKey(true); } }, [open]);
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -50,8 +52,8 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   const runAt = (i: number) => { const c = list[i]; if (c) { onClose?.(); c.run?.(); } };
   const onKey = (e: {nativeEvent: {key: string}; preventDefault?: () => void}) => {
     const k = e.nativeEvent.key;
-    if (k === 'ArrowDown') { e.preventDefault?.(); setHi((h) => Math.min(list.length - 1, h + 1)); }
-    else if (k === 'ArrowUp') { e.preventDefault?.(); setHi((h) => Math.max(0, h - 1)); }
+    if (k === 'ArrowDown') { e.preventDefault?.(); setByKey(true); setHi((h) => Math.min(list.length - 1, h + 1)); }
+    else if (k === 'ArrowUp') { e.preventDefault?.(); setByKey(true); setHi((h) => Math.max(0, h - 1)); }
     else if (k === 'Enter') {
       /* Cancel the key's default action: runAt closes the palette and useModalFocus hands focus back to the trigger inside this
          keydown, so without it the browser delivers the same Enter to the trigger and its onPress opens an empty palette again. */
@@ -72,7 +74,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
           <Icon name="search" size={22} color={colors.onSurfaceVariant} />
           {/* No ring: the palette is modal, this is its only field and it is focused on open; the
               header's divider and the caret mark it. A 3dp ring inside the header doubled the frame. */}
-          <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); }} onKeyPress={onKey}
+          <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); setByKey(true); }} onKeyPress={onKey}
             placeholder={placeholder} placeholderTextColor={colors.onSurfaceVariant}
             role="combobox" aria-expanded aria-controls={id} aria-activedescendant={list[hi] ? id + '-' + hi : undefined}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
@@ -86,10 +88,10 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             return (
               <React.Fragment key={c.id}>
                 {head ? <Text style={[typescale.labelMedium, styles.group, {color: colors.onSurfaceVariant}]}>{head}</Text> : null}
-                <Pressable nativeID={id + '-' + i} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => setHi(i)}
+                <Pressable nativeID={id + '-' + i} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => { setByKey(false); setHi(i); }}
                   style={[styles.row, {borderRadius: shape.medium}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                   {({pressed, hovered}: PressState) => (<>
-                  <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} />
+                  <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={on && byKey} />
                   {c.icon ? <Icon name={c.icon} size={20} color={on ? colors.onSecondaryContainer : colors.onSurfaceVariant} /> : null}
                   <Text style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{c.label}</Text>
                   {c.shortcut ? <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{c.shortcut}</Text> : null}
