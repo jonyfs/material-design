@@ -1,7 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
-import {expect, waitFor} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
+import {dragAcross} from '../../testing/pointerAt';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -144,3 +146,59 @@ export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, dec
 export const EmptyState: Story = {args: {height: '100%', events: [], defaultView: 'list'}, decorators: [fill], ...viewport('phone')};
 /** Every user-facing string can be overridden through `labels`; blank values fall back to the default. */
 export const CustomLabels: Story = {args: {height: '100%', defaultView: 'week', labels: {newEvent: 'Add event', today: 'Now', prev: 'Earlier', next: 'Later'}}, decorators: [fill], ...viewport('phone')};
+
+/* ── direction: the root element decides when the `rtl` prop is not passed ─────────────────────────
+   The previous-period chevron, the arrow keys of the month grid and the swipe all read ONE resolved direction:
+   the `rtl` prop when given, otherwise the computed `direction` of the Calendar's root element, otherwise the
+   React Native flag. A `dir="rtl"` page without the flag therefore mirrors the whole component. */
+const phoneWidth = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+const monthArgs = {height: 640, defaultView: 'month', sidebar: false, defaultDate: '2026-11-12'} as const;
+const dayCell = (root: HTMLElement, prefix: string): HTMLElement => {
+  const found = [...root.querySelectorAll<HTMLElement>('[aria-label]')].find((n) => (n.getAttribute('aria-label') ?? '').startsWith(prefix));
+  if (!found) throw new Error('No day cell whose label starts with "' + prefix + '"');
+  return found;
+};
+const glyph = (root: HTMLElement, name: string) => within(root).getByRole('button', {name}).textContent;
+const chevronsPlay = (rtl: boolean): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(glyph(canvasElement, 'Previous period')).toBe(rtl ? 'chevron_right' : 'chevron_left'));
+  await expect(glyph(canvasElement, 'Next period')).toBe(rtl ? 'chevron_left' : 'chevron_right');
+};
+/* In a mirrored grid the earlier day sits to the RIGHT, so ArrowRight steps back one day. */
+const keysPlay = (rtl: boolean): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(glyph(canvasElement, 'Previous period')).toBe(rtl ? 'chevron_right' : 'chevron_left'));
+  dayCell(canvasElement, 'Thursday, November 12').focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await waitFor(() => expect(dayCell(canvasElement, rtl ? 'Wednesday, November 11' : 'Friday, November 13')).toHaveFocus());
+};
+/* A swipe toward the end of the line moves forward: drag left in LTR, drag right when mirrored. */
+const swipePlay = (rtl: boolean): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(glyph(canvasElement, 'Previous period')).toBe(rtl ? 'chevron_right' : 'chevron_left'));
+  /* the weekday header row is not pressable, so the pan responder (not a day cell) takes the gesture */
+  const header = within(canvasElement).getAllByText('Sun')[0]?.parentElement?.parentElement as HTMLElement;
+  await dragAcross(header, rtl ? 0.15 : 0.85, rtl ? 0.85 : 0.15);
+  await waitFor(() => expect(within(canvasElement).getByRole('heading')).toHaveTextContent('December'));
+};
+const dirStory = (play: Story['play'], decorators: Story['decorators'], args: Story['args'] = {}): Story => ({args: {...monthArgs, ...args}, decorators, play});
+
+export const ChevronsLtr: Story = dirStory(chevronsPlay(false), [phoneWidth]);
+/** `dir="rtl"` without the React Native flag and without the `rtl` prop mirrors the chevrons. */
+export const ChevronsRtlDirOnly: Story = dirStory(chevronsPlay(true), [phoneWidth, rtlDirOnly]);
+export const ChevronsRtlDirAndFlag: Story = dirStory(chevronsPlay(true), [phoneWidth, rtlDirAndFlag]);
+/** An explicit `rtl` prop wins over an LTR page. */
+export const ChevronsRtlPropOnly: Story = dirStory(chevronsPlay(true), [phoneWidth], {rtl: true});
+/** An explicit `rtl={false}` wins over an RTL page. */
+export const ChevronsPropFalseInRtlPage: Story = dirStory(chevronsPlay(false), [phoneWidth, rtlDirAndFlag], {rtl: false});
+
+export const KeysLtr: Story = dirStory(keysPlay(false), [phoneWidth]);
+/** `dir="rtl"` without the flag and without the prop: ArrowRight moves to the previous day. */
+export const KeysRtlDirOnly: Story = dirStory(keysPlay(true), [phoneWidth, rtlDirOnly]);
+export const KeysRtlDirAndFlag: Story = dirStory(keysPlay(true), [phoneWidth, rtlDirAndFlag]);
+export const KeysRtlPropOnly: Story = dirStory(keysPlay(true), [phoneWidth], {rtl: true});
+export const KeysPropFalseInRtlPage: Story = dirStory(keysPlay(false), [phoneWidth, rtlDirAndFlag], {rtl: false});
+
+export const SwipeLtr: Story = dirStory(swipePlay(false), [phoneWidth]);
+/** `dir="rtl"` without the flag and without the prop: dragging right is the way forward. */
+export const SwipeRtlDirOnly: Story = dirStory(swipePlay(true), [phoneWidth, rtlDirOnly]);
+export const SwipeRtlDirAndFlag: Story = dirStory(swipePlay(true), [phoneWidth, rtlDirAndFlag]);
+export const SwipeRtlPropOnly: Story = dirStory(swipePlay(true), [phoneWidth], {rtl: true});
+export const SwipePropFalseInRtlPage: Story = dirStory(swipePlay(false), [phoneWidth, rtlDirAndFlag], {rtl: false});
