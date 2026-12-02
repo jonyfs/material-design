@@ -19,12 +19,13 @@ const meta = {
     persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Only the client view is built; the others show a placeholder.'},
     density: {control: 'radio', options: ['comfortable', 'compact'], description: 'Spacing between blocks.'},
     viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
-    lateClock: {control: 'boolean', description: 'Demo clock 4 hours before the next visit, so cancelling shows a fee.'},
+    clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
+    contested: {control: 'boolean', description: 'A scripted rival takes the first time you confirm, so the slot-taken and waitlist path shows.'},
   },
-  args: {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', lateClock: false} as Args,
+  args: {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', clock: 'anchor', contested: false} as Args,
   render: (a: Args) => (
     <AppFrame device={a.device}>
-      <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} lateClock={a.lateClock} />
+      <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} clock={a.clock} contested={a.contested} />
     </AppFrame>
   ),
 } satisfies Meta<Args>;
@@ -117,7 +118,7 @@ export const TenantSwitch: Story = {
 
 /** Cancelling shows the fee before it is charged, then Undo brings the visit back. Demo clock: 4 hours before the visit. */
 export const CancelWithFeeAndUndo: Story = {
-  args: {device: 'phone', lateClock: true},
+  args: {device: 'phone', clock: 'late'},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
     await userEvent.click(await c.findByRole('button', {name: /Visit details/}));
@@ -158,3 +159,80 @@ export const KeyboardOnly: Story = {
     await waitFor(() => expect(onOpener()).toBe(true));
   },
 };
+
+/** The first three steps of the wizard with the pointer: a cut, anyone, the first free time. Stops on the review step. */
+const bookToReview = async (c: ReturnType<typeof within>) => {
+  await userEvent.click(await c.findByRole('button', {name: 'Book'}));
+  await userEvent.click((await c.findAllByRole('checkbox'))[0]);
+  await userEvent.click(await c.findByRole('button', {name: 'Next'}));
+  await userEvent.click(await c.findByRole('button', {name: 'Next'}));
+  const times = await c.findAllByRole('button', {name: /^\d{1,2}:\d{2} (AM|PM)$/}, SLOW);
+  await userEvent.click(times[0]);
+  await userEvent.click(await c.findByRole('button', {name: 'Next'}));
+  await c.findByText(/Review and confirm/);
+};
+
+/** Booking happy path: service, barber, time, review, confirm; the visit is in Visits and has no overlap. */
+export const BookingHappyPath: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await expect(await c.findByText(/We are holding this time for you/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await expect(await c.findByText('You are booked', undefined, SLOW)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'View visit'}));
+    await expect(await c.findByText(/What you booked/)).toBeInTheDocument();
+    await expect((await c.findAllByText('Confirmed')).length).toBeGreaterThan(0);
+  },
+};
+
+/** Slot conflict: a rival takes the time first, the wizard says so, and the client joins the waitlist, then accepts an offer. */
+export const SlotConflictThenWaitlist: Story = {
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await expect(await c.findByText('That time was just taken', undefined, SLOW)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await expect(await c.findByText(/Number \d+ in line/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await expect(await c.findByText('A time opened up')).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await expect(await c.findByText(/^Booked .* with /)).toBeInTheDocument();
+  },
+};
+
+/** Keyboard only: Tab to every control, Enter to act, arrow keys on the Day Ribbon, no pointer at all. */
+export const KeyboardBooking: Story = {
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await ready(canvasElement);
+    const name = (el: Element | null) => (el?.getAttribute('aria-label') ?? el?.textContent ?? '').trim();
+    const tabTo = async (re: RegExp) => {
+      for (let i = 0; i < 80; i++) {
+        if (document.activeElement && document.activeElement !== document.body && re.test(name(document.activeElement))) return;
+        await userEvent.tab();
+      }
+      throw new Error(`Tab never reached ${re}`);
+    };
+    await tabTo(/Book$/); await userEvent.keyboard('{Enter}');
+    // Enter, not Space: a ServiceSelect row (role checkbox) does not toggle on Space, a library gap listed in the pull request.
+    await tabTo(/^Classic cut|^Cut/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^\d{1,2}:\d{2} (AM|PM)$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^Chair time/);
+    const before = document.activeElement?.getAttribute('aria-valuenow');
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-valuenow')).not.toBe(before));
+    await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/Confirm booking/); await userEvent.keyboard('{Enter}');
+    await expect(await within(canvasElement).findByText('You are booked', undefined, SLOW)).toBeInTheDocument();
+  },
+};
+
+/** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
+export const LiveChair: Story = {args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};

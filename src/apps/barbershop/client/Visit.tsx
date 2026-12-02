@@ -12,10 +12,11 @@ import {Divider} from '../../../components/core/Divider';
 import {ScreenScroll, WithOverlay, useAppNav, useAppState} from '../../_shared';
 import type {Route} from '../../_shared';
 import {ui} from '../engine';
+import {useVisits, liveStatus} from './visitList';
 import {money, timeOf, weekdayOf, dateOf, duration, personName} from '../fmt';
 import {useSuite, useGap} from '../suite';
-import {Block, Tonal, VisitStatus, Num, BarberAvatar} from '../ui';
-import {useToast, undoToast, type ClientState} from './state';
+import {Block, Tonal, VisitStatus, Num, BarberAvatar, LiveChair} from '../ui';
+import {useToast, undoToast, initialBook, type ClientState} from './state';
 
 function Row({k, v, strong}: {k: string; v: string; strong?: boolean}) {
   const {colors, typescale} = useTheme();
@@ -38,16 +39,24 @@ export function VisitDetail({route}: {route: Route}) {
   const [asking, setAsking] = React.useState(false);
   const keepRef = React.useRef<unknown>(null);
   const id = String(route.params?.id ?? '');
-  const appt = s.client.visits.find((a) => a.id === id);
+  const all = useVisits().all;
+  const appt = all.find((a) => a.id === id);
   if (!appt) return <EmptyState variant="empty" headline="Visit not found" body="It may have been removed. Go back to your visits." action={{label: 'Back', onPress: nav.back}} />;
-  const items = s.ds.appointmentItems.filter((i) => i.appointmentId === appt.id);
+  const items = appt.session
+    ? appt.session.items.map((i) => ({id: i.serviceId, serviceId: i.serviceId, nameSnapshot: i.name, priceCentsSnapshot: i.priceCents}))
+    : s.ds.appointmentItems.filter((i) => i.appointmentId === appt.id);
   const pay = s.ds.payments.find((p) => p.appointmentId === appt.id);
   const review = s.ds.reviews.find((r) => r.appointmentId === appt.id);
   const barber = s.ds.memberships.find((m) => m.id === appt.membershipId);
   const barberName = barber ? personName(s.ds, barber.personId) : 'Your barber';
   const cancelled = st.cancelled.includes(appt.id);
-  const status = cancelled ? 'cancelled' : appt.status;
+  const status = liveStatus(appt, s.nowMs, cancelled);
   const open = !cancelled && (appt.status === 'confirmed' || appt.status === 'proposed') && appt.startMs >= s.nowMs;
+  const rebook = () => {
+    const ids = items.map((i) => i.serviceId).filter((x): x is string => !!x);
+    set({book: {...initialBook, serviceIds: ids, barberId: appt.membershipId, step: 2}});
+    nav.select('book');
+  };
   const preview = open ? ui.cancelPreview(s.ds, appt, s.nowMs) : null;
   const fmt = (c: number) => money(c, s.currency);
   const deadline = preview ? `${weekdayOf(preview.freeUntilMs, s.tz)} ${timeOf(preview.freeUntilMs, s.tz)}` : '';
@@ -82,6 +91,7 @@ export function VisitDetail({route}: {route: Route}) {
               {barber ? <BarberAvatar member={barber} name={barberName} size={48} /> : null}
               <Text style={[typescale.bodyLarge, {color: colors.onSurface, flex: 1}]}>{`With ${barberName}, ${duration(Math.round((appt.endMs - appt.startMs) / 60000))}`}</Text>
             </View>
+            {status === 'in_service' ? <LiveChair elapsedMin={Math.round((s.nowMs - appt.startMs) / 60000)} plannedMin={Math.round((appt.endMs - appt.startMs) / 60000)} /> : null}
           </Tonal>
           {cancelled ? <Banner tone="info" title="Cancelled">You cancelled this visit. Undo from the message below brings it back while it is still shown.</Banner> : null}
           <Block title="What you booked">
@@ -111,6 +121,7 @@ export function VisitDetail({route}: {route: Route}) {
               </Tonal>
             </Block>
           ) : null}
+          {appt.startMs < s.nowMs && !cancelled ? <Button variant="tonal" size="m" icon={<Icon name="replay" />} onPress={rebook}>Rebook this visit</Button> : null}
           {preview ? (
             <Block title="Need to change plans?">
               <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{feeText}</Text>

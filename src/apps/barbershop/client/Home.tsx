@@ -15,12 +15,11 @@ import {useSuite, useGap} from '../suite';
 import {useIdentity} from '../theme';
 import {Hero, Block, Num, BarberAvatar, Tonal, ActionRow, Tap} from '../ui';
 import type {ClientState} from './state';
+import {useVisits} from './visitList';
 
 /** Next visit that is still on the books, ignoring ones the client cancelled in this session. */
 export function useNextVisit() {
-  const {client} = useSuite();
-  const [cancelled] = useAppState<ClientState, string[]>((s) => s.cancelled);
-  return client.upcoming.find((a) => !cancelled.includes(a.id)) ?? null;
+  return useVisits().upcoming[0] ?? null;
 }
 
 function HeroContent() {
@@ -45,7 +44,8 @@ function HeroContent() {
     <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: align === 'center' ? 'center' : 'flex-start'}}>
       {next
         ? <Button variant="filled" size="m" icon={<Icon name="event_available" />} onPress={() => nav.push({screen: 'visit', params: {id: next.id}, title: 'Your visit'})}>Visit details</Button>
-        : <Button variant="filled" size="m" icon={<Icon name="storefront" />} onPress={shopPage}>Browse the shop</Button>}
+        : <Button variant="outlined" size="m" icon={<Icon name="storefront" />} onPress={shopPage}>Browse the shop</Button>}
+      <Button variant={next ? 'tonal' : 'filled'} size="m" icon={<Icon name="content_cut" />} onPress={() => nav.select('book')}>{next ? 'Book again' : 'Book a visit'}</Button>
       {next ? <Button variant="outlined" size="m" onPress={shopPage}>Shop page</Button> : null}
     </View>
   );

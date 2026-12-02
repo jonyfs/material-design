@@ -1,8 +1,9 @@
 import React from 'react';
-import {View, Text, Pressable, Platform, StyleSheet, I18nManager, type TextStyle} from '../../rn';
+import {View, Text, Pressable, Platform, StyleSheet, I18nManager, Animated, useReducedMotion, type TextStyle} from '../../rn';
 import {Svg, Path, Line, Rect, Defs, LinearGradient, Stop, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
 import {MaterialShape} from '../../components/expressive/MaterialShape';
+import {LinearWavyProgress} from '../../components/expressive/LinearWavyProgress';
 import {StatusPill} from '../../components/core/StatusPill';
 import {EmptyState} from '../../components/collections/EmptyState';
 import {Skeleton, SkeletonGroup} from '../../components/collections/Skeleton';
@@ -230,3 +231,40 @@ export function ActionRow({icon, label, supporting, onPress}: {icon: string; lab
 }
 
 export {Button};
+
+/**
+ * Live Chair: while a visit is in progress its shape breathes between two forms and a wavy bar shows elapsed against planned.
+ * With reduced motion the shape is still and the bar is a static value; the words say the same thing.
+ */
+export function LiveChair({elapsedMin, plannedMin}: {elapsedMin: number; plannedMin: number}) {
+  const {colors, typescale} = useTheme();
+  const id = useIdentity();
+  const reduced = useReducedMotion();
+  const t = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    if (reduced) { t.setValue(0); return undefined; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(t, {toValue: 1, duration: 1400, useNativeDriver: false}),
+      Animated.timing(t, {toValue: 0, duration: 1400, useNativeDriver: false}),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, t]);
+  const [a, b] = [id.shapes[0], id.shapes[1] ?? id.shapes[0]];
+  const size = 72;
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+      <Deco>
+        <View style={{width: size, height: size}}>
+          <Animated.View style={{position: 'absolute', opacity: t.interpolate({inputRange: [0, 1], outputRange: [1, 0]}), transform: [{scale: t.interpolate({inputRange: [0, 1], outputRange: [1, 0.86]})}]}}><MaterialShape name={a} size={size} color={colors.primary} /></Animated.View>
+          <Animated.View style={{position: 'absolute', opacity: t, transform: [{scale: t.interpolate({inputRange: [0, 1], outputRange: [0.86, 1]})}]}}><MaterialShape name={b} size={size} color={colors.primary} /></Animated.View>
+        </View>
+      </Deco>
+      <View style={{flex: 1, gap: 6}}>
+        <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>In the chair now</Text>
+        <LinearWavyProgress value={Math.min(1, elapsedMin / plannedMin)} accessibilityLabel={`${elapsedMin} of ${plannedMin} minutes`} />
+        <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${elapsedMin} of ${plannedMin} min`}</Text>
+      </View>
+    </View>
+  );
+}

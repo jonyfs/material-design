@@ -9,16 +9,19 @@ import {AppShell, Deco, Grid, type AppSection} from '../_shared';
 import {loadTenant, ui} from './engine';
 import {identities, identityOf} from './identity';
 import {TenantTheme, useIdentity} from './theme';
-import {PERSONAS, SuiteProvider, clientOf, useTenantData, type Density, type Persona, type Suite, type ViewState} from './suite';
+import {PERSONAS, SuiteProvider, clientOf, useTenantData, type Clock, type Density, type Persona, type Suite, type ViewState} from './suite';
 import {Crest, ErrorView, Hero, ScreenSkeleton, Tap, Tonal, onHex} from './ui';
 import {initialClientState} from './client/state';
 import {Home} from './client/Home';
+import {Book} from './client/Book';
+import {Visits} from './client/Visits';
+import {Club} from './client/Club';
 import {You} from './client/You';
 import {VisitDetail} from './client/Visit';
 import {ShopPage} from './client/Shop';
 import {Notifications} from './client/Notifications';
 
-export type {Persona, ViewState, Density};
+export type {Persona, ViewState, Density, Clock};
 export interface BarberSuiteProps {
   /** Tenant slug: old-mill, neon-fade, gilded-chair, corner-cuts, beard-blade-lab or studio-nine. */
   tenant?: string;
@@ -27,8 +30,10 @@ export interface BarberSuiteProps {
   density?: Density;
   /** Story control: force a loading, error or empty screen. */
   viewState?: ViewState;
-  /** Demo clock: 4 hours before the next visit, so cancelling shows a fee. */
-  lateClock?: boolean;
+  /** Demo clock: `late` is 4 hours before the next visit (cancelling shows a fee), `live` is 20 minutes into it (the chair is live). */
+  clock?: Clock;
+  /** A scripted rival takes the first time the client confirms, so the slot-taken and waitlist path shows. */
+  contested?: boolean;
   width?: number;
 }
 
@@ -147,36 +152,39 @@ function Curtain({to, onCovered, onDone}: {to: string; onCovered: () => void; on
   );
 }
 
-function Shell({slug, persona, setPersona, density, viewState, lateClock, width, openSwitcher}: {
-  slug: string; persona: Persona; setPersona: (p: Persona) => void; density: Density; viewState: ViewState; lateClock: boolean; width?: number; openSwitcher: () => void;
+function Shell({slug, persona, setPersona, density, viewState, clock, contested, width, openSwitcher}: {
+  slug: string; persona: Persona; setPersona: (p: Persona) => void; density: Density; viewState: ViewState; clock: Clock; contested: boolean; width?: number; openSwitcher: () => void;
 }) {
   const state = useTenantData(slug, viewState);
   if (state.state.status === 'loading') return <View style={{flex: 1}} accessibilityLiveRegion="polite"><ScreenSkeleton label={`Loading ${identityOf(slug).name}`} /></View>;
   if (state.state.status === 'error') return <ErrorView message={state.state.message} onRetry={state.retry} />;
   return (
     <TenantTheme slug={slug}>
-      <Ready ds={state.state.ds} slug={slug} persona={persona} setPersona={setPersona} density={density} viewState={viewState} lateClock={lateClock} width={width} openSwitcher={openSwitcher} />
+      <Ready ds={state.state.ds} slug={slug} persona={persona} setPersona={setPersona} density={density} viewState={viewState} clock={clock} contested={contested} width={width} openSwitcher={openSwitcher} />
     </TenantTheme>
   );
 }
 
-function Ready({ds, slug, persona, setPersona, density, viewState, lateClock, width, openSwitcher}: {
-  ds: Parameters<typeof clientOf>[0]; slug: string; persona: Persona; setPersona: (p: Persona) => void; density: Density; viewState: ViewState; lateClock: boolean; width?: number; openSwitcher: () => void;
+function Ready({ds, slug, persona, setPersona, density, viewState, clock, contested, width, openSwitcher}: {
+  ds: Parameters<typeof clientOf>[0]; slug: string; persona: Persona; setPersona: (p: Persona) => void; density: Density; viewState: ViewState; clock: Clock; contested: boolean; width?: number; openSwitcher: () => void;
 }) {
   const identity = identityOf(slug);
   const client = React.useMemo(() => clientOf(ds, viewState === 'empty'), [ds, viewState]);
   const start = React.useMemo(() => ui.bookingStart(ds), [ds]);
   const barbers = React.useMemo(() => ui.barbersOf(ds), [ds]);
   const next = client.upcoming[0];
-  const nowMs = lateClock && next ? next.startMs - 4 * 3600000 : start.nowMs;
+  const nowMs = next && clock === 'late' ? next.startMs - 4 * 3600000 : next && clock === 'live' ? next.startMs + 20 * 60000 : start.nowMs;
   const suite: Suite = React.useMemo(() => ({
-    slug, ds, identity, tz: ds.shops[0].tz, currency: ds.shops[0].currency, nowMs, startDay: start.dayKey, fellBack: start.fellBack, client, barbers, density, viewState, openSwitcher,
-  }), [slug, ds, identity, nowMs, start, client, barbers, density, viewState, openSwitcher]);
+    slug, ds, identity, tz: ds.shops[0].tz, currency: ds.shops[0].currency, nowMs, startDay: start.dayKey, fellBack: start.fellBack, client, barbers, density, viewState, contested, openSwitcher,
+  }), [slug, ds, identity, nowMs, start, client, barbers, density, viewState, contested, openSwitcher]);
   const sections: AppSection[] = React.useMemo(() => [
     {id: 'home', label: 'Home', icon: 'storefront', screen: Home, title: identity.short, actions: [
       {icon: 'notifications', label: 'Notifications', onPress: (nav) => nav.push({screen: 'notifications', title: 'Notifications'})},
       {icon: 'swap_horiz', label: 'Switch shop or view', onPress: () => openSwitcher()},
     ]},
+    {id: 'book', label: 'Book', icon: 'content_cut', screen: Book, title: 'Book a visit'},
+    {id: 'visits', label: 'Visits', icon: 'event', screen: Visits},
+    {id: 'club', label: 'Club', icon: 'workspace_premium', screen: Club},
     {id: 'you', label: 'You', icon: 'person', screen: You},
   ], [identity.name, openSwitcher]);
   return (
@@ -192,7 +200,7 @@ function Ready({ds, slug, persona, setPersona, density, viewState, lateClock, wi
  * Barber Suite: one app, four roles, six shops. The role gate and the shop switch sit outside the AppShell; the shell
  * is rebuilt per shop and role. Only the client role is built; the others show an honest placeholder.
  */
-export function BarberSuiteApp({tenant = 'old-mill', persona: startPersona = 'client', density = 'comfortable', viewState = 'data', lateClock = false, width}: BarberSuiteProps) {
+export function BarberSuiteApp({tenant = 'old-mill', persona: startPersona = 'client', density = 'comfortable', viewState = 'data', clock = 'anchor', contested = false, width}: BarberSuiteProps) {
   const {colors} = useTheme();
   const reduced = useReducedMotion();
   const [slug, setSlug] = React.useState(tenant);
@@ -218,7 +226,7 @@ export function BarberSuiteApp({tenant = 'old-mill', persona: startPersona = 'cl
         ? <Gate slug={slug} onOpen={(p, s) => { setPersona(p); setSlug(s); }} />
         : (
           <>
-            <Shell slug={slug} persona={persona} setPersona={setPersona} density={density} viewState={viewState} lateClock={lateClock} width={width} openSwitcher={openSwitcher} />
+            <Shell slug={slug} persona={persona} setPersona={setPersona} density={density} viewState={viewState} clock={clock} contested={contested} width={width} openSwitcher={openSwitcher} />
             <SwitcherSheet open={sheet} slug={slug} persona={persona} pick={pendingPick} setPick={setPendingPick} onClose={() => setSheet(false)} onApply={(p, s) => { setPersona(p); void switchTenant(s); }} />
           </>
         )}

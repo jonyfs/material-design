@@ -1,21 +1,51 @@
 import React from 'react';
 import {useAppState} from '../../_shared';
+import type {Hold} from '../queries';
+import type {QuoteItem} from '../ui-core';
 
 /** A message that belongs to one screen and, optionally, to one reversible action. */
-export interface Toast { screen: string; msg: string; undo?: {kind: 'cancel'; id: string} }
+export interface Toast { screen: string; msg: string; undo?: {kind: 'cancel' | 'book'; id: string} }
+
+/** A visit made in this session. It looks like an engine appointment so every screen reads one shape. */
+export interface SessionBooking {
+  id: string; membershipId: string; chairId: string; startMs: number; endMs: number; status: 'confirmed'; totalCents: number; depositCents: number;
+  policyVersion: number; customerId: string; items: QuoteItem[]; pending: boolean; discountReason: string | null;
+}
+export interface WaitEntry { id: string; serviceIds: string[]; membershipId: string | null; fromDay: string; toDay: string; createdAtMs: number; position: number }
+export interface Offer { entryId: string; membershipId: string; startMs: number; endMs: number; windowMin: number; startedAt: number }
+export type Phase = 'edit' | 'confirming' | 'done' | 'taken';
+export interface BookState {
+  step: number; serviceIds: string[]; /** `null` = anyone. */ barberId: string | null; day: string | null;
+  slot: {membershipId: string; startMs: number} | null; /** Epoch ms the 5 minute hold ends, set by the press that enters the review step. */ holdEndsAt: number | null;
+  phase: Phase; bookingId: string | null; anyBarber: boolean; message: string | null;
+}
 
 /** What the client changes in a session. The dataset itself never changes (queries memoise on it): this is the overlay. */
 export interface ClientState {
-  /** Engine appointment ids the client cancelled in this session. */
+  /** Appointment ids the client cancelled in this session (engine and session bookings). */
   cancelled: string[];
   toast: Toast | null;
   prefs: {reminders: boolean; offers: boolean; news: boolean};
   /** Membership id of the favourite barber, `null` = the dataset's. */
   favourite: string | null;
-  /** Notification filter on the notifications screen. */
   filter: 'all' | 'reminder' | 'offer' | 'fee';
+  mine: SessionBooking[];
+  /** Times other clients took while this client was deciding: they block the slot like a booking. */
+  rivals: Hold[];
+  /** The scripted rival already struck once (story control `contested`). */
+  rivalUsed: boolean;
+  waitlist: WaitEntry[];
+  offer: Offer | null;
+  joinedPlan: string | null;
+  tab: 'upcoming' | 'past' | 'waitlist';
+  seq: number;
+  book: BookState;
 }
-export const initialClientState: ClientState = {cancelled: [], toast: null, prefs: {reminders: true, offers: true, news: false}, favourite: null, filter: 'all'};
+export const initialBook: BookState = {step: 0, serviceIds: [], barberId: null, day: null, slot: null, holdEndsAt: null, phase: 'edit', bookingId: null, anyBarber: true, message: null};
+export const initialClientState: ClientState = {
+  cancelled: [], toast: null, prefs: {reminders: true, offers: true, news: false}, favourite: null, filter: 'all',
+  mine: [], rivals: [], rivalUsed: false, waitlist: [], offer: null, joinedPlan: null, tab: 'upcoming', seq: 0, book: initialBook,
+};
 
 /** The toast of `screen` only; it is dropped when that screen unmounts, so an old Undo never lingers. */
 export function useToast(screen: string) {
@@ -24,9 +54,10 @@ export function useToast(screen: string) {
   return {toast: t && t.screen === screen ? t : null, clear: () => set({toast: null})};
 }
 
-/** Reverts exactly the action of the current toast. */
+/** Reverts exactly the action of the current toast: a cancellation is undone, a booking is removed. */
 export function undoToast(s: ClientState, set: (p: Partial<ClientState>) => void) {
   const u = s.toast?.undo;
   if (!u) return set({toast: null});
-  set({cancelled: s.cancelled.filter((id) => id !== u.id), toast: null});
+  if (u.kind === 'cancel') set({cancelled: s.cancelled.filter((id) => id !== u.id), toast: null});
+  else set({mine: s.mine.filter((b) => b.id !== u.id), book: {...s.book, phase: 'edit', step: 0, slot: null, bookingId: null}, toast: null});
 }

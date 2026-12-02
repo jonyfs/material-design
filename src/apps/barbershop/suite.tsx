@@ -6,6 +6,8 @@ import {identityOf, type Identity} from './identity';
 export type Persona = 'client' | 'barber' | 'owner' | 'frontDesk';
 export type ViewState = 'data' | 'loading' | 'empty' | 'error';
 export type Density = 'comfortable' | 'compact';
+/** `anchor` is the engine anchor; `late` is 4 hours before the client's next visit; `live` is 20 minutes into it. */
+export type Clock = 'anchor' | 'late' | 'live';
 
 export const PERSONAS: {key: Persona; label: string; blurb: string; icon: string}[] = [
   {key: 'client', label: 'Client', blurb: 'Book, rebook and manage visits at your shop.', icon: 'person'},
@@ -40,6 +42,8 @@ export interface Suite {
   barbers: Membership[];
   density: Density;
   viewState: ViewState;
+  /** Story control: a scripted rival takes the first slot the client confirms. */
+  contested: boolean;
   openSwitcher: () => void;
 }
 
