@@ -1,4 +1,6 @@
 import React from 'react';
+import {expect, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {GroupedMenu, type GroupedMenuGroup} from './GroupedMenu';
 import {Icon} from '../core/Icon';
@@ -60,3 +62,14 @@ export const LongLabelsNarrow: Story = {
   render: (args) => <Live {...args} />,
 };
 export const NarrowRtl: Story = {decorators: [narrowRtl], render: (args) => <Live {...args} />};
+
+/** Web: hover, keyboard focus and press tint an item with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10), shaped like the item. A checked item keeps its container. */
+export const StateLayers: Story = {
+  render: (args) => <Live {...args} />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0));
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitem"]')[0], {programmaticFocus: true});
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[1], {programmaticFocus: true});
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')[1], {programmaticFocus: true});
+  },
+};
