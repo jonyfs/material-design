@@ -4,6 +4,7 @@ import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, A
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {StateLayer} from '../StateLayer';
 /* The engine is the web Calendar's own: `components/src/calendar/calendar-core.js`, imported, never
    copied. It has no React and no DOM (dates, zones, RRULE, layout, natural language, edits), and it
    exports through `module.exports`, which Metro, webpack and Vite hand to a default import. A second
@@ -687,8 +688,9 @@ export function Calendar(props: CalendarProps) {
         {size === 'compact' ? (
           <Pressable ref={(n: unknown) => { todayBtn.current = n as Focusable; }} onPress={goToday} accessibilityRole="button" accessibilityLabel={`${str(S, 'today')}, ${fmt.full(today)}`}
             style={[styles.target, {width: 48, alignItems: 'center'}]}>
-            {({pressed}: PressState) => (
-              <View style={[styles.todayIcon, {borderRadius: shape.full, backgroundColor: pressed ? colors.surfaceContainerHighest : 'transparent'}]}>
+            {({pressed, hovered, focused}: PressState) => (
+              <View style={[styles.todayIcon, {borderRadius: shape.full, backgroundColor: 'transparent'}]}>
+                <StateLayer color={colors.primary} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
                 <Icon name="today" size={24} color={colors.primary} />
               </View>
             )}
@@ -696,8 +698,9 @@ export function Calendar(props: CalendarProps) {
         ) : (
         <Pressable ref={(n: unknown) => { todayBtn.current = n as Focusable; }} onPress={goToday} accessibilityRole="button" accessibilityLabel={`${str(S, 'today')}, ${fmt.full(today)}`}
           style={styles.target}>
-          {({pressed}: PressState) => (
-            <View style={[styles.todayBtn, {borderColor: colors.outline, borderRadius: shape.full, backgroundColor: pressed ? colors.surfaceContainerHighest : 'transparent'}]}>
+          {({pressed, hovered, focused}: PressState) => (
+            <View style={[styles.todayBtn, {borderColor: colors.outline, borderRadius: shape.full, backgroundColor: 'transparent'}]}>
+              <StateLayer color={colors.primary} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
               <Text style={[typescale.labelLarge, {color: colors.primary}]}>{str(S, 'today')}</Text>
             </View>
           )}
@@ -840,9 +843,10 @@ function ViewPicker({rtl, views, view, label, viewLabel, onChange}: {rtl: boolea
           <Pressable key={v} ref={(n: unknown) => { refs.current[i] = n as Focusable; }} onPress={() => onChange(v)} accessibilityRole="radio" accessibilityState={{checked: on}}
             accessibilityLabel={viewLabel(v)} {...web({tabIndex: i === at ? 0 : -1, onKeyDown: onKey(i), 'aria-checked': on})}
             style={styles.target}>
-            {({pressed}: PressState) => (
+            {({pressed, hovered, focused}: PressState) => (
               <View style={[styles.chip, {borderRadius: shape.small, borderColor: on ? 'transparent' : colors.outlineVariant,
-                backgroundColor: on ? colors.secondaryContainer : pressed ? colors.surfaceContainerHighest : 'transparent'}]}>
+                backgroundColor: on ? colors.secondaryContainer : 'transparent'}]}>
+                <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.small} pressed={pressed} hovered={hovered} focused={focused} />
                 {on ? <Icon name="check" size={18} color={colors.onSecondaryContainer} /> : null}
                 <Text style={[typescale.labelLarge, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{viewLabel(v)}</Text>
               </View>
@@ -1057,11 +1061,16 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
             <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={S.dayView(fmt.full(k)) + (hol ? `, ${hol.name}` : '')}
               {...web({'aria-current': isToday ? 'date' : undefined, tabIndex: -1})}
               style={[styles.dayHead, {width: colW, minHeight: TARGET}]}>
-              <Text style={[typescale.labelMedium, {color: isToday ? colors.primary : colors.onSurfaceVariant}]}>{fmt.wd(k)}</Text>
-              <View style={[styles.dayNum, {backgroundColor: isToday ? colors.primary : 'transparent'}]}>
-                <Text style={[typescale.titleMedium, {color: isToday ? colors.onPrimary : colors.onSurface}]}>{fmt.dnum(k)}</Text>
-              </View>
-              {hol ? <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.tertiary}]}>{hol.name}</Text> : null}
+              {({pressed, hovered, focused}: PressState) => (
+                <>
+                  <StateLayer color={colors.onSurface} radius={0} pressed={pressed} hovered={hovered} focused={focused} />
+                  <Text style={[typescale.labelMedium, {color: isToday ? colors.primary : colors.onSurfaceVariant}]}>{fmt.wd(k)}</Text>
+                  <View style={[styles.dayNum, {backgroundColor: isToday ? colors.primary : 'transparent'}]}>
+                    <Text style={[typescale.titleMedium, {color: isToday ? colors.onPrimary : colors.onSurface}]}>{fmt.dnum(k)}</Text>
+                  </View>
+                  {hol ? <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.tertiary}]}>{hol.name}</Text> : null}
+                </>
+              )}
             </Pressable>
           );
         })}
@@ -1217,7 +1226,9 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                         accessibilityRole="button" accessibilityLabel={`${fmt.full(k)}, ${S.events(n)}${hol ? `, ${hol.name}` : ''}`}
                         {...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: onKey(k), 'aria-current': isToday ? 'date' : undefined})}
                         style={({pressed}: PressState) => [styles.cell, {width: cellW, height: cellH, borderStartColor: colors.outlineVariant, borderStartWidth: c ? StyleSheet.hairlineWidth : 0,
-                          backgroundColor: pressed ? colors.surfaceContainerHigh : out ? colors.surfaceContainerLowest : 'transparent'}]}>
+                          backgroundColor: out ? colors.surfaceContainerLowest : 'transparent'}]}>
+                        {({pressed, hovered, focused}: PressState) => (<>
+                        <StateLayer color={colors.onSurface} radius={0} pressed={pressed} hovered={hovered} focused={focused} />
                         <View style={styles.cellHead}>
                           <View style={[styles.cellNum, {backgroundColor: isToday ? colors.primary : 'transparent'}]}>
                             <Text style={[typescale.labelMedium, {color: isToday ? colors.onPrimary : out ? colors.onSurfaceVariant : colors.onSurface, opacity: out && !isToday ? 0.7 : 1}]}>{fmt.dnum(k)}</Text>
@@ -1227,6 +1238,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                         {hiddenPer[c] ? (
                           <Text numberOfLines={1} style={[typescale.labelSmall, styles.cellMore, {color: colors.onSurfaceVariant}]}>{cellW < 72 ? `+${hiddenPer[c]}` : S.more(hiddenPer[c])}</Text>
                         ) : null}
+                        </>)}
                       </Pressable>
                     );
                   })}
@@ -1286,7 +1298,12 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
           <View key={m} style={{width: monthW, margin: 4}}>
             <Pressable onPress={() => { setDate(first); setView('month'); }} accessibilityRole="button" accessibilityLabel={fmt.monthYear(first)}
               style={{minHeight: TARGET, justifyContent: 'center', paddingHorizontal: 4}}>
-              <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{fmt.month(first)}</Text>
+              {({pressed, hovered, focused}: PressState) => (
+                <>
+                  <StateLayer color={colors.onSurface} radius={0} pressed={pressed} hovered={hovered} focused={focused} />
+                  <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{fmt.month(first)}</Text>
+                </>
+              )}
             </Pressable>
             <View style={styles.wrap}>
               {fmt.wdNames(ws).map((n, i) => <Text key={'h' + i} style={[typescale.labelSmall, {width: cell, textAlign: 'center', color: colors.onSurfaceVariant}]}>{n.slice(0, 1)}</Text>)}
@@ -1297,10 +1314,13 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
                 return (
                   <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.full(k)}, ${S.events(n)}`} {...web({tabIndex: -1, 'aria-current': k === today ? 'date' : undefined})}
                     style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
-                    <View style={{width: cell - 4, height: cell - 4, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: h.bg,
-                      borderWidth: k === today ? 2 : 0, borderColor: colors.primary}}>
-                      <Text style={[typescale.labelSmall, {color: h.fg}]}>{fmt.dnum(k)}</Text>
-                    </View>
+                    {({pressed, hovered, focused}: PressState) => (
+                      <View style={{width: cell - 4, height: cell - 4, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: h.bg,
+                        borderWidth: k === today ? 2 : 0, borderColor: colors.primary}}>
+                        <StateLayer color={h.fg} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
+                        <Text style={[typescale.labelSmall, {color: h.fg}]}>{fmt.dnum(k)}</Text>
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}
@@ -1464,10 +1484,13 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
           return (
             <Pressable key={k} onPress={() => setDate(k, k > date ? 1 : -1)} accessibilityRole="button" accessibilityLabel={fmt.full(k)} {...web({tabIndex: -1})}
               hitSlop={8} style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
-              <View style={{width: 28, height: 28, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: isToday ? colors.primary : inView ? colors.secondaryContainer : 'transparent'}}>
-                <Text style={[typescale.labelSmall, {color: isToday ? colors.onPrimary : inView ? colors.onSecondaryContainer : colors.onSurface, opacity: out ? 0.6 : 1}]}>{fmt.dnum(k)}</Text>
-              </View>
+              {({pressed, hovered, focused}: PressState) => (
+                <View style={{width: 28, height: 28, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: isToday ? colors.primary : inView ? colors.secondaryContainer : 'transparent'}}>
+                  <StateLayer color={isToday ? colors.onPrimary : inView ? colors.onSecondaryContainer : colors.onSurface} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
+                  <Text style={[typescale.labelSmall, {color: isToday ? colors.onPrimary : inView ? colors.onSecondaryContainer : colors.onSurface, opacity: out ? 0.6 : 1}]}>{fmt.dnum(k)}</Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
