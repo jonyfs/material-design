@@ -124,7 +124,9 @@ export const FrontDeskFocusRingsInShell: Story = {
   play: async ({canvasElement}) => {
     await frontReady(canvasElement);
     const s = await sweepFocusRings(30);
-    console.log('FRONT DESK FOCUS RINGS', JSON.stringify(s));
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
     await expect(s.share).toBeGreaterThanOrEqual(0.82);

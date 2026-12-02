@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, ScrollView} from '../../../../rn';
+import {View, Text, ScrollView, type ViewStyle} from '../../../../rn';
 import {useTheme} from '../../../../theme/ThemeContext';
 import {Button} from '../../../../components/buttons/Button';
 import {EmptyState} from '../../../../components/collections/EmptyState';
@@ -12,6 +12,9 @@ import model from './frontDeskModel';
 import type {VisitRow} from './frontDeskData';
 
 /** Waiting walk-ins in arrival order, then the ones already served or gone. */
+/** Scroll padding keeps a focused control clear of the scroll edge, so its focus ring is not clipped when Tab scrolls it into view. */
+const scrollStyle: ViewStyle & {scrollPaddingBottom?: number; scrollPaddingTop?: number} = {scrollPaddingBottom: 32, scrollPaddingTop: 32};
+
 type WalkInStatus = 'waiting' | 'served' | 'left';
 function walkInRows(state: FrontState): {id: string; name: string; status: WalkInStatus}[] {
   const rows = state.walkIns.map((w): {id: string; name: string; status: WalkInStatus} => {
@@ -51,7 +54,7 @@ export function Floor({visits, state, nowMs, tz, avgMin, barbers, onCheckIn, onN
   );
 
   return (
-    <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 960, alignSelf: 'center'}}>
+    <ScrollView style={scrollStyle} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 960, alignSelf: 'center'}}>
       <View style={{gap: 4}}>
         <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>Floor</Text>
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${groups.arriving.length} arriving, ${groups.inChair.length} in the chair, ${walkIns.filter((w) => w.status === 'waiting').length} walk-ins waiting`}</Text>
