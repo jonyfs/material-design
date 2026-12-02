@@ -26,6 +26,8 @@ export type StateLayerOptions = {
   /** Set true only for a roving-tabindex group (Tabs, SegmentedButton) where Tab never lands on every item: the host is
    *  then focused programmatically after key input. Without it, failing to reach the host with Tab fails the story. */
   programmaticFocus?: boolean;
+  /** Set false only where a press moves focus away from the host (TextField's clear button returns focus to its input). */
+  focusAfterClick?: boolean;
 };
 
 type Rgba = number[];
@@ -221,7 +223,7 @@ export async function expectStateLayers(host: HTMLElement, opts: StateLayerOptio
      pointer has left and the button is up the layer is gone. */
   await userEvent.click(host);
   await userEvent.unhover(host);
-  await waitFor(() => expect(document.activeElement).toBe(host));
+  if (opts.focusAfterClick !== false) await waitFor(() => expect(document.activeElement).toBe(host));
   await waitFor(() => near(layerOpacity(host), 0));
   expect(findFocusRings(host)).toHaveLength(0);
   host.blur();
