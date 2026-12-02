@@ -177,7 +177,7 @@ export const OwnerKeyboardSections: Story = {
   },
 };
 
-/** Library gap: the section nav does not move between sections with the arrow keys (only Tab and Enter work). Expected to fail until the nav supports arrows. */
+/** Navigation bar pattern (WAI and M3): arrow keys move focus between destinations, Enter or Space activates one. */
 export const OwnerArrowKeys: Story = {
   args: ownerArgs,
   play: async ({canvasElement}) => {
@@ -187,7 +187,11 @@ export const OwnerArrowKeys: Story = {
       if ((doc.activeElement?.textContent ?? '').trim().endsWith('Pulse')) break;
       await userEvent.tab();
     }
+    // ArrowRight moves focus to the Calendar destination without opening it.
     await userEvent.keyboard('{ArrowRight}');
+    await expect((doc.activeElement?.textContent ?? '').trim().endsWith('Calendar')).toBe(true);
+    // Enter activates the focused destination.
+    await userEvent.keyboard('{Enter}');
     await expect((await c.findAllByRole('heading', {name: 'Calendar'})).length).toBeGreaterThan(0);
     await expect(await c.findByRole('button', {name: 'Next day'})).toBeInTheDocument();
   },
