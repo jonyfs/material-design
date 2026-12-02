@@ -24,7 +24,7 @@ export function Money() {
     );
   }
   return (
-    <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 1120, alignSelf: 'center'}}>
+    <View style={{padding: 16, gap: 16, width: '100%', maxWidth: 1120, alignSelf: 'center'}}>
       <Text accessibilityRole="header" style={[typescale.displaySmall, {color: colors.onSurface}]}>Money</Text>
       <View accessibilityLiveRegion="polite" accessibilityRole="text">
         <Text style={[typescale.bodyMedium, {color: payout.ok ? colors.onSurfaceVariant : colors.error}]}>
@@ -55,6 +55,6 @@ export function Money() {
           </Tonal>
         ))}
       </Block>
-    </ScrollView>
+    </View>
   );
 }

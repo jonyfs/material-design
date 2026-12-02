@@ -12,7 +12,7 @@ import {Reviews} from './Reviews';
 export function OwnerView() {
   const s = useSuite();
   const sections: AppSection[] = React.useMemo(() => [
-    {id: 'pulse', label: 'Pulse', icon: 'insights', screen: Pulse, title: s.identity.short},
+    {id: 'pulse', label: 'Pulse', icon: 'monitoring', screen: Pulse, title: s.identity.short},
     {id: 'calendar', label: 'Calendar', icon: 'calendar_month', screen: Calendar, title: 'Calendar'},
     {id: 'clients', label: 'Clients', icon: 'group', screen: Crm, title: 'Clients'},
     {id: 'money', label: 'Money', icon: 'payments', screen: Money, title: 'Money'},

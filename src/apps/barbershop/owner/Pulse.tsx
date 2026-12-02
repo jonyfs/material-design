@@ -37,7 +37,7 @@ export function Pulse() {
         <Text accessibilityRole="header" style={[typescale.displaySmall, {color: colors.onSurface}]}>Pulse</Text>
         <Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant}]}>{`Window ${data.window.fromDay} to ${data.window.toDay}. Demo data.`}</Text>
       </View>
-      <View accessibilityRole="summary" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
         {tiles.map((t) => (
           <Tonal key={t.label} style={{flexGrow: 1, flexBasis: 200, gap: 4}}>
             <Text style={[typescale.labelLarge, {color: colors.onSurfaceVariant}]}>{t.label}</Text>
