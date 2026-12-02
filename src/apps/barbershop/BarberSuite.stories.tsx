@@ -1,0 +1,160 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {sweepFocusRings} from '../../testing/expectStateLayer';
+import {rtlDirAndFlag} from '../../testing/rtlFrames';
+import {AppFrame, appArgTypes, appParameters, type Device} from '../_shared';
+import {BarberSuiteApp, type BarberSuiteProps} from './App';
+
+type Args = BarberSuiteProps & {device: Device};
+const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-blade-lab', 'studio-nine'];
+
+const meta = {
+  title: 'Apps/Barber Suite',
+  tags: ['autodocs'],
+  parameters: {...appParameters, a11y: {test: 'todo'}},
+  argTypes: {
+    ...appArgTypes,
+    tenant: {control: 'select', options: TENANTS, description: 'The shop. Changes colour, shape language, type, hero art and motion together.'},
+    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Only the client view is built; the others show a placeholder.'},
+    density: {control: 'radio', options: ['comfortable', 'compact'], description: 'Spacing between blocks.'},
+    viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
+    lateClock: {control: 'boolean', description: 'Demo clock 4 hours before the next visit, so cancelling shows a fee.'},
+  },
+  args: {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', lateClock: false} as Args,
+  render: (a: Args) => (
+    <AppFrame device={a.device}>
+      <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} lateClock={a.lateClock} />
+    </AppFrame>
+  ),
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const SLOW = {timeout: 15000};
+const ready = async (canvasElement: HTMLElement) => {
+  const c = within(canvasElement);
+  await c.findByRole('button', {name: /Switch shop or view/}, SLOW);
+  return c;
+};
+/** The computed primary colour variable and the corner radius of the first button: what a re-skin changes. */
+const skin = (canvasElement: HTMLElement) => {
+  const root = canvasElement.querySelector('[data-tenant]');
+  if (!root) return {tenant: '', primary: '', radius: ''};
+  const btn = root.querySelector('[role="button"]');
+  return {tenant: root.getAttribute('data-tenant') ?? '', primary: getComputedStyle(root).getPropertyValue('--md-sys-color-primary').trim(), radius: btn ? getComputedStyle(btn).borderTopLeftRadius : ''};
+};
+
+export const Default: Story = {};
+export const Phone: Story = {args: {device: 'phone'}};
+export const Tablet: Story = {args: {device: 'tablet'}};
+export const Desktop: Story = {args: {device: 'desktop'}};
+/** The role gate, outside the shell. */
+export const Gate: Story = {args: {persona: 'gate', device: 'phone'}};
+
+/** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Floors as in the other apps: total >= 8, outer >= 8, share >= 0.62. Measured here: see the pull request. */
+export const FocusRingsInShell: Story = {
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await ready(canvasElement);
+    const s = await sweepFocusRings(30);
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.62);
+  },
+};
+
+/** Each shop is a different design: its own colour, corner language, type, hero art and motion. */
+export const OldMill: Story = {args: {tenant: 'old-mill', device: 'phone'}};
+export const NeonFade: Story = {args: {tenant: 'neon-fade', device: 'phone'}};
+export const GildedChair: Story = {args: {tenant: 'gilded-chair', device: 'phone'}};
+export const CornerCuts: Story = {args: {tenant: 'corner-cuts', device: 'phone'}};
+export const BeardBladeLab: Story = {args: {tenant: 'beard-blade-lab', device: 'phone'}};
+export const StudioNine: Story = {args: {tenant: 'studio-nine', device: 'phone'}};
+
+export const Dark: Story = {args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
+export const HighContrast: Story = {args: {device: 'phone', tenant: 'gilded-chair'}, globals: {contrast: 'high'}};
+export const Rtl: Story = {args: {device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
+export const TextScale2x: Story = {args: {device: 'phone'}, globals: {textScale: '2'}};
+export const ReducedMotion: Story = {args: {device: 'phone'}, globals: {motion: 'reduced'}};
+export const Loading: Story = {args: {device: 'phone', viewState: 'loading'}};
+export const NewClient: Story = {args: {device: 'phone', viewState: 'empty'}};
+export const ErrorState: Story = {args: {device: 'phone', viewState: 'error'}};
+
+/** Persona switch: the switcher sheet opens, the barber view is an honest placeholder, and the way back works. */
+export const PersonaSwitch: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
+    // The sheet animates in; wait for it before the first press inside.
+    await new Promise((r) => setTimeout(r, 700));
+    await userEvent.click(await c.findByRole('radio', {name: 'Barber'}));
+    await userEvent.click(await c.findByRole('button', {name: /Open Old Mill Barbers/}));
+    await expect(await c.findByText(/The barber view is coming in the next release/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Switch to the client view/}));
+    await expect(await c.findByRole('button', {name: /Visit details|Browse the shop/})).toBeInTheDocument();
+  },
+};
+
+/** Tenant switch: colour variable and corner radius really change, the curtain lifts, the new shop is on screen. */
+export const TenantSwitch: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    const before = skin(canvasElement);
+    await expect(before.tenant).toBe('old-mill');
+    await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
+    await userEvent.click(await c.findByRole('radio', {name: /Neon Fade Studio/}));
+    await userEvent.click(await c.findByRole('button', {name: /Open Neon Fade Studio/}));
+    await waitFor(() => expect(skin(canvasElement).tenant).toBe('neon-fade'), {timeout: 15000});
+    await c.findByRole('button', {name: /Switch shop or view/}, SLOW);
+    const after = skin(canvasElement);
+    await expect(after.primary).not.toBe(before.primary);
+    await expect(after.radius).not.toBe(before.radius);
+  },
+};
+
+/** Cancelling shows the fee before it is charged, then Undo brings the visit back. Demo clock: 4 hours before the visit. */
+export const CancelWithFeeAndUndo: Story = {
+  args: {device: 'phone', lateClock: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Visit details/}));
+    await userEvent.click(await c.findByRole('button', {name: /^Cancel visit$/}));
+    const dlg = await c.findByRole('alertdialog');
+    await expect(within(dlg).getByText(/A fee of .* applies because the visit starts in less than/)).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', {name: /Cancel and pay/}));
+    await c.findByText(/Visit on .* cancelled\. Fee/);
+    await expect((await c.findAllByText('Cancelled')).length).toBeGreaterThan(0);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo'}));
+    await expect(await c.findByText('Confirmed')).toBeInTheDocument();
+  },
+};
+
+/** Free cancellation: far from the visit the same dialog says there is no charge. */
+export const CancelFree: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Visit details/}));
+    await userEvent.click(await c.findByRole('button', {name: /^Cancel visit$/}));
+    await expect(within(await c.findByRole('alertdialog')).getByText(/No charge\. You can cancel for free until/)).toBeInTheDocument();
+  },
+};
+
+/** Keyboard only: Tab to Visit details, Enter opens it, Escape comes back and focus returns to the opener. */
+export const KeyboardOnly: Story = {
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await ready(canvasElement);
+    const onOpener = () => { const a = document.activeElement; return !!a && a !== document.body && a.getAttribute('role') === 'button' && /Visit details/.test(a.textContent ?? ''); };
+    let guard = 0;
+    while (guard++ < 40 && !onOpener()) await userEvent.tab();
+    await expect(onOpener()).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await within(canvasElement).findByText(/What you booked/);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(onOpener()).toBe(true));
+  },
+};
