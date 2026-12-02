@@ -4,6 +4,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
 import {TextField} from '../forms/TextField';
 import {isRtlElement} from '../../rtl';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {CELL_BASIS} from './dateGrid';
 import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
 
@@ -211,7 +213,10 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
         </Text>
         <Pressable onPress={() => setEntry(entry === 'calendar' ? 'input' : 'calendar')} accessibilityRole="button"
           accessibilityLabel={entry === 'calendar' ? L.toKeyboard : L.toCalendar} style={styles.icon}>
-          <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'calendar' ? 'keyboard' : 'calendar_month'}</Text>
+          {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'calendar' ? 'keyboard' : 'calendar_month'}</Text>
+          </>)}
         </Pressable>
       </View>
       {entry === 'calendar' ? (
@@ -219,10 +224,16 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
           <View style={styles.nav}>
             <Text accessibilityLiveRegion="polite" style={[typescale.labelLarge, {flex: 1, color: colors.onSurfaceVariant}]}>{fmt.monthYear.format(new Date(view.y, view.m, 1))}</Text>
             <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={L.previousMonth} hitSlop={4} style={styles.icon}>
-              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_right' : 'chevron_left'}</Text>
+              {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_right' : 'chevron_left'}</Text>
+          </>)}
             </Pressable>
             <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={L.nextMonth} hitSlop={4} style={styles.icon}>
-              <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_left' : 'chevron_right'}</Text>
+              {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_left' : 'chevron_right'}</Text>
+          </>)}
             </Pressable>
           </View>
           <View style={styles.dowRow}>
@@ -250,12 +261,17 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   tabIndex={day === Math.min(focusDay, count) ? 0 : -1}
                   onKeyDown={onGridKey(day)}
                   style={[styles.cell, {width: cellW}]}>
+                  {({pressed, hovered, focused}: PressState) => (
                   <View style={{width: 40, height: 40, borderRadius: on ? shape.medium : shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? colors.primary : mid ? colors.secondaryContainer : 'transparent',
                     borderWidth: s === 'today' ? 1 : 0, borderColor: colors.primary}}>
+                    {/* The layer sits on the 40dp day shape, not the 44dp-high cell, and a disabled day shows none. */}
+                    <StateLayer color={on ? colors.onPrimary : mid ? colors.onSecondaryContainer : colors.onSurface} radius={on ? shape.medium : shapeTokens.largeIncreased}
+                      pressed={!disabled && pressed} hovered={!disabled && hovered} focused={!disabled && focused} />
                     <Text style={{fontSize: 14, opacity: disabled && !on ? 0.38 : 1,
                       color: on ? colors.onPrimary : mid ? colors.onSecondaryContainer : s === 'today' ? colors.primary : colors.onSurface}}>{day}</Text>
                   </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -296,8 +312,18 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
       )}
       {(onCancel || onConfirm) && (
         <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 4}}>
-          {onCancel && <Pressable onPress={onCancel} accessibilityRole="button" style={styles.action}><Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.cancel}</Text></Pressable>}
-          {onConfirm && <Pressable onPress={() => onConfirm(sel)} accessibilityRole="button" style={styles.action}><Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.confirm}</Text></Pressable>}
+          {onCancel && <Pressable onPress={onCancel} accessibilityRole="button" style={styles.action}>
+            {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+              <Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.cancel}</Text>
+            </>)}
+          </Pressable>}
+          {onConfirm && <Pressable onPress={() => onConfirm(sel)} accessibilityRole="button" style={styles.action}>
+            {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+              <Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.confirm}</Text>
+            </>)}
+          </Pressable>}
         </View>
       )}
     </View>

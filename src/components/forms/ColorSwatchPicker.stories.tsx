@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ColorSwatchPicker} from './ColorSwatchPicker';
 import {within, expect, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
@@ -55,3 +56,15 @@ export const AriaChecked: Story = {
     await expect(canvasElement.querySelector('[aria-checked="false"]')).not.toBeNull();
   },
 };
+
+/** Web: each swatch shows hover, keyboard focus with the ring, and pressed, shaped like the colour dot. Checked and unchecked alike. */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expectStateLayers(canvas.getByRole('radio', {name: 'Blue'}), {radius: 18});
+    await expectStateLayers(canvas.getByRole('radio', {name: 'Green'}), {radius: 18});
+  },
+};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};
