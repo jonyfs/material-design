@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
   periodBtn: {width: 52, height: 40, alignItems: 'center', justifyContent: 'center'},
   /* Width follows the card (up to 256) and the ticks are placed in percent, so the dial never forces a sideways scroll on a narrow screen. */
   dial: {width: '100%', maxWidth: 256, aspectRatio: 1, borderRadius: 128, alignSelf: 'center'},
+  surface: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
   tick: {position: 'absolute', width: 40, height: 40, borderRadius: shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -100,6 +101,20 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
     ? Array.from({length: 12}, (_, i) => i + 1)
     : Array.from({length: 12}, (_, i) => i * 5);
   const activeValue = unit === 'hour' ? st.hour : st.minute;
+  /* One touch surface for the whole dial: a press that misses a number's own box goes to the nearest number. Each
+     number keeps its 40dp box; no number reaches into a neighbour, so nothing is stolen. Measured on the dial's own width. */
+  const [dialWidth, setDialWidth] = React.useState(0);
+  const pressDialAt = (x: number, y: number) => {
+    if (!(dialWidth > 0)) return;
+    const c = dialWidth / 2, R = dialWidth * 0.390625;
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30 - 90) * Math.PI / 180;
+      const d = (c + Math.cos(a) * R - x) ** 2 + (c + Math.sin(a) * R - y) ** 2;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    set(unit === 'hour' ? {hour: best + 1} : {minute: best * 5});
+  };
 
   const unitChip = (u: string, val: number, label: string) => (
     <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}} {...webProps(webAria({pressed: unit === u}))}
@@ -147,13 +162,15 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
         </View>
       </View>
       {entry === 'dial' ? (
-        <View style={[styles.dial, {backgroundColor: colors.surfaceContainerHighest}]} accessibilityRole={'group' as Role as AccessibilityRole /* see the card's role above */} accessibilityLabel={unit === 'hour' ? 'Hour' : 'Minute'}>
+        <View style={[styles.dial, {backgroundColor: colors.surfaceContainerHighest}]} onLayout={(e) => setDialWidth(e.nativeEvent.layout.width)} accessibilityRole={'group' as Role as AccessibilityRole /* see the card's role above */} accessibilityLabel={unit === 'hour' ? 'Hour' : 'Minute'}>
+          <Pressable focusable={false} onPress={(e) => pressDialAt(e.nativeEvent.locationX, e.nativeEvent.locationY)} style={styles.surface}
+            {...webProps({'aria-hidden': true, dataSet: {mdDialSurface: ''}})}><View /></Pressable>
           {ring.map((v, i) => {
             const a = (i * 30 - 90) * Math.PI / 180;
             const on = v === activeValue;
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
-                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
+                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps({...webAria({pressed: on}), dataSet: {mdDialTick: ''}})} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
                 style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 {({pressed, hovered, focused}: PressState) => (<>
                   <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shapeTokens.largeIncreased} pressed={pressed} hovered={hovered} focused={focused} />
