@@ -2,7 +2,8 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete} from './Autocomplete';
-import {within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectPointerLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
@@ -66,5 +67,16 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 32});
+  },
+};
+
+/** Web: hover and press tint a suggestion with the state-layer tokens. Focus stays in the input (aria-activedescendant), so a row has no focus layer. */
+export const StateLayers: Story = {
+  args: {value: 'a'},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('combobox'));
+    await waitFor(() => expect(canvas.getAllByRole('option').length).toBeGreaterThan(1));
+    await expectPointerLayers(canvas.getAllByRole('option')[1]);
   },
 };
