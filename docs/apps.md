@@ -131,7 +131,7 @@ Measured with axe-core 4.14.1 (settled 1.9 s per view) on all 21 section views a
 
 ## Barber Suite (flagship, client view)
 
-`src/apps/barbershop` (story title `Apps/Barber Suite`) is one app with four roles and six invented barbershops. The data engine (51 tables, six tenants, about 15.8 thousand appointments, lazy per tenant) is described in [barber-suite.md](barber-suite.md); this change adds the UI for the client role: Home, Book, Visits, Club and You, plus pushed screens (visit detail, shop page, notifications) and overlays (switcher sheet, waitlist offer, cancel dialog with the fee). The barber, owner and front desk roles show an honest placeholder until their change lands.
+`src/apps/barbershop` (story title `Apps/Barber Suite`) is one app with four roles and six invented barbershops. The data engine (51 tables, six tenants, about 15.8 thousand appointments, lazy per tenant) is described in [barber-suite.md](barber-suite.md); this change adds the UI for the client role: Home, Book, Visits, Club and You, plus pushed screens (visit detail, shop page, notifications) and overlays (switcher sheet, waitlist offer, cancel dialog with the fee). The barber role is built (Today, Week, Queue, Clients and Me); the owner and front desk roles show an honest placeholder until their change lands.
 
 Patterns worth copying:
 
