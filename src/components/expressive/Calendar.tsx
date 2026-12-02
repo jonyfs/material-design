@@ -3,6 +3,7 @@ import * as RN from '../../rn';
 import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Dimensions, Platform, PanResponder} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {elementDirection} from '../../rtl';
 import {IconButton} from '../buttons/IconButton';
 import {StateLayer} from '../StateLayer';
 /* The engine is the web Calendar's own: `components/src/calendar/calendar-core.js`, imported, never
@@ -352,7 +353,16 @@ export function Calendar(props: CalendarProps) {
   const fmt = useFormat(locale, tz, hour12);
   const osReduced = useOsReducedMotion();
   const still = reducedMotion ?? osReduced;
-  const rtl = rtlProp ?? I18nManager.isRTL;
+  /* ONE direction for every consumer (chevrons, swipe, slide animation, arrow keys). The `rtl` prop wins; otherwise the computed
+     `direction` of the root element (a `dir="rtl"` page without the React Native flag mirrors the component too); the flag is the
+     fallback where there is no DOM (native, server rendering) or before the first mount. The root is read when it mounts and again
+     on every layout pass, so a direction flipped after mount is picked up the next time the component is laid out; setState with
+     an equal value bails out, so reading again is free. */
+  const rootNode = React.useRef<unknown>(null);
+  const [domRtl, setDomRtl] = React.useState<boolean | undefined>(undefined);
+  const readDirection = React.useCallback(() => { const d = elementDirection(rootNode.current); setDomRtl(d === undefined ? undefined : d === 'rtl'); }, []);
+  const rootRef = React.useCallback((node: unknown) => { rootNode.current = node; if (node) readDirection(); }, [readDirection]);
+  const rtl = rtlProp ?? domRtl ?? I18nManager.isRTL;
 
   /* clock */
   const [nowS, setNowS] = React.useState(() => Date.now());
@@ -677,8 +687,9 @@ export function Calendar(props: CalendarProps) {
 
   return (
     <View
+      ref={rootRef}
       testID={testID}
-      onLayout={(e: {nativeEvent: {layout: {width: number}}}) => { const w = Math.round(e.nativeEvent.layout.width); if (w && w !== width) setWidth(w); }}
+      onLayout={(e: {nativeEvent: {layout: {width: number}}}) => { readDirection(); const w = Math.round(e.nativeEvent.layout.width); if (w && w !== width) setWidth(w); }}
       accessibilityLabel={props.accessibilityLabel || props['aria-label']}
       {...web({onKeyDown: onRootKey})}
       {...(className ? {className} : null)}
