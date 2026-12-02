@@ -409,18 +409,35 @@ test('tick never throws, even with balances at the safe-range guard (the step is
   assert.deepStrictEqual(out, stepped);
 });
 
-test('tick stays cheap: a long run costs well under the same steps taken one tick at a time', () => {
+// Counts whole-state clones (structuredClone) made while `fn` runs. The cost the test cares about is the
+// clone: a batched tick clones once, a per-step clone clones once per step. Counting them is deterministic.
+function countClones(fn) {
+  const real = globalThis.structuredClone;
+  let clones = 0;
+  globalThis.structuredClone = (x) => { clones += 1; return real(x); };
+  try {
+    const result = fn();
+    return {result, clones};
+  } finally {
+    globalThis.structuredClone = real;
+  }
+}
+
+test('tick stays cheap: a long run clones once, while the same steps taken one tick at a time clone every step', () => {
   const s = sim.createState('perf');
   const n = 300;
-  const t0 = process.hrtime.bigint();
-  const batched = sim.tick(s, 'perf', n);
-  const batchedMs = Number(process.hrtime.bigint() - t0) / 1e6;
-  const t1 = process.hrtime.bigint();
-  let stepped = s;
-  for (let i = 0; i < n; i++) stepped = sim.tick(stepped, 'perf', 1); // two whole-state clones per step: the cost a per-step clone adds
-  const steppedMs = Number(process.hrtime.bigint() - t1) / 1e6;
-  assert.deepStrictEqual(batched, stepped);
-  assert.ok(batchedMs < steppedMs * 0.6, `batched ${batchedMs.toFixed(0)} ms vs stepped ${steppedMs.toFixed(0)} ms`);
+  const batchedRun = countClones(() => sim.tick(s, 'perf', n));
+  const steppedRun = countClones(() => {
+    let st = s;
+    for (let i = 0; i < n; i++) st = sim.tick(st, 'perf', 1);
+    return st;
+  });
+  assert.deepStrictEqual(batchedRun.result, steppedRun.result);
+  assert.ok(batchedRun.clones <= 2, `batched run cloned ${batchedRun.clones} times, want one working copy`);
+  assert.ok(steppedRun.clones >= n, `stepped run cloned ${steppedRun.clones} times, want one per step`);
+  const big = countClones(() => sim.tick(s, 'perf', 5000));
+  assert.ok(big.clones <= 2, `tick(5000) cloned ${big.clones} times`);
+  // Wall-clock sanity only: a generous bound that a healthy run clears by orders of magnitude.
   const t2 = process.hrtime.bigint();
   sim.tick(s, 'perf', 5000);
   assert.ok(Number(process.hrtime.bigint() - t2) / 1e6 < 2000, 'tick(5000) finishes in under 2 s');

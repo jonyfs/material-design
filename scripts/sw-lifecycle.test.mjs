@@ -57,11 +57,12 @@ class FakeCacheStorage {
 }
 
 /** Boots sw.js stamped for `buildId`, the way scripts/pwa-postbuild.mjs does. */
-function boot(buildId, caches, network) {
+function boot(buildId, caches, network, timers = {setTimeout, clearTimeout}) {
   const handlers = {};
   const source = swSource.replace("'__BUILD_ID__'", JSON.stringify(buildId)).replace('/*__PRECACHE__*/ []', JSON.stringify(PRECACHE));
   const ctx = {
-    caches, Request, Response, Headers, URL, Promise, setTimeout, clearTimeout, console,
+    caches, Request, Response, Headers, URL, Promise, console,
+    setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
     registration: {scope: SCOPE},
     clients: {claim: async () => {}},
     skipWaiting: () => {},
@@ -101,13 +102,15 @@ function boot(buildId, caches, network) {
 /** Fake origin. Like Pages it answers `Cache-Control: max-age=600`: a fetch in the default cache mode is
  *  served from this fake HTTP cache once stored; `no-cache` and `reload` go to the origin. */
 function server(id) {
-  const state = {id, files: buildFiles(id), online: true, delayMs: 0, status: {}, httpCache: new Map(), log: []};
+  // gate: a promise the origin waits on before answering; waiting counts the requests still held by it.
+  const state = {id, files: buildFiles(id), online: true, delayMs: 0, gate: null, waiting: 0, status: {}, httpCache: new Map(), log: []};
   state.fetch = async (req, init = {}) => {
     const url = typeof req === 'string' ? req : req.url;
     const mode = init.cache ?? req.cache ?? 'default';
     state.log.push({url, mode});
     if (!state.online) throw new TypeError('offline');
     if (mode === 'default' && state.httpCache.has(url)) return state.httpCache.get(url).clone();
+    if (state.gate) { state.waiting += 1; await state.gate; state.waiting -= 1; }
     if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));
     const rel = new URL(url).pathname.slice('/material-design/'.length);
     const forced = state.status[rel];
@@ -252,21 +255,42 @@ test('W1: a slow network with nothing cached is awaited, not failed at the timeo
   assert.ok(Date.now() - t0 >= 100);
 });
 
+/** Timers the test fires by hand, so the timeout is an event the test causes, not a race with the clock. */
+function manualTimers() {
+  const pending = [];
+  return {
+    setTimeout: (fn) => { const t = {fn, cleared: false}; pending.push(t); return t; },
+    clearTimeout: (t) => { if (t) t.cleared = true; },
+    fire: () => { for (const t of pending.splice(0)) if (!t.cleared) t.fn(); },
+  };
+}
+const settle = () => new Promise((r) => setImmediate(r)); // lets every pending in-memory promise step run
+
 test('W1: a slow network with a cached copy answers from cache at the timeout, then refreshes it', async () => {
   const caches = new FakeCacheStorage();
   const net = server('A');
   net.files['project.json'] = 'A:project-v1';
-  const sw = boot('A', caches, net);
+  const timers = manualTimers();
+  const sw = boot('A', caches, net, timers);
   await sw.install();
   await sw.fetch('project.json'); // warm the current build's cache
   net.files['project.json'] = 'A:project-v2';
   net.httpCache.clear();
-  sw.core.NETWORK_TIMEOUT_MS = 20;
-  net.delayMs = 150;
-  const t0 = Date.now();
-  assert.equal(await sw.fetch('project.json'), 'A:project-v1');
-  assert.ok(Date.now() - t0 < 120, 'answered at the timeout, not after the network');
-  await new Promise((r) => setTimeout(r, 250));
+  let release;
+  net.gate = new Promise((r) => { release = r; });
+  let answer;
+  try {
+    sw.fetch('project.json').then((v) => { answer = v; });
+    await settle();
+    assert.equal(answer, undefined, 'nothing answers while the origin is silent and the timer has not fired');
+    timers.fire(); // NETWORK_TIMEOUT_MS elapses while the origin still has not answered
+    await settle();
+    assert.equal(answer, 'A:project-v1', 'answered from cache at the timeout');
+    assert.equal(net.waiting, 1, 'the network request is still pending when the cached copy is served');
+  } finally {
+    release();
+  }
+  await settle(); // the late network answer replaces the cached copy
   net.online = false;
   assert.equal(await sw.fetch('project.json'), 'A:project-v2');
 });
