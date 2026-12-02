@@ -16,7 +16,8 @@ test('OfferSheet accept claims the live offer before it checks or books anything
   assert.ok(start >= 0, 'accept handler not found in Visits.tsx');
   const end = src.indexOf('\n  };', start);
   assert.ok(end > start, 'end of accept handler not found');
-  const body = src.slice(start, end);
+  // Match only live code: a commented-out guard must not satisfy the test.
+  const body = src.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   const claim = body.indexOf('if (!ui.claimOffer(() => store.getState().offer, o)) return;');
   assert.ok(claim >= 0, 'accept must return early unless ui.claimOffer(() => store.getState().offer, o) holds');
   for (const write of ['ui.slotsFor(', 'ui.confirmCheck(', 'set(']) {
