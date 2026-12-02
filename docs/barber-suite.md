@@ -8,13 +8,13 @@ Everything is invented, English, ASCII only. Money is integer minor units and ne
 
 | File | What it is |
 | --- | --- |
-| `model.js` (+ `.d.ts`) | Enums, the appointment status machine, money helpers, time zone helpers, the entity and foreign key catalogue |
-| `tenants.js` (+ `.d.ts`) | The six tenant archetypes as data, name pools, products, holidays |
-| `generate.js` (+ `.d.ts`) | `generateTenant(slug, opts)`, `generateAll(opts)`, `createWorld(opts)` (lazy per tenant) |
-| `queries.js` (+ `.d.ts`) | Pure read functions: availability, conflicts, fees, price chain, KPIs, segments, reconciliation, agendas |
-| `*.test.js` | `node:test` suites found by `pnpm test` |
-| `ui-core.js` (+ `.d.ts`, `.test.js`) | Pure glue for the UI: first bookable day, slot merge across barbers, quote, conflict check, cancellation preview, day ribbon bands, snap, queue position |
-| `engine-smoke.ts` | Type-checks the hand-written `.d.ts` files by using them like a screen would |
+| `features/engine/model.js` (+ `.d.ts`) | Enums, the appointment status machine, money helpers, time zone helpers, the entity and foreign key catalogue |
+| `tenants/index.js` (+ `.d.ts`) | The six tenant archetypes as data, name pools, products, holidays |
+| `features/engine/generate.js` (+ `.d.ts`) | `generateTenant(slug, opts)`, `generateAll(opts)`, `createWorld(opts)` (lazy per tenant) |
+| `features/engine/queries.js` (+ `.d.ts`) | Pure read functions: availability, conflicts, fees, price chain, KPIs, segments, reconciliation, agendas |
+| `features/engine/*.test.js`, `profiles/**/*.test.js` | `node:test` suites found by `pnpm test` |
+| `features/engine/ui-core.js` (+ `.d.ts`, `.test.js`) | Pure glue for the UI: first bookable day, slot merge across barbers, quote, conflict check, cancellation preview, day ribbon bands, snap, queue position |
+| `features/engine/engine-smoke.ts` | Type-checks the hand-written `.d.ts` files by using them like a screen would |
 
 The package is CommonJS (`package.json` has `{"type": "commonjs"}`), like the Ledgerline engine, so the same files run under `node --test` and import from TypeScript.
 
@@ -191,17 +191,22 @@ Known simplifications: platform fee is always 0 (the platform only records payme
 
 The client view and the barber view are built. The barber view has five sections: Today and Week (the day agenda, check-in and no-show with undo), Queue (walk-ins added to the session queue, marked served or left, and the engine waitlist matched to each open gap), Clients (search, a virtualised list, one client's visit history and the notes the barber may read) and Me (working hours and time off, read only; editing is an owner action in a later release). The owner and front desk views still show an honest "coming in the next release" placeholder (themed, no fake screens). The owner view arrives in a later change; it consumes this engine and does not change it.
 
-Barber session state (`barber/session.js`) lives in memory only: check-ins, no-shows, walk-ins and queue marks are overrides and rows of one undo stack. The dataset is never mutated. The pure view models (`barber/queueModel.js`, `barber/clientsModel.js`, `barber/meModel.js`) are tested with `node:test`.
+Barber session state (`profiles/barber/session.js`) lives in memory only: check-ins, no-shows, walk-ins and queue marks are overrides and rows of one undo stack. The dataset is never mutated. The pure view models (`profiles/barber/queue/queueModel.js`, `profiles/barber/clients/clientsModel.js`, `profiles/barber/me/meModel.js`) are tested with `node:test`.
 
 ```
 src/apps/barbershop/
-  App.tsx            BarberSuiteApp: role gate, tenant load, shell, switcher sheet, re-skin curtain
-  suite.tsx          context, lazy tenant hook with loading/error/ready, the demo client
-  identity.ts        the six tenant identities in one table (shape scale, type, hero, motion)
-  theme.tsx          TenantTheme: nested ThemeProvider + shape/type wrapper
-  engine.ts          typed engine access and the lazy per-tenant loader
-  ui-core.js         pure glue (tested)        fmt.ts, ui.tsx   formatters and shared pieces
-  client/            Home, Book (wizard), Visits, Club, You + Visit detail, Shop page, Notifications
+  BarberSuite.stories.tsx   story 'Apps/Barber Suite' (entry point, stays at the root)
+  tenants/                  one shop per tenant: index.js (registry, data), identity.ts, theme.tsx
+  features/
+    shell/App.tsx           BarberSuiteApp: role gate, tenant load, shell, switcher sheet, re-skin curtain
+    suite/suite.tsx         context, lazy tenant hook with loading/error/ready, the demo client
+    engine/                 engine.ts, model, queries, generate, ui-core (+ .d.ts, tests), engine-smoke.ts
+    ui/                     ui.tsx, fmt.ts: shared pieces and formatters
+  profiles/
+    client/                 home/, booking/, visits/, club/, notifications/, you/, shop/, state.ts
+    barber/                 Barber.tsx, session.js; agenda/, queue/, clients/, me/
+    owner/                  Owner.tsx, ownerModel.js; pulse/, calendar/, crm/, money/, reviews/, studio/
+    frontdesk/              placeholder (not built yet)
 ```
 
 How it works:
