@@ -6,6 +6,7 @@ import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {WideNavigationRail, ModalWideNavigationRail} from './WideNavigationRail';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {rtlDirOnly} from '../../testing/rtlFrames';
 
 const items = [
   {key: 'inbox', label: 'Inbox', icon: <Icon name="inbox" />},
@@ -96,5 +97,20 @@ export const ArrowKeysMoveFocus: Story = {
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard(' ');
     await expect(args.onChange).toHaveBeenCalledWith('sent');
+  },
+};
+
+/** The rail is vertical, so under dir="rtl" Up and Down still move and the horizontal arrows do nothing (no mirroring to apply). */
+export const ArrowKeysInRtl: Story = {
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const buttons = await within(canvasElement).findAllByRole('button');
+    buttons[0].focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(buttons[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(buttons[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(buttons[0]).toHaveFocus();
   },
 };

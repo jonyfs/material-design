@@ -7,6 +7,7 @@ import {Icon} from '../core/Icon';
 import {NavigationBar, type NavDestination} from './NavigationBar';
 import {narrow, narrowRtl} from './storyFrames';
 import {expectIconOnPill} from '../../testing/expectIconOnPill';
+import {rtlDirOnly} from '../../testing/rtlFrames';
 
 const destinations: NavDestination[] = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />, activeIcon: <Icon name="home" filled />},
@@ -95,5 +96,18 @@ export const ArrowKeysMoveFocus: Story = {
     await expect(items[0]).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}{Enter}');
     await expect(items[1]).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+/** Under dir="rtl" (the web page, flag off) the horizontal arrows mirror: ArrowLeft goes to the next destination, ArrowRight back. */
+export const ArrowKeysMirrorInRtl: Story = {
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('button');
+    items[0].focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(items[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(items[0]).toHaveFocus();
   },
 };
