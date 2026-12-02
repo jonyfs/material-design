@@ -116,7 +116,7 @@ export function Visits() {
     set({offer: {entryId: e.id, membershipId: offer.membershipId as string, startMs: offer.startMs as number, endMs: offer.endMs as number, windowMin: offer.windowMin as number, startedAt: Date.now()}});
   };
   const rows = st.tab === 'upcoming' ? v.upcoming : st.tab === 'past' ? v.past : [];
-  const tabs = <View style={{paddingHorizontal: 16, paddingTop: 8}}><Tabs variant="primary" idPrefix="visits" tabs={TABS} activeKey={st.tab} onChange={(k) => set({tab: k as ClientState['tab']})} /></View>;
+  const tabs = <View style={{paddingHorizontal: 16, paddingTop: 8}}><Tabs variant="primary" tabs={TABS} activeKey={st.tab} onChange={(k) => set({tab: k as ClientState['tab']})} /></View>;
   if (s.client.isNew && !st.mine.length && st.tab !== 'waitlist') {
     return (
       <View style={{flex: 1}}>

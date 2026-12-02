@@ -17,6 +17,14 @@ import {identityOf, type HeroKind} from './identity';
 import {useIdentity} from './theme';
 import {tenants} from './engine';
 
+/**
+ * Hidden-from-assistive-tech layer that fills its parent. `Deco` itself is an auto-height wrapper, so absolutely
+ * positioned art inside it would measure against a zero-height box; this one is the box.
+ */
+export function DecoFill({children}: {children: React.ReactNode}) {
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill} {...({'aria-hidden': true} as object)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>;
+}
+
 /** Black or white, whichever reads better on a hex fill. Used on crests, which sit on a raw seed colour. */
 export function onHex(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
@@ -174,7 +182,7 @@ export function Hero({children, minHeight = 220}: {children: React.ReactNode; mi
   const [box, setBox] = React.useState({w: 0, h: 0});
   return (
     <View onLayout={(e) => setBox({w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height)})} style={{backgroundColor: colors.primaryContainer, borderRadius: shape.extraLarge, overflow: 'hidden', minHeight}}>
-      <Deco><View style={StyleSheet.absoluteFill}>{box.w > 0 ? <HeroArt kind={id.hero} w={box.w} h={box.h} /> : null}</View></Deco>
+      <DecoFill>{box.w > 0 ? <HeroArt kind={id.hero} w={box.w} h={box.h} /> : null}</DecoFill>
       <View style={{padding: 20, gap: 12, flex: 1, justifyContent: 'flex-end'}}>{children}</View>
     </View>
   );

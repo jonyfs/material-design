@@ -5,6 +5,7 @@ import type {PressState} from '../../../components/pressState';
 import {useTheme} from '../../../theme/ThemeContext';
 import {MaterialShape} from '../../../components/expressive/MaterialShape';
 import {Deco} from '../../_shared';
+import {DecoFill} from '../ui';
 import {ui} from '../engine';
 import type {Ribbon} from '../ui-core';
 import {minutesLabel} from '../fmt';
@@ -79,10 +80,10 @@ export function DayRibbon({ribbon, durationMin, selected, onSelect, label}: {rib
   return (
     <View style={{gap: 8}}>
       <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{height: 64, borderRadius: shape.large, backgroundColor: colors.surfaceContainerHighest, overflow: 'hidden'}}>
-        <Deco>
+        <DecoFill>
           {ribbon.work.map((iv, i) => <View key={`w${i}`} style={{position: 'absolute', start: (iv.startMin - first) * scale, width: (iv.endMin - iv.startMin) * scale, top: 0, bottom: 0, backgroundColor: colors.primaryContainer}} />)}
           {ribbon.busy.map((iv, i) => <View key={`b${i}`} style={{position: 'absolute', start: (iv.startMin - first) * scale, width: Math.max(2, (iv.endMin - iv.startMin) * scale), top: 8, bottom: 8, borderRadius: shape.small, backgroundColor: colors.onSurfaceVariant, opacity: 0.45}} />)}
-        </Deco>
+        </DecoFill>
         {w > 0 && selected !== null ? (
           <Animated.View style={{position: 'absolute', top: 8, start: drag !== null ? (drag - first) * scale : x, width: pillW, height: 48}} {...pan.panHandlers}>
             <Pressable accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{min: starts[0] ?? 0, max: starts[starts.length - 1] ?? 0, now: selected, text: minutesLabel(selected)}}

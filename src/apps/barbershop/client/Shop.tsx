@@ -52,7 +52,7 @@ export function ShopPage({route}: {route: Route}) {
           <Text style={[typescale.labelLarge, {color: colors.onPrimaryContainer}]}>{`${avg.toFixed(1)} from ${reviews.length} reviews`}</Text>
         </View>
       </Hero>
-      <Tabs variant="secondary" idPrefix="shop" tabs={TABS} activeKey={tab} onChange={setTab} />
+      <Tabs variant="secondary" tabs={TABS} activeKey={tab} onChange={setTab} />
     </View>
   );
   const data: Item[] = React.useMemo(() => {

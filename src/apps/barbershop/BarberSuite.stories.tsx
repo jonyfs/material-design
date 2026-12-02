@@ -12,7 +12,7 @@ const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-
 const meta = {
   title: 'Apps/Barber Suite',
   tags: ['autodocs'],
-  parameters: {...appParameters, a11y: {test: 'todo'}},
+  parameters: {...appParameters, a11y: {test: 'error'}},
   argTypes: {
     ...appArgTypes,
     tenant: {control: 'select', options: TENANTS, description: 'The shop. Changes colour, shape language, type, hero art and motion together.'},
@@ -33,6 +33,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const SLOW = {timeout: 15000};
+/** The Home and Book screens use WeekStrip, whose day tabs are named with the spoken date while the visible text is "Tue 16" (axe label-content-name-mismatch): a library gap, listed in docs/apps.md. Stories that show it are `todo`, the others gate on `error`. */
+const weekStripGap = {a11y: {test: 'todo'}} as const;
 const ready = async (canvasElement: HTMLElement) => {
   const c = within(canvasElement);
   await c.findByRole('button', {name: /Switch shop or view/}, SLOW);
@@ -48,20 +50,23 @@ const skin = (canvasElement: HTMLElement) => {
 
 export const Default: Story = {};
 export const Phone: Story = {args: {device: 'phone'}};
-export const Tablet: Story = {args: {device: 'tablet'}};
-export const Desktop: Story = {args: {device: 'desktop'}};
+export const Tablet: Story = {
+  parameters: weekStripGap, args: {device: 'tablet'}};
+export const Desktop: Story = {
+  parameters: weekStripGap, args: {device: 'desktop'}};
 /** The role gate, outside the shell. */
 export const Gate: Story = {args: {persona: 'gate', device: 'phone'}};
 
-/** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Floors as in the other apps: total >= 8, outer >= 8, share >= 0.62. Measured here: see the pull request. */
+/** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Measured here (headless Chromium, desktop frame, Old Mill): 15 of 17 outward (0.882); the other five shops measure 0.833 to 0.944 (13 to 18 hosts). The share floor is 0.82: the measured share minus one host of 17, so one more host flipping to inset fails. total >= 8 and outer >= 8 as in the other apps. */
 export const FocusRingsInShell: Story = {
+  parameters: weekStripGap,
   args: {device: 'desktop'},
   play: async ({canvasElement}) => {
     await ready(canvasElement);
     const s = await sweepFocusRings(30);
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
-    await expect(s.share).toBeGreaterThanOrEqual(0.62);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
   },
 };
 
@@ -73,13 +78,15 @@ export const CornerCuts: Story = {args: {tenant: 'corner-cuts', device: 'phone'}
 export const BeardBladeLab: Story = {args: {tenant: 'beard-blade-lab', device: 'phone'}};
 export const StudioNine: Story = {args: {tenant: 'studio-nine', device: 'phone'}};
 
-export const Dark: Story = {args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
+export const Dark: Story = {
+  parameters: weekStripGap, args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
 export const HighContrast: Story = {args: {device: 'phone', tenant: 'gilded-chair'}, globals: {contrast: 'high'}};
 export const Rtl: Story = {args: {device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
 export const TextScale2x: Story = {args: {device: 'phone'}, globals: {textScale: '2'}};
 export const ReducedMotion: Story = {args: {device: 'phone'}, globals: {motion: 'reduced'}};
 export const Loading: Story = {args: {device: 'phone', viewState: 'loading'}};
-export const NewClient: Story = {args: {device: 'phone', viewState: 'empty'}};
+export const NewClient: Story = {
+  parameters: weekStripGap, args: {device: 'phone', viewState: 'empty'}};
 export const ErrorState: Story = {args: {device: 'phone', viewState: 'error'}};
 
 /** Persona switch: the switcher sheet opens, the barber view is an honest placeholder, and the way back works. */
@@ -100,6 +107,7 @@ export const PersonaSwitch: Story = {
 
 /** Tenant switch: colour variable and corner radius really change, the curtain lifts, the new shop is on screen. */
 export const TenantSwitch: Story = {
+  parameters: weekStripGap,
   args: {device: 'phone'},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
@@ -146,6 +154,7 @@ export const CancelFree: Story = {
 
 /** Keyboard only: Tab to Visit details, Enter opens it, Escape comes back and focus returns to the opener. */
 export const KeyboardOnly: Story = {
+  parameters: weekStripGap,
   args: {device: 'desktop'},
   play: async ({canvasElement}) => {
     await ready(canvasElement);
@@ -189,6 +198,7 @@ export const BookingHappyPath: Story = {
 
 /** Slot conflict: a rival takes the time first, the wizard says so, and the client joins the waitlist, then accepts an offer. */
 export const SlotConflictThenWaitlist: Story = {
+  parameters: weekStripGap,
   args: {device: 'phone', contested: true},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
@@ -235,4 +245,5 @@ export const KeyboardBooking: Story = {
 };
 
 /** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
-export const LiveChair: Story = {args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
+export const LiveChair: Story = {
+  parameters: weekStripGap, args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
