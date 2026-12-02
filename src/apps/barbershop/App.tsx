@@ -21,6 +21,7 @@ import {VisitDetail} from './client/Visit';
 import {ShopPage} from './client/Shop';
 import {Notifications} from './client/Notifications';
 import {BarberView, type BarberTab} from './barber/Barber';
+import {OwnerView} from './owner/Owner';
 
 export type {Persona, ViewState, Density, Clock};
 export interface BarberSuiteProps {
@@ -61,7 +62,7 @@ function Gate({slug, onOpen}: {slug: string; onOpen: (persona: Persona, slug: st
             <Deco><View style={{width: 48, height: 48, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: persona === p.key ? colors.secondary : colors.surfaceContainerHighest}}><Icon name={p.icon} color={persona === p.key ? colors.onSecondary : colors.onSurface} /></View></Deco>
             <View style={{flex: 1}}>
               <Text style={[typescale.titleMedium, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurface}]}>{p.label}</Text>
-              <Text style={[typescale.bodySmall, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p.key === 'client' ? p.blurb : `${p.blurb} Coming in the next release.`}</Text>
+              <Text style={[typescale.bodySmall, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p.key === 'client' || p.key === 'barber' || p.key === 'owner' ? p.blurb : `${p.blurb} Coming in the next release.`}</Text>
             </View>
             {persona === p.key ? <Deco><Icon name="check_circle" color={colors.onSecondaryContainer} /></Deco> : null}
           </Tap>
@@ -105,7 +106,6 @@ function ComingSoon({persona, onSwitch}: {persona: Persona; onSwitch: () => void
   const p = PERSONAS.find((x) => x.key === persona);
   const plan: Record<string, string[]> = {
     barber: ['Queue: walk-ins and the waitlist for your chair', 'Clients with notes and history', 'Me: working hours and time off'],
-    owner: ['Pulse: revenue, chairs filled and no-show rate', 'Calendar for every chair and the client list', 'Money, team, services and the brand editor'],
     frontDesk: ['Floor: arriving, in the chair, waiting', 'Check-in and checkout', 'Walk-ins without an account'],
   };
   return (
@@ -194,7 +194,8 @@ function Ready({ds, slug, persona, setPersona, density, viewState, clock, contes
     <SuiteProvider value={suite}>
       {persona === 'client'
         ? <AppShell key={`${slug}-${viewState}`} name={`${identity.name} client app`} sections={sections} screens={{visit: VisitDetail, shop: ShopPage, notifications: Notifications}} initialState={initialClientState} width={width} />
-        : persona === 'barber' ? <View style={{flex: 1}}><BarberView onSwitch={openSwitcher} initialTab={barberTab} /></View> : <ComingSoon persona={persona} onSwitch={() => setPersona('client')} />}
+        : persona === 'barber' ? <View style={{flex: 1}}><BarberView onSwitch={openSwitcher} initialTab={barberTab} /></View>
+        : persona === 'owner' ? <View style={{flex: 1}}><OwnerView /></View> : <ComingSoon persona={persona} onSwitch={() => setPersona('client')} />}
     </SuiteProvider>
   );
 }

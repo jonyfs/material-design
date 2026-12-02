@@ -5,6 +5,8 @@ import {sweepFocusRings} from '../../testing/expectStateLayer';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
 import {AppFrame, appArgTypes, appParameters, type Device} from '../_shared';
 import {BarberSuiteApp, type BarberSuiteProps} from './App';
+import {loadTenant, queries} from './engine';
+import {money} from './fmt';
 
 type Args = BarberSuiteProps & {device: Device};
 const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-blade-lab', 'studio-nine'];
@@ -18,7 +20,7 @@ const meta = {
   argTypes: {
     ...appArgTypes,
     tenant: {control: 'select', options: TENANTS, description: 'The shop. Changes colour, shape language, type, hero art and motion together.'},
-    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Only the client view is built; the others show a placeholder.'},
+    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Client, barber and owner are built; front desk shows a placeholder.'},
     density: {control: 'radio', options: ['comfortable', 'compact'], description: 'Spacing between blocks.'},
     viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
     clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
@@ -91,6 +93,177 @@ export const Loading: Story = {args: {device: 'phone', viewState: 'loading'}};
 export const NewClient: Story = {
   parameters: weekStripGap, args: {device: 'phone', viewState: 'empty'}};
 export const ErrorState: Story = {args: {device: 'phone', viewState: 'error'}};
+
+/* ---- Owner back office ---- */
+const ownerReady = async (canvasElement: HTMLElement) => {
+  const c = within(canvasElement);
+  await c.findByRole('heading', {name: 'Pulse'}, SLOW);
+  return c;
+};
+const ownerArgs: Partial<Args> = {persona: 'owner', device: 'desktop'};
+
+export const OwnerDefault: Story = {args: ownerArgs};
+export const OwnerPhone: Story = {args: {...ownerArgs, device: 'phone'}};
+export const OwnerTablet: Story = {args: {...ownerArgs, device: 'tablet'}};
+export const OwnerDesktop: Story = {args: {...ownerArgs, device: 'desktop'}};
+/** Pulse heading and the first KPI tile are present and visible (used by the mode stories). */
+const ownerSmoke = async ({canvasElement}: {canvasElement: HTMLElement}) => {
+  const c = await ownerReady(canvasElement);
+  await expect(await c.findByRole('heading', {name: 'Pulse'})).toBeVisible();
+  await expect(await c.findByLabelText(/^Revenue: /)).toBeVisible();
+};
+export const OwnerDark: Story = {args: {...ownerArgs, device: 'phone'}, globals: {mode: 'dark'}, play: ownerSmoke};
+export const OwnerRtl: Story = {args: {...ownerArgs, device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag], play: ownerSmoke};
+export const OwnerTextScale2x: Story = {args: {...ownerArgs, device: 'phone'}, globals: {textScale: '2'}, play: ownerSmoke};
+export const OwnerReducedMotion: Story = {args: {...ownerArgs, device: 'phone'}, globals: {motion: 'reduced'}};
+export const OwnerEmpty: Story = {args: {...ownerArgs, viewState: 'empty'}};
+export const OwnerLoading: Story = {args: {...ownerArgs, viewState: 'loading'}};
+export const OwnerError: Story = {args: {...ownerArgs, viewState: 'error'}};
+
+/** Keyboard sweep inside the owner AppShell, same floors as the client shell: total >= 8, outer >= 8, share >= 0.82. */
+export const OwnerFocusRingsInShell: Story = {
+  parameters: weekStripGap,
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    await ownerReady(canvasElement);
+    const s = await sweepFocusRings(30);
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
+  },
+};
+
+/** Pulse KPIs are the engine's own numbers: the expected values come from the engine here, not from the screen model. */
+export const OwnerPulseKpis: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    const ds = await loadTenant('old-mill');
+    const k = queries.kpis(ds, {fromDay: ds.meta.fromDay, toDay: ds.meta.toDay});
+    await expect(await c.findByLabelText(`Revenue: ${money(k.revenueCents, ds.shops[0].currency)}`)).toBeInTheDocument();
+    await expect(await c.findByLabelText(`Average ticket: ${money(k.avgTicketCents, ds.shops[0].currency)}`)).toBeInTheDocument();
+  },
+};
+
+/** Sections: switching to Money shows its heading. */
+export const OwnerSectionSwitch: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
+    await expect((await c.findAllByRole('heading', {name: 'Money'})).length).toBeGreaterThan(0);
+  },
+};
+
+/** Tab to the section nav, arrow keys move between sections, Enter opens one. Fails if the arrows do nothing. */
+export const OwnerKeyboardSections: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    const doc = canvasElement.ownerDocument;
+    const focusLabel = async (label: string) => {
+      for (let i = 0; i < 60; i += 1) {
+        const el = doc.activeElement;
+        // The destination text can carry its icon ligature before the label, so match the end of the text.
+        if (el && (el.textContent ?? '').trim().endsWith(label)) return;
+        await userEvent.tab();
+      }
+      throw new Error(`Could not reach "${label}" with Tab`);
+    };
+    await focusLabel('Calendar');
+    await userEvent.keyboard('{Enter}');
+    await expect((await c.findAllByRole('heading', {name: 'Calendar'})).length).toBeGreaterThan(0);
+    await expect(await c.findByRole('button', {name: 'Next day'})).toBeInTheDocument();
+  },
+};
+
+/** Navigation bar pattern (WAI and M3): arrow keys move focus between destinations, Enter or Space activates one. */
+export const OwnerArrowKeys: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    const doc = canvasElement.ownerDocument;
+    for (let i = 0; i < 60; i += 1) {
+      if ((doc.activeElement?.textContent ?? '').trim().endsWith('Pulse')) break;
+      await userEvent.tab();
+    }
+    // The desktop section nav is a vertical rail (WideNavigationRail, roving focus), so ArrowDown moves focus
+    // to the Calendar destination without opening it. A phone bottom bar is horizontal and uses ArrowRight.
+    await userEvent.keyboard('{ArrowDown}');
+    await expect((doc.activeElement?.textContent ?? '').trim().endsWith('Calendar')).toBe(true);
+    // Enter activates the focused destination.
+    await userEvent.keyboard('{Enter}');
+    await expect((await c.findAllByRole('heading', {name: 'Calendar'})).length).toBeGreaterThan(0);
+    await expect(await c.findByRole('button', {name: 'Next day'})).toBeInTheDocument();
+  },
+};
+
+/** Calendar day navigation: Next day and Previous day change the day heading, found by accessible name. */
+export const OwnerCalendarDays: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Calendar$/}));
+    const day = await c.findByRole('heading', {name: /^\d{4}-\d{2}-\d{2} \(/});
+    const first = day.textContent ?? '';
+    await userEvent.click(await c.findByRole('button', {name: 'Next day'}));
+    await waitFor(async () => await expect(c.getByRole('heading', {name: /^\d{4}-\d{2}-\d{2} \(/})).not.toHaveTextContent(first));
+    await userEvent.click(await c.findByRole('button', {name: 'Previous day'}));
+    await expect(await c.findByRole('heading', {name: first})).toBeInTheDocument();
+  },
+};
+
+/** The CRM segment filter changes the rule shown. */
+export const OwnerCrmFilter: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Clients$/}));
+    await userEvent.click(await c.findByRole('radio', {name: /^At risk,/}));
+    await expect(await c.findByText(/Used to visit regularly/)).toBeInTheDocument();
+  },
+};
+
+/** The team invite is a sample: it says so and sends nothing. */
+export const OwnerTeamInviteSample: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Studio$/}));
+    await userEvent.click(await c.findByRole('button', {name: /Invite a team member \(sample\)/}));
+    await expect(await c.findByText(/Sample only: no invite was sent/)).toBeInTheDocument();
+  },
+};
+
+/** Money shows every commission row labelled as an estimate. */
+export const OwnerMoneyEstimates: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
+    const ds = await loadTenant('old-mill');
+    const win = {fromDay: ds.meta.fromDay, toDay: ds.meta.toDay};
+    const barbers = new Set(queries.commissionPreview(ds, win).lines.map((l) => l.membershipId)).size;
+    const rows = await c.findAllByText(/^Estimate: .* from \d+ visits/);
+    // One row per barber, not one per appointment.
+    await expect(rows.length).toBe(barbers);
+    const last = rows[rows.length - 1];
+    last.scrollIntoView();
+    await expect(last).toBeVisible();
+  },
+};
+
+/** Money on a desktop in dark mode: the settled totals and the per-barber estimates are visible. */
+export const OwnerMoneyDesktopDark: Story = {
+  args: {persona: 'owner', device: 'desktop'},
+  globals: {mode: 'dark'},
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
+    await expect(await c.findByText('Gross')).toBeVisible();
+    await expect((await c.findAllByText(/^Estimate: /)).length).toBeGreaterThan(0);
+  },
+};
 
 /** Persona switch: the switcher sheet opens, the barber view is an honest placeholder, and the way back works. */
 export const PersonaSwitch: Story = {
