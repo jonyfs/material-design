@@ -2,6 +2,8 @@ import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, Platform, useParentBackground} from '../../rn';
 import type {KeyboardTypeOptions, TextInputProps} from '../../rn';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
@@ -181,9 +183,12 @@ export function TextField({
       onPress={() => { onChangeText?.(''); inputRef.current?.focus?.(); }}
       accessibilityRole="button"
       accessibilityLabel={clearLabel}
-      style={({hovered: h}: any) => [styles.clear, h ? {backgroundColor: withAlpha(colors.onSurface, 0.08)} : null]}>
-      <TouchTarget slop={clearSlop} />
-      <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: tone.icon}}>cancel</Text>
+      style={styles.clear}>
+      {({pressed, hovered: h, focused: f}: PressState) => (<>
+        <TouchTarget slop={clearSlop} />
+        <StateLayer color={colors.onSurface} radius={20} pressed={pressed} hovered={h} focused={f} />
+        <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: tone.icon}}>cancel</Text>
+      </>)}
     </Pressable>
   ) : null;
   const errorIcon = error && !disabled && !trailing && !showClear

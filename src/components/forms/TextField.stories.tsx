@@ -8,6 +8,7 @@ import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {ToggleButton} from '../expressive/ToggleButton';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Forms/TextField',
@@ -162,6 +163,18 @@ export const HitTarget: Story = {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 48});
   },
 };
+/** Web: the clear button shows the shared StateLayer: hover 0.08, keyboard focus 0.10 with the ring, pressed 0.10. The value stays put so every check reaches the button. */
+export const ClearButtonStateLayers: Story = {
+  render: (args) => <TextField {...args} onChangeText={() => {}} />,
+  args: {clearable: true, value: 'Clear me'},
+  play: async ({canvasElement}) => {
+    await expectStateLayers(within(canvasElement).getByRole('button', {name: 'Clear'}), {radius: 20, focusAfterClick: false});
+  },
+};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const ClearButtonStateLayersDark: Story = {...ClearButtonStateLayers, globals: {mode: 'dark'}};
+
 export const HitTarget200: Story = {
   args: {clearable: true, value: 'Clear me'},
   decorators: [atScale(2)],
