@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, useRovingFocus} from '../../rn';
+import {spaceKeyHandler} from '../forms/space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
 import {webProps} from '../../webStyle';
@@ -39,15 +40,29 @@ const styles = StyleSheet.create({
 export function NavigationBar({destinations = [], activeKey, onChange, style}: NavigationBarProps) {
   const {colors, typescale} = useTheme();
   const active = activeKey ?? destinations[0]?.key;
+  /* Roving focus: one Tab stop for the bar, Left and Right (mirrored in RTL) move between destinations, Home and
+     End jump to the ends. Focus only moves; Enter (Pressable) and Space (below) activate. */
+  const roving = useRovingFocus(destinations.length, {
+    active: Math.max(0, destinations.findIndex((d) => d.key === active)),
+    orientation: 'horizontal',
+  });
 
   return (
     <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
-      {destinations.map((d) => {
+      {destinations.map((d, i) => {
         const on = d.key === active;
+        const r = roving(i);
         return (
           <Pressable
             key={d.key}
             onPress={() => onChange?.(d.key)}
+            {...r}
+            /* Space activates on the web (Pressable only does Enter for these roles). Composed after the roving handler so
+               arrow keys keep working. */
+            onKeyDown={(e: any) => {
+              spaceKeyHandler(() => onChange?.(d.key))(e);
+              r.onKeyDown(e);
+            }}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
             /* Native keeps tablist/tab. On the web this bar navigates instead of switching panels, and a tablist
