@@ -3,7 +3,8 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, useRovingFocus} from '../../rn';
+import {spaceKeyHandler} from '../forms/space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
 
@@ -36,12 +37,19 @@ const styles = StyleSheet.create({
 export function WideNavigationRail({items = [], activeKey, expanded = false, header, onChange, style}: WideNavigationRailProps) {
   const {colors, shape, typescale} = useTheme();
   const active = activeKey ?? items[0]?.key;
+  /* Roving focus: one Tab stop, Up and Down move between destinations, Home and End jump to the ends. Focus only
+     moves; Enter (Pressable) and Space (below) activate. */
+  const roving = useRovingFocus(items.length, {
+    active: Math.max(0, items.findIndex((it) => it.key === active)),
+    orientation: 'vertical',
+  });
   return (
     <View style={[styles.rail, {width: expanded ? 260 : 96, backgroundColor: colors.surface}, style]}>
       {header ? <View style={styles.header}>{header}</View> : null}
       <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={styles.items}>
-        {items.map((it) => {
+        {items.map((it, i) => {
           const on = it.key === active;
+          const r = roving(i);
           const itemStyle = expanded
             ? {flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 56, paddingHorizontal: 16, borderRadius: shape.full}
             : {alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, minHeight: 64, borderRadius: shape.large};
@@ -49,6 +57,13 @@ export function WideNavigationRail({items = [], activeKey, expanded = false, hea
             <Pressable
               key={it.key}
               onPress={() => onChange?.(it.key)}
+              {...r}
+              /* Space activates on the web (Pressable only does Enter for these roles). Composed after the roving handler so
+                 arrow keys keep working. */
+              onKeyDown={(e: any) => {
+                spaceKeyHandler(() => onChange?.(it.key))(e);
+                r.onKeyDown(e);
+              }}
               accessibilityRole="tab"
               accessibilityState={{selected: on}}
               {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}

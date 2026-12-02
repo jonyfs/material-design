@@ -2,7 +2,7 @@ import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectIconSize} from '../../testing/expectIconSize';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {WideNavigationRail, ModalWideNavigationRail} from './WideNavigationRail';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
@@ -73,6 +73,28 @@ export const IconSize: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+    /* A roving-tabindex group: only the active destination is a Tab stop, so the focus layer is checked on a programmatic focus. */
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {programmaticFocus: true});
+  },
+};
+
+/** Roving focus: Up and Down move focus between destinations, Home and End go to the ends, Enter and Space activate. */
+export const ArrowKeysMoveFocus: Story = {
+  args: {onChange: fn()},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const buttons = await c.findAllByRole('button');
+    buttons[0].focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(buttons[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(buttons[0]).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(buttons[buttons.length - 1]).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect(buttons[0]).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard(' ');
+    await expect(args.onChange).toHaveBeenCalledWith('sent');
   },
 };
