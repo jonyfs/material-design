@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DatePicker, DateRangePicker} from './DatePicker';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const meta = {
@@ -193,3 +194,40 @@ export const ChevronsLtr: Story = {play: chevronsPlay(false)};
 /** `dir="rtl"` without the React Native flag mirrors the month chevrons. */
 export const ChevronsRtlDirOnly: Story = {decorators: [rtlDirOnly], play: chevronsPlay(true)};
 export const ChevronsRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: chevronsPlay(true)};
+
+/* Each check clicks its control, and a click picks a day or changes the month, so the stories below split what one click would disturb. */
+/** Web: a plain day, the month arrows, the text actions and the mode toggle show the shared layer. A plain day is checked where its neighbours are plain too: the 3dp ring reaches 1dp into a neighbouring row's fill, since rows are 4dp apart. */
+export const StateLayers: Story = {
+  args: {value: '2026-06-15', onCancel: () => {}, onConfirm: () => {}},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await expectStateLayers(dayNamed(canvasElement, 'Tuesday, June 2'), {radius: 20, programmaticFocus: true});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Previous month'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Next month'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Cancel'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'OK'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Switch to keyboard entry'}), {radius: 20});
+  },
+};
+
+/** Web: the selected day keeps its medium radius under the layer, in the on-colour of its fill. */
+export const StateLayersSelectedDay: Story = {
+  args: {value: '2026-06-10'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await expectStateLayers(dayNamed(canvasElement, 'Wednesday, June 10'), {radius: 12, programmaticFocus: true});
+  },
+};
+
+/** Web: a day inside the range band takes the on-colour of the secondary container. */
+export const StateLayersRangeBand: Story = {
+  args: {range: true, value: '2026-06-10', rangeEnd: '2026-06-18'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await expectStateLayers(dayNamed(canvasElement, 'Saturday, June 13'), {radius: 20, programmaticFocus: true});
+  },
+};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};

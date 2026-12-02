@@ -3,6 +3,8 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Segmented list (M3 Expressive) — rows as separate cards rather than one continuous surface, with
@@ -58,7 +60,15 @@ export function SegmentedList({items = [], selectedIndex, onSelect, style}: Segm
           {backgroundColor: on ? colors.secondaryContainer : colors.surfaceContainer},
         ];
         return interactive
-          ? <Pressable key={i} onPress={() => onSelect(i)} accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} style={rowStyle}>{body}</Pressable>
+          ? (
+            <Pressable key={i} onPress={() => onSelect(i)} accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} style={rowStyle}>
+              {({pressed, hovered, focused}: PressState) => (<>
+                {/* The layer takes the row's own corners, which differ per row, so each is passed through. */}
+                <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={corners.borderTopLeftRadius} pressed={pressed} hovered={hovered} focused={focused} style={corners} />
+                {body}
+              </>)}
+            </Pressable>
+          )
           : <View key={i} style={rowStyle}>{body}</View>;
       })}
     </View>

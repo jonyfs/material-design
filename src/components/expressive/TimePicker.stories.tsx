@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TimePicker} from './TimePicker';
 
 const meta = {
@@ -40,3 +41,21 @@ export const AriaPressed: Story = {
     await expect(canvasElement.querySelector('[aria-pressed="false"]')).not.toBeNull();
   },
 };
+
+/** Web: the unit chips, the AM/PM toggle, the dial numbers, the mode toggle and the text actions all show the shared layer. */
+export const StateLayers: Story = {
+  args: {onCancel: () => {}, onConfirm: () => {}},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expectStateLayers(canvas.getByRole('button', {name: /Select hour/}), {radius: 8});
+    await expectStateLayers(canvas.getByRole('button', {name: 'PM'}), {radius: 0});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 3'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 9'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Switch to keyboard entry'}), {radius: 24});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Cancel'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'OK'}), {radius: 20});
+  },
+};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};

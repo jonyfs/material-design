@@ -136,8 +136,11 @@ export function Autocomplete({
               accessibilityLabel={clearLabel}
               hitSlop={12}
               style={styles.clear}>
-              <TouchTarget slop={clearSlop} />
-              <Icon name="close" size={20} color={colors.onSurfaceVariant} />
+              {({pressed, hovered, focused}: PressState) => (<>
+                <TouchTarget slop={clearSlop} />
+                <StateLayer color={colors.onSurface} radius={12} pressed={pressed} hovered={hovered} focused={focused} />
+                <Icon name="close" size={20} color={colors.onSurfaceVariant} />
+              </>)}
             </Pressable>
           ) : null}
           inputProps={{

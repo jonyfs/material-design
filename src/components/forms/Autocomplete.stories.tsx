@@ -3,7 +3,7 @@ import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete} from './Autocomplete';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
+import {expectStateLayers, expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
@@ -81,6 +81,16 @@ export const StateLayers: Story = {
   },
 };
 
+/** Web: the clear button of a filled field shows hover, keyboard focus with the ring, and pressed. */
+export const ClearButtonStateLayers: Story = {
+  /* The value stays put when Clear is pressed, so the button is still there for the next check. */
+  render: (args) => <Autocomplete {...args} onChangeText={() => {}} />,
+  args: {value: 'Apple'},
+  play: async ({canvasElement}) => {
+    await expectStateLayers(within(canvasElement).getByRole('button', {name: 'Clear'}), {radius: 12});
+  },
+};
+
 const activeRow: Story['play'] = async ({canvasElement}) => {
   const canvas = within(canvasElement);
   const input = canvas.getByRole('combobox');
@@ -100,3 +110,6 @@ const activeRow: Story['play'] = async ({canvasElement}) => {
 /** Web: DOM focus stays in the input, so the active row is driven by the index and shows the focus layer and a 3:1 ring after arrow keys, but not under the pointer. */
 export const ActiveRow: Story = {args: {value: 'a'}, play: activeRow};
 export const ActiveRowDark: Story = {args: {value: 'a'}, globals: {mode: 'dark'}, play: activeRow};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const ClearButtonStateLayersDark: Story = {...ClearButtonStateLayers, globals: {mode: 'dark'}};
