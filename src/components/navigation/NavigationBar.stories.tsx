@@ -1,12 +1,13 @@
 import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
 import {NavigationBar, type NavDestination} from './NavigationBar';
 import {narrow, narrowRtl} from './storyFrames';
 import {expectIconOnPill} from '../../testing/expectIconOnPill';
+import {rtlDirOnly} from '../../testing/rtlFrames';
 
 const destinations: NavDestination[] = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />, activeIcon: <Icon name="home" filled />},
@@ -65,7 +66,8 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
     /* The layer sits on the 64x32 pill (radius 16), not on the whole item. */
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: 16});
+    /* A roving-tabindex group: only the active destination is a Tab stop, so the focus layer is checked on a programmatic focus. */
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: 16, programmaticFocus: true});
   },
 };
 
@@ -75,5 +77,37 @@ export const IconSize: Story = {
   play: async ({canvasElement}) => {
     const items = await within(canvasElement).findAllByRole('button');
     await expectIconOnPill(items[0]);
+  },
+};
+
+/** Roving focus: one Tab stop for the bar; Left and Right move focus between destinations (mirrored in RTL), Home and End go to the ends, Enter activates. */
+export const ArrowKeysMoveFocus: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const items = await c.findAllByRole('button');
+    items[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(items[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(items[0]).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(items[items.length - 1]).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect(items[0]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    await expect(items[1]).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+/** Under dir="rtl" (the web page, flag off) the horizontal arrows mirror: ArrowLeft goes to the next destination, ArrowRight back. */
+export const ArrowKeysMirrorInRtl: Story = {
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('button');
+    items[0].focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(items[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(items[0]).toHaveFocus();
   },
 };
