@@ -197,6 +197,7 @@ Barber session state (`profiles/barber/session.js`) lives in memory only: check-
 ```
 src/apps/barbershop/
   BarberSuite.stories.tsx   story 'Apps/Barber Suite' (entry point, stays at the root)
+  stories/                  device story objects (one file per device, same title, IDs unchanged): phone.tsx, tablet.tsx, desktop.tsx; support.tsx holds the shared args and play helpers. Not story files: the single stories file imports them.
   tenants/                  index.js (registry), identity.ts (registry of looks), identity-helpers.ts, helpers.js, theme.tsx
     <slug>/                 one folder per shop: index.js (+ .d.ts) data, identity.ts look
   features/
