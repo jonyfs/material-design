@@ -1,8 +1,15 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TimePicker} from './TimePicker';
 
+/* Declared gaps (owner: the author; follow-up issue to be filed), not tested here:
+ * 1. Dial numbers are 40dp. Adding 4dp of press slop on each side reaches 48dp but steals presses from the neighbour at 30 degree spacing
+ *    (measured: Hour 3 from Hour 2, Hour 6 from Hour 5, Hour 9 from Hour 8, Hour 12 from Hour 11), so the slop is not applied.
+ * 2. AM and PM are 52x40dp inside the period container, which clips overflow (overflow: hidden). The 4dp slop is clipped, measured
+ *    hit height 40. Fixing it needs a structural change, so it is not done here.
+ */
 const meta = {
   title: 'Expressive/TimePicker',
   component: TimePicker,
@@ -40,3 +47,21 @@ export const AriaPressed: Story = {
     await expect(canvasElement.querySelector('[aria-pressed="false"]')).not.toBeNull();
   },
 };
+
+/** Web: the unit chips, the AM/PM toggle, the dial numbers, the mode toggle and the text actions all show the shared layer. */
+export const StateLayers: Story = {
+  args: {onCancel: () => {}, onConfirm: () => {}},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expectStateLayers(canvas.getByRole('button', {name: /Select hour/}), {radius: 8});
+    await expectStateLayers(canvas.getByRole('button', {name: 'PM'}), {radius: 0});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 3'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 9'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Switch to keyboard entry'}), {radius: 24});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Cancel'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'OK'}), {radius: 20});
+  },
+};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};

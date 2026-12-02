@@ -6,6 +6,8 @@ import {inputFocusReset} from '../core/focusReset.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -103,7 +105,10 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
     <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}} {...webProps(webAria({pressed: unit === u}))}
       accessibilityLabel={label + ', currently ' + val}
       style={[styles.unit, {backgroundColor: unit === u ? colors.primaryContainer : colors.surfaceContainerHighest}]}>
-      <Text style={{fontSize: 40, lineHeight: 48, color: unit === u ? colors.onPrimaryContainer : colors.onSurface}}>{pad(val)}</Text>
+      {({pressed, hovered, focused}: PressState) => (<>
+        <StateLayer color={unit === u ? colors.onPrimaryContainer : colors.onSurface} radius={shapeTokens.small} pressed={pressed} hovered={hovered} focused={focused} />
+        <Text style={{fontSize: 40, lineHeight: 48, color: unit === u ? colors.onPrimaryContainer : colors.onSurface}}>{pad(val)}</Text>
+      </>)}
     </Pressable>
   );
 
@@ -133,7 +138,10 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
           {['AM', 'PM'].map((p) => (
             <Pressable key={p} onPress={() => set({period: p})} accessibilityRole="button" accessibilityState={{selected: st.period === p}} {...webProps(webAria({pressed: st.period === p}))}
               style={[styles.periodBtn, st.period === p ? {backgroundColor: colors.tertiaryContainer} : null]}>
-              <Text style={[typescale.labelLarge, {color: st.period === p ? colors.onTertiaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
+              {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={st.period === p ? colors.onTertiaryContainer : colors.onSurface} radius={0} pressed={pressed} hovered={hovered} focused={focused} />
+                <Text style={[typescale.labelLarge, {color: st.period === p ? colors.onTertiaryContainer : colors.onSurfaceVariant}]}>{p}</Text>
+              </>)}
             </Pressable>
           ))}
         </View>
@@ -147,7 +155,10 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
                 accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
                 style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
-                <Text style={{fontSize: 16, color: on ? colors.onPrimary : colors.onSurface}}>{pad(v)}</Text>
+                {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shapeTokens.largeIncreased} pressed={pressed} hovered={hovered} focused={focused} />
+                  <Text style={{fontSize: 16, color: on ? colors.onPrimary : colors.onSurface}}>{pad(v)}</Text>
+                </>)}
               </Pressable>
             );
           })}
@@ -156,11 +167,24 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
       <View style={{flexDirection: 'row', alignItems: 'center'}}>
         <Pressable onPress={() => setEntry(entry === 'dial' ? 'input' : 'dial')} accessibilityRole="button"
           accessibilityLabel={entry === 'dial' ? 'Switch to keyboard entry' : 'Switch to dial'} style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
-          <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'dial' ? 'keyboard' : 'schedule'}</Text>
+          {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.onSurfaceVariant} radius={24} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'dial' ? 'keyboard' : 'schedule'}</Text>
+          </>)}
         </Pressable>
         <View style={{flex: 1}} />
-        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}><Text style={[typescale.labelLarge, {color: colors.primary}]}>Cancel</Text></Pressable>
-        <Pressable onPress={() => onConfirm?.(st)} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}><Text style={[typescale.labelLarge, {color: colors.primary}]}>OK</Text></Pressable>
+        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}>
+          {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={[typescale.labelLarge, {color: colors.primary}]}>Cancel</Text>
+          </>)}
+        </Pressable>
+        <Pressable onPress={() => onConfirm?.(st)} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}>
+          {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={[typescale.labelLarge, {color: colors.primary}]}>OK</Text>
+          </>)}
+        </Pressable>
       </View>
     </View>
   );

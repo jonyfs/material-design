@@ -6,6 +6,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {swatchSlop} from '../targetSlop';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Pick a colour from a curated set — a calendar's event colour, a tag, a brand accent at sign-up.
@@ -48,10 +50,14 @@ export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colo
           <Pressable key={s.value} onPress={() => onChange?.(s.value)} accessibilityRole="radio"
             accessibilityState={{checked: on}} {...webProps(webAria({checked: on}))} accessibilityLabel={s.name} hitSlop={Platform.OS === 'web' ? undefined : slop}
             style={[styles.ring, {width: size + 8, height: size + 8, borderRadius: (size + 8) / 2, borderColor: on ? colors.onSurface : 'transparent'}]}>
-            <TouchTarget slop={slop} border={2} />
-            <View style={[styles.dot, {width: size, height: size, borderRadius: size / 2, backgroundColor: s.value, borderColor: colors.outlineVariant}]}>
-              {on ? <Icon name="check" size={Math.round(size * 0.55)} color={inkFor(s.value)} /> : null}
-            </View>
+            {({pressed, hovered, focused}: PressState) => (<>
+              <TouchTarget slop={slop} border={2} />
+              <View style={[styles.dot, {width: size, height: size, borderRadius: size / 2, backgroundColor: s.value, borderColor: colors.outlineVariant}]}>
+                {on ? <Icon name="check" size={Math.round(size * 0.55)} color={inkFor(s.value)} /> : null}
+              </View>
+              {/* Over the colour dot (the ring border is 2dp, the dot sits inside it), tinted with the ink the check mark uses. */}
+              <StateLayer color={inkFor(s.value)} radius={size / 2} pressed={pressed} hovered={hovered} focused={focused} style={{top: 2, left: 2, right: 2, bottom: 2}} />
+            </>)}
           </Pressable>
         );
       })}

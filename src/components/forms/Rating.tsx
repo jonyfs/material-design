@@ -6,6 +6,8 @@ import {isRtlElement} from '../../rtl';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Give or show a score out of N — a review after a haircut, a product rating.
@@ -66,8 +68,11 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
           <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
             accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={n + ' of ' + max + ' stars'}
             hitSlop={4} style={styles.hit}>
-            <TouchTarget slop={slop} />
-            <Icon name="star" filled={on} size={size} color={on ? colors.tertiary : colors.outline} />
+            {({pressed, hovered, focused}: PressState) => (<>
+              <TouchTarget slop={slop} />
+              <StateLayer color={colors.onSurface} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
+              <Icon name="star" filled={on} size={size} color={on ? colors.tertiary : colors.outline} />
+            </>)}
           </Pressable>
         );
       })}

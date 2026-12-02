@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Rating} from './Rating';
 import {within, expect, waitFor, userEvent} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -124,3 +125,17 @@ const rtlRatingPlay: Story['play'] = async ({canvasElement}) => {
 export const KeyboardRtlDirOnly: Story = {render: () => <Controlled start={3} />, decorators: [rtlDirOnly], play: rtlRatingPlay};
 /** `dir="rtl"` with the flag on. */
 export const KeyboardRtlDirAndFlag: Story = {render: () => <Controlled start={3} />, decorators: [rtlDirAndFlag], play: rtlRatingPlay};
+
+/** Web: each star of an interactive rating shows hover, keyboard focus with the ring, and pressed in a 40dp circle. */
+export const StateLayers: Story = {
+  render: (args) => <Rating {...args} onChange={() => {}} />,
+  args: {readOnly: false, value: 3},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expectStateLayers(canvas.getByRole('radio', {name: '3 of 5 stars'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('radio', {name: '5 of 5 stars'}), {radius: 20});
+  },
+};
+
+/** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
+export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};
