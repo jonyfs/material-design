@@ -44,6 +44,25 @@ test('commission rows come from the preview and are always marked as an estimate
   assert.ok(c.lines.length > 0);
 });
 
+test('commission by barber: one row per barber with the count and totals, not one row per appointment', () => {
+  const win = {fromDay: ds.meta.fromDay, toDay: ds.meta.toDay};
+  const c = owner.commissionRows(ds, win);
+  const byBarber = owner.commissionByBarber(ds, win);
+  const barbers = new Set(c.lines.map((l) => l.membershipId));
+  assert.strictEqual(byBarber.rows.length, barbers.size);
+  assert.ok(byBarber.rows.length < c.lines.length, 'the default view must not list every appointment');
+  assert.strictEqual(byBarber.rows.reduce((a, r) => a + r.count, 0), c.lines.length);
+  assert.strictEqual(byBarber.rows.reduce((a, r) => a + r.commissionCents, 0), c.commissionCents);
+  assert.strictEqual(byBarber.estimate, true);
+});
+
+test('rate labels keep one decimal when the rate is not whole (12.5% is not 13%)', () => {
+  assert.strictEqual(owner.rateLabel(5000), '50%');
+  assert.strictEqual(owner.rateLabel(1250), '12.5%');
+  assert.strictEqual(owner.rateLabel(1000), '10%');
+  assert.strictEqual(owner.rateLabel(null), 'mixed rates');
+});
+
 test('review summary counts each star rating once and averages them with one decimal', () => {
   const r = owner.reviewSummary(ds);
   assert.strictEqual(r.total, ds.reviews.length);

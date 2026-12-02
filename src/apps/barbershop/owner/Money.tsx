@@ -1,26 +1,31 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../rn';
 import {useTheme} from '../../../theme/ThemeContext';
+import {Button} from '../../../components/buttons/Button';
 import {useSuite} from '../suite';
 import {money} from '../fmt';
 import {Block, Tonal} from '../ui';
 import ownerModel from './ownerModel';
 
+const rateLabel = ownerModel.rateLabel;
+
 /** Money: settled payouts (reconciled by the engine) and the commission ESTIMATE, labelled as such on every row. */
 export function Money() {
   const {colors, typescale} = useTheme();
   const s = useSuite();
+  const [detail, setDetail] = React.useState(false);
   const win = React.useMemo(() => ({fromDay: s.ds.meta.fromDay, toDay: s.ds.meta.toDay}), [s.ds]);
   const payout = React.useMemo(() => (s.viewState === 'empty' ? null : ownerModel.payoutSummary(s.ds)), [s.ds, s.viewState]);
   const commission = React.useMemo(() => (s.viewState === 'empty' ? null : ownerModel.commissionRows(s.ds, win)), [s.ds, s.viewState, win]);
-  if (!payout || !commission || payout.grossCents === 0) {
+  const byBarber = React.useMemo(() => (s.viewState === 'empty' ? null : ownerModel.commissionByBarber(s.ds, win)), [s.ds, s.viewState, win]);
+  if (!payout || !commission || !byBarber || payout.grossCents === 0) {
     return (
-      <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
+      <View style={{padding: 16, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
         <Tonal style={{gap: 8}}>
           <Text accessibilityRole="header" style={[typescale.titleMedium, {color: colors.onSurface}]}>No payouts yet</Text>
           <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>Payouts appear once paid visits settle. Nothing is owed to anyone in this window.</Text>
         </Tonal>
-      </ScrollView>
+      </View>
     );
   }
   return (
@@ -46,14 +51,27 @@ export function Money() {
           ))}
         </View>
       </Block>
-      <Block title="Commission (estimate)">
+      <Block title="Commission by barber (estimate)">
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Estimate, not paid. Base ${money(commission.baseCents, s.currency)}, commission ${money(commission.commissionCents, s.currency)}.`}</Text>
-        {commission.lines.map((l) => (
-          <Tonal key={l.appointmentId} style={{gap: 2}} level="surfaceContainer">
-            <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{l.barber}</Text>
-            <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`Estimate: ${money(l.commissionCents, s.currency)} on ${money(l.baseCents, s.currency)} at ${(l.rateBps / 100).toFixed(0)}%`}</Text>
-          </Tonal>
-        ))}
+        <ScrollView style={{maxHeight: 360}} contentContainerStyle={{gap: 8}} accessibilityLabel="Commission by barber">
+          {byBarber.rows.map((r) => (
+            <Tonal key={r.membershipId} level="surfaceContainer" style={{gap: 2}}>
+              <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{r.barber}</Text>
+              <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`Estimate: ${money(r.commissionCents, s.currency)} on ${money(r.baseCents, s.currency)} from ${r.count} visits at ${rateLabel(r.rateBps)}`}</Text>
+            </Tonal>
+          ))}
+        </ScrollView>
+        <Button variant="text" size="m" onPress={() => setDetail((d) => !d)}>{detail ? 'Hide each visit' : `Show each visit (${commission.lines.length})`}</Button>
+        {detail ? (
+          <ScrollView style={{maxHeight: 360}} contentContainerStyle={{gap: 8}} accessibilityLabel="Commission per visit">
+            {commission.lines.map((l) => (
+              <Tonal key={l.appointmentId} style={{gap: 2}} level="surfaceContainer">
+                <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{l.barber}</Text>
+                <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`Estimate: ${money(l.commissionCents, s.currency)} on ${money(l.baseCents, s.currency)} at ${rateLabel(l.rateBps)}`}</Text>
+              </Tonal>
+            ))}
+          </ScrollView>
+        ) : null}
       </Block>
     </View>
   );

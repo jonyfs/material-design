@@ -63,7 +63,7 @@ export function Studio() {
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Preview of ${data.shop.name}, "${data.shop.tagline}". The demo does not save brand changes, so this is read-only.`}</Text>
       </Block>
       <Block title="Plan">
-        <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{`Plan: ${data.plan}. Billing is shown in the Money section.`}</Text>
+        <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{`Plan: ${data.plan}. Plan changes and invoices are not in this build; this screen only shows the current plan.`}</Text>
       </Block>
     </ScrollView>
   );

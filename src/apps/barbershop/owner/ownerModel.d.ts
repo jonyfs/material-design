@@ -14,6 +14,8 @@ interface OwnerModel {
   commissionRows(ds: Dataset, window: {fromDay: string; toDay: string}): {estimate: true; baseCents: number; commissionCents: number; lines: (import('../queries').CommissionLine & {barber: string})[]};
   reviewSummary(ds: Dataset): ReviewSummary;
   reviews(ds: Dataset): ReviewRow[];
+  rateLabel(bps: number | null | undefined): string;
+  commissionByBarber(ds: Dataset, window: {fromDay: string; toDay: string}): {estimate: true; rows: {membershipId: string; barber: string; count: number; baseCents: number; commissionCents: number; rateBps: number | null}[]};
   studioSummary(ds: Dataset): {shop: Dataset['shops'][number]; plan: string; team: {id: string; name: string; roles: string[]; status: string}[]; services: {id: string; name: string; durationMin: number; priceCents: number}[]; clubPlans: {id: string; name: string; priceCents: number}[]; policy: Record<string, unknown> | null};
 }
 declare const ownerModel: OwnerModel;

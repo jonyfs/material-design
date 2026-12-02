@@ -236,8 +236,27 @@ export const OwnerMoneyEstimates: Story = {
   play: async ({canvasElement}) => {
     const c = await ownerReady(canvasElement);
     await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
-    const rows = await c.findAllByText(/^Estimate: /);
-    await expect(rows.length).toBeGreaterThan(0);
+    const ds = await loadTenant('old-mill');
+    const win = {fromDay: ds.meta.fromDay, toDay: ds.meta.toDay};
+    const barbers = new Set(queries.commissionPreview(ds, win).lines.map((l) => l.membershipId)).size;
+    const rows = await c.findAllByText(/^Estimate: .* from \d+ visits/);
+    // One row per barber, not one per appointment.
+    await expect(rows.length).toBe(barbers);
+    const last = rows[rows.length - 1];
+    last.scrollIntoView();
+    await expect(last).toBeVisible();
+  },
+};
+
+/** Money on a desktop in dark mode: the settled totals and the per-barber estimates are visible. */
+export const OwnerMoneyDesktopDark: Story = {
+  args: {persona: 'owner', device: 'desktop'},
+  globals: {mode: 'dark'},
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
+    await expect(await c.findByText('Gross')).toBeVisible();
+    await expect((await c.findAllByText(/^Estimate: /)).length).toBeGreaterThan(0);
   },
 };
 

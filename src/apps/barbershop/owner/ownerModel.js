@@ -83,6 +83,29 @@ function reviews(ds) {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** A rate in basis points as a percentage: 12.5% keeps its decimal, 50% stays whole. */
+function rateLabel(bps) {
+  if (bps === null || bps === undefined) return 'mixed rates';
+  const pct = bps / 100;
+  return `${Number.isInteger(pct) ? pct.toFixed(0) : pct.toFixed(1)}%`;
+}
+
+/** Commission per barber for the default view: one row each, with the number of visits and the totals. Still an estimate. */
+function commissionByBarber(ds, window) {
+  const c = commissionRows(ds, window);
+  const by = new Map();
+  for (const l of c.lines) {
+    const row = by.get(l.membershipId) || {membershipId: l.membershipId, barber: l.barber, count: 0, baseCents: 0, commissionCents: 0, rateBps: l.rateBps};
+    row.count += 1;
+    row.baseCents += l.baseCents;
+    row.commissionCents += l.commissionCents;
+    if (row.rateBps !== l.rateBps) row.rateBps = null;
+    by.set(l.membershipId, row);
+  }
+  const rows = [...by.values()].sort((a, b) => b.commissionCents - a.commissionCents || a.barber.localeCompare(b.barber));
+  return {estimate: true, rows};
+}
+
 function studioSummary(ds) {
   const shop = ds.shops[0];
   return {
@@ -95,4 +118,4 @@ function studioSummary(ds) {
   };
 }
 
-module.exports = {SEGMENTS, pulse, segmentCounts, segmentRows, payoutSummary, commissionRows, reviewSummary, reviews, studioSummary};
+module.exports = {SEGMENTS, pulse, segmentCounts, segmentRows, payoutSummary, commissionRows, commissionByBarber, rateLabel, reviewSummary, reviews, studioSummary};
