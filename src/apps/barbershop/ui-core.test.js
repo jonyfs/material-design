@@ -137,6 +137,17 @@ test('waitlist position counts the clients ahead in the engine queue for the sam
   assert.ok(Number.isInteger(pos) && pos >= 1);
 });
 
+test('claimOffer: a second accept of the same offer is refused once the first has taken it', () => {
+  let live = {offer: {entryId: 'e1', startMs: 100}};
+  const read = () => live.offer;
+  const offer = {entryId: 'e1', startMs: 100};
+  assert.strictEqual(ui.claimOffer(read, offer), true);
+  live = {offer: null};
+  assert.strictEqual(ui.claimOffer(read, offer), false, 'the first accept cleared the offer');
+  live = {offer: {entryId: 'e1', startMs: 200}};
+  assert.strictEqual(ui.claimOffer(read, offer), false, 'a moved offer is not the one that was accepted');
+});
+
 test('singleFlight: one run at a time, released by the callback, and released when the run throws', () => {
   const gate = ui.singleFlight();
   let runs = 0;

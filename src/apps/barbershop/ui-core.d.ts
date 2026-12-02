@@ -15,6 +15,7 @@ export interface CancelPreview { fee: FeeResult; freeUntilMs: number; freeCancel
 export interface SingleFlight { run(fn: (release: () => void) => void): boolean }
 interface UiCore {
   singleFlight(): SingleFlight;
+  claimOffer(read: () => {entryId: string; startMs: number} | null | undefined, offer: {entryId: string; startMs: number}): boolean;
   nextOpenDay(ds: Dataset, fromDay: string, maxDays?: number): string | null;
   bookingStart(ds: Dataset): BookingStart;
   cardStatus(status: string): CardStatus;

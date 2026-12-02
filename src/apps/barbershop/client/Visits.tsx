@@ -61,13 +61,15 @@ function VisitCard({v, names}: {v: Visit; names: Map<string, string[]>}) {
 function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}) {
   const {colors, typescale} = useTheme();
   const s = useSuite();
-  const [st, set] = useAppState<ClientState>();
+  const [st, set, store] = useAppState<ClientState>();
   const o = st.offer;
   if (!o) return null;
   const barber = personName(s.ds, s.barbers.find((m) => m.id === o.membershipId)?.personId ?? '');
   const entry = st.waitlist.find((w) => w.id === o.entryId);
   const duration = Math.round((o.endMs - o.startMs) / 60000);
   const accept = () => {
+    // Refuse a second accept from a stale handler: the live store must still hold this offer (the first accept clears it).
+    if (!ui.claimOffer(() => store.getState().offer, o)) return;
     // The time stays open to everyone while the client decides: check it again before anything is booked.
     const holds = holdsOf(st.mine, st.cancelled, st.rivals);
     const free = ui.slotsFor(s.ds, {membershipIds: [o.membershipId], durationMin: duration, dayKey: model.localDayKey(s.tz, o.startMs), nowMs: s.nowMs, holds}).find((x) => x.startMs === o.startMs);
