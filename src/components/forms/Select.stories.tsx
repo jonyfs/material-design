@@ -3,6 +3,7 @@ import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
 const options = [
   {label: 'Haircut', value: 'haircut'},
@@ -156,5 +157,21 @@ export const LiveRegionMounted: Story = {
       await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(region);
       await expect(within(region).getByText('Choose a service')).toBeInTheDocument();
     });
+  },
+};
+
+/** Web: hover and press tint an option row with the state-layer tokens, and arrow-key focus shows the focus layer and ring (Tab closes the menu, so a row is reached with the arrows). The chosen row keeps its container. */
+export const StateLayers: Story = {
+  args: {value: 'coloring'},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', {name: /Service/});
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(canvas.getAllByRole('option').length).toBe(3));
+    await expectKeyboardFocusLayer(canvas.getByRole('option', {name: /Coloring/}));
+    await userEvent.keyboard('{ArrowUp}');
+    await expectKeyboardFocusLayer(canvas.getByRole('option', {name: 'Haircut'}));
+    await expectPointerLayers(canvas.getByRole('option', {name: 'Manicure'}));
   },
 };

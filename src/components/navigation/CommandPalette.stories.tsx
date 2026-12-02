@@ -5,6 +5,7 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {CommandPalette, type Command} from './CommandPalette';
 import {narrow, narrowRtl} from './storyFrames';
+import {expectPointerLayers} from '../../testing/expectStateLayer';
 
 const commands: Command[] = [
   {id: 'home', label: 'Go to Dashboard', group: 'Go to', icon: 'home', shortcut: 'G D'},
@@ -114,5 +115,13 @@ export const CloseLabelOverride: Story = {
   args: {open: true, onClose: () => {}, closeLabel: 'Dismiss palette'},
   play: async () => {
     await expect(await within(document.body).findByRole('button', {name: 'Dismiss palette'})).toBeTruthy();
+  },
+};
+
+/** Web: hover and press tint a command row with the state-layer tokens. Focus stays in the input (aria-activedescendant), so a row has no focus layer. */
+export const StateLayers: Story = {
+  play: async ({canvasElement}) => {
+    const rows = await within(canvasElement).findAllByRole('option');
+    await expectPointerLayers(rows[2]);
   },
 };
