@@ -114,6 +114,8 @@ const styles = StyleSheet.create({
   action: {height: 40, paddingHorizontal: 12, justifyContent: 'center'},
 });
 
+const FILLED = ['single', 'start', 'end', 'mid'];
+
 const picked0 = (start: string | null, view: {y: number; m: number}) => {
   if (!start) return null;
   const [y, m, d] = start.split('-').map(Number);
@@ -247,6 +249,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
               const on = s === 'single' || s === 'start' || s === 'end';
               const mid = s === 'mid';
               const blocked = isDayDisabled?.(key);
+              /* A filled day directly above or below: the focus ring leaves a surface band between itself and that fill. */
+              const filled = (n: number) => { const x = new Date(view.y, view.m, day + n); return FILLED.includes(dayState(iso(x.getFullYear(), x.getMonth(), x.getDate()))); };
+              const ringGap = filled(-7) || filled(7);
               const disabled = !!blocked;
               const spoken = fmt.spoken.format(new Date(view.y, view.m, day)) + (typeof blocked === 'string' && blocked ? ', ' + blocked : '');
               // On device `accessibilityState` carries the state. On the web react-native-web no longer maps it,
@@ -266,7 +271,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                     backgroundColor: on ? colors.primary : mid ? colors.secondaryContainer : 'transparent',
                     borderWidth: s === 'today' ? 1 : 0, borderColor: colors.primary}}>
                     {/* The layer sits on the 40dp day shape, not the 44dp-high cell, and a disabled day shows none. */}
-                    <StateLayer color={on ? colors.onPrimary : mid ? colors.onSecondaryContainer : colors.onSurface} radius={on ? shape.medium : shapeTokens.largeIncreased}
+                    <StateLayer color={on ? colors.onPrimary : mid ? colors.onSecondaryContainer : colors.onSurface} radius={on ? shape.medium : shapeTokens.largeIncreased} ringGap={ringGap}
                       pressed={!disabled && pressed} hovered={!disabled && hovered} focused={!disabled && focused} />
                     <Text style={{fontSize: 14, opacity: disabled && !on ? 0.38 : 1,
                       color: on ? colors.onPrimary : mid ? colors.onSecondaryContainer : s === 'today' ? colors.primary : colors.onSurface}}>{day}</Text>
