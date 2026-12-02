@@ -3,7 +3,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
-import {dragAcross} from '../../testing/pointerAt';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {dragAcross, pause} from '../../testing/pointerAt';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -202,3 +203,45 @@ export const SwipeRtlDirOnly: Story = dirStory(swipePlay(true), [phoneWidth, rtl
 export const SwipeRtlDirAndFlag: Story = dirStory(swipePlay(true), [phoneWidth, rtlDirAndFlag]);
 export const SwipeRtlPropOnly: Story = dirStory(swipePlay(true), [phoneWidth], {rtl: true});
 export const SwipePropFalseInRtlPage: Story = dirStory(swipePlay(false), [phoneWidth, rtlDirAndFlag], {rtl: false});
+
+const compactFrame = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+
+/* ── state layers: hover 0.08, focus 0.10 (keyboard only, with the outward ring), pressed 0.10 ─────
+   One story per kind of interactive cell. The layer sits on the shape of the cell (a square cell, a pill, a circle),
+   inside the host, so the 48dp touch targets and the layout do not move. */
+const innerRadius = (host: HTMLElement) => {
+  const r = [host, ...host.querySelectorAll<HTMLElement>('*')].map((n) => parseFloat(getComputedStyle(n).borderTopLeftRadius)).find((v) => v > 0);
+  return r ?? 0;
+};
+const buttonLabelled = (root: HTMLElement, match: (label: string) => boolean, role = 'button'): HTMLElement => {
+  const found = [...root.querySelectorAll<HTMLElement>(`[role="${role}"]`)].find((n) => match(n.getAttribute('aria-label') ?? ''));
+  if (!found) throw new Error('No ' + role + ' with the expected label');
+  return found;
+};
+/* `square`: the layer fills the cell (radius 0) even though a shape inside the cell is round. */
+const layersPlay = (find: (root: HTMLElement) => HTMLElement, programmaticFocus = false, square = false): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(find(canvasElement)).toBeTruthy());
+  await pause(400); /* the first layout pass can rebuild the cells: take the host once it is stable */
+  const host = find(canvasElement);
+  await expectStateLayers(host, {radius: square ? 0 : innerRadius(host), programmaticFocus});
+};
+const today = (root: HTMLElement) => buttonLabelled(root, (l) => l.startsWith('Today'));
+const exactDay = (root: HTMLElement) => buttonLabelled(root, (l) => l === 'Thursday, November 12, 2026');
+
+/** The Today button (text pill) has hover, focus and pressed layers. */
+export const StateLayersTodayButton: Story = {play: layersPlay(today)};
+/** The compact Today button (calendar icon) has them too. */
+export const StateLayersTodayIcon: Story = {decorators: [compactFrame], play: layersPlay(today)};
+/* `view` is controlled in the cell stories that click: a click opens the day, which would otherwise swap the view and unmount the cell under test. */
+/** A month grid day cell: a square layer over the whole cell. */
+export const StateLayersMonthDay: Story = {args: {height: 640, view: 'month', sidebar: false, defaultDate: '2026-11-12'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Thursday, November 12')), true, true)};
+/** A week column header (weekday and number). */
+export const StateLayersDayHeader: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Open Thursday, November 12, 2026'), true, true)};
+/** A year view month title. */
+export const StateLayersYearMonth: Story = {args: {view: 'year', sidebar: false}, play: layersPlay((r) => buttonLabelled(r, (l) => l === 'November 2026'), false, true)};
+/** A year view day: a circle the size of its heat fill. */
+export const StateLayersYearDay: Story = {args: {view: 'year', sidebar: false}, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Thursday, November 12')), true)};
+/** A day of the sidebar mini month: a 28dp circle. */
+export const StateLayersMiniMonthDay: Story = {args: {defaultView: 'week', sidebar: true}, play: layersPlay(exactDay, true)};
+/** A view picker option: rounded to the chip, not to the 48dp row. */
+export const StateLayersViewOption: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Month', 'radio'), true)};
