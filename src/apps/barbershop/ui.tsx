@@ -66,10 +66,10 @@ export function BarberAvatar({member, name, size = 48, tone = 'secondary'}: {mem
 }
 
 /** Numerals in the tenant's number style: monospace for the technical tenant, the plain face elsewhere. */
-export function Num({children, style}: {children: React.ReactNode; style?: TextStyle | TextStyle[]}) {
+export function Num({children, style, numberOfLines}: {children: React.ReactNode; style?: TextStyle | TextStyle[]; numberOfLines?: number}) {
   const id = useIdentity();
   const mono: TextStyle = id.hero === 'shelf' ? {fontFamily: Platform.OS === 'web' ? 'ui-monospace, Menlo, Consolas, monospace' : 'monospace'} : {};
-  return <Text style={[style, mono, {fontVariant: ['tabular-nums']}]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[style, mono, {fontVariant: ['tabular-nums']}]}>{children}</Text>;
 }
 
 /** Engine status to a pill with words and an icon, so status never relies on colour alone. */
@@ -133,11 +133,11 @@ function HeroArt({kind, w, h}: {kind: HeroKind; w: number; h: number}) {
   }
   if (kind === 'monogram') {
     return (
-      <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice">
-        <Line x1="24" y1="22" x2="376" y2="22" stroke={colors.primary} strokeWidth="1" />
-        <Line x1="24" y1="198" x2="376" y2="198" stroke={colors.primary} strokeWidth="1" />
-        <Path d="M200 36 L236 110 L200 184 L164 110 Z" fill="none" stroke={colors.primary} strokeWidth="1.2" opacity={0.7} />
-        <Path d="M200 56 L224 110 L200 164 L176 110 Z" fill="none" stroke={colors.primary} strokeWidth="0.8" opacity={0.5} />
+      <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="none">
+        <Line x1="20" y1="14" x2="380" y2="14" stroke={colors.primary} strokeWidth="1" />
+        <Line x1="20" y1="18" x2="380" y2="18" stroke={colors.primary} strokeWidth="0.5" opacity={0.6} />
+        <Line x1="20" y1="202" x2="380" y2="202" stroke={colors.primary} strokeWidth="0.5" opacity={0.6} />
+        <Line x1="20" y1="206" x2="380" y2="206" stroke={colors.primary} strokeWidth="1" />
       </Svg>
     );
   }
@@ -155,9 +155,9 @@ function HeroArt({kind, w, h}: {kind: HeroKind; w: number; h: number}) {
     return (
       <>
         <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
-          {Array.from({length: 9}, (_, i) => <Line key={`v${i}`} x1={i * 50} y1="0" x2={i * 50} y2="220" stroke={line} strokeWidth="0.5" opacity={0.28} />)}
-          {Array.from({length: 5}, (_, i) => <Line key={`h${i}`} x1="0" y1={i * 55} x2="400" y2={i * 55} stroke={line} strokeWidth="0.5" opacity={0.28} />)}
-          <Path d="M300 40 C330 40 350 62 350 96 C350 138 330 170 300 176 C270 170 250 138 250 96 C250 62 270 40 300 40 Z M268 118 L332 118 M286 96 L286 100 M314 96 L314 100" fill="none" stroke={colors.primary} strokeWidth="1.4" opacity={0.6} />
+          {Array.from({length: 9}, (_, i) => <Line key={`v${i}`} x1={i * 50} y1="0" x2={i * 50} y2="220" stroke={line} strokeWidth="0.5" opacity={0.16} />)}
+          {Array.from({length: 5}, (_, i) => <Line key={`h${i}`} x1="0" y1={i * 55} x2="400" y2={i * 55} stroke={line} strokeWidth="0.5" opacity={0.16} />)}
+          <Path d="M300 40 C330 40 350 62 350 96 C350 138 330 170 300 176 C270 170 250 138 250 96 C250 62 270 40 300 40 Z M268 118 L332 118 M286 96 L286 100 M314 96 L314 100" fill="none" stroke={colors.primary} strokeWidth="1.4" opacity={0.3} />
         </Svg>
         {shape(a, 40, colors.primary, {end: 20, bottom: 18}, 0.3)}
         {shape(b, 34, colors.tertiary, {end: 78, top: 18}, 0.3)}
@@ -210,7 +210,7 @@ export function ErrorView({message, onRetry}: {message: string; onRetry: () => v
  * A pressable surface with the library state layer and keyboard focus ring (a bare Pressable has neither).
  * `role` is `button` for actions and `radio` for a choice in a group (then pass `checked`).
  */
-export function Tap({onPress, label, role = 'button', checked, radius, ink, style, children}: {onPress: () => void; label: string; role?: 'button' | 'radio'; checked?: boolean; radius?: number; ink?: string; style?: object; children: React.ReactNode}) {
+export function Tap({onPress, label, role = 'button', checked, radius, ink, style, children}: {onPress: () => void; label?: string; role?: 'button' | 'radio'; checked?: boolean; radius?: number; ink?: string; style?: object; children: React.ReactNode}) {
   const {colors, shape} = useTheme();
   const r = radius ?? shape.large;
   return (

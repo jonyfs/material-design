@@ -24,7 +24,7 @@ export function DayRibbon({ribbon, durationMin, selected, onSelect, label}: {rib
   const first = ribbon.work.length ? Math.floor(Math.min(...ribbon.work.map((i) => i.startMin)) / 60) * 60 : 540;
   const last = ribbon.work.length ? Math.ceil(Math.max(...ribbon.work.map((i) => i.endMin)) / 60) * 60 : 1080;
   const scale = w > 0 ? w / (last - first) : 0;
-  const pillW = Math.max(104, durationMin * scale);
+  const pillW = Math.max(128, durationMin * scale);
   const x = React.useRef(new Animated.Value(0)).current;
   const live = React.useRef({selected, scale, first, ribbon, durationMin, onSelect});
   live.current = {selected, scale, first, ribbon, durationMin, onSelect};

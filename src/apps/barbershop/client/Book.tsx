@@ -233,9 +233,9 @@ export function Book() {
       </ScrollView>
       {b.phase === 'edit' ? (
         <Tonal level="surfaceContainerHigh" pad={12} style={{flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 0, borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge}}>
-          <View style={{flex: 1}}>
-            <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{durationMin ? duration(durationMin) : 'No service yet'}</Text>
-            <Num style={[typescale.titleMedium, {color: colors.onSurface}]}>{quote ? fmt(quote.totalCents) : selected.length ? fmt(selected.reduce((a, x) => a + x.priceCents, 0)) : ' '}</Num>
+          <View style={{flexGrow: 1, flexShrink: 1, flexBasis: 72, minWidth: 72}}>
+            <Text numberOfLines={1} style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{durationMin ? duration(durationMin) : 'No service yet'}</Text>
+            <Num numberOfLines={1} style={[typescale.titleMedium, {color: colors.onSurface}]}>{quote ? fmt(quote.totalCents) : selected.length ? fmt(selected.reduce((a, x) => a + x.priceCents, 0)) : ' '}</Num>
           </View>
           {b.step > 0 ? <Button variant="text" size="m" onPress={() => go(b.step - 1)}>Back</Button> : null}
           {b.step < 3 ? <Button variant="filled" size="m" disabled={!canNext} onPress={() => go(b.step + 1)}>Next</Button> : <Button variant="filled" size="m" icon={<Icon name="check" />} onPress={confirm}>Confirm booking</Button>}

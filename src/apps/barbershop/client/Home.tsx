@@ -13,7 +13,7 @@ import {model, ui} from '../engine';
 import {money, timeOf, weekdayOf, dateOf, dayOf, personName} from '../fmt';
 import {useSuite, useGap} from '../suite';
 import {useIdentity} from '../theme';
-import {Hero, Block, Num, BarberAvatar, Tonal, ActionRow, Tap} from '../ui';
+import {Hero, Block, Num, BarberAvatar, Tonal, ActionRow, Tap, initials} from '../ui';
 import type {ClientState} from './state';
 import {useVisits} from './visitList';
 
@@ -46,7 +46,6 @@ function HeroContent() {
         ? <Button variant="filled" size="m" icon={<Icon name="event_available" />} onPress={() => nav.push({screen: 'visit', params: {id: next.id}, title: 'Your visit'})}>Visit details</Button>
         : <Button variant="elevated" size="m" icon={<Icon name="storefront" />} onPress={shopPage}>Browse the shop</Button>}
       <Button variant={next ? 'elevated' : 'filled'} size="m" icon={<Icon name="content_cut" />} onPress={() => nav.select('book')}>{next ? 'Book again' : 'Book a visit'}</Button>
-      {next ? <Button variant="elevated" size="m" onPress={shopPage}>Shop page</Button> : null}
     </View>
   );
   return (
@@ -195,7 +194,7 @@ function YourBarber() {
   const avg = reviews.length ? reviews.reduce((a, r) => a + Number(r.rating), 0) / reviews.length : 0;
   return (
     <Block title="Your barber">
-      <Tap label={`${name} ${reviews.length ? `${avg.toFixed(1)} stars from ${reviews.length} reviews` : 'New on the team'}`} onPress={() => nav.push({screen: 'shop', params: {tab: 'team'}, title: s.identity.name})}>
+      <Tap onPress={() => nav.push({screen: 'shop', params: {tab: 'team'}, title: s.identity.name})}>
         <Tonal style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
           <BarberAvatar member={fav} name={name} size={64} tone="tertiary" />
           <View style={{flex: 1, gap: 2}}>

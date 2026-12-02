@@ -42,7 +42,7 @@ export function You() {
           <Avatar name={name} size="xl" />
           <View style={{flex: 1, gap: 4}}>
             <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>{name}</Text>
-            <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{c.email}</Text>
+            <Text numberOfLines={1} style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{c.email}</Text>
             <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{s.client.isNew ? 'New here' : `Client since ${dateOf(c.createdAt, s.tz)}`}</Text>
             {s.client.club ? <StatusPill tone={s.client.club.status === 'active' ? 'success' : 'warning'} icon="workspace_premium" label={s.client.club.status === 'active' ? 'Club member' : 'Club payment due'} /> : null}
           </View>
