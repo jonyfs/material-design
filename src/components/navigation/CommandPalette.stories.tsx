@@ -5,7 +5,7 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {CommandPalette, type Command} from './CommandPalette';
 import {narrow, narrowRtl} from './storyFrames';
-import {expectPointerLayers} from '../../testing/expectStateLayer';
+import {expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 
 const commands: Command[] = [
   {id: 'home', label: 'Go to Dashboard', group: 'Go to', icon: 'home', shortcut: 'G D'},
@@ -118,10 +118,27 @@ export const CloseLabelOverride: Story = {
   },
 };
 
-/** Web: hover and press tint a command row with the state-layer tokens. Focus stays in the input (aria-activedescendant), so a row has no focus layer. */
+/** Web: hover and press tint a command row with the state-layer tokens. The keyboard-active row is covered by ActiveRow. */
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     const rows = await within(canvasElement).findAllByRole('option');
     await expectPointerLayers(rows[2]);
   },
 };
+
+const activeRow: Story['play'] = async ({canvasElement}) => {
+  const canvas = within(canvasElement);
+  const input = await canvas.findByRole('combobox');
+  await waitFor(() => expect(input).toHaveFocus());
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  const rows = canvas.getAllByRole('option');
+  await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', rows[2].id));
+  await expectActiveRow(rows[2]);
+  /* The pointer moves the active row too, but paints only the hover layer. */
+  await userEvent.hover(rows[3]);
+  await expectNoActiveIndicator(rows[3]);
+};
+
+/** Web: DOM focus stays in the input, so the active row is driven by the index and shows the focus layer and a 3:1 ring after arrow keys, but not under the pointer. */
+export const ActiveRow: Story = {play: activeRow};
+export const ActiveRowDark: Story = {globals: {mode: 'dark'}, play: activeRow};
