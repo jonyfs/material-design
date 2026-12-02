@@ -101,7 +101,7 @@ export const PersonaSwitch: Story = {
     await new Promise((r) => setTimeout(r, 700));
     await userEvent.click(await c.findByRole('radio', {name: 'Barber'}));
     await userEvent.click(await c.findByRole('button', {name: /Open Old Mill Barbers/}));
-    await expect(await c.findByRole('heading', {name: 'Today'})).toBeInTheDocument();
+    await expect(await c.findByRole('heading', {name: /^(Today|Tuesday, June 16)$/})).toBeInTheDocument();
     await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
     await new Promise((r) => setTimeout(r, 700));
     await userEvent.click(await c.findByRole('radio', {name: 'Client'}));
@@ -324,7 +324,8 @@ const barberReady = async (canvasElement: HTMLElement) => {
   await c.findByRole('heading', {name: 'Today'}, SLOW);
   return c;
 };
-const barberArgs = {persona: 'barber' as const, device: 'phone' as const};
+/** neon-fade is open on the anchor day, so the barber's day is today and check-in is offered. */
+const barberArgs = {persona: 'barber' as const, device: 'phone' as const, tenant: 'neon-fade'};
 
 /** Default: the barber's day, timeline with the now line and the time-off blocks. */
 export const BarberDefault: Story = {name: 'Barber: default', args: barberArgs,
@@ -332,11 +333,34 @@ export const BarberDefault: Story = {name: 'Barber: default', args: barberArgs,
 };
 export const BarberPhone: Story = {name: 'Barber: phone', args: {...barberArgs, device: 'phone'}};
 export const BarberTablet: Story = {name: 'Barber: tablet', args: {...barberArgs, device: 'tablet'}};
-export const BarberDesktop: Story = {name: 'Barber: desktop', args: {...barberArgs, device: 'desktop'}};
+export const BarberDesktop: Story = {
+  name: 'Barber: desktop',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    // The footer (undo, switch) shares the content column with the Today heading: same left edge.
+    const heading = await c.findByRole('heading', {name: 'Today'});
+    const note = await c.findByText('Queue, Clients and Me arrive in the next release.');
+    const left = (el: Element) => el.getBoundingClientRect().left;
+    await expect(Math.abs(left(note) - left(heading))).toBeLessThanOrEqual(1);
+  },
+};
 export const BarberDark: Story = {name: 'Barber: dark', args: barberArgs, globals: {mode: 'dark'}};
 export const BarberRtl: Story = {name: 'Barber: right to left', args: barberArgs, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
 export const BarberTextScale2x: Story = {name: 'Barber: text scale 2x', args: barberArgs, globals: {textScale: '2'}};
 export const BarberReducedMotion: Story = {name: 'Barber: reduced motion', args: barberArgs, globals: {motion: 'reduced'}};
+
+/** On a day that is not today (Old Mill is closed on the anchor Monday) the heading is the real date and no check-in is offered. */
+export const BarberOldMillNotToday: Story = {
+  name: 'Barber: a day that is not today',
+  args: {...barberArgs, tenant: 'old-mill'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('heading', {name: 'Tuesday, June 16'}, SLOW)).toBeInTheDocument();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(0);
+    await expect(c.queryAllByRole('button', {name: /^Mark .* as no-show$/})).toHaveLength(0);
+  },
+};
 
 /** Check-in changes the visit in this session only, the live region says so, and undo puts the check-in button back. */
 export const BarberCheckInUndo: Story = {
@@ -351,6 +375,26 @@ export const BarberCheckInUndo: Story = {
     await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(count - 1);
     await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
     await expect(await c.findAllByRole('button', {name: /^Check in /})).toHaveLength(count);
+  },
+};
+
+/** The live region announces the action that just happened, and undo announces itself; it never repeats an older action. */
+export const BarberLiveRegionAfterUndo: Story = {
+  name: 'Barber: live region after two check-ins and undo',
+  args: barberArgs,
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    const live = () => canvasElement.querySelector('[aria-live="polite"]');
+    const buttons = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const first = buttons[0].getAttribute('aria-label') ?? '';
+    await userEvent.click(buttons[0]);
+    await expect(live()?.textContent ?? '').toContain('Checked in ' + first.replace(/^Check in /, ''));
+    await userEvent.click((await c.findAllByRole('button', {name: /^Check in /}))[0]);
+    await expect(live()?.textContent ?? '').toMatch(/Checked in /);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(live()?.textContent ?? '').toContain('Check-in undone');
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(live()?.textContent ?? '').toContain('Check-in undone');
   },
 };
 

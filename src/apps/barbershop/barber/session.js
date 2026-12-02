@@ -41,4 +41,9 @@ function timeline(appointments, state) {
     .sort((x, y) => x.startMs - y.startMs);
 }
 
-module.exports = {initial, apply, undo, statusOf, timeline};
+/** The action for a button on a visit. `from` is the effective status (session override first), so the engine guard sees what the screen shows. */
+function actionFor(appointment, state, type) {
+  return {type, id: appointment.id, from: statusOf(state, appointment)};
+}
+
+module.exports = {initial, apply, undo, statusOf, timeline, actionFor};

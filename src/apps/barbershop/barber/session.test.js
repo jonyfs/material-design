@@ -44,3 +44,17 @@ test('timeline rows are sorted by start and carry the effective status', () => {
   assert.deepStrictEqual(rows.map((r) => r.id), ['b', 'c']);
   assert.strictEqual(rows[0].status, 'no_show');
 });
+
+test('the dispatch site passes the effective status, so the engine guard sees a done visit as done', () => {
+  const visit = {id: 'd1', status: 'done', startMs: 0, endMs: 1800000};
+  const st = s.initial();
+  const action = s.actionFor(visit, st, 'checkIn');
+  assert.strictEqual(action.from, 'done');
+  assert.strictEqual(s.apply(st, action), st);
+});
+
+test('a confirmed visit gets the effective status after a session override', () => {
+  const visit = {id: 'd2', status: 'confirmed', startMs: 0, endMs: 1800000};
+  const st = s.apply(s.initial(), {type: 'noShow', id: 'd2', from: 'confirmed'});
+  assert.strictEqual(s.actionFor(visit, st, 'checkIn').from, 'no_show');
+});

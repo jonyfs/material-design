@@ -9,7 +9,8 @@ interface SessionModule {
   initial(): SessionState;
   apply(state: SessionState, action: SessionAction): SessionState;
   undo(state: SessionState): SessionState;
-  statusOf(state: SessionState, appointment: Pick<Appointment, 'id' | 'status'>): string;
+  statusOf(state: SessionState, appointment: {id: string; status: string}): string;
+  actionFor(appointment: {id: string; status: string}, state: SessionState, type: SessionAction["type"]): SessionAction;
   timeline(appointments: Pick<Appointment, 'id' | 'startMs' | 'endMs' | 'status'>[], state: SessionState): TimelineRow[];
 }
 declare const session: SessionModule;
