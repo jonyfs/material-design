@@ -187,8 +187,9 @@ export const OwnerArrowKeys: Story = {
       if ((doc.activeElement?.textContent ?? '').trim().endsWith('Pulse')) break;
       await userEvent.tab();
     }
-    // ArrowRight moves focus to the Calendar destination without opening it.
-    await userEvent.keyboard('{ArrowRight}');
+    // The desktop section nav is a vertical rail (WideNavigationRail, roving focus), so ArrowDown moves focus
+    // to the Calendar destination without opening it. A phone bottom bar is horizontal and uses ArrowRight.
+    await userEvent.keyboard('{ArrowDown}');
     await expect((doc.activeElement?.textContent ?? '').trim().endsWith('Calendar')).toBe(true);
     // Enter activates the focused destination.
     await userEvent.keyboard('{Enter}');
