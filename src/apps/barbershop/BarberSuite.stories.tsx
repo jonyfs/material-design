@@ -101,8 +101,11 @@ export const PersonaSwitch: Story = {
     await new Promise((r) => setTimeout(r, 700));
     await userEvent.click(await c.findByRole('radio', {name: 'Barber'}));
     await userEvent.click(await c.findByRole('button', {name: /Open Old Mill Barbers/}));
-    await expect(await c.findByText(/The barber view is coming in the next release/)).toBeInTheDocument();
-    await userEvent.click(await c.findByRole('button', {name: /Switch to the client view/}));
+    await expect(await c.findByRole('heading', {name: /^(Today|Tuesday, June 16)$/})).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
+    await new Promise((r) => setTimeout(r, 700));
+    await userEvent.click(await c.findByRole('radio', {name: 'Client'}));
+    await userEvent.click(await c.findByRole('button', {name: /^Open Old Mill/}));
     await expect(await c.findByRole('button', {name: /Visit details|Browse the shop/})).toBeInTheDocument();
   },
 };
@@ -312,5 +315,115 @@ export const DoubleConfirmBooksOnce: Story = {
     await c.findByText('You are booked', undefined, SLOW);
     await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
     await waitFor(async () => expect(await count()).toBe(before + 1));
+  },
+};
+
+/* Barber persona: Today and Week, built on the engine's day agenda. The barber view has no shop switch, so these wait for its heading. */
+const barberReady = async (canvasElement: HTMLElement) => {
+  const c = within(canvasElement);
+  await c.findByRole('heading', {name: 'Today'}, SLOW);
+  return c;
+};
+/** neon-fade is open on the anchor day, so the barber's day is today and check-in is offered. */
+const barberArgs = {persona: 'barber' as const, device: 'phone' as const, tenant: 'neon-fade'};
+
+/** Default: the barber's day, timeline with the now line and the time-off blocks. */
+export const BarberDefault: Story = {name: 'Barber: default', args: barberArgs,
+  play: async ({canvasElement}) => { await barberReady(canvasElement); },
+};
+export const BarberPhone: Story = {name: 'Barber: phone', args: {...barberArgs, device: 'phone'}};
+export const BarberTablet: Story = {name: 'Barber: tablet', args: {...barberArgs, device: 'tablet'}};
+export const BarberDesktop: Story = {
+  name: 'Barber: desktop',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    // The footer (undo, switch) shares the content column with the Today heading: same left edge.
+    const heading = await c.findByRole('heading', {name: 'Today'});
+    const note = await c.findByText('Queue, Clients and Me arrive in the next release.');
+    const left = (el: Element) => el.getBoundingClientRect().left;
+    await expect(Math.abs(left(note) - left(heading))).toBeLessThanOrEqual(1);
+  },
+};
+export const BarberDark: Story = {name: 'Barber: dark', args: barberArgs, globals: {mode: 'dark'}};
+export const BarberRtl: Story = {name: 'Barber: right to left', args: barberArgs, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
+export const BarberTextScale2x: Story = {name: 'Barber: text scale 2x', args: barberArgs, globals: {textScale: '2'}};
+export const BarberReducedMotion: Story = {name: 'Barber: reduced motion', args: barberArgs, globals: {motion: 'reduced'}};
+
+/** On a day that is not today (Old Mill is closed on the anchor Monday) the heading is the real date and no check-in is offered. */
+export const BarberOldMillNotToday: Story = {
+  name: 'Barber: a day that is not today',
+  args: {...barberArgs, tenant: 'old-mill'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('heading', {name: 'Tuesday, June 16'}, SLOW)).toBeInTheDocument();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(0);
+    await expect(c.queryAllByRole('button', {name: /^Mark .* as no-show$/})).toHaveLength(0);
+  },
+};
+
+/** Check-in changes the visit in this session only, the live region says so, and undo puts the check-in button back. */
+export const BarberCheckInUndo: Story = {
+  name: 'Barber: check in, then undo',
+  args: barberArgs,
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    const before = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const count = before.length;
+    await userEvent.click(before[0]);
+    await expect(await c.findByText(/Checked in /)).toBeInTheDocument();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(count - 1);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findAllByRole('button', {name: /^Check in /})).toHaveLength(count);
+  },
+};
+
+/** The live region announces the action that just happened, and undo announces itself; it never repeats an older action. */
+export const BarberLiveRegionAfterUndo: Story = {
+  name: 'Barber: live region after two check-ins and undo',
+  args: barberArgs,
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    const live = () => canvasElement.querySelector('[aria-live="polite"]');
+    const buttons = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const first = buttons[0].getAttribute('aria-label') ?? '';
+    await userEvent.click(buttons[0]);
+    await expect(live()?.textContent ?? '').toContain('Checked in ' + first.replace(/^Check in /, ''));
+    await userEvent.click((await c.findAllByRole('button', {name: /^Check in /}))[0]);
+    await expect(live()?.textContent ?? '').toMatch(/Checked in /);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(live()?.textContent ?? '').toContain('Check-in undone');
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(live()?.textContent ?? '').toContain('Check-in undone');
+  },
+};
+
+/** No-show marks the visit missed (text chip, not colour alone) and can be undone. */
+export const BarberNoShow: Story = {
+  name: 'Barber: no-show, then undo',
+  args: barberArgs,
+  play: async ({canvasElement}) => {
+    const c = await barberReady(canvasElement);
+    const before = await c.findAllByRole('button', {name: /^Mark .* as no-show$/}, SLOW);
+    await userEvent.click(before[0]);
+    await expect(await c.findByText(/Marked as no-show /)).toBeInTheDocument();
+    await expect(await c.findAllByText('Missed')).not.toHaveLength(0);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findAllByRole('button', {name: /^Mark .* as no-show$/})).toHaveLength(before.length);
+  },
+};
+
+/** Keyboard only: Tab to the first check-in, press Enter, the result is announced. */
+export const BarberKeyboardOnly: Story = {
+  name: 'Barber: keyboard only',
+  args: {...barberArgs, device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await barberReady(canvasElement);
+    const isCheckIn = () => { const a = document.activeElement; return !!a && a.getAttribute('role') === 'button' && /^Check in /.test(a.getAttribute('aria-label') ?? a.textContent ?? ''); };
+    let guard = 0;
+    while (guard++ < 60 && !isCheckIn()) await userEvent.tab();
+    await expect(isCheckIn()).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await within(canvasElement).findByText(/Checked in /);
   },
 };
