@@ -1,0 +1,74 @@
+/** Types of the CommonJS model in model.js. */
+export type Status = 'proposed' | 'confirmed' | 'in_service' | 'done' | 'no_show' | 'cancelled';
+export type ClubStatus = 'active' | 'past_due' | 'suspended' | 'paused' | 'cancel_at_period_end' | 'closed' | 'withdrawn';
+export type Role = 'owner' | 'manager' | 'front_desk' | 'barber';
+export type EmploymentKind = 'owner_operator' | 'employee' | 'chair_renter';
+export type OperatingModel = 'solo' | 'team' | 'cooperative';
+export type PlanKey = 'starter' | 'team' | 'studio';
+export type Origin = 'online' | 'counter' | 'walk_in' | 'recurrence' | 'waitlist' | 'club';
+export type PaymentMethod = 'cash' | 'card' | 'instant' | 'split';
+export type Segment = 'new' | 'loyal' | 'at_risk' | 'lost' | 'high_value';
+export interface LocalParts { dayKey: string; minuteOfDay: number; weekday: number }
+export interface Entity { table: string; key: string; study: boolean }
+/** [table key, field, target table key, nullable, isArray] */
+export type ForeignKey = [string, string, string, boolean?, boolean?];
+interface Model {
+  STATUSES: Status[];
+  TRANSITIONS: Record<Status, Status[]>;
+  INITIAL_STATUSES: Status[];
+  ROLES: Role[];
+  EMPLOYMENT_KINDS: EmploymentKind[];
+  OPERATING_MODELS: OperatingModel[];
+  PLANS: Record<PlanKey, {barbers: number; priceCents: number}>;
+  EXTRA_SEAT_CENTS: number;
+  ORIGINS: Origin[];
+  NO_SHOW_KINDS: string[];
+  CANCELLATION_OUTCOMES: string[];
+  PAYMENT_METHODS: PaymentMethod[];
+  TENDER_METHODS: string[];
+  PAYMENT_LINE_KINDS: string[];
+  PAYMENT_STATUSES: string[];
+  TIME_OFF_REASONS: string[];
+  FREQUENCIES: string[];
+  SERIES_STATES: string[];
+  EXCEPTION_KINDS: string[];
+  WAITLIST_STATUSES: string[];
+  OFFER_RESULTS: string[];
+  STOCK_KINDS: string[];
+  SEGMENTS: Segment[];
+  CLUB_STATUSES: ClubStatus[];
+  CLUB_TRANSITIONS: Record<ClubStatus, ClubStatus[]>;
+  DUNNING: {retryDays: number; suspendDays: number; closeDays: number};
+  SUBSCRIPTION_DUNNING: {retryDays: number; suspendDays: number};
+  SUBSCRIPTION_STATUSES: string[];
+  MONTHS: string[];
+  DEFAULT_SEGMENT_POLICY: {newDays: number; loyalMinVisits: number; atRiskFactorX100: number; lostFactorX100: number; highValuePercent: number};
+  DEFAULT_BOOKING_POLICY: {slotStepMin: number; holdMin: number; minLeadMin: number; maxFutureDays: number; maxFutureAppointments: number; maxReschedules: number; requirePhone: boolean};
+  ENTITIES: Entity[];
+  FOREIGN_KEYS: ForeignKey[];
+  canTransition(from: string, to: string): boolean;
+  canClubTransition(from: string, to: string): boolean;
+  isActive(status: string): boolean;
+  isAscii(text: string): boolean;
+  isMoney(n: unknown): n is number;
+  roundDiv(num: number, den: number): number;
+  pct(cents: number, bps: number): number;
+  allocate(total: number, weights: number[], remainderIndex?: number): number[];
+  minorDigits(currency: string): number;
+  formatMoney(cents: number, currency: string, locale?: string): string;
+  addDays(dayKey: string, n: number): string;
+  daysBetween(from: string, to: string): number;
+  weekdayOf(dayKey: string): number;
+  dayRange(from: string, to: string): string[];
+  dayToUtc(dayKey: string): number;
+  utcToDay(ms: number): string;
+  offsetMinutes(tz: string, ms: number): number;
+  localParts(tz: string, ms: number): LocalParts;
+  localDayKey(tz: string, ms: number): string;
+  zonedToUtc(tz: string, dayKey: string, minuteOfDay: number): number;
+  startOfLocalDay(tz: string, dayKey: string): number;
+  endOfLocalDay(tz: string, dayKey: string): number;
+  idFactory(code: string): (kind: string) => string;
+}
+declare const model: Model;
+export default model;
