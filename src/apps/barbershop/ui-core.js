@@ -179,4 +179,13 @@ function singleFlight() {
   };
 }
 
-module.exports = {singleFlight, nextOpenDay, bookingStart, cardStatus, barbersOf, holdOf, slotsFor, policyAt, quote, confirmCheck, cancelPreview, ribbon, snapStart, queuePosition};
+/**
+ * Accepting a waitlist offer: true only while `read()` (the live state, not a render snapshot) still holds this offer.
+ * The first accept clears the offer in the store, so a second accept from a stale handler gets false and books nothing.
+ */
+function claimOffer(read, offer) {
+  const cur = read();
+  return !!cur && cur.entryId === offer.entryId && cur.startMs === offer.startMs;
+}
+
+module.exports = {singleFlight, claimOffer, nextOpenDay, bookingStart, cardStatus, barbersOf, holdOf, slotsFor, policyAt, quote, confirmCheck, cancelPreview, ribbon, snapStart, queuePosition};
