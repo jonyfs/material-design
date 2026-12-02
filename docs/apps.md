@@ -129,6 +129,26 @@ Measured with axe-core 4.14.1 (settled 1.9 s per view) on all 21 section views a
 - `GlassSurface` `layer` stacks surfaces with a negative margin and an offset; do not use it for a side-by-side row.
 - `MaskedField` has no generic tax-id or EIN format.
 
+## Barber Suite (flagship, client view)
+
+`src/apps/barbershop` (story title `Apps/Barber Suite`) is one app with four roles and six invented barbershops. The data engine (51 tables, six tenants, about 15.8 thousand appointments, lazy per tenant) is described in [barber-suite.md](barber-suite.md); this change adds the UI for the client role: Home, Book, Visits, Club and You, plus pushed screens (visit detail, shop page, notifications) and overlays (switcher sheet, waitlist offer, cancel dialog with the fee). The barber, owner and front desk roles show an honest placeholder until their change lands.
+
+Patterns worth copying:
+
+- The role gate and the shop switch sit OUTSIDE the `AppShell` (the shell allows 2 to 5 sections and a role changes the sections), and the shell is rebuilt with a `key` per shop. A nested `ThemeProvider` reads `mode` and `contrast` from the outer theme, otherwise it falls back to the OS and loses the Storybook toolbar; load the variant engine (`loadVariantEngine`) with the data so the nested provider does not paint the default scheme first. Per-tenant shape and type go through a `ThemeContext` value on top of the provider.
+- The dataset is immutable (`queries.js` memoises on it): session changes are an overlay in `useAppState` fed back to the engine as `holds`. A toast with Undo is scoped to one screen (`useToast`).
+- A custom pressable needs the library state layer and keyboard ring: `Tap` in `ui.tsx` wraps `Pressable` with `StateLayer`. A bare `Pressable` has neither (the `FocusRingsInShell` sweep only counts hosts that carry the ring).
+- Absolutely positioned art needs a box: `Deco` is an auto-height wrapper, so use `DecoFill` for a layer that fills its parent.
+- `ServiceSelect` takes `currency`, `WeekStrip` and `TimeSlotPicker` take `locale="en-US"` (their defaults are pt-BR and BRL). `AppointmentCard` has its own status vocabulary, mapped by `ui.cardStatus`.
+- Long lists use `FlatList` (the shop page lists several hundred reviews).
+
+Library gaps found (not fixed here):
+
+- `ServiceSelect` rows (`role="checkbox"`) do not toggle on Space, only on Enter.
+- `AppointmentCard` leaves the client name a column under 60dp wide on a 360dp phone (time, name, price and status share one row), so the app draws a compact row below 480dp.
+- There is no public pressable surface with a state layer and focus ring: apps reach into `components/StateLayer`.
+- `Countdown` reads the real clock, so it is only used for timers started by a press (the 5 minute hold, the offer window).
+
 ## Batch D notes
 
 Deal Desk (`crm`), Hire Harbor (`hr`), Table Top (`pos`), Maple Door (`homes`) and Trip Loom (`travel`). Each keeps its pure logic in `<slug>-core.js` with node:test tests (money in integer cents, undo state with monotonic counters and a scope per screen). Section badges cannot derive from app state (`AppSection.badge` is static), so these apps show live counts inside screens instead. Section labels `Talent` and `Loan` are short so they fit the bar at 320; their screen titles are Candidates-style and Mortgage.

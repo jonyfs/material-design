@@ -8,11 +8,10 @@ import GeneratorModule from './generate';
 import QueriesModule from './queries';
 import TenantsModule from './tenants';
 
-const unwrap = <T>(mod: T): T => (mod as {default?: T}).default ?? mod;
-export const model = unwrap(ModelModule);
-export const generator = unwrap(GeneratorModule);
-export const queries = unwrap(QueriesModule);
-export const tenants = unwrap(TenantsModule);
+export const model = ModelModule;
+export const generator = GeneratorModule;
+export const queries = QueriesModule;
+export const tenants = TenantsModule;
 
 export function smoke(slug: string): {revenue: string; first: string; slots: number; segments: number; fee: number; tenant: string} {
   const ds = generator.createWorld({window: 'default'}).get(slug);

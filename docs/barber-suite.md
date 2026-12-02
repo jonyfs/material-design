@@ -1,8 +1,8 @@
 # Barber Suite data engine
 
-The data engine behind the flagship sample app "Barber Suite" (`src/apps/barbershop`, story title `Apps/Barber Suite`, added in a later change).
-This page covers the engine only: six invented barbershop tenants, a deterministic generator, the pure read functions a UI needs, and the tests that hold them honest.
-There is no UI and no story yet. Everything is invented, English, ASCII only. Money is integer minor units and never carries a currency symbol: formatting happens at render time through `Intl`.
+The flagship sample app "Barber Suite" (`src/apps/barbershop`, story title `Apps/Barber Suite`): the data engine, and the client UI that sits on it.
+The first half of this page covers the engine: six invented barbershop tenants, a deterministic generator, the pure read functions a UI needs, and the tests that hold them honest. The [UI section](#ui) at the end covers the client view.
+Everything is invented, English, ASCII only. Money is integer minor units and never carries a currency symbol: formatting happens at render time through `Intl`.
 
 ## Files
 
@@ -13,6 +13,7 @@ There is no UI and no story yet. Everything is invented, English, ASCII only. Mo
 | `generate.js` (+ `.d.ts`) | `generateTenant(slug, opts)`, `generateAll(opts)`, `createWorld(opts)` (lazy per tenant) |
 | `queries.js` (+ `.d.ts`) | Pure read functions: availability, conflicts, fees, price chain, KPIs, segments, reconciliation, agendas |
 | `*.test.js` | `node:test` suites found by `pnpm test` |
+| `ui-core.js` (+ `.d.ts`, `.test.js`) | Pure glue for the UI: first bookable day, slot merge across barbers, quote, conflict check, cancellation preview, day ribbon bands, snap, queue position |
 | `engine-smoke.ts` | Type-checks the hand-written `.d.ts` files by using them like a screen would |
 
 The package is CommonJS (`package.json` has `{"type": "commonjs"}`), like the Ledgerline engine, so the same files run under `node --test` and import from TypeScript.
@@ -35,7 +36,7 @@ Options: `window` is `'default'` (6 months back, 3 months ahead) or `'large'` (1
 The same options always give a byte-identical dataset. Nothing reads the real clock or `Math.random`.
 
 "Now" is the single anchor instant. Everything before it is history, everything after it is booked ahead. The anchor is a Monday at 09:00 UTC, when most of the six shops are closed or not yet open, so there is no in-service visit at the default anchor; pick another anchor (for example `2026-06-17T20:20:00.000Z`) to see a live day.
-Read tables only once they are complete: `queries.js` memoises indexes per dataset object (a `WeakMap`), so a dataset must not change after its first appointment query.
+**Datasets are immutable.** `queries.js` memoises its indexes per dataset object (a `WeakMap`), so a dataset must never change after its first query: a mutated row would leave a stale index and silently wrong answers. A UI keeps its own changes (new bookings, cancellations) as an overlay next to the dataset and feeds them back as `holds` or `excludeId`.
 
 ## What the engine models
 
@@ -174,7 +175,7 @@ Every tenant has a DST change inside the default window (March in the northern z
 About 15.8 thousand appointments (6 months back, 3 ahead), 900 clients, 25 barbers, 14 thousand payments, 4.7 thousand reviews, 2.4 thousand notifications (last 90 days, bounded at 400 per tenant). Large window: 1500 clients, about 12 months of history.
 Generation of all six tenants costs about 2 seconds of CPU on a developer laptop; the test asserts a 6 second CPU ceiling. The serialised default dataset is about 34 MB and the test caps it at 40 MB. A UI should build only the active tenant (`createWorld().get(slug)`).
 
-Realism: weekday weights (Saturday peak, Monday low), hour curves with a lunch dip and an afternoon peak (evening for Neon Fade), repeat visits with a lognormal interval, no-show 3 to 11 percent by archetype, cancellation about 9 percent (60 percent of them inside the free window), tips on 44 percent of payments (median 15 percent), split payments on 15 percent, review rating mix 58, 25, 9, 4, 4 percent, club members 7 to 14 percent of clients.
+Realism: weekday weights (Saturday peak, Monday low), hour curves with a lunch dip and an afternoon peak (evening for Neon Fade), repeat visits with a lognormal interval, no-show 6.5 percent overall (3.3 to 9.7 percent by archetype), cancellation 6.8 percent of appointments (54 percent of them inside the free window), tips on 40 percent of payments (median 15 percent of the bill), split payments on 15 percent, review rating mix 58, 26, 9, 4, 4 percent for 5 to 1 stars (reviews on 37 percent of done visits), club members 8 to 15 percent of the clients with an account. These are the measured values of the default window.
 
 ## Simulated, preview, omitted
 
@@ -186,6 +187,32 @@ Realism: weekday weights (Saturday peak, Monday low), hour curves with a lunch d
 
 Known simplifications: platform fee is always 0 (the platform only records payments); the payout day is settlement plus 2 days for card and 0 for cash; a bundle purchase has no payment row (its price is stored on the balance); the 5 minute slot hold lives in the engine call (`holds` in `availableSlots`), not in a table.
 
+## UI
+
+The client view is built; the barber, owner and front desk views show an honest "coming in the next release" placeholder (themed, no fake screens). The owner and barber views arrive in later changes; they consume this engine and do not change it.
+
+```
+src/apps/barbershop/
+  App.tsx            BarberSuiteApp: role gate, tenant load, shell, switcher sheet, re-skin curtain
+  suite.tsx          context, lazy tenant hook with loading/error/ready, the demo client
+  identity.ts        the six tenant identities in one table (shape scale, type, hero, motion)
+  theme.tsx          TenantTheme: nested ThemeProvider + shape/type wrapper
+  engine.ts          typed engine access and the lazy per-tenant loader
+  ui-core.js         pure glue (tested)        fmt.ts, ui.tsx   formatters and shared pieces
+  client/            Home, Book (wizard), Visits, Club, You + Visit detail, Shop page, Notifications
+```
+
+How it works:
+
+- **Lazy tenants.** `generate.js` is a dynamic import; the active tenant is built on first use (about 0.2 s of CPU) and kept for the page lifetime, together with the vendored colour engine of the theme. A switch to a loaded tenant is instant. The screens have loading, error (with Retry) and empty (new client) states; the story control `viewState` forces each.
+- **Fixed "now".** The clock is the engine anchor (Monday 2026-06-15 09:00 UTC), when most shops are closed, so the first bookable day falls forward to the next open day (`ui.bookingStart`) and Home says why. The story control `clock` moves it: `late` is 4 hours before the client's next visit (cancelling shows a fee), `live` is 20 minutes into it (the live chair).
+- **The dataset is never changed.** Bookings made in a session, cancellations and a scripted rival live in an overlay in the app store and are fed back to the engine as `holds`; availability, conflicts, fees and waitlist matching come from `queries.js`.
+- **Tenant theming.** `TenantTheme` nests a `ThemeProvider` with the tenant seed and variant and reads `mode` and `contrast` from the outer theme (the Storybook toolbar), so dark mode and high contrast still work. The variant engine is loaded together with the tenant, so there is no frame of the default scheme. `ThemeProvider` has no per-tenant shape or type prop, so a `ThemeContext` value on top of it swaps `shape` and `typescale`. Each shop is a redesign, not a colour swap: square and caps (Old Mill), big numerals and bouncy springs (Neon Fade), near-neutral with gold rules (Gilded Chair), soft sticker shapes and a bigger base size (Corner Cuts), mono numerals and a spec sheet (Beard and Blade Lab), organic blobs (Studio Nine).
+- **Three signature interactions.** The Day Ribbon (drag a chair-shaped pill along the open day; keyboard slider with arrow keys, Home and End; the time list below is the accessible equivalent), the Live Chair (a breathing shape and wavy progress for a visit in progress) and the tenant re-skin curtain (a shape wipe in the new shop's colour; with reduced motion the swap is instant).
+- **Booking.** Service, barber (anyone or one), time, review. The review shows the snapshot price with the reason when it differs from the list, the deposit, the cancellation deadline in shop time and a 5 minute hold (`Countdown`, started by the press that enters the step). Confirm is optimistic: the visit appears at once and is rolled back with a "just taken" message and a waitlist offer if the engine finds a conflict. Cancelling shows the fee first, then Undo.
+
+Story controls: `tenant`, `persona` (including `gate`), `device`, `density`, `viewState`, `clock`, `contested`. Play tests cover the booking happy path, a slot conflict then waitlist and an accepted offer, cancelling with a fee and Undo, free cancellation, a persona switch, a tenant switch (a colour variable and a corner radius change), keyboard-only booking and a keyboard visit open and close.
+
 ## Left for the next changes
 
-The persona shell and client booking (change B), the barber agenda (C), the owner and front desk back office (D), the MDX docs page and design pass (E). They consume this engine; none of them changes it.
+The barber agenda (C), the owner and front desk back office (D), the MDX docs page and design pass (E). They consume this engine; none of them changes it.

@@ -40,6 +40,9 @@ test('money: allocate keeps every cent and sends the remainder to the chosen par
   assert.deepStrictEqual(m.allocate(100, [1, 1, 1]), [33, 33, 34]);
   assert.deepStrictEqual(m.allocate(100, [1, 1, 1], 0), [34, 33, 33]);
   assert.deepStrictEqual(m.allocate(0, [3, 1]), [0, 0]);
+  // all-zero weights: nobody has a claim, so the whole total stays with the remainder part (the shop)
+  assert.deepStrictEqual(m.allocate(500, [0, 0, 0]), [0, 0, 500]);
+  assert.deepStrictEqual(m.allocate(500, [0, 0, 0], 1), [0, 500, 0]);
   for (const total of [1, 7, 99, 12345]) assert.strictEqual(m.allocate(total, [5, 3, 2]).reduce((a, b) => a + b, 0), total);
 });
 
@@ -143,4 +146,12 @@ test('ASCII helper rejects anything outside 7 bits', () => {
   assert.ok(m.isAscii('Plain text 123 !?'));
   assert.ok(!m.isAscii(`caf${String.fromCharCode(233)}`));
   assert.ok(!m.isAscii(`a${String.fromCharCode(0x202f)}b`));
+});
+
+test('money: allocate rejects input that would lose or invent cents', () => {
+  assert.throws(() => m.allocate(100, []), RangeError, 'empty weights have nowhere to put the total');
+  assert.throws(() => m.allocate(100, [1, -1]), RangeError, 'negative weight');
+  assert.throws(() => m.allocate(100, [1, Number.NaN]), RangeError, 'NaN weight');
+  assert.throws(() => m.allocate(100, [1, 1], 2), RangeError, 'remainder index outside the parts');
+  assert.throws(() => m.allocate(1.5, [1, 1]), RangeError, 'total must be an integer');
 });

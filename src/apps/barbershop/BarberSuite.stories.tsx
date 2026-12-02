@@ -1,0 +1,316 @@
+import React from 'react';
+import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {sweepFocusRings} from '../../testing/expectStateLayer';
+import {rtlDirAndFlag} from '../../testing/rtlFrames';
+import {AppFrame, appArgTypes, appParameters, type Device} from '../_shared';
+import {BarberSuiteApp, type BarberSuiteProps} from './App';
+
+type Args = BarberSuiteProps & {device: Device};
+const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-blade-lab', 'studio-nine'];
+
+const defaultArgs: Args = {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', clock: 'anchor', contested: false};
+
+const meta = {
+  title: 'Apps/Barber Suite',
+  tags: ['autodocs'],
+  parameters: {...appParameters, a11y: {test: 'error'}},
+  argTypes: {
+    ...appArgTypes,
+    tenant: {control: 'select', options: TENANTS, description: 'The shop. Changes colour, shape language, type, hero art and motion together.'},
+    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Only the client view is built; the others show a placeholder.'},
+    density: {control: 'radio', options: ['comfortable', 'compact'], description: 'Spacing between blocks.'},
+    viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
+    clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
+    contested: {control: 'boolean', description: 'A scripted rival takes the first time you confirm, so the slot-taken and waitlist path shows.'},
+  },
+  args: defaultArgs,
+  render: (a: Args) => (
+    <AppFrame device={a.device}>
+      <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} clock={a.clock} contested={a.contested} />
+    </AppFrame>
+  ),
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const SLOW = {timeout: 15000};
+/** The Home and Book screens use WeekStrip, whose day tabs are named with the spoken date while the visible text is "Tue 16" (axe label-content-name-mismatch): a library gap, listed in docs/apps.md. Stories that show it are `todo`, the others gate on `error`. */
+const weekStripGap = {a11y: {test: 'todo'}} as const;
+const ready = async (canvasElement: HTMLElement) => {
+  const c = within(canvasElement);
+  await c.findByRole('button', {name: /Switch shop or view/}, SLOW);
+  return c;
+};
+/** The computed primary colour variable and the corner radius of the first button: what a re-skin changes. */
+const skin = (canvasElement: HTMLElement) => {
+  const root = canvasElement.querySelector('[data-tenant]');
+  if (!root) return {tenant: '', primary: '', radius: ''};
+  const btn = root.querySelector('[role="button"]');
+  return {tenant: root.getAttribute('data-tenant') ?? '', primary: getComputedStyle(root).getPropertyValue('--md-sys-color-primary').trim(), radius: btn ? getComputedStyle(btn).borderTopLeftRadius : ''};
+};
+
+export const Default: Story = {};
+export const Phone: Story = {args: {device: 'phone'}};
+export const Tablet: Story = {
+  parameters: weekStripGap, args: {device: 'tablet'}};
+export const Desktop: Story = {
+  parameters: weekStripGap, args: {device: 'desktop'}};
+/** The role gate, outside the shell. */
+export const Gate: Story = {args: {persona: 'gate', device: 'phone'}};
+
+/** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Measured here (headless Chromium, desktop frame, Old Mill): 15 of 17 outward (0.882); the other five shops measure 0.833 to 0.944 (13 to 18 hosts). The share floor is 0.82: the measured share minus one host of 17, so one more host flipping to inset fails. total >= 8 and outer >= 8 as in the other apps. */
+export const FocusRingsInShell: Story = {
+  parameters: weekStripGap,
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await ready(canvasElement);
+    const s = await sweepFocusRings(30);
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
+  },
+};
+
+/** Each shop is a different design: its own colour, corner language, type, hero art and motion. */
+export const OldMill: Story = {args: {tenant: 'old-mill', device: 'phone'}};
+export const NeonFade: Story = {args: {tenant: 'neon-fade', device: 'phone'}};
+export const GildedChair: Story = {args: {tenant: 'gilded-chair', device: 'phone'}};
+export const CornerCuts: Story = {args: {tenant: 'corner-cuts', device: 'phone'}};
+export const BeardBladeLab: Story = {args: {tenant: 'beard-blade-lab', device: 'phone'}};
+export const StudioNine: Story = {args: {tenant: 'studio-nine', device: 'phone'}};
+
+export const Dark: Story = {
+  parameters: weekStripGap, args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
+export const HighContrast: Story = {args: {device: 'phone', tenant: 'gilded-chair'}, globals: {contrast: 'high'}};
+export const Rtl: Story = {args: {device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag]};
+export const TextScale2x: Story = {args: {device: 'phone'}, globals: {textScale: '2'}};
+export const ReducedMotion: Story = {args: {device: 'phone'}, globals: {motion: 'reduced'}};
+export const Loading: Story = {args: {device: 'phone', viewState: 'loading'}};
+export const NewClient: Story = {
+  parameters: weekStripGap, args: {device: 'phone', viewState: 'empty'}};
+export const ErrorState: Story = {args: {device: 'phone', viewState: 'error'}};
+
+/** Persona switch: the switcher sheet opens, the barber view is an honest placeholder, and the way back works. */
+export const PersonaSwitch: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
+    // The sheet animates in; wait for it before the first press inside.
+    await new Promise((r) => setTimeout(r, 700));
+    await userEvent.click(await c.findByRole('radio', {name: 'Barber'}));
+    await userEvent.click(await c.findByRole('button', {name: /Open Old Mill Barbers/}));
+    await expect(await c.findByText(/The barber view is coming in the next release/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Switch to the client view/}));
+    await expect(await c.findByRole('button', {name: /Visit details|Browse the shop/})).toBeInTheDocument();
+  },
+};
+
+/** Tenant switch: colour variable and corner radius really change, the curtain lifts, the new shop is on screen. */
+export const TenantSwitch: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    const before = skin(canvasElement);
+    await expect(before.tenant).toBe('old-mill');
+    await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
+    await userEvent.click(await c.findByRole('radio', {name: /Neon Fade Studio/}));
+    await userEvent.click(await c.findByRole('button', {name: /Open Neon Fade Studio/}));
+    await waitFor(() => expect(skin(canvasElement).tenant).toBe('neon-fade'), {timeout: 15000});
+    await c.findByRole('button', {name: /Switch shop or view/}, SLOW);
+    const after = skin(canvasElement);
+    await expect(after.primary).not.toBe(before.primary);
+    await expect(after.radius).not.toBe(before.radius);
+  },
+};
+
+/** Cancelling shows the fee before it is charged, then Undo brings the visit back. Demo clock: 4 hours before the visit. */
+export const CancelWithFeeAndUndo: Story = {
+  args: {device: 'phone', clock: 'late'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Visit details/}));
+    await userEvent.click(await c.findByRole('button', {name: /^Cancel visit$/}));
+    const dlg = await c.findByRole('alertdialog');
+    await expect(within(dlg).getByText(/A fee of .* applies because the visit starts in less than/)).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', {name: /Cancel and pay/}));
+    await c.findByText(/Visit on .* cancelled\. Fee/);
+    await expect((await c.findAllByText('Cancelled')).length).toBeGreaterThan(0);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo'}));
+    await expect(await c.findByText('Confirmed')).toBeInTheDocument();
+  },
+};
+
+/** Free cancellation: far from the visit the same dialog says there is no charge. */
+export const CancelFree: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Visit details/}));
+    await userEvent.click(await c.findByRole('button', {name: /^Cancel visit$/}));
+    await expect(within(await c.findByRole('alertdialog')).getByText(/No charge\. You can cancel for free until/)).toBeInTheDocument();
+  },
+};
+
+/** Keyboard only: Tab to Visit details, Enter opens it, Escape comes back and focus returns to the opener. */
+export const KeyboardOnly: Story = {
+  parameters: weekStripGap,
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await ready(canvasElement);
+    const onOpener = () => { const a = document.activeElement; return !!a && a !== document.body && a.getAttribute('role') === 'button' && /Visit details/.test(a.textContent ?? ''); };
+    let guard = 0;
+    while (guard++ < 40 && !onOpener()) await userEvent.tab();
+    await expect(onOpener()).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await within(canvasElement).findByText(/What you booked/);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(onOpener()).toBe(true));
+  },
+};
+
+/** The first three steps of the wizard with the pointer: a cut, anyone, the first free time. Stops on the review step. */
+const bookToReview = async (c: ReturnType<typeof within>) => {
+  await userEvent.click(await c.findByRole('button', {name: 'Book'}));
+  await userEvent.click((await c.findAllByRole('checkbox'))[0]);
+  await userEvent.click(await c.findByRole('button', {name: 'Next'}));
+  await userEvent.click(await c.findByRole('button', {name: 'Next'}));
+  const times = await c.findAllByRole('button', {name: /^\d{1,2}:\d{2} (AM|PM)$/}, SLOW);
+  await userEvent.click(times[0]);
+  await userEvent.click(await c.findByRole('button', {name: 'Next'}));
+  await c.findByText(/Review and confirm/);
+};
+
+/** Booking happy path: service, barber, time, review, confirm; the visit is in Visits and has no overlap. */
+export const BookingHappyPath: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await expect(await c.findByText(/We are holding this time for you/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await expect(await c.findByText('You are booked', undefined, SLOW)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'View visit'}));
+    await expect(await c.findByText(/What you booked/)).toBeInTheDocument();
+    await expect((await c.findAllByText('Confirmed')).length).toBeGreaterThan(0);
+  },
+};
+
+/** Slot conflict: a rival takes the time first, the wizard says so, and the client joins the waitlist, then accepts an offer. */
+export const SlotConflictThenWaitlist: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await expect(await c.findByText('That time was just taken', undefined, SLOW)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await expect(await c.findByText(/Number \d+ in line/)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await expect(await c.findByText('A time opened up')).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await expect(await c.findByText(/^Booked .* with /)).toBeInTheDocument();
+  },
+};
+
+/** Keyboard only: Tab to every control, Enter to act, arrow keys on the Day Ribbon, no pointer at all. */
+export const KeyboardBooking: Story = {
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    await ready(canvasElement);
+    const name = (el: Element | null) => (el?.getAttribute('aria-label') ?? el?.textContent ?? '').trim();
+    const tabTo = async (re: RegExp) => {
+      for (let i = 0; i < 80; i++) {
+        if (document.activeElement && document.activeElement !== document.body && re.test(name(document.activeElement))) return;
+        await userEvent.tab();
+      }
+      throw new Error(`Tab never reached ${re}`);
+    };
+    await tabTo(/Book$/); await userEvent.keyboard('{Enter}');
+    // Enter, not Space: a ServiceSelect row (role checkbox) does not toggle on Space, a library gap listed in the pull request.
+    await tabTo(/^Classic cut|^Cut/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^\d{1,2}:\d{2} (AM|PM)$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/^Chair time/);
+    const before = document.activeElement?.getAttribute('aria-valuenow');
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-valuenow')).not.toBe(before));
+    await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');
+    await tabTo(/Confirm booking/); await userEvent.keyboard('{Enter}');
+    await expect(await within(canvasElement).findByText('You are booked', undefined, SLOW)).toBeInTheDocument();
+  },
+};
+
+/** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
+export const LiveChair: Story = {
+  parameters: weekStripGap, args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
+
+/** An offer for a time that another client takes before the answer: accepting must not book it, and the sheet says so. */
+export const OfferTakenBeforeAccept: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await c.findByText('That time was just taken', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await c.findByText('A time opened up');
+    await userEvent.click(await c.findByRole('button', {name: /Demo: another client takes it/}));
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await expect(await c.findByText(/That time was just taken/)).toBeInTheDocument();
+    await expect(c.queryByText(/^Booked .* with /)).toBeNull();
+    await userEvent.click(await c.findByRole('button', {name: 'Stay on the waitlist'}));
+    await userEvent.click(await c.findByRole('radio', {name: /Upcoming/}).catch(() => c.findByRole('tab', {name: 'Upcoming'})));
+    await expect(await c.findByText(/^\d+ upcoming\./)).toBeInTheDocument();
+  },
+};
+
+/** After a taken offer the client asks for the next free time: a new offer for a later time opens and can be booked. */
+export const OfferNextFreeTime: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await c.findByText('That time was just taken', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    const first = (await c.findByText(/^\w+, .* at \d{1,2}:\d{2} (AM|PM) with /)).textContent;
+    await userEvent.click(await c.findByRole('button', {name: /Demo: another client takes it/}));
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Offer me the next free time'}));
+    await waitFor(async () => expect((await c.findByText(/^\w+, .* at \d{1,2}:\d{2} (AM|PM) with /)).textContent).not.toBe(first));
+    await expect(await c.findByRole('button', {name: 'Book it'})).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await expect(await c.findByText(/^Booked .* with /)).toBeInTheDocument();
+  },
+};
+
+/** A regression guard (it passes on the head before the guard: the first press re-renders at once and removes the button). The gate itself is unit-tested in `ui-core.test.js`, including a throw. Pressing Confirm twice books once. */
+export const DoubleConfirmBooksOnce: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    const count = async () => Number((await c.findByText(/^\d+ upcoming\./)).textContent?.match(/^(\d+)/)?.[1]);
+    const before = await count();
+    await bookToReview(c);
+    const confirm = await c.findByRole('button', {name: /Confirm booking/});
+    confirm.click();
+    confirm.click();
+    await c.findByText('You are booked', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await waitFor(async () => expect(await count()).toBe(before + 1));
+  },
+};

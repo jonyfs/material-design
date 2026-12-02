@@ -72,8 +72,16 @@ function roundDiv(num, den) {
 }
 /** `bps` basis points of `cents`. */
 const pct = (cents, bps) => roundDiv(cents * bps, 10000);
-/** Splits total over weights; the remainder lands on `remainderIndex` (default: the last part). */
+/**
+ * Splits total over weights; the remainder lands on `remainderIndex` (default: the last part).
+ * All-zero weights give the whole total to the remainder part. Empty or invalid input throws a RangeError
+ * instead of returning a wrong split: a loose cent here would break every payout reconciliation.
+ */
 function allocate(total, weights, remainderIndex = weights.length - 1) {
+  if (!Number.isSafeInteger(total)) throw new RangeError('allocate: total must be an integer');
+  if (!Array.isArray(weights) || weights.length === 0) throw new RangeError('allocate: weights must not be empty');
+  if (weights.some((w) => !Number.isFinite(w) || w < 0)) throw new RangeError('allocate: weights must be finite and not negative');
+  if (!Number.isInteger(remainderIndex) || remainderIndex < 0 || remainderIndex >= weights.length) throw new RangeError('allocate: remainder index is outside the parts');
   const sum = weights.reduce((a, b) => a + b, 0);
   const out = weights.map((w) => (sum > 0 ? Math.floor((total * w) / sum) : 0));
   out[remainderIndex] += total - out.reduce((a, b) => a + b, 0);
