@@ -35,7 +35,7 @@ Options: `window` is `'default'` (6 months back, 3 months ahead) or `'large'` (1
 The same options always give a byte-identical dataset. Nothing reads the real clock or `Math.random`.
 
 "Now" is the single anchor instant. Everything before it is history, everything after it is booked ahead. The anchor is a Monday at 09:00 UTC, when most of the six shops are closed or not yet open, so there is no in-service visit at the default anchor; pick another anchor (for example `2026-06-17T20:20:00.000Z`) to see a live day.
-Read tables only once they are complete: `queries.js` memoises indexes per dataset object (a `WeakMap`), so a dataset must not change after its first appointment query.
+**Datasets are immutable.** `queries.js` memoises its indexes per dataset object (a `WeakMap`), so a dataset must never change after its first query: a mutated row would leave a stale index and silently wrong answers. A UI keeps its own changes (new bookings, cancellations) as an overlay next to the dataset and feeds them back as `holds` or `excludeId`.
 
 ## What the engine models
 
@@ -174,7 +174,7 @@ Every tenant has a DST change inside the default window (March in the northern z
 About 15.8 thousand appointments (6 months back, 3 ahead), 900 clients, 25 barbers, 14 thousand payments, 4.7 thousand reviews, 2.4 thousand notifications (last 90 days, bounded at 400 per tenant). Large window: 1500 clients, about 12 months of history.
 Generation of all six tenants costs about 2 seconds of CPU on a developer laptop; the test asserts a 6 second CPU ceiling. The serialised default dataset is about 34 MB and the test caps it at 40 MB. A UI should build only the active tenant (`createWorld().get(slug)`).
 
-Realism: weekday weights (Saturday peak, Monday low), hour curves with a lunch dip and an afternoon peak (evening for Neon Fade), repeat visits with a lognormal interval, no-show 3 to 11 percent by archetype, cancellation about 9 percent (60 percent of them inside the free window), tips on 44 percent of payments (median 15 percent), split payments on 15 percent, review rating mix 58, 25, 9, 4, 4 percent, club members 7 to 14 percent of clients.
+Realism: weekday weights (Saturday peak, Monday low), hour curves with a lunch dip and an afternoon peak (evening for Neon Fade), repeat visits with a lognormal interval, no-show 6.5 percent overall (3.3 to 9.7 percent by archetype), cancellation 6.8 percent of appointments (54 percent of them inside the free window), tips on 40 percent of payments (median 15 percent of the bill), split payments on 15 percent, review rating mix 58, 26, 9, 4, 4 percent for 5 to 1 stars (reviews on 37 percent of done visits), club members 8 to 15 percent of the clients with an account. These are the measured values of the default window.
 
 ## Simulated, preview, omitted
 

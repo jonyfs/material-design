@@ -264,7 +264,8 @@ test('inv 9: one winning rule per item, rules need an end date, club items are f
       const used = ds.appointmentItems.filter((i) => i.source === 'bundle' && apt.get(i.appointmentId).customerId === b.customerId && i.serviceId === bundle.serviceId && m.isActive(apt.get(i.appointmentId).status)).length;
       assert.ok(b.remaining >= 0 && bundle.quantity - b.remaining === used, `${b.id} balance ${b.remaining} vs ${used}`);
     }
-    assert.ok(ds.priceRules.length >= 1 && (ruleItems >= 0));
+    assert.ok(ds.priceRules.length >= 1, 'every tenant has price rules');
+    assert.ok(ruleItems >= 40, `${ds.shops[0].slug} sells items through a price rule (${ruleItems})`);
   });
 });
 
@@ -544,7 +545,10 @@ test('inv 17: local day buckets follow the tenant zone, with a DST change inside
   });
   const ny = world.tenants['old-mill'];
   const day = (k) => ny.appointments.filter((a) => a.dayKey === k).length;
-  assert.ok(day('2026-03-08') >= 0 && ny.meta.fromDay < '2026-03-08' && ny.meta.toDay > '2026-03-08');
+  // 2026-03-08 is the New York spring-forward Sunday: the shop is closed, but the days around it are busy and keep their local 9:00 start.
+  assert.ok(ny.meta.fromDay < '2026-03-08' && ny.meta.toDay > '2026-03-08');
+  assert.strictEqual(day('2026-03-08'), 0, 'closed on the DST Sunday');
+  assert.ok(day('2026-03-07') > 0 && day('2026-03-10') > 0, 'busy on both sides of the change');
 });
 
 test('inv 19: every string and key of every tenant is ASCII', () => {
