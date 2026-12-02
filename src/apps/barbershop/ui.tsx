@@ -22,7 +22,7 @@ import {tenants} from './engine';
  * positioned art inside it would measure against a zero-height box; this one is the box.
  */
 export function DecoFill({children}: {children: React.ReactNode}) {
-  return <View pointerEvents="none" style={StyleSheet.absoluteFill} {...({'aria-hidden': true} as object)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>;
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>;
 }
 
 /** Black or white, whichever reads better on a hex fill. Used on crests, which sit on a raw seed colour. */

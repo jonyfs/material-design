@@ -87,7 +87,7 @@ export function DayRibbon({ribbon, durationMin, selected, onSelect, label}: {rib
         {w > 0 && selected !== null ? (
           <Animated.View style={{position: 'absolute', top: 8, start: drag !== null ? (drag - first) * scale : x, width: pillW, height: 48}} {...pan.panHandlers}>
             <Pressable accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{min: starts[0] ?? 0, max: starts[starts.length - 1] ?? 0, now: selected, text: minutesLabel(selected)}}
-              {...({role: 'slider', 'aria-valuemin': starts[0] ?? 0, 'aria-valuemax': starts[starts.length - 1] ?? 0, 'aria-valuenow': selected, 'aria-valuetext': minutesLabel(selected), 'aria-orientation': 'horizontal', onKeyDown: key} as object)}
+              role="slider" aria-valuemin={starts[0] ?? 0} aria-valuemax={starts[starts.length - 1] ?? 0} aria-valuenow={selected} aria-valuetext={minutesLabel(selected)} {...{'aria-orientation': 'horizontal', onKeyDown: key}}
               style={{flex: 1, borderRadius: shape.full, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10}}>
               {({pressed, hovered, focused}: PressState) => (<>
                 <StateLayer color={colors.onPrimary} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />

@@ -15,6 +15,15 @@ import {useSuite, useGap} from '../suite';
 import {Tonal, Block, Num} from '../ui';
 import {useToast, type ClientState} from './state';
 
+interface Cover { serviceId: string; quantity: number | null }
+/** The covered services of a plan, read from the loosely typed row. */
+function coversOf(v: unknown): Cover[] {
+  if (!Array.isArray(v)) return [];
+  const out: Cover[] = [];
+  for (const c of v) if (typeof c === 'object' && c !== null && 'serviceId' in c && typeof c.serviceId === 'string' && 'quantity' in c && (c.quantity === null || typeof c.quantity === 'number')) out.push({serviceId: c.serviceId, quantity: c.quantity});
+  return out;
+}
+
 /** Quota ring, usage timeline and the dunning step of a past-due membership; plans to join when there is no membership. */
 export function Club() {
   const {colors, typescale} = useTheme();
@@ -27,7 +36,7 @@ export function Club() {
   const joined = st.joinedPlan ? s.ds.clubPlans.find((p) => p.id === st.joinedPlan) ?? null : null;
   const plan = joined ?? s.client.clubPlan;
   const member = s.client.club;
-  const covers = (plan?.covers as {serviceId: string; quantity: number | null}[] | undefined) ?? [];
+  const covers = coversOf(plan?.covers);
   const quota = covers[0]?.quantity ?? null;
   const used = member && !joined ? s.ds.clubUsage.filter((u) => u.membershipId === member.id && u.period === period) : [];
   const left = quota === null ? null : Math.max(0, quota - used.length);
@@ -67,7 +76,7 @@ export function Club() {
         {!plan || (!member && !joined) ? (
           <Block title="Join the club">
             {s.ds.clubPlans.filter((p) => p.active).map((p) => {
-              const cv = p.covers as {serviceId: string; quantity: number | null}[];
+              const cv = coversOf(p.covers);
               return (
                 <Tonal key={p.id} style={{gap: 8}}>
                   <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>

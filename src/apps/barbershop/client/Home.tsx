@@ -86,7 +86,8 @@ function NextFreeDays() {
   const info = React.useMemo(() => days.map((d) => {
     const slots = fav ? ui.slotsFor(s.ds, {membershipIds: [fav.id], durationMin: usual, dayKey: d, nowMs: s.nowMs}) : [];
     const open = ui.nextOpenDay(s.ds, d, 0) === d;
-    return {d, slots, availability: (!open ? 'closed' : slots.length === 0 ? 'full' : slots.length < 6 ? 'few' : 'open') as 'closed' | 'full' | 'few' | 'open'};
+    const availability: 'closed' | 'full' | 'few' | 'open' = !open ? 'closed' : slots.length === 0 ? 'full' : slots.length < 6 ? 'few' : 'open';
+    return {d, slots, availability};
   }), [days, fav, s.ds, s.nowMs, usual]);
   const cur = info.find((x) => x.d === sel) ?? info[0];
   return (

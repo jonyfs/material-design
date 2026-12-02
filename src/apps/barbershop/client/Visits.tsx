@@ -18,7 +18,7 @@ import {useVisits, liveStatus, type Visit, holdsOf} from './visitList';
 import type {ClientState, SessionBooking} from './state';
 import {useToast} from './state';
 
-const TABS = [{key: 'upcoming', label: 'Upcoming'}, {key: 'past', label: 'Past'}, {key: 'waitlist', label: 'Waitlist'}];
+const TABS: {key: ClientState['tab']; label: string}[] = [{key: 'upcoming', label: 'Upcoming'}, {key: 'past', label: 'Past'}, {key: 'waitlist', label: 'Waitlist'}];
 
 /**
  * One visit as an AppointmentCard (engine statuses mapped by `ui.cardStatus`). The card keeps the client name in a column
@@ -124,7 +124,7 @@ export function Visits() {
     set({offer: {entryId: e.id, membershipId: free.membershipId, startMs: free.startMs, endMs: free.endMs, windowMin: Number(offer.windowMin), startedAt: Date.now()}});
   };
   const rows = st.tab === 'upcoming' ? v.upcoming : st.tab === 'past' ? v.past : [];
-  const tabs = <View style={{paddingHorizontal: 16, paddingTop: 8}}><Tabs variant="primary" tabs={TABS} activeKey={st.tab} onChange={(k) => set({tab: k as ClientState['tab']})} /></View>;
+  const tabs = <View style={{paddingHorizontal: 16, paddingTop: 8}}><Tabs variant="primary" tabs={TABS} activeKey={st.tab} onChange={(k) => { const t = TABS.find((x) => x.key === k); if (t) set({tab: t.key}); }} /></View>;
   if (s.client.isNew && !st.mine.length && st.tab !== 'waitlist') {
     return (
       <View style={{flex: 1}}>

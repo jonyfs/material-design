@@ -136,3 +136,17 @@ test('waitlist position counts the clients ahead in the engine queue for the sam
   const pos = ui.queuePosition(old, {membershipId: entry.membershipId || ui.barbersOf(old)[0].id, startMs: m.zonedToUtc(old.shops[0].tz, entry.fromDay, 600), endMs: m.zonedToUtc(old.shops[0].tz, entry.fromDay, 630), createdAtMs: entry.createdAt + 1});
   assert.ok(Number.isInteger(pos) && pos >= 1);
 });
+
+test('singleFlight: one run at a time, released by the callback, and released when the run throws', () => {
+  const gate = ui.singleFlight();
+  let runs = 0;
+  let release = () => {};
+  assert.strictEqual(gate.run((r) => { runs += 1; release = r; }), true);
+  assert.strictEqual(gate.run(() => { runs += 1; }), false, 'a second press while the first is in flight is ignored');
+  assert.strictEqual(runs, 1);
+  release();
+  assert.strictEqual(gate.run(() => { runs += 1; }), true, 'released: the next run starts');
+  const gate2 = ui.singleFlight();
+  assert.throws(() => gate2.run(() => { throw new Error('check failed'); }), /check failed/);
+  assert.strictEqual(gate2.run(() => undefined), true, 'a throw before the work is scheduled must not lock the gate');
+});

@@ -39,7 +39,11 @@ export function TenantTheme({slug, children}: {slug: string; children: React.Rea
 
 type Theme = ReturnType<typeof useTheme>;
 /** ThemeContext is `createContext(null)` in JS, so TypeScript types its value as null; the value it carries is a Theme. */
-const ThemeValue = (ThemeContext as React.Context<Theme | null>).Provider;
+function isThemeContext(c: unknown): c is React.Context<Theme | null> { return typeof c === 'object' && c !== null && 'Provider' in c; }
+const themeContext = (c: unknown): React.Context<Theme | null> => { if (!isThemeContext(c)) throw new Error('ThemeContext is not a context'); return c; };
+const ThemeValue = themeContext(ThemeContext).Provider;
+/** Web-only props of react-native-web that the React Native types do not list. */
+const tenantAttrs = (slug: string) => ({dataSet: {tenant: slug}});
 
 function ShapeAndType({id, children}: {id: Identity; children: React.ReactNode}) {
   const theme = useTheme();
@@ -47,7 +51,7 @@ function ShapeAndType({id, children}: {id: Identity; children: React.ReactNode})
   return (
     <IdentityCtx.Provider value={id}>
       <ThemeValue value={value}>
-        <View testID="tenant-root" accessibilityLabel={undefined} style={{flex: 1, minHeight: 0}} {...({dataSet: {tenant: id.slug}} as object)}>{children}</View>
+        <View testID="tenant-root" accessibilityLabel={undefined} style={{flex: 1, minHeight: 0}} {...tenantAttrs(id.slug)}>{children}</View>
       </ThemeValue>
     </IdentityCtx.Provider>
   );

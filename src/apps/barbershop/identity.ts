@@ -31,9 +31,9 @@ export interface Identity {
 
 const base = tokens.shape;
 const scaled = (f: number, full: number): ShapeScale => {
-  const out = {} as ShapeScale;
-  for (const k of Object.keys(base) as (keyof ShapeScale)[]) out[k] = k === 'full' ? full : k === 'none' ? 0 : Math.round(base[k] * f);
-  return out;
+  const r = (v: number) => Math.round(v * f);
+  return {none: 0, extraSmall: r(base.extraSmall), small: r(base.small), medium: r(base.medium), large: r(base.large), largeIncreased: r(base.largeIncreased),
+    extraLarge: r(base.extraLarge), extraLargeIncreased: r(base.extraLargeIncreased), extraExtraLarge: r(base.extraExtraLarge), full};
 };
 
 type Ts = typeof tokens.typescale;

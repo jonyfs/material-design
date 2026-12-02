@@ -41,7 +41,7 @@ export function Book() {
   const [st, set, store] = useAppState<ClientState>();
   const b = st.book;
   const {toast, clear} = useToast('book');
-  const heading = React.useRef<unknown>(null);
+  const heading = React.useRef<React.ComponentRef<typeof Text>>(null);
   const [weekOffset, setWeekOffset] = React.useState(0);
   const patch = (p: Partial<BookState>) => set({book: {...store.getState().book, ...p}});
 
@@ -72,11 +72,10 @@ export function Book() {
   const go = (step: number) => patch({step, message: null, holdEndsAt: step === 3 ? Date.now() + HOLD_MS : null});
   const canNext = b.step === 0 ? selected.length > 0 : b.step === 1 ? true : b.step === 2 ? !!slot : false;
 
-  const inFlight = React.useRef(false);
-  const confirm = () => {
-    // One press only: the phase is read from the store (not the render) and a ref covers a second press before the re-render.
-    if (!slot || !quote || inFlight.current || store.getState().book.phase !== 'edit') return;
-    inFlight.current = true;
+  const gate = React.useRef(ui.singleFlight());
+  // Placing a booking: `release` is called when the check has run, or at once if anything throws before it is scheduled.
+  const place = (release: () => void) => {
+    if (!slot || !quote) { release(); return; }
     const cand = {membershipId: slot.membershipId, chairId: slot.chairId, basinId: slot.basinId, startMs: slot.startMs, endMs: slot.startMs + durationMin * 60000};
     const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: cand.membershipId, chairId: slot.chairId, startMs: cand.startMs, endMs: cand.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents,
       policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: true, discountReason: quote.items.find((i) => i.source !== 'list' && i.source !== 'barber')?.reason ?? null};
@@ -84,7 +83,7 @@ export function Book() {
     // Optimistic: the visit appears at once; the check below confirms or rolls it back.
     set({mine: [...st.mine, booking], seq: st.seq + 1, rivals: strikes ? [...st.rivals, ui.holdOf(cand)] : st.rivals, rivalUsed: st.rivalUsed || strikes, book: {...b, phase: 'confirming', bookingId: booking.id, message: null, holdEndsAt: null}});
     setTimeout(() => {
-      inFlight.current = false;
+      release();
       const cur = store.getState();
       const others = cur.mine.filter((x) => x.id !== booking.id);
       const check = ui.confirmCheck(s.ds, cand, {holds: holdsOf(others, cur.cancelled, cur.rivals)});
@@ -96,6 +95,8 @@ export function Book() {
       }
     }, 450);
   };
+  // One press only: the phase is read from the store (not the render) and the gate covers a second press before the re-render.
+  const confirm = () => { if (store.getState().book.phase === 'edit') gate.current.run(place); };
 
   const joinWaitlist = () => {
     // The wanted time is the one the client picked, even though it is no longer free (that is why they are here).
@@ -112,7 +113,7 @@ export function Book() {
   const reset = () => set({book: {...initialBook, serviceIds: b.serviceIds}});
   const stepTitle = ['Pick your services', 'Pick your barber', 'Pick a time', 'Review and confirm'][b.step];
   const Title = (
-    <Text ref={heading as never} accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>{stepTitle}</Text>
+    <Text ref={heading} accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>{stepTitle}</Text>
   );
 
   if (b.phase === 'confirming' || b.phase === 'done') {
@@ -127,7 +128,7 @@ export function Book() {
                 <View style={{position: 'absolute'}}><Deco><Icon name="check" size={40} color={colors.onPrimary} /></Deco></View>
               </View>
             )}
-            <Text ref={heading as never} accessibilityRole="header" accessibilityLiveRegion="polite" style={[typescale.headlineSmall, {color: colors.onSurface, textAlign: 'center'}]}>{b.phase === 'confirming' ? 'Confirming your visit' : 'You are booked'}</Text>
+            <Text ref={heading} accessibilityRole="header" accessibilityLiveRegion="polite" style={[typescale.headlineSmall, {color: colors.onSurface, textAlign: 'center'}]}>{b.phase === 'confirming' ? 'Confirming your visit' : 'You are booked'}</Text>
             {mine ? <Num style={[typescale.titleMedium, {color: colors.onSurface, textAlign: 'center'}]}>{`${weekdayOf(mine.startMs, s.tz)}, ${dateOf(mine.startMs, s.tz)} at ${timeOf(mine.startMs, s.tz)}`}</Num> : null}
             {mine ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, textAlign: 'center'}]}>{`With ${barberName(mine.membershipId)}. Free cancellation until ${weekdayOf(mine.startMs - policy.freeCancelHours * 3600000, s.tz)} ${timeOf(mine.startMs - policy.freeCancelHours * 3600000, s.tz)}.`}</Text> : null}
             {b.phase === 'done' && mine ? (

@@ -9,6 +9,8 @@ import {BarberSuiteApp, type BarberSuiteProps} from './App';
 type Args = BarberSuiteProps & {device: Device};
 const TENANTS = ['old-mill', 'neon-fade', 'gilded-chair', 'corner-cuts', 'beard-blade-lab', 'studio-nine'];
 
+const defaultArgs: Args = {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', clock: 'anchor', contested: false};
+
 const meta = {
   title: 'Apps/Barber Suite',
   tags: ['autodocs'],
@@ -22,7 +24,7 @@ const meta = {
     clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
     contested: {control: 'boolean', description: 'A scripted rival takes the first time you confirm, so the slot-taken and waitlist path shows.'},
   },
-  args: {device: 'auto', tenant: 'old-mill', persona: 'client', density: 'comfortable', viewState: 'data', clock: 'anchor', contested: false} as Args,
+  args: defaultArgs,
   render: (a: Args) => (
     <AppFrame device={a.device}>
       <BarberSuiteApp key={`${a.tenant}-${a.persona}-${a.viewState}`} tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} clock={a.clock} contested={a.contested} />
@@ -271,7 +273,30 @@ export const OfferTakenBeforeAccept: Story = {
   },
 };
 
-/** Pressing Confirm twice books once. */
+/** After a taken offer the client asks for the next free time: a new offer for a later time opens and can be booked. */
+export const OfferNextFreeTime: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await c.findByText('That time was just taken', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    const first = (await c.findByText(/^\w+, .* at \d{1,2}:\d{2} (AM|PM) with /)).textContent;
+    await userEvent.click(await c.findByRole('button', {name: /Demo: another client takes it/}));
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Offer me the next free time'}));
+    await waitFor(async () => expect((await c.findByText(/^\w+, .* at \d{1,2}:\d{2} (AM|PM) with /)).textContent).not.toBe(first));
+    await expect(await c.findByRole('button', {name: 'Book it'})).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await expect(await c.findByText(/^Booked .* with /)).toBeInTheDocument();
+  },
+};
+
+/** A regression guard (it passes on the head before the guard: the first press re-renders at once and removes the button). The gate itself is unit-tested in `ui-core.test.js`, including a throw. Pressing Confirm twice books once. */
 export const DoubleConfirmBooksOnce: Story = {
   parameters: weekStripGap,
   args: {device: 'phone'},

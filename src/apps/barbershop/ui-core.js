@@ -161,4 +161,22 @@ function queuePosition(ds, {membershipId, startMs, endMs, createdAtMs}) {
   return ahead.length + 1;
 }
 
-module.exports = {nextOpenDay, bookingStart, cardStatus, barbersOf, holdOf, slotsFor, policyAt, quote, confirmCheck, cancelPreview, ribbon, snapStart, queuePosition};
+/**
+ * One action at a time (a double press must not book twice). `run(fn)` starts `fn(release)` unless a run is in flight and
+ * returns whether it started. The run stays in flight until `fn` calls `release`; if `fn` throws, the gate is released
+ * at once and the error propagates, so a failure before the work is scheduled never locks the button.
+ */
+function singleFlight() {
+  let busy = false;
+  const release = () => { busy = false; };
+  return {
+    run(fn) {
+      if (busy) return false;
+      busy = true;
+      try { fn(release); } catch (e) { busy = false; throw e; }
+      return true;
+    },
+  };
+}
+
+module.exports = {singleFlight, nextOpenDay, bookingStart, cardStatus, barbersOf, holdOf, slotsFor, policyAt, quote, confirmCheck, cancelPreview, ribbon, snapStart, queuePosition};

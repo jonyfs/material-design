@@ -14,11 +14,10 @@ import UiModule from './ui-core';
 import type {Dataset, World} from './generate';
 import {loadVariantEngine} from '../../theme/resolve';
 
-const unwrap = <T,>(m: T): T => (m as {default?: T}).default ?? m;
-export const model = unwrap(ModelModule);
-export const queries = unwrap(QueriesModule);
-export const tenants = unwrap(TenantsModule);
-export const ui = unwrap(UiModule);
+export const model = ModelModule;
+export const queries = QueriesModule;
+export const tenants = TenantsModule;
+export const ui = UiModule;
 
 export type {Dataset};
 

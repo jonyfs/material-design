@@ -37,7 +37,7 @@ export function VisitDetail({route}: {route: Route}) {
   const [st, set] = useAppState<ClientState>();
   const {toast, clear} = useToast('visit');
   const [asking, setAsking] = React.useState(false);
-  const keepRef = React.useRef<unknown>(null);
+  const keepRef = React.useRef<HTMLElement | null>(null);
   const id = String(route.params?.id ?? '');
   const all = useVisits().all;
   const appt = all.find((a) => a.id === id);
@@ -72,10 +72,10 @@ export function VisitDetail({route}: {route: Route}) {
   return (
     <WithOverlay
       overlay={
-        <Dialog open={asking} role="alertdialog" headline="Cancel this visit?" icon={<Icon name="event_busy" />} onDismiss={() => setAsking(false)} initialFocusRef={keepRef as {current: unknown}}
+        <Dialog open={asking} role="alertdialog" headline="Cancel this visit?" icon={<Icon name="event_busy" />} onDismiss={() => setAsking(false)} initialFocusRef={keepRef}
           dismissLabel="Keep the visit"
           actions={<>
-            <Button ref={keepRef as React.Ref<unknown>} variant="text" size="m" onPress={() => setAsking(false)}>Keep visit</Button>
+            <Button ref={keepRef} variant="text" size="m" onPress={() => setAsking(false)}>Keep visit</Button>
             <Button variant="filled" size="m" onPress={confirmCancel}>{preview?.fee.outcome === 'fee' ? `Cancel and pay ${fmt(preview.fee.feeCents)}` : 'Cancel visit'}</Button>
           </>}>
           <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{feeText}</Text>
