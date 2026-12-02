@@ -177,10 +177,11 @@ export const FrontDeskTakePaymentUndo: Story = {
     await user.click(first);
     await expect(await c.findByText(/checked in\./)).toBeVisible();
     await user.click(c.getByRole('radio', {name: 'Checkout'}));
-    await user.click(await c.findByRole('button', {name: /^Take payment/}, SLOW));
-    await expect(await c.findByText(/this session only/)).toBeVisible();
+    await user.click(await c.findByRole('button', {name: 'Record payment (sample)'}, SLOW));
+    await expect(await c.findByText('Payment recorded in this session only. No card was charged.')).toBeVisible();
+    await expect(c.queryByText(/Take payment/)).toBeNull();
     await user.click(c.getByRole('button', {name: 'Undo last action'}));
-    await expect(await c.findByRole('button', {name: /^Take payment/})).toBeVisible();
+    await expect(await c.findByRole('button', {name: 'Record payment (sample)'})).toBeVisible();
   },
 };
 

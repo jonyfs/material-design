@@ -102,15 +102,15 @@ export function Checkout({visits, state, tz, currency, onPay}: Props) {
                 <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>Total</Text>
                 <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{money(checkout.totalCents, currency)}</Text>
               </View>
-              <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Tip ${money(checkout.tipCents, currency)}, kept apart from the bill.`}</Text>
+              <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Total = bill ${money(checkout.subtotalCents, currency)} + tip ${money(checkout.tipCents, currency)}`}</Text>
               {lines.map((l, i) => <Text key={`${l.method}-${i}`} style={[typescale.bodyMedium, {color: colors.onSurface}]}>{lineText(l)}</Text>)}
               {paid ? (
-                <Text accessibilityLiveRegion="polite" style={[typescale.titleSmall, {color: colors.primary}]}>{`Paid ${money(paid.totalCents, currency)} (this session only)`}</Text>
+                <Text accessibilityLiveRegion="polite" style={[typescale.titleSmall, {color: colors.primary}]}>{'Payment recorded in this session only. No card was charged.'}</Text>
               ) : null}
             </Tonal>
             <View style={{minHeight: 48, justifyContent: 'center'}}>
               <Button variant="filled" size="l" disabled={!!paid || checkout.totalCents <= 0} onPress={() => onPay(chosen.id, checkout.totalCents, lines)}>
-                {paid ? 'Payment taken' : `Take payment ${money(checkout.totalCents, currency)}`}
+                {'Record payment (sample)'}
               </Button>
             </View>
             <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>Cash session summary: not in this build.</Text>

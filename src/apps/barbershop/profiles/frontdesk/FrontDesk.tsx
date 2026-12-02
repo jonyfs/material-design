@@ -49,7 +49,7 @@ export function FrontDeskView({onSwitch}: {onSwitch: () => void}) {
   const leave = (id: string, name: string) => run({type: 'leave', id}, `${name} marked left.`, `${name} is no longer waiting.`);
   const pay = (id: string, totalCents: number, lines: Line[]) => {
     const visit = floorVisits.find((v) => v.id === id);
-    run({type: 'pay', id, totalCents, lines}, `Payment taken for ${visit?.client ?? 'the visit'}.`, 'This visit is already paid or the amounts do not add up.');
+    run({type: 'pay', id, totalCents, lines}, `Payment recorded in this session only for ${visit?.client ?? 'the visit'}. No card was charged.`, 'This visit is already paid or the amounts do not add up.');
   };
 
   const undoLast = () => {
