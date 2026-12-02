@@ -230,11 +230,30 @@ export const StateLayersRangeBand: Story = {
   },
 };
 
-/* Declared limit (owner: the author; follow-up issue to be filed). A keyboard-focused day directly above or below a selected day:
- * the focus ring (3dp, drawn 2dp outside the day) is painted over the selected day's fill, and at the ring's outer edge the ring
- * colour meets that fill at about 1:1 contrast. The ring stays visible on its other sides, and the normal 3:1 check still runs for
- * every other day (StateLayers). Pixel sample: ring rows 44 to 46 of the day box, fill from row 47. Not asserted here, so this
- * story only checks that focus lands on the day and that the ring is drawn. */
+/* WCAG contrast of two opaque computed `rgb(...)` colours. */
+const luminanceOf = (css: string) => {
+  const [r = 0, g = 0, b = 0] = (css.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+    const x = Number(v) / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratioOf = (a: string, b: string) => {
+  const [hi = 0, lo = 0] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+/* The ring is read against what touches its outer edge: the surface gap when the ring draws one, else the neighbour's fill. */
+const ringAgainstNeighbour = (canvasElement: HTMLElement, neighbour: HTMLElement) => {
+  const ring = canvasElement.querySelector<HTMLElement>('[data-focus-ring]');
+  const gap = canvasElement.querySelector<HTMLElement>('[data-focus-gap]');
+  const fill = Array.from(neighbour.querySelectorAll<HTMLElement>('div')).find((d) => d.getBoundingClientRect().width === 40);
+  if (!ring || !fill) throw new Error('No focus ring or neighbour fill to compare');
+  const against = gap ? getComputedStyle(gap).borderTopColor : getComputedStyle(fill).backgroundColor;
+  return ratioOf(getComputedStyle(ring).borderTopColor, against);
+};
+
+/** A keyboard-focused day directly above a selected day. The ring must reach 3:1 against what it touches: the focus ring draws
+ * a 1dp surface gap between itself and the selected day's fill (see FocusRing). */
 export const FocusedDayAboveSelectedNeighbour: Story = {
   args: {value: '2026-06-10'},
   play: async ({canvasElement}) => {
@@ -245,8 +264,25 @@ export const FocusedDayAboveSelectedNeighbour: Story = {
     await userEvent.keyboard('{ArrowUp}');
     await waitFor(() => expect(day).toHaveFocus());
     await waitFor(() => expect(canvasElement.querySelector('[data-focus-ring]')).not.toBeNull());
+    await expect(ringAgainstNeighbour(canvasElement, below)).toBeGreaterThanOrEqual(3);
   },
 };
+/** The mirror case: the keyboard-focused day sits directly below the selected day. Same 3:1 requirement. */
+export const FocusedDayBelowSelectedNeighbour: Story = {
+  args: {value: '2026-06-10'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    const above = dayNamed(canvasElement, 'Wednesday, June 10');
+    const day = dayNamed(canvasElement, 'Wednesday, June 17');
+    above.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(day).toHaveFocus());
+    await waitFor(() => expect(canvasElement.querySelector('[data-focus-ring]')).not.toBeNull());
+    await expect(ringAgainstNeighbour(canvasElement, above)).toBeGreaterThanOrEqual(3);
+  },
+};
+/** The above-neighbour case in dark mode: the surface gap is read against the dark card. */
+export const FocusedDayAboveSelectedNeighbourDark: Story = {...FocusedDayAboveSelectedNeighbour, globals: {mode: 'dark'}};
 
 /** The day cell answers presses over its full row height, 44dp: rows are 44dp apart, so a cell cannot reach the 48dp minimum
  * without its extended target landing on the row above and below. The documented cap is 44dp high. */
