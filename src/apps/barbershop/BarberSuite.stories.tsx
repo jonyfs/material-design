@@ -407,7 +407,10 @@ export const KeyboardBooking: Story = {
       }
       throw new Error(`Tab never reached ${re}`);
     };
-    await tabTo(/Book$/); await userEvent.keyboard('{Enter}');
+    // The desktop section nav is a drawer with roving focus: one Tab stop (Home), ArrowDown reaches Book.
+    await tabTo(/Home$/); await userEvent.keyboard('{ArrowDown}');
+    await expect(name(document.activeElement)).toMatch(/Book$/);
+    await userEvent.keyboard('{Enter}');
     // Enter, not Space: a ServiceSelect row (role checkbox) does not toggle on Space, a library gap listed in the pull request.
     await tabTo(/^Classic cut|^Cut/); await userEvent.keyboard('{Enter}');
     await tabTo(/^Next$/); await userEvent.keyboard('{Enter}');

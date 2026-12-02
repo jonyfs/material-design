@@ -3,7 +3,7 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, useRovingFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {tintIcon} from '../tintIcon';
 
@@ -44,6 +44,13 @@ const styles = StyleSheet.create({
 
 export function NavigationDrawer({sections = [], activeKey, onChange, headline, style}: NavigationDrawerProps) {
   const {colors, shape, typescale} = useTheme();
+  /* Roving focus across every section: one Tab stop, Up and Down move between destinations, Home and End jump to the
+     ends. Sections are one list for focus, so the drawer behaves the same with one section or several. */
+  const flat = sections.flatMap((s) => s.items);
+  const roving = useRovingFocus(flat.length, {
+    active: Math.max(0, flat.findIndex((it) => it.key === activeKey)),
+    orientation: 'vertical',
+  });
   return (
     <ScrollView {...webProps({role: 'navigation', 'aria-label': headline ?? 'Navigation'})} style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
       {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
@@ -56,6 +63,7 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
               <Pressable
                 key={it.key}
                 onPress={() => onChange?.(it.key)}
+                {...roving(flat.indexOf(it))}
                 accessibilityRole="tab"
                 accessibilityState={{selected: on}}
                 {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})}
