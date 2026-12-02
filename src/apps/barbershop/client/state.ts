@@ -12,7 +12,7 @@ export interface SessionBooking {
   policyVersion: number; customerId: string; items: QuoteItem[]; pending: boolean; discountReason: string | null;
 }
 export interface WaitEntry { id: string; serviceIds: string[]; membershipId: string | null; fromDay: string; toDay: string; createdAtMs: number; position: number }
-export interface Offer { entryId: string; membershipId: string; startMs: number; endMs: number; windowMin: number; startedAt: number }
+export interface Offer { entryId: string; membershipId: string; startMs: number; endMs: number; windowMin: number; startedAt: number; /** Set when the client pressed accept and the time was no longer free. */ taken?: boolean }
 export type Phase = 'edit' | 'confirming' | 'done' | 'taken';
 export interface BookState {
   step: number; serviceIds: string[]; /** `null` = anyone. */ barberId: string | null; day: string | null;

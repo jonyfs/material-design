@@ -41,6 +41,7 @@ export function loadTenant(slug: string): Promise<Dataset> {
     // Yield once so a loading state can paint before the synchronous build starts.
     await new Promise((r) => setTimeout(r, 0));
     const ds = world.get(slug);
+    if (!ds || !Array.isArray(ds.shops) || ds.shops.length === 0) throw new Error(`The shop "${slug}" could not be built.`);
     built.set(slug, ds);
     stats.push({slug, ms: Math.round(performance.now() - t0), cached: false});
     return ds;

@@ -37,12 +37,18 @@ const scaled = (f: number, full: number): ShapeScale => {
 };
 
 type Ts = typeof tokens.typescale;
+const weightOf = (w: string): TextStyle['fontWeight'] => (w === '500' || w === '700' ? w : '400');
+const styleOf = (v: {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing?: number}): TextStyle => ({
+  fontSize: v.fontSize, lineHeight: v.lineHeight, fontWeight: weightOf(v.fontWeight), ...(v.letterSpacing === undefined ? {} : {letterSpacing: v.letterSpacing}),
+});
+/** The library type scale as plain text styles, built field by field so no cast is needed. */
+const BASE: Record<string, TextStyle> = Object.fromEntries(Object.entries(tokens.typescale).map(([k, v]) => [k, styleOf(v)]));
 const T = (patch: Record<string, TextStyle>): Record<string, TextStyle> => {
   const out: Record<string, TextStyle> = {};
-  for (const k of Object.keys(tokens.typescale)) out[k] = {...(tokens.typescale as unknown as Record<string, TextStyle>)[k], ...(patch[k] || {})};
+  for (const k of Object.keys(BASE)) out[k] = {...BASE[k], ...(patch[k] || {})};
   return out;
 };
-const emphasized = (...roles: (keyof Ts)[]): Record<string, TextStyle> => Object.fromEntries(roles.map((r) => [r, {...(tokens.typescale as unknown as Record<string, TextStyle>)[`${r}Emphasized`]}]));
+const emphasized = (...roles: (keyof Ts)[]): Record<string, TextStyle> => Object.fromEntries(roles.map((r) => [r, {...BASE[`${r}Emphasized`]}]));
 
 const LOOK: Record<string, Omit<Identity, 'slug' | 'name' | 'short' | 'tagline' | 'city' | 'themeSlug' | 'seed' | 'variant'>> = {
   'old-mill': {

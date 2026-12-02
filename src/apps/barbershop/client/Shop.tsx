@@ -14,6 +14,14 @@ import type {Row} from '../generate';
 
 const TABS = [{key: 'services', label: 'Services'}, {key: 'team', label: 'Team'}, {key: 'reviews', label: 'Reviews'}, {key: 'info', label: 'Info'}];
 type Item = {key: string; node: React.ReactNode};
+/** The opening intervals of a business-hours row, read from the loosely typed row without a cast. */
+function intervalsOf(row: Row | undefined): {startMin: number; endMin: number}[] {
+  const raw = row?.intervals;
+  if (!Array.isArray(raw)) return [];
+  const out: {startMin: number; endMin: number}[] = [];
+  for (const iv of raw) if (typeof iv === 'object' && iv !== null && 'startMin' in iv && 'endMin' in iv && typeof iv.startMin === 'number' && typeof iv.endMin === 'number') out.push({startMin: iv.startMin, endMin: iv.endMin});
+  return out;
+}
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Review row. Memoised so a long list only repaints rows that changed. */
@@ -39,8 +47,8 @@ export function ShopPage({route}: {route: Route}) {
   const reviews = React.useMemo(() => [...s.ds.reviews].sort((a, b) => Number(b.createdAt) - Number(a.createdAt)), [s.ds]);
   const avg = reviews.length ? reviews.reduce((a, r) => a + Number(r.rating), 0) / reviews.length : 0;
   const hours = React.useMemo(() => [1, 2, 3, 4, 5, 6, 0].map((wd) => {
-    const row = s.ds.businessHours.find((h) => h.weekday === wd) as unknown as {intervals: {startMin: number; endMin: number}[]} | undefined;
-    return {wd, text: row && row.intervals.length ? `${minutesLabel(row.intervals[0].startMin)} to ${minutesLabel(row.intervals[row.intervals.length - 1].endMin)}` : 'Closed'};
+    const ivs = intervalsOf(s.ds.businessHours.find((h) => h.weekday === wd));
+    return {wd, text: ivs.length ? `${minutesLabel(ivs[0].startMin)} to ${minutesLabel(ivs[ivs.length - 1].endMin)}` : 'Closed'};
   }), [s.ds]);
   const header = (
     <View style={{gap: 12, paddingBottom: 8}}>

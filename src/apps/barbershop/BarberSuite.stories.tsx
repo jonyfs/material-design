@@ -247,3 +247,45 @@ export const KeyboardBooking: Story = {
 /** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
 export const LiveChair: Story = {
   parameters: weekStripGap, args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
+
+/** An offer for a time that another client takes before the answer: accepting must not book it, and the sheet says so. */
+export const OfferTakenBeforeAccept: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await c.findByText('That time was just taken', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await c.findByText('A time opened up');
+    await userEvent.click(await c.findByRole('button', {name: /Demo: another client takes it/}));
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await expect(await c.findByText(/That time was just taken/)).toBeInTheDocument();
+    await expect(c.queryByText(/^Booked .* with /)).toBeNull();
+    await userEvent.click(await c.findByRole('button', {name: 'Stay on the waitlist'}));
+    await userEvent.click(await c.findByRole('radio', {name: /Upcoming/}).catch(() => c.findByRole('tab', {name: 'Upcoming'})));
+    await expect(await c.findByText(/^\d+ upcoming\./)).toBeInTheDocument();
+  },
+};
+
+/** Pressing Confirm twice books once. */
+export const DoubleConfirmBooksOnce: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    const count = async () => Number((await c.findByText(/^\d+ upcoming\./)).textContent?.match(/^(\d+)/)?.[1]);
+    const before = await count();
+    await bookToReview(c);
+    const confirm = await c.findByRole('button', {name: /Confirm booking/});
+    confirm.click();
+    confirm.click();
+    await c.findByText('You are booked', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await waitFor(async () => expect(await count()).toBe(before + 1));
+  },
+};

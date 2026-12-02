@@ -58,7 +58,7 @@ function VisitCard({v, names}: {v: Visit; names: Map<string, string[]>}) {
 }
 
 /** A time that opened up for the client: accept in one tap while the window runs. */
-function OfferSheet({onClose}: {onClose: () => void}) {
+function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}) {
   const {colors, typescale} = useTheme();
   const s = useSuite();
   const [st, set] = useAppState<ClientState>();
@@ -66,11 +66,16 @@ function OfferSheet({onClose}: {onClose: () => void}) {
   if (!o) return null;
   const barber = personName(s.ds, s.barbers.find((m) => m.id === o.membershipId)?.personId ?? '');
   const entry = st.waitlist.find((w) => w.id === o.entryId);
+  const duration = Math.round((o.endMs - o.startMs) / 60000);
   const accept = () => {
-    const free = ui.slotsFor(s.ds, {membershipIds: [o.membershipId], durationMin: Math.round((o.endMs - o.startMs) / 60000), dayKey: model.localDayKey(s.tz, o.startMs), nowMs: s.nowMs, holds: holdsOf(st.mine, st.cancelled, st.rivals)}).find((x) => x.startMs === o.startMs);
+    // The time stays open to everyone while the client decides: check it again before anything is booked.
+    const holds = holdsOf(st.mine, st.cancelled, st.rivals);
+    const free = ui.slotsFor(s.ds, {membershipIds: [o.membershipId], durationMin: duration, dayKey: model.localDayKey(s.tz, o.startMs), nowMs: s.nowMs, holds}).find((x) => x.startMs === o.startMs);
+    const check = free ? ui.confirmCheck(s.ds, {membershipId: o.membershipId, chairId: free.chairId, basinId: free.basinId, startMs: o.startMs, endMs: o.endMs}, {holds}) : null;
+    if (!free || !check || !check.ok) { set({offer: {...o, taken: true}}); return; }
     const services = s.ds.services.filter((x) => entry?.serviceIds.includes(x.id));
     const quote = ui.quote(s.ds, {serviceIds: services.map((x) => x.id), membershipId: o.membershipId, customerId: s.client.customer.id, startMs: o.startMs, nowMs: s.nowMs});
-    const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: o.membershipId, chairId: free?.chairId ?? s.barbers.find((m) => m.id === o.membershipId)?.chairId ?? '', startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
+    const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: o.membershipId, chairId: free.chairId, startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
     set({mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: {kind: 'book', id: booking.id}}});
     onClose();
   };
@@ -79,11 +84,13 @@ function OfferSheet({onClose}: {onClose: () => void}) {
       <View style={{padding: 20, gap: 12}}>
         <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>A time opened up</Text>
         <Text style={[typescale.bodyLarge, {color: colors.onSurface}]}>{`${weekdayOf(o.startMs, s.tz)}, ${dateOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`}</Text>
+        {o.taken ? <Banner tone="error" title="That time was just taken">Someone else booked it while you were deciding. You are still on the waitlist.</Banner> : null}
         <Countdown endsAt={o.startedAt + o.windowMin * 60000} duration={o.windowMin * 60000} format={(t) => `Offer ends in ${t}`} onExpired={() => set({offer: null})} />
         <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>The time stays open to everyone while you decide. If you do not answer, the next person in line gets it.</Text>
         <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-          <Button variant="filled" size="m" icon={<Icon name="check" />} onPress={accept}>Book it</Button>
-          <Button variant="text" size="m" onPress={() => { set({offer: null}); onClose(); }}>No thanks</Button>
+          <Button variant="text" size="m" onPress={() => set({rivals: [...st.rivals, ui.holdOf(o)]})}>Demo: another client takes it</Button>
+          {o.taken ? <Button variant="filled" size="m" onPress={onNext}>Offer me the next free time</Button> : <Button variant="filled" size="m" icon={<Icon name="check" />} onPress={accept}>Book it</Button>}
+          <Button variant="text" size="m" onPress={() => { set({offer: null}); onClose(); }}>{o.taken ? 'Stay on the waitlist' : 'No thanks'}</Button>
         </View>
       </View>
     </BottomSheet>
@@ -103,17 +110,18 @@ export function Visits() {
     for (const i of s.ds.appointmentItems) { const l = m.get(i.appointmentId); if (l) l.push(i.nameSnapshot); else m.set(i.appointmentId, [i.nameSnapshot]); }
     return m;
   }, [s.ds]);
-  const openOffer = () => {
+  const openOffer = (afterMs = -Infinity) => {
     const e = st.waitlist[0];
     if (!e) return;
-    // The client's own slot was freed by someone cancelling: build the offer with the engine (30 minute window, 10 inside 24 hours).
+    // A time freed by someone cancelling: build the offer with the engine (30 minute window, 10 inside 24 hours).
     const barber = e.membershipId ?? s.barbers[0].id;
     const dur = s.ds.services.filter((x) => e.serviceIds.includes(x.id)).reduce((a, x) => a + x.durationMin, 0) || 30;
-    const free = ui.slotsFor(s.ds, {membershipIds: [barber], durationMin: dur, dayKey: e.fromDay, nowMs: s.nowMs, holds: holdsOf(st.mine, st.cancelled, st.rivals)})[0]
-      ?? ui.slotsFor(s.ds, {membershipIds: [barber], durationMin: dur, dayKey: model.addDays(e.fromDay, 1), nowMs: s.nowMs})[0];
-    if (!free) return;
+    const holds = holdsOf(st.mine, st.cancelled, st.rivals);
+    let free;
+    for (let d = 0; d < 7 && !free; d++) free = ui.slotsFor(s.ds, {membershipIds: [barber], durationMin: dur, dayKey: model.addDays(e.fromDay, d), nowMs: s.nowMs, holds}).find((x) => x.startMs > afterMs);
+    if (!free) { set({offer: null, toast: {screen: 'visits', msg: 'No other free time this week. You stay on the waitlist.'}}); return; }
     const offer = queries.buildOffer(s.ds, {membershipId: free.membershipId, startMs: free.startMs, endMs: free.endMs, origin: 'cancellation', asOfMs: s.nowMs}, e.id, ui.policyAt(s.ds, 1));
-    set({offer: {entryId: e.id, membershipId: offer.membershipId as string, startMs: offer.startMs as number, endMs: offer.endMs as number, windowMin: offer.windowMin as number, startedAt: Date.now()}});
+    set({offer: {entryId: e.id, membershipId: free.membershipId, startMs: free.startMs, endMs: free.endMs, windowMin: Number(offer.windowMin), startedAt: Date.now()}});
   };
   const rows = st.tab === 'upcoming' ? v.upcoming : st.tab === 'past' ? v.past : [];
   const tabs = <View style={{paddingHorizontal: 16, paddingTop: 8}}><Tabs variant="primary" tabs={TABS} activeKey={st.tab} onChange={(k) => set({tab: k as ClientState['tab']})} /></View>;
@@ -126,7 +134,7 @@ export function Visits() {
     );
   }
   return (
-    <WithOverlay overlay={st.offer ? <OfferSheet onClose={() => undefined} /> : null}>
+    <WithOverlay overlay={st.offer ? <OfferSheet onClose={() => undefined} onNext={() => openOffer(st.offer?.startMs)} /> : null}>
       {tabs}
       {st.tab === 'waitlist' ? (
         <View style={{flex: 1, padding: 16, gap}}>
@@ -136,7 +144,7 @@ export function Visits() {
               <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{`Number ${w.position} in line`}</Text>
               <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${w.membershipId ? personName(s.ds, s.barbers.find((m) => m.id === w.membershipId)?.personId ?? '') : 'Any barber'}, ${s.ds.services.filter((x) => w.serviceIds.includes(x.id)).map((x) => x.name).join(', ')}, from ${dateOf(model.zonedToUtc(s.tz, w.fromDay, 12 * 60), s.tz)} to ${dateOf(model.zonedToUtc(s.tz, w.toDay, 12 * 60), s.tz)}.`}</Text>
               <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-                <Button variant="tonal" size="m" icon={<Icon name="notifications_active" />} onPress={openOffer}>Demo: a time opens up</Button>
+                <Button variant="tonal" size="m" icon={<Icon name="notifications_active" />} onPress={() => openOffer()}>Demo: a time opens up</Button>
                 <Button variant="text" size="m" onPress={() => set({waitlist: st.waitlist.filter((x) => x.id !== w.id), toast: {screen: 'visits', msg: 'You left the waitlist.'}})}>Leave the waitlist</Button>
               </View>
             </Tonal>

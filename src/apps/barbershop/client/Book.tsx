@@ -59,7 +59,8 @@ export function Book() {
     [days, durationMin, barberIds.join(','), s.ds, s.nowMs, holds.length, needsBasin]);
   const day = b.day && days.includes(b.day) ? b.day : days.find((d) => (perDay.get(d)?.length ?? 0) > 0) ?? days[0];
   const slots = perDay.get(day) ?? [];
-  const slot = b.slot ? slots.find((x) => x.startMs === b.slot!.startMs && x.membershipId === b.slot!.membershipId) ?? null : null;
+  const picked = b.slot;
+  const slot = picked ? slots.find((x) => x.startMs === picked.startMs && x.membershipId === picked.membershipId) ?? null : null;
   const ribbonBarber = slot?.membershipId ?? b.barberId ?? slots[0]?.membershipId ?? s.barbers[0].id;
   const ribbon = React.useMemo(() => ui.ribbon(s.ds, ribbonBarber, day, {holds}), [s.ds, ribbonBarber, day, holds]);
   const quote = React.useMemo(() => (slot && selected.length ? ui.quote(s.ds, {serviceIds: selected.map((x) => x.id), membershipId: slot.membershipId, customerId: s.client.customer.id, startMs: slot.startMs, nowMs: s.nowMs}) : null),
@@ -71,8 +72,11 @@ export function Book() {
   const go = (step: number) => patch({step, message: null, holdEndsAt: step === 3 ? Date.now() + HOLD_MS : null});
   const canNext = b.step === 0 ? selected.length > 0 : b.step === 1 ? true : b.step === 2 ? !!slot : false;
 
+  const inFlight = React.useRef(false);
   const confirm = () => {
-    if (!slot || !quote) return;
+    // One press only: the phase is read from the store (not the render) and a ref covers a second press before the re-render.
+    if (!slot || !quote || inFlight.current || store.getState().book.phase !== 'edit') return;
+    inFlight.current = true;
     const cand = {membershipId: slot.membershipId, chairId: slot.chairId, basinId: slot.basinId, startMs: slot.startMs, endMs: slot.startMs + durationMin * 60000};
     const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: cand.membershipId, chairId: slot.chairId, startMs: cand.startMs, endMs: cand.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents,
       policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: true, discountReason: quote.items.find((i) => i.source !== 'list' && i.source !== 'barber')?.reason ?? null};
@@ -80,6 +84,7 @@ export function Book() {
     // Optimistic: the visit appears at once; the check below confirms or rolls it back.
     set({mine: [...st.mine, booking], seq: st.seq + 1, rivals: strikes ? [...st.rivals, ui.holdOf(cand)] : st.rivals, rivalUsed: st.rivalUsed || strikes, book: {...b, phase: 'confirming', bookingId: booking.id, message: null, holdEndsAt: null}});
     setTimeout(() => {
+      inFlight.current = false;
       const cur = store.getState();
       const others = cur.mine.filter((x) => x.id !== booking.id);
       const check = ui.confirmCheck(s.ds, cand, {holds: holdsOf(others, cur.cancelled, cur.rivals)});
