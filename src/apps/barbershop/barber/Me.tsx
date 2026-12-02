@@ -23,7 +23,7 @@ export function Me({membershipId, nowMs, tz}: {membershipId: string; nowMs: numb
 
       <Block title="Working hours">
         {hours.length === 0 ? (
-          <EmptyState headline="No working hours set" body="The owner has not set hours on your chair yet." icon="schedule" />
+          <EmptyState compact headline="No working hours set" body="The owner has not set hours on your chair yet." icon="schedule" />
         ) : hours.map((h) => (
           <Tonal key={h.weekday} style={{gap: 4}} pad={12}>
             <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{h.day}</Text>
@@ -34,7 +34,7 @@ export function Me({membershipId, nowMs, tz}: {membershipId: string; nowMs: numb
 
       <Block title="Time off">
         {off.length === 0 ? (
-          <EmptyState headline="No time off planned" body="Time off that has not ended yet shows here." icon="event_available" />
+          <EmptyState compact headline="No time off planned" body="Time off that has not ended yet shows here." icon="event_available" />
         ) : off.map((t) => (
           <Tonal key={t.id} style={{gap: 4}} pad={12}>
             <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{t.reason.charAt(0).toUpperCase() + t.reason.slice(1)}</Text>

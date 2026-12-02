@@ -470,25 +470,42 @@ export const BarberQueueEmpty: Story = {
     await expect(await c.findByText('Nobody in the queue')).toBeInTheDocument();
   },
 };
+/** Visible on the phone: laid out, inside the viewport, and the topmost hit at its centre (a clipping scroll region fails this). */
+const expectVisible = async (canvasElement: HTMLElement, c: ReturnType<typeof within>, text: string, scroll = false) => {
+  const win = canvasElement.ownerDocument.defaultView ?? window;
+  const el = await c.findByText(text);
+  if (scroll) el.scrollIntoView({block: 'center'});
+  const box = el.getBoundingClientRect();
+  expect(box.width, `${text}: width`).toBeGreaterThan(0);
+  expect(box.height, `${text}: height`).toBeGreaterThan(0);
+  expect(box.top, `${text}: top in viewport`).toBeGreaterThanOrEqual(0);
+  expect(box.bottom, `${text}: bottom in viewport`).toBeLessThanOrEqual(win.innerHeight);
+  // The web touch target is an invisible aria-hidden overlay (no paint): skip it when checking what is on top.
+  const top = win.document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    .find((h) => !h.hasAttribute('data-md-touch-target')) ?? null;
+  expect(top !== null && el.contains(top), `${text}: clipped or covered`).toBe(true);
+};
 /** Phone, light, nobody waiting: the headline and the body of the empty state must be laid out and inside the viewport, not only the icon tile. */
 export const BarberQueueEmptyPhone: Story = {
   name: 'Barber queue: nobody waiting, phone',
   args: barberTabArgs('queue', {viewState: 'empty', device: 'phone'}),
   play: async ({canvasElement}) => {
     const c = await screenReady(canvasElement, 'Queue');
-    const win = canvasElement.ownerDocument.defaultView ?? window;
-    for (const text of ['Nobody in the queue', 'Add a walk-in below, or wait for the waitlist to ask for your chair.']) {
-      const box = (await c.findByText(text)).getBoundingClientRect();
-      expect(box.width, `${text}: width`).toBeGreaterThan(0);
-      expect(box.height, `${text}: height`).toBeGreaterThan(0);
-      expect(box.top, `${text}: top in viewport`).toBeGreaterThanOrEqual(0);
-      expect(box.bottom, `${text}: bottom in viewport`).toBeLessThanOrEqual(win.innerHeight);
-      // The web touch target is an invisible aria-hidden overlay (no paint): skip it when checking what is on top.
-      // The text must be the topmost hit at its centre, so a clipping scroll region above it would fail this.
-      const top = win.document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-        .find((h) => !h.hasAttribute('data-md-touch-target')) ?? null;
-      expect(top !== null && (await c.findByText(text)).contains(top), `${text}: clipped or covered`).toBe(true);
-    }
+    await expectVisible(canvasElement, c, 'Nobody in the queue');
+    await expectVisible(canvasElement, c, 'Add a walk-in below, or wait for the waitlist to ask for your chair.');
+  },
+};
+/** Phone, light, no hours and no time off: both empty states must show their headline and body, not clip below the scroll region. */
+export const BarberMeEmptyPhone: Story = {
+  name: 'Barber me: no hours and no time off, phone',
+  args: barberTabArgs('me', {viewState: 'empty', device: 'phone'}),
+  play: async ({canvasElement}) => {
+    const c = await screenReady(canvasElement, 'Me');
+    await expectVisible(canvasElement, c, 'No working hours set');
+    await expectVisible(canvasElement, c, 'The owner has not set hours on your chair yet.');
+    // The second block sits below the phone's first screen; it must be reachable by scrolling, which this asserts.
+    await expectVisible(canvasElement, c, 'No time off planned', true);
+    await expectVisible(canvasElement, c, 'Time off that has not ended yet shows here.', true);
   },
 };
 /** A walk-in is added, marked served, and the two undo steps take it back out, each announced. */
