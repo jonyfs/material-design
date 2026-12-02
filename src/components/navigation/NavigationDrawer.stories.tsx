@@ -94,6 +94,7 @@ export const GroupsAreNamed: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
+    // The drawer is a roving group: only the active destination takes Tab, so the state layer is checked by programmatic focus.
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {programmaticFocus: true});
   },
 };

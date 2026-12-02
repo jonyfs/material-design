@@ -242,13 +242,10 @@ export async function sweepFocusRings(max = 30): Promise<FocusSweep> {
   await userEvent.keyboard('{Shift}');
   const seen = new Set<Element>();
   const sweep: FocusSweep = {outer: 0, inset: 0, unknown: 0, total: 0, share: 0};
-  for (let i = 0; i < max * 2 && sweep.total < max; i++) {
-    await userEvent.tab();
-    const host = document.activeElement;
-    if (!host || host === document.body || seen.has(host)) continue;
+  const visit = async (host: Element) => {
     seen.add(host);
     const ring = host.querySelector('[data-focus-ring]');
-    if (!ring) continue;
+    if (!ring) return;
     await waitFor(() => expect(ring.getAttribute('data-focus-ring')).not.toBe('pending'));
     await waitFor(() => expectFocusRing(host));
     const mode = ring.getAttribute('data-focus-ring');
@@ -256,6 +253,24 @@ export async function sweepFocusRings(max = 30): Promise<FocusSweep> {
     if (mode === 'outer-visible') sweep.outer++;
     else if (mode === 'inset') sweep.inset++;
     else sweep.unknown++;
+  };
+  for (let i = 0; i < max * 2 && sweep.total < max; i++) {
+    await userEvent.tab();
+    const host = document.activeElement;
+    if (!host || host === document.body || seen.has(host)) continue;
+    await visit(host);
+    // A roving group (navigation drawer, rail, bar) is one Tab stop: arrow through its other destinations so each one is swept too.
+    const list = host.closest('[role="navigation"]');
+    if (list) {
+      let cur: Element = host;
+      for (let j = 0; j < 12 && sweep.total < max; j++) {
+        await userEvent.keyboard('{ArrowDown}');
+        const next = document.activeElement;
+        if (!next || next === cur || seen.has(next) || next.closest('[role="navigation"]') !== list) break;
+        await visit(next);
+        cur = next;
+      }
+    }
   }
   sweep.share = sweep.total ? sweep.outer / sweep.total : 0;
   (document.activeElement as HTMLElement | null)?.blur();
