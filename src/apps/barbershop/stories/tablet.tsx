@@ -1,6 +1,6 @@
 /* Tablet story objects of the Barber Suite (story IDs stay under the title Apps/Barber Suite in BarberSuite.stories.tsx). */
 import type {Args} from './support';
-import {weekStripGap, ownerArgs, barberArgs, barberTabArgs} from './support';
+import {weekStripGap, ownerArgs, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './support';
 import type {StoryObj} from '@storybook/react-native-web-vite';
 
 type Story = StoryObj<Args>;
@@ -17,3 +17,5 @@ export const BarberQueueTablet: Story = {name: 'Barber queue: tablet', args: bar
 export const BarberClientsTablet: Story = {name: 'Barber clients: tablet', args: barberTabArgs('clients', {device: 'tablet'})};
 
 export const BarberMeTablet: Story = {name: 'Barber me: tablet', args: barberTabArgs('me', {device: 'tablet'})};
+
+export const FrontDeskTablet: Story = {args: {...frontArgs, device: 'tablet'}, play: frontSmoke};
