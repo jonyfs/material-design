@@ -4,6 +4,12 @@ import {expect, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TimePicker} from './TimePicker';
 
+/* Declared gaps (owner: the author; follow-up issue to be filed), not tested here:
+ * 1. Dial numbers are 40dp. Adding 4dp of press slop on each side reaches 48dp but steals presses from the neighbour at 30 degree spacing
+ *    (measured: Hour 3 from Hour 2, Hour 6 from Hour 5, Hour 9 from Hour 8, Hour 12 from Hour 11), so the slop is not applied.
+ * 2. AM and PM are 52x40dp inside the period container, which clips overflow (overflow: hidden). The 4dp slop is clipped, measured
+ *    hit height 40. Fixing it needs a structural change, so it is not done here.
+ */
 const meta = {
   title: 'Expressive/TimePicker',
   component: TimePicker,

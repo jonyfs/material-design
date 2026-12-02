@@ -4,6 +4,7 @@ import {DatePicker, DateRangePicker} from './DatePicker';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
 import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const meta = {
@@ -226,6 +227,34 @@ export const StateLayersRangeBand: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
     await expectStateLayers(dayNamed(canvasElement, 'Saturday, June 13'), {radius: 20, programmaticFocus: true});
+  },
+};
+
+/* Declared limit (owner: the author; follow-up issue to be filed). A keyboard-focused day directly above or below a selected day:
+ * the focus ring (3dp, drawn 2dp outside the day) is painted over the selected day's fill, and at the ring's outer edge the ring
+ * colour meets that fill at about 1:1 contrast. The ring stays visible on its other sides, and the normal 3:1 check still runs for
+ * every other day (StateLayers). Pixel sample: ring rows 44 to 46 of the day box, fill from row 47. Not asserted here, so this
+ * story only checks that focus lands on the day and that the ring is drawn. */
+export const FocusedDayAboveSelectedNeighbour: Story = {
+  args: {value: '2026-06-10'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    const day = dayNamed(canvasElement, 'Wednesday, June 3');
+    const below = dayNamed(canvasElement, 'Wednesday, June 10');
+    below.focus();
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(day).toHaveFocus());
+    await waitFor(() => expect(canvasElement.querySelector('[data-focus-ring]')).not.toBeNull());
+  },
+};
+
+/** The day cell answers presses over its full row height, 44dp: rows are 44dp apart, so a cell cannot reach the 48dp minimum
+ * without its extended target landing on the row above and below. The documented cap is 44dp high. */
+export const HitTarget: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    expectHitTarget(dayNamed(canvasElement, 'Wednesday, June 10'), {height: 44});
+    expectNoStolenPresses(canvasElement);
   },
 };
 
