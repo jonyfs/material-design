@@ -306,6 +306,57 @@ test('import-looking text in strings, templates and trailing comments is not fol
   }
 });
 
+test('the import follower reads what a module resolver reads: regex literals, template expressions, JSX, every extension', async () => {
+  const {mkdtempSync, rmSync, writeFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {relativeImports} = await import('./vendoring-clean.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'vendoring-ts-'));
+  try {
+    const run = (name, text) => { const f = join(dir, name); writeFileSync(f, text); return relativeImports(f).sort(); };
+    // A lone backtick in a regex literal must not swallow the rest of the file.
+    assert.deepEqual(run('a.js', "const r = /`/;\nexport * from './z.js';\n"), ['./z.js']);
+    // `/\/*/` is a regex, not the start of a block comment.
+    assert.deepEqual(run('b.js', "const r = /\\/*/;\nimport './after.js';\n"), ['./after.js']);
+    // An import() inside a template expression is real code.
+    assert.deepEqual(run('c.js', 'const t = `x ${await import("./q.js")} y`;\n'), ['./q.js']);
+    // Not followed: string, template text, comments.
+    assert.deepEqual(run('d.js', [
+      "const a = \"import x from './s1.js'\";",
+      "const b = 'export * from \"./s2.js\"';",
+      'const c = `import "./s3.js"`;',
+      "// import './s4.js'",
+      "/* import './s5.js' */",
+      "import './real.js'; // import './s6.js'",
+    ].join('\n')), ['./real.js']);
+    // Every extension; JSX needs the right script kind.
+    assert.deepEqual(run('e.jsx', "import './j.js';\nexport const E = () => <div a=\"x\">{'/'}</div>;\n"), ['./j.js']);
+    assert.deepEqual(run('f.tsx', "import type {T} from './t.js';\nexport const F = <T,>(p: T) => <b>{String(p)}</b>;\nconst m = require('./r.js');\n"), ['./r.js', './t.js']);
+    assert.deepEqual(run('g.mjs', "export {a} from './m.js';\nconst l = import('./l.js');\n"), ['./l.js', './m.js']);
+    assert.deepEqual(run('h.ts', "import a = require('./eq.js');\nexport type X = import('./ty.js').Y;\nimport 'pkg';\n"), ['./eq.js', './ty.js']);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('relativeImports equals ts.preProcessFile on every real source file under src, tokens and scripts', async () => {
+  const {globSync} = await import('node:fs');
+  const {createRequire} = await import('node:module');
+  const {relativeImports} = await import('./vendoring-clean.mjs');
+  const ts = createRequire(import.meta.url)('typescript');
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const files = ['src', 'tokens', 'scripts'].flatMap((d) => globSync(`${d}/**/*.{ts,tsx,js,jsx,mjs}`, {cwd: repo}))
+    .filter((f) => !f.includes('node_modules'));
+  assert.ok(files.length > 500, `expected the whole repository, found ${files.length} files`);
+  const diffs = [];
+  for (const f of files) {
+    const info = ts.preProcessFile(readFileSync(join(repo, f), 'utf8'), true, true);
+    const truth = [...new Set(info.importedFiles.map((i) => i.fileName).filter((s) => /^\.{1,2}(\/|$)/.test(s)))].sort();
+    const got = [...new Set(relativeImports(join(repo, f)))].sort();
+    if (JSON.stringify(truth) !== JSON.stringify(got)) diffs.push(`${f}: preProcessFile ${JSON.stringify(truth)} vs ${JSON.stringify(got)}`);
+  }
+  assert.deepEqual(diffs, []);
+});
+
 test('an ambient .d.ts the consumer copies (rn-web.d.ts) is a root of the clean project: a prop declared only there type-checks, a sibling contract .d.ts is not a root', async () => {
   const {mkdtempSync, rmSync, mkdirSync, writeFileSync} = await import('node:fs');
   const {tmpdir} = await import('node:os');

@@ -82,7 +82,7 @@ checks it twice: as is, and with `allowImportingTsExtensions`. CI runs it as the
 `.github/workflows/ci.yml` (pull requests only, read-only permissions, no secrets).
 
 How the copy is built (`scripts/vendoring-clean.mjs`): the seams, `src/theme` and `src/components` are copied
-without stories and tests, then every relative import of a copied file is followed, transitively, and what it
+without stories and tests, then every relative import of a copied file (read with TypeScript's own parser, so regex literals, template expressions and comments cannot confuse it) is followed, transitively, and what it
 reaches is copied at the same relative path (`src/fontScale.js`, `src/isDev.js`, `tokens/_hct.js`, ...). A new
 helper therefore needs no list entry. An import that does not resolve fails the check with a readable message.
 Every copied `.ts` and `.tsx` file is type-checked.

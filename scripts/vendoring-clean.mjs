@@ -2,9 +2,11 @@
 // src/theme and src/components into an empty directory that has its own tsconfig (not the repo's), then
 // the check type-checks it under the strict flags, once as is and once with allowImportingTsExtensions.
 import {cpSync, existsSync, globSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync} from 'node:fs';
-import {dirname, join, relative, resolve} from 'node:path';
+import {createRequire} from 'node:module';
+import {dirname, extname, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+const ts = createRequire(import.meta.url)('typescript');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEAMS = ['rn.ts', 'a11y.ts', 'svg.ts', 'blur.tsx', 'webStyle.ts'];
 // Ambient declarations nothing imports, but the seams rely on. Every helper a copied file imports (a11y-core.js,
@@ -41,31 +43,28 @@ function resolveSpecifier(fromFile, spec) {
   return null;
 }
 
+const SCRIPT_KIND = {'.ts': ts.ScriptKind.TS, '.tsx': ts.ScriptKind.TSX, '.jsx': ts.ScriptKind.JSX};
+
+// Every relative module specifier a resolver sees in `file`, read from TypeScript's own parse tree: `import` and
+// `export ... from` declarations, `import x = require()`, `import('...')` and `require('...')` calls with a literal
+// argument (also inside a template literal's `${}`), and `import('...').T` types. Strings, template text and
+// comments are never specifiers, and regex literals cannot confuse it.
 export function relativeImports(file) {
-  const text = readFileSync(file, 'utf8');
+  const kind = SCRIPT_KIND[extname(file)] ?? ts.ScriptKind.JS;
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, kind);
   const specs = [];
-  let code = ''; // the source with comments dropped and every string or template replaced by "" (so keywords stay visible)
-  const IMPORT_CTX = /(?:\bfrom|\bimport|\brequire)\s*\(?\s*$/;
-  for (let i = 0; i < text.length;) {
-    const c = text[i];
-    if (c === '/' && text[i + 1] === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
-    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2); i = e < 0 ? text.length : e + 2; continue; }
-    if (c === '\'' || c === '"' || c === '`') {
-      let j = i + 1, body = '', dynamic = false;
-      while (j < text.length && text[j] !== c) {
-        if (text[j] === '\\') { body += text[j + 1] ?? ''; j += 2; continue; }
-        if (c === '`' && text[j] === '$' && text[j + 1] === '{') dynamic = true;
-        if (c !== '`' && text[j] === '\n') break;
-        body += text[j++];
-      }
-      if (IMPORT_CTX.test(code) && !dynamic && /^\.{1,2}(\/|$)/.test(body)) specs.push(body);
-      code += '""';
-      i = j + 1;
-      continue;
-    }
-    code += c;
-    i++;
-  }
+  const add = (node) => {
+    if (node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && /^\.{1,2}(\/|$)/.test(node.text)) specs.push(node.text);
+  };
+  const visit = (node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) add(node.moduleSpecifier);
+    else if (ts.isExternalModuleReference(node)) add(node.expression);
+    else if (ts.isCallExpression(node) && node.arguments.length > 0
+      && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) add(node.arguments[0]);
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) add(node.argument.literal);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
   return specs;
 }
 
