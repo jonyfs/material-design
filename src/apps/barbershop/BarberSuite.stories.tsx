@@ -273,6 +273,27 @@ export const OfferTakenBeforeAccept: Story = {
   },
 };
 
+/** Two quick presses on "Book it" for a free offered time books it once: the upcoming count rises by one, not two. */
+export const OfferDoubleAcceptBooksOnce: Story = {
+  parameters: weekStripGap,
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await ready(canvasElement);
+    await bookToReview(c);
+    await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+    await c.findByText('That time was just taken', undefined, SLOW);
+    await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+    await userEvent.click(await c.findByRole('radio', {name: /Upcoming/}).catch(() => c.findByRole('tab', {name: 'Upcoming'})));
+    const before = Number(((await c.findByText(/^\d+ upcoming\./)).textContent ?? '').match(/^(\d+) upcoming\./)?.[1]);
+    await userEvent.click(await c.findByRole('radio', {name: /Waitlist/}).catch(() => c.findByRole('tab', {name: 'Waitlist'})));
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await c.findByText('A time opened up');
+    await userEvent.dblClick(await c.findByRole('button', {name: 'Book it'}));
+    await waitFor(async () => expect((await c.findByText(/^\d+ upcoming\./)).textContent).toBe(`${before + 1} upcoming.`), SLOW);
+  },
+};
+
 /** After a taken offer the client asks for the next free time: a new offer for a later time opens and can be booked. */
 export const OfferNextFreeTime: Story = {
   parameters: weekStripGap,

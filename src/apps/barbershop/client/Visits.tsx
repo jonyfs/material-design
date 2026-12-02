@@ -67,15 +67,19 @@ function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}
   const barber = personName(s.ds, s.barbers.find((m) => m.id === o.membershipId)?.personId ?? '');
   const entry = st.waitlist.find((w) => w.id === o.entryId);
   const duration = Math.round((o.endMs - o.startMs) / 60000);
-  const accept = () => {
+  // One press only: a second press before the re-render must not book the same time twice (same gate as Book).
+  const gate = React.useRef(ui.singleFlight());
+  const accept = () => { gate.current.run(book); };
+  const book = (release: () => void) => {
     // The time stays open to everyone while the client decides: check it again before anything is booked.
     const holds = holdsOf(st.mine, st.cancelled, st.rivals);
     const free = ui.slotsFor(s.ds, {membershipIds: [o.membershipId], durationMin: duration, dayKey: model.localDayKey(s.tz, o.startMs), nowMs: s.nowMs, holds}).find((x) => x.startMs === o.startMs);
     const check = free ? ui.confirmCheck(s.ds, {membershipId: o.membershipId, chairId: free.chairId, basinId: free.basinId, startMs: o.startMs, endMs: o.endMs}, {holds}) : null;
-    if (!free || !check || !check.ok) { set({offer: {...o, taken: true}}); return; }
+    if (!free || !check || !check.ok) { release(); set({offer: {...o, taken: true}}); return; }
     const services = s.ds.services.filter((x) => entry?.serviceIds.includes(x.id));
     const quote = ui.quote(s.ds, {serviceIds: services.map((x) => x.id), membershipId: o.membershipId, customerId: s.client.customer.id, startMs: o.startMs, nowMs: s.nowMs});
     const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: o.membershipId, chairId: free.chairId, startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
+    release();
     set({mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: {kind: 'book', id: booking.id}}});
     onClose();
   };
