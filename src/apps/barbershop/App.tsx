@@ -20,6 +20,7 @@ import {You} from './client/You';
 import {VisitDetail} from './client/Visit';
 import {ShopPage} from './client/Shop';
 import {Notifications} from './client/Notifications';
+import {BarberView} from './barber/Barber';
 
 export type {Persona, ViewState, Density, Clock};
 export interface BarberSuiteProps {
@@ -101,7 +102,7 @@ function ComingSoon({persona, onSwitch}: {persona: Persona; onSwitch: () => void
   const id = useIdentity();
   const p = PERSONAS.find((x) => x.key === persona);
   const plan: Record<string, string[]> = {
-    barber: ['Today: your day as a timeline with a live chair card', 'Walk-in queue and a week view', 'Clients with notes and quick rebook'],
+    barber: ['Queue: walk-ins and the waitlist for your chair', 'Clients with notes and history', 'Me: working hours and time off'],
     owner: ['Pulse: revenue, chairs filled and no-show rate', 'Calendar for every chair and the client list', 'Money, team, services and the brand editor'],
     frontDesk: ['Floor: arriving, in the chair, waiting', 'Check-in and checkout', 'Walk-ins without an account'],
   };
@@ -191,7 +192,7 @@ function Ready({ds, slug, persona, setPersona, density, viewState, clock, contes
     <SuiteProvider value={suite}>
       {persona === 'client'
         ? <AppShell key={`${slug}-${viewState}`} name={`${identity.name} client app`} sections={sections} screens={{visit: VisitDetail, shop: ShopPage, notifications: Notifications}} initialState={initialClientState} width={width} />
-        : <ComingSoon persona={persona} onSwitch={() => setPersona('client')} />}
+        : persona === 'barber' ? <View style={{flex: 1}}><BarberView onSwitch={openSwitcher} /></View> : <ComingSoon persona={persona} onSwitch={() => setPersona('client')} />}
     </SuiteProvider>
   );
 }
