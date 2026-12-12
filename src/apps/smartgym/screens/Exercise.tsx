@@ -7,7 +7,7 @@ import {Icon} from '../../../components/core/Icon';
 import {List, ListItem} from '../../../components/collections/List';
 import {ScreenScroll, SectionTitle, useAppState, type Route} from '../../_shared';
 import {exercises} from '../data';
-import {countReps, simulatedSetSamples, suggestWeight, weeklyVolume} from '../rules';
+import {countReps, logTrackedSet, simulatedSetSamples, suggestWeight, weeklyVolume} from '../rules';
 import type {GymState} from '../state';
 
 const TARGET_REPS = 8;
@@ -30,9 +30,7 @@ export function Exercise({route}: {route: Route}) {
     set({lastTracked: {exerciseId: id, reps}});
   };
   const logSet = () => {
-    const weightKg = next.weightKg ?? 20;
-    const reps = tracked ?? TARGET_REPS;
-    set({logs: {...s.logs, [id]: [...sets, {weightKg, reps}]}});
+    set(logTrackedSet(s, id, next.weightKg ?? 20));
   };
 
   return (
@@ -60,7 +58,7 @@ export function Exercise({route}: {route: Route}) {
             : next.change === 'down' ? 'Reps fell short: the load comes down about 5%.'
             : next.change === 'hold' ? 'Hit the target: hold the load and add reps.' : 'Log a set to get a suggestion.'}
         </Text>
-        <Button variant="filled" size="m" icon={<Icon name="add" />} onPress={logSet}>{`Log set at ${next.weightKg ?? 20} kg`}</Button>
+        <Button variant="filled" size="m" icon={<Icon name="add" />} disabled={tracked === null} onPress={logSet}>{`Log set at ${next.weightKg ?? 20} kg`}</Button>
       </Card>
 
       <SectionTitle>{`Sets · volume ${weeklyVolume(sets).toLocaleString('en-US')} kg`}</SectionTitle>
