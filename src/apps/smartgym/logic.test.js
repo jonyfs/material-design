@@ -60,3 +60,16 @@ test('simulatedSetSamples produces a signal that countReps reads back as the sam
     assert.equal(L.countReps(samples, {threshold: 1.5, minGap: 20}), reps);
   }
 });
+
+test('logTrackedSet records the tracked reps once and consumes them', () => {
+  const s0 = {logs: {}, lastTracked: {exerciseId: 'bench', reps: 8}};
+  const s1 = L.logTrackedSet(s0, 'bench', 60);
+  assert.deepEqual(s1.logs.bench, [{weightKg: 60, reps: 8}]);
+  assert.equal(s1.lastTracked, null);
+  assert.equal(L.logTrackedSet(s1, 'bench', 60), s1);
+});
+
+test('logTrackedSet ignores a tracked set from another exercise', () => {
+  const s0 = {logs: {}, lastTracked: {exerciseId: 'squat', reps: 8}};
+  assert.equal(L.logTrackedSet(s0, 'bench', 60), s0);
+});
