@@ -79,7 +79,7 @@ export function Countdown({
           {format(mmss(left))}
         </Text>
       </View>
-      {duration ? <LinearProgress value={Math.max(0, Math.min(1, left / duration))} /> : null}
+      {duration ? <LinearProgress value={Math.max(0, Math.min(1, left / duration))} accessibilityLabel="Time left" /> : null}
       <Text accessibilityLiveRegion="polite" style={styles.sr}>{live}</Text>
     </View>
   );
@@ -108,15 +108,17 @@ export interface ElapsedTimerProps {
   format?: (minutes: number) => string;
   /** Minutes between announcements. */
   announceEvery?: number;
+  /** Clock in epoch ms. Defaults to `Date.now`. Inject a fixed one in tests and stories. */
+  now?: () => number;
   style?: object;
 }
 
 /** Time elapsed — a client in the chair. Shows whole minutes, ticks every 30s, announces every N minutes. */
-export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery = 5, style}: ElapsedTimerProps) {
+export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery = 5, now: clock = Date.now, style}: ElapsedTimerProps) {
   const {colors, typescale} = useTheme();
   const start = typeof since === 'number' ? since : Date.parse(since);
-  const [now, setNow] = React.useState(() => Date.now());
-  React.useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
+  const [now, setNow] = React.useState(() => clock());
+  React.useEffect(() => { const id = setInterval(() => setNow(clock()), 30000); return () => clearInterval(id); }, []);
   const m = Math.max(0, Math.floor((now - start) / 60000));
   const spoken = elapsedMark(m, announceEvery);
   /* The announcement is spoken once, when the interval mark changes, then cleared. A permanent hidden
