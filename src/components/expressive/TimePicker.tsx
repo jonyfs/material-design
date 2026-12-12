@@ -3,6 +3,7 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
+import {dialTickAt} from './dialHit.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
@@ -105,15 +106,9 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
      number keeps its 40dp box; no number reaches into a neighbour, so nothing is stolen. Measured on the dial's own width. */
   const [dialWidth, setDialWidth] = React.useState(0);
   const pressDialAt = (x: number, y: number) => {
-    if (!(dialWidth > 0)) return;
-    const c = dialWidth / 2, R = dialWidth * 0.390625;
-    let best = 0, bestD = Infinity;
-    for (let i = 0; i < 12; i++) {
-      const a = (i * 30 - 90) * Math.PI / 180;
-      const d = (c + Math.cos(a) * R - x) ** 2 + (c + Math.sin(a) * R - y) ** 2;
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    set(unit === 'hour' ? {hour: best + 1} : {minute: best * 5});
+    const i = dialTickAt(dialWidth, x, y);
+    if (i < 0) return; // the centre and the area outside the ring band answer no number
+    set(unit === 'hour' ? {hour: i + 1} : {minute: i * 5});
   };
 
   const unitChip = (u: string, val: number, label: string) => (
