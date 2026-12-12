@@ -59,7 +59,7 @@ export function AppointmentCard({
     cancelled: [colors.errorContainer, colors.onErrorContainer],
   }[status];
   const money = price != null ? new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 0}).format(price) : null;
-  const label = [time.format(s) + ' ' + LB.to + ' ' + time.format(e), client.name, services.join(', '), staff ? LB.with + ' ' + staff : '', LB[status], money].filter(Boolean).join(', ');
+  const label = [time.format(s) + ' ' + LB.to + ' ' + time.format(e), LB.min.replace('{n}', String(minutes)), client.name, services.join(', '), staff ? LB.with + ' ' + staff : '', LB[status], money].filter(Boolean).join(', ');
   const Body = onPress ? Pressable : View;
   /* Spread only when pressable: React DOM warns on an unknown `on*` prop even when its value is
      undefined, so passing `onPress={undefined}` to the View branch logged on every static card. */
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
   rule: {width: 3, alignSelf: 'stretch', borderRadius: 2},
   text: {flex: 1, minWidth: 0, gap: 2},
   meta: {flexDirection: 'row', alignItems: 'center', gap: 4},
-  end: {alignItems: 'flex-end', gap: 6, flexShrink: 0, maxWidth: '40%'},
+  end: {alignItems: 'flex-end', gap: 6, flexShrink: 0, maxWidth: '32%'},
   chip: {paddingHorizontal: 8, paddingVertical: 3},
 });

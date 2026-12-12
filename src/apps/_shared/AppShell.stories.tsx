@@ -54,6 +54,8 @@ export const Desktop: Story = {
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
     const inbox = await c.findByRole('button', {name: 'Inbox'});
+    // Start from the page: a focus left by an earlier story in this browser page can sit past Inbox, and 10 tabs then run out.
+    (document.activeElement as HTMLElement | null)?.blur();
     for (let i = 0; i < 10 && document.activeElement !== inbox; i++) await userEvent.tab();
     await userEvent.keyboard('{ArrowDown}');
     await expect(await c.findByRole('button', {name: 'Sent'})).toHaveFocus();
