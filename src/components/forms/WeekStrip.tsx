@@ -28,7 +28,8 @@ export interface WeekStripProps {
 export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekStripProps) {
   const {colors, typescale, shape} = useTheme();
   const wd = React.useMemo(() => new Intl.DateTimeFormat(locale, {weekday: 'short'}), [locale]);
-  const spoken = React.useMemo(() => new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long'}), [locale]);
+  /* The name starts with the visible weekday and day, so axe sees the drawn text in it ("Mon 14 January, open"). */
+  const monthLong = React.useMemo(() => new Intl.DateTimeFormat(locale, {month: 'long'}), [locale]);
   const DOT = {open: colors.primary, few: colors.tertiary, full: colors.outlineVariant, closed: 'transparent'};
   const NOTE = {open: '', few: ', few times left', full: ', fully booked', closed: ', closed'};
   return (
@@ -46,11 +47,11 @@ export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekSt
             accessibilityRole="tab"
             accessibilityState={{selected: on, disabled: d.availability === 'closed'}}
             {...webProps(webAria({selected: on, disabled: d.availability === 'closed' || undefined}))}
-            accessibilityLabel={spoken.format(dt) + (NOTE[d.availability || 'open'])}
+            accessibilityLabel={`${wd.format(dt).replace('.', '')} ${dt.getDate()} ${monthLong.format(dt)}${NOTE[d.availability || 'open']}`}
             style={[styles.day, {borderRadius: shape.large}, on ? {backgroundColor: colors.primary} : null,
               d.availability === 'closed' ? {opacity: 0.38} : null]}>
             <Text style={[typescale.labelMedium, {color: on ? colors.onPrimary : colors.onSurfaceVariant, textTransform: 'capitalize'}]}>
-              {wd.format(dt).replace('.', '')}
+              {wd.format(dt).replace('.', '') + ' '}
             </Text>
             <Text style={[typescale.titleLarge, {color: on ? colors.onPrimary : off ? colors.onSurfaceVariant : colors.onSurface}]}>{dt.getDate()}</Text>
             <View style={[styles.dot, {backgroundColor: on ? colors.onPrimary : DOT[d.availability || 'open']}]} />
