@@ -7,7 +7,7 @@ import {BarberSuiteApp} from './features/shell/App';
 import * as phone from './stories/phone';
 import * as tablet from './stories/tablet';
 import * as desktop from './stories/desktop';
-import {Args, TENANTS, defaultArgs, weekStripGap, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs} from './stories/support';
+import {Args, TENANTS, defaultArgs, weekStripGap, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './stories/support';
 
 const meta = {
   title: 'Apps/Barber Suite',
@@ -16,7 +16,7 @@ const meta = {
   argTypes: {
     ...appArgTypes,
     tenant: {control: 'select', options: TENANTS, description: 'The shop. Changes colour, shape language, type, hero art and motion together.'},
-    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Client, barber and owner are built; front desk shows a placeholder.'},
+    persona: {control: 'select', options: ['gate', 'client', 'barber', 'owner', 'frontDesk'], description: 'Role. Client, barber, owner and front desk are built.'},
     density: {control: 'radio', options: ['comfortable', 'compact'], description: 'Spacing between blocks.'},
     viewState: {control: 'radio', options: ['data', 'loading', 'empty', 'error'], description: 'Force a loading, error or empty (new client) screen.'},
     clock: {control: 'radio', options: ['anchor', 'late', 'live'], description: 'Demo clock: the engine anchor, 4 hours before the next visit (cancelling shows a fee) or 20 minutes into it (the chair is live).'},
@@ -73,6 +73,39 @@ export const Loading: Story = phone.Loading;
 export const NewClient: Story = phone.NewClient;
 
 export const ErrorState: Story = phone.ErrorState;
+
+/* ---- Front desk (floor, calendar, checkout, clients) ---- */
+export const FrontDeskDefault: Story = desktop.FrontDeskDefault;
+
+export const FrontDeskPhone: Story = phone.FrontDeskPhone;
+
+export const FrontDeskTablet: Story = tablet.FrontDeskTablet;
+
+export const FrontDeskDesktop: Story = desktop.FrontDeskDesktop;
+
+export const FrontDeskDark: Story = {args: {...frontArgs, device: 'phone'}, globals: {mode: 'dark'}, play: frontSmoke};
+
+export const FrontDeskRtl: Story = {args: {...frontArgs, device: 'phone'}, globals: {direction: 'rtl'}, decorators: [rtlDirAndFlag], play: frontSmoke};
+
+export const FrontDeskTextScale2x: Story = {args: {...frontArgs, device: 'phone'}, globals: {textScale: '2'}, play: frontSmoke};
+
+export const FrontDeskReducedMotion: Story = {args: {...frontArgs, device: 'phone'}, globals: {motion: 'reduced'}};
+
+export const FrontDeskEmpty: Story = desktop.FrontDeskEmpty;
+
+export const FrontDeskLoading: Story = desktop.FrontDeskLoading;
+
+export const FrontDeskError: Story = desktop.FrontDeskError;
+
+export const FrontDeskFocusRingsInShell: Story = desktop.FrontDeskFocusRingsInShell;
+
+export const FrontDeskCheckInUndo: Story = desktop.FrontDeskCheckInUndo;
+
+export const FrontDeskWalkIn: Story = desktop.FrontDeskWalkIn;
+
+export const FrontDeskTakePaymentUndo: Story = desktop.FrontDeskTakePaymentUndo;
+
+export const FrontDeskKeyboard: Story = desktop.FrontDeskKeyboard;
 
 export const OwnerDefault: Story = desktop.OwnerDefault;
 

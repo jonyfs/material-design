@@ -1,7 +1,7 @@
 /* Phone story objects of the Barber Suite (story IDs stay under the title Apps/Barber Suite in BarberSuite.stories.tsx). */
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import type {Args} from './support';
-import {SLOW, weekStripGap, ready, skin, ownerArgs, bookToReview, barberReady, barberArgs, barberTabArgs, screenReady, expectVisible} from './support';
+import {SLOW, weekStripGap, ready, skin, ownerArgs, bookToReview, barberReady, barberArgs, barberTabArgs, screenReady, expectVisible, frontArgs, frontSmoke} from './support';
 import type {StoryObj} from '@storybook/react-native-web-vite';
 
 type Story = StoryObj<Args>;
@@ -409,3 +409,5 @@ export const BarberError: Story = {
     await expect(await c.findByText(/Could not load this shop/, {}, SLOW)).toBeInTheDocument();
   },
 };
+
+export const FrontDeskPhone: Story = {args: {...frontArgs, device: 'phone'}, play: frontSmoke};

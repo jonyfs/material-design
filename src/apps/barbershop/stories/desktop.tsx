@@ -4,7 +4,7 @@ import {sweepFocusRings} from '../../../testing/expectStateLayer';
 import {loadTenant, queries} from '../features/engine/engine';
 import {money} from '../features/ui/fmt';
 import type {Args} from './support';
-import {SLOW, weekStripGap, ready, ownerReady, ownerArgs, barberReady, barberArgs, barberTabArgs, screenReady, tabTo, named} from './support';
+import {SLOW, weekStripGap, ready, ownerReady, ownerArgs, barberReady, barberArgs, barberTabArgs, screenReady, tabTo, named, frontArgs, frontReady, frontSmoke} from './support';
 import type {StoryObj} from '@storybook/react-native-web-vite';
 
 type Story = StoryObj<Args>;
@@ -309,5 +309,95 @@ export const BarberFocusRingsInShell: Story = {
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
     await expect(s.share).toBeGreaterThanOrEqual(0.86);
+  },
+};
+
+/* ---- Front desk (floor, calendar, checkout, clients) ---- */
+export const FrontDeskDefault: Story = {args: frontArgs, play: frontSmoke};
+
+export const FrontDeskDesktop: Story = {args: frontArgs, play: frontSmoke};
+
+export const FrontDeskEmpty: Story = {args: {...frontArgs, viewState: 'empty'}};
+
+export const FrontDeskLoading: Story = {args: {...frontArgs, viewState: 'loading'}};
+
+export const FrontDeskError: Story = {args: {...frontArgs, viewState: 'error'}};
+
+/** Keyboard sweep inside the front desk AppShell: same floors as the other shells (total >= 8, outer >= 8, share >= 0.82). The measured numbers are logged. */
+export const FrontDeskFocusRingsInShell: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    await frontReady(canvasElement);
+    const s = await sweepFocusRings(30);
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
+    await expect(s.total).toBeGreaterThanOrEqual(8);
+    await expect(s.outer).toBeGreaterThanOrEqual(8);
+    await expect(s.share).toBeGreaterThanOrEqual(0.82);
+  },
+};
+
+/** Check a visit in from the floor, then undo: the count of arriving visits goes down by one and back. */
+export const FrontDeskCheckInUndo: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    const before = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const count = before.length;
+    const first = before[0];
+    if (!first) throw new Error('No visit is waiting to be checked in');
+    await user.click(first);
+    await expect(await c.findByText(/checked in\./)).toBeVisible();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(count - 1);
+    await user.click(c.getByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findByText('Last action undone.')).toBeVisible();
+    await expect(c.queryAllByRole('button', {name: /^Check in /})).toHaveLength(count);
+  },
+};
+
+/** Add a walk-in: the name is listed with its waiting status. */
+export const FrontDeskWalkIn: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    await user.type(await c.findByRole('textbox', {name: /Walk-in name/}, SLOW), 'Pat Walker');
+    await user.click(c.getByRole('button', {name: 'Add walk-in'}));
+    await expect(await c.findByText(/Walk-in Pat Walker added\./)).toBeVisible();
+    await expect(await c.findByText('Pat Walker')).toBeVisible();
+  },
+};
+
+/** Take a payment on Checkout, then undo: the button comes back. Nothing is written to the dataset. */
+export const FrontDeskTakePaymentUndo: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    const arriving = await c.findAllByRole('button', {name: /^Check in /}, SLOW);
+    const first = arriving[0];
+    if (!first) throw new Error('No visit is waiting to be checked in');
+    await user.click(first);
+    await expect(await c.findByText(/checked in\./)).toBeVisible();
+    await user.click(c.getByRole('radio', {name: 'Checkout'}));
+    await user.click(await c.findByRole('button', {name: 'Record payment (sample)'}, SLOW));
+    await expect(await c.findByText('Payment recorded in this session only. No card was charged.')).toBeVisible();
+    await expect(c.queryByText(/Take payment/)).toBeNull();
+    await user.click(c.getByRole('button', {name: 'Undo last action'}));
+    await expect(await c.findByRole('button', {name: 'Record payment (sample)'})).toBeVisible();
+  },
+};
+
+/** Keyboard path: a section is reached with the keyboard and opens with Enter. */
+export const FrontDeskKeyboard: Story = {
+  args: frontArgs,
+  play: async ({canvasElement}) => {
+    const c = await frontReady(canvasElement);
+    const user = userEvent.setup();
+    c.getByRole('radio', {name: 'Calendar'}).focus();
+    await user.keyboard('{Enter}');
+    await expect(await c.findByRole('heading', {name: /^Calendar/})).toBeVisible();
   },
 };

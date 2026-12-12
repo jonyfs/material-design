@@ -22,6 +22,7 @@ import {ShopPage} from '../../profiles/client/shop/Shop';
 import {Notifications} from '../../profiles/client/notifications/Notifications';
 import {BarberView, type BarberTab} from '../../profiles/barber/Barber';
 import {OwnerView} from '../../profiles/owner/Owner';
+import {FrontDeskView} from '../../profiles/frontdesk/FrontDesk';
 
 export type {Persona, ViewState, Density, Clock};
 export interface BarberSuiteProps {
@@ -62,7 +63,7 @@ function Gate({slug, onOpen}: {slug: string; onOpen: (persona: Persona, slug: st
             <Deco><View style={{width: 48, height: 48, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: persona === p.key ? colors.secondary : colors.surfaceContainerHighest}}><Icon name={p.icon} color={persona === p.key ? colors.onSecondary : colors.onSurface} /></View></Deco>
             <View style={{flex: 1}}>
               <Text style={[typescale.titleMedium, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurface}]}>{p.label}</Text>
-              <Text style={[typescale.bodySmall, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p.key === 'client' || p.key === 'barber' || p.key === 'owner' ? p.blurb : `${p.blurb} Coming in the next release.`}</Text>
+              <Text style={[typescale.bodySmall, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p.key === 'client' || p.key === 'barber' || p.key === 'owner' || p.key === 'frontDesk' ? p.blurb : `${p.blurb} Coming in the next release.`}</Text>
             </View>
             {persona === p.key ? <Deco><Icon name="check_circle" color={colors.onSecondaryContainer} /></Deco> : null}
           </Tap>
@@ -96,36 +97,6 @@ function TenantPicker({value, onChange}: {value: string; onChange: (slug: string
         </Grid>
       </View>
     </View>
-  );
-}
-
-/** Honest placeholder for the roles that are not built yet: themed, no fake screens. */
-function ComingSoon({persona, onSwitch}: {persona: Persona; onSwitch: () => void}) {
-  const {colors, typescale} = useTheme();
-  const id = useIdentity();
-  const p = PERSONAS.find((x) => x.key === persona);
-  const plan: Record<string, string[]> = {
-    barber: ['Queue: walk-ins and the waitlist for your chair', 'Clients with notes and history', 'Me: working hours and time off'],
-    frontDesk: ['Floor: arriving, in the chair, waiting', 'Check-in and checkout', 'Walk-ins without an account'],
-  };
-  return (
-    <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 20, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
-      <Hero minHeight={220}>
-        <Text style={[typescale.labelMedium, {color: colors.onPrimaryContainer}]}>{id.name}</Text>
-        <Text accessibilityRole="header" style={[typescale.headlineMedium, {color: colors.onPrimaryContainer}]}>{`The ${p?.label.toLowerCase()} view is coming in the next release`}</Text>
-        <Text style={[typescale.bodyLarge, {color: colors.onPrimaryContainer}]}>Nothing is faked here. The data for this role is already in the shop; the screens are not built yet.</Text>
-      </Hero>
-      <Tonal style={{gap: 8}}>
-        <Text accessibilityRole="header" style={[typescale.titleMedium, {color: colors.onSurface}]}>What it will cover</Text>
-        {(plan[persona] ?? []).map((t) => (
-          <View key={t} style={{flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 40}}>
-            <Deco><Icon name="schedule" /></Deco>
-            <Text style={[typescale.bodyMedium, {color: colors.onSurface, flex: 1}]}>{t}</Text>
-          </View>
-        ))}
-      </Tonal>
-      <Button variant="filled" size="m" icon={<Icon name="person" />} onPress={onSwitch}>Switch to the client view</Button>
-    </ScrollView>
   );
 }
 
@@ -195,7 +166,7 @@ function Ready({ds, slug, persona, setPersona, density, viewState, clock, contes
       {persona === 'client'
         ? <AppShell key={`${slug}-${viewState}`} name={`${identity.name} client app`} sections={sections} screens={{visit: VisitDetail, shop: ShopPage, notifications: Notifications}} initialState={initialClientState} width={width} />
         : persona === 'barber' ? <View style={{flex: 1}}><BarberView onSwitch={openSwitcher} initialTab={barberTab} /></View>
-        : persona === 'owner' ? <View style={{flex: 1}}><OwnerView /></View> : <ComingSoon persona={persona} onSwitch={() => setPersona('client')} />}
+        : persona === 'owner' ? <View style={{flex: 1}}><OwnerView /></View> : <View style={{flex: 1}}><FrontDeskView onSwitch={openSwitcher} /></View>}
     </SuiteProvider>
   );
 }

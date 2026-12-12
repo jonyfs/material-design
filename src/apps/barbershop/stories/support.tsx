@@ -29,6 +29,21 @@ export const skin = (canvasElement: HTMLElement) => {
   return {tenant: root.getAttribute('data-tenant') ?? '', primary: getComputedStyle(root).getPropertyValue('--md-sys-color-primary').trim(), radius: btn ? getComputedStyle(btn).borderTopLeftRadius : ''};
 };
 
+/* ---- Front desk (floor, calendar, checkout, clients) ---- */
+export const frontArgs: Partial<Args> = {persona: 'frontDesk', device: 'desktop'};
+
+export const frontReady = async (canvasElement: HTMLElement) => {
+  const c = within(canvasElement);
+  await c.findByRole('radio', {name: 'Floor'}, SLOW);
+  return c;
+};
+
+/** The Floor section heading is visible once the front desk shell is ready (used by the device and mode stories). */
+export const frontSmoke = async ({canvasElement}: {canvasElement: HTMLElement}) => {
+  const c = await frontReady(canvasElement);
+  await expect(await c.findByRole('heading', {name: 'Floor'})).toBeVisible();
+};
+
 /* ---- Owner back office ---- */
 export const ownerReady = async (canvasElement: HTMLElement) => {
   const c = within(canvasElement);
