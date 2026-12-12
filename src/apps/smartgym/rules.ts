@@ -5,4 +5,4 @@ import type * as LogicTypes from './logic';
 const unwrap = <T,>(m: unknown): T => ((m as {default?: unknown}).default ?? m) as T;
 const rules = unwrap<typeof LogicTypes>(logicModule);
 
-export const {suggestWeight, countReps, bookClass, cancelClass, recoveryScore, weeklyVolume, simulatedSetSamples} = rules;
+export const {logTrackedSet, suggestWeight, countReps, bookClass, cancelClass, recoveryScore, weeklyVolume, simulatedSetSamples} = rules;

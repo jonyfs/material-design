@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   unit: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 96, height: 80, borderRadius: shapeTokens.small, alignItems: 'center', justifyContent: 'center'},
   colon: {fontSize: 56, lineHeight: 64, flexShrink: 0},
   period: {flexShrink: 0, borderRadius: shapeTokens.small, overflow: 'hidden', borderWidth: 1},
-  periodBtn: {width: 52, height: 40, alignItems: 'center', justifyContent: 'center'},
+  periodBtn: {width: 52, height: 48, alignItems: 'center', justifyContent: 'center'},
   /* Width follows the card (up to 256) and the ticks are placed in percent, so the dial never forces a sideways scroll on a narrow screen. */
   dial: {width: '100%', maxWidth: 256, aspectRatio: 1, borderRadius: 128, alignSelf: 'center'},
   surface: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
