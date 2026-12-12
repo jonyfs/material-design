@@ -25,6 +25,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
 const RING_WIDTH = 3;
 const RING_OFFSET = 2;
 const RING_EXTENT = RING_WIDTH + RING_OFFSET;
+/* When the focused day has a selected day directly above or below it, the ring hugs the day (offset 0) and a 1dp surface band follows it, so the
+   ring never touches that day's fill: the gap is 4dp between day shapes, and 3dp of ring plus 1dp of band fill it exactly. */
+const GAP_WIDTH = 1;
 
 /**
  * Conservative on purpose. The outward ring is trusted only when nothing between the host and the root could clip or distort it:
@@ -87,9 +90,9 @@ function backdropOf(start) {
  * browser outline kept as well. The colour is `secondary` when that reaches 3:1 on the backdrop, else the first theme role that does.
  * The focused host is raised above its siblings so a neighbour never paints over the ring.
  */
-function FocusRing({colors, radius}) {
+function FocusRing({colors, radius, gap = false}) {
   const ref = useRef(null);
-  const [look, setLook] = useState({mode: 'pending', color: colors.secondary, border: [0, 0, 0, 0]});
+  const [look, setLook] = useState({mode: 'pending', color: colors.secondary, border: [0, 0, 0, 0], surface: colors.surface});
   useLayoutEffect(() => {
     const el = ref.current;
     const host = el && el.parentElement;
@@ -103,7 +106,8 @@ function FocusRing({colors, radius}) {
       const back = backdropOf(risky ? host : host.parentElement);
       const mode = risky ? 'inset' : back.known ? 'outer-visible' : 'unknown';
       const color = pickRingColor(back.color, colors);
-      setLook((l) => (l.mode === mode && l.color === color && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border}));
+      const surface = `rgb(${back.color[0]}, ${back.color[1]}, ${back.color[2]})`;
+      setLook((l) => (l.mode === mode && l.color === color && l.surface === surface && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border, surface}));
     };
     measure();
     /* The decision is taken again while focused when the viewport or a scrollable ancestor moves: scrolling can push the host under the clip
@@ -127,15 +131,26 @@ function FocusRing({colors, radius}) {
   const inset = look.mode === 'inset';
   /* Absolute offsets are measured from the host's padding box, so a bordered host (outlined button) adds its border width. */
   const [bt, br, bb, bl] = look.border;
-  const e = RING_EXTENT;
-  const pos = inset ? {top: 0, right: 0, bottom: 0, left: 0} : {top: -(e + bt), right: -(e + br), bottom: -(e + bb), left: -(e + bl)};
+  /* The surface band only where the ring is outward and a selected neighbour asks for it; otherwise the ring is where it always was. */
+  const band = gap && look.mode === 'outer-visible';
+  const e = band ? RING_WIDTH : RING_EXTENT;
+  const pos = (o) => inset ? {top: 0, right: 0, bottom: 0, left: 0} : {top: -(o + bt), right: -(o + br), bottom: -(o + bb), left: -(o + bl)};
   return (
-    <View
-      ref={ref}
-      pointerEvents="none"
-      {...{dataSet: {focusRing: look.mode}}}
-      style={{position: 'absolute', ...pos, borderWidth: RING_WIDTH, borderColor: look.color, borderRadius: inset ? radius : radius + e}}
-    />
+    <>
+      {band ? (
+        <View
+          pointerEvents="none"
+          {...{dataSet: {focusGap: look.surface}}}
+          style={{position: 'absolute', ...pos(e + GAP_WIDTH), borderWidth: GAP_WIDTH, borderColor: look.surface, borderRadius: radius + e + GAP_WIDTH}}
+        />
+      ) : null}
+      <View
+        ref={ref}
+        pointerEvents="none"
+        {...{dataSet: {focusRing: look.mode}}}
+        style={{position: 'absolute', ...pos(e), borderWidth: RING_WIDTH, borderColor: look.color, borderRadius: inset ? radius : radius + e}}
+      />
+    </>
   );
 }
 
@@ -156,10 +171,10 @@ function FocusRing({colors, radius}) {
  * Typed here, in JSDoc, so TypeScript callers see the real contract: every prop is optional — the
  * hosts pass no `style`, and `hovered`/`focused` are undefined off the web.
  *
- * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, radius?: number,
+ * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, radius?: number, ringGap?: boolean,
  *   style?: import('react-native').StyleProp<import('react-native').ViewStyle>}} props
  */
-export function StateLayer({color, pressed, hovered, focused, radius = 0, style}) {
+export function StateLayer({color, pressed, hovered, focused, radius = 0, style, ringGap = false}) {
   const {colors, state} = useTheme();
   const mode = {isWeb: Platform.OS === 'web', keyboard: modality.keyboard};
   const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, mode);
@@ -183,7 +198,7 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, style}
   return (
     <>
       {layer}
-      <FocusRing colors={colors} radius={radius} />
+      <FocusRing colors={colors} radius={radius} gap={ringGap} />
     </>
   );
 }
