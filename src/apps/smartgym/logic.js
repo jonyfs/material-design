@@ -68,4 +68,13 @@ function simulatedSetSamples(reps) {
   return Array.from({length: reps * 40}, (_, i) => Math.sin((i / 40) * 2 * Math.PI) * 0.8 + 1);
 }
 
-module.exports = {suggestWeight, countReps, bookClass, cancelClass, recoveryScore, weeklyVolume, simulatedSetSamples};
+
+/** Logs the last tracked set for an exercise and consumes it, so a second press needs a new tracked set. */
+function logTrackedSet(state, exerciseId, weightKg) {
+  const t = state.lastTracked;
+  if (!t || t.exerciseId !== exerciseId) return state;
+  const sets = state.logs[exerciseId] ?? [];
+  return {...state, logs: {...state.logs, [exerciseId]: [...sets, {weightKg, reps: t.reps}]}, lastTracked: null};
+}
+
+module.exports = {logTrackedSet, suggestWeight, countReps, bookClass, cancelClass, recoveryScore, weeklyVolume, simulatedSetSamples};
