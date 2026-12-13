@@ -43,6 +43,7 @@ export const Default: Story = {
     // The shell swaps its navigation once after mount (first measured width), so the node is looked up again
     // after the Tab loop; a reference taken before the swap is detached and never gets focus.
     const inboxNow = () => c.getByRole('button', {name: 'Inbox'});
+    await settleLayout();
     for (let i = 0; i < 10 && document.activeElement !== inboxNow(); i++) await userEvent.tab();
     await expect(inboxNow()).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
@@ -51,6 +52,9 @@ export const Default: Story = {
 };
 
 export const Phone: Story = {args: {device: 'phone'}};
+/** The shell swaps its navigation once after mount; wait for that swap to finish before the test reads focus order. */
+const settleLayout = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
 export const Desktop: Story = {
   args: {device: 'desktop'},
   play: async ({canvasElement}) => {
