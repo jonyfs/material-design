@@ -42,7 +42,7 @@ export interface BarberSuiteProps {
   width?: number;
 }
 
-/** The persona gate: who is using the app and at which shop. Sits outside the AppShell, on the default theme. */
+/** The persona gate: one header, a role grid, a shop grid and one action. Sits outside the AppShell, on the default theme. */
 function Gate({slug, onOpen}: {slug: string; onOpen: (persona: Persona, slug: string) => void}) {
   const {colors, typescale, shape} = useTheme();
   const [persona, setPersona] = React.useState<Persona>('client');
@@ -50,24 +50,35 @@ function Gate({slug, onOpen}: {slug: string; onOpen: (persona: Persona, slug: st
   React.useEffect(() => setPick(slug), [slug]);
   const chosen = PERSONAS.find((p) => p.key === persona);
   return (
-    <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 20, gap: 20, width: '100%', maxWidth: 880, alignSelf: 'center'}}>
-      <View style={{gap: 6}}>
-        <Text style={[typescale.labelLarge, {color: colors.primary}]}>Barber Suite</Text>
-        <Text accessibilityRole="header" style={[typescale.displaySmall, {color: colors.onSurface}]}>Who is using the app?</Text>
-        <Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant}]}>One app, four roles, six shops. Pick a role and a shop; the whole look follows the shop.</Text>
+    <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 20, gap: 28, width: '100%', maxWidth: 880, alignSelf: 'center'}}>
+      <View style={{gap: 12}}>
+        <View style={{width: 56, height: 56, borderRadius: shape.large, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryContainer}}>
+          <Deco><Icon name="content_cut" color={colors.onPrimaryContainer} /></Deco>
+        </View>
+        <Text accessibilityRole="header" style={[typescale.headlineMedium, {color: colors.onSurface}]}>Who is using the app?</Text>
+        <Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant}]}>Pick a role and a shop. The look follows the shop.</Text>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Role" style={{gap: 8}}>
-        {PERSONAS.map((p) => (
-          <Tap key={p.key} role="radio" checked={persona === p.key} label={`${p.label}. ${p.blurb}`} onPress={() => setPersona(p.key)} radius={shape.extraLarge}
-            style={{minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, backgroundColor: persona === p.key ? colors.secondaryContainer : colors.surfaceContainerLow}}>
-            <Deco><View style={{width: 48, height: 48, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: persona === p.key ? colors.secondary : colors.surfaceContainerHighest}}><Icon name={p.icon} color={persona === p.key ? colors.onSecondary : colors.onSurface} /></View></Deco>
-            <View style={{flex: 1}}>
-              <Text style={[typescale.titleMedium, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurface}]}>{p.label}</Text>
-              <Text style={[typescale.bodySmall, {color: persona === p.key ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p.key === 'client' || p.key === 'barber' || p.key === 'owner' || p.key === 'frontDesk' ? p.blurb : `${p.blurb} Coming in the next release.`}</Text>
-            </View>
-            {persona === p.key ? <Deco><Icon name="check_circle" color={colors.onSecondaryContainer} /></Deco> : null}
-          </Tap>
-        ))}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Role">
+        <Grid minItem={140} gap={10}>
+          {PERSONAS.map((p) => {
+            const on = persona === p.key;
+            return (
+              <Tap key={p.key} role="radio" checked={on} label={`${p.label}. ${p.blurb}`} onPress={() => setPersona(p.key)} radius={shape.large}
+                style={{minHeight: 132, gap: 10, padding: 14, backgroundColor: on ? colors.secondaryContainer : colors.surfaceContainerLow}}>
+                <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+                  <View style={{width: 40, height: 40, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.secondary : colors.surfaceContainerHighest}}>
+                    <Deco><Icon name={p.icon} color={on ? colors.onSecondary : colors.onSurfaceVariant} /></Deco>
+                  </View>
+                  {on ? <Deco><Icon name="check_circle" color={colors.onSecondaryContainer} /></Deco> : null}
+                </View>
+                <View style={{gap: 2}}>
+                  <Text style={[typescale.titleMedium, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{p.label}</Text>
+                  <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{p.blurb}</Text>
+                </View>
+              </Tap>
+            );
+          })}
+        </Grid>
       </View>
       <TenantPicker value={pick} onChange={setPick} />
       <Button variant="filled" size="l" onPress={() => onOpen(persona, pick)}>{`Open as ${chosen?.label.toLowerCase()} at ${identityOf(pick).name}`}</Button>
