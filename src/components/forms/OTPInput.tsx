@@ -130,7 +130,7 @@ export function OTPInput({
   return (
     <View style={[styles.root, style]}>
       <Pressable onPress={() => ref.current?.focus?.()} disabled={disabled} accessible={false} style={styles.row}>
-        {(half > 0 ? [[0, half], [half, length]] : [[0, length]]).map(([from, to], gi) => (
+        {(half > 0 ? [[0, half], [half, length]] as [number, number][] : [[0, length] as [number, number]]).map(([from, to], gi) => (
           <View key={gi} style={styles.group}>{Array.from({length: to - from}, (_, k) => renderCell(from + k))}</View>
         ))}
       </Pressable>
