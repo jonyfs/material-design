@@ -104,10 +104,7 @@ export function OTPInput({
     );
   }
 
-  return (
-    <View style={[styles.root, style]}>
-      <Pressable onPress={() => ref.current?.focus?.()} disabled={disabled} accessible={false} style={styles.row}>
-        {Array.from({length}, (_, i) => {
+  const renderCell = (i: number) => {
           const ch = value[i] || '';
           const isActive = focused && i === active;
           /* Empty cells use `outline` too: `outlineVariant` is decoration-only (<3:1) and made the empty
@@ -121,7 +118,6 @@ export function OTPInput({
               style={[styles.cell, {
                 borderColor: border, borderWidth: isActive ? 3 : error ? 2 : 1, borderRadius: shape.small,
                 backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : error ? colors.errorContainer : colors.surfaceContainerHighest,
-                marginStart: i === half ? 12 : 0,
               }]}>
               <Text {...denseFontScale} style={[typescale.headlineSmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : error ? colors.onErrorContainer : colors.onSurface}]}>
                 {ch ? (secure ? '•' : ch) : ''}
@@ -129,7 +125,14 @@ export function OTPInput({
               {isActive && !ch ? <View style={[styles.caret, {height: caretHeight, backgroundColor: colors.primary}]} /> : null}
             </View>
           );
-        })}
+  };
+
+  return (
+    <View style={[styles.root, style]}>
+      <Pressable onPress={() => ref.current?.focus?.()} disabled={disabled} accessible={false} style={styles.row}>
+        {(half > 0 ? [[0, half], [half, length]] : [[0, length]]).map(([from, to], gi) => (
+          <View key={gi} style={styles.group}>{Array.from({length: to - from}, (_, k) => renderCell(from + k))}</View>
+        ))}
       </Pressable>
       {/* Laid over the cells, transparent, so a tap anywhere lands focus and the platform's paste menu
           and autofill suggestion attach to a real field in the right place. */}
@@ -163,7 +166,8 @@ const styles = StyleSheet.create({
   root: {alignSelf: 'flex-start', position: 'relative', maxWidth: '100%'},
   /* A code reads left to right in every locale; mirrored under RTL the first digit typed landed in the
      right-most cell. */
-  row: {flexDirection: 'row', gap: 8, direction: 'ltr', maxWidth: '100%'},
+  row: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, direction: 'ltr', maxWidth: '100%'},
+  group: {flexDirection: 'row', gap: 4},
   /* 48 wide when there is room; shrinks (never below 28) so six cells plus gaps fit a 360dp phone with
      16dp gutters instead of scrolling the page sideways. The whole row is the tap target. */
   cell: {width: 48, flexShrink: 1, minWidth: 28, minHeight: 56, alignItems: 'center', justifyContent: 'center'},
