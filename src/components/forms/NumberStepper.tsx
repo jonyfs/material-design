@@ -37,9 +37,8 @@ export function NumberStepper({value = 0, onChange, min = 0, max = 99, step = 1,
   const commit = () => { if (draft != null) { const n = parseInt(draft, 10); set(isNaN(n) ? value : n); setDraft(null); } };
   return (
     <View
-      accessibilityRole="adjustable"
+      accessibilityRole="group"
       accessibilityLabel={label}
-      accessibilityValue={{min, max, now: value, text: value + (suffix ? ' ' + suffix : '')}}
       aria-disabled={disabled || undefined}
       style={[styles.row, {borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : colors.outline, borderRadius: shape.full}, style]}>
       <IconButton variant="standard" icon={<Icon name="remove" />} accessibilityLabel={'Decrease ' + label} disabled={disabled || value <= min} onPress={() => set(value - step)} />
@@ -53,7 +52,9 @@ export function NumberStepper({value = 0, onChange, min = 0, max = 99, step = 1,
           selectTextOnFocus
           cursorColor={colors.primary}
           editable={!disabled}
+          accessibilityRole="spinbutton"
           accessibilityLabel={label}
+          accessibilityValue={{min, max, now: value, text: value + (suffix ? ' ' + suffix : '')}}
           style={[typescale.titleMedium, styles.input, {color: disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurface}]}
         />
         {suffix ? <Text style={[typescale.bodySmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant}]}>{suffix}</Text> : null}
