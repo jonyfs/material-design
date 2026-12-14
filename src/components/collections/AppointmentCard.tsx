@@ -60,44 +60,49 @@ export function AppointmentCard({
   }[status];
   const money = price != null ? new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 0}).format(price) : null;
   const label = [time.format(s) + ' ' + LB.to + ' ' + time.format(e), LB.min.replace('{n}', String(minutes)), client.name, services.join(', '), staff ? LB.with + ' ' + staff : '', LB[status], money].filter(Boolean).join(', ');
-  const Body = onPress ? Pressable : View;
-  /* Spread only when pressable: React DOM warns on an unknown `on*` prop even when its value is
-     undefined, so passing `onPress={undefined}` to the View branch logged on every static card. */
-  const press = onPress ? {onPress, accessibilityRole: 'button'} : {};
+  /* The tap target is a layer with no text, laid under the content. The name is the whole card's label, and
+     the visible pieces are hidden from accessibility, so the name and the visible text cannot disagree (axe
+     label-content-name-mismatch). The trailing slot stays on top and reachable, so its own controls still work. */
+  const hidden = {'aria-hidden': true, importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true} as const;
   return (
-    <Body
-      {...press}
-      accessibilityLabel={label}
+    <View
+      {...(onPress ? {} : {accessibilityRole: 'summary' as const, accessibilityLabel: label})}
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, quiet ? {opacity: 0.72} : null, style]}>
-      <View style={styles.time}>
-        <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{time.format(s)}</Text>
-        <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{LB.min.replace('{n}', String(minutes))}</Text>
-      </View>
-      <View style={[styles.rule, {backgroundColor: live ? colors.primary : colors.outlineVariant}]} />
-      <Avatar name={client.name} src={client.src} size="m" />
-      <View style={styles.text}>
-        <Text style={[typescale.titleSmall, {color: fg, textDecorationLine: lost ? 'line-through' : 'none'}]}>{client.name}</Text>
-        <Text style={[typescale.bodyMedium, {color: sub}]}>{services.join(' · ')}</Text>
-        {staff ? (
-          <View style={styles.meta}>
-            <Icon name="content_cut" size={14} color={sub} />
-            <Text style={[typescale.bodySmall, {color: sub}]}>{staff}</Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.end}>
-        <View style={[styles.chip, {backgroundColor: chip[0], borderRadius: shape.small}]}>
-          <Text numberOfLines={1} style={[typescale.labelMedium, {color: chip[1]}]}>{LB[status]}</Text>
+      {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={StyleSheet.absoluteFill} /> : null}
+      <View {...hidden} pointerEvents="none" style={styles.group}>
+        <View style={styles.time}>
+          <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{time.format(s)}</Text>
+          <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{LB.min.replace('{n}', String(minutes))}</Text>
         </View>
-        {money ? <Text style={[typescale.labelLarge, {color: fg, fontVariant: ['tabular-nums']}]}>{money}</Text> : null}
+        <View style={[styles.rule, {backgroundColor: live ? colors.primary : colors.outlineVariant}]} />
+        <Avatar name={client.name} src={client.src} size="m" />
+        <View style={styles.text}>
+          <Text style={[typescale.titleSmall, {color: fg, textDecorationLine: lost ? 'line-through' : 'none'}]}>{client.name}</Text>
+          <Text style={[typescale.bodyMedium, {color: sub}]}>{services.join(' · ')}</Text>
+          {staff ? (
+            <View style={styles.meta}>
+              <Icon name="content_cut" size={14} color={sub} />
+              <Text style={[typescale.bodySmall, {color: sub}]}>{staff}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.end} pointerEvents="box-none">
+        <View {...hidden} pointerEvents="none" style={{alignItems: 'flex-end', gap: 6}}>
+          <View style={[styles.chip, {backgroundColor: chip[0], borderRadius: shape.small}]}>
+            <Text numberOfLines={1} style={[typescale.labelMedium, {color: chip[1]}]}>{LB[status]}</Text>
+          </View>
+          {money ? <Text style={[typescale.labelLarge, {color: fg, fontVariant: ['tabular-nums']}]}>{money}</Text> : null}
+        </View>
         {trailing}
       </View>
-    </Body>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingStart: 14, paddingEnd: 12, minHeight: 72},
+  group: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12},
   time: {width: 52, alignItems: 'flex-start'},
   rule: {width: 3, alignSelf: 'stretch', borderRadius: 2},
   text: {flex: 1, minWidth: 0, gap: 2},
