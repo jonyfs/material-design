@@ -68,7 +68,14 @@ export function AppointmentCard({
     <View
       {...(onPress ? {} : {accessibilityRole: 'summary' as const, accessibilityLabel: label})}
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, quiet ? {opacity: 0.72} : null, style]}>
-      {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={StyleSheet.absoluteFill} /> : null}
+      {onPress ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={StyleSheet.absoluteFill}>
+          {({pressed}: {pressed: boolean}) => (
+            /* Material state layer: the card tints on press, the same feedback the card had before the overlay. */
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, {borderRadius: shape.large, backgroundColor: colors.onSurface, opacity: pressed ? 0.12 : 0}]} />
+          )}
+        </Pressable>
+      ) : null}
       <View {...hidden} pointerEvents="none" style={styles.group}>
         <View style={styles.time}>
           <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{time.format(s)}</Text>
