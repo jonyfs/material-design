@@ -44,7 +44,7 @@
     "playwright": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-native": "0.88.1",
+    "react-native": "0.89.0",
     "react-native-svg": "15.16.2",
     "react-native-web": "0.21.4",
     "storybook": "11.0.4",
