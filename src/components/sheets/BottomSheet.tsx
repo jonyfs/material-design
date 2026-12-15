@@ -1,7 +1,7 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, BackHandler, useModalFocus} from '../../rn';
 import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
@@ -60,6 +60,13 @@ export function BottomSheet({
   const modal = variant === 'modal';
   const {mounted, fade, rise} = useOverlayMotion(open);
   useModalFocus(open && modal, {ref: surface, onDismiss, mounted});
+  // Android's hardware back closes a modal sheet, as the scrim does. The sheet is a plain View, not a
+  // native Modal, so without this handler back does nothing. The handler is live only while it is open.
+  React.useEffect(() => {
+    if (!open || !modal || !onDismiss) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onDismiss(); return true; });
+    return () => sub.remove();
+  }, [open, modal, onDismiss]);
   const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   if (!mounted) return null;
 
