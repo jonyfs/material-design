@@ -142,3 +142,5 @@ const activeRow: Story['play'] = async ({canvasElement}) => {
 /** Web: DOM focus stays in the input, so the active row is driven by the index and shows the focus layer and a 3:1 ring after arrow keys, but not under the pointer. */
 export const ActiveRow: Story = {play: activeRow};
 export const ActiveRowDark: Story = {globals: {mode: 'dark'}, play: activeRow};
+// Gate for #216: the active row's shortcut must keep 4.5:1 in dark mode. Without a play step the first row is active, as in Default.
+export const DefaultDarkContrast: Story = {globals: {mode: 'dark'}, parameters: {a11y: {test: 'error'}}};
