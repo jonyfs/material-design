@@ -3,6 +3,7 @@ import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Avatar} from '../core/Avatar';
 import {Icon} from '../core/Icon';
+import {formatTime, formatMoney} from './appointment-format.js';
 
 /**
  * One appointment — the row the barber's day, the owner's agenda and the client's history are made of.
@@ -42,7 +43,6 @@ export function AppointmentCard({
 }: AppointmentCardProps) {
   const LB = {...LABEL, to: 'to', with: 'with', min: '{n} min', ...labels};
   const {colors, typescale, shape} = useTheme();
-  const time = new Intl.DateTimeFormat(locale, {hour: '2-digit', minute: '2-digit', timeZone});
   const s = new Date(start), e = new Date(s.getTime() + minutes * 60000);
   const live = status === 'inService';
   const lost = status === 'noShow' || status === 'cancelled';
@@ -58,8 +58,8 @@ export function AppointmentCard({
     noShow: [colors.errorContainer, colors.onErrorContainer],
     cancelled: [colors.errorContainer, colors.onErrorContainer],
   }[status];
-  const money = price != null ? new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 0}).format(price) : null;
-  const label = [time.format(s) + ' ' + LB.to + ' ' + time.format(e), LB.min.replace('{n}', String(minutes)), client.name, services.join(', '), staff ? LB.with + ' ' + staff : '', LB[status], money].filter(Boolean).join(', ');
+  const money = price != null ? formatMoney(locale, currency, price) : null;
+  const label = [formatTime(locale, timeZone, s) + ' ' + LB.to + ' ' + formatTime(locale, timeZone, e), LB.min.replace('{n}', String(minutes)), client.name, services.join(', '), staff ? LB.with + ' ' + staff : '', LB[status], money].filter(Boolean).join(', ');
   /* The tap target is a layer with no text, laid under the content. The name is the whole card's label, and
      the visible pieces are hidden from accessibility, so the name and the visible text cannot disagree (axe
      label-content-name-mismatch). The trailing slot stays on top and reachable, so its own controls still work. */
@@ -78,7 +78,7 @@ export function AppointmentCard({
       ) : null}
       <View {...hidden} pointerEvents="none" style={styles.group}>
         <View style={styles.time}>
-          <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{time.format(s)}</Text>
+          <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{formatTime(locale, timeZone, s)}</Text>
           <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{LB.min.replace('{n}', String(minutes))}</Text>
         </View>
         <View style={[styles.rule, {backgroundColor: live ? colors.primary : colors.outlineVariant}]} />
