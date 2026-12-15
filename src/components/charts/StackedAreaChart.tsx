@@ -320,7 +320,7 @@ export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, ac
   const end = new Date(last);
   end.setDate(end.getDate() + ((7 + startWeekday - 1 - end.getDay()) % 7));   // finish the final week
   const days = shown * 7;
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const iso = (d: Date) => U.localIsoDate(d);
 
   const cols: {v: number | undefined; date: string}[][] = [];
   for (let wk = 0; wk < shown; wk++) {
