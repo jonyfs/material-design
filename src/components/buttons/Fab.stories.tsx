@@ -52,8 +52,10 @@ export const Rtl: Story = {
 };
 
 /** Dev only: an icon-only FAB with no name warns once per mount, however often it re-renders. */
+// Intentionally unnamed: this story checks the missing-label warning. axe's button-name rule is off here only.
 export const WarnsOncePerMount: Story = {
   args: {accessibilityLabel: undefined},
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
   beforeEach: () => {
     const spy = spyOn(console, 'warn').mockImplementation(() => {});
     return () => spy.mockRestore();
@@ -78,8 +80,10 @@ export const WarnsOncePerMount: Story = {
 };
 
 /** StrictMode renders twice and remounts effects in development; the missing-name warning must still fire exactly once. */
+// Intentionally unnamed, for the same reason as WarnsOncePerMount.
 export const WarnsOnceUnderStrictMode: Story = {
   args: {accessibilityLabel: undefined},
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
   beforeEach: () => {
     const spy = spyOn(console, 'warn').mockImplementation(() => {});
     return () => spy.mockRestore();

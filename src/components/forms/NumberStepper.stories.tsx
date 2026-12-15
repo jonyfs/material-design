@@ -6,6 +6,8 @@ const meta = {
   title: 'Forms/NumberStepper',
   tags: ['autodocs'],
   component: NumberStepper,
+  // The a11y gate is an error here: this family was clean in the axe sweep and a regression should fail CI, not warn.
+  parameters: {a11y: {test: 'error'}},
   args: {value: 2, min: 0, max: 10, step: 1, label: 'Quantity', disabled: false},
   argTypes: {min: {control: 'number'}, max: {control: 'number'}, step: {control: 'number'}, disabled: {control: 'boolean'}},
   render: (args) => {
