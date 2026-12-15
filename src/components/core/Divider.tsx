@@ -1,5 +1,5 @@
 import React from 'react';
-import {View} from '../../rn';
+import {View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -25,8 +25,8 @@ export function Divider({variant = 'full', vertical = false, style}: DividerProp
       accessibilityRole="none"
       style={[
         vertical
-          ? {width: 1, alignSelf: 'stretch', backgroundColor: colors.outlineVariant}
-          : {height: 1, alignSelf: 'stretch', backgroundColor: colors.outlineVariant},
+          ? {width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.outlineVariant}
+          : {height: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.outlineVariant},
         inset,
         style,
       ]}
