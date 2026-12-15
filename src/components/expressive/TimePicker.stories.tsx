@@ -13,6 +13,9 @@ const meta = {
   title: 'Expressive/TimePicker',
   component: TimePicker,
   tags: ['autodocs'],
+  // The a11y check is an error here so a focusable hidden dial (aria-hidden-focus, fixed in #203) fails CI.
+  // label-content-name-mismatch stays off for these stories until #208 is fixed.
+  parameters: {a11y: {test: 'error', config: {rules: [{id: 'label-content-name-mismatch', enabled: false}]}}},
   args: {hour: 9, minute: 30, period: 'AM', mode: 'dial'},
   argTypes: {
     mode: {control: 'select', options: ['dial', 'input']},
