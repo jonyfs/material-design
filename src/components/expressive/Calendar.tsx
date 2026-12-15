@@ -1098,7 +1098,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
               return (
                 <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
                   accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined)}
-                  style={[styles.bar, {top: 2 + b.lane * (barH + 2), height: barH, left: b.start * colW + 2, width: b.span * colW - 4, backgroundColor: c.bg, borderRadius: shape.small,
+                  style={[styles.bar, {top: 2 + b.lane * (barH + 2), height: barH, ...(props.rtl ? {right: b.start * colW + 2} : {left: b.start * colW + 2}), width: b.span * colW - 4, backgroundColor: c.bg, borderRadius: shape.small,
                     borderStartColor: c.accent, borderStartWidth: 4}]}>
                   <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
                 </Pressable>
@@ -1261,7 +1261,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                   return (
                     <Pressable key={o.key + row[0]} onPress={() => openEvent(o)} accessibilityRole="button" {...web({tabIndex: -1})}
                       accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined)}
-                      style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, left: b.start * cellW + 2, width: b.span * cellW - 4, borderRadius: shape.extraSmall,
+                      style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, ...(props.rtl ? {right: b.start * cellW + 2} : {left: b.start * cellW + 2}), width: b.span * cellW - 4, borderRadius: shape.extraSmall,
                         backgroundColor: filled ? (o.endMs < nowMs ? c.past : c.bg) : 'transparent'}]}>
                       {!filled ? <View style={[styles.dot, {backgroundColor: c.accent}]} /> : null}
                       {!filled && width < 600 ? null : <Text numberOfLines={1} style={[typescale.labelSmall, {flexShrink: 1, color: filled ? c.fg : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
