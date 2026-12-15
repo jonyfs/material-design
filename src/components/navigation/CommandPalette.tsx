@@ -94,7 +94,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
                   <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={on && byKey} />
                   {c.icon ? <Icon name={c.icon} size={20} color={on ? colors.onSecondaryContainer : colors.onSurfaceVariant} /> : null}
                   <Text style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{c.label}</Text>
-                  {c.shortcut ? <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{c.shortcut}</Text> : null}
+                  {c.shortcut ? <Text style={[typescale.labelSmall, styles.kbd, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{c.shortcut}</Text> : null}
                   </>)}
                 </Pressable>
               </React.Fragment>
