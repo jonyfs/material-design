@@ -342,7 +342,7 @@ test('relativeImports equals ts.preProcessFile on every real source file under s
   const {globSync} = await import('node:fs');
   const {createRequire} = await import('node:module');
   const {relativeImports} = await import('./vendoring-clean.mjs');
-  const ts = createRequire(import.meta.url)('typescript');
+  const ts = createRequire(import.meta.url)('typescript-parser');
   const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
   const files = ['src', 'tokens', 'scripts'].flatMap((d) => globSync(`${d}/**/*.{ts,tsx,js,jsx,mjs}`, {cwd: repo}))
     .filter((f) => !f.includes('node_modules'));

@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {dirname, extname, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const ts = createRequire(import.meta.url)('typescript');
+const ts = createRequire(import.meta.url)('typescript-parser');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEAMS = ['rn.ts', 'a11y.ts', 'svg.ts', 'blur.tsx', 'webStyle.ts'];
 // Ambient declarations nothing imports, but the seams rely on. Every helper a copied file imports (a11y-core.js,
