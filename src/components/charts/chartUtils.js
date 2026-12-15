@@ -161,4 +161,7 @@ export function summarise(series, {title, unit = ''} = {}) {
   return (title ? title + '. ' : '') + parts.join('. ') + '.';
 }
 
-export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, extent, scale, linePath, smoothPath, areaPath, arcPath, ticks, quantile, summarise};
+/** The local calendar day as YYYY-MM-DD. Not toISOString(), which is UTC and shifts local midnight in UTC+ zones. */
+export const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, extent, scale, linePath, smoothPath, areaPath, arcPath, ticks, quantile, summarise, localIsoDate};

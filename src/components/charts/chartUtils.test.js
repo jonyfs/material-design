@@ -1,7 +1,7 @@
 // Series dash patterns and the dash attribute the charts derive from them (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seriesDash, dashAttr, quantile, SERIES_DASH} from './chartUtils.js';
+import {seriesDash, dashAttr, quantile, SERIES_DASH, localIsoDate} from './chartUtils.js';
 
 test('dashAttr spreads nothing for a solid series and a strokeDasharray for a dashed one', () => {
   assert.deepEqual(dashAttr(0), {});
@@ -50,4 +50,11 @@ test('quantile differs from the old inline version only for empty input (undefin
   for (const s of [[5], [1, 2], [1, 2, 3, 4, 9], [-3, 0, 0, 8]]) {
     for (const q of [0, 0.25, 0.5, 0.75, 1]) assert.equal(quantile(s, q), inlineQuantile(s, q));
   }
+});
+
+/* A calendar key is the local calendar day. toISOString() converts to UTC, so local midnight in a
+   UTC+ zone became the previous day (run with TZ=Asia/Tokyo to see it). */
+test('localIsoDate keeps the local calendar day at local midnight', () => {
+  assert.equal(localIsoDate(new Date(2026, 0, 15, 0, 0)), '2026-01-15');
+  assert.equal(localIsoDate(new Date(2026, 11, 31, 23, 59)), '2026-12-31');
 });
