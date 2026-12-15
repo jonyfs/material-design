@@ -13,8 +13,8 @@ import {withAlpha} from './TextField';
  * so deleting "10" to type "8" does not snap to `min` halfway through.
  *
  * At the limits the button disables rather than doing nothing, so the user sees why the count stopped.
- * The group is a `spinbutton` with `aria-valuemin/max/now`, which is the role screen readers know how
- * to drive with the arrow keys.
+ * The text field is the `spinbutton` with `aria-valuemin/max/now`, which is the role screen readers know how
+ * to drive with the arrow keys. The surrounding group only carries the label.
  */
 export interface NumberStepperProps {
   value?: number;
