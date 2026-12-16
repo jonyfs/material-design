@@ -36,6 +36,8 @@ export interface BottomSheetProps {
   height?: number | string;
   /** Accessible name of the drag handle. */
   handleLabel?: string;
+  /** Name of the modal dialog when the header is not text (a text header names it). */
+  accessibilityLabel?: string;
   onDismiss?: () => void;
   style?: object;
 }
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
 });
 
 export function BottomSheet({
-  open = false, variant = 'modal', onHeightChange, children, header, height, handleLabel = 'Adjust sheet height', onDismiss, style,
+  open = false, variant = 'modal', onHeightChange, children, header, height, handleLabel = 'Adjust sheet height', accessibilityLabel, onDismiss, style,
 }: BottomSheetProps) {
   const {colors, elevation, typescale} = useTheme();
   const surface = React.useRef(null);
@@ -76,7 +78,7 @@ export function BottomSheet({
       ref={surface}
       accessibilityRole={modal ? 'dialog' : undefined}
       accessibilityViewIsModal={(modal && open) || undefined}
-      accessibilityLabel={typeof header === 'string' ? header : undefined}
+      accessibilityLabel={typeof header === 'string' ? header : accessibilityLabel}
       style={[
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%'},

@@ -72,7 +72,7 @@ export const TallContent: Story = {
 
 /** The accessible name of the drag handle can be replaced. */
 export const HandleLabelOverride: Story = {
-  args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet'},
+  args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet', accessibilityLabel: 'Sheet'},
   play: async () => {
     await expect(await within(document.body).findByLabelText('Resize sheet')).toHaveAttribute('aria-expanded');
   },
@@ -80,7 +80,7 @@ export const HandleLabelOverride: Story = {
 
 /** The drag handle is a 4dp bar inside a 48dp button: the M3 minimum target. */
 export const HandleTarget: Story = {
-  args: {open: true, onHeightChange: () => {}},
+  args: {open: true, onHeightChange: () => {}, accessibilityLabel: 'Sheet'},
   play: async () => {
     expectHitTarget(await within(document.body).findByLabelText('Adjust sheet height'), {height: 48, width: 48});
   },
@@ -126,7 +126,7 @@ export const ExitIsInert: Story = {
 
 /** Focus goes back to the control that opened the sheet, and is not lost to the page body while it leaves. */
 export const ExitReturnsFocus: Story = {
-  args: {variant: 'modal'},
+  args: {variant: 'modal', accessibilityLabel: 'Sheet'},
   render: (args) => <ExitDemo args={args} />,
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
