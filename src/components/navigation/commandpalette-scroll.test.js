@@ -2,20 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-/* #207: arrow keys move the active row but the list never scrolled, so the active row could be off-screen.
-   Offsets are keyed by the option's stable id, so a row whose position did not change keeps its measurement
-   across a new query, and a row that moved re-measures through onLayout. */
+/* #207: arrow keys move the active row but the list never scrolled. On each keyboard move the active row and the
+   list are measured, and the list scrolls only as far as needed. Positions are not cached (a row that moves without
+   resizing is not re-measured on web, so a cached offset goes stale). */
 const src = readFileSync(new URL('./CommandPalette.tsx', import.meta.url), 'utf8');
 
-test('each row records its offset by option id with onLayout', () => {
-  assert.match(src, /onLayout=\{\(e: \{nativeEvent: \{layout: \{y: number\}\}\}\) => \{ rowY\.current\[c\.id\] = e\.nativeEvent\.layout\.y; \}\}/);
+test('the scroll view tracks its offset with onScroll', () => {
+  assert.match(src, /onScroll=\{\(e: \{nativeEvent: \{contentOffset: \{y: number\}\}\}\) => \{ scrollY\.current = e\.nativeEvent\.contentOffset\.y; \}\}/);
 });
 
-test('the list scrolls to the active row after a keyboard move, using its id', () => {
-  assert.match(src, /const y = rowY\.current\[list\[hi\]\?\.id \?\? ''\];/);
-  assert.match(src, /if \(!byKey\) return;[\s\S]*?scroller\.current\?\.scrollTo\(\{y: Math\.max\(0, y - 8\), animated: false\}\)/);
+test('each option row is registered by id for measuring', () => {
+  assert.match(src, /ref=\{\(r: [^}]*\} \| null\) => \{ rowRefs\.current\[c\.id\] = r; \}\}/);
 });
 
-test('the scroll view has a ref', () => {
-  assert.match(src, /<ScrollView ref=\{scroller\}/);
+test('a keyboard move measures the list and the active row, and does not cache offsets', () => {
+  assert.match(src, /view\.measure\(\(_x, _y, _w, viewH, _px, viewPy\) => \{/);
+  assert.match(src, /row\.measure\(\(_rx, _ry, _rw, rowH, _rpx, rowPy\) => \{/);
+  assert.doesNotMatch(src, /rowY/);
 });

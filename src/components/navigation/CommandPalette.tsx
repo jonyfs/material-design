@@ -45,16 +45,27 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const rowY = React.useRef<Record<string, number>>({});
+  const rowRefs = React.useRef<Record<string, {measure: (cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) => void} | null>>({});
+  const scrollY = React.useRef(0);
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
   const f = fold(q.trim());
   const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
-  // Keyboard moves scroll the active row into view; pointer moves do not, so the hovered row does not jump.
+  // Keyboard moves scroll only as far as needed to show the active row. Positions are measured at the moment of the
+  // move (not cached), so a row that moves without changing size is still found on web. Pointer moves do not scroll.
   React.useEffect(() => {
     if (!byKey) return;
-    const y = rowY.current[list[hi]?.id ?? ''];
-    if (y !== undefined) scroller.current?.scrollTo({y: Math.max(0, y - 8), animated: false});
+    const row = rowRefs.current[list[hi]?.id ?? ''];
+    const view = scroller.current as unknown as {measure: (cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) => void} | null;
+    if (!row || !view) return;
+    view.measure((_x, _y, _w, viewH, _px, viewPy) => {
+      row.measure((_rx, _ry, _rw, rowH, _rpx, rowPy) => {
+        const top = scrollY.current + (rowPy - viewPy) - 8;
+        const bottom = scrollY.current + (rowPy - viewPy) + rowH + 8;
+        if (rowPy - viewPy < 0) scroller.current?.scrollTo({y: Math.max(0, top), animated: false});
+        else if (rowPy - viewPy + rowH > viewH) scroller.current?.scrollTo({y: Math.max(0, bottom - viewH), animated: false});
+      });
+    });
   }, [hi, byKey]);
   if (!open) return null;
   const runAt = (i: number) => { const c = list[i]; if (c) { onClose?.(); c.run?.(); } };
@@ -88,7 +99,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
           <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>Esc</Text>
         </View>
-        <ScrollView ref={scroller} nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
+        <ScrollView ref={scroller} onScroll={(e: {nativeEvent: {contentOffset: {y: number}}}) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {
             const head = !f && c.group && c.group !== last ? c.group : null;
             last = c.group;
@@ -96,7 +107,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             return (
               <React.Fragment key={c.id}>
                 {head ? <Text style={[typescale.labelMedium, styles.group, {color: colors.onSurfaceVariant}]}>{head}</Text> : null}
-                <Pressable nativeID={id + '-' + i} onLayout={(e: {nativeEvent: {layout: {y: number}}}) => { rowY.current[c.id] = e.nativeEvent.layout.y; }} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => { setByKey(false); setHi(i); }}
+                <Pressable nativeID={id + '-' + i} ref={(r: {measure: (cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) => void} | null) => { rowRefs.current[c.id] = r; }} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => { setByKey(false); setHi(i); }}
                   style={[styles.row, {borderRadius: shape.medium}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                   {({pressed, hovered}: PressState) => (<>
                   <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={on && byKey} />
