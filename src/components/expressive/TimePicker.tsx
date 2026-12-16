@@ -113,7 +113,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
 
   const unitChip = (u: string, val: number, label: string) => (
     <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}} {...webProps(webAria({pressed: unit === u}))}
-      accessibilityLabel={label + ', currently ' + val}
+      accessibilityLabel={label + ', currently ' + pad(val)}
       style={[styles.unit, {backgroundColor: unit === u ? colors.primaryContainer : colors.surfaceContainerHighest}]}>
       {({pressed, hovered, focused}: PressState) => (<>
         <StateLayer color={unit === u ? colors.onPrimaryContainer : colors.onSurface} radius={shapeTokens.small} pressed={pressed} hovered={hovered} focused={focused} />
