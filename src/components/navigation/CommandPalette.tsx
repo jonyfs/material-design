@@ -46,17 +46,17 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const rowY = React.useRef<Record<string, number>>({});
+  const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
+  const f = fold(q.trim());
+  const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
   // Keyboard moves scroll the active row into view; pointer moves do not, so the hovered row does not jump.
   React.useEffect(() => {
     if (!byKey) return;
     const y = rowY.current[list[hi]?.id ?? ''];
     if (y !== undefined) scroller.current?.scrollTo({y: Math.max(0, y - 8), animated: false});
   }, [hi, byKey]);
-  const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
-  useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
   if (!open) return null;
-  const f = fold(q.trim());
-  const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
   const runAt = (i: number) => { const c = list[i]; if (c) { onClose?.(); c.run?.(); } };
   const onKey = (e: {nativeEvent: {key: string}; preventDefault?: () => void}) => {
     const k = e.nativeEvent.key;
