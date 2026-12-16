@@ -69,7 +69,7 @@ export function SegmentedList({items = [], selectedIndex, onSelect, style}: Segm
               </>)}
             </Pressable>
           )
-          : <View key={i} style={rowStyle}>{body}</View>;
+          : <View key={i} accessibilityRole="listitem" style={rowStyle}>{body}</View>;
       })}
     </View>
   );
