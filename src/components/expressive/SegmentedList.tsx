@@ -1,7 +1,7 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
@@ -35,7 +35,7 @@ export function SegmentedList({items = [], selectedIndex, onSelect, style}: Segm
   const interactive = !!onSelect;
 
   return (
-    <View style={[styles.list, style]} accessibilityRole="list">
+    <View style={[styles.list, style]} accessibilityRole={interactive ? 'group' : 'list'}>
       {items.map((it, i) => {
         const on = i === selectedIndex;
         const first = i === 0, last = i === items.length - 1;
@@ -61,7 +61,7 @@ export function SegmentedList({items = [], selectedIndex, onSelect, style}: Segm
         ];
         return interactive
           ? (
-            <Pressable key={i} onPress={() => onSelect(i)} accessibilityRole="button" accessibilityState={{selected: on}} {...webProps(webAria({pressed: on}))} style={rowStyle}>
+            <Pressable key={i} onPress={() => onSelect(i)} accessibilityRole="button" accessibilityState={Platform.OS === 'web' ? undefined : {selected: on}} {...webProps(webAria({pressed: on}))} style={rowStyle}>
               {({pressed, hovered, focused}: PressState) => (<>
                 {/* The layer takes the row's own corners, which differ per row, so each is passed through. */}
                 <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={corners.borderTopLeftRadius} pressed={pressed} hovered={hovered} focused={focused} style={corners} />
