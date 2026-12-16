@@ -48,7 +48,7 @@ export function AppointmentCard({
   const lost = status === 'noShow' || status === 'cancelled';
   const quiet = status === 'done' || lost;
   const bg = live ? colors.primaryContainer : colors.surfaceContainerLow;
-  const fg = live ? colors.onPrimaryContainer : colors.onSurface;
+  const fg = live ? colors.onPrimaryContainer : quiet ? colors.onSurfaceVariant : colors.onSurface;
   const sub = live ? colors.onPrimaryContainer : colors.onSurfaceVariant;
   const chip = {
     scheduled: [colors.surfaceContainerHighest, colors.onSurfaceVariant],
@@ -67,7 +67,7 @@ export function AppointmentCard({
   return (
     <View
       {...(onPress ? {} : {accessibilityRole: 'summary' as const, accessibilityLabel: label})}
-      style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, quiet ? {opacity: 0.72} : null, style]}>
+      style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, style]}>
       {onPress ? (
         <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={StyleSheet.absoluteFill}>
           {({pressed}: {pressed: boolean}) => (
