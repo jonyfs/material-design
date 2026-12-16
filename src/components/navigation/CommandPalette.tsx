@@ -41,7 +41,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
   const [byKey, setByKey] = React.useState(true);
   const id = React.useMemo(() => 'cmd' + ++uid, []);
-  React.useEffect(() => { if (open) { setQ(''); setHi(0); setByKey(true); } }, [open]);
+  React.useEffect(() => { if (open) { rowY.current = {}; setQ(''); setHi(0); setByKey(true); } }, [open]);
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -82,7 +82,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
           <Icon name="search" size={22} color={colors.onSurfaceVariant} />
           {/* No ring: the palette is modal, this is its only field and it is focused on open; the
               header's divider and the caret mark it. A 3dp ring inside the header doubled the frame. */}
-          <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); setByKey(true); }} onKeyPress={onKey}
+          <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { rowY.current = {}; setQ(t); setHi(0); setByKey(true); }} onKeyPress={onKey}
             placeholder={placeholder} placeholderTextColor={colors.onSurfaceVariant}
             role="combobox" aria-expanded aria-controls={id} aria-activedescendant={list[hi] ? id + '-' + hi : undefined}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />

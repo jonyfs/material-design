@@ -17,3 +17,9 @@ test('the list scrolls to the active row after a keyboard move', () => {
 test('the scroll view has a ref', () => {
   assert.match(src, /<ScrollView ref=\{scroller\}/);
 });
+
+/* Review W1 of #246: offsets from the previous list must not survive a new query or a reopen. */
+test('a new query and a reopen clear the recorded row offsets', () => {
+  assert.match(src, /onChangeText=\{\(t\) => \{ rowY\.current = \{\}; setQ\(t\);/);
+  assert.match(src, /React\.useEffect\(\(\) => \{ if \(open\) \{ rowY\.current = \{\}; setQ\(''\);/);
+});
