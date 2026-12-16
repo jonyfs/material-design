@@ -9,7 +9,7 @@ import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
 import {Icon} from '../core/Icon';
 import {spaceKeyHandler} from './space-key.js';
-import {driveProgress, PRESSED_SIZE} from './switch-motion.js';
+import {driveProgress, PRESSED_SIZE, THUMB} from './switch-motion.js';
 
 /**
  * M3 switch — a 52×32 track with a thumb that grows from 16dp (off) to 24dp (on), and to 28dp while
@@ -40,8 +40,8 @@ const styles = StyleSheet.create({
   haloAnchor: {position: 'absolute', top: '50%', width: 0, height: 0, alignItems: 'center', justifyContent: 'center'},
   halo: {width: 40, height: 40},
   /* A fixed 28dp box; position and size come from transforms, so no layout property animates (#212 family). */
-  thumb: {position: 'absolute', top: 0, width: PRESSED_SIZE, height: PRESSED_SIZE, borderRadius: PRESSED_SIZE / 2, alignItems: 'center', justifyContent: 'center'},
-  iconScale: {width: PRESSED_SIZE, height: PRESSED_SIZE, alignItems: 'center', justifyContent: 'center'},
+  thumb: {position: 'absolute', top: 0, width: THUMB.box, height: THUMB.box, borderRadius: THUMB.box / 2, alignItems: 'center', justifyContent: 'center'},
+  iconScale: {width: THUMB.box, height: THUMB.box, alignItems: 'center', justifyContent: 'center'},
 });
 
 const SPRING = toRNSpring(motion.spring.standardFastSpatial);
@@ -72,9 +72,9 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
     Animated.multiply(rest, press.interpolate({inputRange: [0, 1], outputRange: [1, 0], ...clamp})),
     press.interpolate({inputRange: [0, 1], outputRange: [0, PRESSED_SIZE], ...clamp}),
   );
-  const centre = anim.interpolate({inputRange: [0, 1], outputRange: [14, 32]});
+  const centre = anim.interpolate({inputRange: [0, 1], outputRange: [THUMB.offCentre, THUMB.offCentre + THUMB.travel]});
   // Thumb travel from its off position (0) to its on position (18dp), and its size as a scale over the 28dp box.
-  const travel = anim.interpolate({inputRange: [0, 1], outputRange: [0, 18]});
+  const travel = anim.interpolate({inputRange: [0, 1], outputRange: [0, THUMB.travel]});
   const thumbScale = Animated.divide(size, PRESSED_SIZE);
   // The check icon is drawn at its own size, so it counter-scales the thumb.
   const iconScale = Animated.divide(PRESSED_SIZE, size);

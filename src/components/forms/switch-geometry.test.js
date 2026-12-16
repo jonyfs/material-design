@@ -1,19 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {thumbGeometry, thumbSizeAt, PRESSED_SIZE} from './switch-motion.js';
+import {readFileSync} from 'node:fs';
+import {thumbGeometry, thumbSizeAt, PRESSED_SIZE, THUMB} from './switch-motion.js';
 
-/* The thumb now sits in a fixed 28dp box and moves with translateX and scale, so no layout property
-   animates. The visual result must be the same as the old left/width spring: left = centre - size/2,
-   width = size, with centre running 14 (off) to 32 (on). */
+/* The thumb sits in a fixed box of THUMB.box dp and moves with translateX and scale. The visual result
+   must equal the old left/width spring: left = centre - size/2, width = size, centre = offCentre..+travel. */
 test('transform geometry reproduces the old left and width at every progress and press value', () => {
   for (const p of [0, 0.25, 0.5, 1]) {
     for (const q of [0, 0.5, 1]) {
       const {x, scale} = thumbGeometry(p, q);
       const size = thumbSizeAt(p, q);
-      const centre = 14 + 18 * p;
-      const visualLeft = x + 14 - 14 * scale;
+      const centre = THUMB.offCentre + THUMB.travel * p;
+      const visualLeft = x + THUMB.box / 2 - (THUMB.box / 2) * scale;
       assert.ok(Math.abs(visualLeft - (centre - size / 2)) < 1e-9, `left p=${p} q=${q}`);
       assert.ok(Math.abs(PRESSED_SIZE * scale - size) < 1e-9, `width p=${p} q=${q}`);
     }
   }
+});
+
+/* RTL mirrors the same numbers from the right edge: right offset = centre - size/2 with translateX = -travel. */
+test('RTL right offset equals the old right: start at every progress value', () => {
+  for (const p of [0, 0.5, 1]) {
+    const {x, scale} = thumbGeometry(p, 0);
+    const size = thumbSizeAt(p, 0);
+    const centre = THUMB.offCentre + THUMB.travel * p;
+    const visualRightOffset = x + THUMB.box / 2 - (THUMB.box / 2) * scale;
+    assert.ok(Math.abs(visualRightOffset - (centre - size / 2)) < 1e-9, `right p=${p}`);
+  }
+});
+
+/* The component must read the shared constants, so the test above guards what ships. */
+test('Switch.tsx takes its thumb numbers from THUMB', () => {
+  const src = readFileSync(new URL('./Switch.tsx', import.meta.url), 'utf8');
+  assert.match(src, /THUMB\.travel/);
+  assert.match(src, /THUMB\.offCentre/);
+  assert.match(src, /THUMB\.box/);
+  assert.doesNotMatch(src, /outputRange: \[14, 32\]|outputRange: \[0, 18\]/);
 });
