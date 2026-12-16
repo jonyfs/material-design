@@ -72,7 +72,7 @@ export const TallContent: Story = {
 
 /** The accessible name of the drag handle can be replaced. */
 export const HandleLabelOverride: Story = {
-  args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet'},
+  args: {open: true, onHeightChange: () => {}, handleLabel: 'Resize sheet', accessibilityLabel: 'Sheet'},
   play: async () => {
     await expect(await within(document.body).findByLabelText('Resize sheet')).toHaveAttribute('aria-expanded');
   },

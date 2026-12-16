@@ -16,3 +16,7 @@ test('the two header-less stories name their dialog', () => {
   assert.match(stories, /export const HandleTarget: Story = \{\n  args: \{open: true, onHeightChange: \(\) => \{\}, accessibilityLabel: 'Sheet'\}/);
   assert.match(stories, /export const ExitReturnsFocus: Story = \{\n  args: \{variant: 'modal', accessibilityLabel: 'Sheet'\}/);
 });
+
+test('the handle-label story names its dialog too (axe confirmed the violation on it)', () => {
+  assert.match(stories, /handleLabel: 'Resize sheet', accessibilityLabel: 'Sheet'\}/);
+});
