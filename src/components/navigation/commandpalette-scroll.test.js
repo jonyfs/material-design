@@ -20,3 +20,8 @@ test('a keyboard move measures the list and the active row, and does not cache o
   assert.match(src, /row\.measure\(\(_rx, _ry, _rw, rowH, _rpx, rowPy\) => \{/);
   assert.doesNotMatch(src, /rowY/);
 });
+
+/* Review W1 of #246 (pass 4): the list unmounts on close, so the offset must restart at 0 when it reopens. */
+test('opening the palette resets the tracked scroll offset', () => {
+  assert.match(src, /if \(open\) \{ scrollY\.current = 0; setQ\(''\);/);
+});

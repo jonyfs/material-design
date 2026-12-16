@@ -41,7 +41,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
   const [byKey, setByKey] = React.useState(true);
   const id = React.useMemo(() => 'cmd' + ++uid, []);
-  React.useEffect(() => { if (open) { setQ(''); setHi(0); setByKey(true); } }, [open]);
+  React.useEffect(() => { if (open) { scrollY.current = 0; setQ(''); setHi(0); setByKey(true); } }, [open]);
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
