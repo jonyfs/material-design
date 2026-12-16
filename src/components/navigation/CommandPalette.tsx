@@ -44,6 +44,14 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   React.useEffect(() => { if (open) { setQ(''); setHi(0); setByKey(true); } }, [open]);
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const rowY = React.useRef<Record<number, number>>({});
+  // Keyboard moves scroll the active row into view; pointer moves do not, so the hovered row does not jump.
+  React.useEffect(() => {
+    if (!byKey) return;
+    const y = rowY.current[hi];
+    if (y !== undefined) scroller.current?.scrollTo({y: Math.max(0, y - 8), animated: false});
+  }, [hi, byKey]);
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
   if (!open) return null;
@@ -80,7 +88,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
           <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>Esc</Text>
         </View>
-        <ScrollView nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
+        <ScrollView ref={scroller} nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {
             const head = !f && c.group && c.group !== last ? c.group : null;
             last = c.group;
@@ -88,7 +96,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             return (
               <React.Fragment key={c.id}>
                 {head ? <Text style={[typescale.labelMedium, styles.group, {color: colors.onSurfaceVariant}]}>{head}</Text> : null}
-                <Pressable nativeID={id + '-' + i} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => { setByKey(false); setHi(i); }}
+                <Pressable nativeID={id + '-' + i} onLayout={(e: {nativeEvent: {layout: {y: number}}}) => { rowY.current[i] = e.nativeEvent.layout.y; }} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => { setByKey(false); setHi(i); }}
                   style={[styles.row, {borderRadius: shape.medium}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                   {({pressed, hovered}: PressState) => (<>
                   <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={on && byKey} />
