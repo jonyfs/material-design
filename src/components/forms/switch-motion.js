@@ -29,3 +29,12 @@ export function driveProgress(Animated, value, toValue, reduced, spring) {
   Animated.spring(value, {toValue, ...spring, useNativeDriver: false}).start();
   return 'spring';
 }
+
+/**
+ * The thumb is a fixed 28dp box at the track's start edge, moved with `translateX` and resized with
+ * `scale` (both transform, not layout). Returns the translation and scale for progress `p` and press `q`.
+ * Centre runs 14 (off) to 32 (on), so the box moves 18dp; the scale is the thumb size over 28.
+ */
+export function thumbGeometry(p, q) {
+  return {x: 18 * p, scale: thumbSizeAt(p, q) / PRESSED_SIZE};
+}

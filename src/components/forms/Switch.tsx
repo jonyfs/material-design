@@ -39,7 +39,9 @@ const styles = StyleSheet.create({
   track: {width: 52, height: 32, borderRadius: 16, justifyContent: 'center', paddingHorizontal: 2},
   haloAnchor: {position: 'absolute', top: '50%', width: 0, height: 0, alignItems: 'center', justifyContent: 'center'},
   halo: {width: 40, height: 40},
-  thumb: {position: 'absolute', alignItems: 'center', justifyContent: 'center'},
+  /* A fixed 28dp box; position and size come from transforms, so no layout property animates (#212 family). */
+  thumb: {position: 'absolute', top: 0, width: PRESSED_SIZE, height: PRESSED_SIZE, borderRadius: PRESSED_SIZE / 2, alignItems: 'center', justifyContent: 'center'},
+  iconScale: {width: PRESSED_SIZE, height: PRESSED_SIZE, alignItems: 'center', justifyContent: 'center'},
 });
 
 const SPRING = toRNSpring(motion.spring.standardFastSpatial);
@@ -71,8 +73,11 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
     press.interpolate({inputRange: [0, 1], outputRange: [0, PRESSED_SIZE], ...clamp}),
   );
   const centre = anim.interpolate({inputRange: [0, 1], outputRange: [14, 32]});
-  const start = Animated.subtract(centre, Animated.divide(size, 2));
-  const radius = Animated.divide(size, 2);
+  // Thumb travel from its off position (0) to its on position (18dp), and its size as a scale over the 28dp box.
+  const travel = anim.interpolate({inputRange: [0, 1], outputRange: [0, 18]});
+  const thumbScale = Animated.divide(size, PRESSED_SIZE);
+  // The check icon is drawn at its own size, so it counter-scales the thumb.
+  const iconScale = Animated.divide(PRESSED_SIZE, size);
   const trackColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.surfaceContainerHighest, colors.primary], ...clamp});
   const borderColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.primary], ...clamp});
   const thumbColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.onPrimary], ...clamp});
@@ -101,14 +106,18 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
             thumb fill is never tinted. A zero-size box at the thumb's centre (it follows the on/off spring, not the
             pressed size), whose centred child overflows equally. */}
         {disabled ? null : (
-          <Animated.View pointerEvents="none" style={[styles.haloAnchor, rtl ? {right: centre} : {left: centre}]}>
+          <Animated.View pointerEvents="none" style={[styles.haloAnchor, rtl ? {right: 0, transform: [{translateX: Animated.multiply(centre, -1)}]} : {left: 0, transform: [{translateX: centre}]}]}>
             <View style={styles.halo}>
               <StateLayer color={value ? colors.primary : colors.onSurface} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             </View>
           </Animated.View>
         )}
-        <Animated.View testID="switch-thumb" style={[styles.thumb, {width: size, height: size, borderRadius: radius, backgroundColor: thumbColor, ...(rtl ? {right: start} : {left: start})}]}>
-          {icons && value ? <Icon name="check" size={16} color={colors.onPrimaryContainer} /> : null}
+        <Animated.View testID="switch-thumb" style={[styles.thumb, {backgroundColor: thumbColor, ...(rtl ? {right: 0} : {left: 0}), transform: [{translateX: rtl ? Animated.multiply(travel, -1) : travel}, {scale: thumbScale}]}]}>
+          {icons && value ? (
+            <Animated.View style={[styles.iconScale, {transform: [{scale: iconScale}]}]}>
+              <Icon name="check" size={16} color={colors.onPrimaryContainer} />
+            </Animated.View>
+          ) : null}
         </Animated.View>
       </Animated.View>
       </>)}
