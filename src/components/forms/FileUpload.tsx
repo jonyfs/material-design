@@ -100,7 +100,7 @@ export function FileUpload({
                       filename truncating is the intent, not a rounding error. */}
                   <Text numberOfLines={1} style={[typescale.bodyMedium, {color: err ? colors.onErrorContainer : colors.onSurface}]}>{f.name}</Text>
                   <Text style={[typescale.bodySmall, {color: err ? colors.onErrorContainer : colors.onSurfaceVariant}]}>{meta}</Text>
-                  {f.status === 'uploading' ? <LinearProgress value={f.progress || 0} style={{marginTop: 6}} /> : null}
+                  {f.status === 'uploading' ? <LinearProgress value={f.progress || 0} accessibilityLabel={f.name} style={{marginTop: 6}} /> : null}
                 </View>
                 {err && onRetry ? <IconButton variant="standard" icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
                 {onRemove ? <IconButton variant="standard" icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
