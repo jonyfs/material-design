@@ -139,6 +139,16 @@ export const RightToLeft: Story = {args: {height: '100%', defaultView: 'week', r
 export const DayNarrow: Story = {args: {height: '100%', defaultView: 'day'}, decorators: [narrow]};
 /** Month at phone size with the FAB: the last week row stays clear of the button. */
 export const MonthFabClearance: Story = {args: {height: 640, defaultView: 'month', fab: true}, decorators: [narrow]};
+/** The new-event FAB gives hover, press and focus feedback with a state layer, not by dimming itself (#214). */
+export const FabStateLayers: Story = {
+  args: {height: 640, defaultView: 'month', fab: true},
+  decorators: [narrow],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    /* A press opens the quick-add sheet, which moves focus to its input. */
+    await expectStateLayers(await c.findByRole('button', {name: /new event/i}), {focusAfterClick: false});
+  },
+};
 /** No create control (`fab={false}`): the empty state does not point at one. */
 export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('phone')};
 /** Dark mode: text takes its color from the theme. */

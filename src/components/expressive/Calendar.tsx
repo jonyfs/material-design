@@ -765,8 +765,13 @@ export function Calendar(props: CalendarProps) {
 
       {fab && !readOnly && !quick && !openOcc ? (
         <Pressable onPress={openQuickDefault} accessibilityRole="button" accessibilityLabel={str(S, 'newEvent')}
-          style={({pressed}: PressState) => [styles.fab, elevation.level3, {backgroundColor: colors.primaryContainer, borderRadius: shape.large, opacity: pressed ? 0.9 : 1}]}>
-          <Icon name="add" size={24} color={colors.onPrimaryContainer} />
+          style={[styles.fab, elevation.level3, {backgroundColor: colors.primaryContainer, borderRadius: shape.large}]}>
+          {({pressed, hovered, focused}: PressState) => (
+            <>
+              <StateLayer color={colors.onPrimaryContainer} radius={shape.large} pressed={pressed} hovered={hovered} focused={focused} />
+              <Icon name="add" size={24} color={colors.onPrimaryContainer} />
+            </>
+          )}
         </Pressable>
       ) : null}
 
