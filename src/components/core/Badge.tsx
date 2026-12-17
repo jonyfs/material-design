@@ -35,7 +35,7 @@ export function Badge({count, max = 999, label, style}: BadgeProps) {
   if (count === undefined || count === null) {
     return (
       <View
-        accessibilityRole="text"
+        accessibilityRole="image"
         accessibilityLabel={label || 'New activity'}
         style={[styles.dot, {backgroundColor: colors.error}, style]}
       />
@@ -44,7 +44,7 @@ export function Badge({count, max = 999, label, style}: BadgeProps) {
   const text = badgeText(count, max);
   return (
     <View
-      accessibilityRole="text"
+      accessibilityRole="image"
       /* The truncated text is what is SHOWN; the announcement uses the real count, because "99+" is
          a layout compromise and a screen reader has no width limit. */
       accessibilityLabel={badgeAnnouncement(count, label)}
