@@ -1074,13 +1074,15 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
           const isToday = k === today;
           const hol = holidayMap?.get(k);
           return (
-            <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={S.dayView(fmt.full(k)) + (hol ? `, ${hol.name}` : '')}
+            <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.wd(k)} ${fmt.dnum(k)}, ${S.dayView(fmt.full(k))}` + (hol ? `, ${hol.name}` : '')}
               {...web({'aria-current': isToday ? 'date' : undefined, tabIndex: -1})}
               style={[styles.dayHead, {width: colW, minHeight: TARGET}]}>
               {({pressed, hovered, focused}: PressState) => (
                 <>
                   <StateLayer color={colors.onSurface} radius={0} pressed={pressed} hovered={hovered} focused={focused} />
-                  <Text style={[typescale.labelMedium, {color: isToday ? colors.primary : colors.onSurfaceVariant}]}>{fmt.wd(k)}</Text>
+                  {/* The absolute space keeps the weekday and the number apart in the text a label check reads on web ("Mon 9", not
+                      "Mon9"), so the visible text is found in the name. Absolute, it takes no width and the centring stays. */}
+                  <Text style={[typescale.labelMedium, {color: isToday ? colors.primary : colors.onSurfaceVariant}]}>{fmt.wd(k)}{Platform.OS === 'web' ? <Text style={styles.labelGap}>{' '}</Text> : null}</Text>
                   <View style={[styles.dayNum, {backgroundColor: isToday ? colors.primary : 'transparent'}]}>
                     <Text style={[typescale.titleMedium, {color: isToday ? colors.onPrimary : colors.onSurface}]}>{fmt.dnum(k)}</Text>
                   </View>
@@ -1247,7 +1249,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                         <StateLayer color={colors.onSurface} radius={0} pressed={pressed} hovered={hovered} focused={focused} />
                         <View style={styles.cellHead}>
                           <View style={[styles.cellNum, {backgroundColor: isToday ? colors.primary : 'transparent'}]}>
-                            <Text style={[typescale.labelMedium, {color: isToday ? colors.onPrimary : out ? colors.onSurfaceVariant : colors.onSurface, opacity: out && !isToday ? 0.7 : 1}]}>{fmt.dnum(k)}</Text>
+                            <Text style={[typescale.labelMedium, {color: isToday ? colors.onPrimary : out ? colors.onSurfaceVariant : colors.onSurface}]}>{fmt.dnum(k)}</Text>
                           </View>
                           {hol && width >= 600 ? <Text numberOfLines={1} style={[typescale.labelSmall, {flex: 1, color: colors.tertiary}]}>{hol.name}</Text> : null}
                         </View>
@@ -1389,11 +1391,11 @@ function ListView(props: Shared & {date: string; query: string}) {
         return (
           <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button"
             accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined)}
-            style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent', opacity: o.endMs < nowMs ? 0.7 : 1}]}>
+            style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent'}]}>
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
             <View style={{flex: 1}}>
-              <Text numberOfLines={1} style={[typescale.bodyLarge, {color: colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
+              <Text numberOfLines={1} style={[typescale.bodyLarge, {color: o.endMs < nowMs ? colors.onSurfaceVariant : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                 {o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
               </Text>
               {o.location && !o.busyOnly && density !== 'compact' ? <Text numberOfLines={1} style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{o.location}</Text> : null}
@@ -1504,7 +1506,7 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
                 <View style={{width: 28, height: 28, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: isToday ? colors.primary : inView ? colors.secondaryContainer : 'transparent'}}>
                   <StateLayer color={isToday ? colors.onPrimary : inView ? colors.onSecondaryContainer : colors.onSurface} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
-                  <Text style={[typescale.labelSmall, {color: isToday ? colors.onPrimary : inView ? colors.onSecondaryContainer : colors.onSurface, opacity: out ? 0.6 : 1}]}>{fmt.dnum(k)}</Text>
+                  <Text style={[typescale.labelSmall, {color: isToday ? colors.onPrimary : inView ? colors.onSecondaryContainer : out ? colors.onSurfaceVariant : colors.onSurface}]}>{fmt.dnum(k)}</Text>
                 </View>
               )}
             </Pressable>
@@ -1580,5 +1582,6 @@ const styles = StyleSheet.create({
   snack: {position: 'absolute', start: 16, end: 88, bottom: 16, minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingStart: 16, paddingEnd: 8},
   snackAction: {minHeight: TARGET, paddingHorizontal: 12, justifyContent: 'center'},
   srOnly: {position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden'},
+  labelGap: {position: 'absolute'},
 });
 

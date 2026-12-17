@@ -246,7 +246,7 @@ export const StateLayersTodayIcon: Story = {decorators: [compactFrame], play: la
 /** A month grid day cell: a square layer over the whole cell. */
 export const StateLayersMonthDay: Story = {args: {height: 640, view: 'month', sidebar: false, defaultDate: '2026-11-12'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Thursday, November 12')), true, true)};
 /** A week column header (weekday and number). */
-export const StateLayersDayHeader: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Open Thursday, November 12, 2026'), true, true)};
+export const StateLayersDayHeader: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'), true, true)};
 /** A year view month title. */
 export const StateLayersYearMonth: Story = {args: {view: 'year', sidebar: false}, play: layersPlay((r) => buttonLabelled(r, (l) => l === 'November 2026'), false, true)};
 /** A year view day: a circle the size of its heat fill. */
