@@ -46,9 +46,9 @@ export const Interactive: Story = {
 export const HitTarget: Story = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
-    for (let h = 1; h <= 12; h++) expectHitTarget(canvas.getByRole('button', {name: 'Hour ' + h}), {height: 48, width: 48});
+    for (let h = 1; h <= 12; h++) expectHitTarget(canvas.getByRole('button', {name: 'Hour ' + String(h).padStart(2, '0')}), {height: 48, width: 48});
     await userEvent.click(canvas.getByRole('button', {name: /Select minute/}));
-    for (let m = 0; m < 60; m += 5) expectHitTarget(canvas.getByRole('button', {name: 'Minute ' + m}), {height: 48, width: 48});
+    for (let m = 0; m < 60; m += 5) expectHitTarget(canvas.getByRole('button', {name: 'Minute ' + String(m).padStart(2, '0')}), {height: 48, width: 48});
     /* AM and PM are not asserted here: they are a declared gap (issue #160). The period container has overflow: hidden,
        which clips any press slop, so they stay 40dp tall until the container can be unclipped without a visual change. */
     expectNoStolenPresses(canvasElement);
@@ -70,8 +70,8 @@ export const StateLayers: Story = {
     const canvas = within(canvasElement);
     await expectStateLayers(canvas.getByRole('button', {name: /Select hour/}), {radius: 8});
     await expectStateLayers(canvas.getByRole('button', {name: 'PM'}), {radius: 0});
-    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 3'}), {radius: 20});
-    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 9'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 03'}), {radius: 20});
+    await expectStateLayers(canvas.getByRole('button', {name: 'Hour 09'}), {radius: 20});
     await expectStateLayers(canvas.getByRole('button', {name: 'Switch to keyboard entry'}), {radius: 24});
     await expectStateLayers(canvas.getByRole('button', {name: 'Cancel'}), {radius: 20});
     await expectStateLayers(canvas.getByRole('button', {name: 'OK'}), {radius: 20});
