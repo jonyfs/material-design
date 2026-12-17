@@ -165,7 +165,7 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
             const on = v === activeValue;
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
-                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps({...webAria({pressed: on}), dataSet: {mdDialTick: ''}})} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + v}
+                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps({...webAria({pressed: on}), dataSet: {mdDialTick: ''}})} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + pad(v)}
                 style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 {({pressed, hovered, focused}: PressState) => (<>
                   <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shapeTokens.largeIncreased} pressed={pressed} hovered={hovered} focused={focused} />
