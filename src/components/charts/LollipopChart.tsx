@@ -279,7 +279,9 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
   if (top < hi) barTicks.push(+(top + (barTicks[1] ?? hi) - (barTicks[0] ?? 0)).toFixed(10));
   const barMax = barTicks[barTicks.length - 1] ?? hi;
   const padL = Math.max(28, T.tickLabelWidth(T.formatTicks(barTicks, {unit}), LABEL_CHAR_W));
-  const padR = Math.max(28, T.tickLabelWidth(T.formatTicks(pctTicks, {unit: '%'}), LABEL_CHAR_W));
+  /* '%' is wider than the average glyph LABEL_CHAR_W assumes: "100%" measured 33px in a 32px box in CI's Linux
+     font and was cut, so the percent gutter carries 15% headroom. */
+  const padR = Math.max(28, T.tickLabelWidth(T.formatTicks(pctTicks, {unit: '%'}), LABEL_CHAR_W * 1.15));
   const padT = 12, padB = 4;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const slot = iw / Math.max(1, data.length);
