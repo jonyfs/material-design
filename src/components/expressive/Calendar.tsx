@@ -19,8 +19,9 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
   compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
+  eventName(shown: string[], parts: string[], time?: string): string;
 };
-const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE} = CP;
+const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName} = CP;
 
 /**
  * Calendar — React Native.
@@ -269,24 +270,33 @@ function useFormat(locale: string, tz: string, hour12?: boolean) {
 }
 type Fmt = ReturnType<typeof useFormat>;
 
-function whenText(o: Occ, fmt: Fmt, S: Strings) {
-  if (o.allDay) {
-    const last = CC.addDays(o.endKey, -1);
-    return o.startKey === last ? `${fmt.full(o.startKey)} · ${str(S, 'allDay')}` : `${fmt.range(o.startKey, last)} · ${str(S, 'allDay')}`;
-  }
-  const sameDay = o.startKey === CC.addDays(o.endKey, -1);
-  return sameDay ? `${fmt.full(o.startKey)} · ${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}` : `${fmt.med(o.startKey)} ${fmt.time(o.startMs)} – ${fmt.med(CC.addDays(o.endKey, -1))} ${fmt.time(o.endMs)}`;
+/** When an event happens, as the time first and the date second: a time grid shows the time right after
+    the title, so the name says it there too. A timed event across days carries its dates in the time. */
+function whenParts(o: Occ, fmt: Fmt, S: Strings): {time: string; date: string} {
+  const last = CC.addDays(o.endKey, -1);
+  if (o.allDay) return {time: str(S, 'allDay'), date: o.startKey === last ? fmt.full(o.startKey) : fmt.range(o.startKey, last)};
+  return o.startKey === last
+    ? {time: `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, date: fmt.full(o.startKey)}
+    : {time: `${fmt.med(o.startKey)} ${fmt.time(o.startMs)} – ${fmt.med(last)} ${fmt.time(o.endMs)}`, date: ''};
 }
-/** The spoken name of an event: the web's `ariaFor`, word for word. Status is a word, never colour alone. */
-function spokenFor(o: Occ, fmt: Fmt, S: Strings, calName?: string) {
-  const parts = [o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled')), whenText(o, fmt, S)];
+/** The details sheet's "when" line: date first, then time. */
+function whenText(o: Occ, fmt: Fmt, S: Strings) {
+  const {time, date} = whenParts(o, fmt, S);
+  return date ? `${date} · ${time}` : time;
+}
+const titleOf = (o: Occ, S: Strings) => (o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled')));
+/** The spoken name of an event, word for word the web's `ariaFor`: title, time, date, place, calendar, status (a word, never colour alone).
+    `shown` is the text the view draws on the event, in its order: the name starts with it (WCAG 2.5.3). */
+function spokenFor(o: Occ, fmt: Fmt, S: Strings, calName?: string, shown: string[] = []) {
+  const {time, date} = whenParts(o, fmt, S);
+  const parts = [titleOf(o, S), time, date];
   if (o.location && !o.busyOnly) parts.push(o.location);
   if (calName) parts.push(calName);
   if (o.status === 'tentative') parts.push(str(S, 'tentative'));
   if (o.status === 'cancelled') parts.push(str(S, 'cancelled'));
   if (o.recurringId != null || o.rrule) parts.push(str(S, 'recurring'));
   if (o.editable === false) parts.push(str(S, 'readOnly'));
-  return parts.join(', ');
+  return eventName(shown, parts, time);
 }
 
 /* ── reduced motion: the seam's hook when it has one, AccessibilityInfo otherwise ─────────────── */
@@ -323,6 +333,18 @@ type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 type WebPressExtras = {tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string | undefined; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
 type KeyEvent = {key: string; altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void; stopPropagation?: () => void};
 const web = (p: WebPressExtras) => p as Record<string, unknown>;
+
+/** A press event, as far as `pressPoint` reads it. */
+type PressAt = {nativeEvent: {locationX?: number; locationY?: number; clientX?: number; clientY?: number}; currentTarget?: unknown};
+/* Where a press landed inside the pressed view. Native sends locationX/Y. On the web, onPress receives the click
+   MouseEvent, which has neither, so a tap on an empty slot read 0 and always created the event at midnight: measure
+   the pointer against the pressed element instead. */
+function pressPoint(e: PressAt): {x: number; y: number} {
+  const n = e.nativeEvent;
+  if (n.locationX != null && n.locationY != null) return {x: n.locationX, y: n.locationY};
+  const r = (e.currentTarget as {getBoundingClientRect?: () => {left: number; top: number}} | undefined)?.getBoundingClientRect?.();
+  return r && n.clientX != null && n.clientY != null ? {x: n.clientX - r.left, y: n.clientY - r.top} : {x: n.locationX ?? 0, y: n.locationY ?? 0};
+}
 type Focusable = {focus?: () => void} | null;
 
 export function Calendar(props: CalendarProps) {
@@ -473,7 +495,6 @@ export function Calendar(props: CalendarProps) {
   const [said, setSaid] = React.useState('');
   const announce = React.useCallback((t: string) => { setSaid(''); setTimeout(() => setSaid(t), 30); }, []);
   const [snack, setSnack] = React.useState<{label: string; undo?: boolean; ms?: number} | null>(null);
-  React.useEffect(() => { if (!snack) return undefined; const t = setTimeout(() => setSnack(null), snack.ms || 6000); return () => clearTimeout(t); }, [snack]);
 
   /* selection and surfaces */
   const [selected, setSelected] = React.useState<string | null>(null);
@@ -482,6 +503,14 @@ export function Calendar(props: CalendarProps) {
   const [quickText, setQuickText] = React.useState('');
   const [scopeAsk, setScopeAsk] = React.useState<{kind: 'edit' | 'delete'; occ: Occ; patch?: Partial<CalendarEvent>; label?: string; said?: string | undefined} | null>(null);
   const returnFocus = React.useRef<Focusable>(null);
+  /* Behind a sheet the snackbar would cover its actions, so it waits. Its timer waits too, and starts again in full when
+     the sheet closes: an Undo nobody could see must not run out. */
+  const snackHidden = !!(quick || scopeAsk || openOcc);
+  React.useEffect(() => {
+    if (!snack || snackHidden) return undefined;
+    const t = setTimeout(() => setSnack(null), snack.ms || 6000);
+    return () => clearTimeout(t);
+  }, [snack, snackHidden]);
 
   /* ── mutations: the web's apply / undo / rollback, unchanged in behaviour ── */
   const undoStack = React.useRef<Array<{ops: CalendarOp[]; inverse: CalendarOp[]; label: string}>>([]);
@@ -808,8 +837,8 @@ export function Calendar(props: CalendarProps) {
         </Sheet>
       ) : null}
 
-      {/* behind a sheet the snackbar would cover its actions; it waits (its timer still runs) */}
-      {snack && !quick && !scopeAsk && !openOcc ? (
+      {/* behind a sheet the snackbar would cover its actions; it waits, and so does its timer */}
+      {snack && !snackHidden ? (
         <View accessibilityLiveRegion="polite" style={[styles.snack, fabShown ? null : {end: 16}, elevation.level3, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
           <Text style={[typescale.bodyMedium, {flex: 1, minWidth: 0, color: colors.inverseOnSurface}]}>{snack.label}</Text>
           {snack.undo ? (
@@ -893,7 +922,7 @@ function Sheet({label, onDismiss, children}: {label: string; onDismiss: () => vo
   const {colors, shape, elevation} = useTheme();
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Pressable onPress={onDismiss} accessibilityLabel={label} accessible={false} style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} />
+      <Pressable onPress={onDismiss} accessible={false} style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} />
       <View accessibilityViewIsModal accessibilityRole={'dialog' as never} accessibilityLabel={label}
         style={[styles.sheet, elevation.level1, {backgroundColor: colors.surfaceContainerLow, borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge}]}>
         <View style={[styles.handle, {backgroundColor: colors.onSurfaceVariant}]} />
@@ -947,6 +976,14 @@ function Line({icon, text}: {icon: string; text: string}) {
 }
 
 /* ── an event in a time grid ─────────────────────────────────────────────────────────────────── */
+/* A space between two Texts drawn side by side or stacked. Without it the visible text a name-in-label check reads
+   runs the words together ("Team standup9:00 AM"), and the accessible name "Team standup, 9:00 AM – 9:30 AM" does
+   not contain "standup9" (axe label-content-name-mismatch, WCAG 2.5.3, #209). Absolute, so it takes no room and
+   joins no flex gap; it is not announced because the button carries its own name. Same fix as NavigationBar. */
+function WordGap() {
+  return <Text style={styles.wordGap}>{' '}</Text>;
+}
+
 function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
   o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
@@ -967,7 +1004,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
       ref={(n: unknown) => { ref.current = n as Focusable; register(n as Focusable); }}
       onPress={() => openEvent(o, ref.current)}
       accessibilityRole="button"
-      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined)}
+      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined, renderEvent ? [] : o.allDay ? [title] : [title, fmt.time(o.startMs)])}
       accessibilityState={{selected: on}}
       accessibilityActions={actions}
       onAccessibilityAction={(e: {nativeEvent: {actionName: string}}) => {
@@ -994,6 +1031,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
           <Text numberOfLines={short ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
             {o.editable === false ? <Icon name="lock" size={12} color={c.fg} /> : null}{title}
           </Text>
+          {!o.allDay ? <WordGap /> : null}
           {!o.allDay ? <Text style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0, flexShrink: 0}]}>{fmt.time(o.startMs)}</Text> : null}
         </View>
       )}
@@ -1025,11 +1063,16 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
   const bars = CC.layoutBars(allDay, keys);
   const lanes = bars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
 
+  /* The shortest block still shows its title line: labelLarge's line and 2dp padding above and below (24dp, a 30-minute
+     event at the default zoom, so back-to-back half hours still stack). The packing uses the same minimum in minutes,
+     so a shorter event drawn taller than its time moves beside the next one instead of covering it. */
+  const minEventPx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2;
+  const minMinutes = Math.max(20, Math.ceil((minEventPx * 60) / hourHeight));
   /* timed events per column, folded past `maxCols` into a "+N" that opens the day */
   const cols = keys.map((k) => {
     const s = CC.dayStart(k, tz); const e = CC.dayStart(CC.addDays(k, 1), tz);
     const occs = (idx.byDay.get(k) || []).filter((o) => visible(o) && !o.allDay && o.endMs - o.startMs < 86400000);
-    const boxes = CC.layoutDay(occs, s, e);
+    const boxes = CC.layoutDay(occs, s, e, minMinutes);
     const shown: DayBox[] = []; const folded = new Map<number, {top: number; n: number}>();
     for (const b of boxes) {
       if (b.cols > maxCols && b.col >= maxCols - 1) {
@@ -1104,7 +1147,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
               const c = sh.colorsFor(b.occ);
               return (
                 <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
-                  accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined)}
+                  accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}
                   style={[styles.bar, {top: 2 + b.lane * (barH + 2), height: barH, ...(props.rtl ? {right: b.start * colW + 2} : {left: b.start * colW + 2}), width: b.span * colW - 4, backgroundColor: c.bg, borderRadius: shape.small,
                     borderStartColor: c.accent, borderStartWidth: 4}]}>
                   <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
@@ -1134,8 +1177,8 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
         </View>
         {cols.map(({k, s, shown, folded}) => (
           <Pressable key={k} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-            onPress={(e: {nativeEvent: {locationY?: number}}) => {
-              const y = e.nativeEvent.locationY ?? 0;
+            onPress={(e: PressAt) => {
+              const {y} = pressPoint(e);
               const min = Math.floor(((y / hourHeight) * 60) / slotMinutes) * slotMinutes;
               const start = s + min * 60000;
               openQuick(start, start + defaultDuration * 60000);
@@ -1151,7 +1194,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
             {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', left: 0, right: 0, top: h * hourHeight, height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
             {shown.map((b) => {
               const inner = colW - 4;
-              const h = Math.max(18, (b.height / 60) * hourHeight - 2);
+              const h = Math.max(minEventPx, (b.height / 60) * hourHeight - 2);
               const span = b.cols > maxCols ? Math.min(b.span, maxCols - 1 - b.col) || 1 : b.span;
               const per = b.cols > maxCols ? maxCols : b.cols;
               const id = b.occ.key + '@' + k;
@@ -1267,7 +1310,8 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                   const filled = o.allDay || b.span > 1;
                   return (
                     <Pressable key={o.key + row[0]} onPress={() => openEvent(o)} accessibilityRole="button" {...web({tabIndex: -1})}
-                      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined)}
+                      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined,
+                        filled || width >= 600 ? [...(!filled ? [fmt.time(o.startMs)] : []), titleOf(o, S)] : [])}
                       style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, ...(props.rtl ? {right: b.start * cellW + 2} : {left: b.start * cellW + 2}), width: b.span * cellW - 4, borderRadius: shape.extraSmall,
                         backgroundColor: filled ? (o.endMs < nowMs ? c.past : c.bg) : 'transparent'}]}>
                       {!filled ? <View style={[styles.dot, {backgroundColor: c.accent}]} /> : null}
@@ -1303,7 +1347,9 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
     none, {bg: colors.surfaceContainerHighest, fg: colors.onSurface}, {bg: colors.secondaryContainer, fg: colors.onSecondaryContainer},
     {bg: colors.primaryContainer, fg: colors.onPrimaryContainer}, {bg: colors.primary, fg: colors.onPrimary},
   ];
-  const perRow = width < 600 ? 2 : width < 1040 ? 3 : 4;
+  /* Compact widths show one month per row: two months side by side left each day about 23dp wide on a 360dp phone,
+     under even the 24dp minimum target. One per row gives 48dp days at 360dp. */
+  const perRow = width < 600 ? 1 : width < 1040 ? 3 : 4;
   const monthW = (width - 16) / perRow - 8;
   const cell = Math.floor(monthW / 7);
   return (
@@ -1390,14 +1436,17 @@ function ListView(props: Shared & {date: string; query: string}) {
         const o = r.item!; const c = colorsFor(o);
         return (
           <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button"
-            accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined)}
+            accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined,
+              [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])}
             style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent'}]}>
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
+            <WordGap />
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
             <View style={{flex: 1}}>
               <Text numberOfLines={1} style={[typescale.bodyLarge, {color: o.endMs < nowMs ? colors.onSurfaceVariant : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                 {o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
               </Text>
+              {o.location && !o.busyOnly && density !== 'compact' ? <WordGap /> : null}
               {o.location && !o.busyOnly && density !== 'compact' ? <Text numberOfLines={1} style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{o.location}</Text> : null}
             </View>
             {o.editable === false ? <Icon name="lock" size={16} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'readOnly')} /> : null}
@@ -1425,6 +1474,18 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
   const items: Array<{type: 'group'; name: string} | {type: 'res'; r: (typeof resources)[number]}> = [];
   resources.forEach((r, i) => { if (r.group && r.group !== resources[i - 1]?.group) items.push({type: 'group', name: r.group}); items.push({type: 'res', r}); });
   const hours = Array.from({length: 24}, (_, h) => h);
+  /* The hour header is a row, so it mirrors under RTL; everything placed by time mirrors with it. */
+  const rtl = props.rtl;
+  const atX = (x: number) => (rtl ? {right: x} : {left: x});
+  /* Overlapping bookings stack in the row. The row grows so each bar keeps room for its line of text. */
+  const lineH = Number(typescale.labelMedium.lineHeight ?? 16);
+  const laid = new Map<string, {boxes: DayBox[]; h: number}>();
+  for (const r of resources) {
+    const boxes = CC.layoutDay(occs.filter((o) => String(o.resourceId) === String(r.id)), s0, s1);
+    const cols = boxes.reduce((m, b) => Math.max(m, b.cols), 1);
+    laid.set(String(r.id), {boxes, h: Math.max(rowH, 4 + cols * (lineH + 2))});
+  }
+  const rowOf = (id: string | number) => laid.get(String(id)) ?? {boxes: [], h: rowH};
   return (
     <ScrollView style={{flex: 1}}>
       <View style={styles.row}>
@@ -1433,7 +1494,7 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
           {items.map((it, i) => (it.type === 'group' ? (
             <View key={'g' + i} style={{height: 28, justifyContent: 'center', paddingHorizontal: 8}}><Text style={[typescale.labelMedium, {color: colors.primary}]}>{it.name}</Text></View>
           ) : (
-            <View key={String(it.r.id)} accessibilityRole="header" style={{height: rowH, justifyContent: 'center', paddingHorizontal: 8, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
+            <View key={String(it.r.id)} accessibilityRole="header" style={{height: rowOf(it.r.id).h, justifyContent: 'center', paddingHorizontal: 8, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
               <Text numberOfLines={1} style={[typescale.labelLarge, {color: colors.onSurface}]}>{it.r.name}</Text>
               {it.r.capacity ? <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{it.r.capacity}</Text> : null}
             </View>
@@ -1446,29 +1507,29 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
             </View>
             {items.map((it, i) => {
               if (it.type === 'group') return <View key={'g' + i} style={{height: 28, backgroundColor: colors.surfaceContainerLow}} />;
-              const mine = occs.filter((o) => String(o.resourceId) === String(it.r.id));
-              const boxes = CC.layoutDay(mine, s0, s1);
+              const {boxes, h: rowHeight} = rowOf(it.r.id);
               return (
                 <Pressable key={String(it.r.id)} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-                  onPress={(e: {nativeEvent: {locationX?: number}}) => {
-                    const min = Math.floor((((e.nativeEvent.locationX ?? 0) / hourW) * 60) / slotMinutes) * slotMinutes;
+                  onPress={(e: PressAt) => {
+                    const {x} = pressPoint(e);
+                    const min = Math.floor((((rtl ? 24 * hourW - x : x) / hourW) * 60) / slotMinutes) * slotMinutes;
                     openQuick(s0 + min * 60000, s0 + (min + defaultDuration) * 60000, false, it.r.id);
                   }}
-                  style={{height: rowH, width: 24 * hourW, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
-                  {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, left: h * hourW, width: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
+                  style={{height: rowHeight, width: 24 * hourW, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
+                  {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, ...atX(h * hourW), width: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
                   {boxes.map((b) => {
                     const c = colorsFor(b.occ);
-                    const hgt = (rowH - 4) / b.cols;
+                    const hgt = (rowHeight - 4) / b.cols;
                     return (
                       <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
-                        accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined)}, ${str(S, 'resource')} ${it.r.name}`}
-                        style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, left: (b.top / 60) * hourW + 1, width: Math.max(8, (b.height / 60) * hourW - 2),
+                        accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}, ${str(S, 'resource')} ${it.r.name}`}
+                        style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, ...atX((b.top / 60) * hourW + 1), width: Math.max(8, (b.height / 60) * hourW - 2),
                           backgroundColor: b.occ.endMs < nowMs ? c.past : c.bg, borderRadius: shape.small, borderStartColor: c.accent, borderStartWidth: 4}]}>
                         <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
                       </Pressable>
                     );
                   })}
-                  {date === today ? <View pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, width: 2, left: (CC.minutesIntoDay(nowMs, tz) / 60) * hourW, backgroundColor: colors.error}} /> : null}
+                  {date === today ? <View pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, width: 2, ...atX((CC.minutesIntoDay(nowMs, tz) / 60) * hourW), backgroundColor: colors.error}} /> : null}
                 </Pressable>
               );
             })}
@@ -1533,7 +1594,7 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
 
 const styles = StyleSheet.create({
   root: {overflow: 'hidden', minHeight: 320},
-  toolbar: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, minHeight: 56},
+  toolbar: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth},
   todayIcon: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center'},
   todayBtn: {height: 40, paddingHorizontal: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginEnd: 4},
   searchRow: {flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 8, marginBottom: 4, paddingStart: 16, minHeight: 48},
@@ -1552,6 +1613,7 @@ const styles = StyleSheet.create({
   hourLabel: {position: 'absolute', end: 6, textAlign: 'right'},
   event: {position: 'absolute', paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden'},
   eventRow: {flexDirection: 'row', alignItems: 'center'},
+  wordGap: {position: 'absolute'},
   bar: {position: 'absolute', paddingHorizontal: 6, justifyContent: 'center', overflow: 'hidden'},
   more: {position: 'absolute', height: 20, alignItems: 'center', justifyContent: 'center'},
   now: {position: 'absolute', left: 0, right: 0, height: 2},

@@ -265,9 +265,12 @@ export interface SpiralChartProps {
  * spotting a cycle, and a line chart is for reading a value.
  */
 export function SpiralChart({data = [], size = 200, turns = 3, labels = [], title, accessibilityLabel, style}: SpiralChartProps) {
-  const {colors} = useTheme();
+  const {colors, typescale} = useTheme();
   const cx = size / 2, cy = size / 2;
-  const rMax = size / 2 - 4, rMin = rMax * 0.28;
+  /* `labels` name the phases of one cycle (months, weekdays) around the rim, so the same phase lines up on
+     every turn; the spiral gives up a band of its radius for them. */
+  const labelW = 28, labelH = 14;
+  const rMax = size / 2 - 4 - (labels.length ? labelW : 0), rMin = rMax * 0.28;
   const hi = Math.max(1, ...data);
   const n = data.length || 1;
 
@@ -285,6 +288,15 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
             fill={U.seriesColor(colors, Math.floor(t * turns) % 6)} fillOpacity={0.85} />;
         })}
       </Svg>
+      {labels.map((l, i) => {
+        const a = -Math.PI / 2 + (i / labels.length) * Math.PI * 2;
+        const x = cx + (size / 2 - labelW / 2) * Math.cos(a), y = cy + (size / 2 - labelH / 2) * Math.sin(a);
+        return (
+          <Text key={i} numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute',
+            width: labelW, height: labelH, lineHeight: labelH, left: x - labelW / 2, top: y - labelH / 2, textAlign: 'center',
+            color: colors.onSurfaceVariant}]}>{l}</Text>
+        );
+      })}
     </View>
   );
 }

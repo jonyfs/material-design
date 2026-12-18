@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, within} from 'storybook/test';
 import {LoadingIndicator} from './LoadingIndicator';
 
 const meta = {
@@ -26,5 +27,18 @@ export const ReducedMotion: Story = {
   beforeEach: () => {
     (globalThis as any).__mdReducedMotion = true;
     return () => { delete (globalThis as any).__mdReducedMotion; };
+  },
+};
+
+/** The spoken name defaults to "Loading" and can be replaced, for a translation or a more specific message. */
+export const CustomLabel: Story = {
+  args: {accessibilityLabel: 'Loading messages'},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading messages'})).toBeInTheDocument();
+  },
+};
+export const DefaultLabel: Story = {
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
   },
 };

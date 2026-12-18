@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeTime, nearestMinuteTick} from './timeValue.ts';
+
+test('normalizeTime: in-range values pass through unchanged', () => {
+  assert.deepEqual(normalizeTime({hour: 9, minute: 30, period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: 12, minute: 0, period: 'PM'}), {hour: 12, minute: 0, period: 'PM'});
+  assert.deepEqual(normalizeTime({hour: 1, minute: 59, period: 'PM'}), {hour: 1, minute: 59, period: 'PM'});
+});
+
+test('normalizeTime: hour is clamped to 1-12 and minute to 0-59, the same clamp the keyboard fields apply', () => {
+  assert.equal(normalizeTime({hour: 13, minute: 0, period: 'AM'}).hour, 12);
+  assert.equal(normalizeTime({hour: -1, minute: 0, period: 'AM'}).hour, 1);
+  assert.equal(normalizeTime({hour: 9, minute: 75, period: 'AM'}).minute, 59);
+  assert.equal(normalizeTime({hour: 9, minute: -1, period: 'AM'}).minute, 0);
+});
+
+test('normalizeTime: a 13 is not read as 1 PM, so the period the caller passed is kept', () => {
+  assert.deepEqual(normalizeTime({hour: 13, minute: 0, period: 'AM'}), {hour: 12, minute: 0, period: 'AM'});
+});
+
+test('normalizeTime: fractions are rounded', () => {
+  assert.equal(normalizeTime({hour: 9.6, minute: 30.4, period: 'AM'}).hour, 10);
+  assert.equal(normalizeTime({hour: 9.6, minute: 30.4, period: 'AM'}).minute, 30);
+});
+
+test('normalizeTime: a value that is not a finite number is treated as missing (defaults 9 and 30)', () => {
+  assert.deepEqual(normalizeTime({hour: NaN, minute: NaN, period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: Infinity, minute: -Infinity, period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+});
+
+test('normalizeTime: period is matched without case; anything else is AM', () => {
+  assert.equal(normalizeTime({hour: 9, minute: 30, period: 'am'}).period, 'AM');
+  assert.equal(normalizeTime({hour: 9, minute: 30, period: 'pm'}).period, 'PM');
+  assert.equal(normalizeTime({hour: 9, minute: 30, period: 'noon'}).period, 'AM');
+  assert.equal(normalizeTime({hour: 9, minute: 30, period: undefined}).period, 'AM');
+});
+
+test('nearestMinuteTick: the dial marks the closest 5-minute tick, wrapping 58 to 00', () => {
+  assert.equal(nearestMinuteTick(30), 30);
+  assert.equal(nearestMinuteTick(32), 30);
+  assert.equal(nearestMinuteTick(33), 35);
+  assert.equal(nearestMinuteTick(58), 0);
+  assert.equal(nearestMinuteTick(0), 0);
+});
+
+test('normalizeTime: hour 0 is 12 on a 12-hour clock (12 AM), not 1', () => {
+  assert.deepEqual(normalizeTime({hour: 0, minute: 15, period: 'AM'}), {hour: 12, minute: 15, period: 'AM'});
+  assert.equal(normalizeTime({hour: 0, minute: 0, period: 'PM'}).hour, 12);
+  assert.equal(normalizeTime({hour: 0.4, minute: 0, period: 'AM'}).hour, 12);
+});
