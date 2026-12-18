@@ -1,0 +1,32 @@
+/**
+ * How TimePicker reads its `hour`, `minute` and `period` props. The picker is a 12-hour clock, and it used to
+ * show whatever it was given: hour 13, minute 75 or NaN in the readout, no dial number selected, and with
+ * period "am" neither AM nor PM pressed.
+ *
+ * - A value that is not a finite number (NaN, Infinity) is treated as missing: the defaults, 9 and 30.
+ * - Otherwise it is rounded, then clamped: hour to 1-12, minute to 0-59. That is the same clamp the keyboard
+ *   fields apply when a typed value is committed, so a prop and a typed value end up alike.
+ * - Hour 13 is NOT read as 1 PM: that would change `period`, which the caller did not ask for.
+ * - `period` is matched without case ("pm" is PM); anything else is AM.
+ */
+export const DEFAULT_HOUR = 9;
+export const DEFAULT_MINUTE = 30;
+
+const unit = (v: unknown, min: number, max: number, fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+
+export function normalizeTime(t: {hour?: unknown; minute?: unknown; period?: unknown}): {hour: number; minute: number; period: 'AM' | 'PM'} {
+  return {
+    hour: unit(t.hour, 1, 12, DEFAULT_HOUR),
+    minute: unit(t.minute, 0, 59, DEFAULT_MINUTE),
+    period: typeof t.period === 'string' && t.period.toUpperCase() === 'PM' ? 'PM' : 'AM',
+  };
+}
+
+/**
+ * The dial tick that marks a minute: the nearest multiple of 5, with 58 and 59 wrapping to 00. A minute
+ * between ticks (32, typed in keyboard mode) is kept as it is; only the dial's mark rounds.
+ */
+export function nearestMinuteTick(minute: number): number {
+  return (Math.round(minute / 5) * 5) % 60;
+}

@@ -4,6 +4,7 @@ import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {dialTickAt} from './dialHit.js';
+import {normalizeTime, nearestMinuteTick} from './timeValue';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
@@ -93,15 +94,19 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
   const {colors, typescale} = useTheme();
   const [unit, setUnit] = React.useState('hour');
   const [entry, setEntry] = React.useState(mode);
-  const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>({hour, minute, period});
+  /* Props are normalized (timeValue.ts): hour 1-12, minute 0-59, period AM or PM; NaN falls back to the default.
+     Not through `set`, so normalizing never fires onChange on its own. */
+  const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>(() => normalizeTime({hour, minute, period}));
   /* Seeded once, then it ignored new props; a parent that reset the time saw no change. */
-  React.useEffect(() => { setSt({hour, minute, period}); }, [hour, minute, period]);
+  React.useEffect(() => { setSt(normalizeTime({hour, minute, period})); }, [hour, minute, period]);
   const set = (patch: Partial<typeof st>) => { const n = {...st, ...patch}; setSt(n); onChange?.(n); };
 
   const ring = unit === 'hour'
     ? Array.from({length: 12}, (_, i) => i + 1)
     : Array.from({length: 12}, (_, i) => i * 5);
-  const activeValue = unit === 'hour' ? st.hour : st.minute;
+  /* A minute between ticks (32) keeps its value; the dial marks the nearest tick (30) so one number is always
+     selected. Trade-off: that tick reports pressed while the value is 32; the minute chip's name gives the exact value. */
+  const activeValue = unit === 'hour' ? st.hour : nearestMinuteTick(st.minute);
   /* One touch surface for the whole dial: a press that misses a number's own box goes to the nearest number. Each
      number keeps its 40dp box; no number reaches into a neighbour, so nothing is stolen. Measured on the dial's own width. */
   const [dialWidth, setDialWidth] = React.useState(0);
