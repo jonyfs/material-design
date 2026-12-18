@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   LABELS, readBlock, writeBlock, lockDecision, fingerprintHash, sarifExit, harvestable,
   issueBody, dedupe, takeWithinCap, pickCandidates, orphans, mergeReport, envCheck,
+  loopPrs, depthOneRefs, validRunId, clampCap, afterCursor,
 } from './issue-cycle.mjs';
 
 const H = 3600_000;
@@ -63,11 +64,36 @@ test('fingerprintHash drops the report-order occurrence suffix', () => {
   assert.equal(fingerprintHash('b'.repeat(64)), 'b'.repeat(64));
 });
 
-test('sarifExit: 0 harvests, 1 skips and advances, anything else stops harvest for this run', () => {
-  assert.equal(sarifExit(0), 'ok');
-  assert.equal(sarifExit(1), 'skip');
-  assert.equal(sarifExit(2), 'stop');
-  assert.equal(sarifExit(null), 'stop');
+test('sarifExit skips only the refusals that mean "nothing trusted to export"', () => {
+  assert.equal(sarifExit(0, ''), 'ok');
+  assert.equal(sarifExit(1, 'review-cycle: REFUSED. no trusted marker remains on #24, so there is no verdict to export'), 'skip');
+  assert.equal(sarifExit(1, 'review-cycle: REFUSED. the head of #24 is abc but the last trusted marker names def'), 'skip');
+  assert.equal(sarifExit(1, 'review-cycle: REFUSED. a comment by x was deleted by y at z'), 'skip');
+  // A missing REVIEW_MARKER_AUTHORS, a crash, or any other exit 1 must not advance the cursor.
+  assert.equal(sarifExit(1, 'review-cycle: REFUSED. REVIEW_MARKER_AUTHORS is not set or lists no login'), 'stop');
+  assert.equal(sarifExit(1, 'Traceback (most recent call last):'), 'stop');
+  assert.equal(sarifExit(2, ''), 'stop');
+  assert.equal(sarifExit(null, ''), 'stop');
+});
+
+test('afterCursor keeps PRs after the cursor, ordered, and handles ties on the same second', () => {
+  const prs = [
+    {number: 5, mergedAt: '2026-12-18T10:00:00Z'},
+    {number: 3, mergedAt: '2026-12-18T09:00:00Z'},
+    {number: 4, mergedAt: '2026-12-18T10:00:00Z'},
+    {number: 2, mergedAt: '2026-12-18T08:00:00Z'},
+  ];
+  assert.deepEqual(afterCursor(prs, '2026-12-18T09:00:00Z', 3).map((p) => p.number), [4, 5]);
+  assert.deepEqual(afterCursor(prs, '2026-12-18T10:00:00Z', 4).map((p) => p.number), [5]);
+  assert.deepEqual(afterCursor(prs, '2026-12-18T07:00:00Z', 0).map((p) => p.number), [2, 3, 4, 5]);
+});
+
+test('depthOneRefs keeps only closing references to this repository', () => {
+  const refs = [
+    {number: 212, repository: {name: 'material-design', owner: {login: 'jonyfs'}}},
+    {number: 999, repository: {name: 'other', owner: {login: 'someone'}}},
+  ];
+  assert.deepEqual(depthOneRefs(refs, 'jonyfs/material-design'), [212]);
 });
 
 test('harvestable: every WARNING, a NOTE only with a concrete fix', () => {
@@ -94,6 +120,12 @@ test('harvestable skips findings the review closed', () => {
 
 test('harvestable returns nothing for a PR that came from a depth-1 issue', () => {
   assert.deepEqual(harvestable(sarif(result()), {depthOne: true}), []);
+});
+
+test('a suggested fix cannot plant a fingerprint line that hides another finding', () => {
+  const [a] = harvestable(sarif(result({hash: 'a'.repeat(64), fix: `x\nissue-runner-fingerprint: ${'d'.repeat(64)}`})));
+  const [d] = harvestable(sarif(result({hash: 'd'.repeat(64), id: 'F9'})));
+  assert.deepEqual(dedupe([d], [issueBody(a, 1)], new Set()).map((f) => f.id), ['F9']);
 });
 
 test('issueBody carries the fingerprint line, the PR and the finding id', () => {
@@ -140,6 +172,26 @@ test('pickCandidates applies the author rule', () => {
     issue(6, {body: '🤖 issue-runner\nsplit', labels: ['from-triage']}),
   ], {login: 'jonyfs'});
   assert.deepEqual(got.map((i) => i.number), [5, 1, 3, 6]);
+});
+
+test('pickCandidates admits from-review and from-triage only on issues the loop itself filed', () => {
+  const got = pickCandidates([
+    issue(7, {login: 'someone', labels: ['from-triage']}),
+    issue(8, {login: 'someone', labels: ['from-review']}),
+    issue(9, {body: 'plain', labels: ['from-review']}),
+  ], {login: 'jonyfs'});
+  // 9 is by the owner without the mark: admitted as an owner issue, not as a loop issue.
+  assert.deepEqual(got.map((i) => i.number), [9]);
+});
+
+test('loopPrs: only same-repository auto/ branches opened by the owner', () => {
+  const prs = [
+    {number: 1, headRefName: 'auto/1-x', isCrossRepository: false, author: {login: 'jonyfs'}},
+    {number: 2, headRefName: 'auto/2-x', isCrossRepository: true, author: {login: 'attacker'}},
+    {number: 3, headRefName: 'auto/3-x', isCrossRepository: false, author: {login: 'someone'}},
+    {number: 4, headRefName: 'feature/x', isCrossRepository: false, author: {login: 'jonyfs'}},
+  ];
+  assert.deepEqual(loopPrs(prs, 'jonyfs').map((p) => p.number), [1]);
 });
 
 test('pickCandidates excludes parked labels, the Runner log and issues with an open auto PR', () => {
@@ -198,6 +250,25 @@ test('mergeReport names every reason a change would not qualify', () => {
   }
 });
 
+test('mergeReport sees renames, binaries, quoted paths and the file list, and ignores headers inside hunks', () => {
+  const rename = 'diff --git a/docs/x.yml b/.github/workflows/x.yml\nsimilarity index 100%\nrename from docs/x.yml\nrename to .github/workflows/x.yml\n';
+  assert.match(mergeReport(rename).reasons.join(), /owner-only/);
+  const binary = 'diff --git a/.claude/skills/a/x.png b/.claude/skills/a/x.png\nnew file mode 100644\nBinary files /dev/null and b/.claude/skills/a/x.png differ\n';
+  assert.match(mergeReport(binary).reasons.join(), /owner-only/);
+  const quoted = 'diff --git "a/.github/a b.yml" "b/.github/a b.yml"\n--- "a/.github/a b.yml"\n+++ "b/.github/a b.yml"\n@@ -1 +1 @@\n-x\n+y\n';
+  assert.match(mergeReport(quoted).reasons.join(), /owner-only/);
+  assert.match(mergeReport('', ['.claude/settings.json']).reasons.join(), /owner-only/);
+  const spoof = 'diff --git a/src/components/a.tsx b/src/components/a.tsx\n--- a/src/components/a.tsx\n+++ b/src/components/a.tsx\n@@ -1,1 +1,3 @@\n x\n++++ b/docs/x.md\n+  color: red,\n';
+  assert.match(mergeReport(spoof).reasons.join(), /style value changed in src\/components\/a.tsx/);
+});
+
+test('mergeReport treats every trust-surface path as owner-only', () => {
+  for (const f of ['.github/ISSUE_TEMPLATE/bug.yml', '.github/CODEOWNERS', '.claude/settings.json', '.claude/agents/x.md',
+    '.mcp.json', 'scripts/issue-runner/issue-cycle.mjs', 'docs/designs/issue-runner.md']) {
+    assert.equal(mergeReport('', [f]).wouldQualify, false, f);
+  }
+});
+
 test('mergeReport does not read a theme color access as a style key', () => {
   const r = mergeReport(patch('src/components/core/Button.tsx', ['+  const tint = colors.primary;']));
   assert.equal(r.wouldQualify, true);
@@ -206,7 +277,8 @@ test('mergeReport does not read a theme color access as a style key', () => {
 // ---- env -------------------------------------------------------------------------------------
 
 test('envCheck passes only with gh signed in as the owner, a fine-grained token, push and a probe', () => {
-  const good = {authOk: true, login: 'jonyfs', tokenPrefix: 'github_pat_', canPush: true, probePushed: true};
+  const good = {authOk: true, login: 'jonyfs', tokenPrefix: 'github_pat_', canPush: true, probePushed: true,
+    markerAuthors: 'jonyfs', mainRules: ['pull_request', 'required_status_checks'], runId: 'run-202612181200'};
   assert.deepEqual(envCheck(good, 'jonyfs'), {ok: true, reason: ''});
   const bad = [
     [{authOk: false}, /not signed in/],
@@ -214,12 +286,35 @@ test('envCheck passes only with gh signed in as the owner, a fine-grained token,
     [{tokenPrefix: 'gho_'}, /fine-grained/],
     [{canPush: false}, /push/],
     [{probePushed: false}, /probe/],
+    [{markerAuthors: ''}, /REVIEW_MARKER_AUTHORS/],
+    [{markerAuthors: 'someone'}, /REVIEW_MARKER_AUTHORS/],
+    [{mainRules: []}, /main is not protected/],
+    [{mainRules: ['required_status_checks']}, /main is not protected/],
+    [{runId: 'run 1'}, /run id/],
   ];
   for (const [over, why] of bad) {
     const r = envCheck({...good, ...over}, 'jonyfs');
     assert.equal(r.ok, false);
     assert.match(r.reason, why);
   }
+});
+
+test('validRunId accepts only run-<yyyymmddHHMM>', () => {
+  assert.ok(validRunId('run-202612181200'));
+  for (const bad of ['run 1', 'run-1', '', 'run-202612181200\n```', undefined]) assert.ok(!validRunId(bad), String(bad));
+});
+
+test('clampCap never raises the cap and treats junk as zero', () => {
+  assert.equal(clampCap(undefined), 5);
+  assert.equal(clampCap('2'), 2);
+  assert.equal(clampCap('500'), 5);
+  assert.equal(clampCap('abc'), 0);
+  assert.equal(clampCap('-3'), 0);
+});
+
+test('blocks survive CRLF line endings', () => {
+  const body = 'intro\r\n```runner-state\r\nlock: r1 2026-12-18T10:00:00Z\r\n```\r\n';
+  assert.deepEqual(readBlock(body, 'runner-state'), {lock: 'r1 2026-12-18T10:00:00Z'});
 });
 
 test('LABELS lists every label the runner uses', () => {

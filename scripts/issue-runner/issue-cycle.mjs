@@ -23,8 +23,10 @@ const FP_LINE = 'issue-runner-fingerprint:';
 
 const blockRe = (name) => new RegExp('```' + name + '\\n([\\s\\S]*?)```');
 
+const lf = (body) => String(body ?? '').replace(/\r\n/g, '\n');
+
 export function readBlock(body, name) {
-  const m = (body ?? '').match(blockRe(name));
+  const m = lf(body).match(blockRe(name));
   if (!m) return null;
   const out = {};
   for (const line of m[1].split('\n')) {
@@ -36,9 +38,11 @@ export function readBlock(body, name) {
 
 export function writeBlock(body, name, fields) {
   const text = '```' + name + '\n' + Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n') + '\n```';
-  const src = body ?? '';
+  const src = lf(body);
   return blockRe(name).test(src) ? src.replace(blockRe(name), () => text) : (src ? src + '\n\n' : '') + text;
 }
+
+export const validRunId = (id) => typeof id === 'string' && /^run-\d{12}$/.test(id);
 
 // ---- lock ------------------------------------------------------------------------------------
 
@@ -56,12 +60,32 @@ export function lockDecision(lock, runId, now, staleMs = STALE_MS) {
 
 export const fingerprintHash = (fp) => String(fp).replace(/:\d+$/, '');
 
-// export-sarif exits 1 when there is nothing it may export (no trusted marker, head moved after the
-// marker, a foreign edit): skip that PR and advance. Any other failure stops harvest for this run.
-export function sarifExit(code) {
+// export-sarif exits 1 both for "nothing trusted to export" (no trusted marker, head moved after the
+// marker, a foreign edit or deletion) and for configuration or runtime errors. Only the first kind
+// skips the PR and advances the cursor; anything else stops harvest with the cursor kept.
+const SKIP_REFUSAL = /REFUSED\. (no trusted marker remains|the head of #\d+ is |a comment by )/;
+export function sarifExit(code, stderr = '') {
   if (code === 0) return 'ok';
-  if (code === 1) return 'skip';
+  if (code === 1 && SKIP_REFUSAL.test(stderr)) return 'skip';
   return 'stop';
+}
+
+// PRs merged after the cursor (time, then number for ties on the same second), oldest first.
+export function afterCursor(prs, cursor, lastPr = 0) {
+  const c = Date.parse(cursor);
+  return prs
+    .filter((p) => Date.parse(p.mergedAt) > c || (Date.parse(p.mergedAt) === c && p.number > lastPr))
+    .sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt) || a.number - b.number);
+}
+
+export const depthOneRefs = (refs, repo) => (refs ?? [])
+  .filter((r) => `${r.repository?.owner?.login}/${r.repository?.name}` === repo)
+  .map((r) => r.number);
+
+export function clampCap(x) {
+  if (x === undefined) return ISSUE_CAP;
+  const n = Number(x);
+  return Number.isFinite(n) && n > 0 ? Math.min(ISSUE_CAP, Math.floor(n)) : 0;
 }
 
 const OPEN = new Set(['open', 'refused-rejected']);
@@ -95,7 +119,8 @@ export function issueBody(f, pr) {
     '',
     '> ' + f.claim.replace(/\n/g, '\n> '),
     '',
-    f.fix ? `Suggested fix: ${f.fix}` : 'Suggested fix: none given.',
+    'Suggested fix:',
+    '> ' + (f.fix || 'none given').replace(/\n/g, '\n> '),
     '',
     `${FP_LINE} ${f.hash}`,
   ].join('\n');
@@ -135,12 +160,19 @@ export function pickCandidates(issues, {login, runnerLog, linked = new Set()}) {
   const ok = issues.filter((i) => {
     const l = names(i);
     if (i.number === runnerLog || linked.has(i.number) || l.some((x) => PARKED.includes(x))) return false;
-    if (l.includes('from-review') || l.includes('from-triage') || l.includes('runner:ok')) return true;
-    return i.author?.login === login && !(i.body ?? '').trimStart().startsWith(MARK);
+    if (l.includes('runner:ok')) return true; // only the maintainer adds it
+    const byOwner = i.author?.login === login;
+    const loopFiled = byOwner && (i.body ?? '').trimStart().startsWith(MARK);
+    if (loopFiled) return l.includes('from-review') || l.includes('from-triage');
+    return byOwner;
   });
   const rank = (i) => (pendingSplit(i) ? 0 : names(i).includes('from-review') ? 1 : 2);
   return ok.sort((a, b) => rank(a) - rank(b) || a.number - b.number);
 }
+
+// The loop's own pull requests: same repository, opened by the owner's login, on an auto/ branch.
+export const loopPrs = (prs, owner) => prs.filter((p) =>
+  !p.isCrossRepository && p.author?.login === owner && p.headRefName?.startsWith('auto/'));
 
 // ---- orphans ---------------------------------------------------------------------------------
 
@@ -153,27 +185,54 @@ export function orphans(branches, prs, now, staleMs = STALE_MS) {
 
 // ---- merge-ok (report only) ------------------------------------------------------------------
 
-const OWNER_ONLY = [/^\.github\/workflows\//, /^CLAUDE\.md$/, /^\.claude\/skills\//];
+const OWNER_ONLY = [/^\.github\//, /^\.claude\//, /^CLAUDE\.md$/, /^\.mcp\.json$/,
+  /^scripts\/issue-runner\//, /^docs\/designs\/issue-runner\.md$/];
 const STYLE_KEYS = ['color', 'backgroundColor', 'borderColor', 'borderRadius', 'borderWidth', 'padding', 'paddingHorizontal',
   'paddingVertical', 'margin', 'marginHorizontal', 'marginVertical', 'width', 'height', 'minHeight', 'minWidth',
   'opacity', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'gap', 'elevation'];
-const styleRe = new RegExp(`^[+-](?![+-])\\s*(${STYLE_KEYS.join('|')})\\s*:`);
-const exportTypeRe = /^[+-](?![+-])\s*export\s+(interface|type)\s/;
+const styleRe = new RegExp(`^[+-]\\s*(${STYLE_KEYS.join('|')})\\s*:`);
+const exportTypeRe = /^[+-]\s*export\s+(interface|type)\s/;
 
-export function mergeReport(diff) {
+// Git quotes a path with special characters as a C string: "a/x\040y".
+function unquote(p) {
+  if (!p.startsWith('"')) return p;
+  return p.slice(1, -1).replace(/\\([0-7]{3}|.)/g, (_, c) => (c.length === 3 ? String.fromCharCode(parseInt(c, 8)) : c));
+}
+const stripSide = (p) => unquote(p.trim()).replace(/^[ab]\//, '');
+const PATH = '("(?:[^"\\\\]|\\\\.)*"|\\S+)';
+
+// `files` is the PR's file list (gh pr view --json files), which also names renames and binaries.
+export function mergeReport(diff, files = []) {
   const reasons = new Set();
+  const checkPath = (file) => {
+    if (!file || file === '/dev/null' || file === 'dev/null') return;
+    if (OWNER_ONLY.some((r) => r.test(file))) reasons.add(`owner-only path ${file}`);
+    if (file === 'package.json' || file === 'pnpm-lock.yaml') reasons.add(`dependency file ${file}`);
+    if (/^docs\/components\/.*\.d\.ts$/.test(file)) reasons.add(`public types ${file}`);
+  };
+  files.forEach(checkPath);
   let file = '';
-  for (const line of diff.split('\n')) {
-    const m = line.match(/^\+\+\+ b\/(.*)$/) ?? line.match(/^--- a\/(.*)$/);
-    if (m) {
-      file = m[1];
-      if (OWNER_ONLY.some((r) => r.test(file))) reasons.add(`owner-only path ${file}`);
-      if (file === 'package.json' || file === 'pnpm-lock.yaml') reasons.add(`dependency file ${file}`);
-      if (/^docs\/components\/.*\.d\.ts$/.test(file)) reasons.add(`public types ${file}`);
+  let oldLeft = 0;
+  let newLeft = 0;
+  for (const line of String(diff).split('\n')) {
+    if (oldLeft > 0 || newLeft > 0) { // inside a hunk: every line is content, never a header
+      const c = line[0];
+      if (c === ' ') { oldLeft--; newLeft--; } else if (c === '-') oldLeft--; else if (c === '+') newLeft--; else if (c !== '\\') { oldLeft = 0; newLeft = 0; }
+      if (c === '+' || c === '-') {
+        if (file.startsWith('src/') && exportTypeRe.test(line)) reasons.add(`exported type changed in ${file}`);
+        if (file.startsWith('src/components/') && styleRe.test(line)) reasons.add(`style value changed in ${file}`);
+      }
       continue;
     }
-    if (file.startsWith('src/') && exportTypeRe.test(line)) reasons.add(`exported type changed in ${file}`);
-    if (file.startsWith('src/components/') && styleRe.test(line)) reasons.add(`style value changed in ${file}`);
+    let m;
+    if ((m = line.match(new RegExp(`^diff --git ${PATH} ${PATH}$`)))) {
+      checkPath(stripSide(m[1])); file = stripSide(m[2]); checkPath(file);
+    } else if ((m = line.match(/^(?:rename|copy) (?:from|to) (.*)$/))) checkPath(unquote(m[1]));
+    else if ((m = line.match(/^Binary files (.*) and (.*) differ$/))) { checkPath(stripSide(m[1])); checkPath(stripSide(m[2])); }
+    else if ((m = line.match(/^(?:---|\+\+\+) (.*)$/))) { const f = stripSide(m[1]); checkPath(f); if (f !== '/dev/null') file = f; }
+    else if ((m = line.match(/^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/))) {
+      oldLeft = m[1] === undefined ? 1 : Number(m[1]); newLeft = m[2] === undefined ? 1 : Number(m[2]);
+    }
   }
   return {wouldQualify: reasons.size === 0, reasons: [...reasons]};
 }
@@ -181,11 +240,18 @@ export function mergeReport(diff) {
 // ---- env -------------------------------------------------------------------------------------
 
 export function envCheck(f, owner) {
+  if (!validRunId(f.runId)) return {ok: false, reason: `run id ${JSON.stringify(f.runId)} is not run-<yyyymmddHHMM>`};
+  if (!String(f.markerAuthors ?? '').split(/[\s,]+/).includes(owner)) {
+    return {ok: false, reason: `REVIEW_MARKER_AUTHORS must list ${owner}`};
+  }
   if (!f.authOk) return {ok: false, reason: 'gh is not signed in'};
   if (f.login !== owner) return {ok: false, reason: `gh login is ${f.login || 'unknown'}, expected ${owner}`};
   if (f.tokenPrefix !== 'github_pat_') return {ok: false, reason: 'the gh token is not a fine-grained personal access token'};
   if (!f.canPush) return {ok: false, reason: 'the token has no push access to the repository'};
   if (!f.probePushed) return {ok: false, reason: 'the push probe to auto/probe-<run id> failed'};
+  if (!(f.mainRules ?? []).includes('pull_request')) {
+    return {ok: false, reason: 'main is not protected by a ruleset that requires a pull request (SKILL.md, setup step 0)'};
+  }
   return {ok: true, reason: ''};
 }
 
@@ -210,11 +276,14 @@ const flag = (args, name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
+// Pinned by number (ISSUE_RUNNER_LOG). Without it, exactly one open issue titled "Runner log" must exist.
 function runnerLog() {
-  const list = ghJson('issue', 'list', '--state', 'open', '--label', 'tracking', '--json', 'number,title,body', '--limit', '100');
-  const log = list.find((i) => i.title === 'Runner log');
-  if (!log) throw new Error('no open issue titled "Runner log" with the tracking label: create it first (SKILL.md, setup)');
-  return log;
+  const n = process.env.ISSUE_RUNNER_LOG;
+  if (n) return ghJson('issue', 'view', n, '--json', 'number,title,body');
+  const list = ghJson('issue', 'list', '--state', 'open', '--search', '"Runner log" in:title', '--json', 'number,title,body', '--limit', '100')
+    .filter((i) => i.title === 'Runner log');
+  if (list.length !== 1) throw new Error(`expected one open issue titled "Runner log", found ${list.length}: set ISSUE_RUNNER_LOG (SKILL.md, setup)`);
+  return list[0];
 }
 const setBody = (n, body) => {
   const r = sh('gh', ['issue', 'edit', String(n), '--body-file', '-'], {input: body});
@@ -223,7 +292,7 @@ const setBody = (n, body) => {
 
 async function cmdLock(args) {
   const runId = flag(args, '--run-id');
-  if (!runId) throw new Error('lock needs --run-id');
+  if (!validRunId(runId)) throw new Error('lock needs --run-id run-<yyyymmddHHMM>');
   const renew = args.includes('--renew');
   const log = runnerLog();
   const state = readBlock(log.body, 'runner-state');
@@ -238,6 +307,7 @@ async function cmdLock(args) {
 
 function cmdUnlock(args) {
   const runId = flag(args, '--run-id');
+  if (!validRunId(runId)) throw new Error('unlock needs --run-id run-<yyyymmddHHMM>');
   const log = runnerLog();
   const state = readBlock(log.body, 'runner-state') ?? {};
   if (lockDecision(state.lock, runId, Date.now()) !== 'ours') return {ok: false, reason: 'not our lock'};
@@ -249,13 +319,13 @@ function cmdCursor(args) {
   const log = runnerLog();
   const cur = readBlock(log.body, 'runner-cursor');
   if (args[0] === 'set') {
-    const t = args[1];
-    if (Number.isNaN(Date.parse(t))) throw new Error('cursor set needs an ISO time');
-    setBody(log.number, writeBlock(log.body, 'runner-cursor', {...(cur ?? {}), harvest_cursor: t}));
-    return {ok: true, harvest_cursor: t};
+    const [, t, last = '0'] = args;
+    if (Number.isNaN(Date.parse(t)) || !/^\d+$/.test(last)) throw new Error('cursor set needs an ISO time and a PR number');
+    setBody(log.number, writeBlock(log.body, 'runner-cursor', {...(cur ?? {}), harvest_cursor: t, harvest_last_pr: last}));
+    return {ok: true, harvest_cursor: t, harvest_last_pr: Number(last)};
   }
   if (!cur?.harvest_cursor) throw new Error('Runner log has no runner-cursor block: refusing (SKILL.md, setup)');
-  return {harvest_cursor: cur.harvest_cursor};
+  return {harvest_cursor: cur.harvest_cursor, harvest_last_pr: Number(cur.harvest_last_pr ?? 0)};
 }
 
 function allFromReviewBodies() {
@@ -269,46 +339,58 @@ function allFromReviewBodies() {
 
 function cmdHarvest(args) {
   const dry = args.includes('--dry-run');
-  const cap = Number(flag(args, '--cap') ?? ISSUE_CAP);
-  const {harvest_cursor: since} = cmdCursor([]);
-  const prs = ghJson('pr', 'list', '--state', 'merged', '--search', `merged:>${since}`, '--limit', '200',
-    '--json', 'number,mergedAt,closingIssuesReferences').sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt));
+  const cap = clampCap(flag(args, '--cap'));
+  const {harvest_cursor: since, harvest_last_pr: lastPr} = cmdCursor([]);
+  const repoName = repo();
+  const page = ghJson('pr', 'list', '--state', 'merged', '--search', `merged:>=${since}`, '--limit', '200',
+    '--json', 'number,mergedAt,closingIssuesReferences');
   // gh returns the newest first, so a full page may have dropped the oldest: never advance past them.
-  if (prs.length === 200) throw new Error('200 or more pull requests merged since the cursor: move harvest_cursor forward by hand');
+  if (page.length === 200) throw new Error('200 or more pull requests merged since the cursor: move harvest_cursor forward by hand');
+  const prs = afterCursor(page, since, lastPr);
   const existing = allFromReviewBodies();
   const seen = new Set();
-  const report = {created: [], skipped: [], stopped: null, cursor: since};
+  const report = {created: [], skipped: [], stopped: null, cursor: since, last_pr: lastPr};
+  const advance = (pr) => {
+    report.cursor = pr.mergedAt; report.last_pr = pr.number;
+    if (!dry) cmdCursor(['set', pr.mergedAt, String(pr.number)]); // persisted per PR, so a later throw loses nothing
+  };
   for (const pr of prs) {
-    const linked = (pr.closingIssuesReferences ?? []).map((i) => i.number);
-    const depthOne = linked.some((n) => {
+    const depthOne = depthOneRefs(pr.closingIssuesReferences, repoName).some((n) => {
       const l = ghJson('issue', 'view', String(n), '--json', 'labels').labels.map((x) => x.name);
       return l.includes('from-review') || l.includes('from-triage');
     });
     const x = sh('bash', [REVIEW_CYCLE, 'export-sarif', String(pr.number)]);
-    const action = sarifExit(x.code);
-    if (action === 'stop') { report.stopped = `#${pr.number}: export-sarif exit ${x.code}`; break; }
-    if (action === 'skip') { report.skipped.push(pr.number); report.cursor = pr.mergedAt; continue; }
+    const action = sarifExit(x.code, x.err);
+    if (action === 'stop') { report.stopped = `#${pr.number}: export-sarif exit ${x.code}: ${x.err.split('\n')[0]}`; break; }
+    if (action === 'skip') { report.skipped.push(pr.number); advance(pr); continue; }
     const todo = dedupe(harvestable(JSON.parse(x.out), {depthOne}), existing, seen);
     const {take, complete} = takeWithinCap(todo, report.created.length, cap);
     for (const f of take) {
       if (dry) { report.created.push({pr: pr.number, finding: f.id, dryRun: true}); continue; }
-      const r = sh('gh', ['issue', 'create', '--title', `review finding: ${f.claim.slice(0, 70)}`,
+      const r = sh('gh', ['issue', 'create', '--title', `review finding: ${f.claim.split('\n')[0].slice(0, 70)}`,
         '--label', 'from-review', '--body-file', '-'], {input: issueBody(f, pr.number)});
       if (r.code !== 0) throw new Error(`could not create the issue for ${f.id} of #${pr.number}: ${r.err}`);
       report.created.push({pr: pr.number, finding: f.id, url: r.out});
     }
     if (!complete) { report.stopped = `issue cap ${cap} reached inside #${pr.number}`; break; }
-    report.cursor = pr.mergedAt;
+    advance(pr);
   }
-  if (!dry && report.cursor !== since) cmdCursor(['set', report.cursor]);
   return report;
+}
+
+function openLoopPrs() {
+  return loopPrs(ghJson('pr', 'list', '--state', 'open', '--limit', '200',
+    '--json', 'number,headRefName,isCrossRepository,author,closingIssuesReferences'), OWNER);
+}
+
+function cmdLoopPrs() {
+  return openLoopPrs().map((p) => ({number: p.number, branch: p.headRefName}));
 }
 
 function cmdCandidates() {
   const issues = ghJson('issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title,body,author,labels');
-  const prs = ghJson('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'headRefName,closingIssuesReferences');
-  const linked = new Set(prs.filter((p) => p.headRefName.startsWith('auto/'))
-    .flatMap((p) => (p.closingIssuesReferences ?? []).map((i) => i.number)));
+  const repoName = repo();
+  const linked = new Set(openLoopPrs().flatMap((p) => depthOneRefs(p.closingIssuesReferences, repoName)));
   let log;
   try { log = runnerLog().number; } catch { log = undefined; }
   return pickCandidates(issues, {login: OWNER, runnerLog: log, linked}).map((i) => ({number: i.number, title: i.title}));
@@ -323,25 +405,30 @@ function cmdOrphans(args) {
   });
   const prs = ghJson('pr', 'list', '--state', 'all', '--limit', '1000', '--json', 'headRefName');
   const gone = orphans(branches, prs, Date.now());
-  if (args.includes('--delete')) for (const b of gone) sh('git', ['push', 'origin', '--delete', b]);
-  return {orphans: gone, deleted: args.includes('--delete')};
+  if (!args.includes('--delete')) return {orphans: gone, deleted: []};
+  const deleted = gone.filter((b) => sh('git', ['push', '-q', 'origin', '--delete', b]).code === 0);
+  return {orphans: gone, deleted, ok: deleted.length === gone.length};
 }
 
 function cmdMergeOk(args) {
   const pr = args[0];
+  if (!/^\d+$/.test(String(pr))) throw new Error('merge-ok needs a pull request number');
   const d = gh('pr', 'diff', String(pr));
   if (d.code !== 0) throw new Error(`gh pr diff ${pr} failed: ${d.err}`);
-  return {pr: Number(pr), automerge: 'never in v1 (needs-owner-merge)', ...mergeReport(d.out)};
+  const files = ghJson('pr', 'view', String(pr), '--json', 'files').files.map((f) => f.path);
+  return {pr: Number(pr), automerge: 'never in v1 (needs-owner-merge)', ...mergeReport(d.out, files)};
 }
 
 function cmdEnv(args) {
-  const runId = flag(args, '--run-id') ?? String(Date.now());
+  const runId = flag(args, '--run-id');
   const auth = gh('auth', 'status');
-  const facts = {authOk: auth.code === 0};
-  if (facts.authOk) {
+  const facts = {authOk: auth.code === 0, runId, markerAuthors: process.env.REVIEW_MARKER_AUTHORS ?? ''};
+  if (facts.authOk && validRunId(runId)) {
     facts.login = gh('api', 'user', '--jq', '.login').out;
     facts.tokenPrefix = gh('auth', 'token').out.slice(0, 11); // never printed whole
     facts.canPush = gh('api', `repos/${repo()}`, '--jq', '.permissions.push').out === 'true';
+    const rules = gh('api', `repos/${repo()}/rules/branches/main`, '--jq', '[.[].type]');
+    facts.mainRules = rules.code === 0 ? JSON.parse(rules.out || '[]') : [];
     if (args.includes('--no-probe')) {
       facts.probePushed = true; // --dry-run: no write, so the push path stays unproven this run
     } else {
@@ -360,7 +447,7 @@ function cmdLabels(args) {
 
 const COMMANDS = {
   env: cmdEnv, lock: cmdLock, unlock: cmdUnlock, cursor: cmdCursor, harvest: cmdHarvest,
-  candidates: cmdCandidates, orphans: cmdOrphans, 'merge-ok': cmdMergeOk, labels: cmdLabels,
+  candidates: cmdCandidates, 'loop-prs': cmdLoopPrs, orphans: cmdOrphans, 'merge-ok': cmdMergeOk, labels: cmdLabels,
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
