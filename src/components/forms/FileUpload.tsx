@@ -108,8 +108,8 @@ export function FileUpload({
                   <Text style={[typescale.bodySmall, {color: err ? colors.onErrorContainer : colors.onSurfaceVariant}]}>{meta}</Text>
                   {f.status === 'uploading' ? <LinearProgress value={f.progress || 0} accessibilityLabel={f.name} style={{marginTop: 6}} /> : null}
                 </View>
-                {err && onRetry ? <IconButton variant="standard" disabled={disabled} icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
-                {onRemove ? <IconButton variant="standard" disabled={disabled} icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
+                {err && onRetry ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
+                {onRemove ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
               </View>
             );
           })}
