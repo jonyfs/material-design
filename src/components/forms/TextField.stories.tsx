@@ -182,3 +182,24 @@ export const HitTarget200: Story = {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Clear'})), {height: 48, width: 48});
   },
 };
+
+/* A theme whose body type differs from the defaults, so a field that hard-codes 16/12 is caught. */
+function BigBodyType({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const typescale = {...theme.typescale, bodyLarge: {...theme.typescale.bodyLarge, fontSize: 20, lineHeight: 28}, bodySmall: {...theme.typescale.bodySmall, fontSize: 14, lineHeight: 20}};
+  return <ThemeContext.Provider value={{...theme, typescale} as any}>{children}</ThemeContext.Provider>;
+}
+/** The value and the supporting line take their size from the theme's type scale (bodyLarge, bodySmall), so a theme type change reaches every field (#234). */
+export const ThemeTypeScale: Story = {
+  args: {label: 'Name', value: 'Jane Doe', supporting: 'As shown on your ID', maxLength: 40},
+  decorators: [(Story) => <BigBodyType><Story /></BigBodyType>],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const input = await c.findByRole('textbox');
+    await expect(getComputedStyle(input).fontSize).toBe('20px');
+    await expect(getComputedStyle(input).lineHeight).toBe('28px');
+    const sup = c.getByText('As shown on your ID');
+    await expect(getComputedStyle(sup).fontSize).toBe('14px');
+    await expect(getComputedStyle(c.getByText('8/40')).fontSize).toBe('14px');
+  },
+};
