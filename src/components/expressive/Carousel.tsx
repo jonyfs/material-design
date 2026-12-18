@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, ScrollView, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Multi-browse carousel (M3 Expressive) — a horizontal strip of items at large/medium sizes so the
@@ -36,7 +38,7 @@ export interface CarouselProps {
 const WIDTH = {'multi-browse': 240, hero: 300, uncontained: 200};
 
 const styles = StyleSheet.create({
-  item: {height: 220, borderRadius: 28, overflow: 'hidden', justifyContent: 'flex-end'},
+  item: {height: 220, overflow: 'hidden', justifyContent: 'flex-end'},
   media: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
   /* Sits between media and caption, sized to the caption rather than the tile, so it darkens only what
      it has to. `scrim` is the M3 role for exactly this and it is #000 in every one of the 100 themes,
@@ -46,7 +48,7 @@ const styles = StyleSheet.create({
 });
 
 export function Carousel({items = [], variant = 'multi-browse', onSelect, label = 'Carousel', style}: CarouselProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, typescale, shape} = useTheme();
   const w = WIDTH[variant] || 240;
   return (
     <ScrollView
@@ -63,15 +65,21 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, label 
           <Pressable
             onPress={() => onSelect?.(it, i)}
             accessibilityRole="button"
-            style={[styles.item, {width: variant === 'uncontained' ? 200 : w, backgroundColor: colors.surfaceContainerHigh}]}>
+            style={[styles.item, {width: variant === 'uncontained' ? 200 : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh}]}>
+            {({pressed, hovered, focused}: PressState) => (<>
             {it.media ? <View style={styles.media}>{it.media}</View> : null}
+            {/* Between the media and the caption: the press, hover and focus layer tints the tile, and the caption stays on top. */}
+            <StateLayer color={colors.onSurface} radius={shape.extraLarge} pressed={pressed} hovered={hovered} focused={focused} />
             {it.label ? (
               <View style={styles.caption}>
-                <View pointerEvents="none" style={[styles.scrim, {backgroundColor: colors.scrim, opacity: 0.8}]} />
+                {/* Not click-through: it is inside the Pressable, so a press on it still reaches the item, and the state
+                    layer stays the only click-through tint in the tile. */}
+                <View style={[styles.scrim, {backgroundColor: colors.scrim, opacity: 0.8}]} />
                 <Text style={[typescale.titleMedium, {color: '#fff'}]}>{it.label}</Text>
                 {it.supporting ? <Text style={[typescale.bodySmall, {color: 'rgba(255,255,255,0.85)'}]}>{it.supporting}</Text> : null}
               </View>
             ) : null}
+            </>)}
           </Pressable>
           </View>
         ))}

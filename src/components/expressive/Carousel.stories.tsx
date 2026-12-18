@@ -2,6 +2,8 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {Carousel, CenteredHeroCarousel, UncontainedCarousel} from './Carousel';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expect, fn, userEvent} from 'storybook/test';
 
 const tile = (c: string) => <View style={{flex: 1, backgroundColor: c}} />;
 const items = [
@@ -32,3 +34,15 @@ export const Uncontained: Story = {args: {variant: 'uncontained'}};
 export const HeroHelper: Story = {render: (args) => <CenteredHeroCarousel {...args} />};
 export const UncontainedHelper: Story = {render: (args) => <UncontainedCarousel {...args} />};
 export const CaptionOnly: Story = {args: {items: items.map(({media, ...r}) => r)}};
+/** Each item shows hover, press and focus with a state layer shaped like the tile (extraLarge, 28dp) (#211). */
+export const StateLayers: Story = {
+  args: {items: items.map(({media, ...r}) => r), onSelect: fn()},
+  play: async ({canvasElement, args}) => {
+    const first = canvasElement.querySelector<HTMLElement>('[role="listitem"] [role="button"]')!;
+    await expectStateLayers(first, {radius: 28});
+    /* The caption sits on the scrim, which is no longer click-through: a click there still selects the item. */
+    (args.onSelect as ReturnType<typeof fn>).mockClear();
+    await userEvent.click([...first.querySelectorAll<HTMLElement>('div[dir="auto"]')][0]);
+    await expect(args.onSelect).toHaveBeenCalledTimes(1);
+  },
+};
