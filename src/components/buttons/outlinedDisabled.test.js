@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {outlineStyles} from './outlineTone.js';
 
 /* #230 / #210: a disabled outlined Button or IconButton faded its whole root to 0.5. The content
@@ -29,11 +28,12 @@ test('a disabled outline is drawn in onSurface at 12% on a sibling layer over th
   });
 });
 
-for (const file of ['./Button.tsx', './IconButton.tsx']) {
-  const src = readFileSync(new URL(file, import.meta.url), 'utf8');
-  test(`${file} has no root fade and uses the shared outline tones`, () => {
-    assert.doesNotMatch(src, /opacity: disabled \? 0\.5/);
-    assert.match(src, /outlineStyles\(\{disabled, border: skin\.border, radius, onSurface: colors\.onSurface, disabledContainer: state\.disabledContainer\}\)/);
-    assert.match(src, /opacity: disabled \? state\.disabledContent : 1/);
-  });
-}
+test('the layer inset follows the border width, so the two cannot drift', () => {
+  const o = outlineStyles({disabled: true, border: '#79747E', radius: 20, width: 2, ...tones});
+  assert.equal(o.root.borderWidth, 2);
+  assert.equal(o.layer.borderWidth, 2);
+  for (const k of ['top', 'start', 'end', 'bottom']) assert.equal(o.layer[k], -2);
+});
+
+/* What renders (root opacity 1, content 0.38, layer over the border box) is pinned by the
+   OutlinedDisabled stories in Button.stories.tsx and IconButton.stories.tsx. */

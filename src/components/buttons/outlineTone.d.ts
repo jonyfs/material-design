@@ -6,5 +6,5 @@ export interface OutlineStyles {
   };
 }
 export function outlineStyles(args: {
-  disabled: boolean; border: string; radius: number; onSurface: string; disabledContainer: number;
+  disabled: boolean; border: string; radius: number; onSurface: string; disabledContainer: number; width?: number;
 }): OutlineStyles;

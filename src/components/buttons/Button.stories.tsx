@@ -7,6 +7,7 @@ import {Button} from './Button';
 import {Icon} from '../core/Icon';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 
 const meta = {
   title: 'Buttons/Button',
@@ -38,6 +39,14 @@ export const Disabled: Story = {
   play: async ({canvasElement}) => {
     const button = within(canvasElement).getByRole('button', {name: 'Save changes'});
     await expect(button).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+/** Web: a disabled outlined button keeps its root at full opacity, fades the label once to 38%, and
+ *  draws the outline in onSurface at 12% over exactly the button's border box (#230). */
+export const OutlinedDisabled: Story = {
+  args: {variant: 'outlined', disabled: true},
+  play: async ({canvasElement}) => {
+    await expectOutlinedDisabledTones(await within(canvasElement).findByRole('button', {name: 'Save changes'}));
   },
 };
 export const EnabledNotAriaDisabled: Story = {

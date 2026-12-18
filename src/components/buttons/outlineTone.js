@@ -6,16 +6,17 @@
  * 12% goes on a sibling layer that redraws the border, never on the root: fading the root would
  * multiply with the content's own 38% and land the label near 19%.
  *
- * The root keeps a transparent 1dp border so a disabled button is the same size as an enabled one,
- * and the layer sits at -1 on every side because absolute children are placed inside the border.
+ * The root keeps a transparent border of the same width so a disabled button is the same size as an
+ * enabled one, and the layer is inset by -width because absolute children are placed inside the
+ * border. Both come from `width`, so they cannot drift apart.
  */
-export function outlineStyles({disabled, border, radius, onSurface, disabledContainer}) {
-  if (!disabled) return {root: {borderWidth: 1, borderColor: border}, layer: null};
+export function outlineStyles({disabled, border, radius, onSurface, disabledContainer, width = 1}) {
+  if (!disabled) return {root: {borderWidth: width, borderColor: border}, layer: null};
   return {
-    root: {borderWidth: 1, borderColor: 'transparent'},
+    root: {borderWidth: width, borderColor: 'transparent'},
     layer: {
-      position: 'absolute', top: -1, start: -1, end: -1, bottom: -1,
-      borderWidth: 1, borderColor: onSurface, borderRadius: radius, opacity: disabledContainer,
+      position: 'absolute', top: -width, start: -width, end: -width, bottom: -width,
+      borderWidth: width, borderColor: onSurface, borderRadius: radius, opacity: disabledContainer,
     },
   };
 }
