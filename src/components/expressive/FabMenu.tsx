@@ -29,7 +29,8 @@ export interface FabMenuProps {
 const styles = StyleSheet.create({
   wrap: {alignItems: 'flex-end', gap: 12, alignSelf: 'flex-start'},
   item: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  pill: {flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, paddingHorizontal: 20, borderRadius: 16},
+  /* minHeight, not height: at large text sizes the label grows the pill instead of overflowing it. */
+  pill: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingHorizontal: 20, borderRadius: 16},
 });
 
 export function FabMenu({items = [], open = false, icon, closeIcon, onToggle, openLabel = 'Open menu', closeLabel = 'Close menu', style}: FabMenuProps) {

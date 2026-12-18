@@ -236,8 +236,7 @@ export function MaterialShape({name = 'circle', size = 96, color, children, acce
       warnedMask = true;
       console.warn(
         '[MaterialShape] Clipping children to a shape needs @react-native-masked-view/masked-view on ' +
-        'React Native — react-native-svg can clip SVG content but not RN views. Rendering unclipped. ' +
-        'See MaterialShape.prompt.md for the mask recipe.'
+        'React Native — react-native-svg can clip SVG content but not RN views. Rendering unclipped.'
       );
     }
     return <View {...a11y} style={[{width: size, height: size, backgroundColor: fill}, style]}>{children}</View>;
