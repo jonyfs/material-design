@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import T from './chartText';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -267,13 +268,24 @@ export interface ParetoChartProps {
 export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '', title, accessibilityLabel, style}: ParetoChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const padL = 34, padR = 40, padT = 12, padB = 20;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const data = [...rows].sort((a, b) => b.value - a.value);
   const total = data.reduce((s, r) => s + Math.max(0, r.value), 0) || 1;
   const hi = Math.max(1, ...data.map(r => r.value));
+  /* Both gutters carry their axis: counts on the left, the cumulative percentage on the right, each sized for
+     the labels it prints. They were reserved and left blank. Categories print under the bars. */
+  const barTicks: number[] = U.ticks(0, hi, 4), pctTicks = [0, 25, 50, 75, 100];
+  /* The count axis ends on a tick at or above the tallest bar, so the top of the scale is labelled. */
+  const top = barTicks[barTicks.length - 1] ?? hi;
+  if (top < hi) barTicks.push(+(top + (barTicks[1] ?? hi) - (barTicks[0] ?? 0)).toFixed(10));
+  const barMax = barTicks[barTicks.length - 1] ?? hi;
+  const padL = Math.max(28, T.tickLabelWidth(T.formatTicks(barTicks, {unit}), LABEL_CHAR_W));
+  /* '%' is wider than the average glyph LABEL_CHAR_W assumes: "100%" measured 33px in a 32px box in CI's Linux
+     font and was cut, so the percent gutter carries 15% headroom. */
+  const padR = Math.max(28, T.tickLabelWidth(T.formatTicks(pctTicks, {unit: '%'}), LABEL_CHAR_W * 1.15));
+  const padT = 12, padB = 4;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const slot = iw / Math.max(1, data.length);
-  const syBar = U.scale(0, hi, padT + ih, padT);
+  const syBar = U.scale(0, barMax, padT + ih, padT);
   const syPct = U.scale(0, 100, padT + ih, padT);
   let run = 0;
   const cum = data.map(r => { run += Math.max(0, r.value); return (run / total) * 100; });
@@ -288,6 +300,9 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
         data.map((r, i) => `${r.label || 'item'}: ${r.value}${unit}, cumulative ${Math.round(cum[i] ?? NaN)} percent`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
+          {barTicks.map((t, i) => (
+            <SvgLine key={'g' + i} x1={padL} y1={syBar(t)} x2={padL + iw} y2={syBar(t)} stroke={colors.outlineVariant} strokeWidth={1} />
+          ))}
           <SvgLine x1={padL} y1={syPct(threshold)} x2={padL + iw} y2={syPct(threshold)}
             stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           {data.map((r, i) => (
@@ -298,6 +313,18 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
           <Path d={U.linePath(pts)} fill="none" stroke={U.seriesColor(colors, 1)} strokeWidth={2.5} strokeLinecap="round" />
           {pts.map((p, i) => <Circle key={i} cx={p[0]} cy={p[1]} r={3.5} fill={colors.surface} stroke={U.seriesColor(colors, 1)} strokeWidth={2} />)}
         </Svg>
+      ) : null}
+      {/* No legend: the two series are different marks (bars and a line with dots), and each has its own
+          labelled axis, counts on the left and percent on the right. */}
+      {w > 0 && data.length ? <YAxisLabels ticks={barTicks} toY={syBar} gutter={padL} unit={unit} /> : null}
+      {w > 0 && data.length ? <YAxisLabels ticks={pctTicks} toY={syPct} gutter={padR} unit="%" side="right" /> : null}
+      {w > 0 && data.length ? (
+        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', right: padR + 4,
+          top: syPct(threshold) - 17, color: colors.onSurfaceVariant}]}>{`${threshold}%`}</Text>
+      ) : null}
+      {w > 0 && data.length ? (
+        <XAxisLabels labels={data.map(r => r.label || '')} plotWidth={iw} pitch={slot}
+          xAt={i => padL + slot * i + slot / 2} containerWidth={w} />
       ) : null}
     </View>
   );

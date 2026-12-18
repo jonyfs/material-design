@@ -58,6 +58,20 @@ export const Slope: Story = {render: () => <SlopeChart series={slopeSeries} stop
 export const SlopeEmpty: Story = {render: () => <SlopeChart series={[]} stops={[]} />};
 export const Bump: Story = {render: () => <BumpChart series={slopeSeries} stops={['2022', '2023', '2024', '2025']} title="Rank by year" />};
 export const Pareto: Story = {render: () => <ParetoChart rows={paretoRows} threshold={80} title="Bug reports by cause" />};
+/**
+ * The gutters carry numbers: counts on the left, the cumulative percentage on the right, the categories under
+ * the bars and the threshold named on its line. They were reserved and left empty.
+ */
+export const ParetoAxes: Story = {
+  render: () => <ParetoChart rows={paretoRows} threshold={80} title="Bug reports by cause" />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const text of ['150', '100', '0', '100%', '50%', 'Crash', 'Typos', '80%']) {
+      const els = await c.findAllByText(text);
+      for (const el of els) await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    }
+  },
+};
 export const ParetoEmpty: Story = {render: () => <ParetoChart rows={[]} />};
 export const PopulationPyramid: Story = {render: () => <PopulationPyramidChart rows={pyramidRows} leftLabel="Women" rightLabel="Men" unit="%" title="Age distribution" />};
 /** `height` sizes the pyramid, header row included. */
