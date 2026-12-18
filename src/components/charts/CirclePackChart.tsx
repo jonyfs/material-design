@@ -1,9 +1,10 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, labelTextWidth} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
 
 /**
  * Hierarchy and text shapes — circle pack, icicle, word cloud, activity rings, spiral.
@@ -39,24 +40,30 @@ export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No 
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
   const cx = size / 2, cy = size / 2;
   // Total circle area fills ~62% of the box; the rest is the packing slack circles inevitably leave.
-  const areaBudget = Math.PI * (size / 2) ** 2 * 0.62;
-  const rOf = (v: number) => Math.sqrt((Math.max(0, v) / total) * areaBudget / Math.PI);
-
-  const placed: {x: number; y: number; r: number; i: number}[] = [];
-  sorted.forEach((n, i) => {
-    const r = rOf(n.value);
-    if (!i) { placed.push({x: cx, y: cy, r, i}); return; }
-    // Spiral outward until nothing overlaps — deterministic, unlike a random-restart packer.
-    for (let t = 0; t < 4000; t++) {
-      const a = t * 0.5, rad = 2 + t * 0.32;
-      const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
-      if (x - r < 0 || x + r > size || y - r < 0 || y + r > size) continue;
-      if (placed.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + 1.5) ** 2)) {
-        placed.push({x, y, r, i});
-        return;
+  const layout = (fill: number) => {
+    const areaBudget = Math.PI * (size / 2) ** 2 * fill;
+    const rOf = (v: number) => Math.sqrt((Math.max(0, v) / total) * areaBudget / Math.PI);
+    const out: {x: number; y: number; r: number; i: number}[] = [];
+    sorted.forEach((n, i) => {
+      const r = rOf(n.value);
+      if (!i) { out.push({x: cx, y: cy, r, i}); return; }
+      // Spiral outward until nothing overlaps — deterministic, unlike a random-restart packer.
+      for (let t = 0; t < 4000; t++) {
+        const a = t * 0.5, rad = 2 + t * 0.32;
+        const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
+        if (x - r < 0 || x + r > size || y - r < 0 || y + r > size) continue;
+        if (out.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + 1.5) ** 2)) {
+          out.push({x, y, r, i});
+          return;
+        }
       }
-    }
-  });
+    });
+    return out;
+  };
+  /* A node the spiral cannot fit was dropped without a trace (two equal nodes drew one circle), so the circles
+     shrink until every node is placed. Areas stay proportional: one scale for all of them. */
+  let placed = layout(0.62);
+  for (let fill = 0.62 * 0.85; placed.length < sorted.length && fill > 0.05; fill *= 0.85) placed = layout(fill);
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
@@ -141,7 +148,7 @@ export function IcicleChart({root, height = 180, depth = 3, title, accessibility
       {bands.filter(b => b.w > 44 && b.label).map((b, i) => (
         <Text key={i} numberOfLines={1} pointerEvents="none"
           style={[typescale.labelSmall, {position: 'absolute', left: b.x + 5, top: b.d * rowH + rowH / 2 - 8,
-            width: b.w - 10, color: colors.onSurface}]}>{b.label}</Text>
+            width: b.w - 10, color: T.readableOn(T.blend(U.seriesColor(colors, b.ci), colors.surface, 1 - b.d * 0.22), [colors.onSurface, colors.surface])}]}>{b.label}</Text>
       ))}
     </View>
   );
@@ -273,9 +280,7 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
      on the left, centred at top and bottom. The band is the room the widest of them needs along its spoke. */
   const labelH = 14;
   const phase = (i: number) => -Math.PI / 2 + (i / Math.max(1, labels.length)) * Math.PI * 2;
-  /* LABEL_CHAR_W is an average: a label with wide letters ("February" in CI's Linux Roboto) measured 61 in a
-     60 box and was cut, so the box carries 15% headroom over the estimate. */
-  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, Math.ceil(String(l).length * LABEL_CHAR_W * 1.15) + 8));
+  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, labelTextWidth(l) + 8));
   const band = labels.length ? Math.min(size * 0.3, labels.reduce((m, l, i) => {
     const cos = Math.abs(Math.cos(phase(i)));
     return Math.max(m, cos > 0.3 ? widthOf(l) * cos : labelH);

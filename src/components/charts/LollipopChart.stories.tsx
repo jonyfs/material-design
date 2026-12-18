@@ -1,4 +1,5 @@
 import {expect, within} from 'storybook/test';
+import {contrastRatio} from './chartText';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {LollipopChart, DumbbellChart, SlopeChart, BumpChart, ParetoChart, PopulationPyramidChart, TornadoChart} from './LollipopChart';
@@ -55,6 +56,52 @@ export const DumbbellFixedHeight: Story = {
 };
 export const DumbbellEmpty: Story = {render: () => <DumbbellChart rows={[]} />};
 export const Slope: Story = {render: () => <SlopeChart series={slopeSeries} stops={['2022', '2023', '2024', '2025']} title="Score by year" />};
+
+/** The first opaque background behind `el`, as a CSS colour (the page is white when none is set). */
+const bgBehind = (el: Element): string => {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const c = getComputedStyle(n).backgroundColor;
+    if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c;
+  }
+  return 'rgb(255, 255, 255)';
+};
+const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+const CLOSE_SERIES = [
+  {label: 'North', data: [50, 70]}, {label: 'South', data: [51, 40]}, {label: 'East', data: [52, 71]},
+  {label: 'West', data: [20, 30]}, {label: 'Central', data: [21, 31]}, {label: 'Coast', data: [80, 60]},
+];
+/**
+ * End labels stay legible and apart: the start names were painted in their series colour, below 4.5:1 for some
+ * roles, and series that start or end close together printed on top of each other.
+ */
+export const SlopeLabelsReadable: Story = {
+  render: () => <SlopeChart series={CLOSE_SERIES} stops={['2024', '2025']} title="Share by region" />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const names = CLOSE_SERIES.map(s => c.getByText(s.label));
+    const values = CLOSE_SERIES.map(s => c.getByText(String(s.data[1])));
+    for (const group of [names, values]) {
+      for (const el of group) {
+        await expect(contrastRatio(getComputedStyle(el).color, bgBehind(el))).toBeGreaterThanOrEqual(4.5);
+      }
+      const rects = group.map(el => el.getBoundingClientRect());
+      for (let a = 0; a < rects.length; a++) for (let b = a + 1; b < rects.length; b++) {
+        await expect(overlaps(rects[a]!, rects[b]!)).toBe(false);
+      }
+    }
+  },
+};
+/** A long value prints on one line next to its row: the fixed 40dp value box wrapped "1234.5%" onto two. */
+export const LongValues: Story = {
+  args: {rows: [{label: 'North', value: 123456.5}, {label: 'South', value: 98000.25}, {label: 'East', value: 7.5}], unit: '%'},
+  play: async ({canvasElement}) => {
+    for (const text of ['123456.5%', '98000.25%', '7.5%']) {
+      const el = within(canvasElement).getByText(text);
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+      await expect(el.getBoundingClientRect().height).toBeLessThanOrEqual(20);
+    }
+  },
+};
 export const SlopeEmpty: Story = {render: () => <SlopeChart series={[]} stops={[]} />};
 export const Bump: Story = {render: () => <BumpChart series={slopeSeries} stops={['2022', '2023', '2024', '2025']} title="Rank by year" />};
 export const Pareto: Story = {render: () => <ParetoChart rows={paretoRows} threshold={80} title="Bug reports by cause" />};
