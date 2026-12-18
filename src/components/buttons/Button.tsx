@@ -135,7 +135,8 @@ export function Button({
   const tint = (node: React.ReactNode) =>
     React.isValidElement(node)
       ? React.cloneElement(node as IconElement, {
-          color: (node as IconElement).props.color ?? (disabled ? colors.onSurface : skin.content),
+          /* Disabled wins over a caller colour: M3 disables content as on-surface at 38% (#210), as IconButton does. */
+          color: disabled ? colors.onSurface : (node as IconElement).props.color ?? skin.content,
           size: (node as IconElement).props.size ?? s.icon,
         })
       : node;
@@ -191,7 +192,7 @@ export function Button({
             />
           ) : null}
           {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
-          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
+          {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           ) : null}
