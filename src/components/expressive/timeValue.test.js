@@ -10,7 +10,6 @@ test('normalizeTime: in-range values pass through unchanged', () => {
 
 test('normalizeTime: hour is clamped to 1-12 and minute to 0-59, the same clamp the keyboard fields apply', () => {
   assert.equal(normalizeTime({hour: 13, minute: 0, period: 'AM'}).hour, 12);
-  assert.equal(normalizeTime({hour: 0, minute: 0, period: 'AM'}).hour, 1);
   assert.equal(normalizeTime({hour: -1, minute: 0, period: 'AM'}).hour, 1);
   assert.equal(normalizeTime({hour: 9, minute: 75, period: 'AM'}).minute, 59);
   assert.equal(normalizeTime({hour: 9, minute: -1, period: 'AM'}).minute, 0);
@@ -43,4 +42,10 @@ test('nearestMinuteTick: the dial marks the closest 5-minute tick, wrapping 58 t
   assert.equal(nearestMinuteTick(33), 35);
   assert.equal(nearestMinuteTick(58), 0);
   assert.equal(nearestMinuteTick(0), 0);
+});
+
+test('normalizeTime: hour 0 is 12 on a 12-hour clock (12 AM), not 1', () => {
+  assert.deepEqual(normalizeTime({hour: 0, minute: 15, period: 'AM'}), {hour: 12, minute: 15, period: 'AM'});
+  assert.equal(normalizeTime({hour: 0, minute: 0, period: 'PM'}).hour, 12);
+  assert.equal(normalizeTime({hour: 0.4, minute: 0, period: 'AM'}).hour, 12);
 });
