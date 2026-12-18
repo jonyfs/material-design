@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, labelTextWidth} from './ChartAxis';
 import type {TextStyle} from 'react-native';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -292,7 +292,7 @@ export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent 
   const labelW = 52;
   const n = nodes.length;
   /* Room for the longest column name read upward (at most the 52dp the row names get), plus a 4dp gap to the grid. */
-  const headerH = Math.min(labelW, Math.max(...nodes.map(k => String(k).length), 1) * LABEL_CHAR_W + 6) + 4;
+  const headerH = Math.min(labelW, Math.max(...nodes.map(k => labelTextWidth(String(k))), 0) + 6) + 4;
   const size = Math.max(0, n * (cell + gap) - gap);
   const idx = new Map(nodes.map((k, i) => [k, i]));
   const grid = nodes.map(() => new Array(n).fill(0));

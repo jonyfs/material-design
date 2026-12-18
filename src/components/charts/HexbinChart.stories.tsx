@@ -118,4 +118,15 @@ export const MatrixColumnLabels: Story = {
     }
   },
 };
+/** Column names of wide glyphs print whole: the header height came from an average glyph width. */
+export const MatrixWideColumnLabels: Story = {
+  render: () => <MatrixChart nodes={['MWM', 'WWW', 'MMW']} links={[{from: 'MWM', to: 'WWW', value: 2}, {from: 'WWW', to: 'MMW', value: 1}]} title="Wide names" />,
+  play: async ({canvasElement}) => {
+    for (const name of ['MWM', 'WWW', 'MMW']) {
+      const col = within(canvasElement).getAllByText(name).find(el => el.closest('[data-testid="matrix-col"]'));
+      await expect(col).toBeTruthy();
+      await expect(col!.scrollWidth).toBeLessThanOrEqual(col!.clientWidth);
+    }
+  },
+};
 export const MatrixEmpty: Story = {render: () => <MatrixChart nodes={[]} links={[]} />};
