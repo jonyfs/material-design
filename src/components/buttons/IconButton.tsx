@@ -20,7 +20,13 @@ import {outlineStyles} from './outlineTone.js';
  */
 export interface IconButtonProps {
   variant?: 'standard' | 'filled' | 'tonal' | 'outlined';
+  /**
+   * The glyph. A colour set on it is kept while the button is unselected and enabled; otherwise the
+   * variant tint fills it in. Selected swaps the container, so there the icon's own colour is ignored:
+   * a toggle that wants a custom selected colour sets it on `selectedIcon`.
+   */
   icon?: React.ReactNode;
+  /** The glyph shown when `selected`. A colour set on it is kept while selected and enabled. */
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
@@ -77,9 +83,15 @@ export function IconButton({
   const hasContainer = skin.container !== 'transparent';
 
   const glyph = selected && selectedIcon ? selectedIcon : icon;
+  /* `??`, as in Button: the variant tint fills in a colour the caller left out and never overwrites
+     one the caller set. Two exceptions. Disabled: M3 disables content as on-surface at 38% (#210),
+     whatever colour it had, and the wrapper below supplies the 38%. Selected without a `selectedIcon`:
+     the container changes under the same icon, so a colour picked for the unselected container (say
+     primary on surfaceContainerHighest) would vanish on the selected one (primary on primary). */
+  const callerColor = !selected || selectedIcon ? (glyph as IconElement | undefined)?.props?.color : undefined;
   const tinted = React.isValidElement(glyph)
     ? React.cloneElement(glyph as IconElement, {
-        color: disabled ? colors.onSurface : skin.content,
+        color: disabled ? colors.onSurface : callerColor ?? skin.content,
         size: (glyph as IconElement).props.size ?? Math.round(size * 0.6),
       })
     : glyph;
