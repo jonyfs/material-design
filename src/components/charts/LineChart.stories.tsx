@@ -1,3 +1,4 @@
+import {expect, within} from 'storybook/test';
 import {View} from '../../rn';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
@@ -35,6 +36,17 @@ export const AutoBaseline: Story = {args: {baseline: 'auto'}};
 export const ColorOnly: Story = {args: {distinguishBy: 'color'}};
 export const ManyPoints: Story = {args: {series: manyPointsSeries, labels: manyLabels, title: 'Daily active users'}};
 export const LongLabels: Story = {args: {labels: months.map(m => `${m} fiscal period`)}};
+/**
+ * A narrow range away from zero: the y labels need a decimal ("1002.5"), and the gutter is sized for the labels
+ * it prints. It was sized for "1k", so every label was clipped to "10…".
+ */
+export const NarrowRangeAxis: Story = {
+  args: {series: [{label: 'Index', data: [1000, 1004, 1003, 1008, 1010]}], labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], baseline: 'auto', unit: '', title: 'Index level'},
+  play: async ({canvasElement}) => {
+    const label = await within(canvasElement).findByText('1002.5');
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  },
+};
 export const Empty: Story = {args: {series: [], labels: []}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 export const Area: Story = {render: () => <AreaChart series={revenueSeries} labels={months} curve="smooth" title="Monthly revenue" />};
