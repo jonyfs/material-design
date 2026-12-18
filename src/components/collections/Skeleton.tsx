@@ -31,10 +31,13 @@ export interface SkeletonProps {
   style?: object;
 }
 
-function usePulse() {
+/** `enabled: false` starts nothing: a Skeleton inside a SkeletonGroup renders the group's pulse, so its own
+ *  loop would only burn a frame callback per bar. */
+function usePulse(enabled = true) {
   const reduced = useReducedMotion();
   const v = React.useRef(new Animated.Value(1)).current;
   React.useEffect(() => {
+    if (!enabled) return;
     if (reduced) { v.setValue(0.75); return; }
     const ease = Easing.inOut(Easing.ease);
     const loop = Animated.loop(Animated.sequence([
@@ -43,7 +46,7 @@ function usePulse() {
     ]));
     loop.start();
     return () => loop.stop();
-  }, [reduced]);
+  }, [reduced, enabled]);
   return v;
 }
 
@@ -54,7 +57,7 @@ const PulseContext = React.createContext<Animated.Value | null>(null);
 export function Skeleton({variant = 'text', lines = 1, width, height, aspectRatio = 16 / 9, style}: SkeletonProps) {
   const {colors, shape} = useTheme();
   const shared = React.useContext(PulseContext);
-  const own = usePulse();
+  const own = usePulse(!shared);
   const opacity = shared || own;
   const fill = {backgroundColor: colors.surfaceContainerHighest};
   /* `as const` keeps the literals literal: inferred, `importantForAccessibility` widens to `string` and

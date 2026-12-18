@@ -19,8 +19,9 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
   compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
+  eventName(shown: string[], parts: string[], time?: string): string;
 };
-const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE} = CP;
+const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName} = CP;
 
 /**
  * Calendar — React Native.
@@ -269,24 +270,33 @@ function useFormat(locale: string, tz: string, hour12?: boolean) {
 }
 type Fmt = ReturnType<typeof useFormat>;
 
-function whenText(o: Occ, fmt: Fmt, S: Strings) {
-  if (o.allDay) {
-    const last = CC.addDays(o.endKey, -1);
-    return o.startKey === last ? `${fmt.full(o.startKey)} · ${str(S, 'allDay')}` : `${fmt.range(o.startKey, last)} · ${str(S, 'allDay')}`;
-  }
-  const sameDay = o.startKey === CC.addDays(o.endKey, -1);
-  return sameDay ? `${fmt.full(o.startKey)} · ${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}` : `${fmt.med(o.startKey)} ${fmt.time(o.startMs)} – ${fmt.med(CC.addDays(o.endKey, -1))} ${fmt.time(o.endMs)}`;
+/** When an event happens, as the time first and the date second: a time grid shows the time right after
+    the title, so the name says it there too. A timed event across days carries its dates in the time. */
+function whenParts(o: Occ, fmt: Fmt, S: Strings): {time: string; date: string} {
+  const last = CC.addDays(o.endKey, -1);
+  if (o.allDay) return {time: str(S, 'allDay'), date: o.startKey === last ? fmt.full(o.startKey) : fmt.range(o.startKey, last)};
+  return o.startKey === last
+    ? {time: `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, date: fmt.full(o.startKey)}
+    : {time: `${fmt.med(o.startKey)} ${fmt.time(o.startMs)} – ${fmt.med(last)} ${fmt.time(o.endMs)}`, date: ''};
 }
-/** The spoken name of an event: the web's `ariaFor`, word for word. Status is a word, never colour alone. */
-function spokenFor(o: Occ, fmt: Fmt, S: Strings, calName?: string) {
-  const parts = [o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled')), whenText(o, fmt, S)];
+/** The details sheet's "when" line: date first, then time. */
+function whenText(o: Occ, fmt: Fmt, S: Strings) {
+  const {time, date} = whenParts(o, fmt, S);
+  return date ? `${date} · ${time}` : time;
+}
+const titleOf = (o: Occ, S: Strings) => (o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled')));
+/** The spoken name of an event, word for word the web's `ariaFor`: title, time, date, place, calendar, status (a word, never colour alone).
+    `shown` is the text the view draws on the event, in its order: the name starts with it (WCAG 2.5.3). */
+function spokenFor(o: Occ, fmt: Fmt, S: Strings, calName?: string, shown: string[] = []) {
+  const {time, date} = whenParts(o, fmt, S);
+  const parts = [titleOf(o, S), time, date];
   if (o.location && !o.busyOnly) parts.push(o.location);
   if (calName) parts.push(calName);
   if (o.status === 'tentative') parts.push(str(S, 'tentative'));
   if (o.status === 'cancelled') parts.push(str(S, 'cancelled'));
   if (o.recurringId != null || o.rrule) parts.push(str(S, 'recurring'));
   if (o.editable === false) parts.push(str(S, 'readOnly'));
-  return parts.join(', ');
+  return eventName(shown, parts, time);
 }
 
 /* ── reduced motion: the seam's hook when it has one, AccessibilityInfo otherwise ─────────────── */
@@ -947,6 +957,14 @@ function Line({icon, text}: {icon: string; text: string}) {
 }
 
 /* ── an event in a time grid ─────────────────────────────────────────────────────────────────── */
+/* A space between two Texts drawn side by side or stacked. Without it the visible text a name-in-label check reads
+   runs the words together ("Team standup9:00 AM"), and the accessible name "Team standup, 9:00 AM – 9:30 AM" does
+   not contain "standup9" (axe label-content-name-mismatch, WCAG 2.5.3, #209). Absolute, so it takes no room and
+   joins no flex gap; it is not announced because the button carries its own name. Same fix as NavigationBar. */
+function WordGap() {
+  return <Text style={styles.wordGap}>{' '}</Text>;
+}
+
 function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
   o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
@@ -967,7 +985,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
       ref={(n: unknown) => { ref.current = n as Focusable; register(n as Focusable); }}
       onPress={() => openEvent(o, ref.current)}
       accessibilityRole="button"
-      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined)}
+      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined, renderEvent ? [] : o.allDay ? [title] : [title, fmt.time(o.startMs)])}
       accessibilityState={{selected: on}}
       accessibilityActions={actions}
       onAccessibilityAction={(e: {nativeEvent: {actionName: string}}) => {
@@ -994,6 +1012,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
           <Text numberOfLines={short ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
             {o.editable === false ? <Icon name="lock" size={12} color={c.fg} /> : null}{title}
           </Text>
+          {!o.allDay ? <WordGap /> : null}
           {!o.allDay ? <Text style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0, flexShrink: 0}]}>{fmt.time(o.startMs)}</Text> : null}
         </View>
       )}
@@ -1104,7 +1123,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
               const c = sh.colorsFor(b.occ);
               return (
                 <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
-                  accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined)}
+                  accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}
                   style={[styles.bar, {top: 2 + b.lane * (barH + 2), height: barH, ...(props.rtl ? {right: b.start * colW + 2} : {left: b.start * colW + 2}), width: b.span * colW - 4, backgroundColor: c.bg, borderRadius: shape.small,
                     borderStartColor: c.accent, borderStartWidth: 4}]}>
                   <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
@@ -1267,7 +1286,8 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                   const filled = o.allDay || b.span > 1;
                   return (
                     <Pressable key={o.key + row[0]} onPress={() => openEvent(o)} accessibilityRole="button" {...web({tabIndex: -1})}
-                      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined)}
+                      accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined,
+                        filled || width >= 600 ? [...(!filled ? [fmt.time(o.startMs)] : []), titleOf(o, S)] : [])}
                       style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, ...(props.rtl ? {right: b.start * cellW + 2} : {left: b.start * cellW + 2}), width: b.span * cellW - 4, borderRadius: shape.extraSmall,
                         backgroundColor: filled ? (o.endMs < nowMs ? c.past : c.bg) : 'transparent'}]}>
                       {!filled ? <View style={[styles.dot, {backgroundColor: c.accent}]} /> : null}
@@ -1390,14 +1410,17 @@ function ListView(props: Shared & {date: string; query: string}) {
         const o = r.item!; const c = colorsFor(o);
         return (
           <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button"
-            accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined)}
+            accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined,
+              [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])}
             style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent'}]}>
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
+            <WordGap />
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
             <View style={{flex: 1}}>
               <Text numberOfLines={1} style={[typescale.bodyLarge, {color: o.endMs < nowMs ? colors.onSurfaceVariant : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                 {o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
               </Text>
+              {o.location && !o.busyOnly && density !== 'compact' ? <WordGap /> : null}
               {o.location && !o.busyOnly && density !== 'compact' ? <Text numberOfLines={1} style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{o.location}</Text> : null}
             </View>
             {o.editable === false ? <Icon name="lock" size={16} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'readOnly')} /> : null}
@@ -1461,7 +1484,7 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                     const hgt = (rowH - 4) / b.cols;
                     return (
                       <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
-                        accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined)}, ${str(S, 'resource')} ${it.r.name}`}
+                        accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}, ${str(S, 'resource')} ${it.r.name}`}
                         style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, left: (b.top / 60) * hourW + 1, width: Math.max(8, (b.height / 60) * hourW - 2),
                           backgroundColor: b.occ.endMs < nowMs ? c.past : c.bg, borderRadius: shape.small, borderStartColor: c.accent, borderStartWidth: 4}]}>
                         <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
@@ -1552,6 +1575,7 @@ const styles = StyleSheet.create({
   hourLabel: {position: 'absolute', end: 6, textAlign: 'right'},
   event: {position: 'absolute', paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden'},
   eventRow: {flexDirection: 'row', alignItems: 'center'},
+  wordGap: {position: 'absolute'},
   bar: {position: 'absolute', paddingHorizontal: 6, justifyContent: 'center', overflow: 'hidden'},
   more: {position: 'absolute', height: 20, alignItems: 'center', justifyContent: 'center'},
   now: {position: 'absolute', left: 0, right: 0, height: 2},

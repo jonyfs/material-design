@@ -23,6 +23,14 @@ export const Default: Story = {};
 export const Indeterminate: Story = {args: {indeterminate: true}};
 export const Complete: Story = {args: {value: 1}};
 
+/* #232: a bar without `accessibilityLabel` is still named, not an anonymous "progress bar". */
+export const UnlabelledIsNamed: Story = {
+  args: {accessibilityLabel: undefined},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-valuenow', '60');
+  },
+};
+
 let spy: ReturnType<typeof countAnimated>;
 const spyLoop = () => { spy = countAnimated(Animated, ['loop']); return spy.restore; };
 const parts = (canvas: HTMLElement) => {

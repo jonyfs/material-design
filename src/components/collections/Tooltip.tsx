@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
 import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
-import {useTheme} from '../../theme/ThemeProvider';
+import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
 
@@ -21,9 +21,9 @@ import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
  * as its own region. Giving a rich tooltip `role="tooltip"` hides its actions from assistive tech,
  * which is the failure this split exists to prevent.
  *
- * Positioning is the caller's. This renders the bubble and an optional caret; where it sits relative to
- * its trigger needs a measured rect, and a component that guesses produces tooltips off the edge of the
- * screen. `placement` only points the caret and applies the 8dp offset in that direction.
+ * Positioning is the caller's. This renders the bubble only (no caret); where it sits relative to its
+ * trigger needs a measured rect, and a component that guesses produces tooltips off the edge of the
+ * screen. `placement` only applies the 8dp offset on the side facing the trigger.
  */
 export interface TooltipProps {
   open?: boolean;

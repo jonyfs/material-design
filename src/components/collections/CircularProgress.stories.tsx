@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, within} from 'storybook/test';
-import {Animated} from 'react-native';
+import {Animated, View} from 'react-native';
 import {countAnimated, wait} from '../../testing/motionProbe';
 import {CircularProgress} from './CircularProgress';
 
@@ -48,5 +48,31 @@ export const SpinsUnderFullMotion: Story = {
   play: async ({canvasElement}) => {
     await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-busy', 'true');
     await expect(spy.calls.loop).toBeGreaterThan(0);
+  },
+};
+
+/* #232: the determinate arc (`renderArc`) is a progressbar carrying its value, not a bare View. */
+export const DeterminateArc: Story = {
+  args: {indeterminate: false, value: 0.6, accessibilityLabel: 'Upload', renderArc: ({size}) => <View style={{width: size, height: size}} />},
+  play: async ({canvasElement}) => {
+    const bar = within(canvasElement).getByRole('progressbar', {name: 'Upload'});
+    await expect(bar).toHaveAttribute('aria-valuenow', '60');
+    await expect(bar).toHaveAttribute('aria-valuemax', '100');
+  },
+};
+
+/* #232: determinate without `renderArc` falls back to the spinner, and still reports the value. */
+export const DeterminateFallbackKeepsValue: Story = {
+  args: {indeterminate: false, value: 0.25},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-valuenow', '25');
+  },
+};
+
+/* #232: a spinner without `accessibilityLabel` is still named, not an anonymous "progress bar". */
+export const UnlabelledSpinnerIsNamed: Story = {
+  args: {indeterminate: true, accessibilityLabel: undefined},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
   },
 };
