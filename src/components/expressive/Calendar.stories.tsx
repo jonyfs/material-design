@@ -408,3 +408,142 @@ export const BackToBackStack: Story = {
     await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
   },
 };
+
+/* ── #220: stress, 1000+ events in one day and very long locations ────────────────────────────────── */
+const STRESS_DAY = '2026-11-12';
+const STRESS_COUNT = 1200;
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const veryLongLocation = 'Building 2, level 14, the large conference room by the west entrance, past the reception desk and the second set of glass doors';
+const unbreakableLocation = 'https://maps.example.com/place/headquarters_building_2_level_14_conference_room_west_entrance_reception';
+/* 1200 events between 00:00 and 23:30, 30 to 90 minutes long: about 55 run at once, one cluster the whole day. */
+const stressEvents: CalendarEvent[] = Array.from({length: STRESS_COUNT}, (_, i) => {
+  const start = (i * 7) % 1320;
+  return {
+    id: `s${i}`, title: `Booking ${i + 1}`, start: `${STRESS_DAY}T${hhmm(start)}:00`, end: `${STRESS_DAY}T${hhmm(start + 30 + (i % 4) * 20)}:00`,
+    calendarId: i % 2 ? 'me' : 'work', location: i % 5 ? undefined : i % 10 ? veryLongLocation : unbreakableLocation,
+  };
+});
+
+/* The checks collect problems as strings and assert once: one `expect` per element would log thousands of interactions. */
+const px = (r: DOMRect) => `${Math.round(r.left)}..${Math.round(r.right)} x ${Math.round(r.top)}..${Math.round(r.bottom)}`;
+/* Every block has a finite, non-empty box inside the calendar, and no style resolved to NaN. */
+const geometryProblems = (root: HTMLElement, blocks: HTMLElement[]) => {
+  const cal = root.firstElementChild?.firstElementChild as HTMLElement ?? root;
+  const r = cal.getBoundingClientRect();
+  const out: string[] = [];
+  for (const el of blocks) {
+    const b = el.getBoundingClientRect();
+    if (![b.left, b.top, b.width, b.height].every(Number.isFinite) || b.width <= 0 || b.height <= 0 || b.left < r.left - 0.5 || b.right > r.right + 0.5) {
+      out.push(`${el.getAttribute('aria-label')}: ${px(b)} outside ${px(r)}`);
+    }
+  }
+  if (/NaN/.test(root.innerHTML)) out.push('NaN in the markup');
+  return out;
+};
+/* Text never spills out of its block: it fits, or an element between it and the block clips it. */
+const spillProblems = (blocks: HTMLElement[]) => {
+  const out: string[] = [];
+  for (const block of blocks) {
+    const b = block.getBoundingClientRect();
+    for (const t of textLeaves(block)) {
+      const a = t.getBoundingClientRect();
+      if (a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5) continue;
+      let n: HTMLElement | null = t; let clipped = false;
+      while (n && !clipped) { clipped = getComputedStyle(n).overflow !== 'visible'; if (n === block) break; n = n.parentElement; }
+      if (!clipped) out.push(`"${t.textContent}" ${px(a)} spills out of ${px(b)}`);
+    }
+  }
+  return out;
+};
+const eventsNamed = (root: HTMLElement, word: string) => [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label]')].filter((n) => (n.getAttribute('aria-label') ?? '').includes(word));
+const foldedChips = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label^="+"]')];
+const moreCount = (s: string) => Number(/^\+(\d+)/.exec(s.trim())?.[1] ?? NaN);
+/* Render time: from mount until the layout passes every check (the first pass draws at the window width, the
+   Calendar's own width arrives with its first layout). Measured on a laptop: week 230 to 610 ms, month 140 to 440 ms,
+   list 70 to 310 ms, the high ends with the machine under heavy load. The budget only catches a pathological
+   slowdown (an O(n²) layout of 1200 events takes seconds); it leaves room for a slow, busy CI runner. The day view
+   (0.8 to 4.5 s) and the timeline (0.7 to 6.4 s, every booking mounted) are not timed here: under load they are
+   too slow for a fast regression story. Numbers on #220. */
+const RENDER_BUDGET_MS = 5000;
+const stressPlay = (problems: (root: HTMLElement) => string[]): Story['play'] => async ({mount, canvasElement}) => {
+  const t0 = performance.now();
+  await mount();
+  await waitFor(() => expect(problems(canvasElement)).toEqual([]), {timeout: 8000});
+  const ms = performance.now() - t0;
+  console.log(`[calendar-stress] ${STRESS_COUNT} events laid out in ${Math.round(ms)} ms`);
+  await expect(ms).toBeLessThan(RENDER_BUDGET_MS);
+};
+const stressArgs = {height: 640, events: stressEvents, defaultDate: STRESS_DAY, sidebar: false} as const;
+/* Day and week grids: every event is either drawn or counted in a "+N more" chip of its day. */
+const gridProblems = (root: HTMLElement) => {
+  const shown = eventsNamed(root, 'Booking ').filter((n) => !(n.getAttribute('aria-label') ?? '').startsWith('+'));
+  const folded = foldedChips(root);
+  const total = shown.length + folded.reduce((s, n) => s + moreCount(n.getAttribute('aria-label') ?? ''), 0);
+  return [
+    ...(folded.length ? [] : ['no "+N more" chip']),
+    ...(total === STRESS_COUNT ? [] : [`${shown.length} drawn + folded = ${total}, not ${STRESS_COUNT}`]),
+    ...geometryProblems(root, [...shown, ...folded]),
+    ...spillProblems([...shown, ...folded]),
+  ];
+};
+
+/** 1200 events in one day, week view: three columns at most per day, the rest in "+N more". At 1180dp a column
+    is just wide enough for three, so the chip is at its narrowest (about 50dp): a four-digit count still fits it. */
+export const ManyEventsWeek: Story = {
+  args: {...stressArgs, defaultView: 'week'},
+  decorators: [(Story: React.ComponentType) => <View style={{width: 1180} as never}><Story /></View>],
+  play: stressPlay(gridProblems),
+};
+/** 1200 events in one day, month view: a few chips, then "+N more" in the cell. */
+export const ManyEventsMonth: Story = {
+  args: {...stressArgs, defaultView: 'month'},
+  play: stressPlay((root) => {
+    const chips = eventsNamed(root, 'Booking ');
+    const more = textLeaves(root).filter((n) => /^\+\d+/.test(n.textContent ?? ''));
+    if (more.length !== 1) return [`${more.length} "+N more" labels, expected 1`];
+    const total = chips.length + moreCount(more[0]!.textContent ?? '');
+    return [
+      ...(total === STRESS_COUNT ? [] : [`${chips.length} chips + more = ${total}, not ${STRESS_COUNT}`]),
+      ...geometryProblems(root, chips),
+      ...spillProblems([more[0]!.closest<HTMLElement>('[role="button"]')!, ...chips]),
+    ];
+  }),
+};
+/** 1200 events in one day, list view: rows are windowed, so only the visible ones are mounted. */
+export const ManyEventsList: Story = {
+  args: {...stressArgs, defaultView: 'list'},
+  play: stressPlay((root) => {
+    const rows = eventsNamed(root, 'Booking ');
+    return [...(rows.length > 0 && rows.length < 60 ? [] : [`${rows.length} rows mounted`]), ...geometryProblems(root, rows), ...spillProblems(rows)];
+  }),
+};
+const longLocationEvents: CalendarEvent[] = [
+  {id: 'loc1', title: 'Planning', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work', location: veryLongLocation},
+  {id: 'loc2', title: 'Site visit', start: '2026-11-12T11:00:00', end: '2026-11-12T12:00:00', calendarId: 'me', location: unbreakableLocation},
+];
+/** A very long location, and one with no spaces, stay on one clipped line in the list row; the row keeps its height. */
+export const LongLocations: Story = {
+  args: {height: 640, events: longLocationEvents, defaultView: 'list', defaultDate: '2026-11-12'},
+  decorators: [narrow],
+  parameters: nameInLabel,
+  play: async ({canvasElement}) => {
+    await waitFor(() => {
+      const rows = eventsNamed(canvasElement, 'Building 2').concat(eventsNamed(canvasElement, 'maps.example.com'));
+      expect([...(rows.length === 2 ? [] : [`${rows.length} rows`]), ...geometryProblems(canvasElement, rows), ...spillProblems(rows)]).toEqual([]);
+    });
+  },
+};
+/** The details sheet wraps a long location, even one with no spaces, inside the sheet. */
+export const LongLocationDetails: Story = {
+  args: {height: 640, events: longLocationEvents, defaultView: 'day', defaultDate: '2026-11-12'},
+  decorators: [narrow],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Site visit')))).click();
+    const dialog = await c.findByRole('dialog');
+    const loc = textLeaves(dialog).find((n) => (n.textContent ?? '').includes('maps.example.com'));
+    await expect(loc).toBeTruthy();
+    await expect(spillProblems([dialog])).toEqual([]);
+    await expect(loc!.scrollWidth).toBeLessThanOrEqual(loc!.clientWidth + 1);
+  },
+};
