@@ -7,8 +7,8 @@
  * with aria-describedby, so repeating them in the name would read them twice.
  */
 export function fieldName({label, accessibilityLabel, required, requiredLabel = 'required', error, errorText, supporting, web}: {
-  label?: string; accessibilityLabel?: string; required?: boolean; requiredLabel?: string;
-  error?: boolean; errorText?: string; supporting?: string; web: boolean;
+  label?: string | undefined; accessibilityLabel?: string | undefined; required?: boolean | undefined; requiredLabel?: string | undefined;
+  error?: boolean | undefined; errorText?: string | undefined; supporting?: string | undefined; web: boolean;
 }): string | undefined {
   const base = accessibilityLabel ?? label;
   if (web) return base;
