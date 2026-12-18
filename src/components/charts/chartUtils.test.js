@@ -58,3 +58,72 @@ test('localIsoDate keeps the local calendar day at local midnight', () => {
   assert.equal(localIsoDate(new Date(2026, 0, 15, 0, 0)), '2026-01-15');
   assert.equal(localIsoDate(new Date(2026, 11, 31, 23, 59)), '2026-12-31');
 });
+
+/* Missing values (#231). null, undefined and NaN are gaps: no "NaN" in a path, no silent dip to zero. */
+import {linePath, smoothPath, gapAreaPath, extent, summarise, paddedDomain} from './chartUtils.js';
+
+const MISSING = [null, undefined, NaN];
+
+test('linePath breaks at a missing point instead of printing NaN', () => {
+  const d = linePath([[0, 10], [1, 20], null, [3, 30], [4, 40]]);
+  assert.equal(d.includes('NaN'), false);
+  assert.equal(d, 'M0.00 10.00 L1.00 20.00 M3.00 30.00 L4.00 40.00');
+});
+
+test('linePath skips points whose coordinates are not finite', () => {
+  for (const v of MISSING) {
+    const d = linePath([[0, 10], [1, v], [2, 30]]);
+    assert.equal(/NaN|Infinity/.test(d), false, String(v));
+    assert.equal(d, 'M0.00 10.00 M2.00 30.00');
+  }
+});
+
+test('smoothPath smooths each run between gaps on its own', () => {
+  const d = smoothPath([[0, 0], [1, 5], [2, 0], null, [4, 0], [5, 5], [6, 0]]);
+  assert.equal(/NaN/.test(d), false);
+  assert.equal((d.match(/M/g) || []).length, 2);
+});
+
+test('smoothPath never overshoots the two points a segment joins', () => {
+  // A plateau after a rise: plain Catmull-Rom bulges above 10, inventing a peak the data does not have.
+  const d = smoothPath([[0, 0], [1, 10], [2, 10], [3, 0]]);
+  const ys = [...d.matchAll(/(-?\d+\.\d+) (-?\d+\.\d+)/g)].map(m => Number(m[2]));
+  assert.ok(Math.max(...ys) <= 10, `max y ${Math.max(...ys)}`);
+  assert.ok(Math.min(...ys) >= 0, `min y ${Math.min(...ys)}`);
+});
+
+test('gapAreaPath closes each run to the baseline separately', () => {
+  const d = gapAreaPath([[0, 10], [1, 20], null, [3, 30], [4, 40]], 100);
+  assert.equal(d.includes('NaN'), false);
+  assert.equal((d.match(/Z/g) || []).length, 2);
+});
+
+test('extent ignores missing values; null is not read as zero', () => {
+  assert.deepEqual(extent([{data: [10, null, 20]}], {baseline: false}), [10, 20]);
+  assert.deepEqual(extent([{data: [10, undefined, NaN, 20]}], {baseline: false}), [10, 20]);
+});
+
+test('summarise reports the finite values only', () => {
+  const s = summarise([{label: 'Sales', data: [null, 10, NaN, 30, undefined]}]);
+  assert.equal(s, 'Sales: up from 10 to 30, low 10, high 30.');
+  assert.equal(summarise([{label: 'Sales', data: [null, NaN]}]), 'Sales: no data.');
+});
+
+test('paddedDomain fits the data without forcing zero in', () => {
+  const [lo, hi] = paddedDomain([1000, 1004, 1010]);
+  assert.ok(lo > 990 && lo <= 1000, `lo ${lo}`);
+  assert.ok(hi >= 1010 && hi < 1020, `hi ${hi}`);
+});
+
+test('paddedDomain keeps zero when asked to', () => {
+  assert.deepEqual(paddedDomain([3, 7], {zero: true, pad: 0}), [0, 7]);
+});
+
+test('paddedDomain never returns an empty or non-finite range', () => {
+  for (const vals of [[], [5], [5, 5, 5], [0], [null, NaN], [-3]]) {
+    const [lo, hi] = paddedDomain(vals);
+    assert.ok(Number.isFinite(lo) && Number.isFinite(hi) && hi > lo, `${JSON.stringify(vals)} -> ${lo}, ${hi}`);
+  }
+  const [lo, hi] = paddedDomain([5]);
+  assert.ok(lo < 5 && hi > 5);
+});

@@ -2,7 +2,8 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ChipInput} from './ChipInput';
-import {within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 
@@ -11,7 +12,7 @@ const meta = {
   tags: ['autodocs'],
   component: ChipInput,
   args: {label: 'Tags', value: ['design', 'react'], disabled: false},
-  argTypes: {disabled: {control: 'boolean'}, max: {control: 'number'}, validate: {control: false}},
+  argTypes: {disabled: {control: 'boolean'}, error: {control: 'boolean'}, max: {control: 'number'}, validate: {control: false}},
   render: (args) => {
     const [v, setV] = React.useState<string[]>(args.value ?? []);
     React.useEffect(() => setV(args.value ?? []), [args.value]);
@@ -37,6 +38,60 @@ export const InvalidEntries: Story = {
 export const LongTagNarrow: Story = {
   args: {label: 'Tags', value: ['a-single-tag-that-is-much-longer-than-the-field-is-wide', 'short']},
   decorators: [(Story) => <View style={{width: 240}}><Story /></View>],
+};
+
+/* Paints a theme role so a play test compares a rendered colour with the active theme (#234). */
+function RoleProbe({role}: {role: 'onSurface' | 'error'}) {
+  const {colors} = useTheme();
+  return <View testID={'probe-' + role} style={{width: 1, height: 1, backgroundColor: colors[role]}} />;
+}
+const withProbes = (Story: React.ComponentType) => <><Story /><RoleProbe role="onSurface" /><RoleProbe role="error" /></>;
+const probe = (canvas: HTMLElement, role: string) => getComputedStyle(within(canvas).getByTestId('probe-' + role)).backgroundColor;
+const boxOf = async (canvas: HTMLElement) => (await within(canvas).findByRole('textbox')).parentElement as HTMLElement;
+
+/** Web: hovering the field darkens its outline to on-surface, as TextField does (#234). */
+export const Hover: Story = {
+  decorators: [withProbes],
+  play: async ({canvasElement}) => {
+    const box = await boxOf(canvasElement);
+    await userEvent.hover(box);
+    await waitFor(() => expect(getComputedStyle(box).borderTopColor).toBe(probe(canvasElement, 'onSurface')));
+    await userEvent.unhover(box);
+    await waitFor(() => expect(getComputedStyle(box).borderTopColor).not.toBe(probe(canvasElement, 'onSurface')));
+  },
+};
+
+/** Web: the supporting line is linked to the input with aria-describedby, so it is read when the field is focused (#234). */
+export const SupportingDescribed: Story = {
+  args: {supporting: 'Press Enter to add a tag'},
+  play: async ({canvasElement}) => {
+    const input = await within(canvasElement).findByRole('textbox');
+    const id = input.getAttribute('aria-describedby');
+    await expect(id).toBeTruthy();
+    await expect(canvasElement.ownerDocument.getElementById(id!)?.textContent).toBe('Press Enter to add a tag');
+  },
+};
+
+/** An error state like TextField's: error outline, error supporting text, aria-invalid (#234). */
+export const Error: Story = {
+  args: {error: true, errorText: 'Add at least one tag', supporting: 'Press Enter to add a tag'},
+  decorators: [withProbes],
+  play: async ({canvasElement}) => {
+    const input = await within(canvasElement).findByRole('textbox');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(getComputedStyle(input.parentElement as HTMLElement).borderTopColor).toBe(probe(canvasElement, 'error'));
+    const line = canvasElement.ownerDocument.getElementById(input.getAttribute('aria-describedby')!)!;
+    await expect(line.textContent).toBe('Add at least one tag');
+    await expect(getComputedStyle(line).color).toBe(probe(canvasElement, 'error'));
+  },
+};
+
+/** Entries that fail `validate` also mark the input invalid, not only the chip colour. */
+export const InvalidEntriesAria: Story = {
+  args: {label: 'Recipients', value: ['ana@example.com', 'not-an-email'], validate: (t: string) => /^\S+@\S+\.\S+$/.test(t)},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+  },
 };
 
 const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;

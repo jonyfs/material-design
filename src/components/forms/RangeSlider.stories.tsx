@@ -1,4 +1,6 @@
 import React from 'react';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {RangeSlider} from './RangeSlider';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
@@ -18,6 +20,7 @@ const meta = {
     max: {control: 'number'},
     step: {control: 'number'},
     minGap: {control: 'number'},
+    disabled: {control: 'boolean'},
   },
   render: (args) => {
     const [v, setV] = React.useState<[number, number]>(args.value);
@@ -83,6 +86,23 @@ export const AriaDisabled: Story = {
     const s = await within(canvasElement).findAllByRole('slider');
     await expect(s[0]).toHaveAttribute('aria-disabled', 'true');
     await expect(s[0]).toHaveAttribute('tabindex', '-1');
+  },
+};
+
+
+/* Disabled follows the M3 tones with no root opacity (#210): the active track and the handle are on-surface
+   at 38% and the inactive track is on-surface at 12%, each faded once. */
+const expectSliderTones = async (canvasElement: HTMLElement, root: HTMLElement, content: number, container: number) => {
+  const t = await expectDisabledTones(root, {content, container});
+  const on = toneOf(canvasElement, 'onSurface');
+  for (const n of [...t.content, ...t.container]) await expect(getComputedStyle(n).backgroundColor).toBe(on);
+};
+/** Two thumbs and the active rail at 38%; the inactive rail either side of the range at 12%. */
+export const Disabled: Story = {
+  args: {disabled: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const s = await within(canvasElement).findAllByRole('slider');
+    await expectSliderTones(canvasElement, s[0].parentElement as HTMLElement, 3, 2);
   },
 };
 

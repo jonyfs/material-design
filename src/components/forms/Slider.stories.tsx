@@ -1,4 +1,6 @@
 import React from 'react';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Slider} from './Slider';
@@ -27,7 +29,18 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Stepped: Story = {args: {step: 10, value: 50}};
 export const CustomRange: Story = {args: {min: -10, max: 10, value: 0}};
-export const Disabled: Story = {args: {disabled: true}};
+
+/* Disabled follows the M3 tones with no root opacity (#210): the active track and the handle are on-surface
+   at 38% and the inactive track is on-surface at 12%, each faded once. */
+const expectSliderTones = async (canvasElement: HTMLElement, root: HTMLElement, content: number, container: number) => {
+  const t = await expectDisabledTones(root, {content, container});
+  const on = toneOf(canvasElement, 'onSurface');
+  for (const n of [...t.content, ...t.container]) await expect(getComputedStyle(n).backgroundColor).toBe(on);
+};
+export const Disabled: Story = {
+  args: {disabled: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => expectSliderTones(canvasElement, await within(canvasElement).findByRole('slider'), 2, 1),
+};
 /** `valueText` is what a screen reader says instead of the bare number. */
 export const WithSpokenValue: Story = {args: {value: 50, accessibilityLabel: 'Volume', valueText: 'Half volume'}};
 

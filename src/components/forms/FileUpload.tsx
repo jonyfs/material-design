@@ -4,6 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {LinearProgress} from '../collections/LinearProgress';
+import {outlineStyles} from '../buttons/outlineTone.js';
 
 /**
  * A place to attach files, and the list of what has been attached with each one's state.
@@ -63,8 +64,12 @@ const ICON = (name: string) => {
 export function FileUpload({
   files = [], onPick, onRemove, onRetry, label = 'Attach files', accept, maxSizeMB, multiple = true, disabled, style,
 }: FileUploadProps) {
-  const {colors, typescale, shape} = useTheme();
+  const {colors, typescale, shape, state} = useTheme();
   const limits = [accept, maxSizeMB ? 'up to ' + maxSizeMB + ' MB' + (multiple ? ' each' : '') : null].filter(Boolean).join(', ');
+  /* Disabled is the M3 tone, not a faded zone (#210): the dashed outline is on-surface at 12% on a sibling layer
+     (as an outlined Button) and the icon, label and limits are on-surface at 38%, each faded once. */
+  const outline = outlineStyles({disabled: !!disabled, border: colors.outline, radius: shape.medium, onSurface: colors.onSurface, disabledContainer: state.disabledContainer});
+  const fade = disabled ? {opacity: state.disabledContent} : null;
   return (
     <View style={[styles.root, style]}>
       <Pressable
@@ -72,10 +77,11 @@ export function FileUpload({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={label + (limits ? '. ' + limits : '')}
-        style={[styles.zone, {borderColor: colors.outline, borderRadius: shape.medium, backgroundColor: colors.surfaceContainerLow}, disabled ? {opacity: 0.38} : null]}>
-        <Icon name="upload_file" size={32} color={colors.primary} />
-        <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{label}</Text>
-        {limits ? <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant, textAlign: 'center'}]}>{limits}</Text> : null}
+        style={[styles.zone, outline.root, {borderRadius: shape.medium, backgroundColor: disabled ? 'transparent' : colors.surfaceContainerLow}]}>
+        {outline.layer ? <View pointerEvents="none" style={[outline.layer, {borderStyle: 'dashed'}]} /> : null}
+        <View style={fade}><Icon name="upload_file" size={32} color={disabled ? colors.onSurface : colors.primary} /></View>
+        <Text style={[typescale.titleSmall, {color: colors.onSurface}, fade]}>{label}</Text>
+        {limits ? <Text style={[typescale.bodySmall, {color: disabled ? colors.onSurface : colors.onSurfaceVariant, textAlign: 'center'}, fade]}>{limits}</Text> : null}
       </Pressable>
 
       {files.length ? (
@@ -102,8 +108,8 @@ export function FileUpload({
                   <Text style={[typescale.bodySmall, {color: err ? colors.onErrorContainer : colors.onSurfaceVariant}]}>{meta}</Text>
                   {f.status === 'uploading' ? <LinearProgress value={f.progress || 0} accessibilityLabel={f.name} style={{marginTop: 6}} /> : null}
                 </View>
-                {err && onRetry ? <IconButton variant="standard" icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
-                {onRemove ? <IconButton variant="standard" icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
+                {err && onRetry ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
+                {onRemove ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
               </View>
             );
           })}
@@ -115,7 +121,7 @@ export function FileUpload({
 
 const styles = StyleSheet.create({
   root: {gap: 12, alignSelf: 'stretch'},
-  zone: {borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 24, paddingHorizontal: 16, minHeight: 120},
+  zone: {borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 24, paddingHorizontal: 16, minHeight: 120},
   list: {gap: 8},
   file: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 4, paddingVertical: 8, minHeight: 56},
   fileText: {flex: 1, minWidth: 0},

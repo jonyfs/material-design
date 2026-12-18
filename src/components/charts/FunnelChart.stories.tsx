@@ -69,6 +69,15 @@ export const RateAfterEmptyStage: Story = {
   },
 };
 
+/** A negative previous stage is announced with its real value, not as 0. */
+export const RateAfterNegativeStage: Story = {
+  args: {stages: [{label: 'Visits', value: 100}, {label: 'Refunds', value: -5}, {label: 'Paid', value: 3}], title: 'Funnel with a negative stage'},
+  play: async ({canvasElement}) => {
+    const name = within(canvasElement).getByRole('img').getAttribute('aria-label') ?? '';
+    await expect(name).toContain('Paid: 3, no rate, previous stage is -5');
+  },
+};
+
 /** A total step announces the running total it draws, not whatever `value` the caller left on it. */
 export const WaterfallTotalSummary: Story = {
   render: () => <WaterfallChart title="Cash" steps={[{label: 'Start', value: 100}, {label: 'Costs', value: -30}, {label: 'Net', value: 0, total: true}]} />,

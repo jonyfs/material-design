@@ -183,7 +183,7 @@ export function Analytics() {
       <SectionTitle>Average scorecard</SectionTitle>
       <View style={{alignItems: 'center'}}><RadarChart title="Average scorecard" axes={['Skills', 'Communication', 'Culture']} max={5} size={240} series={[{label: 'Average', data: [avg('skills'), avg('communication'), avg('culture')]}]} /></View>
       <SectionTitle>Roles opened and interviews (days from today)</SectionTitle>
-      <TimelineChart title="Hiring timeline" events={events} min={-45} max={7} height={200} ticks={['-45', '-30', '-15', 'Today', '+7']} />
+      <TimelineChart title="Hiring timeline" events={events} min={-45} max={7} height={200} ticks={[{label: '-45', at: -45}, {label: '-30', at: -30}, {label: '-15', at: -15}, {label: 'Today', at: 0}, {label: '+7', at: 7}]} />
     </ScreenScroll>
   );
 }

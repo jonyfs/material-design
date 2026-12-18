@@ -52,15 +52,39 @@ export const dashAttr = (i) => {
   return dash ? {strokeDasharray: dash.join(',')} : {};
 };
 
+/** True for a finite number. null, undefined, NaN and ±Infinity are missing values: a chart draws a gap there. */
+export const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+/** A point is drawable when both its coordinates are finite. */
+const okPt = (p) => !!p && isNum(p[0]) && isNum(p[1]);
+
+/**
+ * The runs of drawable points between gaps. A missing point (null, or a coordinate that is not finite) ends a
+ * run, so a line breaks there instead of printing "NaN" into its path and vanishing.
+ * @param {Array<number[] | null | undefined>} pts
+ * @returns {number[][][]}
+ */
+export function runs(pts) {
+  const out = [];
+  let cur = [];
+  for (const p of pts) {
+    if (okPt(p)) cur.push(p);
+    else if (cur.length) { out.push(cur); cur = []; }
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
 /**
  * Min and max across every series, padded so a flat line does not divide by zero.
- * @param {Array<{data: number[]}>} series
+ * @param {Array<{data: Array<number | null | undefined>}>} series
  * @param {{baseline?: boolean}} [options]
  * @returns {[number, number]}
  */
 export function extent(series, {baseline = true} = {}) {
   let lo = Infinity, hi = -Infinity;
-  for (const s of series) for (const v of s.data) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  // A missing value (null, undefined, NaN) is a gap, not a zero: `null < lo` is true, so it has to be skipped.
+  for (const s of series) for (const v of s.data) { if (!isNum(v)) continue; if (v < lo) lo = v; if (v > hi) hi = v; }
   if (!isFinite(lo)) { lo = 0; hi = 1; }
   if (baseline && lo > 0) lo = 0;          // bars and areas read as proportions, so they start at zero
   if (lo === hi) { hi = lo + 1; }
@@ -71,28 +95,36 @@ export function extent(series, {baseline = true} = {}) {
 export const scale = (lo, hi, px0, px1) => (v) => px0 + ((v - lo) / (hi - lo)) * (px1 - px0);
 
 /**
- * `M x y L x y …` through the points.
- * @param {number[][]} pts
+ * `M x y L x y …` through the points. A missing point breaks the line: the next run starts with a new `M`.
+ * @param {Array<number[] | null | undefined>} pts
  */
 export function linePath(pts) {
-  return pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ');
+  return runs(pts).map(r => r.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ')).join(' ');
 }
 
 /**
- * A Catmull-Rom spline expressed as cubic béziers, for `curve="smooth"`.
- * Tension 0.5 is the standard Catmull-Rom; higher overshoots, which on a chart invents data.
- * @param {number[][]} pts
+ * A Catmull-Rom spline expressed as cubic béziers, for `curve="smooth"`. Each run between gaps is smoothed on
+ * its own.
+ * Tension 0.5 is the standard Catmull-Rom; higher overshoots, which on a chart invents data. Even at 0.5 a
+ * segment next to a plateau bulges past its end points (0, 10, 10, 0 peaked near 11.7), so each control
+ * point's y is clamped between the y of the two points the segment joins: the curve never leaves their range.
+ * @param {Array<number[] | null | undefined>} pts
  * @param {number} [tension]
  */
 export function smoothPath(pts, tension = 0.5) {
+  return runs(pts).map(r => smoothRun(r, tension)).join(' ');
+}
+
+function smoothRun(pts, tension) {
   if (pts.length < 3) return linePath(pts);
+  const clamp = (v, a, b) => Math.min(Math.max(a, b), Math.max(Math.min(a, b), v));
   let d = 'M' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
     const c1x = p1[0] + ((p2[0] - p0[0]) / 6) * tension * 2;
-    const c1y = p1[1] + ((p2[1] - p0[1]) / 6) * tension * 2;
+    const c1y = clamp(p1[1] + ((p2[1] - p0[1]) / 6) * tension * 2, p1[1], p2[1]);
     const c2x = p2[0] - ((p3[0] - p1[0]) / 6) * tension * 2;
-    const c2y = p2[1] - ((p3[1] - p1[1]) / 6) * tension * 2;
+    const c2y = clamp(p2[1] - ((p3[1] - p1[1]) / 6) * tension * 2, p1[1], p2[1]);
     d += ` C${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
   }
   return d;
@@ -106,6 +138,41 @@ export function smoothPath(pts, tension = 0.5) {
  */
 export const areaPath = (d, pts, baselineY) =>
   d + ` L${pts[pts.length - 1][0].toFixed(2)} ${baselineY.toFixed(2)} L${pts[0][0].toFixed(2)} ${baselineY.toFixed(2)} Z`;
+
+/**
+ * Areas under a line with gaps: each run is drawn (straight or smooth) and closed down to `baselineY` on its
+ * own, so a gap leaves the area open there instead of bridging it or printing NaN.
+ * @param {Array<number[] | null | undefined>} pts
+ * @param {number} baselineY
+ * @param {boolean} [smooth]
+ */
+export const gapAreaPath = (pts, baselineY, smooth = false) =>
+  runs(pts).map(r => areaPath(smooth ? smoothRun(r, 0.5) : linePath(r), r, baselineY)).join(' ');
+
+/**
+ * The value range an axis should show for these values: their min and max, padded by `pad` of the span on
+ * each side, with zero pulled in only when `zero` is set (bars and areas, whose length reads as a quantity).
+ * Forcing zero into a scatter, histogram or interval axis squeezed 1000..1010 into a thin band.
+ * Missing values are ignored; no values gives [0, 1], and a single value v gets a span around it, so a
+ * scale built on the result never divides by zero.
+ * @param {Array<number | null | undefined>} values
+ * @param {{zero?: boolean, pad?: number}} [options]
+ * @returns {[number, number]}
+ */
+export function paddedDomain(values, {zero = false, pad = 0.05} = {}) {
+  let lo = Infinity, hi = -Infinity;
+  for (const v of values) { if (!isNum(v)) continue; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!isNum(lo)) return [0, 1];
+  if (lo === hi) {
+    const half = Math.abs(lo) * 0.1 || 1;
+    lo -= half; hi += half;
+  } else {
+    const p = (hi - lo) * pad;
+    lo -= p; hi += p;
+  }
+  if (zero) { if (lo > 0) lo = 0; if (hi < 0) hi = 0; }
+  return [lo, hi];
+}
 
 /** An SVG arc segment of a ring, for donuts and gauges. */export function arcPath(cx, cy, rOuter, rInner, a0, a1) {
   const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
@@ -146,12 +213,12 @@ export function ticks(lo, hi, count = 4) {
  * same as nothing — this at least carries the shape of the data.
  */
 /**
- * @param {Array<{label?: string, data: number[]}>} series
+ * @param {Array<{label?: string, data: Array<number | null | undefined>}>} series
  * @param {{title?: string | undefined, unit?: string}} [options]
  */
 export function summarise(series, {title, unit = ''} = {}) {
   const parts = series.map(s => {
-    const d = s.data;
+    const d = s.data.filter(isNum);
     if (!d.length) return `${s.label || 'series'}: no data`;
     const first = d[0], last = d[d.length - 1];
     const dir = last > first ? 'up' : last < first ? 'down' : 'flat';
@@ -164,4 +231,4 @@ export function summarise(series, {title, unit = ''} = {}) {
 /** The local calendar day as YYYY-MM-DD. Not toISOString(), which is UTC and shifts local midnight in UTC+ zones. */
 export const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, extent, scale, linePath, smoothPath, areaPath, arcPath, ticks, quantile, summarise, localIsoDate};
+export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, isNum, runs, extent, paddedDomain, scale, linePath, smoothPath, areaPath, gapAreaPath, arcPath, ticks, quantile, summarise, localIsoDate};

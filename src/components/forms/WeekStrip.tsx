@@ -26,7 +26,7 @@ export interface WeekStripProps {
 }
 
 export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekStripProps) {
-  const {colors, typescale, shape} = useTheme();
+  const {colors, typescale, shape, state} = useTheme();
   const wd = React.useMemo(() => new Intl.DateTimeFormat(locale, {weekday: 'short'}), [locale]);
   /* The name starts with the visible weekday and day, so axe sees the drawn text in it ("Mon 14 January, open"). */
   const monthLong = React.useMemo(() => new Intl.DateTimeFormat(locale, {month: 'long'}), [locale]);
@@ -39,6 +39,11 @@ export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekSt
         const dt = new Date(d.date + 'T12:00:00');
         const on = d.date === selected;
         const off = d.availability === 'closed' || d.availability === 'full';
+        /* A closed day is disabled with the M3 tones, not a faded root (#210): weekday and date are on-surface at
+           38%, each faded once, and a closed day never shows the selected fill. */
+        const closed = d.availability === 'closed';
+        const sel = on && !closed;
+        const fade = closed ? {opacity: state.disabledContent} : null;
         return (
           <Pressable
             key={d.date}
@@ -48,13 +53,12 @@ export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekSt
             accessibilityState={{selected: on, disabled: d.availability === 'closed'}}
             {...webProps(webAria({selected: on, disabled: d.availability === 'closed' || undefined}))}
             accessibilityLabel={`${wd.format(dt).replace('.', '')} ${dt.getDate()} ${monthLong.format(dt)}${NOTE[d.availability || 'open']}`}
-            style={[styles.day, {borderRadius: shape.large}, on ? {backgroundColor: colors.primary} : null,
-              d.availability === 'closed' ? {opacity: 0.38} : null]}>
-            <Text style={[typescale.labelMedium, {color: on ? colors.onPrimary : colors.onSurfaceVariant, textTransform: 'capitalize'}]}>
+            style={[styles.day, {borderRadius: shape.large}, sel ? {backgroundColor: colors.primary} : null]}>
+            <Text style={[typescale.labelMedium, {color: sel ? colors.onPrimary : closed ? colors.onSurface : colors.onSurfaceVariant, textTransform: 'capitalize'}, fade]}>
               {wd.format(dt).replace('.', '') + ' '}
             </Text>
-            <Text style={[typescale.titleLarge, {color: on ? colors.onPrimary : off ? colors.onSurfaceVariant : colors.onSurface}]}>{dt.getDate()}</Text>
-            <View style={[styles.dot, {backgroundColor: on ? colors.onPrimary : DOT[d.availability || 'open']}]} />
+            <Text style={[typescale.titleLarge, {color: sel ? colors.onPrimary : closed ? colors.onSurface : off ? colors.onSurfaceVariant : colors.onSurface}, fade]}>{dt.getDate()}</Text>
+            <View style={[styles.dot, {backgroundColor: sel ? colors.onPrimary : DOT[d.availability || 'open']}]} />
           </Pressable>
         );
       })}
