@@ -6,6 +6,7 @@ import {expect, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {View} from '../../rn';
 
 const meta = {
@@ -29,6 +30,14 @@ export const Filled: Story = {args: {variant: 'filled'}};
 export const Tonal: Story = {args: {variant: 'tonal'}};
 export const Outlined: Story = {args: {variant: 'outlined'}};
 export const Disabled: Story = {args: {variant: 'filled', disabled: true}};
+/** Web: a disabled outlined icon button keeps its root at full opacity, fades the icon once to 38%,
+ *  and draws the outline in onSurface at 12% over exactly the button's border box (#230). */
+export const OutlinedDisabled: Story = {
+  args: {variant: 'outlined', disabled: true},
+  play: async ({canvasElement}) => {
+    await expectOutlinedDisabledTones(await within(canvasElement).findByRole('button', {name: 'Add to favorites'}));
+  },
+};
 export const Selected: Story = {args: {variant: 'filled', selected: true}};
 
 export const Toggle: Story = {

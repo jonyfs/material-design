@@ -8,6 +8,7 @@ import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor, capSlop} from '../targetSlop';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {outlineStyles} from './outlineTone.js';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -131,6 +132,10 @@ export function Button({
         })
       : node;
 
+  const outline = skin.border
+    ? outlineStyles({disabled, border: skin.border, radius, onSurface: colors.onSurface, disabledContainer: state.disabledContainer})
+    : null;
+
   return (
     <Pressable
       onPress={onPress}
@@ -153,9 +158,7 @@ export function Button({
           borderRadius: radius,
           backgroundColor: disabled ? 'transparent' : skin.container,
         },
-        skin.border
-          ? {borderWidth: 1, borderColor: disabled ? colors.onSurface : skin.border, opacity: disabled ? 0.5 : 1}
-          : null,
+        outline ? outline.root : null,
         skin.shadow && !disabled ? (pressed ? elevation.level0 : skin.shadow) : null,
         /* Alignment belongs to the component, not to each caller. `styles.root` hard-codes
            `justifyContent: 'center'`, and because that is a base style no `style` prop could reliably
@@ -178,6 +181,7 @@ export function Button({
               ]}
             />
           ) : null}
+          {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
