@@ -49,6 +49,32 @@ export const OutlinedDisabled: Story = {
     await expectOutlinedDisabledTones(await within(canvasElement).findByRole('button', {name: 'Save changes'}));
   },
 };
+/* Paints whatever colour Button hands it, so a play test can read the colour the icon really got. */
+function ColorProbe({color, testID = 'color-probe'}: {color?: string; size?: number; testID?: string}) {
+  return <View testID={testID} style={{width: 18, height: 18, backgroundColor: color}} />;
+}
+
+/** An icon that names its own colour keeps it while enabled; a disabled button draws it in on-surface (at 38%), like IconButton (#210). */
+export const CallerColor: Story = {
+  render: (args) => {
+    const {colors} = useTheme();
+    return (
+      <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
+        <Button {...args} icon={<ColorProbe color={colors.tertiary} />}>Enabled</Button>
+        <ColorProbe color={colors.tertiary} testID="reference" />
+        <Button {...args} disabled icon={<ColorProbe color={colors.tertiary} testID="disabled-probe" />}>Disabled</Button>
+        <ColorProbe color={colors.onSurface} testID="disabled-reference" />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const bg = (id: string) => getComputedStyle(c.getByTestId(id)).backgroundColor;
+    await c.findByTestId('color-probe');
+    await expect(bg('color-probe')).toBe(bg('reference'));
+    await expect(bg('disabled-probe')).toBe(bg('disabled-reference'));
+  },
+};
 export const EnabledNotAriaDisabled: Story = {
   play: async ({canvasElement}) => {
     const button = within(canvasElement).getByRole('button', {name: 'Save changes'});
