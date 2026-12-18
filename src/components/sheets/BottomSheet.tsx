@@ -79,6 +79,8 @@ export function BottomSheet({
       accessibilityRole={modal ? 'dialog' : undefined}
       accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={typeof header === 'string' ? header : accessibilityLabel}
+      /* iOS VoiceOver's escape gesture dismisses a modal sheet, as the scrim and Android's back do. */
+      onAccessibilityEscape={modal && open ? onDismiss : undefined}
       style={[
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%'},
@@ -102,7 +104,7 @@ export function BottomSheet({
       {header ? (
         <View style={styles.header}>
           {typeof header === 'string'
-            ? <Text style={[typescale.titleLarge, {color: colors.onSurface}]}>{header}</Text>
+            ? <Text accessibilityRole="header" style={[typescale.titleLarge, {color: colors.onSurface}]}>{header}</Text>
             : header}
         </View>
       ) : null}

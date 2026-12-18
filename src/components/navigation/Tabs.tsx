@@ -79,7 +79,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
       accessibilityRole="tablist"
       onLayout={(e: any) => setBarWidth(e.nativeEvent.layout.width)}
       {...({onKeyDown} as object)}
-      style={[styles.bar, {borderBottomWidth: 1, borderBottomColor: colors.surfaceVariant, backgroundColor: colors.surface}]}>
+      style={[styles.bar, {borderBottomWidth: 1, borderBottomColor: colors.outlineVariant, backgroundColor: colors.surface}]}>
       {tabs.map((t, i) => {
         const on = t.key === active;
         return (

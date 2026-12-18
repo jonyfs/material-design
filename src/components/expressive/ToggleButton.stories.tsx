@@ -3,7 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {ToggleButton, ElevatedToggleButton, TonalToggleButton, OutlinedToggleButton} from './ToggleButton';
 import {Icon} from '../core/Icon';
-import {expect, within, waitFor} from 'storybook/test';
+import {expect, within, waitFor, spyOn} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
@@ -96,5 +96,34 @@ export const StateLayersSelectedTonal: Story = {
   args: {selected: true, variant: 'tonal'}, play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** An icon-only toggle with no `accessibilityLabel` has no accessible name: a development warning says so, once. */
+export const WarnsWhenUnnamed: Story = {
+  args: {children: undefined, icon: <Icon name="favorite" />, accessibilityLabel: undefined},
+  // Intentionally unnamed: the story checks the warning for exactly this mistake.
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async () => {
+    const calls = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('ToggleButton:'));
+    await waitFor(() => expect(calls()).toHaveLength(1));
+  },
+};
+
+/** A labelled or text toggle does not warn. */
+export const NoWarningWhenNamed: Story = {
+  args: {children: undefined, icon: <Icon name="favorite" />, accessibilityLabel: 'Favorite'},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async ({canvasElement}) => {
+    await within(canvasElement).findByRole('button', {name: 'Favorite'});
+    const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('ToggleButton:'));
+    await expect(calls).toHaveLength(0);
   },
 };

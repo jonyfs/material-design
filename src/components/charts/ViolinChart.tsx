@@ -87,7 +87,7 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Violin plot'}. ` + groups.map((g, i) => {
         const s = [...g.data].sort((a, b) => a - b);
-        return `${g.label || 'group ' + (i + 1)}: ${g.data.length} values, median ${s[Math.floor(s.length / 2)]}, range ${s[0]} to ${s[s.length - 1]}`;
+        return `${g.label || 'group ' + (i + 1)}: ${g.data.length} values, median ${+U.quantile(s, 0.5).toFixed(2)}, range ${s[0]} to ${s[s.length - 1]}`;
       }).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
@@ -102,7 +102,7 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
             const group = groups[i];
             if (!group) return null; // unreachable: est has one entry per group
             const sorted = [...group.data].sort((a, b) => a - b);
-            const med = sorted[Math.floor(sorted.length / 2)] ?? 0;
+            const med = sorted.length ? U.quantile(sorted, 0.5) : 0;
             return (
               <G key={i}>
                 <Path d={d} fill={c} fillOpacity={0.3} stroke={c} strokeWidth={1.5} />
@@ -143,7 +143,12 @@ export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title
   const padL = 76, padR = 10;
   const iw = Math.max(0, w - padL - padR);
   const rows = groups.length || 1;
-  const rowH = height / rows;
+  /* The ridges rise `overlap` of a row above their own row, so the first one needs that much headroom: with the
+     rows filling the full height its peak went above the top edge and was cut. */
+  const rowH = height / (rows + overlap);
+  const headroom = rowH * overlap;
+  let dataLo = Infinity, dataHi = -Infinity;
+  for (const g of groups) for (const v of g.data) { if (v < dataLo) dataLo = v; if (v > dataHi) dataHi = v; }
   const amp = rowH * (1 + overlap);
   const est = groups.map(g => kde(g.data));
   const peak = Math.max(...est.map(e => e.max), 1e-9);
@@ -154,11 +159,13 @@ export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Ridgeline plot'}. ${rows} distributions from ${lo} to ${hi}.`}>
+      accessibilityLabel={accessibilityLabel || `${title || 'Ridgeline plot'}. ${rows} distributions` +
+        (groups.length ? `: ${groups.map((g, i) => g.label || 'group ' + (i + 1)).join(', ')}` : '') +
+        (dataLo <= dataHi ? `, values from ${dataLo} to ${dataHi}` : '') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {est.map((e, i) => ({e, i})).reverse().map(({e, i}) => {
-            const base = (i + 1) * rowH;
+            const base = headroom + (i + 1) * rowH;
             const pts = densityPoints(e).map(({x, y}) => [sx(x), base - (y / peak) * amp]);
             const c = U.seriesColor(colors, i);
             return (
@@ -170,7 +177,7 @@ export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title
           })}
         </Svg>
       ) : null}
-      <View style={{position: 'absolute', left: 0, top: 0, width: padL - 8}} pointerEvents="none">
+      <View style={{position: 'absolute', left: 0, top: headroom, width: padL - 8}} pointerEvents="none">
         {groups.map((g, i) => (
           <View key={i} style={{height: rowH, justifyContent: 'flex-end'}}>
             <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant, textAlign: 'right'}]} numberOfLines={1}>{g.label}</Text>
