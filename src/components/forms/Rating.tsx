@@ -38,6 +38,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
   /* Stars are 40dp wide and 2dp apart: 1dp a side horizontally (each takes half the gap), 4dp vertically, so a star
      answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
   const slop = useSlop(40, 40, {x: 1, y: 4});
+  const refs = React.useRef<any[]>([]);
   const star = (i: number) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
   const filled = (i: number) => value >= i - 0.5;
   if (readOnly) {
@@ -57,16 +58,23 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const up = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight');
     const down = k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft');
-    if (up) onChange?.(Math.min(max, Math.round(value) + 1));
-    if (down) onChange?.(Math.max(1, Math.round(value) - 1));
+    const next = up ? Math.min(max, Math.round(value) + 1) : down ? Math.max(1, Math.round(value) - 1) : 0;
+    if (!next) return;
+    e.preventDefault?.();
+    onChange?.(next);
+    /* Roving tabindex (#234): focus follows the value, so the group stays one tab stop and the arrows are found
+       where the user is, not only while focus happens to be inside the group. */
+    refs.current[next - 1]?.focus?.();
   };
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} onKeyDown={key} style={[styles.row, style]}>
       {Array.from({length: max}, (_, k) => {
         const n = k + 1, on = Math.round(value) >= n;
+        const tabStop = k === Math.max(0, Math.min(max, Math.round(value)) - 1);
         return (
           <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
             accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={n + ' of ' + max + ' stars'}
+            {...({ref: (el: unknown) => { refs.current[k] = el; }, tabIndex: tabStop ? 0 : -1} as object)}
             hitSlop={4} style={styles.hit}>
             {({pressed, hovered, focused}: PressState) => (<>
               <TouchTarget slop={slop} />
