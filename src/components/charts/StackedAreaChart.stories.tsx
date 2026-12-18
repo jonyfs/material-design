@@ -1,4 +1,5 @@
 import {View} from '../../rn';
+import {expect, waitFor} from 'storybook/test';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {StackedAreaChart, StreamGraph, StepLineChart, RangeAreaChart, CalendarHeatmap} from './StackedAreaChart';
@@ -30,7 +31,14 @@ export const Empty: Story = {args: {series: [], labels: []}, play: async ({canva
 export const Stream: Story = {render: () => <StreamGraph series={stackedSeries} labels={stackedLabels} title="Stream graph" />};
 export const StreamEmpty: Story = {render: () => <StreamGraph series={[]} labels={[]} />};
 export const StepLine: Story = {render: () => <StepLineChart series={stackedSeries} labels={stackedLabels} title="Step line" />};
-export const StepLineMiddle: Story = {render: () => <StepLineChart series={stackedSeries} labels={stackedLabels} align="middle" points />};
+/** `points` marks each sample: one dot per value per series. */
+export const StepLineMiddle: Story = {
+  render: () => <StepLineChart series={stackedSeries} labels={stackedLabels} align="middle" points />,
+  play: async ({canvasElement}) => {
+    const n = stackedSeries.reduce((sum, s) => sum + s.data.length, 0);
+    await waitFor(() => expect(canvasElement.querySelectorAll('circle').length).toBe(n));
+  },
+};
 export const StepLineEmpty: Story = {render: () => <StepLineChart series={[]} labels={[]} />};
 export const RangeArea: Story = {render: () => <RangeAreaChart band={rangeBand} labels={months.slice(0, 6)} title="Forecast with interval" />};
 export const RangeAreaEmpty: Story = {render: () => <RangeAreaChart labels={[]} />};
