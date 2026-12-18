@@ -79,3 +79,31 @@ export const HitTargets: Story = {
     await expect(keySpy).not.toHaveBeenCalledWith(expect.stringMatching(/key/), expect.anything(), expect.anything());
   },
 };
+
+/** Six 20dp slots side by side, like a ScrubStrip with many blocks: there is no room to grow into. */
+function Strip() {
+  const {hitProps} = useChartSelection({});
+  return (
+    <View testID="strip" style={{height: 48, width: 120}}>
+      <ChartHitLayer>
+        {Array.from({length: 6}, (_, i) => (
+          <ChartHit key={i} {...hitProps({label: `S${i}`, index: i}, {x: i * 20, y: 0, w: 20, h: 48}, {maxW: 20})} />
+        ))}
+      </ChartHitLayer>
+    </View>
+  );
+}
+/**
+ * Slots that touch do not grow into each other: `maxW` caps the growth at the slot pitch. Grown to 48dp, each
+ * target covered most of the slot to its left, so a tap on one block selected the next.
+ */
+export const AdjacentSlots: Story = {
+  render: () => <Strip />,
+  play: async ({canvasElement}) => {
+    const strip = canvasElement.querySelector<HTMLElement>('[data-testid="strip"]')!.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      const hit = document.elementFromPoint(strip.left + i * 20 + 10, strip.top + 24)?.closest('[role="button"]');
+      await expect(hit?.getAttribute('aria-label')).toBe(`S${i}`);
+    }
+  },
+};

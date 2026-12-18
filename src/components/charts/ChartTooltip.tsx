@@ -60,10 +60,13 @@ export function useChartSelection({onSelect, format}: {onSelect?: (d: ChartDatum
     : [d.seriesLabel, d.label, d.value != null ? String(d.value) : null].filter(Boolean).join(' · ')), [format]);
 
   /** Props for one hit target. `box` is the rectangle to cover, in chart pixels. No `key`: React warns when a
-   *  key arrives inside a spread, so the caller passes its own on `<ChartHit key=… {...hitProps(…)} />`. */
-  const hitProps = React.useCallback((d: ChartDatum, box: {x: number; y: number; w: number; h: number}) => {
+   *  key arrives inside a spread, so the caller passes its own on `<ChartHit key=… {...hitProps(…)} />`.
+   *  `room` caps the growth when marks sit closer than 48dp apart (slots that touch pass their pitch): grown
+   *  past it, a target covers its neighbour and a tap on one mark selects the next. */
+  const hitProps = React.useCallback((d: ChartDatum, box: {x: number; y: number; w: number; h: number}, room: {maxW?: number; maxH?: number} = {}) => {
     // 48dp in each axis, M3's minimum touch target, grown evenly around the mark so it stays centred on it.
-    const w = Math.max(MIN_TARGET, box.w), h = Math.max(MIN_TARGET, box.h);
+    const w = Math.max(box.w, Math.min(MIN_TARGET, room.maxW ?? MIN_TARGET));
+    const h = Math.max(box.h, Math.min(MIN_TARGET, room.maxH ?? MIN_TARGET));
     return {
     onPressIn: () => show(d, box.x + box.w / 2, box.y),
     // Selection is the press itself (pointer, Enter or Space). A bare press-out also ends a scroll that started on
