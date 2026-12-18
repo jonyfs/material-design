@@ -92,10 +92,22 @@ export function useTooltipTrigger() {
   const tooltipId = `md-tooltip-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const send = (event: string) => setState((s) => tooltipReduce(s, event));
   const open = isOpen(state);
+  /* The trigger's DOM node, from its last focus. Closing the tooltip while focus is on one of its actions would
+     unmount that action under the focus, so focus goes back to the trigger first (web). */
+  const triggerNode = React.useRef<{focus?: () => void} | null>(null);
+  const returnFocus = () => {
+    if (typeof document === 'undefined') return;
+    const tip = document.getElementById(tooltipId);
+    if (tip && document.activeElement && tip.contains(document.activeElement)) triggerNode.current?.focus?.();
+  };
+  const close = () => {
+    returnFocus();
+    setState((s) => tooltipReduce(s, 'escape'));
+  };
 
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setState((s) => tooltipReduce(s, 'escape')); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     const onDown = () => setState((s) => tooltipReduce(s, 'outside'));
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
@@ -112,7 +124,12 @@ export function useTooltipTrigger() {
       ...own,
       onHoverIn: both(own.onHoverIn, 'hoverIn'),
       onHoverOut: both(own.onHoverOut, 'hoverOut'),
-      onFocus: both(own.onFocus, 'focus'),
+      onFocus: (e?: unknown) => {
+        const ev = e as {currentTarget?: unknown; nativeEvent?: {target?: unknown}} | undefined;
+        triggerNode.current = (ev?.currentTarget ?? ev?.nativeEvent?.target ?? null) as {focus?: () => void} | null;
+        own.onFocus?.(e);
+        send('focus');
+      },
       /* Tab from the trigger into a rich tooltip's action blurs the trigger; that must not close the tooltip,
          or the action unmounts under the focus and the keyboard user lands on the body. */
       onBlur: (e?: unknown) => { own.onBlur?.(e); send(focusMovesInto(e, tooltipId) ? 'focusToContent' : 'blur'); },
@@ -134,7 +151,7 @@ export function useTooltipTrigger() {
     /* Moving between the two actions stays inside; anywhere else (including back to the trigger, which then opens it by focus) leaves. */
     onFocusOut: (e?: unknown) => { if (!focusMovesInto(e, tooltipId)) send('contentBlur'); },
   };
-  return {open, tooltipId, triggerProps: getTriggerProps(), getTriggerProps, contentProps, dismiss: () => send('escape')};
+  return {open, tooltipId, triggerProps: getTriggerProps(), getTriggerProps, contentProps, dismiss: close};
 }
 
 /* The 8dp gap is padding on an outer, transparent wrapper (not margin) so it belongs to the tooltip's hover area: the pointer crossing the gap from the trigger is still over the tooltip (WCAG 1.4.13 hoverable). */

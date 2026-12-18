@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Pressable, Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
-import {expectTabOrder} from '../../testing/expectKeyboardFocus';
+import {expectTabOrder, expectVisibleFocus} from '../../testing/expectKeyboardFocus';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
@@ -200,6 +200,11 @@ export const RichWiredId: Story = {
     const action = within(tip).getByRole('button', {name: 'Learn more'});
     await userEvent.tab();
     await waitFor(() => expect(document.activeElement).toBe(action));
+    await expectVisibleFocus(action);
+    /* Escape from inside closes the tooltip and gives focus back to the trigger, not to the body. */
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('dialog', {name: 'Favorites'})).toBeNull());
+    await expect(document.activeElement).toBe(trigger);
   },
 };
 
