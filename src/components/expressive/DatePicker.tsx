@@ -5,6 +5,9 @@ import {shape as shapeTokens} from '../../theme/tokens.js';
 import {TextField} from '../forms/TextField';
 import {isRtlElement} from '../../rtl';
 import {StateLayer} from '../StateLayer';
+import {TouchTarget, useSlop} from '../TouchTarget';
+import {webProps} from '../../webStyle';
+import {webAria} from '../webAria';
 import type {PressState} from '../pressState';
 import {CELL_BASIS} from './dateGrid';
 import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
@@ -105,13 +108,15 @@ const keyOf = (c: Civil | null) => (c ? iso(c.y, c.m, c.d) : null);
 const styles = StyleSheet.create({
   card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: shapeTokens.extraLarge, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
-  nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4},
+  /* 8dp between the chevrons: each 40dp button reaches 4dp past every edge to a 48dp target, and the two reaches meet without overlapping. */
+  nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8},
   /* No padding of their own: each cell is one seventh of the row (`CELL_BASIS`), so seven always fit from the first frame, with no measuring. */
   dowRow: {flexDirection: 'row'},
   grid: {flexDirection: 'row', flexWrap: 'wrap'},
   cell: {alignItems: 'center', justifyContent: 'center', height: 44},
   icon: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center'},
-  action: {height: 40, paddingHorizontal: 12, justifyContent: 'center'},
+  /* `minWidth` 48: a short label ("OK") drew a 44dp-wide button, under the minimum target. */
+  action: {height: 40, minWidth: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center'},
 });
 
 const FILLED = ['single', 'start', 'end', 'mid'];
@@ -135,6 +140,31 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
   const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});
   const [entry, setEntry] = React.useState(mode);
+  /* The props seed the state above, and a parent that changes them later is followed (a controlled value, a month
+     chosen elsewhere, a mode switch). Skipped on mount, where the seeds already hold them. */
+  /* The 40dp icon buttons and the 40dp-high text actions answer presses over 48dp (hitSlop on device, TouchTarget on the web). */
+  const iconSlop = useSlop(40, 40);
+  const actionSlop = useSlop(48, 40);
+  const mounted = React.useRef(false);
+  /* Compared as civil-day keys, not as props: an inline `new Date(...)` is a new object on every parent render and
+     would wipe the user's pick each time. A parent echoing back what `onChange` just sent (a controlled picker) is
+     not a change either: following it would jump a range back to its start's month and drop focus from the end day. */
+  const valueKey = keyOf(civil(value));
+  const endKey = keyOf(civil(rangeEnd));
+  React.useEffect(() => {
+    if (!mounted.current) return;
+    if (valueKey === sel.start && endKey === sel.end) return;
+    const c = civil(valueKey ?? undefined);
+    setSel({start: valueKey, end: endKey});
+    setTyped(null);
+    if (c) { setView({y: c.y, m: c.m}); setFocusDay(c.d); }
+  }, [valueKey, endKey]);
+  React.useEffect(() => {
+    if (!mounted.current) return;
+    setView((v) => ({y: year ?? v.y, m: month ?? v.m}));
+  }, [month, year]);
+  React.useEffect(() => { if (mounted.current) setEntry(mode); }, [mode]);
+  React.useEffect(() => { mounted.current = true; }, []);
   const wasInvalid = React.useRef(false);
   /* A cell is a share of its row, not a measured width: a measured one is wrong on the first frame. */
   const cellW = CELL_BASIS;
@@ -214,8 +244,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
           {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}
         </Text>
         <Pressable onPress={() => setEntry(entry === 'calendar' ? 'input' : 'calendar')} accessibilityRole="button"
-          accessibilityLabel={entry === 'calendar' ? L.toKeyboard : L.toCalendar} style={styles.icon}>
+          accessibilityLabel={entry === 'calendar' ? L.toKeyboard : L.toCalendar} hitSlop={iconSlop} style={styles.icon}>
           {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={iconSlop} />
             <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'calendar' ? 'keyboard' : 'calendar_month'}</Text>
           </>)}
@@ -225,14 +256,16 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
         <>
           <View style={styles.nav}>
             <Text accessibilityLiveRegion="polite" style={[typescale.labelLarge, {flex: 1, color: colors.onSurfaceVariant}]}>{fmt.monthYear.format(new Date(view.y, view.m, 1))}</Text>
-            <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={L.previousMonth} hitSlop={4} style={styles.icon}>
+            <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={L.previousMonth} hitSlop={iconSlop} style={styles.icon}>
               {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={iconSlop} />
             <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_right' : 'chevron_left'}</Text>
           </>)}
             </Pressable>
-            <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={L.nextMonth} hitSlop={4} style={styles.icon}>
+            <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={L.nextMonth} hitSlop={iconSlop} style={styles.icon}>
               {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={iconSlop} />
             <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_left' : 'chevron_right'}</Text>
           </>)}
@@ -260,6 +293,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
               return (
                 <Pressable key={day} onPress={() => { setFocusDay(day); pick(day); }} disabled={disabled} accessibilityRole="button"
                   accessibilityState={{selected: on || mid, disabled}} aria-disabled={disabled || undefined}
+                  {...webProps(webAria({pressed: on || mid}))}
                   aria-current={key === todayKey ? 'date' : undefined}
                   accessibilityLabel={spoken}
                   ref={(n: any) => { cellRefs.current[day] = n; }}
@@ -317,14 +351,16 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
       )}
       {(onCancel || onConfirm) && (
         <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 4}}>
-          {onCancel && <Pressable onPress={onCancel} accessibilityRole="button" style={styles.action}>
+          {onCancel && <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={actionSlop} style={styles.action}>
             {({pressed, hovered, focused}: PressState) => (<>
+              <TouchTarget slop={actionSlop} />
               <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
               <Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.cancel}</Text>
             </>)}
           </Pressable>}
-          {onConfirm && <Pressable onPress={() => onConfirm(sel)} accessibilityRole="button" style={styles.action}>
+          {onConfirm && <Pressable onPress={() => onConfirm(sel)} accessibilityRole="button" hitSlop={actionSlop} style={styles.action}>
             {({pressed, hovered, focused}: PressState) => (<>
+              <TouchTarget slop={actionSlop} />
               <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
               <Text style={[typescale.labelLarge, {color: colors.primary}]}>{L.confirm}</Text>
             </>)}
