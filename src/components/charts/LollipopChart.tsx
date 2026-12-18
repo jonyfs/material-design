@@ -14,6 +14,9 @@ import U from './chartUtils';
  */
 const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 
+/** Shortest a row may get when `height` is shared between rows: a labelSmall line plus a little air. */
+const MIN_ROW = 20;
+
 export interface RankRow { label?: string; value: number; }
 
 export interface LollipopChartProps {
@@ -47,11 +50,12 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
   const [w, setW] = React.useState(0);
   if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const data = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
-  const labelW = 104, rowH = 26;
+  /* `height` sizes the chart by sharing it between the rows; without it each row keeps its natural 26dp.
+     A row never drops below MIN_ROW, so a short height with many rows grows past it instead of overlapping. */
+  const labelW = 104, rowH = height ? Math.max(MIN_ROW, height / data.length) : 26;
   const hi = Math.max(1, ...data.map(r => r.value));
   const iw = Math.max(0, w - labelW - 44);
   const sx = (v: number) => (Math.max(0, v) / hi) * iw;
-  const h = height ?? data.length * rowH + 4;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -109,13 +113,13 @@ export function DumbbellChart({rows = [], height, fromLabel, toLabel, unit = '',
     return better ? colors.tertiary : colors.error;
   };
   const [w, setW] = React.useState(0);
-  const labelW = 104, rowH = 28;
+  const legendH = fromLabel || toLabel ? 20 : 0;
+  const labelW = 104, rowH = height ? Math.max(MIN_ROW, (height - legendH) / Math.max(1, rows.length)) : 28;
   const all = rows.flatMap(r => [r.from, r.to]);
   // No `, 0` here: the pair IS the message, and anchoring at zero squeezes a 71→84 change into a sliver.
   const lo = Math.min(...all), hi = Math.max(...all);
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * (iw - 12) + 6;
-  const h = height ?? rows.length * rowH + 4;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -136,7 +140,7 @@ export function DumbbellChart({rows = [], height, fromLabel, toLabel, unit = '',
         </View>
       ))}
       {fromLabel || toLabel ? (
-        <View style={{flexDirection: 'row', gap: 16, marginTop: 4, marginLeft: labelW}}>
+        <View style={{flexDirection: 'row', gap: 16, marginTop: 4, height: legendH - 4, alignItems: 'center', marginLeft: labelW}}>
           <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
             <Svg width={12} height={12}><Circle cx={6} cy={6} r={5} fill={colors.surface} stroke={colors.onSurfaceVariant} strokeWidth={2} /></Svg>
             <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{fromLabel}</Text>
@@ -321,10 +325,11 @@ export interface PopulationPyramidChartProps {
 export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height, unit = '', title, accessibilityLabel, style}: PopulationPyramidChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const midW = 62, rowH = 22;
+  const headH = leftLabel || rightLabel ? 20 : 0;
+  const midW = 62, rowH = height ? Math.max(MIN_ROW, (height - headH) / Math.max(1, rows.length)) : 22;
+  const barH = Math.min(rowH - 5, 28);
   const hi = Math.max(1, ...rows.flatMap(r => [r.left, r.right]));
   const side = Math.max(0, (w - midW) / 2);
-  const h = height ?? rows.length * rowH + 22;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -332,7 +337,7 @@ export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height
       accessibilityLabel={accessibilityLabel || `${title || 'Population pyramid'}. ` + rows.map(r =>
         `${r.label || 'band'}: ${leftLabel || 'left'} ${r.left}${unit}, ${rightLabel || 'right'} ${r.right}${unit}`).join('. ') + '.'}>
       {leftLabel || rightLabel ? (
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4}}>
+        <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: headH - 4, marginBottom: 4}}>
           <Text style={[typescale.labelSmall, {color: U.seriesColor(colors, 0)}]}>{leftLabel}</Text>
           <Text style={[typescale.labelSmall, {color: U.seriesColor(colors, 1)}]}>{rightLabel}</Text>
         </View>
@@ -340,15 +345,15 @@ export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height
       {rows.map((r, i) => (
         <View key={i} style={{flexDirection: 'row', alignItems: 'center', height: rowH}}>
           {w > 0 ? (
-            <Svg width={side} height={rowH - 5}>
-              <Rect x={side - (r.left / hi) * side} y={0} width={Math.max(1, (r.left / hi) * side)} height={rowH - 5}
+            <Svg width={side} height={barH}>
+              <Rect x={side - (r.left / hi) * side} y={0} width={Math.max(1, (r.left / hi) * side)} height={barH}
                 rx={shape.extraSmall ?? 4} fill={U.seriesColor(colors, 0)} />
             </Svg>
           ) : null}
           <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant, width: midW, textAlign: 'center'}]} numberOfLines={1}>{r.label}</Text>
           {w > 0 ? (
-            <Svg width={side} height={rowH - 5}>
-              <Rect x={0} y={0} width={Math.max(1, (r.right / hi) * side)} height={rowH - 5}
+            <Svg width={side} height={barH}>
+              <Rect x={0} y={0} width={Math.max(1, (r.right / hi) * side)} height={barH}
                 rx={shape.extraSmall ?? 4} fill={U.seriesColor(colors, 1)} />
             </Svg>
           ) : null}

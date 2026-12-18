@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within} from 'storybook/test';
+import {expect, within, spyOn} from 'storybook/test';
 import {Banner} from './Banner';
 
 const meta = {
@@ -34,5 +34,17 @@ export const DismissLabelOverride: Story = {
   args: {onDismiss: () => {}, dismissLabel: 'Close notice'},
   play: async ({canvasElement}) => {
     await expect(await within(canvasElement).findByRole('button', {name: 'Close notice'})).toBeTruthy();
+  },
+};
+
+let errors: ReturnType<typeof spyOn>;
+/* #232: two actions with the same label must not collide on a React key (React warns and may drop one). */
+export const DuplicateActionLabels: Story = {
+  args: {actions: [{label: 'Open'}, {label: 'Open'}]},
+  beforeEach: () => { errors = spyOn(console, 'error'); return () => errors.mockRestore(); },
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getAllByRole('button', {name: 'Open'})).toHaveLength(2);
+    const keyWarnings = errors.mock.calls.filter((c: unknown[]) => String(c[0]).includes('same key'));
+    await expect(keyWarnings).toHaveLength(0);
   },
 };

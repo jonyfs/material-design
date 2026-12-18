@@ -5,6 +5,7 @@ import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {withAlpha} from '../forms/TextField';
+import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
  * Expressive search bar — a full-radius bar with a leading menu/search affordance and an optional
@@ -45,6 +46,8 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
   const [hovered, setHovered] = React.useState(false);
   const ref = React.useRef<any>(null);
   const dim = withAlpha(colors.onSurface, 0.38);
+  /* The 40dp clear button answers presses over 48dp: hitSlop on device, TouchTarget on the web (which ignores hitSlop). */
+  const clearSlop = useSlop(40, 40);
   return (
     <View
       accessibilityRole={'search' as any}
@@ -79,7 +82,9 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
           onPress={() => { onChangeText(''); ref.current?.focus?.(); }}
           accessibilityRole="button"
           accessibilityLabel={clearLabel}
-          style={({hovered: h}: any) => [styles.clear, h ? {backgroundColor: colors.onSurface + '14'} : null]}>
+          hitSlop={clearSlop}
+          style={({hovered: h}: any) => [styles.clear, h ? {backgroundColor: withAlpha(colors.onSurface, 0.08)} : null]}>
+          <TouchTarget slop={clearSlop} />
           <Icon name="close" size={24} color={colors.onSurfaceVariant} />
         </Pressable>
       ) : null}

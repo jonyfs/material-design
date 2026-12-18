@@ -62,14 +62,17 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, label 
           /* A list owns listitems, not buttons (axe aria-required-children). The button takes its name from what it
              shows, label and supporting text, so the visible text is in the name. */
           <View key={it.key ?? i} accessibilityRole="listitem">
+          {/* Without onSelect a tile is content, not a control: no button role, no Tab stop, no press feedback. */}
           <Pressable
-            onPress={() => onSelect?.(it, i)}
-            accessibilityRole="button"
+            onPress={onSelect ? () => onSelect(it, i) : undefined}
+            disabled={!onSelect}
+            focusable={!!onSelect}
+            accessibilityRole={onSelect ? 'button' : undefined}
             style={[styles.item, {width: variant === 'uncontained' ? 200 : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh}]}>
             {({pressed, hovered, focused}: PressState) => (<>
             {it.media ? <View style={styles.media}>{it.media}</View> : null}
             {/* Between the media and the caption: the press, hover and focus layer tints the tile, and the caption stays on top. */}
-            <StateLayer color={colors.onSurface} radius={shape.extraLarge} pressed={pressed} hovered={hovered} focused={focused} />
+            {onSelect ? <StateLayer color={colors.onSurface} radius={shape.extraLarge} pressed={pressed} hovered={hovered} focused={focused} /> : null}
             {it.label ? (
               <View style={styles.caption}>
                 {/* Not click-through: it is inside the Pressable, so a press on it still reaches the item, and the state

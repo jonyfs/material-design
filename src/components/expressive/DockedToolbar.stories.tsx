@@ -1,4 +1,5 @@
 import React from 'react';
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DockedToolbar, FlexibleBottomAppBar} from './DockedToolbar';
 import {IconButton} from '../buttons/IconButton';
@@ -42,3 +43,11 @@ export const FlexibleSpaced: Story = {
 };
 export const FlexibleCentered: Story = {render: () => <FlexibleBottomAppBar arrangement="centered">{actions}</FlexibleBottomAppBar>};
 export const FlexibleStartLarge: Story = {render: () => <FlexibleBottomAppBar arrangement="start" height="large">{actions}</FlexibleBottomAppBar>};
+
+/** FlexibleBottomAppBar is a toolbar, like DockedToolbar: assistive tech hears the group of actions as one. */
+export const FlexibleIsToolbar: Story = {
+  render: () => <FlexibleBottomAppBar>{actions}</FlexibleBottomAppBar>,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('toolbar')).toBeInTheDocument();
+  },
+};

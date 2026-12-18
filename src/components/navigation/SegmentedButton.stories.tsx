@@ -3,7 +3,9 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
 import {narrow, narrowRtl} from './storyFrames';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
+import {View, Pressable, Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const segments = [
@@ -112,6 +114,51 @@ export const IconOnly: Story = {
     selected: ['list'],
   },
 };
+const warnCalls = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('SegmentedButton:'));
+const unnamedSegments = [
+  {key: 'list', icon: 'list'},
+  {key: 'grid', icon: 'grid_view', accessibilityLabel: 'Grid view'},
+];
+/** Dev only: an icon-only segment with no `accessibilityLabel` is an unnamed radio, so it warns once per mount, however
+ *  often the group re-renders (#220). Intentionally unnamed; axe's radio-name rule is off for this story only. */
+export const WarnsForUnnamedIconSegment: Story = {
+  args: {segments: unnamedSegments, selected: ['list'], accessibilityLabel: 'View mode'},
+  parameters: {a11y: {config: {rules: [{id: 'aria-toggle-field-name', enabled: false}]}}},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    const {colors} = useTheme();
+    return (
+      <View>
+        <SegmentedButton {...args} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text style={{color: colors.onSurface}}>{`Rerender ${n}`}</Text></Pressable>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    const calls = warnCalls();
+    await expect(calls).toHaveLength(1);
+    await expect(String(calls[0]![0])).toContain('list');
+  },
+};
+/** Named icon-only segments (and labelled ones) do not warn. */
+export const NoWarningWhenNamed: Story = {
+  args: IconOnly.args,
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBe(2));
+    await expect(warnCalls()).toHaveLength(0);
+  },
+};
 const longSegments = [
   {key: 'today', label: 'Today'},
   {key: 'this-week', label: 'This week'},
@@ -142,6 +189,19 @@ export const FocusRingAboveNeighbours: Story = {
     expect(Number(getComputedStyle(items[1]).zIndex)).toBeGreaterThan(Number(getComputedStyle(items[0]).zIndex) || 0);
     items[1].blur();
     await waitFor(() => expect(Number(getComputedStyle(items[1]).zIndex) || 0).toBeLessThanOrEqual(0));
+  },
+};
+
+/** Every edge, outer and inner, is one 1dp outline. Half-pixel borders on both sides of a seam render as 1px each
+ *  at 1x density, so the inner dividers came out twice as thick as the outline. */
+export const OneDpSeams: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBe(3));
+    const items = [...canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const w = (el: HTMLElement, side: 'Left' | 'Right') => parseFloat(getComputedStyle(el)[`border${side}Width`]);
+    expect(w(items[0], 'Left')).toBe(1);
+    expect(w(items[2], 'Right')).toBe(1);
+    for (let i = 0; i < items.length - 1; i++) expect(w(items[i], 'Right') + w(items[i + 1], 'Left')).toBe(1);
   },
 };
 

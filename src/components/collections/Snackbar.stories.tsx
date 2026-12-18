@@ -102,3 +102,13 @@ export const ExitMotion: Story = {
     });
   },
 };
+
+/* #232: the close affordance is the Material Symbol `close`, like Banner and Chip, not a typed "×". */
+export const CloseIsMaterialSymbol: Story = {
+  args: {showClose: true, onDismiss: () => {}},
+  play: async ({canvasElement}) => {
+    const close = within(canvasElement).getByRole('button', {name: 'Close'});
+    await expect(close.textContent).not.toContain('×');
+    await expect(close.textContent).toContain('close');
+  },
+};

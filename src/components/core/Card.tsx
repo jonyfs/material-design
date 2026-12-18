@@ -23,6 +23,9 @@ import {hintProps, useHintRef} from '../a11yProps';
  */
 export interface CardProps {
   variant?: 'elevated' | 'filled' | 'outlined';
+  /** Makes the whole card one button. Hold no other control inside a pressable card: a nested Button or Chip
+   *  would be a control inside a control, which a screen reader cannot reach separately. Put actions in a
+   *  static card instead. */
   onPress?: () => void;
   /** Clip children to the card's radius — needed for edge-to-edge media, costs a wrapper View. */
   clip?: boolean;
@@ -113,10 +116,8 @@ export function Card({variant = 'elevated', onPress, clip = false, media, access
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
       {...hint}
       {...rest}
-      style={({pressed}) => [
-        ...box,
-        variant === 'elevated' ? (pressed ? elevation.level0 : elevation.level1) : null,
-      ]}>
+      /* M3 keeps the resting elevation while pressed (the skin already carries level 1); the state layer carries the press. */
+      style={box}>
       {({pressed, hovered, focused}: PressState) => (
         <>
           {body}

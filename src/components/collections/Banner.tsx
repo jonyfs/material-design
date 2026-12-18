@@ -69,7 +69,8 @@ export function Banner({tone = 'info', icon, title, children, actions = [], onDi
       </View>
       {shown.length ? (
         <View style={styles.actions}>
-          {shown.map((a) => <Button key={a.label} variant="text" onPress={a.onPress}>{a.label}</Button>)}
+          {/* Keyed by position: two actions may share a label, and the list is at most two long and never reordered. */}
+          {shown.map((a, i) => <Button key={i} variant="text" onPress={a.onPress}>{a.label}</Button>)}
         </View>
       ) : null}
     </View>

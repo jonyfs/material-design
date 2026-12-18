@@ -110,7 +110,8 @@ export function AppointmentCard({
 const styles = StyleSheet.create({
   root: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingStart: 14, paddingEnd: 12, minHeight: 72},
   group: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12},
-  time: {width: 52, alignItems: 'flex-start'},
+  /* A floor, not a fixed width: a 12-hour time ("03:30 PM") in titleMedium is wider than 52dp and wrapped. */
+  time: {minWidth: 52, flexShrink: 0, alignItems: 'flex-start'},
   rule: {width: 3, alignSelf: 'stretch', borderRadius: 2},
   text: {flex: 1, minWidth: 0, gap: 2},
   meta: {flexDirection: 'row', alignItems: 'center', gap: 4},

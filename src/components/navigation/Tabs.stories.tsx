@@ -7,6 +7,7 @@ import {View, Text, I18nManager} from '../../rn';
 import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl, rtl} from './storyFrames';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
+import {palette} from '../../theme/tokens';
 
 const tabs = [
   {key: 'overview', label: 'Overview'},
@@ -35,6 +36,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Primary: Story = {args: {variant: 'primary'}};
+
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+/** The bar's divider is the M3 divider role, `outlineVariant`, like every other divider in the library (not `surfaceVariant`). */
+export const DividerToken: Story = {
+  globals: {mode: 'light'},
+  play: async ({canvasElement}) => {
+    const bar = await within(canvasElement).findByRole('tablist');
+    expect(getComputedStyle(bar).borderBottomWidth).toBe('1px');
+    expect(getComputedStyle(bar).borderBottomColor).toBe(rgb(palette.light.outlineVariant));
+  },
+};
 export const Secondary: Story = {args: {variant: 'secondary'}};
 export const WithIcons: Story = {
   args: {
@@ -256,4 +268,18 @@ export const FlagDecoratorSetsFlag: Story = {
 };
 export const FlagDecoratorDoesNotLeak: Story = {
   play: async () => { await expect(I18nManager.isRTL).toBe(false); },
+};
+
+/** Web: an `activeKey` that matches no tab selects nothing, but the first tab stays a tab stop, so Tab still reaches the tablist and the arrows work from there. */
+export const UnknownActiveKey: Story = {
+  args: {activeKey: 'missing'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(tabEls(canvasElement).length).toBe(3));
+    await expect(tabEls(canvasElement).map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    await expect(selectedLabel(canvasElement)).toBeUndefined();
+    await userEvent.tab();
+    await expect(document.activeElement).toBe(tabEls(canvasElement)[0]);
+    await userEvent.keyboard('{ArrowRight}');
+    await expectOn(canvasElement, 'Activity', 1);
+  },
 };

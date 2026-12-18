@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
 import type {TextStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {isDev} from '../../isDev.js';
 import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useMinTarget} from '../TouchTarget';
@@ -95,6 +96,13 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const {colors, shape, elevation, state} = theme;
+  /* An icon-only button with no name is an unlabelled button. Types cannot require it (a migrating call site may
+     pass `aria-label`), so say so in development, once per mount, as Fab does. */
+  const warned = React.useRef(false);
+  if (!warned.current && isDev() && !accessibilityLabel && !rest['aria-label'] && children == null) {
+    warned.current = true;
+    console.warn('Button: pass accessibilityLabel (or children); an icon-only button has no accessible name.');
+  }
   const s = SIZES[size] || SIZES.s;
   const radius = shape.full;
   const minT = useMinTarget(minTarget);
@@ -150,7 +158,7 @@ export function Button({
       {...webProps(webAria({disabled: disabled || undefined}))}
       hitSlop={disabled ? undefined : slop}
       {...rest}
-      style={({pressed}) => [
+      style={() => [
         styles.root,
         {
           minHeight: s.height,
@@ -160,7 +168,8 @@ export function Button({
           backgroundColor: disabled ? 'transparent' : skin.container,
         },
         outline ? outline.root : null,
-        skin.shadow && !disabled ? (pressed ? elevation.level0 : skin.shadow) : null,
+        /* M3 keeps the resting elevation while pressed; the state layer carries the press. */
+        skin.shadow && !disabled ? skin.shadow : null,
         /* Alignment belongs to the component, not to each caller. `styles.root` hard-codes
            `justifyContent: 'center'`, and because that is a base style no `style` prop could reliably
            override it through the template's CSS-string attribute: `justify-content` was mapped onto
