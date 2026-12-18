@@ -50,4 +50,21 @@ function showEmptyHint({fab, readOnly}) {
   return Boolean(fab) && !readOnly;
 }
 
-module.exports = {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint};
+/** An event's accessible name, for WCAG 2.5.3 Label in Name: the text the event shows, in the order it
+    shows it, then the rest of `parts` (title, time, date, place, calendar, status) in speaking order.
+    `shown` lists the visible strings in display order. The last one may be the start of `time` (the
+    time part), and then `time` is spoken in its place ("9:00 AM" shown becomes "9:00 AM – 9:30 AM"). No
+    other part stands in for a prefix: "Mon" shown never pulls "Monday, November 2" forward. A part
+    already spoken is not repeated, and empty strings are skipped. Joined with ", ". */
+function eventName(shown, parts, time) {
+  const rest = parts.filter(Boolean);
+  const out = [];
+  shown.filter(Boolean).forEach((s, i, all) => {
+    const last = i === all.length - 1;
+    const at = rest.findIndex((p) => p === s || (last && Boolean(time) && p === time && p.startsWith(s)));
+    out.push(at < 0 ? s : rest.splice(at, 1)[0]);
+  });
+  return [...out, ...rest].join(', ');
+}
+
+module.exports = {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName};

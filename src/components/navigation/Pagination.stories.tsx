@@ -51,3 +51,31 @@ export const StateLayers: Story = {
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[aria-label^="Page"]:not([aria-current])')[0], {radius: 20});
   },
 };
+
+/** The landmark renders as a named nav; the summary is a polite live region so a page turn is announced;
+ *  numbered buttons carry aria-current only (aria-selected is not allowed on role=button). */
+export const Semantics: Story = {
+  args: {page: 3, pageCount: 5},
+  play: async ({canvasElement}) => {
+    const nav = await waitFor(() => {
+      const n = canvasElement.querySelector('nav[aria-label="Pagination"], [role="navigation"][aria-label="Pagination"]');
+      if (!n) throw new Error('no navigation landmark');
+      return n;
+    });
+    const buttons = nav.querySelectorAll('[aria-label^="Page "]');
+    expect(buttons.length).toBe(5);
+    buttons.forEach((b) => expect(b.hasAttribute('aria-selected')).toBe(false));
+    expect(nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('Page 3');
+  },
+};
+export const SummaryIsLive: Story = {
+  args: {compact: true, page: 3},
+  play: async ({canvasElement}) => {
+    const summary = await waitFor(() => {
+      const t = Array.from(canvasElement.querySelectorAll('*')).find((el) => el.textContent === 'Page 3 of 20' && !el.children.length);
+      if (!t) throw new Error('no summary');
+      return t;
+    });
+    expect(summary.closest('[aria-live="polite"]')).not.toBeNull();
+  },
+};

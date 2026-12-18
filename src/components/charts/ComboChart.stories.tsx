@@ -1,4 +1,5 @@
 import {View} from '../../rn';
+import {expect, within} from 'storybook/test';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ComboChart, DotPlotChart, RangeBarChart, StepAreaChart, NormalizedBarChart} from './ComboChart';
@@ -28,6 +29,24 @@ export const DotPlot: Story = {render: () => <DotPlotChart rows={dotRows} series
 export const DotPlotEmpty: Story = {render: () => <DotPlotChart rows={[]} />};
 export const RangeBar: Story = {render: () => <RangeBarChart rows={rangeRows} unit="°C" title="Daily temperature range" />};
 export const RangeBarEmpty: Story = {render: () => <RangeBarChart rows={[]} />};
+
+/** The drawn chart's height, read from its accessible image. */
+const chartHeight = (el: HTMLElement) => within(el).getAllByRole('img')[0].getBoundingClientRect().height;
+
+/** `height` sizes the dot plot, legend included: the rows share it instead of keeping their fixed 26dp. */
+export const DotPlotFixedHeight: Story = {
+  render: () => <DotPlotChart rows={dotRows} seriesLabels={['2024', '2025']} unit="%" height={360} title="Satisfaction by team" />,
+  play: async ({canvasElement}) => {
+    await expect(Math.abs(chartHeight(canvasElement) - 360)).toBeLessThanOrEqual(8);
+  },
+};
+/** `height` sizes the range bars: the rows share it instead of keeping their fixed 26dp. */
+export const RangeBarFixedHeight: Story = {
+  render: () => <RangeBarChart rows={rangeRows} unit="°C" height={360} title="Daily temperature range" />,
+  play: async ({canvasElement}) => {
+    await expect(Math.abs(chartHeight(canvasElement) - 360)).toBeLessThanOrEqual(8);
+  },
+};
 export const StepArea: Story = {render: () => <StepAreaChart series={revenueSeries} labels={months} title="Plan changes" />};
 export const StepAreaEmpty: Story = {render: () => <StepAreaChart series={[]} labels={[]} />};
 export const NormalizedBar: Story = {render: () => <NormalizedBarChart series={quarterSeries} labels={quarters} title="Mix by quarter" />};

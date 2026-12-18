@@ -1,7 +1,7 @@
 // Chart text helpers: tick formatting, label thinning and truncation (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatTick, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
+import {formatTick, formatTicks, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
 
 test('formatTick keeps small numbers plain and compacts large ones', () => {
   assert.equal(formatTick(0), '0');
@@ -177,4 +177,25 @@ test('blend warns once for an unreadable colour and still returns a colour', () 
   assert.match(out, /^#[0-9a-f]{6}$/);
   assert.equal(seen.length, 1);
   assert.match(seen[0], /blend/);
+});
+
+test('formatTick with the tick step keeps neighbouring ticks distinct', () => {
+  // 1000..1010 in steps of 2.5 all compacted to "1k", so the axis printed the same label five times.
+  const ticks = [1000, 1002.5, 1005, 1007.5, 1010];
+  const out = ticks.map(t => formatTick(t, {step: 2.5}));
+  assert.equal(new Set(out).size, ticks.length);
+  assert.deepEqual(out, ['1000', '1002.5', '1005', '1007.5', '1010']);
+  // A step the unit can show keeps the compact form.
+  assert.equal(formatTick(15000, {step: 5000}), '15k');
+  assert.equal(formatTick(1500, {step: 100}), '1.5k');
+});
+
+test('formatTicks formats a whole axis with its own step, so the gutter is sized for the labels it prints', () => {
+  // The gutter width was measured from formatTick(t) without the step ("1k") while the axis printed "1002.5",
+  // so the label was clipped to "10…" in a 28px gutter.
+  const ticks = [1000, 1002.5, 1005, 1007.5, 1010];
+  assert.deepEqual(formatTicks(ticks), ['1000', '1002.5', '1005', '1007.5', '1010']);
+  assert.deepEqual(formatTicks([0, 5000, 10000], {unit: '%'}), ['0%', '5k%', '10k%']);
+  assert.deepEqual(formatTicks([7]), ['7']);
+  assert.deepEqual(formatTicks([]), []);
 });

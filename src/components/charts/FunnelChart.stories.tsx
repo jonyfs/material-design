@@ -57,3 +57,22 @@ export const TreemapEmpty: Story = {render: () => <TreemapChart nodes={[]} />};
 export const Narrow: Story = {
   render: (args) => <View style={{width: 240}}><FunnelChart {...args} /></View>,
 };
+
+/** A stage after an empty one has no conversion rate: it shows a dash, not its own value as a percentage. */
+export const RateAfterEmptyStage: Story = {
+  args: {stages: [{label: 'Visits', value: 100}, {label: 'Trials', value: 0}, {label: 'Paid', value: 5}], title: 'Funnel with a gap'},
+  play: async ({canvasElement}) => {
+    const name = within(canvasElement).getByRole('img').getAttribute('aria-label') ?? '';
+    await expect(name).not.toContain('500 percent');
+    await expect(canvasElement.textContent).not.toContain('500%');
+    await expect(name).toContain('Paid: 5, no rate, previous stage is 0');
+  },
+};
+
+/** A total step announces the running total it draws, not whatever `value` the caller left on it. */
+export const WaterfallTotalSummary: Story = {
+  render: () => <WaterfallChart title="Cash" steps={[{label: 'Start', value: 100}, {label: 'Costs', value: -30}, {label: 'Net', value: 0, total: true}]} />,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toContain('Net: total 70');
+  },
+};
