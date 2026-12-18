@@ -2,6 +2,7 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
@@ -204,5 +205,62 @@ export const DuplicateValues: Story = {
     await expect(rows.map((r) => r.textContent?.replace(/check$/, ''))).toEqual(['Haircut', 'Trim', 'Beard trim']);
     await expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
     await expect(duplicateValueErrors.filter((m) => /same key/i.test(m))).toEqual([]);
+  },
+};
+
+/**
+ * Web: the supporting or error line is linked to the trigger with `aria-describedby`, so a screen reader reads it
+ * when the field takes focus. The error is then left out of the name, so it is not read twice (as in TextField).
+ */
+export const DescribedBy: Story = {
+  args: {supporting: 'Choose the service to book', errorText: 'A service is required'},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('button', {name: 'Service, Select'})).toHaveAccessibleDescription('Choose the service to book');
+  },
+};
+/** In error the error text describes the trigger and is not repeated in its name. */
+export const DescribedByError: Story = {
+  args: {error: true, supporting: 'Choose the service to book', errorText: 'A service is required'},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('button', {name: 'Service, Select'})).toHaveAccessibleDescription('A service is required');
+  },
+};
+
+/* A theme whose field type and corner differ from the defaults, so a hard-coded size or radius shows up. */
+function OddTokens({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const typescale = {...theme.typescale, bodyLarge: {...theme.typescale.bodyLarge, fontSize: 20, lineHeight: 28}, bodySmall: {...theme.typescale.bodySmall, fontSize: 14, lineHeight: 20}};
+  return <ThemeContext.Provider value={{...theme, typescale, shape: {...theme.shape, extraSmall: 10}} as any}>{children}</ThemeContext.Provider>;
+}
+/** The field, its menu and its text follow the theme: `shape.extraSmall` for the corners, `typescale.bodyLarge` for the value and options, `bodySmall` for the label and supporting text. */
+export const ThemeTokens: Story = {
+  args: {value: 'coloring', supporting: 'Choose the service to book'},
+  render: (args) => {
+    const [v, setV] = React.useState(args.value);
+    React.useEffect(() => setV(args.value), [args.value]);
+    return <OddTokens><Select {...args} value={v} onChange={setV} /></OddTokens>;
+  },
+  play: async ({canvas, canvasElement, step}) => {
+    const px = (el: Element, prop: 'fontSize' | 'lineHeight' | 'borderTopLeftRadius') => getComputedStyle(el)[prop];
+    const trigger = canvas.getByRole('button', {name: 'Service, Coloring'});
+    await step('the value uses bodyLarge and the floating label bodySmall', async () => {
+      await expect(px(within(trigger).getByText('Coloring'), 'fontSize')).toBe('20px');
+      await expect(px(within(trigger).getByText('Coloring'), 'lineHeight')).toBe('28px');
+      await expect(px(within(trigger).getByText(/^Service/), 'fontSize')).toBe('14px');
+    });
+    await step('the supporting text uses bodySmall', async () => {
+      await expect(px(canvas.getByText('Choose the service to book'), 'fontSize')).toBe('14px');
+    });
+    await step('the field corner is shape.extraSmall', async () => {
+      await expect(px(trigger, 'borderTopLeftRadius')).toBe('10px');
+      const stroke = [...trigger.querySelectorAll('div')].find((d) => getComputedStyle(d).borderTopStyle === 'solid' && getComputedStyle(d).position === 'absolute');
+      await expect(stroke && px(stroke, 'borderTopLeftRadius')).toBe('10px');
+    });
+    await step('the menu corner is shape.extraSmall and the options use bodyLarge', async () => {
+      await userEvent.click(trigger);
+      const menu = await within(canvasElement).findByRole('listbox');
+      await expect(px(menu, 'borderTopLeftRadius')).toBe('10px');
+      await expect(px(within(menu).getByText('Haircut'), 'fontSize')).toBe('20px');
+    });
   },
 };
