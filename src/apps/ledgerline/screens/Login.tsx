@@ -146,7 +146,7 @@ export function Login() {
           {view === 'workspace' ? (
             <Card variant="outlined" style={{padding: 16, gap: 12}}>
               <Carousel label="Workspaces" variant="uncontained" items={WORKSPACES.map((w, i) => ({key: w.key, label: w.label, supporting: w.supporting, media: <Placeholder seed={`ws:${w.key}:${i}`} height={96} />}))} onSelect={(_, i) => setWs(i)} />
-              <SegmentedList items={WORKSPACES.map((w) => ({headline: w.label, supporting: w.supporting}))} selectedIndex={ws} onSelect={setWs} />
+              <SegmentedList items={WORKSPACES.map((w) => ({headline: w.label, supporting: w.supporting}))} selectedIndex={ws} onSelect={setWs} accessibilityLabel="Workspace" />
               <Button variant="filled" size="m" onPress={enter}>{`Open ${WORKSPACES[ws].label}`}</Button>
               <Button variant="text" size="m" onPress={() => setView('signin')}>Not you? Sign out</Button>
             </Card>

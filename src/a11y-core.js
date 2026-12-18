@@ -28,3 +28,15 @@ export function opaqueColor(css) {
 export function pickParentBackground(found, fallback, surface) {
   return found || fallback || surface;
 }
+
+/**
+ * True when a blur takes focus out of a roving group: `next` (the blur's relatedTarget) is missing or is
+ * none of the group's items nor inside one. React Native gives no relatedTarget, so there every blur counts
+ * as leaving; the next item's own focus handler sets the index again straight after.
+ * @param {any} next
+ * @param {any[]} items
+ */
+export function focusLeftGroup(next, items) {
+  if (!next) return true;
+  return !items.some((el) => el && (el === next || (typeof el.contains === 'function' && el.contains(next))));
+}

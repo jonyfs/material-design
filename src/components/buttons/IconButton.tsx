@@ -5,6 +5,7 @@ import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {outlineStyles} from './outlineTone.js';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -19,7 +20,13 @@ import {webAria} from '../webAria';
  */
 export interface IconButtonProps {
   variant?: 'standard' | 'filled' | 'tonal' | 'outlined';
+  /**
+   * The glyph. A colour set on it is kept while the button is unselected and enabled; otherwise the
+   * variant tint fills it in. Selected swaps the container, so there the icon's own colour is ignored:
+   * a toggle that wants a custom selected colour sets it on `selectedIcon`.
+   */
   icon?: React.ReactNode;
+  /** The glyph shown when `selected`. A colour set on it is kept while selected and enabled. */
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
@@ -76,12 +83,22 @@ export function IconButton({
   const hasContainer = skin.container !== 'transparent';
 
   const glyph = selected && selectedIcon ? selectedIcon : icon;
+  /* `??`, as in Button: the variant tint fills in a colour the caller left out and never overwrites
+     one the caller set. Two exceptions. Disabled: M3 disables content as on-surface at 38% (#210),
+     whatever colour it had, and the wrapper below supplies the 38%. Selected without a `selectedIcon`:
+     the container changes under the same icon, so a colour picked for the unselected container (say
+     primary on surfaceContainerHighest) would vanish on the selected one (primary on primary). */
+  const callerColor = !selected || selectedIcon ? (glyph as IconElement | undefined)?.props?.color : undefined;
   const tinted = React.isValidElement(glyph)
     ? React.cloneElement(glyph as IconElement, {
-        color: disabled ? colors.onSurface : skin.content,
+        color: disabled ? colors.onSurface : callerColor ?? skin.content,
         size: (glyph as IconElement).props.size ?? Math.round(size * 0.6),
       })
     : glyph;
+
+  const outline = skin.border
+    ? outlineStyles({disabled, border: skin.border, radius, onSurface: colors.onSurface, disabledContainer: state.disabledContainer})
+    : null;
 
   return (
     <Pressable
@@ -101,9 +118,7 @@ export function IconButton({
           width: size, height: size, borderRadius: radius,
           backgroundColor: disabled ? 'transparent' : skin.container,
         },
-        skin.border
-          ? {borderWidth: 1, borderColor: disabled ? colors.onSurface : skin.border, opacity: disabled ? 0.5 : 1}
-          : null,
+        outline ? outline.root : null,
         style,
       ]}>
       {({pressed, hovered, focused}: PressState) => (
@@ -117,6 +132,7 @@ export function IconButton({
               ]}
             />
           ) : null}
+          {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
