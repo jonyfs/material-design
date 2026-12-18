@@ -154,3 +154,31 @@ export const ActiveRow: Story = {play: activeRow};
 export const ActiveRowDark: Story = {globals: {mode: 'dark'}, play: activeRow};
 // Gate for #216: the active row's shortcut must keep 4.5:1 in dark mode. Without a play step the first row is active, as in Default.
 export const DefaultDarkContrast: Story = {globals: {mode: 'dark'}, parameters: {a11y: {test: 'error'}}};
+
+/** Web: one polite live region stays mounted and says how many commands match while typing, or the empty text when
+ *  none do, so a screen reader hears the result of each keystroke (#220). The count wording is a prop. */
+export const ResultCountAnnounced: Story = {
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    const regions = () => [...panel.querySelectorAll<HTMLElement>('[aria-live="polite"]')];
+    await expect(regions()).toHaveLength(1);
+    const region = regions()[0]!;
+    await expect(region.textContent).toBe('');
+    const input = within(panel).getByRole('combobox');
+    await userEvent.type(input, 'go to');
+    await waitFor(() => expect(region.textContent).toBe('2 commands'));
+    await userEvent.type(input, 'x');
+    await waitFor(() => expect(region.textContent).toBe('No matching commands'));
+    await expect(regions()).toHaveLength(1);
+  },
+};
+
+/** The count wording is translatable. */
+export const ResultCountTranslated: Story = {
+  args: {resultsText: (n: number) => `${n} result${n === 1 ? '' : 's'} found`},
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    await userEvent.type(within(panel).getByRole('combobox'), 'invite');
+    await waitFor(() => expect(panel.querySelector('[aria-live="polite"]')!.textContent).toBe('1 result found'));
+  },
+};

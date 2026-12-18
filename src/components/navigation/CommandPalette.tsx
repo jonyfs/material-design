@@ -32,13 +32,17 @@ export interface CommandPaletteProps {
   label?: string;
   /** Visible hint for the key that closes the palette. */
   escapeHint?: string;
+  /** Text announced (politely) for the number of matching commands while typing. Default: "1 command", "N commands". */
+  resultsText?: (count: number) => string;
   style?: object;
 }
 
+const defaultResultsText = (n: number) => (n === 1 ? '1 command' : n + ' commands');
+const srOnly = {position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden'} as const;
 const fold = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let uid = 0;
 
-export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', closeLabel = 'Close command palette', label = 'Command palette', escapeHint = 'Esc', style}: CommandPaletteProps) {
+export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', closeLabel = 'Close command palette', label = 'Command palette', escapeHint = 'Esc', resultsText = defaultResultsText, style}: CommandPaletteProps) {
   const {colors, typescale, shape, elevation} = useTheme();
   const [q, setQ] = React.useState('');
   const [hi, setHi] = React.useState(0);
@@ -122,8 +126,11 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
                 </Pressable>
               </React.Fragment>
             );
-          }) : <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, padding: 16}]}>{emptyText}</Text>}
+          }) : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, padding: 16}]}>{emptyText}</Text>}
         </ScrollView>
+        {/* One polite region, mounted with the panel: the count while a query is typed, the empty text when nothing
+            matches. A region mounted together with its text (the empty state used to be one) is often not announced. */}
+        <Text accessibilityLiveRegion="polite" style={srOnly}>{f ? (list.length ? resultsText(list.length) : emptyText) : ''}</Text>
       </View>
     </View>
   );
