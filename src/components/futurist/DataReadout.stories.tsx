@@ -89,11 +89,16 @@ export const ReducedMotion: Story = {
   },
 };
 
-/** Read as one unit: label, value and unit (and the trend) form a single accessible name, not three loose texts. */
+/** Read as one unit, once: label, value, unit and trend are spoken as one phrase, and the drawn texts are hidden from
+    assistive technology so nothing is announced twice. */
 export const ReadAsOneUnit: Story = {
   args: {trend: {direction: 'up', label: '+2.1%'}},
   play: async ({canvasElement}) => {
-    await expect(await within(canvasElement).findByRole('group', {name: 'Core temperature: 72.4 °C, up +2.1%'})).toBeInTheDocument();
+    const c = within(canvasElement);
+    await expect(await c.findByText('Core temperature: 72.4 °C, up +2.1%')).toBeInTheDocument();
+    for (const drawn of ['Core temperature', '72.4', '°C']) {
+      await expect(c.getByText(drawn).closest('[aria-hidden="true"]'), `"${drawn}" is announced a second time`).not.toBeNull();
+    }
   },
 };
 
@@ -115,7 +120,7 @@ export const LiveKeepsPrecision: Story = {
     await userEvent.click(c.getByRole('button', {name: 'Set to 99'}));
     const end = performance.now() + 600;
     while (performance.now() < end) {
-      seen.add(c.getByLabelText(/^Load: /).textContent ?? '');
+      seen.add(c.getByText(/^\d+(\.\d+)?$/).textContent ?? '');
       await new Promise((r) => requestAnimationFrame(r));
     }
     await expect([...seen].filter((t) => /\d\.\d/.test(t)), `frames: ${[...seen].join(' | ')}`).toEqual([]);

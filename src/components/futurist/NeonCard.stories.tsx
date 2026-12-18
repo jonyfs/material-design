@@ -23,8 +23,8 @@ const meta = {
     accent: {control: 'inline-radio', options: ['primary', 'secondary', 'tertiary']},
     alt: {control: 'boolean'},
     interactive: {control: 'boolean'},
-    disabled: {control: 'boolean', description: 'Interactive only: no press, announced as disabled.'},
-    accessibilityLabel: {control: 'text'},
+    disabled: {control: 'boolean', description: 'Interactive only: no press, announced as disabled.', if: {arg: 'interactive'}},
+    accessibilityLabel: {control: 'text', description: 'Interactive only: the button name.', if: {arg: 'interactive'}},
   },
   render: (args) => (
     <NeonCard {...args} style={{maxWidth: 360}}>

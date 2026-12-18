@@ -1,6 +1,8 @@
 import React from 'react';
 import {View, Text, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {ScreenReaderOnly} from '../core/SpokenText';
+import {spokenProps} from '../core/spokenMap.js';
 
 /**
  * A live numeric value in the "instrument panel" idiom: uppercase micro-label, monospaced figures,
@@ -74,21 +76,25 @@ export function DataReadout({
   const mono = typescale?.mono?.fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
   const tint = colors[accent] || colors.primary;
   /* One accessible unit, named from the target value (not the tweening frame), so a screen reader hears
-     "Core temperature: 72.4 °C" instead of three loose texts. A named group on the web (a name on a role-less
-     div is ignored); `accessible` makes it a single element on device. */
+     "Core temperature: 72.4 °C" once instead of three loose texts. The SpokenText pattern: on device the root is
+     one accessible element with that label; on the web the drawn texts are aria-hidden and a visually hidden
+     node carries the phrase (a group's aria-label would be read on top of its children). */
   const name = accessibilityLabel ?? [
     label ? `${label}: ` : '',
     String(value ?? ''),
     unit ? ` ${unit}` : '',
     trend ? `, ${trend.direction} ${trend.label}` : '',
   ].join('');
+  const spoken = spokenProps(name, Platform.OS);
+  const drawn = spoken.shown as object;
 
   return (
-    <View accessible role="group" accessibilityLabel={name} style={[styles.root, style]}>
+    <View {...(spoken.container as object)} style={[styles.root, style]}>
+      {spoken.hiddenText ? <ScreenReaderOnly>{spoken.hiddenText}</ScreenReaderOnly> : null}
       {label ? (
-        <Text style={[styles.label, {fontFamily: mono, color: colors.onSurfaceVariant}]}>{label}</Text>
+        <Text {...drawn} style={[styles.label, {fontFamily: mono, color: colors.onSurfaceVariant}]}>{label}</Text>
       ) : null}
-      <View style={styles.valueRow}>
+      <View {...drawn} style={styles.valueRow}>
         <Text style={[styles.value, {fontFamily: mono, fontSize: VALUE_SIZE[size], lineHeight: VALUE_SIZE[size] * 1.2, color: tint}]}>
           {shown}
         </Text>
@@ -97,7 +103,7 @@ export function DataReadout({
         ) : null}
       </View>
       {trend ? (
-        <Text style={[styles.trend, {fontFamily: mono, color: trend.direction === 'up' ? colors.tertiary : colors.error}]}>
+        <Text {...drawn} style={[styles.trend, {fontFamily: mono, color: trend.direction === 'up' ? colors.tertiary : colors.error}]}>
           {trend.direction === 'up' ? '\u25B2' : '\u25BC'} {trend.label}
         </Text>
       ) : null}
