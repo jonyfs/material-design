@@ -38,9 +38,15 @@ export interface WaffleChartProps {
  * without a legend of numbers. Squares are filled row by row so the boundary between categories is a
  * straight edge rather than a ragged one.
  */
-export function WaffleChart({slices = [], columns = 10, rows = 10, cell = 14, gap = 3, title, unit = '', emptyText = 'No data to show', accessibilityLabel, style}: WaffleChartProps) {
+export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellProp = 14, gap = 3, title, unit = '', emptyText = 'No data to show', accessibilityLabel, style}: WaffleChartProps) {
   const {colors} = useTheme();
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  /* `cell` is the largest square. In a container narrower than that grid the squares shrink (still square) so the
+     grid fits instead of overflowing; the width is measured, so the first frame uses `cell`. */
+  const [box, setBox] = React.useState(0);
+  const fit = box > 0 ? (box - gap * Math.max(0, columns - 1)) / Math.max(1, columns) : cellProp;
+  const cell = Math.max(1, Math.min(cellProp, Math.floor(fit)));
+  const onLayout = (e: any) => setBox(e.nativeEvent.layout.width);
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]} onLayout={onLayout}><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
   const cells = columns * rows;
   // Largest-remainder allocation: plain rounding loses or gains squares and the grid stops summing to 100.
@@ -55,7 +61,7 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell = 14, ga
   const w = columns * (cell + gap) - gap, h = rows * (cell + gap) - gap;
 
   return (
-    <View style={style} accessibilityRole="image"
+    <View style={[styles.root, style]} onLayout={onLayout} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Waffle chart'}. ` + slices.map((s, i) =>
         `${s.label || 'part'}: ${Math.round((s.value / total) * 100)} percent`).join(', ') + `. Total ${total}${unit}.`}>
       <Svg width={w} height={h}>
@@ -228,12 +234,18 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
   const totalW = columns.reduce((s, c) => s + Math.max(0, c.width), 0) || 1;
   const avail = Math.max(0, w - gap * Math.max(0, columns.length - 1));
 
-  /* Part names by position: the first label given at each part index. Colour alone named the parts before. */
-  const legend: {label: string; index: number}[] = [];
+  /* One colour per part NAME, in order of first appearance, so a part keeps its colour in every column whatever
+     its position there, and the legend lists every distinct part. It went by position before: a column with its
+     parts in another order recoloured them, and only the first name at each position reached the legend.
+     An unnamed part is keyed by its position. */
+  const colorKeys: string[] = [];
+  const keyOf = (p: {label?: string | undefined}, pi: number) => (p.label ? `l:${p.label}` : `p:${pi}`);
   columns.forEach(c => c.parts.forEach((p, pi) => {
-    if (p.label && !legend.some(l => l.index === pi)) legend.push({label: p.label, index: pi});
+    const k = keyOf(p, pi);
+    if (!colorKeys.includes(k)) colorKeys.push(k);
   }));
-  legend.sort((a, b) => a.index - b.index);
+  const colorOf = (p: {label?: string | undefined}, pi: number) => colorKeys.indexOf(keyOf(p, pi));
+  const legend = colorKeys.flatMap((k, index) => (k.startsWith('l:') ? [{label: k.slice(2), index}] : []));
 
   let x = 0;
   const cols = columns.map(c => {
@@ -242,7 +254,7 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
     let y = 0;
     const parts = c.parts.map((p, pi) => {
       const ph = (Math.max(0, p.value) / sum) * ih;
-      const r = {x, y, w: cw, h: ph, pi};
+      const r = {x, y, w: cw, h: ph, ci: colorOf(p, pi)};
       y += ph;
       return r;
     });
@@ -264,7 +276,7 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
         <Svg width={w} height={ih}>
           {cols.flatMap(c => c.parts.map(p => (
             <Rect key={`${p.x}-${p.y}`} x={p.x} y={p.y} width={Math.max(1, p.w)} height={Math.max(1, p.h - 1)} rx={3}
-              fill={U.seriesColor(colors, p.pi)} />
+              fill={U.seriesColor(colors, p.ci)} />
           )))}
         </Svg>
       ) : null}
@@ -274,7 +286,7 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
         ))}
       </View>
     </View>
-      {/* Parts are coloured by their position in each column, so the legend names each position once. */}
+      {/* Parts are coloured by name, so the legend names each distinct part once. */}
       {legend.length ? <ChartLegend style={{marginTop: 8}} distinguishBy="color" series={legend} /> : null}
     </View>
   );
