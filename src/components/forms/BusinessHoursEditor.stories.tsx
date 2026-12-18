@@ -31,6 +31,20 @@ export const WithBreak: Story = {
 export const InvalidIntervals: Story = {
   args: {value: [day(true, [{start: '18:00', end: '09:00'}]), day(true, [{start: '09:00', end: '12:00'}, {start: '11:00', end: '15:00'}]), ...week.slice(2)]},
 };
+/** Web: each interval's error is linked to both of its time boxes with aria-describedby, so it is read on focus (#234). */
+export const InvalidDescribed: Story = {
+  args: {value: [day(true, [{start: '18:00', end: '09:00'}]), ...week.slice(1)]},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const name of ['Monday interval 1 start', 'Monday interval 1 end']) {
+      const id = (await c.findByRole('textbox', {name})).getAttribute('aria-describedby');
+      await expect(id).toBeTruthy();
+      await expect(canvasElement.ownerDocument.getElementById(id!)?.textContent).toBe('Ends before it starts');
+    }
+    /* A valid interval points at nothing. */
+    await expect(c.getByRole('textbox', {name: 'Tuesday interval 1 start'})).not.toHaveAttribute('aria-describedby');
+  },
+};
 export const CustomLabels: Story = {
   args: {
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],

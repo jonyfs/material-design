@@ -4,6 +4,7 @@ import {View} from '../../rn';
 import {Icon} from '../core/Icon';
 import {AppBarRow, type AppBarAction} from './AppBarRow';
 import {rtl} from './storyFrames';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 
 const actions: AppBarAction[] = [
   {key: 'search', label: 'Search', icon: <Icon name="search" />},
@@ -30,3 +31,28 @@ export const Default: Story = {};
 export const AllFit: Story = {args: {actions: actions.slice(0, 3)}};
 export const Rtl: Story = {decorators: [rtl]};
 export const CustomOverflowLabel: Story = {args: {labels: {overflow: 'More options'}}};
+
+/** Web: choosing an overflow item from the keyboard runs it, closes the menu and hands focus back to the overflow button,
+ *  and the Enter that chose it does not reopen the menu on the button (#220). Escape does the same without running anything. */
+export const OverflowFocusReturn: Story = {
+  args: {actions: actions.map((a) => (a.key === 'delete' ? {...a, onPress: fn()} : a))},
+  play: async ({canvasElement, args}) => {
+    const canvas = within(canvasElement);
+    const more = await canvas.findByRole('button', {name: 'More actions'});
+    const del = args.actions.find((a) => a.key === 'delete')!.onPress as ReturnType<typeof fn>;
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    const item = await canvas.findByRole('menuitem', {name: 'Delete'});
+    item.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
+    await expect(del).toHaveBeenCalledTimes(1);
+    await expect(more).toHaveFocus();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{Enter}');
+    await canvas.findByRole('menu');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
+    await expect(more).toHaveFocus();
+  },
+};

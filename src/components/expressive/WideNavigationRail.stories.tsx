@@ -1,11 +1,13 @@
 import React from 'react';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectFocusRing, expectStateLayers} from '../../testing/expectStateLayer';
 import {expectIconSize} from '../../testing/expectIconSize';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {WideNavigationRail, ModalWideNavigationRail} from './WideNavigationRail';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {Button} from '../buttons/Button';
+import {Badge} from '../core/Badge';
 import {rtlDirOnly} from '../../testing/rtlFrames';
 
 const items = [
@@ -112,5 +114,64 @@ export const ArrowKeysInRtl: Story = {
     await expect(buttons[1]).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
     await expect(buttons[0]).toHaveFocus();
+  },
+};
+
+/**
+ * Keyboard entry (#228): Tab from outside the rail lands on the active destination, the only Tab stop, with a visible focus ring.
+ * Tab leaves the rail in one step and Shift+Tab comes back to the active destination, not to the last one the arrows reached.
+ */
+export const TabReachesActiveDestination: Story = {
+  args: {activeKey: 'sent'},
+  render: (args) => (
+    <>
+      <Button variant="text">Before rail</Button>
+      <WideNavigationRail {...args} />
+      <Button variant="text">After rail</Button>
+    </>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const dest = (name: string) => c.getByRole('button', {name});
+    await waitFor(() => expect(dest('Sent')).toBeInTheDocument());
+    c.getByRole('button', {name: 'Before rail'}).focus();
+    await userEvent.tab();
+    await expect(dest('Sent')).toHaveFocus();
+    await waitFor(() => expectFocusRing(dest('Sent')));
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(dest('Drafts')).toHaveFocus();
+    await waitFor(() => expectFocusRing(dest('Drafts')));
+    await userEvent.tab();
+    await expect(c.getByRole('button', {name: 'After rail'})).toHaveFocus();
+    await userEvent.tab({shift: true});
+    await expect(dest('Sent')).toHaveFocus();
+    await userEvent.tab({shift: true});
+    await expect(c.getByRole('button', {name: 'Before rail'})).toHaveFocus();
+  },
+};
+
+/** The same keyboard entry under dir="rtl". */
+export const TabReachesActiveDestinationRtl: Story = {...TabReachesActiveDestination, decorators: [rtlDirOnly]};
+
+/** The same keyboard entry in dark mode: the ring is read against the dark surface. */
+export const TabReachesActiveDestinationDark: Story = {...TabReachesActiveDestination, globals: {mode: 'dark'}};
+
+const badged = items.map((it) => (it.key === 'inbox' ? {...it, badge: <Badge count={3} label="new" />} : it));
+
+/** A collapsed rail still shows the badge on the icon, and the destination's name carries the count: "Inbox, 3 new". */
+export const CollapsedBadge: Story = {
+  args: {items: badged, activeKey: 'sent', expanded: false},
+  play: async ({canvasElement}) => {
+    const inbox = await within(canvasElement).findByRole('button', {name: 'Inbox, 3 new'});
+    await expect(within(inbox).getByText('3')).toBeVisible();
+  },
+};
+
+/** Expanded, the badge sits at the end of the row and the name carries the count too. */
+export const ExpandedBadge: Story = {
+  args: {items: badged, activeKey: 'sent', expanded: true},
+  play: async ({canvasElement}) => {
+    const inbox = await within(canvasElement).findByRole('button', {name: 'Inbox, 3 new'});
+    await expect(within(inbox).getByText('3')).toBeVisible();
   },
 };

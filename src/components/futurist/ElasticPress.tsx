@@ -33,6 +33,8 @@ export interface ElasticRowProps {
 
 /* Damping RATIO 0.34, converted to the coefficient `Animated.spring` reads (see theme/spring.js). */
 const SPRING = {...ELASTIC_SPRING, useNativeDriver: true};
+/** How far a pressed element shrinks. Springs there and back with the same spring as the neighbour nudge. */
+const PRESSED_SCALE = 0.93;
 
 /**
  * Web-only press tracking for mouse, pen and keyboard. `onDown(el)` gets the element the press began
@@ -49,11 +51,13 @@ function useWebPress(
     const node = ref.current as Element | null;
     if (Platform.OS !== 'web' || !node || typeof node.addEventListener !== 'function') return;
     const down = (e: Event) => cb.current.onDown(e.target as Element);
+    /* A press that begins on a disabled control springs nothing, by pointer as by keyboard. */
+    const pointerDown = (e: Event) => { if (!isDisabledTarget(e.target)) down(e); };
     const up = () => cb.current.onUp();
     const key = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && !e.repeat;
     const keyDown = (e: Event) => { if (key(e as KeyboardEvent) && !isDisabledTarget(e.target)) down(e); };
     const keyUp = (e: Event) => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') up(); };
-    node.addEventListener('pointerdown', down);
+    node.addEventListener('pointerdown', pointerDown);
     node.addEventListener('keydown', keyDown);
     node.addEventListener('keyup', keyUp);
     node.addEventListener('pointercancel', up);
@@ -62,7 +66,7 @@ function useWebPress(
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
-      node.removeEventListener('pointerdown', down);
+      node.removeEventListener('pointerdown', pointerDown);
       node.removeEventListener('keydown', keyDown);
       node.removeEventListener('keyup', keyUp);
       node.removeEventListener('pointercancel', up);
@@ -87,18 +91,28 @@ export function ElasticRow({children, style}: ElasticRowProps) {
     () => setPressed(null),
   );
 
-  /* One value per child, allocated once — allocating inside the render would reset the animation
-     every frame it runs. */
-  const values = React.useRef(items.map(() => new Animated.Value(0))).current;
+  /* One nudge and one scale value per child. Each is created once and kept, so a render never resets a
+     running animation; a child added after mount gets its own pair here, so it animates like the others. */
+  const nudges = React.useRef<Animated.Value[]>([]).current;
+  const scales = React.useRef<Animated.Value[]>([]).current;
+  while (nudges.length < items.length) {
+    nudges.push(new Animated.Value(0));
+    scales.push(new Animated.Value(1));
+  }
 
   React.useEffect(() => {
-    if (reduced) return;
     items.forEach((_, i) => {
-      const target = pressed === null ? 0 : i === pressed ? -1 : i < pressed ? -0.5 : 0.5;
-      const value = values[i];
-      if (value) Animated.spring(value, {toValue: target, ...SPRING}).start();
+      const nudge = pressed === null ? 0 : i === pressed ? -1 : i < pressed ? -0.5 : 0.5;
+      const scale = pressed === i ? PRESSED_SCALE : 1;
+      if (reduced) {
+        nudges[i]!.setValue(0);
+        scales[i]!.setValue(1);
+        return;
+      }
+      Animated.spring(nudges[i]!, {toValue: nudge, ...SPRING}).start();
+      Animated.spring(scales[i]!, {toValue: scale, ...SPRING}).start();
     });
-  }, [pressed, reduced, items.length, values]);
+  }, [pressed, reduced, items.length, nudges, scales]);
 
   return (
     <View
@@ -112,10 +126,7 @@ export function ElasticRow({children, style}: ElasticRowProps) {
           {...({dataSet: {elasticIndex: i}} as object)}
           onTouchStart={() => setPressed(i)}
           style={{
-            transform: [
-              {translateX: values[i] ? nudgeFor(values[i]) : 0},
-              {scale: pressed === i && !reduced ? 0.93 : 1},
-            ],
+            transform: [{translateX: nudgeFor(nudges[i]!)}, {scale: scales[i]!}],
           }}>
           {child}
         </Animated.View>
@@ -129,15 +140,20 @@ export function ElasticPress({children, style}: ElasticRowProps) {
   const [on, setOn] = React.useState(false);
   const reduced = useReducedMotion();
   const ref = React.useRef<any>(null);
+  const scale = React.useRef(new Animated.Value(1)).current;
   useWebPress(ref, () => setOn(true), () => setOn(false));
+  React.useEffect(() => {
+    if (reduced) scale.setValue(1);
+    else Animated.spring(scale, {toValue: on ? PRESSED_SCALE : 1, ...SPRING}).start();
+  }, [on, reduced, scale]);
   return (
-    <View
+    <Animated.View
       ref={ref}
       onTouchStart={() => setOn(true)}
       onTouchEnd={() => setOn(false)}
       onTouchCancel={() => setOn(false)}
-      style={[{transform: [{scale: on && !reduced ? 0.93 : 1}]}, style]}>
+      style={[{transform: [{scale}]}, style]}>
       {children}
-    </View>
+    </Animated.View>
   );
 }
