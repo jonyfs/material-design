@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import T from './chartText';
 import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -39,12 +40,14 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
   if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
-  const padL = 40, padR = 8, padT = 10, padB = 10;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   /* Prices are not proportions, so the scale spans the data rather than starting at zero: anchored at zero a
      1000-1010 week was a flat band and the summary announced a low of 0 that no candle reached. */
   const dataLo = Math.min(...candles.map(c => c.l)), dataHi = Math.max(...candles.map(c => c.h));
   const lo = dataLo, hi = dataHi > dataLo ? dataHi : dataLo + 1;
+  const yTicks = U.ticks(lo, hi, 4);
+  /* The gutter grows to the widest price label: a fixed 40dp clipped "1007.5" to "100…". */
+  const padL = Math.max(40, T.tickLabelWidth(T.formatTicks(yTicks), LABEL_CHAR_W)), padR = 8, padT = 10, padB = 10;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, candles.length);
   const bw = Math.min(14, slot * 0.6);
@@ -55,7 +58,7 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
       accessibilityLabel={accessibilityLabel || `${title || 'Candlestick chart'}. ${candles.length} periods, low ${dataLo}, high ${dataHi}, closing at ${candles[candles.length - 1]?.c}.`}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {U.ticks(lo, hi, 4).map((t, i) => (
+          {yTicks.map((t, i) => (
             <SvgLine key={'g' + i} x1={padL} y1={sy(t)} x2={padL + iw} y2={sy(t)} stroke={colors.outlineVariant} strokeWidth={1} />
           ))}
           {candles.map((c, i) => {
@@ -73,8 +76,8 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
           })}
         </Svg>
       ) : null}
-      {/* The 40dp gutter is reserved for these: a grid with no values on it leaves the price to guesswork. */}
-      {w > 0 ? <YAxisLabels ticks={U.ticks(lo, hi, 4)} toY={sy} gutter={padL} /> : null}
+      {/* The gutter is reserved for these: a grid with no values on it leaves the price to guesswork. */}
+      {w > 0 ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} /> : null}
     </View>
   );
 }

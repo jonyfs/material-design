@@ -14,11 +14,11 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
   const {colors, typescale} = useTheme();
   return (
     <View pointerEvents="none" style={{position: 'absolute', [side]: 0, top: 0, width: gutter}}>
-      {ticks.map((t, i) => (
+      {T.formatTicks(ticks, {unit}).map((label, i) => (
         <Text key={i} numberOfLines={1}
           style={[typescale.labelSmall, {position: 'absolute', [side === 'left' ? 'left' : 'right']: 0, width: gutter - 6, textAlign: side === 'left' ? 'right' : 'left',
-            top: toY(t) - 8, height: 16, lineHeight: 16, color: colors.onSurfaceVariant}]}>
-          {T.formatTick(t, {unit, step: ticks.length > 1 ? ticks[1] - ticks[0] : 0})}
+            top: toY(ticks[i]) - 8, height: 16, lineHeight: 16, color: colors.onSurfaceVariant}]}>
+          {label}
         </Text>
       ))}
     </View>

@@ -28,6 +28,18 @@ export function formatTick(v, {unit = '', step = 0} = {}) {
   return String(+v.toFixed(2)) + unit;
 }
 
+/**
+ * Every label of one axis, formatted with the axis step. Use it both to size the gutter and to print the
+ * labels: sizing from formatTick(t) without the step measured "1k" while the axis printed "1002.5".
+ * @param {number[]} ticks
+ * @param {{unit?: string}} [options]
+ * @returns {string[]}
+ */
+export function formatTicks(ticks, {unit = ''} = {}) {
+  const step = ticks.length > 1 ? ticks[1] - ticks[0] : 0;
+  return ticks.map(t => formatTick(t, {unit, step}));
+}
+
 /** Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot. */
 export function tickLabelWidth(strings, charW) {
   const longest = strings.reduce((m, s) => Math.max(m, String(s).length), 0);
@@ -163,4 +175,4 @@ export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} 
   return parts.join(' ');
 }
 
-export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
+export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, formatTicks, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};

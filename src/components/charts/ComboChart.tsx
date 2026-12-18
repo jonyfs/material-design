@@ -52,8 +52,8 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
   const n = Math.max(bd.length, ld.length, 1);
   const bHi = Math.max(1, ...bd), lLo = Math.min(...ld, 0), lHi = Math.max(1, ...ld);
   const bTicks = U.ticks(0, bHi, 4), lTicks = U.ticks(lLo, lHi, 4);
-  const padL = Math.max(28, T.tickLabelWidth(bTicks.map(t => T.formatTick(t, {unit: barUnit})), 6.4));
-  const padR = Math.max(28, T.tickLabelWidth(lTicks.map(t => T.formatTick(t, {unit: lineUnit})), 6.4));
+  const padL = Math.max(28, T.tickLabelWidth(T.formatTicks(bTicks, {unit: barUnit}), 6.4));
+  const padR = Math.max(28, T.tickLabelWidth(T.formatTicks(lTicks, {unit: lineUnit}), 6.4));
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const syB = U.scale(0, bHi, padT + ih, padT);
   const syL = U.scale(lLo, lHi, padT + ih, padT);
