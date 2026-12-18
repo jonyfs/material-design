@@ -35,5 +35,12 @@ test('the layer inset follows the border width, so the two cannot drift', () => 
   for (const k of ['top', 'start', 'end', 'bottom']) assert.equal(o.layer[k], -2);
 });
 
+test('the width is returned so the touch target inset uses the same border width (#210)', () => {
+  for (const disabled of [false, true]) {
+    assert.equal(outlineStyles({disabled, border: '#79747E', radius: 20, ...tones}).width, 1);
+    assert.equal(outlineStyles({disabled, border: '#79747E', radius: 20, width: 2, ...tones}).width, 2);
+  }
+});
+
 /* What renders (root opacity 1, content 0.38, layer over the border box) is pinned by the
    OutlinedDisabled stories in Button.stories.tsx and IconButton.stories.tsx. */

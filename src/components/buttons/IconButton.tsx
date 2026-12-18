@@ -133,7 +133,7 @@ export function IconButton({
             />
           ) : null}
           {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
-          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
+          {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           ) : null}
