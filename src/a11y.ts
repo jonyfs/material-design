@@ -77,6 +77,9 @@ export function useModalFocus(
     const node: HTMLElement | null | undefined = ref && ref.current;
     if (!node || typeof node.querySelectorAll !== 'function') return undefined;
     const prev = document.activeElement as HTMLElement | null;
+    /* A trapping surface is a programmatic focus target: a click on its own text then focuses the surface instead
+       of dropping focus to the page body, where Tab would leave the modal and Escape would reach nobody (#227). */
+    if (trap && !node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
     const list = () =>
       (Array.from(node.querySelectorAll(FOCUSABLE)) as HTMLElement[]).filter(
         (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]'),

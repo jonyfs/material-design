@@ -79,9 +79,6 @@ export function BottomSheet({
       accessibilityRole={modal ? 'dialog' : undefined}
       accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={typeof header === 'string' ? header : accessibilityLabel}
-      /* Web: a click on the sheet's own text focuses the surface instead of dropping focus to the page body, so Tab
-         and Escape still reach the modal's trap (#227). Programmatic only (-1): never a Tab stop. */
-      {...webProps(modal ? {tabIndex: -1} : {})}
       /* iOS VoiceOver's escape gesture dismisses a modal sheet, as the scrim and Android's back do. */
       onAccessibilityEscape={modal ? onDismiss : undefined}
       style={[

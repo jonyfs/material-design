@@ -83,9 +83,6 @@ export function SideSheet({
       accessibilityRole={modal ? 'dialog' : undefined}
       accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={headline || undefined}
-      /* Web: a click on the sheet's own text focuses the surface instead of dropping focus to the page body, so Tab
-         and Escape still reach the modal's trap (#227). Programmatic only (-1): never a Tab stop. */
-      {...webProps(modal ? {tabIndex: -1} : {})}
       /* iOS VoiceOver's escape gesture dismisses a modal sheet, as the close button and the scrim do. */
       onAccessibilityEscape={modal ? onDismiss : undefined}
       style={[
