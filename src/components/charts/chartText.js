@@ -1,18 +1,24 @@
 /**
  * Text helpers for chart axes. Pure functions, so they are unit-tested without a renderer.
  *
- * Widths are estimated from a per-character width (`charW`, about 0.55 of the font size for the
- * label scales) because a React Native Svg chart cannot measure text before it paints it.
- * An estimate that errs slightly wide is the safe side: a label dropped is a smaller defect than
- * two labels printed on top of each other.
+ * Label widths come from `labelWidth`: measured with the label's own font on the web, and estimated
+ * by glyph class elsewhere (a React Native chart cannot measure text before it paints it). The estimate
+ * errs wide on purpose: a label dropped is a smaller defect than one cut or printed over its neighbour.
  */
+import tokens from '../../theme/tokens.js';
+import {textFace} from '../../theme/typeface.js';
 
 /**
  * 1200 -> "1.2k", 2500000 -> "2.5M", 0.1+0.2 -> "0.3". A short unit ("%", "k") is appended.
  * Pass the axis `step` so neighbouring ticks stay distinct: one decimal of a unit cannot show a step below a
  * tenth of it (1000..1010 all read "1k"), so such a unit is skipped and the plain number prints.
  */
-export function formatTick(v, {unit = '', step = 0} = {}) {
+export function formatTick(v, {unit = '', step = 0, digits = 1} = {}) {
+  return tickParts(v, step, digits).text + unit;
+}
+
+/** formatTick without the unit, plus the number the text stands for (to check a label against its tick). */
+function tickParts(v, step, digits) {
   const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
   const sign = v < 0 ? -1 : 1;
   const abs = Math.abs(v);
@@ -21,29 +27,106 @@ export function formatTick(v, {unit = '', step = 0} = {}) {
     const [size, suffix] = units[i];
     if (abs < size) continue;
     if (step && Math.abs(step) < size / 10) continue;
-    let n = +(abs / size).toFixed(1);
-    if (n >= 1000 && i > 0) return String(sign * +(abs / units[i - 1][0]).toFixed(1)) + units[i - 1][1] + unit;
-    return String(sign * n) + suffix + unit;
+    let n = +(abs / size).toFixed(digits);
+    if (n >= 1000 && i > 0) {
+      const [upSize, upSuffix] = units[i - 1];
+      const up = +(abs / upSize).toFixed(digits);
+      return {text: String(sign * up) + upSuffix, value: sign * up * upSize};
+    }
+    return {text: String(sign * n) + suffix, value: sign * n * size};
   }
-  return String(+v.toFixed(2)) + unit;
+  const n = +v.toFixed(Math.max(2, digits));
+  return {text: String(n), value: n};
 }
 
 /**
  * Every label of one axis, formatted with the axis step. Use it both to size the gutter and to print the
  * labels: sizing from formatTick(t) without the step measured "1k" while the axis printed "1002.5".
+ * Precision grows (up to 6 decimals) until the labels are distinct and none is off its tick by a tenth of
+ * the step or more: one decimal printed 1.2M, 1.25M, 1.3M as "1.2M, 1.3M, 1.3M".
  * @param {number[]} ticks
  * @param {{unit?: string}} [options]
  * @returns {string[]}
  */
 export function formatTicks(ticks, {unit = ''} = {}) {
   const step = ticks.length > 1 ? ticks[1] - ticks[0] : 0;
-  return ticks.map(t => formatTick(t, {unit, step}));
+  let parts = ticks.map(t => tickParts(t, step, 1));
+  for (let digits = 2; digits <= 6; digits++) {
+    const distinct = new Set(parts.map(p => p.text)).size === parts.length;
+    const close = !step || parts.every((p, i) => Math.abs(p.value - (ticks[i] ?? 0)) < Math.abs(step) / 10);
+    if (distinct && close) break;
+    parts = ticks.map(t => tickParts(t, step, digits));
+  }
+  return parts.map(p => p.text + unit);
 }
 
-/** Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot. */
+/*
+ * Advance width per glyph class, in em, rounded up to cover both Roboto and the wider fallback faces a
+ * browser without Roboto uses (DejaVu Sans on Linux CI measured "February" at 61px and "100%" at 33px at
+ * 11px, where an average 6.4px glyph allowed 52 and 26).
+ */
+const NARROW = new Set("ijlI.,:;'|!");
+const SEMI = new Set('frt-()[]{}/ "`');
+const WIDE = new Set('mwMW%@');
+function glyphEm(ch) {
+  if (NARROW.has(ch)) return 0.32;
+  if (SEMI.has(ch)) return 0.45;
+  if (WIDE.has(ch)) return 1;
+  if (ch >= '0' && ch <= '9') return 0.64;
+  if (ch >= 'a' && ch <= 'z') return 0.62;
+  if (ch >= 'A' && ch <= 'Z') return 0.76;
+  return 1; // other symbols, accented and non-Latin letters, emoji: a full em
+}
+
+let ctx2d; // one shared canvas context on the web; null once we know there is none
+const measured = new Map();
+function measureOnWeb(text, font) {
+  if (ctx2d === undefined) {
+    ctx2d = null;
+    try {
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function') ctx2d = document.createElement('canvas').getContext('2d') ?? null;
+    } catch { ctx2d = null; }
+  }
+  if (!ctx2d) return null;
+  const key = font + '|' + text;
+  if (measured.has(key)) return measured.get(key);
+  ctx2d.font = font;
+  const w = ctx2d.measureText(text).width;
+  if (!(w >= 0)) return null;
+  /* A web font still loading is measured in its fallback and must not be cached for good. */
+  const loaded = typeof document === 'undefined' || !document.fonts || document.fonts.check(font, text);
+  if (loaded) measured.set(key, w);
+  return loaded ? w : null;
+}
+
+const LABEL_FAMILY = textFace({typeface: tokens.typeface}, 'plain', 'web').fontFamily ?? 'sans-serif';
+
+/**
+ * Width in px of one line of label text. Defaults are the `labelSmall` scale (11px, weight 500, 0.5px
+ * tracking) in the theme's plain face. On the web the text is measured with that font (the browser resolves
+ * the same family stack the label is drawn in); off the web, or while the font is still loading, the
+ * conservative glyph-class estimate is used, and the measurement never goes below it while unloaded.
+ * @param {string} text
+ * @param {{fontSize?: number, letterSpacing?: number, fontWeight?: string, fontFamily?: string}} [options]
+ * @returns {number}
+ */
+export function labelWidth(text, {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = LABEL_FAMILY} = {}) {
+  const s = String(text ?? '');
+  if (!s) return 0;
+  const chars = [...s];
+  const tracking = letterSpacing * chars.length;
+  const web = measureOnWeb(s, `${fontWeight} ${fontSize}px ${fontFamily}`);
+  if (web != null) return Math.ceil(web + tracking);
+  return chars.reduce((w, ch) => w + glyphEm(ch) * fontSize, 0) + tracking;
+}
+
+/**
+ * Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot: the wider of
+ * `charW` per character and the label's `labelWidth` (an average glyph cut "100%" and "1kMW").
+ */
 export function tickLabelWidth(strings, charW) {
-  const longest = strings.reduce((m, s) => Math.max(m, String(s).length), 0);
-  return longest * charW + 12;
+  const widest = strings.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s))), 0);
+  return Math.ceil(widest) + 12;
 }
 
 /**
@@ -54,7 +137,7 @@ export function thinLabels(labels, width, charW) {
   const n = labels.length;
   if (n === 0) return [];
   if (n === 1) return [0];
-  const widest = labels.reduce((m, s) => Math.max(m, String(s).length), 0) * charW + 6;
+  const widest = labels.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s))), 0) + 6;
   const fit = Math.max(2, Math.floor(width / widest));
   if (fit >= n) return labels.map((_, i) => i);
   const step = Math.ceil((n - 1) / (fit - 1));
@@ -175,4 +258,4 @@ export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} 
   return parts.join(' ');
 }
 
-export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, formatTicks, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
+export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
