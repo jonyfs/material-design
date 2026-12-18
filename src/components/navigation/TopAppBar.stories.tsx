@@ -50,6 +50,17 @@ export const CenterAligned: Story = {
   args: {variant: 'center'},
   play: async ({canvasElement}) => expectTitleCentred(canvasElement),
 };
+/** Right-to-left: the slots swap sides, the title stays centred on the bar and the trailing icons hug the outer (left) edge. */
+export const CenterAlignedRtl: Story = {
+  args: {variant: 'center'},
+  decorators: [narrowRtl],
+  play: async ({canvasElement}) => {
+    await expectTitleCentred(canvasElement);
+    const bar = canvasElement.querySelector<HTMLElement>('[role="heading"]')!.parentElement!.getBoundingClientRect();
+    const more = canvasElement.querySelector<HTMLElement>('[aria-label="More"]')!.getBoundingClientRect();
+    expect(more.left - bar.left).toBeLessThanOrEqual(1);
+  },
+};
 /** The bar mounts as `small` and becomes `center` afterwards (a caller switching variants): the title still centres
  *  on the bar, because the slots are measured from the first render, not only once the variant is `center`. */
 export const CenterAfterVariantSwitch: Story = {
