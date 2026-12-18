@@ -2,6 +2,8 @@ import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import {Radio} from './Radio';
 import {expect, waitFor, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
@@ -27,8 +29,28 @@ export const Default: Story = {};
 export const Selected: Story = {args: {selected: true}};
 export const Error: Story = {args: {error: true}};
 export const ErrorSelected: Story = {args: {error: true, selected: true}};
-export const Disabled: Story = {args: {disabled: true}};
-export const DisabledSelected: Story = {args: {disabled: true, selected: true}};
+/* Disabled follows the M3 tones with no root opacity (#210): ring and dot are on-surface, faded once to 38%. */
+const disabledRing = async (canvasElement: HTMLElement) => {
+  const radio = within(canvasElement).getByRole('radio');
+  const {content} = await expectDisabledTones(radio, {content: 1});
+  await expect(getComputedStyle(content[0]).borderTopColor).toBe(toneOf(canvasElement, 'onSurface'));
+  return content[0];
+};
+export const Disabled: Story = {
+  args: {disabled: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => { await disabledRing(canvasElement); },
+};
+export const DisabledSelected: Story = {
+  args: {disabled: true, selected: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const ring = await disabledRing(canvasElement);
+    await expect(getComputedStyle(ring.firstElementChild as HTMLElement).backgroundColor).toBe(toneOf(canvasElement, 'onSurface'));
+  },
+};
+export const DisabledError: Story = {
+  args: {disabled: true, error: true, selected: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => { await disabledRing(canvasElement); },
+};
 export const Group: Story = {
   argTypes: {selected: {control: false}},
   render: (args) => {

@@ -2,7 +2,6 @@ import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
 import type {KeyboardTypeOptions} from 'react-native';
 import {TextField} from './TextField';
-import {useTheme} from '../../theme/ThemeProvider';
 import CF from './codeFormats';
 
 /**
@@ -63,6 +62,12 @@ export function MaskedField({
   const [text, setText] = React.useState(() => CF.format(format, value));
   const [touched, setTouched] = React.useState(false);
   const raw = CF.rawFor(format, text);
+  /* Controlled: a parent that clears or prefills the form after mount (value="" after submit) must be shown.
+     Typing reports the raw digits up and the parent hands the same raw back, so that round trip is a no-op. */
+  React.useEffect(() => {
+    if (CF.rawFor(format, CF.format(format, value)) !== CF.rawFor(format, text)) setText(CF.format(format, value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
   /* `maskFor`, not `spec.mask`: three formats carry a FUNCTION for their mask since variable-length
      formats needed one, and a function has no `.match`. Reading the field directly threw on every
      render and blanked the whole card — the dynamic-mask change had one consumer and this was it. */

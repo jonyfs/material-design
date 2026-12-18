@@ -1,4 +1,6 @@
 import React from 'react';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, within} from 'storybook/test';
 import {StaffPicker} from './StaffPicker';
@@ -34,6 +36,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Selected: Story = {args: {selected: 'bruno'}};
+/** An unavailable professional follows the M3 disabled tones with no root opacity (#210): avatar, name and
+ *  reason are on-surface content at 38%, each faded once. */
+export const Unavailable: Story = {
+  decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const carla = await within(canvasElement).findByRole('radio', {name: /Carla/});
+    const {content} = await expectDisabledTones(carla, {content: 3});
+    const on = toneOf(canvasElement, 'onSurface');
+    for (const n of content.slice(1)) await expect(getComputedStyle(n).color).toBe(on);
+  },
+};
 export const WithLastStaff: Story = {args: {lastStaffId: 'ana'}};
 export const CustomLabels: Story = {args: {anyLabel: 'First available', labels: {firstFree: 'First free', yourLast: 'Your last'}, lastStaffId: 'diego'}};
 

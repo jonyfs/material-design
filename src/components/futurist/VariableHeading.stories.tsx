@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {expect, within} from 'storybook/test';
 import {VariableHeading} from './VariableHeading';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
@@ -59,4 +60,14 @@ export const OutsideFuturistTheme: Story = {
       {() => <VariableHeading {...args} />}
     </OutsideFuturist>
   ),
+};
+
+/** Under reduced motion the axes change without the 350 ms transition (the Motion toolbar forces it here). */
+export const ReducedMotion: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    const heading = await within(canvasElement).findByRole('heading', {name: 'Signal and noise'});
+    const s = getComputedStyle(heading);
+    await expect(s.transitionDuration.split(',').every((d) => parseFloat(d) === 0), `transition ${s.transition}`).toBe(true);
+  },
 };

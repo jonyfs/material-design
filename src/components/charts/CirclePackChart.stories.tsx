@@ -1,4 +1,4 @@
-import {expect, within} from 'storybook/test';
+import {expect, spyOn, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {CirclePackChart, IcicleChart, WordCloudChart, ActivityRingsChart, SpiralChart} from './CirclePackChart';
@@ -51,6 +51,43 @@ export const SpiralLabels: Story = {
       await expect(r.left).toBeGreaterThanOrEqual(box.left - 1);
       await expect(r.right).toBeLessThanOrEqual(box.right + 1);
     }
+  },
+};
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Full month names print whole: the fixed 28dp box cut anything past about four characters. */
+export const SpiralLongLabels: Story = {
+  render: () => <SpiralChart data={spiralData} turns={3} size={240} labels={FULL_MONTHS} title="Seasonal pattern" />,
+  play: async ({canvasElement}) => {
+    const box = within(canvasElement).getByRole('img').getBoundingClientRect();
+    for (const m of FULL_MONTHS) {
+      const el = within(canvasElement).getByText(m);
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+      const r = el.getBoundingClientRect();
+      await expect(r.left).toBeGreaterThanOrEqual(box.left - 1);
+      await expect(r.right).toBeLessThanOrEqual(box.right + 1);
+      await expect(r.top).toBeGreaterThanOrEqual(box.top - 1);
+      await expect(r.bottom).toBeLessThanOrEqual(box.bottom + 1);
+    }
+  },
+};
+/** The light theme's error colour. Turns are an order, not categories: the fourth turn was painted as an error. */
+const ERROR_HEX = '#b3261e';
+export const SpiralFourTurns: Story = {
+  render: () => <SpiralChart data={spiralData} turns={4} title="Four cycles" />,
+  play: async ({canvasElement}) => {
+    const fills = [...canvasElement.querySelectorAll('path')].map(p => (p.getAttribute('fill') || '').toLowerCase());
+    await expect(fills.length).toBe(spiralData.length);
+    await expect(fills).not.toContain(ERROR_HEX);
+  },
+};
+let cloudErrors: ReturnType<typeof spyOn> | undefined;
+/** Two words with the same text are both drawn, with no duplicate-key warning. */
+export const WordCloudDuplicateWords: Story = {
+  beforeEach: () => { cloudErrors = spyOn(console, 'error'); return () => cloudErrors?.mockRestore(); },
+  render: () => <WordCloudChart words={[{text: 'chart', value: 9}, {text: 'chart', value: 4}, {text: 'axis', value: 6}]} title="Terms" />,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getAllByText('chart')).toHaveLength(2);
+    await expect(cloudErrors).not.toHaveBeenCalled();
   },
 };
 export const SpiralEmpty: Story = {render: () => <SpiralChart data={[]} />};

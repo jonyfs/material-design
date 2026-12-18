@@ -77,7 +77,8 @@ export function Autocomplete({
   const [hi, setHi] = React.useState(-1);
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
   const [byKey, setByKey] = React.useState(true);
-  const results = value.length >= minChars ? filter(value, options).slice(0, maxResults) : [];
+  /* Memoised: hovering an option sets state, and a long option list (cities, SKUs) was refiltered on every hover (#234). */
+  const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
   const showList = open && value.length >= minChars;
 
   React.useEffect(() => { setHi(-1); }, [value]);

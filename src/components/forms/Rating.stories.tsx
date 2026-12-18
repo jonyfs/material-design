@@ -133,9 +133,25 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
     await expectStateLayers(canvas.getByRole('radio', {name: '3 of 5 stars'}), {radius: 20});
-    await expectStateLayers(canvas.getByRole('radio', {name: '5 of 5 stars'}), {radius: 20});
+    /* A roving group (#234): Tab enters on the checked star, so the 5th star is reached by focus, not by Tab. */
+    await expectStateLayers(canvas.getByRole('radio', {name: '5 of 5 stars'}), {radius: 20, programmaticFocus: true});
   },
 };
 
 /** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
 export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};
+
+/** Roving tabindex (#234): the group is one tab stop, the checked star, and the arrows move focus with the value. */
+export const RovingFocus: Story = {
+  render: () => <Controlled start={3} />,
+  play: async ({canvasElement}) => {
+    const all = stars(canvasElement);
+    await expect(all.filter((s) => s.getAttribute('tabindex') === '0')).toEqual([all[2]]);
+    await userEvent.tab();
+    await expect(all[2]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(4));
+    await expect(all[3]).toHaveFocus();
+    await expect(all.filter((s) => s.getAttribute('tabindex') === '0')).toEqual([all[3]]);
+  },
+};

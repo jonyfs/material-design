@@ -1,9 +1,24 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
+
+/** Width of a y gutter that fits these tick labels. */
+const gutterFor = (ticks: number[]) => Math.max(28, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W));
+
+/** Category labels under the slots. The row starts and ends where the plot does, so each label sits under its mark. */
+function SlotLabels({labels, padL, padR}: {labels: string[]; padL: number; padR: number}) {
+  const {colors, typescale} = useTheme();
+  if (!labels.length) return null;
+  return (
+    <View style={{flexDirection: 'row', marginTop: 4, marginLeft: padL, marginRight: padR}} pointerEvents="none">
+      {labels.map((l, i) => <Text key={i} numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
+    </View>
+  );
+}
 
 /**
  * Distribution shapes — violin, ridgeline, density, beeswarm, error bars.
@@ -71,27 +86,36 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
   const {colors, typescale} = useTheme();
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
-  if (!groups.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
-  const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
-  const slot = iw / Math.max(1, groups.length);
-  const est = groups.map(g => kde(g.data));
+  /* A missing value is not an observation; a group with none keeps its slot and draws nothing. */
+  const data = groups.map(g => g.data.filter(U.isNum));
+  if (!data.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  const est = data.map(d => kde(d));
   const peak = Math.max(...est.map(e => e.max), 1e-9);
   // The estimate's padded domain, not the raw data extent — the curve is drawn over the former.
   const xsAll = est.flatMap(e => e.xs);
-  const [lo, hi] = xsAll.length ? [Math.min(...xsAll), Math.max(...xsAll)] : [0, 1];
+  const [lo, hi] = [Math.min(...xsAll), Math.max(...xsAll)];
+  const yTicks = U.ticks(lo, hi, 4);
+  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
+  const slot = iw / Math.max(1, groups.length);
   const sy = U.scale(lo, hi, padT + ih, padT);
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Violin plot'}. ` + groups.map((g, i) => {
-        const s = [...g.data].sort((a, b) => a - b);
-        return `${g.label || 'group ' + (i + 1)}: ${g.data.length} values, median ${+U.quantile(s, 0.5).toFixed(2)}, range ${s[0]} to ${s[s.length - 1]}`;
+        const s = [...(data[i] ?? [])].sort((a, b) => a - b);
+        const name = g.label || 'group ' + (i + 1);
+        if (!s.length) return `${name}: no values`;
+        return `${name}: ${s.length} values, median ${+U.quantile(s, 0.5).toFixed(2)}, range ${s[0]} to ${s[s.length - 1]}`;
       }).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
+          {yTicks.map((t, i) => (
+            <SvgLine key={'g' + i} x1={padL} y1={sy(t)} x2={padL + iw} y2={sy(t)} stroke={colors.outlineVariant} strokeWidth={1} />
+          ))}
           {est.map((e, i) => {
+            if (!e.xs.length) return null; // an empty group: its slot stays, with no shape and no median
             const cx = padL + slot * i + slot / 2;
             const halfW = Math.min(slot * 0.42, 44);
             const dens = densityPoints(e);
@@ -99,10 +123,8 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
             const left = dens.map(({x, y}) => [cx - (y / peak) * halfW, sy(x)]).reverse();
             const d = U.linePath([...right, ...left]) + ' Z';
             const c = U.seriesColor(colors, i);
-            const group = groups[i];
-            if (!group) return null; // unreachable: est has one entry per group
-            const sorted = [...group.data].sort((a, b) => a - b);
-            const med = sorted.length ? U.quantile(sorted, 0.5) : 0;
+            const sorted = [...(data[i] ?? [])].sort((a, b) => a - b);
+            const med = U.quantile(sorted, 0.5);
             return (
               <G key={i}>
                 <Path d={d} fill={c} fillOpacity={0.3} stroke={c} strokeWidth={1.5} />
@@ -112,11 +134,8 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', marginTop: 4}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
-        </View>
-      ) : null}
+      {w > 0 ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} /> : null}
+      <SlotLabels labels={labels} padL={padL} padR={padR} />
     </View>
   );
 }
@@ -245,6 +264,8 @@ export interface BeeswarmChartProps {
   labels?: string[];
   radius?: number;
   title?: string;
+  /** Text shown when there is no data. */
+  emptyText?: string;
   accessibilityLabel?: string;
   style?: object;
 }
@@ -256,14 +277,18 @@ export interface BeeswarmChartProps {
  * Use it under a few hundred points; past that the swarm saturates and a violin reads better. Offsets
  * alternate left and right so the column stays centred instead of drifting to one side.
  */
-export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, radius = 3.5, title, accessibilityLabel, style}: BeeswarmChartProps) {
+export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, radius = 3.5, title, emptyText = 'No data to show', accessibilityLabel, style}: BeeswarmChartProps) {
   const {colors, typescale} = useTheme();
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
-  const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
+  const data = groups.map(g => g.data.filter(U.isNum));
+  if (!data.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  /* Values are positions on a scale, not proportions: the domain fits them (zero forced in squeezed 1000..1010
+     into a band), padded by a dot's radius so the extreme dots are not cut. */
+  const [lo, hi] = U.paddedDomain(data.flat(), {pad: 0.06});
+  const yTicks = U.ticks(lo, hi, 4);
+  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
-  const all = groups.flatMap(g => g.data);
-  const [lo, hi] = [Math.min(...all, 0), Math.max(...all, 1)];
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, groups.length);
 
@@ -271,16 +296,19 @@ export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, ra
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Beeswarm plot'}. ` + groups.map((g, i) =>
-        `${g.label || 'group ' + (i + 1)}: ${g.data.length} points`).join(', ') + '.'}>
+        `${g.label || 'group ' + (i + 1)}: ${data[i]?.length ?? 0} points`).join(', ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {groups.map((g, i) => {
+          {yTicks.map((t, i) => (
+            <SvgLine key={'g' + i} x1={padL} y1={sy(t)} x2={padL + iw} y2={sy(t)} stroke={colors.outlineVariant} strokeWidth={1} />
+          ))}
+          {data.map((d, i) => {
             const cx = padL + slot * i + slot / 2;
             const placed: {y: number; x: number}[] = [];
             const c = U.seriesColor(colors, i);
             return (
               <G key={i}>
-                {[...g.data].sort((a, b) => a - b).map((v, k) => {
+                {[...d].sort((a, b) => a - b).map((v, k) => {
                   const y = sy(v);
                   // step outward in alternating directions until nothing within 2r shares this row
                   let off = 0, dir = 1;
@@ -298,11 +326,8 @@ export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, ra
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', marginTop: 4}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
-        </View>
-      ) : null}
+      {w > 0 ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} /> : null}
+      <SlotLabels labels={labels} padL={padL} padR={padR} />
     </View>
   );
 }
@@ -314,6 +339,8 @@ export interface ErrorBarChartProps {
   labels?: string[];
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
+  /** Text shown when there are no points. */
+  emptyText?: string;
   accessibilityLabel?: string;
   style?: object;
 }
@@ -325,16 +352,19 @@ export interface ErrorBarChartProps {
  * MEANS: a bare point invites the reader to treat a difference as real, and the interval is the only
  * thing that says whether it is. Anything reporting a measured average should use this instead of a bar.
  */
-export function ErrorBarChart({points = [], height = 180, labels = [], accent = 'primary', title, accessibilityLabel, style}: ErrorBarChartProps) {
+export function ErrorBarChart({points = [], height = 180, labels = [], accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: ErrorBarChartProps) {
   const {colors, typescale} = useTheme();
   // Four measurements of ONE quantity, so one role. Indexing the palette per point put `error` on the
   // fourth reading, which reads as "this measurement failed" rather than "this measurement is higher".
   const mark = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
-  const padL = 38, padR = 10, padT = 10, padB = labels.length ? 20 : 10;
+  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  /* An interval axis fits the intervals: zero forced in squeezed 1000..1010 into a few pixels, where no two
+     intervals could be told apart. */
+  const [lo, hi] = U.paddedDomain(points.flatMap(p => [p.low, p.high, p.value]));
+  const yTicks = U.ticks(lo, hi, 4);
+  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
-  const lo = Math.min(...points.map(p => p.low), 0);
-  const hi = Math.max(...points.map(p => p.high), 1);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, points.length);
 
@@ -345,7 +375,7 @@ export function ErrorBarChart({points = [], height = 180, labels = [], accent = 
         `${p.label || 'point'}: ${p.value}, interval ${p.low} to ${p.high}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {U.ticks(lo, hi, 4).map((t, i) => (
+          {yTicks.map((t, i) => (
             <SvgLine key={'g' + i} x1={padL} y1={sy(t)} x2={padL + iw} y2={sy(t)} stroke={colors.outlineVariant} strokeWidth={1} />
           ))}
           {points.map((p, i) => {
@@ -363,11 +393,8 @@ export function ErrorBarChart({points = [], height = 180, labels = [], accent = 
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', marginTop: 4}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
-        </View>
-      ) : null}
+      {w > 0 ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} /> : null}
+      <SlotLabels labels={labels} padL={padL} padR={padR} />
     </View>
   );
 }

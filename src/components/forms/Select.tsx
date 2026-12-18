@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Platform, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
@@ -37,23 +37,30 @@ export interface SelectProps {
 }
 
 const styles = StyleSheet.create({
-  field: {flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingStart: 16, paddingEnd: 12, gap: 16, borderRadius: 4, position: 'relative'},
-  stroke: {position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 4},
-  supporting: {marginTop: 4, marginHorizontal: 16, fontSize: 12, lineHeight: 16},
+  /* Corner radius (shape.extraSmall) and text sizes (typescale) come from the theme in the component. */
+  field: {flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingStart: 16, paddingEnd: 12, gap: 16, position: 'relative'},
+  stroke: {position: 'absolute', top: 0, bottom: 0, left: 0, right: 0},
+  supporting: {marginTop: 4, marginHorizontal: 16},
   /* `top: '100%'` puts it directly under the field; `left/right: 0` matches its width. zIndex keeps it
      over later siblings, which on Android also needs the elevation it already carries. */
-  menu: {position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, borderRadius: 4, paddingVertical: 8, overflow: 'hidden', zIndex: 20},
+  menu: {position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, paddingVertical: 8, overflow: 'hidden', zIndex: 20},
   /* 48dp is the touch-target floor; the row grows with the text (lineHeight) at a larger font scale. */
   item: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12},
 });
 
 let selectUid = 0;
+const IS_WEB = Platform.OS === 'web';
+/* The size metrics of a type role, not its weight or family: the field keeps its own face. */
+const metrics = (t: {fontSize?: number; lineHeight?: number; letterSpacing?: number}) => ({fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing});
 
 export function Select({
   label, value, options = [], supporting, error = false, errorText,
   disabled = false, onChange, placeholder = 'Select', labelBackground, style,
 }: SelectProps) {
-  const {colors, elevation, typescale} = useTheme();
+  const {colors, elevation, typescale, shape} = useTheme();
+  const bodyLarge = metrics(typescale.bodyLarge);
+  const bodySmall = metrics(typescale.bodySmall);
+  const corner = {borderRadius: shape.extraSmall};
   const [open, setOpen] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const fieldBox = React.useRef<any>(null);
@@ -94,9 +101,10 @@ export function Select({
     document.addEventListener('keydown', tab, true);
     return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', tab, true); };
   }, [open]);
-  /* Same three-state colour as TextField: error wins over focus, focus over rest. A select IS a
-     field in M3 — omitting its error state made a required dropdown unable to show one. */
-  const activeColor = error ? colors.error : open ? colors.primary : colors.outline;
+  /* The line under the field, linked to the trigger with aria-describedby on the web (as TextField does), so it is
+     read when the field takes focus. */
+  const footerText = error && errorText ? errorText : supporting || '';
+  const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
 
   return (
     <View ref={root} aria-disabled={disabled || undefined} style={[{alignSelf: 'stretch'}, open ? {zIndex: 20} : null, style]}>
@@ -110,21 +118,23 @@ export function Select({
         onKeyDown={(e: any) => { if (!open && !disabled && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setOpen(true); } }}
         disabled={disabled}
         accessibilityRole="button"
-        /* RN publishes no aria-invalid and accessibilityState has no invalid member, so the error
-           has to travel in the name — a hint can be switched off by the user, a name cannot. */
-        accessibilityLabel={selectName({label, valueText: selected?.label, placeholder, errorText: error ? errorText || supporting : undefined})}
+        /* RN publishes no aria-invalid and accessibilityState has no invalid member, so on device the error
+           has to travel in the name — a hint can be switched off by the user, a name cannot. On the web it is
+           the description instead, so it is not read twice. */
+        accessibilityLabel={selectName({label, valueText: selected?.label, placeholder, errorText: error && !IS_WEB ? errorText || supporting : undefined})}
+        aria-describedby={describedBy}
         accessibilityState={{expanded: open}}
         aria-expanded={open}
         aria-controls={open ? uid : undefined}
         aria-haspopup="listbox"
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
-        style={styles.field}>
+        style={[styles.field, corner]}>
         {/* Same anatomy as the outlined TextField it sits beside in forms: the stroke is an overlay
             (1dp, 3dp while open) so the value does not move, and the label notches into it. It used to
             float INSIDE the box, which made a select and an outlined text field in one form look like
             two different systems. */}
-        <View pointerEvents="none" style={[styles.stroke, {borderWidth: open ? 3 : 1,
+        <View pointerEvents="none" style={[styles.stroke, corner, {borderWidth: open ? 3 : 1,
           borderColor: tone.line}]} />
         {label ? (
           <Text
@@ -133,9 +143,9 @@ export function Select({
             importantForAccessibility="no-hide-descendants"
             style={[{position: 'absolute', zIndex: 1, pointerEvents: 'none'},
               selected || placeholder || open
-                ? {top: -8, start: 12, maxWidth: '85%', paddingHorizontal: 4, fontSize: 12, lineHeight: 16,
+                ? {top: -8, start: 12, maxWidth: '85%', paddingHorizontal: 4, ...bodySmall,
                    backgroundColor: labelBackground ?? notchBg, color: tone.label}
-                : {top: 16, start: 16, end: 48, fontSize: 16, lineHeight: 24, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
+                : {top: 16, start: 16, end: 48, ...bodyLarge, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
             {/* The trailing space is the word break between the label and the value: they are sibling blocks,
                 and without it the button's visible text reads "ServiceManicure", which the accessible
                 name "Service, Manicure" does not contain (axe label-content-name-mismatch, WCAG 2.5.3). */}
@@ -143,14 +153,14 @@ export function Select({
           </Text>
         ) : null}
         <View style={{flex: 1}}>
-          <Text numberOfLines={1} style={{fontSize: 16, lineHeight: 24, color: disabled ? tone.text : selected ? colors.onSurface : colors.onSurfaceVariant}}>
+          <Text numberOfLines={1} style={{...bodyLarge, color: disabled ? tone.text : selected ? colors.onSurface : colors.onSurfaceVariant}}>
             {selected ? selected.label : placeholder || ' '}
           </Text>
         </View>
         <Icon name={open ? 'arrow_drop_up' : 'arrow_drop_down'} size={24} color={disabled ? tone.icon : error ? colors.error : colors.onSurfaceVariant} />
       </Pressable>
       {open ? (
-        <View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
+        <View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, corner, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
           <ScrollView style={{maxHeight: 240}}>
             {options.map((o, i) => {
               const on = i === selIdx;
@@ -181,7 +191,7 @@ export function Select({
                   style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                   {({pressed, hovered, focused}: PressState) => (<>
                   <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
-                  <Text style={{flexShrink: 1, fontSize: 16, lineHeight: 24, color: on ? colors.onSecondaryContainer : colors.onSurface}}>{o.label}</Text>
+                  <Text style={{flexShrink: 1, ...bodyLarge, color: on ? colors.onSecondaryContainer : colors.onSurface}}>{o.label}</Text>
                   {/* A second signal besides the container colour (WCAG 1.4.1). */}
                   {on ? <Icon name="check" size={24} color={colors.onSecondaryContainer} /> : null}
                   </>)}
@@ -195,10 +205,8 @@ export function Select({
       {/* The live region is mounted with the field and the text arrives later: a region that appears together with
           its content is not announced by most screen readers. */}
       <View accessibilityLiveRegion="polite">
-        {error && errorText ? (
-          <Text style={[styles.supporting, {color: tone.supporting}]}>{errorText}</Text>
-        ) : supporting ? (
-          <Text style={[styles.supporting, {color: tone.supporting}]}>{supporting}</Text>
+        {footerText ? (
+          <Text nativeID={uid + '-sup'} style={[styles.supporting, bodySmall, {color: tone.supporting}]}>{footerText}</Text>
         ) : null}
       </View>
     </View>
