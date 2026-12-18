@@ -109,3 +109,8 @@ test('web Calendar.jsx: text spans that another span follows end with a space', 
   ];
   for (const n of needles) assert.ok(webSrc.includes(n), n);
 });
+
+test('web ariaFor speaks "recurring" on the same test as native spokenFor (recurringId != null)', () => {
+  /* a truthy test drops "recurring" for a recurringId of 0 or "", which the native name keeps */
+  assert.ok(webSrc.includes('if (o.recurringId != null || o.rrule) parts.push(S.recurring);'));
+});

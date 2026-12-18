@@ -111,7 +111,7 @@ function ariaFor(o, fmt, S, calName, locale, shown = []) {
   if (calName) parts.push(calName);
   if (o.status === 'tentative') parts.push(S.tentative);
   if (o.status === 'cancelled') parts.push(S.cancelled);
-  if (o.recurringId || o.rrule) parts.push(S.recurring);
+  if (o.recurringId != null || o.rrule) parts.push(S.recurring);
   if (o.editable === false) parts.push(S.readOnly);
   return eventName(shown, parts, time);
 }
