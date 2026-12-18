@@ -5,6 +5,7 @@ import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {outlineStyles} from './outlineTone.js';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -83,6 +84,10 @@ export function IconButton({
       })
     : glyph;
 
+  const outline = skin.border
+    ? outlineStyles({disabled, border: skin.border, radius, onSurface: colors.onSurface, disabledContainer: state.disabledContainer})
+    : null;
+
   return (
     <Pressable
       onPress={onPress}
@@ -101,9 +106,7 @@ export function IconButton({
           width: size, height: size, borderRadius: radius,
           backgroundColor: disabled ? 'transparent' : skin.container,
         },
-        skin.border
-          ? {borderWidth: 1, borderColor: disabled ? colors.onSurface : skin.border, opacity: disabled ? 0.5 : 1}
-          : null,
+        outline ? outline.root : null,
         style,
       ]}>
       {({pressed, hovered, focused}: PressState) => (
@@ -117,6 +120,7 @@ export function IconButton({
               ]}
             />
           ) : null}
+          {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
           {!disabled ? (
             <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
