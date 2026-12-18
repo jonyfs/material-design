@@ -61,7 +61,7 @@ export function validateDay(day: DayHours): (null | 'invalid' | 'endsBefore' | '
   });
 }
 
-function TimeBox({value, onChangeText, label, error, disabled = false}: {value: string; onChangeText: (t: string) => void; label: string; error: boolean; disabled?: boolean}) {
+function TimeBox({value, onChangeText, label, error, describedBy, disabled = false}: {value: string; onChangeText: (t: string) => void; label: string; error: boolean; describedBy?: string; disabled?: boolean}) {
   const {colors, typescale, shape} = useTheme();
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
@@ -88,6 +88,7 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
       focusRing={false}
       cursorColor={error ? colors.error : colors.primary}
       aria-invalid={error || undefined}
+      aria-describedby={describedBy}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onMouseEnter={() => setHovered(true)}
@@ -106,8 +107,13 @@ function TimeBox({value, onChangeText, label, error, disabled = false}: {value: 
     : field;
 }
 
+let uidSeq = 0;
+
 export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labels = {}, disabled = false, style}: BusinessHoursEditorProps) {
   const {colors, typescale} = useTheme();
+  /* Web: each interval's error line is linked to its two time boxes, so it is read on focus (RN has no describedby). */
+  const uid = React.useMemo(() => 'bhe-' + ++uidSeq, []);
+  const errId = (i: number, k: number) => uid + '-' + i + '-' + k;
   const L = {closed: 'Closed', addBreak: 'Add break', copy: 'Copy to weekdays', endsBefore: 'Ends before it starts', overlaps: 'Overlaps the previous interval', invalid: 'Use HH:MM', ...labels};
   const set = (i: number, d: DayHours) => onChange?.(value.map((x, k) => (k === i ? d : x)));
   const copyToWeekdays = (i: number) => {
@@ -131,16 +137,18 @@ export function BusinessHoursEditor({value = [], onChange, weekdays = DAYS, labe
                   <View key={k}>
                     <View style={styles.row}>
                       <TimeBox value={iv.start} label={weekdays[i] + ' interval ' + (k + 1) + ' start'} error={!!problems[k]} disabled={disabled}
+                        describedBy={problems[k] && Platform.OS === 'web' ? errId(i, k) : undefined}
                         onChangeText={(t) => set(i, {...day, intervals: day.intervals.map((x, j) => (j === k ? {...x, start: t} : x))})} />
                       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>–</Text>
                       <TimeBox value={iv.end} label={weekdays[i] + ' interval ' + (k + 1) + ' end'} error={!!problems[k]} disabled={disabled}
+                        describedBy={problems[k] && Platform.OS === 'web' ? errId(i, k) : undefined}
                         onChangeText={(t) => set(i, {...day, intervals: day.intervals.map((x, j) => (j === k ? {...x, end: t} : x))})} />
                       {day.intervals.length > 1 && !disabled ? (
                         <IconButton variant="standard" icon={<Icon name="close" />} accessibilityLabel={'Remove interval ' + (k + 1)}
                           onPress={() => set(i, {...day, intervals: day.intervals.filter((_, j) => j !== k)})} />
                       ) : null}
                     </View>
-                    {problems[k] ? <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, {color: colors.error, marginTop: 4}]}>{L[problems[k]]}</Text> : null}
+                    {problems[k] ? <Text nativeID={errId(i, k)} accessibilityLiveRegion="polite" style={[typescale.bodySmall, {color: colors.error, marginTop: 4}]}>{L[problems[k]]}</Text> : null}
                   </View>
                 ))}
                 {disabled ? null : <View style={styles.links}>
