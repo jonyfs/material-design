@@ -9,6 +9,8 @@ import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
 import {StateLayer} from '../StateLayer';
+import {Icon} from '../core/Icon';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import type {PressState} from '../pressState';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -94,6 +96,9 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
   const {colors, typescale} = useTheme();
   const [unit, setUnit] = React.useState('hour');
   const [entry, setEntry] = React.useState(mode);
+  /* Cancel and OK are 40dp text buttons, at least 48dp wide: reach 48dp tall with 4dp above and below, never sideways
+     into each other. hitSlop does it on device; TouchTarget on the web, where hitSlop is ignored. */
+  const actionSlop = useSlop(48, 40, {x: 0, y: 4});
   /* Props are normalized (timeValue.ts): hour 1-12, minute 0-59, period AM or PM; NaN falls back to the default.
      Not through `set`, so normalizing never fires onChange on its own. */
   const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>(() => normalizeTime({hour, minute, period}));
@@ -189,18 +194,20 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
           accessibilityLabel={entry === 'dial' ? 'Switch to keyboard entry' : 'Switch to dial'} style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
           {({pressed, hovered, focused}: PressState) => (<>
             <StateLayer color={colors.onSurfaceVariant} radius={24} pressed={pressed} hovered={hovered} focused={focused} />
-            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'dial' ? 'keyboard' : 'schedule'}</Text>
+            <Icon name={entry === 'dial' ? 'keyboard' : 'schedule'} size={24} color={colors.onSurfaceVariant} />
           </>)}
         </Pressable>
         <View style={{flex: 1}} />
-        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}>
+        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={actionSlop} style={{height: 40, minWidth: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center'}}>
           {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={actionSlop} />
             <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={[typescale.labelLarge, {color: colors.primary}]}>Cancel</Text>
           </>)}
         </Pressable>
-        <Pressable onPress={() => onConfirm?.(st)} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}>
+        <Pressable onPress={() => onConfirm?.(st)} accessibilityRole="button" hitSlop={actionSlop} style={{height: 40, minWidth: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center'}}>
           {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={actionSlop} />
             <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={[typescale.labelLarge, {color: colors.primary}]}>OK</Text>
           </>)}
