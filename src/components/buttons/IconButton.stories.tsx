@@ -87,7 +87,7 @@ function ColorProbe({color, testID = 'color-probe'}: {color?: string; size?: num
   return <View testID={testID} style={{width: 24, height: 24, backgroundColor: color}} />;
 }
 
-/** An icon that names its own colour keeps it: the variant tint only fills in a colour the caller left out. Disabled is the exception, on-surface at 38%. */
+/** An icon that names its own colour keeps it: the variant tint only fills in a colour the caller left out. Selected uses the variant tint unless `selectedIcon` names its own colour; disabled is on-surface at 38%. */
 export const CallerColor: Story = {
   args: {variant: 'filled'},
   render: (args) => {
@@ -98,6 +98,10 @@ export const CallerColor: Story = {
         <ColorProbe color={colors.tertiary} testID="reference" />
         <IconButton {...args} disabled accessibilityLabel="Disabled" icon={<ColorProbe color={colors.tertiary} testID="disabled-probe" />} />
         <ColorProbe color={colors.onSurface} testID="disabled-reference" />
+        <IconButton {...args} selected accessibilityLabel="Selected" icon={<ColorProbe color={colors.primary} testID="selected-probe" />} />
+        <ColorProbe color={colors.onPrimary} testID="selected-reference" />
+        <IconButton {...args} selected accessibilityLabel="Selected custom" icon={<ColorProbe color={colors.primary} />} selectedIcon={<ColorProbe color={colors.tertiaryContainer} testID="selected-icon-probe" />} />
+        <ColorProbe color={colors.tertiaryContainer} testID="selected-icon-reference" />
       </View>
     );
   },
@@ -108,5 +112,10 @@ export const CallerColor: Story = {
     await expect(getComputedStyle(probe).backgroundColor).toBe(reference);
     const disabledReference = getComputedStyle(c.getByTestId('disabled-reference')).backgroundColor;
     await expect(getComputedStyle(c.getByTestId('disabled-probe')).backgroundColor).toBe(disabledReference);
+    /* Selected swaps the container, so the unselected icon's colour would vanish on it: the variant tint wins... */
+    const bg = (id: string) => getComputedStyle(c.getByTestId(id)).backgroundColor;
+    await expect(bg('selected-probe')).toBe(bg('selected-reference'));
+    /* ...unless the toggle names a colour on `selectedIcon`, which is kept. */
+    await expect(bg('selected-icon-probe')).toBe(bg('selected-icon-reference'));
   },
 };
