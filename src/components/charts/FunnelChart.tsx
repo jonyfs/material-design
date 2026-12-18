@@ -56,7 +56,7 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Funnel'}. ` + stages.map((s, i) =>
-        `${s.label || 'stage ' + (i + 1)}: ${s.value}` + (i ? (rate(i) == null ? ', no rate, previous stage is 0' : `, ${rate(i)} percent of previous`) : '')).join('. ') + '.'}>
+        `${s.label || 'stage ' + (i + 1)}: ${s.value}` + (i ? (rate(i) == null ? `, no rate, previous stage is ${stages[i - 1]?.value ?? 0}` : `, ${rate(i)} percent of previous`) : '')).join('. ') + '.'}>
       {stages.map((s, i) => {
         const frac = Math.max(0, s.value) / top;
         const bw = Math.max(3, frac * barArea);
