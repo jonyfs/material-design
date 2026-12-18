@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LABELS, readBlock, writeBlock, electLock, lockBody, cursorState, cursorBody, mergedSince, fingerprintHash, sarifExit, harvestable,
+  LABELS, readBlock, writeBlock, electLock, lockBody, cursorState, cursorBody, mergedSince, pushTime, fingerprintHash, sarifExit, harvestable,
   issueBody, dedupe, takeWithinCap, pickCandidates, orphans, mergeReport, envCheck,
   loopPrs, depthOneRefs, validRunId, clampCap, afterCursor,
 } from './issue-cycle.mjs';
@@ -34,16 +34,21 @@ test('writeBlock appends a block that is not there yet', () => {
 // ---- lock (one comment per run on the Runner log; the oldest live one wins) --------------------
 
 const c = (id, body, over = {}) => ({
-  id, body, author: over.author ?? 'jonyfs', updatedAt: over.updatedAt ?? new Date(NOW - 60_000).toISOString(),
+  id, body, author: over.author ?? 'jonyfs', editor: over.editor ?? null, updatedAt: over.updatedAt ?? new Date(NOW - 60_000).toISOString(),
 });
 
-test('lockBody and electLock: the oldest live lock comment by the owner wins', () => {
+test('electLock: the oldest live lock comment by the owner wins, decided by comment id', () => {
   const comments = [c(10, lockBody('run-202612181100')), c(12, lockBody('run-202612181159'))];
-  assert.deepEqual(electLock(comments, 'run-202612181159', 'jonyfs', NOW), {winner: 'run-202612181100', mine: 12, stale: []});
-  assert.equal(electLock(comments, 'run-202612181100', 'jonyfs', NOW).winner, 'run-202612181100');
+  assert.deepEqual(electLock(comments, 'jonyfs', NOW), {winnerId: 10, winnerRun: 'run-202612181100', stale: []});
 });
 
-test('electLock ignores stale, foreign and malformed lock comments, and lists stale ones', () => {
+test('electLock: two sessions with the same run id do not both win', () => {
+  // Same minute, same run id: only the older comment's session holds the lock.
+  const comments = [c(10, lockBody('run-202612181200')), c(11, lockBody('run-202612181200'))];
+  assert.equal(electLock(comments, 'jonyfs', NOW).winnerId, 10);
+});
+
+test('electLock ignores foreign and malformed lock comments and lists stale ones', () => {
   const comments = [
     c(5, lockBody('run-202612180800'), {updatedAt: new Date(NOW - 4 * H).toISOString()}),
     c(6, lockBody('run-202612180900'), {author: 'attacker'}),
@@ -51,11 +56,16 @@ test('electLock ignores stale, foreign and malformed lock comments, and lists st
     c(8, '🤖 issue-runner\nlock: run 1'),
     c(9, lockBody('run-202612181200')),
   ];
-  assert.deepEqual(electLock(comments, 'run-202612181200', 'jonyfs', NOW), {winner: 'run-202612181200', mine: 9, stale: [5]});
+  assert.deepEqual(electLock(comments, 'jonyfs', NOW), {winnerId: 9, winnerRun: 'run-202612181200', stale: [5]});
+});
+
+test('electLock ignores a lock comment someone else edited', () => {
+  const comments = [c(10, lockBody('run-202612181100'), {editor: 'someone'}), c(11, lockBody('run-202612181200'))];
+  assert.equal(electLock(comments, 'jonyfs', NOW).winnerId, 11);
 });
 
 test('electLock with no live lock elects nobody', () => {
-  assert.deepEqual(electLock([], 'run-202612181200', 'jonyfs', NOW), {winner: null, mine: null, stale: []});
+  assert.deepEqual(electLock([], 'jonyfs', NOW), {winnerId: null, winnerRun: null, stale: []});
 });
 
 test('cursorState reads the owner\'s cursor comment and ignores forged ones', () => {
@@ -66,6 +76,16 @@ test('cursorState reads the owner\'s cursor comment and ignores forged ones', ()
   ];
   assert.deepEqual(cursorState(comments, 'jonyfs'), {id: 4, cursor: '2026-12-10T00:00:00Z', lastPr: 250});
   assert.equal(cursorState([], 'jonyfs'), null);
+});
+
+test('cursorState refuses a cursor comment someone else edited', () => {
+  assert.throws(() => cursorState([c(4, cursorBody('2026-12-10T00:00:00Z', 1), {editor: 'someone'})], 'jonyfs'), /edited by someone/);
+  assert.equal(cursorState([c(4, cursorBody('2026-12-10T00:00:00Z', 1), {editor: 'jonyfs'})], 'jonyfs').lastPr, 1);
+});
+
+test('cursorState refuses a cursor it cannot read instead of stalling harvest', () => {
+  assert.throws(() => cursorState([c(4, cursorBody('x', 0))], 'jonyfs'), /cursor/);
+  assert.throws(() => cursorState([c(4, cursorBody('2026-12-10T00:00:00Z', 'abc'))], 'jonyfs'), /cursor/);
 });
 
 // ---- harvest ---------------------------------------------------------------------------------
@@ -109,6 +129,8 @@ test('afterCursor keeps PRs after the cursor, ordered, and handles ties on the s
   assert.deepEqual(afterCursor(prs, '2026-12-18T09:00:00Z', 3).map((p) => p.number), [4, 5]);
   assert.deepEqual(afterCursor(prs, '2026-12-18T10:00:00Z', 4).map((p) => p.number), [5]);
   assert.deepEqual(afterCursor(prs, '2026-12-18T07:00:00Z', 0).map((p) => p.number), [2, 3, 4, 5]);
+  // A PR seen on two pages (the list shifted while paging) is harvested once.
+  assert.deepEqual(afterCursor([...prs, prs[0]], '2026-12-18T07:00:00Z', 0).map((p) => p.number), [2, 3, 4, 5]);
 });
 
 test('depthOneRefs keeps only closing references to this repository', () => {
@@ -261,6 +283,17 @@ test('orphans: an auto branch with no PR last pushed over 3 h ago is deleted, ot
     {name: 'auto/4-unknown', pushedAt: null}, // no push time known: never deleted
   ];
   assert.deepEqual(orphans(branches, [{headRefName: 'auto/3-with-pr'}], NOW), ['auto/1-old']);
+});
+
+test('pushTime: the newest branch event of any kind, none after a deletion', () => {
+  const ev = (activity_type, timestamp) => ({activity_type, timestamp});
+  assert.equal(pushTime([ev('branch_creation', '2026-12-18T11:00:00Z')]), '2026-12-18T11:00:00Z');
+  assert.equal(pushTime([ev('force_push', '2026-12-18T11:30:00Z'), ev('push', '2026-12-18T05:00:00Z')]), '2026-12-18T11:30:00Z');
+  // Recreated after a deletion: the old incarnation's pushes never count.
+  assert.equal(pushTime([ev('branch_creation', '2026-12-18T11:50:00Z'), ev('branch_deletion', '2026-12-18T06:00:00Z'),
+    ev('push', '2026-12-18T05:00:00Z')]), '2026-12-18T11:50:00Z');
+  assert.equal(pushTime([ev('branch_deletion', '2026-12-18T06:00:00Z')]), null);
+  assert.equal(pushTime([]), null);
 });
 
 // ---- merge-ok (report only in v1) ------------------------------------------------------------

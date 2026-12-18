@@ -56,14 +56,16 @@ const CURSOR_HEAD = `${MARK}\nrunner-cursor`;
 
 export const lockBody = (runId, now = Date.now()) => `${MARK}\nlock: ${runId}\nrenewed: ${new Date(now).toISOString()}`;
 
-export function electLock(comments, runId, owner, now, staleMs = STALE_MS) {
+// Decided by comment id, never by run id: two sessions that start in the same minute share a run
+// id but not a comment. `now` should be server time (a comment's created_at or updated_at).
+export function electLock(comments, owner, now, staleMs = STALE_MS) {
   const locks = comments
-    .filter((c) => c.author === owner)
+    .filter((c) => c.author === owner && (!c.editor || c.editor === owner))
     .map((c) => ({...c, run: lf(c.body).match(LOCK_RE)?.[1]}))
     .filter((c) => c.run);
   const live = locks.filter((c) => now - Date.parse(c.updatedAt) <= staleMs).sort((a, b) => a.id - b.id);
   const stale = locks.filter((c) => now - Date.parse(c.updatedAt) > staleMs).map((c) => c.id);
-  return {winner: live[0]?.run ?? null, mine: live.find((c) => c.run === runId)?.id ?? null, stale};
+  return {winnerId: live[0]?.id ?? null, winnerRun: live[0]?.run ?? null, stale};
 }
 
 export const cursorBody = (cursor, lastPr) => `${CURSOR_HEAD}\nharvest_cursor: ${cursor}\nharvest_last_pr: ${lastPr}`;
@@ -73,8 +75,12 @@ export function cursorState(comments, owner) {
     .filter((c) => c.author === owner && lf(c.body).startsWith(CURSOR_HEAD))
     .sort((a, b) => a.id - b.id)[0];
   if (!mine) return null;
+  if (mine.editor && mine.editor !== owner) throw new Error(`the cursor comment ${mine.id} was edited by ${mine.editor}: refusing`);
   const f = Object.fromEntries(lf(mine.body).split('\n').slice(2).map((l) => l.split(': ')));
-  return {id: mine.id, cursor: f.harvest_cursor, lastPr: Number(f.harvest_last_pr ?? 0)};
+  if (Number.isNaN(Date.parse(f.harvest_cursor)) || !/^\d+$/.test(f.harvest_last_pr ?? '')) {
+    throw new Error(`the cursor comment ${mine.id} is unreadable: fix it with \`cursor set <ISO time> <PR number>\``);
+  }
+  return {id: mine.id, cursor: f.harvest_cursor, lastPr: Number(f.harvest_last_pr)};
 }
 
 // ---- harvest ---------------------------------------------------------------------------------
@@ -94,7 +100,8 @@ export function sarifExit(code, stderr = '') {
 // PRs merged after the cursor (time, then number for ties on the same second), oldest first.
 export function afterCursor(prs, cursor, lastPr = 0) {
   const c = Date.parse(cursor);
-  return prs
+  const once = new Map(prs.map((p) => [p.number, p])); // a PR seen on two pages counts once
+  return [...once.values()]
     .filter((p) => Date.parse(p.mergedAt) > c || (Date.parse(p.mergedAt) === c && p.number > lastPr))
     .sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt) || a.number - b.number);
 }
@@ -172,7 +179,9 @@ export function takeWithinCap(todo, used, cap) {
   return {take: todo.slice(0, room), complete: todo.length <= room};
 }
 
-// One page of `GET /pulls?state=closed&sort=updated&direction=desc`. A PR merged after the cursor
+// One page of `GET /pulls?state=all&sort=updated&direction=desc`. With state=all no PR leaves the
+// set while paging (a closed PR reopened would shift later pages and skip one), it can only move to
+// the top, which repeats an item: afterCursor drops repeats. A PR merged after the cursor
 // was updated after it too, so paging can stop at the first PR updated before the cursor. This
 // reads the database, not the search index, which lags new merges.
 export function mergedSince(page, cursor) {
@@ -213,6 +222,13 @@ export function orphans(branches, prs, now, staleMs = STALE_MS) {
   return branches
     .filter((b) => b.name.startsWith('auto/') && !withPr.has(b.name) && b.pushedAt && now - Date.parse(b.pushedAt) > staleMs)
     .map((b) => b.name);
+}
+
+// Repository activity for one branch, newest first. Any event type updates the branch (push,
+// force_push, branch_creation); a newest branch_deletion means the branch has no live history.
+export function pushTime(activities) {
+  const last = activities?.[0];
+  return !last || last.activity_type === 'branch_deletion' ? null : last.timestamp;
 }
 
 // ---- merge-ok (report only) ------------------------------------------------------------------
@@ -321,40 +337,59 @@ function runnerLogNumber() {
   return list[0].number;
 }
 
+// GraphQL, for the last editor of each comment: anyone with write access can edit a comment that
+// keeps the owner as author, so an edit by another login disqualifies a lock or cursor comment.
+const COMMENTS_Q = `query($owner: String!, $name: String!, $n: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) { issue(number: $n) {
+    comments(first: 100, after: $endCursor) {
+      nodes { databaseId body updatedAt author { login } editor { login } }
+      pageInfo { hasNextPage endCursor } } } } }`;
 function logComments(n) {
-  const pages = ghJson('api', '--paginate', '--slurp', `repos/${repo()}/issues/${n}/comments?per_page=100`);
-  return pages.flat().map((c) => ({id: c.id, body: c.body, author: c.user?.login, updatedAt: c.updated_at}));
+  const [owner, name] = repo().split('/');
+  const pages = ghJson('api', 'graphql', '--paginate', '--slurp', '-f', `query=${COMMENTS_Q}`,
+    '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `n=${n}`);
+  return pages.flatMap((p) => p.data.repository.issue.comments.nodes).map((c) => ({
+    id: c.databaseId, body: c.body, author: c.author?.login, editor: c.editor?.login ?? null, updatedAt: c.updatedAt,
+  }));
 }
-const postComment = (n, body) => ghJson('api', `repos/${repo()}/issues/${n}/comments`, '-f', `body=${body}`).id;
+const postComment = (n, body) => ghJson('api', `repos/${repo()}/issues/${n}/comments`, '-f', `body=${body}`);
 const editComment = (id, body) => ghJson('api', '-X', 'PATCH', `repos/${repo()}/issues/comments/${id}`, '-f', `body=${body}`);
 const deleteComment = (id) => gh('api', '-X', 'DELETE', `repos/${repo()}/issues/comments/${id}`).code === 0;
+const commentId = (args) => {
+  const id = flag(args, '--comment-id');
+  if (!/^\d+$/.test(id ?? '')) throw new Error('needs --comment-id <the id lock returned>');
+  return Number(id);
+};
 
+// Every check runs on server time and after the write, so a write that lost a race is seen.
 function cmdLock(args) {
   const runId = flag(args, '--run-id');
   if (!validRunId(runId)) throw new Error('lock needs --run-id run-<yyyymmddHHMM>');
   const n = runnerLogNumber();
   if (args.includes('--renew')) {
-    const e = electLock(logComments(n), runId, OWNER, Date.now());
-    if (e.winner !== runId || !e.mine) return {ok: false, decision: 'lost', winner: e.winner};
-    editComment(e.mine, lockBody(runId));
-    return {ok: true, decision: 'renewed'};
+    const id = commentId(args);
+    let edited;
+    try { edited = editComment(id, lockBody(runId)); } catch { return {ok: false, decision: 'lost', reason: 'lock comment gone'}; }
+    const e = electLock(logComments(n), OWNER, Date.parse(edited.updated_at));
+    return e.winnerId === id ? {ok: true, decision: 'renewed', comment: id} : {ok: false, decision: 'lost', winner: e.winnerRun};
   }
-  const id = postComment(n, lockBody(runId));
-  const e = electLock(logComments(n), runId, OWNER, Date.now());
-  if (e.winner !== runId) {
-    deleteComment(id);
-    return {ok: false, decision: 'held', winner: e.winner};
+  const posted = postComment(n, lockBody(runId));
+  const e = electLock(logComments(n), OWNER, Date.parse(posted.created_at));
+  if (e.winnerId !== posted.id) {
+    deleteComment(posted.id);
+    return {ok: false, decision: 'held', winner: e.winnerRun};
   }
   for (const s of e.stale) deleteComment(s); // locks of runs that died without unlocking
-  return {ok: true, decision: 'acquired', comment: id};
+  return {ok: true, decision: 'acquired', comment: posted.id};
 }
 
 function cmdUnlock(args) {
-  const runId = flag(args, '--run-id');
-  if (!validRunId(runId)) throw new Error('unlock needs --run-id run-<yyyymmddHHMM>');
-  const e = electLock(logComments(runnerLogNumber()), runId, OWNER, Date.now());
-  if (!e.mine) return {ok: false, reason: 'no live lock comment of this run'};
-  return {ok: deleteComment(e.mine)};
+  const id = commentId(args);
+  const n = runnerLogNumber();
+  const ok = deleteComment(id);
+  const e = electLock(logComments(n), OWNER, Date.now());
+  for (const s of e.stale) deleteComment(s);
+  return {ok};
 }
 
 function cmdCursor(args) {
@@ -363,7 +398,7 @@ function cmdCursor(args) {
   if (args[0] === 'init') {
     if (cur) throw new Error(`a cursor comment already exists (${cur.id}): use cursor set`);
     if (Number.isNaN(Date.parse(args[1]))) throw new Error('cursor init needs an ISO time');
-    return {ok: true, comment: postComment(n, cursorBody(args[1], 0))};
+    return {ok: true, comment: postComment(n, cursorBody(args[1], 0)).id};
   }
   if (!cur) throw new Error('the Runner log has no cursor comment: run `cursor init <ISO time>` (SKILL.md, setup)');
   if (args[0] === 'set') {
@@ -391,7 +426,7 @@ function cmdHarvest(args) {
   const repoName = repo();
   const merged = [];
   for (let k = 1; ; k++) {
-    const page = ghJson('api', `repos/${repoName}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${k}`,
+    const page = ghJson('api', `repos/${repoName}/pulls?state=all&sort=updated&direction=desc&per_page=100&page=${k}`,
       '--jq', '[.[] | {number, merged_at, updated_at}]');
     const r = mergedSince(page, since);
     merged.push(...r.prs);
@@ -456,9 +491,10 @@ function cmdOrphans(args) {
   // commit is young. An unknown push time keeps the branch.
   const branches = refs.split('\n').filter(Boolean).map((ref) => {
     const name = ref.replace(/^origin\//, '');
-    const a = gh('api', `repos/${repo()}/activity?ref=${encodeURIComponent(`refs/heads/${name}`)}&activity_type=push&per_page=1`,
-      '--jq', '.[0].timestamp // ""');
-    return {name, pushedAt: a.code === 0 && a.out ? a.out : null};
+    const a = gh('api', `repos/${repo()}/activity?ref=${encodeURIComponent(`refs/heads/${name}`)}&per_page=1`,
+      '--jq', '[.[] | {activity_type, timestamp}]');
+    if (a.code !== 0) console.error(`issue-cycle: no activity for ${name} (${a.err.split('\n')[0]}): kept`);
+    return {name, pushedAt: a.code === 0 ? pushTime(JSON.parse(a.out || '[]')) : null};
   });
   const prs = ghJson('pr', 'list', '--state', 'all', '--limit', '1000', '--json', 'headRefName');
   const gone = orphans(branches, prs, Date.now());

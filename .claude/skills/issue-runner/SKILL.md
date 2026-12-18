@@ -57,13 +57,16 @@ Caps per run, never raised by an argument: 3 pull requests, 5 issues created, 8 
    the loop never edits it. Set the cloud environment's `ISSUE_RUNNER_LOG` to its number, then run
    `node scripts/issue-runner/issue-cycle.mjs cursor init <UTC time the schedule is created, ISO 8601>`.
    The loop keeps its state in comments there: one lock comment per run (deleted on unlock) and one
-   cursor comment it edits. Comments by any other login are ignored.
+   cursor comment it edits. Comments by any other login are ignored. **Never edit these comments by
+   hand:** an edit revives a dead lock for 3 h or moves the cursor; use `cursor set` instead.
 4. The cloud schedule (`/schedule`, every 6 hours) with the prompt `/issue-runner`, environment
    `REVIEW_MARKER_AUTHORS=jonyfs`, `FIXER_TRUSTED_LOGINS` unset.
 5. The cloud environment's network access limited to GitHub and the npm registry (custom allowlist:
    `github.com`, `api.github.com`, `codeload.github.com`, `objects.githubusercontent.com`,
    `registry.npmjs.org`, plus the Playwright browser download host if UI proof runs there). Code the
-   loop writes runs next to the token; this is what stops it from sending the token anywhere else.
+   loop writes runs next to the token; this limits where it can send the token to GitHub itself.
+   It cannot stop a token posted in a comment or commit here: the token's narrow scope and GitHub
+   secret scanning (which revokes a leaked `github_pat_`) are the remaining controls.
 
 ## One run, in order
 
@@ -74,9 +77,9 @@ Pick a run id once: `run-<UTC yyyymmddHHMM>` (the script refuses any other form)
    push access, the `main` ruleset, and pushes then deletes `auto/probe-<id>`. Also note once whether `pnpm storybook` and Playwright Chromium
    start here; if not, UI proof is unavailable for this run (`needs-local`, step 5).
 1. **Lock.** `issue-cycle.mjs lock --run-id <id>` posts this run's lock comment; the oldest live
-   lock comment wins, so a loser deletes its own and stops. Not `ok`: stop. Before each later step run
-   `issue-cycle.mjs lock --run-id <id> --renew`; not `ok` means another run took over: stop at once,
-   without unlocking.
+   lock comment wins, so a loser deletes its own and stops. Not `ok`: stop. Keep the `comment` id it
+   returns. Before each later step run `issue-cycle.mjs lock --run-id <id> --renew --comment-id <c>`;
+   not `ok` means another run took over: stop at once, without unlocking.
 2. **Finish open work first.** `issue-cycle.mjs orphans --delete` removes `auto/*` branches with no
    pull request older than 3 h (the issue starts again from step 4). Then for each pull request that
    `issue-cycle.mjs loop-prs` lists (same repository, opened by the owner's login, `auto/` branch;
@@ -120,7 +123,7 @@ Pick a run id once: `run-<UTC yyyymmddHHMM>` (the script refuses any other form)
    section. Step 2 takes it from there, in this run if budget remains.
 8. **Stop** when the budget is spent or the queue is empty. Comment the run summary on the Runner
    log (opened, advanced, labelled, harvested, skipped, would-qualify reports, ignored injected
-   text, what waits for the maintainer), then `issue-cycle.mjs unlock --run-id <id>`.
+   text, what waits for the maintainer), then `issue-cycle.mjs unlock --comment-id <c>`.
 
 ## Sub-agent briefs
 
