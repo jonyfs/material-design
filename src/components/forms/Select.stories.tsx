@@ -2,7 +2,7 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
 const options = [
@@ -173,5 +173,36 @@ export const StateLayers: Story = {
     await userEvent.keyboard('{ArrowUp}');
     await expectKeyboardFocusLayer(canvas.getByRole('option', {name: 'Haircut'}));
     await expectPointerLayers(canvas.getByRole('option', {name: 'Manicure'}));
+  },
+};
+
+/* Console errors logged while the DuplicateValues story renders; filled by its beforeEach spy. */
+let duplicateValueErrors: string[] = [];
+/**
+ * Two options share a `value` (a list merged from two sources). Every row still renders and React logs no
+ * duplicate-key error. Selection is by value, so the first row with the chosen value is the selected one:
+ * a single-select listbox reports one selected option, and it matches the label the field shows.
+ * Known limit: picking the second row ("Beard trim") still selects the first ("Trim"); give options unique values.
+ */
+export const DuplicateValues: Story = {
+  args: {
+    value: 'trim',
+    options: [{label: 'Haircut', value: 'haircut'}, {label: 'Trim', value: 'trim'}, {label: 'Beard trim', value: 'trim'}],
+  },
+  beforeEach: () => {
+    duplicateValueErrors = [];
+    /* Records and still prints: an unrelated error stays visible in the console. */
+    const original = console.error;
+    const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => { duplicateValueErrors.push(a.map(String).join(' ')); original(...a); });
+    return () => spy.mockRestore();
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: 'Service, Trim'}));
+    const rows = await canvas.findAllByRole('option');
+    /* The selected rows end with the check icon's ligature text, which is not part of the label. */
+    await expect(rows.map((r) => r.textContent?.replace(/check$/, ''))).toEqual(['Haircut', 'Trim', 'Beard trim']);
+    await expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+    await expect(duplicateValueErrors.filter((m) => /same key/i.test(m))).toEqual([]);
   },
 };
