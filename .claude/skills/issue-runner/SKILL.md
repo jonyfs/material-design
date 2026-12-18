@@ -85,7 +85,7 @@ Pick a run id once: `run-<UTC yyyymmddHHMM>` (the script refuses any other form)
    `issue-cycle.mjs loop-prs` lists (same repository, opened by the owner's login, `auto/` branch;
    never choose them by branch name alone), run `bash .claude/skills/pr-reviewer/scripts/review-cycle.sh status <pr>`
    and dispatch, each counting against the budget:
-   - conflicts: `pr-fixer` (it resolves conflicts since 0.38.0);
+   - conflicts: `pr-fixer` (pr-merge-fixer was retired into it in 0.31.0);
    - `review:blocked` at the head: `pr-fixer`;
    - not reviewed at its head: `pr-reviewer`;
    - `review:passed` at the head and CI green: add `needs-owner-merge`, record `merge-ok`.
