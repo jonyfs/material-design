@@ -5,7 +5,7 @@ import {Button} from '../../../../components/buttons/Button';
 import {Icon} from '../../../../components/core/Icon';
 import {BottomSheet} from '../../../../components/sheets/BottomSheet';
 import {MaterialShape} from '../../../../components/expressive/MaterialShape';
-import {AppShell, Deco, Grid, type AppSection} from '../../../_shared';
+import {AppShell, Deco, Grid, type AppNav, type AppSection} from '../../../_shared';
 import {loadTenant, ui} from '../engine/engine';
 import {identities, identityOf} from '../../tenants/identity';
 import {TenantTheme, useIdentity} from '../../tenants/theme';
@@ -164,7 +164,7 @@ function Ready({ds, slug, persona, setPersona, density, viewState, clock, contes
   }), [slug, ds, identity, nowMs, start, client, barbers, density, viewState, contested, openSwitcher]);
   const sections: AppSection[] = React.useMemo(() => [
     {id: 'home', label: 'Home', icon: 'storefront', screen: Home, title: identity.short, actions: [
-      {icon: 'notifications', label: 'Notifications', onPress: (nav) => nav.push({screen: 'notifications', title: 'Notifications'})},
+      {icon: 'notifications', label: 'Notifications', onPress: (nav: AppNav) => nav.push({screen: 'notifications', title: 'Notifications'})},
       {icon: 'swap_horiz', label: 'Switch shop or view', onPress: () => openSwitcher()},
     ]},
     {id: 'book', label: 'Book', icon: 'content_cut', screen: Book, title: 'Book a visit'},

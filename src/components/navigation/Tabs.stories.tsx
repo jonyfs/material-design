@@ -257,3 +257,17 @@ export const FlagDecoratorSetsFlag: Story = {
 export const FlagDecoratorDoesNotLeak: Story = {
   play: async () => { await expect(I18nManager.isRTL).toBe(false); },
 };
+
+/** Web: an `activeKey` that matches no tab selects nothing, but the first tab stays a tab stop, so Tab still reaches the tablist and the arrows work from there. */
+export const UnknownActiveKey: Story = {
+  args: {activeKey: 'missing'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(tabEls(canvasElement).length).toBe(3));
+    await expect(tabEls(canvasElement).map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    await expect(selectedLabel(canvasElement)).toBeUndefined();
+    await userEvent.tab();
+    await expect(document.activeElement).toBe(tabEls(canvasElement)[0]);
+    await userEvent.keyboard('{ArrowRight}');
+    await expectOn(canvasElement, 'Activity', 1);
+  },
+};

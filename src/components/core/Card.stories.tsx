@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Text} from '../../rn';
-import {expect, waitFor, within} from 'storybook/test';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {Text, View} from '../../rn';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {useTheme} from '../../theme/ThemeContext';
 import {Card} from './Card';
 import {Button} from '../buttons/Button';
@@ -25,6 +25,7 @@ const meta = {
   argTypes: {
     variant: {control: 'select', options: ['elevated', 'filled', 'outlined']},
     clip: {control: 'boolean'},
+    media: {control: false},
   },
 } satisfies Meta<typeof Card>;
 
@@ -51,7 +52,16 @@ export const StaticWithHint: Story = {
     await expect(node).toHaveAttribute('aria-description', 'Read-only summary');
   },
 };
-export const Clipped: Story = {args: {clip: true}};
+/** Web: clipping keeps the copy's 16dp inset; only the clip moves out to the card's edges. */
+export const Clipped: Story = {
+  args: {clip: true, accessibilityLabel: 'Clipped card'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const card = c.getByLabelText('Clipped card').getBoundingClientRect();
+    const title = c.getByText('Weekly summary').getBoundingClientRect();
+    await expect({left: Math.round(title.left - card.left), top: Math.round(title.top - card.top)}).toEqual({left: 16, top: 16});
+  },
+};
 
 /** Long copy wraps inside the card at any width. */
 export const LongText: Story = {
@@ -86,5 +96,105 @@ export const StateLayersInClippedCard: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** A header image filled from the theme, standing in for a photo. */
+function Media() {
+  const {colors} = useTheme();
+  return <View testID="card-media" style={{height: 120, backgroundColor: colors.tertiaryContainer}} />;
+}
+
+/** Web: media reaches the card's edges and corners, while the copy below keeps its 16dp inset. */
+export const MediaEdgeToEdge: Story = {
+  args: {media: <Media />, accessibilityLabel: 'Weekly summary card'},
+  play: async ({canvasElement, args}) => {
+    /* An outlined card's 1dp border sits outside the clip, so there the media starts 1dp in. */
+    const b = args.variant === 'outlined' ? 1 : 0;
+    const c = within(canvasElement);
+    const card = c.getByLabelText('Weekly summary card').getBoundingClientRect();
+    const media = (await c.findByTestId('card-media')).getBoundingClientRect();
+    const title = c.getByText('Weekly summary').getBoundingClientRect();
+    /* Offsets of the media from the card's box, rounded to whole px: all zero when it is edge to edge. */
+    await expect({left: Math.round(media.left - card.left), top: Math.round(media.top - card.top), width: Math.round(media.width - card.width)})
+      .toEqual({left: b, top: b, width: 0 - 2 * b});
+    await expect(Math.round(title.left - card.left)).toBe(16 + b);
+    /* The clip that rounds the media sits on the card's edges with the card's corner radius. */
+    const root = c.getByLabelText('Weekly summary card');
+    let clipper = c.getByTestId('card-media').parentElement!;
+    while (getComputedStyle(clipper).overflow !== 'hidden' && clipper !== root) clipper = clipper.parentElement!;
+    await expect(clipper).not.toBe(root);
+    const box = clipper.getBoundingClientRect();
+    await expect({left: Math.round(box.left - card.left), top: Math.round(box.top - card.top), width: Math.round(box.width - card.width)})
+      .toEqual({left: b, top: b, width: 0 - 2 * b});
+    await expect(parseFloat(getComputedStyle(clipper).borderTopLeftRadius)).toBe(parseFloat(getComputedStyle(root).borderTopLeftRadius) - b);
+  },
+};
+
+/** Web: the same media in an outlined card meets the 1dp border, with its corners 1dp tighter. */
+export const MediaOutlined: Story = {...MediaEdgeToEdge, args: {...MediaEdgeToEdge.args, variant: 'outlined'}};
+
+/** A plain block for layout checks, filled from the theme. */
+function Block({id}: {id: string}) {
+  const {colors} = useTheme();
+  return <View testID={id} style={{height: 20, backgroundColor: colors.secondaryContainer}} />;
+}
+
+const offset = (el: HTMLElement, from: HTMLElement) => {
+  const a = el.getBoundingClientRect();
+  const b = from.getBoundingClientRect();
+  return {left: Math.round(a.left - b.left), top: Math.round(a.top - b.top)};
+};
+
+/** Web: layout set through `style` on a clipped card still reaches the children: `gap`, a custom padding, and `padding: 0` for full bleed. */
+export const ClippedLayoutStyle: Story = {
+  render: () => (
+    <View style={{gap: 16}}>
+      <Card clip accessibilityLabel="Gap card" style={{width: 240, gap: 8}}><Block id="gap-a" /><Block id="gap-b" /></Card>
+      <Card clip accessibilityLabel="Padded card" style={{width: 240, padding: 24}}><Block id="padded" /></Card>
+      <Card clip accessibilityLabel="Bleed card" style={{width: 240, padding: 0}}><Block id="bleed" /></Card>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const a = c.getByTestId('gap-a').getBoundingClientRect();
+    await expect(Math.round(c.getByTestId('gap-b').getBoundingClientRect().top - a.bottom)).toBe(8);
+    await expect(offset(c.getByTestId('padded'), c.getByLabelText('Padded card'))).toEqual({left: 24, top: 24});
+    await expect(offset(c.getByTestId('bleed'), c.getByLabelText('Bleed card'))).toEqual({left: 0, top: 0});
+  },
+};
+
+/** Web: media with empty children (`false`, `''`) leaves no padded band below it; `media={false}` is no media. */
+export const MediaOnly: Story = {
+  render: () => (
+    <View style={{gap: 16}}>
+      <Card media={<Media />} accessibilityLabel="False children" style={{width: 240}}>{false}</Card>
+      <Card media={<Media />} accessibilityLabel="Empty string children" style={{width: 240}}>{''}</Card>
+      <Card media={false} accessibilityLabel="No media card" style={{width: 240}}><Body /></Card>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const name of ['False children', 'Empty string children']) {
+      await expect(Math.round(c.getByLabelText(name).getBoundingClientRect().height)).toBe(120);
+    }
+    const plain = c.getByLabelText('No media card');
+    await expect([...plain.querySelectorAll('*')].some((n) => getComputedStyle(n).overflow === 'hidden')).toBe(false);
+  },
+};
+
+/** Web: hovering the media of a pressable card shows the state layer over it, not hidden beneath the image. */
+export const PressableMediaHover: Story = {
+  args: {media: <Media />, accessibilityLabel: 'Open weekly summary', onPress: () => {}},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const card = c.getByRole('button', {name: 'Open weekly summary'});
+    const media = c.getByTestId('card-media');
+    await userEvent.hover(media);
+    await waitFor(() => expect(findStateLayers(card).length).toBeGreaterThan(0));
+    const layer = findStateLayers(card)[0];
+    /* Same stacking context and z-index, so the later node paints on top. */
+    await expect(Boolean(media.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    await userEvent.unhover(media);
   },
 };

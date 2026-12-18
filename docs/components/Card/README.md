@@ -17,6 +17,21 @@ so an elevated card that clips its own media loses its elevation. Pass `clip` wh
 edge-to-edge media and the component adds an inner wrapper to do the clipping; do not set
 `overflow: 'hidden'` in `style` yourself.
 
+For a header image, pass it as `media`. It runs edge to edge and follows the card's rounded corners,
+and the children below it keep their 16dp padding:
+
+```tsx
+<Card media={<Image source={cover} style={{height: 160}} />}>
+  <Text>Weekly summary</Text>
+</Card>
+```
+
+On a clipped card (`clip` or `media`) the padding lives inside the clipping wrapper, not on the card
+itself. Content layout passed in `style` (`padding*`, `gap`, `rowGap`, `columnGap`, `alignItems`,
+`justifyContent`, `flexDirection`, `flexWrap`) moves there with it, so `style={{gap: 8}}` still spaces
+the children and `style={{padding: 0}}` lets them run full bleed. Everything else in `style` (size,
+margin, colour) stays on the card.
+
 Pass `onPress` only when the whole card is the target. A card with a button inside should not also
 be pressable: on device the outer press wins and the button becomes unreachable.
 
