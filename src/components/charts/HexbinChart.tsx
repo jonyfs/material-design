@@ -207,6 +207,15 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
         <Text key={i} numberOfLines={1} pointerEvents="none"
           style={[typescale.labelSmall, {position: 'absolute', color: colors.onSurfaceVariant, ...s}]}>{quadrantLabels[i]}</Text>
       )) : null}
+      {/* The axis names sit in the gutters: x centred under the plot, y turned to run up its left side. */}
+      {xLabel ? (
+        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', left: pad, right: pad,
+          bottom: 3, textAlign: 'center', color: colors.onSurfaceVariant}]}>{xLabel}</Text>
+      ) : null}
+      {yLabel && ih > 0 ? (
+        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: ih, height: 16, lineHeight: 16,
+          left: pad / 2 - ih / 2, top: pad + ih / 2 - 8, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
+      ) : null}
     </View>
   );
 }

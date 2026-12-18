@@ -44,6 +44,9 @@ export function TimelineChart({events = [], min, max, height = 120, ticks = [], 
   const lo = min ?? Math.min(...events.map(e => e.at), 0);
   const hi = max ?? Math.max(...events.map(e => e.at), 1);
   const sx = (v: number) => padX + ((v - lo) / ((hi - lo) || 1)) * iw;
+  /* Every event is the same kind of thing, so all take ONE role; milestone and note differ by solid vs hollow.
+     Indexing the series palette per event put the fourth event in `error`. */
+  const c = colors.primary;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -56,10 +59,10 @@ export function TimelineChart({events = [], min, max, height = 120, ticks = [], 
           {events.map((e, i) => (
             <G key={i}>
               <SvgLine x1={sx(e.at)} y1={midY} x2={sx(e.at)} y2={i % 2 ? midY + 16 : midY - 16}
-                stroke={U.seriesColor(colors, i)} strokeWidth={1.5} />
+                stroke={c} strokeWidth={1.5} />
               {e.kind === 'note'
-                ? <Circle cx={sx(e.at)} cy={midY} r={4} fill={colors.surface} stroke={U.seriesColor(colors, i)} strokeWidth={2} />
-                : <Circle cx={sx(e.at)} cy={midY} r={5} fill={U.seriesColor(colors, i)} />}
+                ? <Circle cx={sx(e.at)} cy={midY} r={4} fill={colors.surface} stroke={c} strokeWidth={2} />
+                : <Circle cx={sx(e.at)} cy={midY} r={5} fill={c} />}
             </G>
           ))}
         </Svg>
@@ -74,6 +77,16 @@ export function TimelineChart({events = [], min, max, height = 120, ticks = [], 
               left: boxes[i].left, top: i % 2 ? midY + 18 : midY - 34, color: colors.onSurfaceVariant}]}>{e.label}</Text>
         ) : null);
       })()}
+      {/* `ticks` are evenly spaced axis labels along the bottom edge, first at the start and last at the end. */}
+      {ticks.length && w > 0 ? (() => {
+        const xs = ticks.map((_, i) => padX + (ticks.length > 1 ? (iw * i) / (ticks.length - 1) : iw / 2));
+        const boxes = T.placeLabels(xs, 48, w, 1);
+        return ticks.map((t, i) => boxes[i].show ? (
+          <Text key={'t' + i} numberOfLines={1} pointerEvents="none"
+            style={[typescale.labelSmall, {position: 'absolute', width: 48, textAlign: 'center',
+              left: boxes[i].left, bottom: 0, color: colors.onSurfaceVariant}]}>{t}</Text>
+        ) : null);
+      })() : null}
     </View>
   );
 }
@@ -108,14 +121,14 @@ export function LorenzCurveChart({values = [], height = 190, showGini = true, ti
     acc += Math.max(0, v);
     pts.push([pad + (side * (i + 1)) / sorted.length, pad + side - side * (acc / total)]);
   });
-  // Gini = 2 × the area between the diagonal and the curve, by the trapezoid rule.
-  let areaUnder = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const prev = pts[i - 1], cur = pts[i];
-    if (!prev || !cur) continue; // unreachable: 1 <= i < pts.length
-    const x0 = (prev[0] - pad) / side, x1 = (cur[0] - pad) / side;
-    const y0 = 1 - (prev[1] - pad) / side, y1 = 1 - (cur[1] - pad) / side;
-    areaUnder += ((y0 + y1) / 2) * (x1 - x0);
+  /* Gini = 2 × the area between the diagonal and the curve, by the trapezoid rule. Computed from the values,
+     not the pixels: before layout `side` is 0, and dividing by it printed "Gini NaN". */
+  let areaUnder = 0, prevShare = 0, run = 0;
+  for (const v of sorted) {
+    run += Math.max(0, v);
+    const share = run / total;
+    areaUnder += ((prevShare + share) / 2) / sorted.length;
+    prevShare = share;
   }
   const gini = Math.max(0, Math.min(1, 1 - 2 * areaUnder));
   const c = U.seriesColor(colors, 0);
@@ -180,7 +193,8 @@ export function SmallMultiplesChart({panels = [], columns = 3, panelHeight = 56,
         const sx = U.scale(0, Math.max(1, p.data.length - 1), 2, Math.max(3, pw - 2));
         const sy = U.scale(lo, hi, panelHeight - 4, 4);
         const pts = p.data.map((v, k) => [sx(k), sy(v)]);
-        const c = U.seriesColor(colors, i);
+        // One measure across every panel, so one role: colour per panel encoded nothing and put panel four in `error`.
+        const c = colors.primary;
         return (
           <View key={i} style={{width: pw}}>
             <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, marginBottom: 2}]}>{p.label}</Text>

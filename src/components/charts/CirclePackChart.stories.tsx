@@ -38,4 +38,19 @@ export const WordCloudEmpty: Story = {render: () => <WordCloudChart words={[]} /
 export const ActivityRings: Story = {render: () => <ActivityRingsChart rings={rings} title="Daily goals" />};
 export const ActivityRingsEmpty: Story = {render: () => <ActivityRingsChart rings={[]} />};
 export const Spiral: Story = {render: () => <SpiralChart data={spiralData} turns={3} title="Seasonal pattern" />};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** `labels` name the phases of one cycle around the rim, so the same month lines up on every turn. */
+export const SpiralLabels: Story = {
+  render: () => <SpiralChart data={spiralData} turns={3} labels={MONTHS} title="Seasonal pattern" />,
+  play: async ({canvasElement}) => {
+    for (const m of MONTHS) await expect(within(canvasElement).getByText(m)).toBeVisible();
+    // The labels sit inside the chart's box rather than being clipped by its edge.
+    const box = within(canvasElement).getByRole('img').getBoundingClientRect();
+    for (const m of MONTHS) {
+      const r = within(canvasElement).getByText(m).getBoundingClientRect();
+      await expect(r.left).toBeGreaterThanOrEqual(box.left - 1);
+      await expect(r.right).toBeLessThanOrEqual(box.right + 1);
+    }
+  },
+};
 export const SpiralEmpty: Story = {render: () => <SpiralChart data={[]} />};
