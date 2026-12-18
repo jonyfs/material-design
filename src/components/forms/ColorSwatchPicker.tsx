@@ -8,6 +8,7 @@ import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {swatchSlop} from '../targetSlop';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
+import {inkFor} from './swatchInk.js';
 
 /**
  * Pick a colour from a curated set — a calendar's event colour, a tag, a brand accent at sign-up.
@@ -20,6 +21,7 @@ import type {PressState} from '../pressState';
  * Each swatch carries a NAME, because "#B3231F" is not something a screen reader user can choose
  * between, and the check mark is drawn in whichever of black or white contrasts with that swatch.
  */
+/** `value` is `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()` or `rgba()`: the tick colour is computed from it. */
 export interface Swatch { value: string; name: string; }
 export interface ColorSwatchPickerProps {
   swatches: Swatch[];
@@ -28,13 +30,6 @@ export interface ColorSwatchPickerProps {
   label?: string;
   size?: number;
   style?: object;
-}
-
-function inkFor(hex: string) {
-  const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
-  const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#000000' : '#ffffff';
 }
 
 export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colour', size = 36, style}: ColorSwatchPickerProps) {

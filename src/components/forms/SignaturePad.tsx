@@ -58,7 +58,11 @@ function toPath(strokes: Stroke[]) {
 
 export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label = 'Signature', allowTyped = true, onTypeInstead, onTypedChange, labels, style}: SignaturePadProps) {
   const {colors, typescale, shape} = useTheme();
-  const [strokes, setStrokes] = React.useState<Stroke[]>([]);
+  const [strokes, setStrokesState] = React.useState<Stroke[]>([]);
+  /* The latest strokes, mirrored in a ref so the release handler reports them without calling the parent from
+     inside a state updater (React may run an updater twice, so onChange fired twice under StrictMode, #234). */
+  const latest = React.useRef<Stroke[]>([]);
+  const setStrokes = (next: Stroke[]) => { latest.current = next; setStrokesState(next); };
   const cur = React.useRef<Stroke | null>(null);
   const cb = React.useRef(onChange);
   cb.current = onChange;
@@ -69,18 +73,18 @@ export function SignaturePad({onChange, height = 180, strokeWidth = 2.5, label =
       const {locationX: x, locationY: y} = e.nativeEvent;
       const stroke: Stroke = [[x, y]];
       cur.current = stroke;
-      setStrokes((s) => [...s, stroke]);
+      setStrokes([...latest.current, stroke]);
     },
     onPanResponderMove: (e) => {
       const {locationX: x, locationY: y} = e.nativeEvent;
       const stroke = cur.current;
       if (!stroke) return;
       stroke.push([x, y]);
-      setStrokes((s) => [...s.slice(0, -1), [...stroke]]);
+      setStrokes([...latest.current.slice(0, -1), [...stroke]]);
     },
     onPanResponderRelease: () => {
       cur.current = null;
-      setStrokes((s) => { cb.current?.(toPath(s)); return s; });
+      cb.current?.(toPath(latest.current));
     },
   }), []);
   const [typed, setTyped] = React.useState(false);
