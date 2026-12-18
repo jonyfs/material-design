@@ -53,7 +53,7 @@ export function CircularProgress({
     return () => loop.stop && loop.stop();
   }, [indeterminate, reduced]);
 
-  /* Same scale as LinearProgress: a 0-1 fraction. */
+  /* A whole percent, as LinearProgress and LinearWavyProgress report it. */
   const valueA11y = progressValue(value, indeterminate);
   if (!indeterminate && renderArc) {
     const arc = renderArc({value, size, strokeWidth, color: colors.primary, track: colors.secondaryContainer});

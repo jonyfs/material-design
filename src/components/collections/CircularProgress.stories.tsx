@@ -56,8 +56,8 @@ export const DeterminateArc: Story = {
   args: {indeterminate: false, value: 0.6, accessibilityLabel: 'Upload', renderArc: ({size}) => <View style={{width: size, height: size}} />},
   play: async ({canvasElement}) => {
     const bar = within(canvasElement).getByRole('progressbar', {name: 'Upload'});
-    await expect(bar).toHaveAttribute('aria-valuenow', '0.6');
-    await expect(bar).toHaveAttribute('aria-valuemax', '1');
+    await expect(bar).toHaveAttribute('aria-valuenow', '60');
+    await expect(bar).toHaveAttribute('aria-valuemax', '100');
   },
 };
 
@@ -65,7 +65,7 @@ export const DeterminateArc: Story = {
 export const DeterminateFallbackKeepsValue: Story = {
   args: {indeterminate: false, value: 0.25},
   play: async ({canvasElement}) => {
-    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-valuenow', '0.25');
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-valuenow', '25');
   },
 };
 

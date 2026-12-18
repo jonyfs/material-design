@@ -27,7 +27,7 @@ export const Complete: Story = {args: {value: 1}};
 export const UnlabelledIsNamed: Story = {
   args: {accessibilityLabel: undefined},
   play: async ({canvasElement}) => {
-    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-valuenow', '0.6');
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-valuenow', '60');
   },
 };
 
