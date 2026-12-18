@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, Easing, StyleSheet, useReducedMotion} from '../../rn';
+import {View, Animated, Easing, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
@@ -43,7 +43,7 @@ export function CircularProgress({
     if (!indeterminate) return;
     /* Reduced motion: the arc holds still. The label still says what is loading. */
     if (reduced) { spin.setValue(0); return; }
-    const loop = Animated.loop(Animated.timing(spin, {toValue: 1, duration: 900, easing: Easing?.linear, useNativeDriver: false}));
+    const loop = Animated.loop(Animated.timing(spin, {toValue: 1, duration: 900, easing: Easing?.linear, useNativeDriver: Platform.OS !== 'web'}));
     loop.start();
     return () => loop.stop && loop.stop();
   }, [indeterminate, reduced]);

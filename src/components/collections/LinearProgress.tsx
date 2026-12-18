@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, StyleSheet, useReducedMotion} from '../../rn';
+import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
@@ -10,8 +10,8 @@ import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
  *
  * Determinate is a plain width. Indeterminate is the RN-specific one: the web used a CSS keyframe
  * animation on transform, and here it is an Animated loop translating a bar across the track. It
- * runs on the JS driver in the preview shim and should use the native driver on device (transform is
- * native-drivable). The M3 Expressive track has a small gap and rounded ends — the stop dot at the
+ * animates only a transform, so on device it runs on the native driver, off the JS thread, and a busy
+ * JS thread cannot stall it; on web, which has no native driver, it runs on the JS driver. The M3 Expressive track has a small gap and rounded ends — the stop dot at the
  * end of the active indicator is the current spec and is drawn as a separate dot.
  */
 export interface LinearProgressProps {
@@ -36,7 +36,7 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
     if (!indeterminate) return;
     /* Reduced motion: nothing sweeps; the static presentation below is drawn instead. */
     if (reduced) return;
-    const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, useNativeDriver: false}));
+    const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, useNativeDriver: Platform.OS !== 'web'}));
     loop.start();
     return () => loop.stop && loop.stop();
   }, [indeterminate, reduced]);
