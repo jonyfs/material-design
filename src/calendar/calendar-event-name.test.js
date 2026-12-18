@@ -79,3 +79,18 @@ test('web Calendar.jsx: the date no longer leads the time, and every ariaFor cal
   assert.ok(calls.length >= 5, `found ${calls.length} ariaFor calls`);
   for (const l of calls) assert.match(l, /ariaFor\([^\n]*, locale, [^)\s]/, l.trim().slice(0, 120));
 });
+
+/* Storybook renders the native Calendar only, so axe never sees the web copy. Its spans sit side by side in flex
+   boxes with no whitespace between them, which a name-in-label check reads as "Team standup9:00 AM" or
+   "8:30 AM – 9:30 AMDentist". Each span that another one follows ends with a collapsible space, which is dropped
+   at the end of a line and so changes no layout. */
+test('web Calendar.jsx: text spans that another span follows end with a space', () => {
+  const needles = [
+    '<span className="t">{t}{\' \'}</span>', // time grid block: title, then time
+    '<span className="t" style={{ WebkitLineClamp: 1 }}>{o.busyOnly ? S.busy : o.title || S.untitled}{h >= 30 ? \' \' : null}</span>', // timeline
+    '<span style={{ flex: \'none\', opacity: .85 }}>{fmt.time(o.startMs)}{\' \'}</span>', // month chip: time, then title
+    '<span className="tm">{tm}{\' \'}</span>', // list row: time, then title
+    '<b>{o.busyOnly ? S.busy : highlight(o.title || S.untitled, query)}{meta && density !== \'compact\' ? \' \' : null}</b>', // list row: title, then meta
+  ];
+  for (const n of needles) assert.ok(webSrc.includes(n), n);
+});

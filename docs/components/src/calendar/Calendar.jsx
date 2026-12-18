@@ -680,7 +680,7 @@ function EventBlock({ o, box, S, fmt, evStyle, selected, onPointerDown, onFocus,
       onPointerDown={onPointerDown} onFocus={onFocus} onDoubleClick={onDoubleClick}>
       {tip && <span className="mdcal-tip">{tip}</span>}
       {renderEvent ? renderEvent(o, { short }) : <>
-        <span className="t">{t}</span>
+        <span className="t">{t}{' '}</span>
         <span className="m">{o.editable === false && <Ic n="lock" />}{(o.recurringId || o.rrule) && <Ic n="repeat" />}{o.conferenceUrl && <Ic n="videocam" />}{fmt.time(o.startMs)} – {fmt.time(o.endMs)}{o.location && !o.busyOnly && !short ? <> · {o.location}</> : null}</span>
       </>}
       {canEdit && !ghost && !short && <span className="rz" data-resize="1" />}
@@ -1047,7 +1047,7 @@ function MonthView(props) {
                   return (
                     <button key={o.key} data-evkey={o.key} className={cls} style={{ ...evStyle(o), pointerEvents: 'auto', top: 32 + b.lane * 24, left: `calc(${(b.start / 7) * 100}% + 3px)`, width: `calc(${(b.span / 7) * 100}% - 6px)`, opacity: drop && drop.occ.key === o.key ? 0.4 : undefined }}
                       aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale, bar ? [titleOf(o, S)] : [fmt.time(o.startMs), titleOf(o, S)])} onPointerDown={e => beginBar(e, o)} onFocus={() => setSelected(new Set([o.key]))} onKeyDown={e => e.key === 'Enter' && setOpenOcc(o)}>
-                      {!bar && <span style={{ flex: 'none', opacity: .85 }}>{fmt.time(o.startMs)}</span>}
+                      {!bar && <span style={{ flex: 'none', opacity: .85 }}>{fmt.time(o.startMs)}{' '}</span>}
                       {(o.recurringId || o.rrule) && bar && <Ic n="repeat" style={{ fontSize: 14 }} />}
                       <span className="tt">{o.busyOnly ? S.busy : o.title || S.untitled}</span>
                     </button>);
@@ -1161,9 +1161,9 @@ function ListView({ S, fmt, tz, today, nowMs, idx, visible, evStyle, calMap, sel
             return (
               <button key={o.key} data-evkey={o.key} className={['mdcal-lr', o.endMs <= nowMs ? 'past' : '', o.status || '', selected.has(o.key) ? 'sel' : ''].join(' ')} style={{ ...evStyle(o), top: r.top, height: r.height }}
                 aria-label={ariaFor(o, fmt, S, cal?.name, locale, [tm, titleOf(o, S), ...metaShown])} onFocus={() => setSelected(new Set([o.key]))} onClick={() => { setSelected(new Set([o.key])); setOpenOcc(o); onEventClick?.(o); }}>
-                <span className="tm">{tm}</span>
+                <span className="tm">{tm}{' '}</span>
                 <span className="sw" />
-                <span className="tx"><b>{o.busyOnly ? S.busy : highlight(o.title || S.untitled, query)}</b>{meta && density !== 'compact' && <span>{highlight(meta, query)}</span>}</span>
+                <span className="tx"><b>{o.busyOnly ? S.busy : highlight(o.title || S.untitled, query)}{meta && density !== 'compact' ? ' ' : null}</b>{meta && density !== 'compact' && <span>{highlight(meta, query)}</span>}</span>
                 {(o.recurringId || o.rrule) && <Ic n="repeat" label={S.recurring} />}{o.conferenceUrl && <Ic n="videocam" label={S.video} />}
               </button>);
           })}
@@ -1241,7 +1241,7 @@ function TimelineView({ S, fmt, tz, today, nowMs, idx, visible, evStyle, calMap,
                   const h = (RH - 8) / L;
                   return <div key={o.key} data-evkey={o.key} tabIndex={0} role="button" aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale, h >= 30 ? [titleOf(o, S), `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`] : [titleOf(o, S)])} className={['mdcal-ev', h < 30 ? 'short' : '', o.status || '', selected.has(o.key) ? 'sel' : '', moving ? 'dragging' : '', o.endMs <= nowMs ? 'past' : ''].join(' ')}
                     style={{ ...evStyle(o), left: left + 1, width: Math.max(right - left - 2, 6), top: 4 + o._lane * h, height: h - 2 }} onPointerDown={e => begin(e, o)} onFocus={() => setSelected(new Set([o.key]))}>
-                    <span className="t" style={{ WebkitLineClamp: 1 }}>{o.busyOnly ? S.busy : o.title || S.untitled}</span>{h >= 30 && <span className="m">{fmt.time(o.startMs)} – {fmt.time(o.endMs)}</span>}
+                    <span className="t" style={{ WebkitLineClamp: 1 }}>{o.busyOnly ? S.busy : o.title || S.untitled}{h >= 30 ? ' ' : null}</span>{h >= 30 && <span className="m">{fmt.time(o.startMs)} – {fmt.time(o.endMs)}</span>}
                   </div>;
                 })}
                 {drag && String(drag.res) === String(r.id) && <div className="mdcal-ev ghost" style={{ ...evStyle(drag.occ), left: minOf(drag.s) / 60 * HW, width: (drag.e - drag.s) / 3600000 * HW, top: 4, height: RH - 10 }}><span className="mdcal-tip">{fmt.time(drag.s)} – {fmt.time(drag.e)}</span><span className="t">{drag.occ.title}</span></div>}

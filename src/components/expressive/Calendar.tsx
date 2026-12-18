@@ -957,6 +957,14 @@ function Line({icon, text}: {icon: string; text: string}) {
 }
 
 /* ── an event in a time grid ─────────────────────────────────────────────────────────────────── */
+/* A space between two Texts drawn side by side or stacked. Without it the visible text a name-in-label check reads
+   runs the words together ("Team standup9:00 AM"), and the accessible name "Team standup, 9:00 AM – 9:30 AM" does
+   not contain "standup9" (axe label-content-name-mismatch, WCAG 2.5.3, #209). Absolute, so it takes no room and
+   joins no flex gap; it is not announced because the button carries its own name. Same fix as NavigationBar. */
+function WordGap() {
+  return <Text style={styles.wordGap}>{' '}</Text>;
+}
+
 function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
   o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
@@ -1004,6 +1012,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
           <Text numberOfLines={short ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
             {o.editable === false ? <Icon name="lock" size={12} color={c.fg} /> : null}{title}
           </Text>
+          {!o.allDay ? <WordGap /> : null}
           {!o.allDay ? <Text style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0, flexShrink: 0}]}>{fmt.time(o.startMs)}</Text> : null}
         </View>
       )}
@@ -1405,11 +1414,13 @@ function ListView(props: Shared & {date: string; query: string}) {
               [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])}
             style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent'}]}>
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
+            <WordGap />
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
             <View style={{flex: 1}}>
               <Text numberOfLines={1} style={[typescale.bodyLarge, {color: o.endMs < nowMs ? colors.onSurfaceVariant : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                 {o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
               </Text>
+              {o.location && !o.busyOnly && density !== 'compact' ? <WordGap /> : null}
               {o.location && !o.busyOnly && density !== 'compact' ? <Text numberOfLines={1} style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{o.location}</Text> : null}
             </View>
             {o.editable === false ? <Icon name="lock" size={16} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'readOnly')} /> : null}
@@ -1564,6 +1575,7 @@ const styles = StyleSheet.create({
   hourLabel: {position: 'absolute', end: 6, textAlign: 'right'},
   event: {position: 'absolute', paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden'},
   eventRow: {flexDirection: 'row', alignItems: 'center'},
+  wordGap: {position: 'absolute'},
   bar: {position: 'absolute', paddingHorizontal: 6, justifyContent: 'center', overflow: 'hidden'},
   more: {position: 'absolute', height: 20, alignItems: 'center', justifyContent: 'center'},
   now: {position: 'absolute', left: 0, right: 0, height: 2},
