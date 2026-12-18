@@ -4,7 +4,7 @@ import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectStateLayers} from '../../testing/expectStateLayer';
-import {dragAcross, pause} from '../../testing/pointerAt';
+import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -302,6 +302,37 @@ export const TimelineRtl: Story = {
     const mid = (b.left + b.right) / 2;
     await expect(mid).toBeGreaterThanOrEqual(h.left);
     await expect(mid).toBeLessThanOrEqual(h.right);
+  },
+};
+
+/** Right-to-left timeline: a tap on a free stretch of a row creates the event at the hour shown above that spot. */
+export const TimelineRtlTapCreates: Story = {
+  args: timelineArgs,
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const track = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')))).parentElement!;
+    /* 9:06 sits 9.1 hours from the row's right edge under RTL (14:54 if the tap were read left to right) */
+    await clickAt(track, 1 - 9.1 / 24);
+    const dialog = await c.findByRole('dialog');
+    await expect(dialog.textContent).toMatch(/9:00\sAM/);
+  },
+};
+
+/** A click on a free slot of the day grid creates the event at the time under the pointer, not at midnight. */
+export const DayTapCreatesAtPointer: Story = {
+  args: {height: 640, defaultView: 'day', defaultDate: '2026-11-12', events: []},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const col = await waitFor(() => {
+      const el = [...canvasElement.querySelectorAll<HTMLElement>('[tabindex="-1"]')].find((n) => n.getBoundingClientRect().height > 600);
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    const r = col.getBoundingClientRect();
+    await userEvent.pointer([{keys: '[MouseLeft]', target: col, coords: {clientX: r.left + r.width / 2, clientY: r.top + (r.height / 24) * 14.1}}]);
+    const dialog = await c.findByRole('dialog');
+    await expect(dialog.textContent).toMatch(/2:00\sPM/);
   },
 };
 

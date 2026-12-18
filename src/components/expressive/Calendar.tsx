@@ -333,6 +333,18 @@ type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 type WebPressExtras = {tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string | undefined; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
 type KeyEvent = {key: string; altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void; stopPropagation?: () => void};
 const web = (p: WebPressExtras) => p as Record<string, unknown>;
+
+/** A press event, as far as `pressPoint` reads it. */
+type PressAt = {nativeEvent: {locationX?: number; locationY?: number; clientX?: number; clientY?: number}; currentTarget?: unknown};
+/* Where a press landed inside the pressed view. Native sends locationX/Y. On the web, onPress receives the click
+   MouseEvent, which has neither, so a tap on an empty slot read 0 and always created the event at midnight: measure
+   the pointer against the pressed element instead. */
+function pressPoint(e: PressAt): {x: number; y: number} {
+  const n = e.nativeEvent;
+  if (n.locationX != null && n.locationY != null) return {x: n.locationX, y: n.locationY};
+  const r = (e.currentTarget as {getBoundingClientRect?: () => {left: number; top: number}} | undefined)?.getBoundingClientRect?.();
+  return r && n.clientX != null && n.clientY != null ? {x: n.clientX - r.left, y: n.clientY - r.top} : {x: n.locationX ?? 0, y: n.locationY ?? 0};
+}
 type Focusable = {focus?: () => void} | null;
 
 export function Calendar(props: CalendarProps) {
@@ -1165,8 +1177,8 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
         </View>
         {cols.map(({k, s, shown, folded}) => (
           <Pressable key={k} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-            onPress={(e: {nativeEvent: {locationY?: number}}) => {
-              const y = e.nativeEvent.locationY ?? 0;
+            onPress={(e: PressAt) => {
+              const {y} = pressPoint(e);
               const min = Math.floor(((y / hourHeight) * 60) / slotMinutes) * slotMinutes;
               const start = s + min * 60000;
               openQuick(start, start + defaultDuration * 60000);
@@ -1498,8 +1510,8 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
               const {boxes, h: rowHeight} = rowOf(it.r.id);
               return (
                 <Pressable key={String(it.r.id)} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-                  onPress={(e: {nativeEvent: {locationX?: number}}) => {
-                    const x = e.nativeEvent.locationX ?? 0;
+                  onPress={(e: PressAt) => {
+                    const {x} = pressPoint(e);
                     const min = Math.floor((((rtl ? 24 * hourW - x : x) / hourW) * 60) / slotMinutes) * slotMinutes;
                     openQuick(s0 + min * 60000, s0 + (min + defaultDuration) * 60000, false, it.r.id);
                   }}
