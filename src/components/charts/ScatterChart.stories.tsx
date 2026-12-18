@@ -112,6 +112,28 @@ export const ScatterDegenerate: Story = {
   },
 };
 
+/**
+ * Bubble mode: every bubble lies inside the drawing, whatever its radius. The axes were padded by 5% of the
+ * data range only, so a full-size bubble at the edge of the data (18px) was cut by the svg edge.
+ */
+export const BubbleEdgesFit: Story = {
+  args: {bubble: true, maxRadius: 24, height: 160, title: 'Edge bubbles',
+    series: [{label: 'A', points: [{x: 0, y: 0, r: 10}, {x: 100, y: 100, r: 10}, {x: 0, y: 100, r: 10}, {x: 100, y: 0, r: 10}, {x: 50, y: 50, r: 1}]}]},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    const svg = canvasElement.querySelector('svg') as SVGSVGElement;
+    const W = Number(svg.getAttribute('width')), H = Number(svg.getAttribute('height'));
+    for (const c of canvasElement.querySelectorAll('circle')) {
+      const cx = Number(c.getAttribute('cx')), cy = Number(c.getAttribute('cy')), r = Number(c.getAttribute('r'));
+      const sw = Number(c.getAttribute('stroke-width') ?? 0) / 2;
+      await expect(cx - r - sw).toBeGreaterThanOrEqual(0);
+      await expect(cy - r - sw).toBeGreaterThanOrEqual(0);
+      await expect(cx + r + sw).toBeLessThanOrEqual(W);
+      await expect(cy + r + sw).toBeLessThanOrEqual(H);
+    }
+  },
+};
+
 /** Values 1000..1010 spread over the bins: with zero forced in, 11 of 12 bins were empty. The axes print counts and bin values. */
 export const HistogramNarrowRange: Story = {
   render: () => <HistogramChart data={Array.from({length: 120}, (_, i) => 1000 + (i % 11))} title="Latency" />,
