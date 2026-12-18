@@ -9,6 +9,7 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 
 const meta = {
   title: 'Buttons/Fab',
@@ -129,6 +130,13 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Create'})), {height: 56, width: 56});
+  },
+};
+
+/** M3: a FAB stays at level 3 while pressed; the state layer carries the press (#230). */
+export const PressKeepsElevation: Story = {
+  play: async ({canvasElement}) => {
+    await expectPressKeepsElevation(await within(canvasElement).findByRole('button', {name: 'Create'}));
   },
 };
 

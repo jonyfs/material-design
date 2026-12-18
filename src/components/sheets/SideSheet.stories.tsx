@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {View, Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
+import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 import {ThemedText, Rtl} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {SideSheet} from './SideSheet';
@@ -188,5 +189,47 @@ export const ExitSlidesToInlineEndRtl: Story = {
   render: (args) => <Rtl><ExitDemo args={args} /></Rtl>,
   play: async ({canvasElement}) => {
     await expect(await exitHalfWay(canvasElement)).toBe(-160);
+  },
+};
+
+function KeyboardDemo({args}: {args: React.ComponentProps<typeof SideSheet>}) {
+  const [open, setOpen] = React.useState(false);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Show filters</Button>
+      <Button variant="text" onPress={() => {}}>Behind the sheet</Button>
+      <ThemedText>{'dismiss calls: ' + calls}</ThemedText>
+      <SideSheet {...args} open={open} onDismiss={() => { setCalls((c) => c + 1); setOpen(false); }}
+        actions={<><Button variant="text" onPress={() => {}}>Clear filters</Button><Button variant="text" onPress={() => {}}>Apply filters</Button></>}>
+        <ThemedText>Choose which results to show.</ThemedText>
+      </SideSheet>
+    </Stage>
+  );
+}
+
+/** The modal keyboard contract (#227): reached by Tab, focus moves in, stays in (also after a click on its text), Escape closes once, focus returns. */
+export const KeyboardFocusContract: Story = {
+  args: {variant: 'modal'},
+  /* The demo owns open and onDismiss, and the contract is the modal one: those controls would change nothing or break it. */
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'variant']}},
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await expectModalKeyboard({
+      trigger: await canvas.findByRole('button', {name: 'Show filters'}),
+      findSurface: () => canvas.findByRole('dialog'),
+      innerText: () => canvas.getByText('Choose which results to show.'),
+      dismissCalls: () => Number(/\d+/.exec(canvas.getByText(/^dismiss calls:/).textContent ?? '')![0]),
+      step,
+    });
+  },
+};
+
+/** The headline is announced as a heading, so a screen reader can jump to it. */
+export const HeadlineIsHeading: Story = {
+  args: {open: true, onDismiss: () => {}, headline: 'Filters'},
+  play: async () => {
+    await expect(await within(document.body).findByRole('heading', {name: 'Filters'})).toBeInTheDocument();
   },
 };
