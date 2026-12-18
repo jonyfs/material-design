@@ -190,6 +190,7 @@ test('loopPrs: only same-repository auto/ branches opened by the owner', () => {
     {number: 2, headRefName: 'auto/2-x', isCrossRepository: true, author: {login: 'attacker'}},
     {number: 3, headRefName: 'auto/3-x', isCrossRepository: false, author: {login: 'someone'}},
     {number: 4, headRefName: 'feature/x', isCrossRepository: false, author: {login: 'jonyfs'}},
+    {number: 5, headRefName: 'auto/5-x', isCrossRepository: true, author: {login: 'jonyfs'}},
   ];
   assert.deepEqual(loopPrs(prs, 'jonyfs').map((p) => p.number), [1]);
 });
