@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, XAxisLabels, labelTextWidth} from './ChartAxis';
+import T from './chartText';
 import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -129,10 +130,9 @@ export function WaterfallChart({steps = [], height = 200, labels = [], title, ac
           })}
         </Svg>
       ) : null}
-      {labels.length ? (
-        <View style={{flexDirection: 'row', marginTop: 4}} pointerEvents="none">
-          {labels.map((l, i) => <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
-        </View>
+      {labels.length && w > 0 ? (
+        /* Under its bar: the row used to span the whole width while the bars start after the gutter. */
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={slot} xAt={i => padL + slot * i + slot / 2} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -164,10 +164,14 @@ export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, ac
   const sum = (k: string, side: 'from' | 'to') => links.filter(l => l[side] === k).reduce((s, l) => s + l.value, 0);
   const total = links.reduce((s, l) => s + l.value, 0) || 1;
   const gap = 8;
+  /* One value-to-height scale for both columns and the ribbons, set by the column with more gaps. Each column
+     used its own, while the ribbons used the taller column's, so ribbons fell short of the nodes they leave.
+     The column with fewer nodes is centred. */
+  const k = (height - gap * Math.max(0, Math.max(sources.length, targets.length) - 1)) / total;
   const spanFor = (keys: string[], side: 'from' | 'to') => {
-    const usable = height - gap * Math.max(0, keys.length - 1);
-    let y = 0; const out: Record<string, {y0: number; y1: number; cursor: number}> = {};
-    for (const k of keys) { const h = (sum(k, side) / total) * usable; out[k] = {y0: y, y1: y + h, cursor: y}; y += h + gap; }
+    const used = keys.reduce((s, key) => s + sum(key, side) * k, 0) + gap * Math.max(0, keys.length - 1);
+    let y = (height - used) / 2; const out: Record<string, {y0: number; y1: number; cursor: number}> = {};
+    for (const key of keys) { const h = sum(key, side) * k; out[key] = {y0: y, y1: y + h, cursor: y}; y += h + gap; }
     return out;
   };
   const L = spanFor(sources, 'from'), R = spanFor(targets, 'to');
@@ -182,7 +186,7 @@ export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, ac
           {[...links].sort((a, b) => b.value - a.value).map((l, i) => {
             const a = L[l.from], b = R[l.to];
             if (!a || !b) return null;
-            const th = (l.value / total) * (height - gap * Math.max(0, Math.max(sources.length, targets.length) - 1));
+            const th = l.value * k;
             const ay = a.cursor, by = b.cursor;
             a.cursor += th; b.cursor += th;
             const xm = (x0 + nodeWidth + x1) / 2;
@@ -270,6 +274,21 @@ export function TreemapChart({nodes = [], height = 220, title, accessibilityLabe
           ))}
         </Svg>
       ) : null}
+      {/* Each cell is named, so identity is not colour alone. A label that would not fit its cell (measured with
+          `labelTextWidth`) is left out rather than cut; the summary still names every item. */}
+      {w > 0 ? rects.map((r, i) => {
+        const label = r.n.label;
+        const boxW = r.w - 2 - 8;
+        if (!label || r.h - 2 < 20 || boxW < labelTextWidth(label) + 4) return null;
+        const fill = U.seriesColor(colors, r.i);
+        const color = T.readableOn(T.blend(fill, colors.surface, 0.85), [colors.onSurface, colors.surface]);
+        return (
+          <Text key={'l' + i} numberOfLines={1} pointerEvents="none"
+            style={[typescale.labelSmall, {position: 'absolute', left: r.x + 1 + 4, top: r.y + 1 + 4, width: boxW, color}]}>
+            {label}
+          </Text>
+        );
+      }) : null}
     </View>
   );
 }

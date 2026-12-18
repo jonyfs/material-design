@@ -78,6 +78,30 @@ export const PolarAreaLabels: Story = {
   },
 };
 export const PolarAreaEmpty: Story = {render: () => <PolarAreaChart slices={[]} />};
+
+/** Every text node fits its box (nothing cut or ellipsised) and stays inside the chart. */
+const expectLabelsFit = async (canvasElement: HTMLElement, texts: string[]) => {
+  const c = within(canvasElement);
+  const box = c.getAllByRole('img')[0]!.getBoundingClientRect();
+  for (const s of texts) {
+    const el = c.getByText(s);
+    await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    const r = el.getBoundingClientRect();
+    await expect(r.left).toBeGreaterThanOrEqual(box.left - 1);
+    await expect(r.right).toBeLessThanOrEqual(box.right + 1);
+  }
+};
+const WIDE_AXES = ['WWWWWW', 'MMMMMM', 'Wm%', 'Mass', 'Width'];
+/** Labels of wide glyphs fit: their boxes were sized from an average glyph (5.6 or 6.4px), which W and M exceed. */
+export const WideGlyphLabels: Story = {
+  args: {axes: WIDE_AXES, series: [{label: 'Score', data: [80, 55, 70, 40, 90]}], size: 240},
+  play: async ({canvasElement}) => { await expectLabelsFit(canvasElement, WIDE_AXES); },
+};
+const WIDE_SLICES = [{label: 'WWWWWW', value: 40}, {label: 'MMMMM', value: 25}, {label: 'Web%', value: 20}, {label: 'Mail', value: 15}];
+export const PolarAreaWideLabels: Story = {
+  render: () => <PolarAreaChart slices={WIDE_SLICES} size={240} title="Traffic sources" />,
+  play: async ({canvasElement}) => { await expectLabelsFit(canvasElement, WIDE_SLICES.map(s => s.label)); },
+};
 export const Heatmap: Story = {render: () => <HeatmapChart matrix={heatMatrix} rowLabels={heatRows} colLabels={heatCols} title="Support tickets by hour" />};
 export const HeatmapAccent: Story = {render: () => <HeatmapChart matrix={heatMatrix} rowLabels={heatRows} colLabels={heatCols} accent="tertiary" cell={32} gap={4} />};
 export const HeatmapEmpty: Story = {render: () => <HeatmapChart matrix={[]} />};

@@ -82,8 +82,8 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
       ) : null}
       {w > 0 && n ? <YAxisLabels ticks={U.ticks(0, hi, 4)} toY={sy} gutter={padL} unit={normalise ? '%' : unit} /> : null}
       {labels.length && w > 0 ? (
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
-          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
       {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} nested /></View> : null}
       {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `${seriesLabel} ${i + 1}`}))} /> : null}
@@ -145,8 +145,8 @@ export function StreamGraph({series = [], labels = [], height = 180, title, acce
         </Svg>
       ) : null}
       {labels.length && w > 0 ? (
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
-          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -183,12 +183,15 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(lo, hi, padT + ih, padT);
 
+  /* A missing sample (null, NaN) is a gap, as in LineChart: it was read as 0 and dropped the step below an
+     axis that excludes 0. The run after a gap starts at its own sample, not at a step from the missing one. */
   const stepPath = (d: number[]) => {
-    const seg: number[][] = [];
+    const seg: (number[] | null)[] = [];
     d.forEach((v, i) => {
+      if (!U.isNum(v)) { seg.push(null); return; }
       const x = sx(i), y = sy(v);
-      if (i === 0) { seg.push([x, y]); return; }
-      const px = sx(i - 1), py = sy(d[i - 1]);
+      if (i === 0 || !U.isNum(d[i - 1])) { seg.push([x, y]); return; }
+      const px = sx(i - 1), py = sy(d[i - 1] as number);
       if (align === 'before') { seg.push([px, y], [x, y]); }
       else if (align === 'middle') { const mx = (px + x) / 2; seg.push([mx, py], [mx, y], [x, y]); }
       else { seg.push([x, py], [x, y]); }
@@ -210,16 +213,16 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
               <Path d={stepPath(s.data)} fill="none" stroke={U.seriesColor(colors, si)} strokeWidth={2.5}
                 strokeLinejoin="miter" {...U.dashAttr(si)} />
               {/* `points` marks the samples themselves, so a reader can tell a reading from the held stretch after it. */}
-              {points ? s.data.map((v, i) => (
+              {points ? s.data.map((v, i) => U.isNum(v) ? (
                 <Circle key={i} cx={sx(i)} cy={sy(v)} r={3} fill={U.seriesColor(colors, si)} />
-              )) : null}
+              ) : null) : null}
             </G>
           ))}
         </Svg>
       ) : null}
       {labels.length && w > 0 ? (
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
-          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -275,8 +278,8 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
         </Svg>
       ) : null}
       {labels.length && w > 0 ? (
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, labels.length - 1)}
-          xAt={i => padL + (iw * i) / Math.max(1, labels.length - 1)} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
+        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
     </View>
   );

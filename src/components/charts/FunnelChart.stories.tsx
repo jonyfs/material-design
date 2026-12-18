@@ -1,5 +1,5 @@
 import {View} from '../../rn';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FunnelChart, WaterfallChart, SankeyChart, TreemapChart} from './FunnelChart';
@@ -83,5 +83,72 @@ export const WaterfallTotalSummary: Story = {
   render: () => <WaterfallChart title="Cash" steps={[{label: 'Start', value: 100}, {label: 'Costs', value: -30}, {label: 'Net', value: 0, total: true}]} />,
   play: async ({canvasElement}) => {
     await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toContain('Net: total 70');
+  },
+};
+
+/** Category labels sit under their bars: the label row starts at the plot, not at the container edge. */
+export const WaterfallLabelsUnderBars: Story = {
+  render: () => <WaterfallChart steps={waterfallSteps} labels={waterfallSteps.map(s => s.label)} title="Bridge" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('rect').length).toBe(waterfallSteps.length));
+    const rects = [...canvasElement.querySelectorAll('rect')].map(r => r.getBoundingClientRect());
+    for (const [i, s] of waterfallSteps.entries()) {
+      const r = within(canvasElement).getByText(s.label).getBoundingClientRect();
+      await expect(Math.abs(r.left + r.width / 2 - (rects[i]!.left + rects[i]!.width / 2))).toBeLessThan(2);
+    }
+  },
+};
+
+const ribbonEnds = (el: HTMLElement) => [...el.querySelectorAll('path')].map(p => {
+  const n = (p.getAttribute('d') ?? '').match(/-?\d+(\.\d+)?/g)!.map(Number);
+  return {left: n[n.length - 1]! - n[1]!};
+});
+
+/**
+ * Ribbons and nodes use one scale: the ribbons leaving the source column are exactly as thick, together, as
+ * that column's nodes. Ribbons were scaled by the taller column's gap count and fell short of the nodes.
+ */
+export const SankeyRibbonsFillNodes: Story = {
+  render: () => <SankeyChart links={sankeyLinks} title="Visitor flow" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('path').length).toBe(sankeyLinks.length));
+    const ribbons = ribbonEnds(canvasElement).reduce((s, r) => s + r.left, 0);
+    const nodes = [...canvasElement.querySelectorAll('rect')].filter(r => Number(r.getAttribute('x')) === 0)
+      .reduce((s, r) => s + Number(r.getAttribute('height')), 0);
+    await expect(Math.abs(ribbons - nodes)).toBeLessThan(0.5);
+  },
+};
+
+/** Cells are named on the chart, not by colour alone; a label that would not fit its cell is left out. */
+export const TreemapLabels: Story = {
+  render: () => <TreemapChart nodes={treemapNodes} title="Revenue by platform" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(within(canvasElement).getByText('Cloud')).toBeVisible());
+    await expect(within(canvasElement).getByText('Mobile')).toBeVisible();
+  },
+};
+/** Labels of wide glyphs are left out or whole, never cut: the fit check used an average glyph width. */
+export const TreemapWideLabelsFit: Story = {
+  render: () => <View style={{width: 320}}><TreemapChart nodes={Array.from({length: 24}, (_, i) => ({label: 'MW'.repeat(2 + (i % 5)), value: 100 - i * 3}))} height={260} /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('rect').length).toBeGreaterThan(0));
+    const labels = [...canvasElement.querySelectorAll<HTMLElement>('div')].filter(d => d.children.length === 0 && /^(MW)+$/.test(d.textContent ?? ''));
+    await expect(labels.length).toBeGreaterThan(0);
+    for (const el of labels) await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 0.5);
+  },
+};
+export const TreemapLabelsFit: Story = {
+  render: () => <View style={{width: 280}}><TreemapChart nodes={Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 100 - i * 2}))} height={240} /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('rect').length).toBeGreaterThan(0));
+    const cells = [...canvasElement.querySelectorAll('rect')].map(r => r.getBoundingClientRect());
+    const labels = [...canvasElement.querySelectorAll<HTMLElement>('div')].filter(d => d.children.length === 0 && /^Item \d+$/.test(d.textContent ?? ''));
+    await expect(labels.length).toBeGreaterThan(0);
+    for (const el of labels) {
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 0.5);
+      const b = el.getBoundingClientRect();
+      const inside = cells.some(c => b.left >= c.left - 0.5 && b.right <= c.right + 0.5 && b.top >= c.top - 0.5 && b.bottom <= c.bottom + 0.5);
+      await expect(inside).toBe(true);
+    }
   },
 };
