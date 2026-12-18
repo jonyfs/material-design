@@ -7,6 +7,7 @@ import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
+import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 
 /** The sheet is absolutely positioned, so the stage gives it a bounded frame. */
 const Stage = ({children}: {children: React.ReactNode}) => (
@@ -235,5 +236,47 @@ export const ControlInSheetFocusRing: Story = {
     const host = await within(canvasElement).findByRole('button', {name: 'Copy link'});
     await expectStateLayers(host);
     await expectOutlineKept(host);
+  },
+};
+
+function KeyboardDemo({args}: {args: React.ComponentProps<typeof BottomSheet>}) {
+  const [open, setOpen] = React.useState(false);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Share album</Button>
+      <Button variant="text" onPress={() => {}}>Behind the sheet</Button>
+      <ThemedText>{'dismiss calls: ' + calls}</ThemedText>
+      <BottomSheet {...args} open={open} onDismiss={() => { setCalls((c) => c + 1); setOpen(false); }}>
+        <ThemedText>Pick where to send the link.</ThemedText>
+        <Button variant="text" onPress={() => {}}>Copy link</Button>
+        <Button variant="text" onPress={() => {}}>Send by email</Button>
+      </BottomSheet>
+    </Stage>
+  );
+}
+
+/** The modal keyboard contract (#227): reached by Tab, focus moves in, stays in (also after a click on its text), Escape closes once, focus returns. */
+export const KeyboardFocusContract: Story = {
+  args: {variant: 'modal', header: 'Send to', onHeightChange: () => {}},
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await expectModalKeyboard({
+      trigger: await canvas.findByRole('button', {name: 'Share album'}),
+      findSurface: () => canvas.findByRole('dialog'),
+      innerText: () => canvas.getByText('Pick where to send the link.'),
+      dismissCalls: () => Number(/\d+/.exec(canvas.getByText(/^dismiss calls:/).textContent ?? '')![0]),
+      step,
+    });
+  },
+};
+
+/** A text header is announced as a heading, so a screen reader can jump to it. */
+export const HeaderIsHeading: Story = {
+  args: {open: true, header: 'Share album'},
+  render: (args) => (<Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>),
+  play: async () => {
+    await expect(await within(document.body).findByRole('heading', {name: 'Share album'})).toBeInTheDocument();
   },
 };

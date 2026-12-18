@@ -104,7 +104,11 @@ export function useModalFocus(
       }
       const a = f[0]!;
       const z = f[f.length - 1]!;
-      if (e.shiftKey && document.activeElement === a) {
+      /* Focus on the surface itself (a click on its text): the browser's next stop backwards is outside it. */
+      if (document.activeElement === node) {
+        e.preventDefault();
+        (e.shiftKey ? z : a).focus();
+      } else if (e.shiftKey && document.activeElement === a) {
         e.preventDefault();
         z.focus();
       } else if (!e.shiftKey && document.activeElement === z) {
