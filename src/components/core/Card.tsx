@@ -16,12 +16,18 @@ import {hintProps, useHintRef} from '../a11yProps';
  *   · Shadow and clipping cannot share a View. On iOS `overflow: 'hidden'` cancels `shadow*`
  *     outright, so a card that clips its media loses its elevation. When `clip` is set the card
  *     renders as two Views: the outer carries the shadow, the inner does the clipping.
+ *
+ * The 16dp padding belongs to the content, not to the clip. A clipped card puts the clipping View
+ * flush with the card's edges and pads the content inside it, so `media` (a header image) runs edge
+ * to edge and its corners follow the card's, while the copy below it keeps its 16dp inset.
  */
 export interface CardProps {
   variant?: 'elevated' | 'filled' | 'outlined';
   onPress?: () => void;
   /** Clip children to the card's radius — needed for edge-to-edge media, costs a wrapper View. */
   clip?: boolean;
+  /** Edge-to-edge content above the padded children, such as a header image. Clipped to the card's corners; implies `clip`. */
+  media?: React.ReactNode;
   accessibilityLabel?: string;
   /** Spoken after the name, for what pressing the card does. Reaches the pressable and the static view; the web gets `aria-description`. */
   accessibilityHint?: string;
@@ -43,7 +49,7 @@ const styles = StyleSheet.create({
   base: {padding: 16},
 });
 
-export function Card({variant = 'elevated', onPress, clip = false, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, style, children, ...rest}: CardProps) {
+export function Card({variant = 'elevated', onPress, clip = false, media, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, style, children, ...rest}: CardProps) {
   const {colors, shape, elevation} = useTheme();
   const radius = shape.medium;
 
@@ -57,10 +63,17 @@ export function Card({variant = 'elevated', onPress, clip = false, accessibility
   const hintText = accessibilityHint || ariaDescription;
   const hint = hintProps(hintText);
   const hintRef = useHintRef(hintText);
-  const box = [styles.base, {borderRadius: radius}, skin, style];
+  const clipped = clip || media != null;
+  /* Clipped, the padding moves inside the clip so the clip meets the card's edges. */
+  const box = [clipped ? null : styles.base, {borderRadius: radius}, skin, style];
+  /* The outlined border sits outside the clip, so the clip's corners are 1dp tighter to meet it. */
+  const innerRadius = variant === 'outlined' ? radius - 1 : radius;
 
-  const body = clip ? (
-    <View style={{borderRadius: radius, overflow: 'hidden'}}>{children}</View>
+  const body = clipped ? (
+    <View style={{borderRadius: innerRadius, overflow: 'hidden'}}>
+      {media}
+      {children != null ? <View style={styles.base}>{children}</View> : null}
+    </View>
   ) : (
     children
   );
