@@ -4,6 +4,7 @@ import {View} from 'react-native';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {DataReadout} from './DataReadout';
+import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
 const VERDICT = "Reads colour roles only. The monospace face is a fixed fallback in every theme, futurist included.";
@@ -78,7 +79,11 @@ export const ReducedMotion: Story = {
   },
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
-    await userEvent.click(c.getByRole('button', {name: 'Set to 99'}));
+    const button = c.getByRole('button', {name: 'Set to 99'});
+    /* #225: the story's one control takes Tab with a visible indicator; the readout itself is not a stop. */
+    await expectTabOrder(canvasElement, [button]);
+    button.blur();
+    await userEvent.click(button);
     /* The count-up takes 400 ms; a 100 ms budget proves the value jumped. */
     await waitFor(() => expect(c.getByText('99')).toBeVisible(), {timeout: 100});
   },

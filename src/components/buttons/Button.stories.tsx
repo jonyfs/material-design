@@ -1,13 +1,16 @@
+import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text, ScrollView} from '../../rn';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
+import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {Icon} from '../core/Icon';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
+import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 
 const meta = {
   title: 'Buttons/Button',
@@ -47,6 +50,32 @@ export const OutlinedDisabled: Story = {
   args: {variant: 'outlined', disabled: true},
   play: async ({canvasElement}) => {
     await expectOutlinedDisabledTones(await within(canvasElement).findByRole('button', {name: 'Save changes'}));
+  },
+};
+/* Paints whatever colour Button hands it, so a play test can read the colour the icon really got. */
+function ColorProbe({color, testID = 'color-probe'}: {color?: string; size?: number; testID?: string}) {
+  return <View testID={testID} style={{width: 18, height: 18, backgroundColor: color}} />;
+}
+
+/** An icon that names its own colour keeps it while enabled; a disabled button draws it in on-surface (at 38%), like IconButton (#210). */
+export const CallerColor: Story = {
+  render: (args) => {
+    const {colors} = useTheme();
+    return (
+      <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
+        <Button {...args} icon={<ColorProbe color={colors.tertiary} />}>Enabled</Button>
+        <ColorProbe color={colors.tertiary} testID="reference" />
+        <Button {...args} disabled icon={<ColorProbe color={colors.tertiary} testID="disabled-probe" />}>Disabled</Button>
+        <ColorProbe color={colors.onSurface} testID="disabled-reference" />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const bg = (id: string) => getComputedStyle(c.getByTestId(id)).backgroundColor;
+    await c.findByTestId('color-probe');
+    await expect(bg('color-probe')).toBe(bg('reference'));
+    await expect(bg('disabled-probe')).toBe(bg('disabled-reference'));
   },
 };
 export const EnabledNotAriaDisabled: Story = {
@@ -135,6 +164,44 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: 'Save changes'})), {height: 96, width: 48});
+  },
+};
+
+/** M3: an elevated button stays at level 1 while pressed; the state layer carries the press, the surface does not drop flat (#230). */
+export const ElevatedPressKeepsElevation: Story = {
+  args: {variant: 'elevated'},
+  play: async ({canvasElement}) => {
+    await expectPressKeepsElevation(await within(canvasElement).findByRole('button', {name: 'Save changes'}));
+  },
+};
+
+/** Dev only: an icon-only button with no name warns once per mount, as Fab does (#230). */
+// Intentionally unnamed: this story checks the missing-label warning. axe's button-name rule is off here only.
+export const WarnsWhenIconOnlyUnnamed: Story = {
+  args: {children: undefined, icon: <Icon name="add" />},
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <Button {...args} />
+        {/* Named, labelled and text buttons must not warn. */}
+        <Button icon={<Icon name="add" />} accessibilityLabel="Add" />
+        <Button icon={<Icon name="add" />} aria-label="Add item" />
+        <Button onPress={() => setN(n + 1)}>{`Rerender ${n}`}</Button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const rerender = within(canvasElement).getByRole('button', {name: /Rerender/});
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Button:'));
+    await expect(calls).toHaveLength(1);
   },
 };
 
@@ -308,6 +375,8 @@ export const FocusRingAfterScroll: Story = {
     while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     if (!scroller) throw new Error('FocusRingAfterScroll: no scrollable ancestor');
     scroller.scrollTop = 0;
+    /* #225: Tab from a fresh page reaches the button inside the scroller, with a visible indicator. */
+    await expectTabOrder(canvasElement, [host]);
     host.blur();
     await userEvent.keyboard('{Shift}');
     host.focus({preventScroll: true});

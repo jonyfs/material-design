@@ -48,8 +48,8 @@ export function ScrubStrip({labels, values, unit, per}: {labels: string[]; value
           {Array.from({length: blocks}, (_, i) => {
             const slice = values.slice(i * per, (i + 1) * per);
             const total = Math.round(slice.reduce((s, v) => s + v, 0) * 100) / 100;
-            const {key, ...rest} = sel.hitProps({index: i, label: `${labels[i * per]} to ${labels[Math.min(values.length - 1, (i + 1) * per - 1)]}`, value: total}, {x: i * bw, y: 0, w: bw, h: 48}) as any;
-            return <ChartHit key={key} {...rest} />;
+            const rest = sel.hitProps({index: i, label: `${labels[i * per]} to ${labels[Math.min(values.length - 1, (i + 1) * per - 1)]}`, value: total}, {x: i * bw, y: 0, w: bw, h: 48}, {maxW: bw});
+            return <ChartHit key={i} {...rest} />;
           })}
         </ChartHitLayer>
       ) : null}

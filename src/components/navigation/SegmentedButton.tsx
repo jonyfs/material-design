@@ -3,6 +3,7 @@ import {View, Text, Pressable, StyleSheet, useRovingFocus} from '../../rn';
 import {spaceKeyHandler} from '../forms/space-key.js';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {isDev} from '../../isDev.js';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
@@ -39,6 +40,16 @@ export function SegmentedButton({
   segments = [], selected = [], multiSelect = false, disabled = false, onChange, accessibilityLabel, style,
 }: SegmentedButtonProps) {
   const {colors, shape, typescale} = useTheme();
+  /* An icon-only segment with no `accessibilityLabel` is an unnamed radio. Types cannot require it (a segment may have
+     a label instead), so say so in development, once per mount rather than on every render, as Fab does. */
+  const warned = React.useRef(false);
+  if (!warned.current && isDev()) {
+    const unnamed = segments.filter((s) => !s.label && !s.accessibilityLabel).map((s) => s.key);
+    if (unnamed.length) {
+      warned.current = true;
+      console.warn(`SegmentedButton: pass accessibilityLabel (or label) for segment(s) ${unnamed.join(', ')}; an icon-only segment has no accessible name.`);
+    }
+  }
 
   const selIdx = Math.max(0, segments.findIndex((s) => selected.includes(s.key)));
   const roving = useRovingFocus(segments.length, {active: selIdx, onMove: (i) => { if (!multiSelect && segments[i]) toggle(segments[i].key); }});
@@ -95,8 +106,10 @@ export function SegmentedButton({
               styles.seg,
               {
                 borderColor: colors.outline,
-                borderStartWidth: first ? 1 : 0.5,
-                borderEndWidth: last ? 1 : 0.5,
+                /* One 1dp divider per seam, drawn by the segment before it. Half a pixel on each side rounds up to 1px
+                   each at 1x density, so the seams came out 2px against a 1px outline. */
+                borderStartWidth: first ? 1 : 0,
+                borderEndWidth: 1,
                 backgroundColor: on ? colors.secondaryContainer : 'transparent',
                 borderTopStartRadius: first ? shape.full : 0,
                 borderBottomStartRadius: first ? shape.full : 0,
