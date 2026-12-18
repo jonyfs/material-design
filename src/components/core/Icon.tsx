@@ -87,17 +87,21 @@ let warned = false;
  * On device none of this applies — RN cannot report whether a linked font resolved, so this returns
  * true there and `codepoint` is the real defence.
  */
-const waits = new Map<string, {loaded: Promise<unknown>; settled: Promise<unknown>}>();
+const loads = new Map<string, Promise<unknown>>();
 
-/** The load and the settled font set for one face spec, created once per spec and shared by every icon. */
+/**
+ * The load for one face spec, requested once and shared by every icon, and the settled font set. `fonts.ready`
+ * is read on every call, never cached, so the authoritative answer always waits for the CURRENT font set. A
+ * load that rejects is forgotten, so the next icon asks again.
+ */
 function fontWaits(fonts: {load: (spec: string) => unknown; ready: Promise<unknown>}, spec: string) {
-  let w = waits.get(spec);
-  if (!w) {
-    const loaded = Promise.resolve(fonts.load(spec));
-    w = {loaded, settled: Promise.all([loaded, fonts.ready])};
-    waits.set(spec, w);
+  let loaded = loads.get(spec);
+  if (!loaded) {
+    loaded = Promise.resolve(fonts.load(spec));
+    loaded.catch(() => loads.delete(spec));
+    loads.set(spec, loaded);
   }
-  return w;
+  return {loaded, settled: Promise.all([loaded, fonts.ready])};
 }
 
 function useFontAvailable(size: number) {
@@ -120,6 +124,8 @@ function useFontAvailable(size: number) {
         return;
       }
       if (!final) return;
+      /* Not available after the font set settled: forget the shared load, so an icon mounted later requests it again. */
+      loads.delete(spec);
       setOk(false);
       if (!warned) {
         warned = true;
@@ -134,9 +140,8 @@ function useFontAvailable(size: number) {
 
     /* One load, two settles. `load()` requests the face; the first settle takes the early answer if
        it is already positive, the second is the authoritative one once the document's font set has
-       finished. Both promises are shared by every icon of this size (see `fontWaits`), so a list of a
-       hundred icons makes one request, not a hundred. Each icon still asks `check()` itself when they
-       settle, so a face that arrives later is seen by every icon mounted after it. */
+       finished. The load is shared by every icon of this size (see `fontWaits`), so a list of a hundred
+       icons makes one request, not a hundred. Each icon still asks `check()` itself when they settle. */
     const {loaded, settled} = fontWaits(fonts, spec);
     loaded.then(() => settle(false), () => settle(false));
     settled.then(() => settle(true), () => settle(true));

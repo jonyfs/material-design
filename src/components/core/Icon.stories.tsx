@@ -49,6 +49,6 @@ export const ManyIconsOneFontCheck: Story = {
     await waitFor(() => expect(within(canvasElement).getByRole('img', {name: 'First star'})).toBeVisible());
     const load = (document as unknown as {fonts: {load: {mock: {calls: unknown[][]}}}}).fonts.load;
     const calls = load.mock.calls.filter((c) => String(c[0]).startsWith('29px '));
-    await expect(calls.length).toBeLessThanOrEqual(1);
+    await expect(calls).toHaveLength(1); // 29px is used by no other story, so the first mount makes the one request
   },
 };
