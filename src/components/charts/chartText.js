@@ -7,8 +7,12 @@
  * two labels printed on top of each other.
  */
 
-/** 1200 -> "1.2k", 2500000 -> "2.5M", 0.1+0.2 -> "0.3". A short unit ("%", "k") is appended. */
-export function formatTick(v, {unit = ''} = {}) {
+/**
+ * 1200 -> "1.2k", 2500000 -> "2.5M", 0.1+0.2 -> "0.3". A short unit ("%", "k") is appended.
+ * Pass the axis `step` so neighbouring ticks stay distinct: one decimal of a unit cannot show a step below a
+ * tenth of it (1000..1010 all read "1k"), so such a unit is skipped and the plain number prints.
+ */
+export function formatTick(v, {unit = '', step = 0} = {}) {
   const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
   const sign = v < 0 ? -1 : 1;
   const abs = Math.abs(v);
@@ -16,6 +20,7 @@ export function formatTick(v, {unit = ''} = {}) {
   for (let i = 0; i < units.length; i++) {
     const [size, suffix] = units[i];
     if (abs < size) continue;
+    if (step && Math.abs(step) < size / 10) continue;
     let n = +(abs / size).toFixed(1);
     if (n >= 1000 && i > 0) return String(sign * +(abs / units[i - 1][0]).toFixed(1)) + units[i - 1][1] + unit;
     return String(sign * n) + suffix + unit;

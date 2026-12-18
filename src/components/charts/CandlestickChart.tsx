@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, YAxisLabels} from './ChartAxis';
 import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -12,6 +12,9 @@ import U from './chartUtils';
  * interval with two meaningful ends.
  */
 const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
+
+/** Shortest a row may get when `height` is shared between rows: a labelSmall line plus a little air. */
+const MIN_ROW = 20;
 
 export interface Candle { o: number; h: number; l: number; c: number; label?: string; }
 export interface CandlestickChartProps {
@@ -38,8 +41,10 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
   if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const padL = 40, padR = 8, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
-  const lo = Math.min(...candles.map(c => c.l), 0);
-  const hi = Math.max(...candles.map(c => c.h), 1);
+  /* Prices are not proportions, so the scale spans the data rather than starting at zero: anchored at zero a
+     1000-1010 week was a flat band and the summary announced a low of 0 that no candle reached. */
+  const dataLo = Math.min(...candles.map(c => c.l)), dataHi = Math.max(...candles.map(c => c.h));
+  const lo = dataLo, hi = dataHi > dataLo ? dataHi : dataLo + 1;
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, candles.length);
   const bw = Math.min(14, slot * 0.6);
@@ -47,7 +52,7 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Candlestick chart'}. ${candles.length} periods, low ${lo}, high ${hi}, closing at ${candles[candles.length - 1]?.c}.`}>
+      accessibilityLabel={accessibilityLabel || `${title || 'Candlestick chart'}. ${candles.length} periods, low ${dataLo}, high ${dataHi}, closing at ${candles[candles.length - 1]?.c}.`}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {U.ticks(lo, hi, 4).map((t, i) => (
@@ -68,6 +73,8 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
           })}
         </Svg>
       ) : null}
+      {/* The 40dp gutter is reserved for these: a grid with no values on it leaves the price to guesswork. */}
+      {w > 0 ? <YAxisLabels ticks={U.ticks(lo, hi, 4)} toY={sy} gutter={padL} /> : null}
     </View>
   );
 }
@@ -146,12 +153,14 @@ export interface GanttChartProps {
 export function GanttChart({tasks = [], height, min, max, title, accessibilityLabel, style}: GanttChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const labelW = 110, rowH = 26;
-  const lo = min ?? Math.min(...tasks.map(t => t.start), 0);
-  const hi = max ?? Math.max(...tasks.map(t => t.end), 1);
+  const labelW = 110, rowH = height ? Math.max(MIN_ROW, height / Math.max(1, tasks.length)) : 26;
+  const barH = Math.min(rowH - 8, 28);
+  /* The axis spans the tasks, not zero to the last end: `start` may be an epoch millisecond, and anchored at
+     zero a ten-day task in 2026 was a 3dp sliver at the right edge. */
+  const lo = min ?? (tasks.length ? Math.min(...tasks.map(t => t.start)) : 0);
+  const hi = max ?? (tasks.length ? Math.max(...tasks.map(t => t.end)) : 1);
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * iw;
-  const h = height ?? tasks.length * rowH + 8;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -162,9 +171,9 @@ export function GanttChart({tasks = [], height, min, max, title, accessibilityLa
         <View key={i} style={{flexDirection: 'row', alignItems: 'center', height: rowH}}>
           <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, width: labelW}]} numberOfLines={1}>{t.label}</Text>
           {w > 0 ? (
-            <Svg width={iw} height={rowH - 8}>
-              <Rect x={0} y={0} width={iw} height={rowH - 8} rx={shape.extraSmall} fill={colors.surfaceContainerHighest} />
-              <Rect x={sx(t.start)} y={0} width={Math.max(3, sx(t.end) - sx(t.start))} height={rowH - 8}
+            <Svg width={iw} height={barH}>
+              <Rect x={0} y={0} width={iw} height={barH} rx={shape.extraSmall} fill={colors.surfaceContainerHighest} />
+              <Rect x={sx(t.start)} y={0} width={Math.max(3, sx(t.end) - sx(t.start))} height={barH}
                 rx={shape.extraSmall ?? 4} fill={U.seriesColor(colors, t.row ?? i)} />
             </Svg>
           ) : null}

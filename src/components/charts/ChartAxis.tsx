@@ -18,7 +18,7 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
         <Text key={i} numberOfLines={1}
           style={[typescale.labelSmall, {position: 'absolute', [side === 'left' ? 'left' : 'right']: 0, width: gutter - 6, textAlign: side === 'left' ? 'right' : 'left',
             top: toY(t) - 8, height: 16, lineHeight: 16, color: colors.onSurfaceVariant}]}>
-          {T.formatTick(t, {unit})}
+          {T.formatTick(t, {unit, step: ticks.length > 1 ? ticks[1] - ticks[0] : 0})}
         </Text>
       ))}
     </View>

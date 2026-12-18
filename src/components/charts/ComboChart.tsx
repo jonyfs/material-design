@@ -16,6 +16,9 @@ import {ChartLegend} from './DonutChart';
  */
 const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 
+/** Shortest a row may get when `height` is shared between rows: a labelSmall line plus a little air. */
+const MIN_ROW = 20;
+
 export interface ComboChartProps {
   /** Text shown when there is no data. */
   emptyText?: string;
@@ -115,7 +118,8 @@ export interface DotPlotChartProps {
 export function DotPlotChart({rows = [], seriesLabels = [], unit = '', height, title, accessibilityLabel, style}: DotPlotChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const labelW = 96, rowH = 26;
+  const legendH = seriesLabels.length ? 20 : 0;
+  const labelW = 96, rowH = height ? Math.max(MIN_ROW, (height - legendH) / Math.max(1, rows.length)) : 26;
   const all = rows.flatMap(r => r.values);
   const lo = Math.min(...all, 0), hi = Math.max(...all, 1);
   const iw = Math.max(0, w - labelW - 12);
@@ -141,7 +145,7 @@ export function DotPlotChart({rows = [], seriesLabels = [], unit = '', height, t
         </View>
       ))}
       {seriesLabels.length ? (
-        <View style={{flexDirection: 'row', gap: 14, marginTop: 4, marginLeft: labelW}}>
+        <View style={{flexDirection: 'row', gap: 14, marginTop: 4, height: legendH - 4, alignItems: 'center', marginLeft: labelW}}>
           {seriesLabels.map((l, i) => (
             <View key={i} style={{flexDirection: 'row', alignItems: 'center', gap: 5}}>
               <View style={{width: 9, height: 9, borderRadius: 5, backgroundColor: U.seriesColor(colors, i)}} />
@@ -174,7 +178,8 @@ export interface RangeBarChartProps {
 export function RangeBarChart({rows = [], unit = '', height, title, accessibilityLabel, style}: RangeBarChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const labelW = 90, rowH = 26;
+  const labelW = 90, rowH = height ? Math.max(MIN_ROW, height / Math.max(1, rows.length)) : 26;
+  const barH = Math.min(rowH - 8, 28);
   const lo = Math.min(...rows.map(r => r.low), 0), hi = Math.max(...rows.map(r => r.high), 1);
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * iw;
@@ -188,8 +193,8 @@ export function RangeBarChart({rows = [], unit = '', height, title, accessibilit
         <View key={i} style={{flexDirection: 'row', alignItems: 'center', height: rowH}}>
           <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, width: labelW}]} numberOfLines={1}>{r.label}</Text>
           {w > 0 ? (
-            <Svg width={iw} height={rowH - 8}>
-              <Rect x={sx(r.low)} y={0} width={Math.max(2, sx(r.high) - sx(r.low))} height={rowH - 8}
+            <Svg width={iw} height={barH}>
+              <Rect x={sx(r.low)} y={0} width={Math.max(2, sx(r.high) - sx(r.low))} height={barH}
                 rx={shape.extraSmall ?? 4} fill={U.seriesColor(colors, i)} />
             </Svg>
           ) : null}

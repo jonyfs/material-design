@@ -178,3 +178,14 @@ test('blend warns once for an unreadable colour and still returns a colour', () 
   assert.equal(seen.length, 1);
   assert.match(seen[0], /blend/);
 });
+
+test('formatTick with the tick step keeps neighbouring ticks distinct', () => {
+  // 1000..1010 in steps of 2.5 all compacted to "1k", so the axis printed the same label five times.
+  const ticks = [1000, 1002.5, 1005, 1007.5, 1010];
+  const out = ticks.map(t => formatTick(t, {step: 2.5}));
+  assert.equal(new Set(out).size, ticks.length);
+  assert.deepEqual(out, ['1000', '1002.5', '1005', '1007.5', '1010']);
+  // A step the unit can show keeps the compact form.
+  assert.equal(formatTick(15000, {step: 5000}), '15k');
+  assert.equal(formatTick(1500, {step: 100}), '1.5k');
+});
