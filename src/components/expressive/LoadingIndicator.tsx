@@ -23,6 +23,8 @@ export interface LoadingIndicatorProps {
   /** Wrap in a primary-container circle — for use over busy surfaces. */
   contained?: boolean;
   color?: string;
+  /** Spoken name of the indicator. Defaults to "Loading"; pass a translation or a more specific message. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -33,7 +35,7 @@ const styles = StyleSheet.create({
   contained: {alignItems: 'center', justifyContent: 'center'},
 });
 
-export function LoadingIndicator({size = 48, contained = false, color, style}: LoadingIndicatorProps) {
+export function LoadingIndicator({size = 48, contained = false, color, accessibilityLabel = 'Loading', style}: LoadingIndicatorProps) {
   const {colors, shape} = useTheme();
   const glyph = size * (contained ? 0.58 : 1);
   const tint = color || (contained ? colors.onPrimaryContainer : colors.primary);
@@ -68,7 +70,7 @@ export function LoadingIndicator({size = 48, contained = false, color, style}: L
   const indicator = (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel="Loading"
+      accessibilityLabel={accessibilityLabel}
       style={contained ? null : style}>
       <Svg width={glyph} height={glyph} viewBox={`0 0 ${glyph} ${glyph}`}>
         <Path d={d} fill={tint} />
