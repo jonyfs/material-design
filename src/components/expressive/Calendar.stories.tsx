@@ -473,6 +473,8 @@ const stressPlay = (problems: (root: HTMLElement) => string[]): Story['play'] =>
   console.log(`[calendar-stress] ${STRESS_COUNT} events laid out in ${Math.round(ms)} ms`);
   await expect(ms).toBeLessThan(RENDER_BUDGET_MS);
 };
+/* tagged '!autodocs': a 1200-event calendar is a test, not a docs example */
+const stressTags = ['!autodocs'];
 const stressArgs = {height: 640, events: stressEvents, defaultDate: STRESS_DAY, sidebar: false} as const;
 /* Day and week grids: every event is either drawn or counted in a "+N more" chip of its day. */
 const gridProblems = (root: HTMLElement) => {
@@ -490,12 +492,14 @@ const gridProblems = (root: HTMLElement) => {
 /** 1200 events in one day, week view: three columns at most per day, the rest in "+N more". At 1180dp a column
     is just wide enough for three, so the chip is at its narrowest (about 50dp): a four-digit count still fits it. */
 export const ManyEventsWeek: Story = {
+  tags: stressTags,
   args: {...stressArgs, defaultView: 'week'},
   decorators: [(Story: React.ComponentType) => <View style={{width: 1180} as never}><Story /></View>],
   play: stressPlay(gridProblems),
 };
 /** 1200 events in one day, month view: a few chips, then "+N more" in the cell. */
 export const ManyEventsMonth: Story = {
+  tags: stressTags,
   args: {...stressArgs, defaultView: 'month'},
   play: stressPlay((root) => {
     const chips = eventsNamed(root, 'Booking ');
@@ -511,6 +515,7 @@ export const ManyEventsMonth: Story = {
 };
 /** 1200 events in one day, list view: rows are windowed, so only the visible ones are mounted. */
 export const ManyEventsList: Story = {
+  tags: stressTags,
   args: {...stressArgs, defaultView: 'list'},
   play: stressPlay((root) => {
     const rows = eventsNamed(root, 'Booking ');
