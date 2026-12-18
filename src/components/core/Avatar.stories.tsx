@@ -1,5 +1,8 @@
+import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
+import {Button} from '../buttons/Button';
 import {Avatar, AvatarGroup} from './Avatar';
 
 const photo =
@@ -17,6 +20,8 @@ const meta = {
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},
     shape: {control: 'select', options: ['circle', 'rounded']},
     status: {control: 'select', options: [undefined, 'online', 'away', 'busy', 'offline']},
+    statusLabel: {control: 'text'},
+    accessibilityLabel: {control: 'text'},
     name: {control: 'text'},
     src: {control: 'text'},
     icon: {control: 'text'},
@@ -60,4 +65,62 @@ export const Group: Story = {
       people={[{name: 'Ada Lovelace'}, {name: 'Grace Hopper'}, {name: 'Alan Turing'}, {name: 'Linus Torvalds'}, {name: 'Margaret Hamilton'}]}
     />
   ),
+};
+
+/* Never loads: a data URL that is not an image, so `onError` fires without a network request. */
+const broken = 'data:image/png;base64,AAAA';
+
+/** Records what the avatar shows in the very commit where `src` changes, before any effect can run. */
+function SrcSwap() {
+  const [src, setSrc] = React.useState(broken);
+  const box = React.useRef<any>(null);
+  React.useLayoutEffect(() => {
+    const el = box.current as HTMLElement | null;
+    if (el && src !== broken) el.dataset.firstCommit = el.querySelector('img') ? 'image' : (el.textContent || 'empty');
+  }, [src]);
+  return (
+    <View style={{gap: 12, alignItems: 'flex-start'}}>
+      <View ref={box} testID="swap-box"><Avatar name="Ada Lovelace" src={src} /></View>
+      <Button onPress={() => setSrc(photo)}>Load a working photo</Button>
+    </View>
+  );
+}
+
+/** A failed photo falls back to initials; a new `src` is tried in its first render, with no frame of stale initials (#230). */
+export const SrcChangeAfterFailure: Story = {
+  render: () => <SrcSwap />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>('[data-testid="swap-box"]')!;
+    await waitFor(() => expect(box.textContent).toBe('AL'));
+    await userEvent.click(c.getByRole('button', {name: 'Load a working photo'}));
+    await waitFor(() => expect(box.dataset.firstCommit).toBeDefined());
+    await expect(box.dataset.firstCommit).toBe('image');
+  },
+};
+
+/** Every spoken string can be replaced, for a translated app: the status word, the whole name, the group and its overflow (#230). */
+export const CustomLabels: Story = {
+  render: () => (
+    <View style={{gap: 12, alignItems: 'flex-start'}}>
+      <Avatar name="Ada Lovelace" status="busy" statusLabel="in a meeting" />
+      <Avatar name="" status="online" accessibilityLabel="Guest account, available" />
+      <AvatarGroup
+        max={2}
+        accessibilityLabel="Four reviewers"
+        overflowLabel={(n) => `plus ${n} other reviewers`}
+        people={[{id: 'a', name: 'Ada Lovelace'}, {id: 'g', name: 'Grace Hopper'}, {id: 't', name: 'Alan Turing'}, {id: 'h', name: 'Margaret Hamilton'}]}
+      />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const busy = c.getByRole('img', {name: 'Ada Lovelace, in a meeting'});
+    c.getByRole('img', {name: 'Guest account, available'});
+    c.getByRole('list', {name: 'Four reviewers'});
+    await expect(c.getByLabelText('plus 2 other reviewers')).toBeVisible();
+    /* `accessible` is for iOS; on the web it must not make the avatar a tab stop. */
+    await expect(busy.hasAttribute('tabindex')).toBe(false);
+    await expect(canvasElement.querySelectorAll('[tabindex]:not([tabindex="-1"])')).toHaveLength(0);
+  },
 };

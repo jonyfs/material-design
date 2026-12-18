@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text, View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
+import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 import {useTheme} from '../../theme/ThemeContext';
 import {Card} from './Card';
 import {Button} from '../buttons/Button';
@@ -37,6 +38,14 @@ export const Elevated: Story = {};
 export const Filled: Story = {args: {variant: 'filled'}};
 export const Outlined: Story = {args: {variant: 'outlined'}};
 export const Pressable: Story = {args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}}};
+
+/** M3: a pressable elevated card stays at level 1 while pressed; the state layer carries the press (#230). */
+export const PressKeepsElevation: Story = {
+  args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}},
+  play: async ({canvasElement}) => {
+    await expectPressKeepsElevation(await within(canvasElement).findByRole('button', {name: 'Open weekly summary'}));
+  },
+};
 /** The hint is spoken after the name; it reaches the pressable and, without `onPress`, the static view. */
 export const WithHint: Story = {
   args: {accessibilityHint: 'Opens the full report', onPress: () => {}},

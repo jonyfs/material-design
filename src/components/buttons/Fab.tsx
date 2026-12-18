@@ -86,7 +86,7 @@ export function Fab({
       /* Small is 40dp: extend the target to the 48dp minimum without changing layout. */
       hitSlop={dim < 48 ? Math.ceil((48 - dim) / 2) : undefined}
       {...rest}
-      style={({pressed}) => [
+      style={() => [
         styles.root,
         {
           minHeight: dim,
@@ -96,7 +96,8 @@ export function Fab({
           borderRadius: radius,
           backgroundColor: skin.container,
         },
-        pressed ? elevation.level2 : elevation.level3,
+        /* M3 keeps level 3 while pressed; the state layer carries the press. */
+        elevation.level3,
         style,
       ]}>
       {({pressed, hovered, focused}: PressState) => (
