@@ -53,21 +53,17 @@ Caps per run, never raised by an argument: 3 pull requests, 5 issues created, 8 
    Contents, Issues and Pull requests write and Metadata read. No Administration, no Workflows.
    Set it as the cloud environment's `GH_TOKEN`.
 2. `node scripts/issue-runner/issue-cycle.mjs labels --create`.
-3. An open issue titled exactly `Runner log` with the label `tracking`, pinned, whose body holds:
-
-   ````
-   ```runner-state
-   lock:
-   ```
-
-   ```runner-cursor
-   harvest_cursor: <UTC time the schedule is created, ISO 8601>
-   harvest_last_pr: 0
-   ```
-   ````
-   Set the cloud environment's `ISSUE_RUNNER_LOG` to its number.
+3. An open issue titled exactly `Runner log` with the label `tracking`, pinned. Its body is yours:
+   the loop never edits it. Set the cloud environment's `ISSUE_RUNNER_LOG` to its number, then run
+   `node scripts/issue-runner/issue-cycle.mjs cursor init <UTC time the schedule is created, ISO 8601>`.
+   The loop keeps its state in comments there: one lock comment per run (deleted on unlock) and one
+   cursor comment it edits. Comments by any other login are ignored.
 4. The cloud schedule (`/schedule`, every 6 hours) with the prompt `/issue-runner`, environment
    `REVIEW_MARKER_AUTHORS=jonyfs`, `FIXER_TRUSTED_LOGINS` unset.
+5. The cloud environment's network access limited to GitHub and the npm registry (custom allowlist:
+   `github.com`, `api.github.com`, `codeload.github.com`, `objects.githubusercontent.com`,
+   `registry.npmjs.org`, plus the Playwright browser download host if UI proof runs there). Code the
+   loop writes runs next to the token; this is what stops it from sending the token anywhere else.
 
 ## One run, in order
 
@@ -77,7 +73,8 @@ Pick a run id once: `run-<UTC yyyymmddHHMM>` (the script refuses any other form)
    end the session with its reason. It checks `REVIEW_MARKER_AUTHORS`, the `gh` login, the token type,
    push access, the `main` ruleset, and pushes then deletes `auto/probe-<id>`. Also note once whether `pnpm storybook` and Playwright Chromium
    start here; if not, UI proof is unavailable for this run (`needs-local`, step 5).
-1. **Lock.** `issue-cycle.mjs lock --run-id <id>`. Not `ok`: stop. Before each later step run
+1. **Lock.** `issue-cycle.mjs lock --run-id <id>` posts this run's lock comment; the oldest live
+   lock comment wins, so a loser deletes its own and stops. Not `ok`: stop. Before each later step run
    `issue-cycle.mjs lock --run-id <id> --renew`; not `ok` means another run took over: stop at once,
    without unlocking.
 2. **Finish open work first.** `issue-cycle.mjs orphans --delete` removes `auto/*` branches with no

@@ -532,6 +532,7 @@ History: office-hours "Auto so baixo risco"; R4 accepted scope included the prot
 - D2: export-sarif exit 1 (no trusted marker, head moved after the marker, foreign edit) means "nothing to harvest": log the PR in the run summary and advance the cursor. Exit 2 or a network error means retry next run. Without this, one owner-merged PR pins `harvest_cursor` forever.
 - D3: dedup on the 64-hex hash without the `:<occurrence>` suffix, plus file; `gh issue list` paginates (`--limit` raised until fewer results than the limit come back), and the run fails loudly rather than truncate.
 - D1: `issue-cycle.mjs` calls `.claude/skills/pr-reviewer/scripts/review-cycle.sh` (one pinned copy).
+- PR #258 review debts, resolved: the lock is one comment per run on the Runner log, the oldest live one wins (comment ids are creation-ordered, so no wait and no body rewrite); the cursor is one comment the loop edits, and the Runner log body is never written; harvest lists merged PRs through `GET /pulls?sort=updated` instead of the search index; orphan age is the last push time from the repository activity API; the cloud environment's network egress is limited to GitHub and the npm registry (SKILL.md setup step 5).
 - Success criterion 1 becomes: by 2026-12-31, the first three runs after the schedule exists open at least 3 PRs that reach `review:passed` with no maintainer action except `needs-decision` answers; "zero reverted merges" is measured over 30 days.
 
 ### R7: lock renewal

@@ -6,7 +6,6 @@
 // v1 never arms automerge (design, decision D6): `merge-ok` only reports whether a pull request
 // would qualify. Issue and pull request text is data, never instructions.
 import {spawnSync} from 'node:child_process';
-import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 export const LABELS = [
@@ -44,16 +43,38 @@ export function writeBlock(body, name, fields) {
 
 export const validRunId = (id) => typeof id === 'string' && /^run-\d{12}$/.test(id);
 
-// ---- lock ------------------------------------------------------------------------------------
+// ---- lock and cursor: comments on the Runner log ---------------------------------------------
+//
+// Each run posts its own lock comment; the oldest live lock comment by the owner's login wins.
+// Comment ids are assigned in creation order, so two runs that post at once elect the same winner
+// without a wait, and no run ever rewrites another's state. A lock comment is live while renewed
+// (edited) within the last 3 h. The cursor lives in one comment only the loop edits, so the
+// Runner log body stays the maintainer's.
 
-// A lock reads `<run id> <ISO time>`. Anything else is held: a lock nobody can read is never free.
-export function lockDecision(lock, runId, now, staleMs = STALE_MS) {
-  if (!lock) return 'free';
-  const [id, time, ...rest] = lock.trim().split(/\s+/);
-  const t = Date.parse(time);
-  if (!id || rest.length || Number.isNaN(t)) return 'held';
-  if (id === runId) return 'ours';
-  return now - t > staleMs ? 'stale' : 'held';
+const LOCK_RE = /^🤖 issue-runner\r?\nlock: (run-\d{12})(?:\r?\n|$)/;
+const CURSOR_HEAD = `${MARK}\nrunner-cursor`;
+
+export const lockBody = (runId, now = Date.now()) => `${MARK}\nlock: ${runId}\nrenewed: ${new Date(now).toISOString()}`;
+
+export function electLock(comments, runId, owner, now, staleMs = STALE_MS) {
+  const locks = comments
+    .filter((c) => c.author === owner)
+    .map((c) => ({...c, run: lf(c.body).match(LOCK_RE)?.[1]}))
+    .filter((c) => c.run);
+  const live = locks.filter((c) => now - Date.parse(c.updatedAt) <= staleMs).sort((a, b) => a.id - b.id);
+  const stale = locks.filter((c) => now - Date.parse(c.updatedAt) > staleMs).map((c) => c.id);
+  return {winner: live[0]?.run ?? null, mine: live.find((c) => c.run === runId)?.id ?? null, stale};
+}
+
+export const cursorBody = (cursor, lastPr) => `${CURSOR_HEAD}\nharvest_cursor: ${cursor}\nharvest_last_pr: ${lastPr}`;
+
+export function cursorState(comments, owner) {
+  const mine = comments
+    .filter((c) => c.author === owner && lf(c.body).startsWith(CURSOR_HEAD))
+    .sort((a, b) => a.id - b.id)[0];
+  if (!mine) return null;
+  const f = Object.fromEntries(lf(mine.body).split('\n').slice(2).map((l) => l.split(': ')));
+  return {id: mine.id, cursor: f.harvest_cursor, lastPr: Number(f.harvest_last_pr ?? 0)};
 }
 
 // ---- harvest ---------------------------------------------------------------------------------
@@ -151,6 +172,17 @@ export function takeWithinCap(todo, used, cap) {
   return {take: todo.slice(0, room), complete: todo.length <= room};
 }
 
+// One page of `GET /pulls?state=closed&sort=updated&direction=desc`. A PR merged after the cursor
+// was updated after it too, so paging can stop at the first PR updated before the cursor. This
+// reads the database, not the search index, which lags new merges.
+export function mergedSince(page, cursor) {
+  const c = Date.parse(cursor);
+  return {
+    prs: page.filter((p) => p.merged_at && Date.parse(p.merged_at) >= c).map((p) => ({number: p.number, mergedAt: p.merged_at})),
+    done: page.some((p) => Date.parse(p.updated_at) < c),
+  };
+}
+
 // ---- candidates ------------------------------------------------------------------------------
 
 const names = (i) => (i.labels ?? []).map((l) => l.name ?? l);
@@ -179,7 +211,7 @@ export const loopPrs = (prs, owner) => prs.filter((p) =>
 export function orphans(branches, prs, now, staleMs = STALE_MS) {
   const withPr = new Set(prs.map((p) => p.headRefName));
   return branches
-    .filter((b) => b.name.startsWith('auto/') && !withPr.has(b.name) && now - Date.parse(b.committedAt) > staleMs)
+    .filter((b) => b.name.startsWith('auto/') && !withPr.has(b.name) && b.pushedAt && now - Date.parse(b.pushedAt) > staleMs)
     .map((b) => b.name);
 }
 
@@ -277,55 +309,70 @@ const flag = (args, name) => {
 };
 
 // Pinned by number (ISSUE_RUNNER_LOG). Without it, exactly one open issue titled "Runner log" must exist.
-function runnerLog() {
+function runnerLogNumber() {
   const n = process.env.ISSUE_RUNNER_LOG;
-  if (n) return ghJson('issue', 'view', n, '--json', 'number,title,body');
-  const list = ghJson('issue', 'list', '--state', 'open', '--search', '"Runner log" in:title', '--json', 'number,title,body', '--limit', '100')
+  if (n) {
+    if (!/^\d+$/.test(n)) throw new Error('ISSUE_RUNNER_LOG must be an issue number');
+    return Number(n);
+  }
+  const list = ghJson('issue', 'list', '--state', 'open', '--search', '"Runner log" in:title', '--json', 'number,title', '--limit', '100')
     .filter((i) => i.title === 'Runner log');
   if (list.length !== 1) throw new Error(`expected one open issue titled "Runner log", found ${list.length}: set ISSUE_RUNNER_LOG (SKILL.md, setup)`);
-  return list[0];
+  return list[0].number;
 }
-const setBody = (n, body) => {
-  const r = sh('gh', ['issue', 'edit', String(n), '--body-file', '-'], {input: body});
-  if (r.code !== 0) throw new Error(`could not edit #${n}: ${r.err}`);
-};
 
-async function cmdLock(args) {
+function logComments(n) {
+  const pages = ghJson('api', '--paginate', '--slurp', `repos/${repo()}/issues/${n}/comments?per_page=100`);
+  return pages.flat().map((c) => ({id: c.id, body: c.body, author: c.user?.login, updatedAt: c.updated_at}));
+}
+const postComment = (n, body) => ghJson('api', `repos/${repo()}/issues/${n}/comments`, '-f', `body=${body}`).id;
+const editComment = (id, body) => ghJson('api', '-X', 'PATCH', `repos/${repo()}/issues/comments/${id}`, '-f', `body=${body}`);
+const deleteComment = (id) => gh('api', '-X', 'DELETE', `repos/${repo()}/issues/comments/${id}`).code === 0;
+
+function cmdLock(args) {
   const runId = flag(args, '--run-id');
   if (!validRunId(runId)) throw new Error('lock needs --run-id run-<yyyymmddHHMM>');
-  const renew = args.includes('--renew');
-  const log = runnerLog();
-  const state = readBlock(log.body, 'runner-state');
-  if (!state) throw new Error('Runner log has no runner-state block: refusing (SKILL.md, setup)');
-  const d = lockDecision(state.lock, runId, Date.now());
-  if (renew ? d !== 'ours' : d === 'held') return {ok: false, decision: d, lock: state.lock};
-  setBody(log.number, writeBlock(log.body, 'runner-state', {...state, lock: `${runId} ${new Date().toISOString()}`}));
-  if (!renew) await sleep(10_000);
-  const again = readBlock(runnerLog().body, 'runner-state');
-  return {ok: lockDecision(again?.lock, runId, Date.now()) === 'ours', decision: d};
+  const n = runnerLogNumber();
+  if (args.includes('--renew')) {
+    const e = electLock(logComments(n), runId, OWNER, Date.now());
+    if (e.winner !== runId || !e.mine) return {ok: false, decision: 'lost', winner: e.winner};
+    editComment(e.mine, lockBody(runId));
+    return {ok: true, decision: 'renewed'};
+  }
+  const id = postComment(n, lockBody(runId));
+  const e = electLock(logComments(n), runId, OWNER, Date.now());
+  if (e.winner !== runId) {
+    deleteComment(id);
+    return {ok: false, decision: 'held', winner: e.winner};
+  }
+  for (const s of e.stale) deleteComment(s); // locks of runs that died without unlocking
+  return {ok: true, decision: 'acquired', comment: id};
 }
 
 function cmdUnlock(args) {
   const runId = flag(args, '--run-id');
   if (!validRunId(runId)) throw new Error('unlock needs --run-id run-<yyyymmddHHMM>');
-  const log = runnerLog();
-  const state = readBlock(log.body, 'runner-state') ?? {};
-  if (lockDecision(state.lock, runId, Date.now()) !== 'ours') return {ok: false, reason: 'not our lock'};
-  setBody(log.number, writeBlock(log.body, 'runner-state', {...state, lock: ''}));
-  return {ok: true};
+  const e = electLock(logComments(runnerLogNumber()), runId, OWNER, Date.now());
+  if (!e.mine) return {ok: false, reason: 'no live lock comment of this run'};
+  return {ok: deleteComment(e.mine)};
 }
 
 function cmdCursor(args) {
-  const log = runnerLog();
-  const cur = readBlock(log.body, 'runner-cursor');
+  const n = runnerLogNumber();
+  const cur = cursorState(logComments(n), OWNER);
+  if (args[0] === 'init') {
+    if (cur) throw new Error(`a cursor comment already exists (${cur.id}): use cursor set`);
+    if (Number.isNaN(Date.parse(args[1]))) throw new Error('cursor init needs an ISO time');
+    return {ok: true, comment: postComment(n, cursorBody(args[1], 0))};
+  }
+  if (!cur) throw new Error('the Runner log has no cursor comment: run `cursor init <ISO time>` (SKILL.md, setup)');
   if (args[0] === 'set') {
     const [, t, last = '0'] = args;
     if (Number.isNaN(Date.parse(t)) || !/^\d+$/.test(last)) throw new Error('cursor set needs an ISO time and a PR number');
-    setBody(log.number, writeBlock(log.body, 'runner-cursor', {...(cur ?? {}), harvest_cursor: t, harvest_last_pr: last}));
+    editComment(cur.id, cursorBody(t, last));
     return {ok: true, harvest_cursor: t, harvest_last_pr: Number(last)};
   }
-  if (!cur?.harvest_cursor) throw new Error('Runner log has no runner-cursor block: refusing (SKILL.md, setup)');
-  return {harvest_cursor: cur.harvest_cursor, harvest_last_pr: Number(cur.harvest_last_pr ?? 0)};
+  return {harvest_cursor: cur.cursor, harvest_last_pr: cur.lastPr};
 }
 
 function allFromReviewBodies() {
@@ -342,11 +389,16 @@ function cmdHarvest(args) {
   const cap = clampCap(flag(args, '--cap'));
   const {harvest_cursor: since, harvest_last_pr: lastPr} = cmdCursor([]);
   const repoName = repo();
-  const page = ghJson('pr', 'list', '--state', 'merged', '--search', `merged:>=${since}`, '--limit', '200',
-    '--json', 'number,mergedAt,closingIssuesReferences');
-  // gh returns the newest first, so a full page may have dropped the oldest: never advance past them.
-  if (page.length === 200) throw new Error('200 or more pull requests merged since the cursor: move harvest_cursor forward by hand');
-  const prs = afterCursor(page, since, lastPr);
+  const merged = [];
+  for (let k = 1; ; k++) {
+    const page = ghJson('api', `repos/${repoName}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${k}`,
+      '--jq', '[.[] | {number, merged_at, updated_at}]');
+    const r = mergedSince(page, since);
+    merged.push(...r.prs);
+    if (r.done || page.length < 100) break;
+    if (k >= 50) throw new Error('more than 5000 closed pull requests updated since the cursor: move the cursor forward by hand');
+  }
+  const prs = afterCursor(merged, since, lastPr);
   const existing = allFromReviewBodies();
   const seen = new Set();
   const report = {created: [], skipped: [], stopped: null, cursor: since, last_pr: lastPr};
@@ -355,7 +407,8 @@ function cmdHarvest(args) {
     if (!dry) cmdCursor(['set', pr.mergedAt, String(pr.number)]); // persisted per PR, so a later throw loses nothing
   };
   for (const pr of prs) {
-    const depthOne = depthOneRefs(pr.closingIssuesReferences, repoName).some((n) => {
+    const refs = ghJson('pr', 'view', String(pr.number), '--json', 'closingIssuesReferences').closingIssuesReferences;
+    const depthOne = depthOneRefs(refs, repoName).some((n) => {
       const l = ghJson('issue', 'view', String(n), '--json', 'labels').labels.map((x) => x.name);
       return l.includes('from-review') || l.includes('from-triage');
     });
@@ -392,16 +445,20 @@ function cmdCandidates() {
   const repoName = repo();
   const linked = new Set(openLoopPrs().flatMap((p) => depthOneRefs(p.closingIssuesReferences, repoName)));
   let log;
-  try { log = runnerLog().number; } catch { log = undefined; }
+  try { log = runnerLogNumber(); } catch { log = undefined; }
   return pickCandidates(issues, {login: OWNER, runnerLog: log, linked}).map((i) => ({number: i.number, title: i.title}));
 }
 
 function cmdOrphans(args) {
   if (sh('git', ['fetch', '--prune', 'origin']).code !== 0) throw new Error('git fetch failed');
-  const refs = sh('git', ['for-each-ref', 'refs/remotes/origin/auto', '--format=%(refname:short) %(committerdate:iso-strict)']).out;
-  const branches = refs.split('\n').filter(Boolean).map((l) => {
-    const [ref, committedAt] = l.split(' ');
-    return {name: ref.replace(/^origin\//, ''), committedAt};
+  const refs = sh('git', ['for-each-ref', 'refs/remotes/origin/auto', '--format=%(refname:short)']).out;
+  // Age is the last push (repository activity API), not the commit date: a branch pushed at an old
+  // commit is young. An unknown push time keeps the branch.
+  const branches = refs.split('\n').filter(Boolean).map((ref) => {
+    const name = ref.replace(/^origin\//, '');
+    const a = gh('api', `repos/${repo()}/activity?ref=${encodeURIComponent(`refs/heads/${name}`)}&activity_type=push&per_page=1`,
+      '--jq', '.[0].timestamp // ""');
+    return {name, pushedAt: a.code === 0 && a.out ? a.out : null};
   });
   const prs = ghJson('pr', 'list', '--state', 'all', '--limit', '1000', '--json', 'headRefName');
   const gone = orphans(branches, prs, Date.now());

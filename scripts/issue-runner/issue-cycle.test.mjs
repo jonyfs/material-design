@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LABELS, readBlock, writeBlock, lockDecision, fingerprintHash, sarifExit, harvestable,
+  LABELS, readBlock, writeBlock, electLock, lockBody, cursorState, cursorBody, mergedSince, fingerprintHash, sarifExit, harvestable,
   issueBody, dedupe, takeWithinCap, pickCandidates, orphans, mergeReport, envCheck,
   loopPrs, depthOneRefs, validRunId, clampCap, afterCursor,
 } from './issue-cycle.mjs';
@@ -31,18 +31,41 @@ test('writeBlock appends a block that is not there yet', () => {
   assert.deepEqual(readBlock(out, 'runner-cursor'), {harvest_cursor: 'x'});
 });
 
-// ---- lock ------------------------------------------------------------------------------------
+// ---- lock (one comment per run on the Runner log; the oldest live one wins) --------------------
 
-test('lockDecision: free, ours, held by another run, stale after 3 h', () => {
-  assert.equal(lockDecision(undefined, 'r1', NOW), 'free');
-  assert.equal(lockDecision('', 'r1', NOW), 'free');
-  assert.equal(lockDecision('r1 2026-12-18T11:00:00Z', 'r1', NOW), 'ours');
-  assert.equal(lockDecision('r9 2026-12-18T10:00:00Z', 'r1', NOW), 'held');
-  assert.equal(lockDecision('r9 2026-12-18T08:59:00Z', 'r1', NOW), 'stale');
+const c = (id, body, over = {}) => ({
+  id, body, author: over.author ?? 'jonyfs', updatedAt: over.updatedAt ?? new Date(NOW - 60_000).toISOString(),
 });
 
-test('lockDecision treats a lock it cannot read as held, never as free', () => {
-  assert.equal(lockDecision('garbage', 'r1', NOW), 'held');
+test('lockBody and electLock: the oldest live lock comment by the owner wins', () => {
+  const comments = [c(10, lockBody('run-202612181100')), c(12, lockBody('run-202612181159'))];
+  assert.deepEqual(electLock(comments, 'run-202612181159', 'jonyfs', NOW), {winner: 'run-202612181100', mine: 12, stale: []});
+  assert.equal(electLock(comments, 'run-202612181100', 'jonyfs', NOW).winner, 'run-202612181100');
+});
+
+test('electLock ignores stale, foreign and malformed lock comments, and lists stale ones', () => {
+  const comments = [
+    c(5, lockBody('run-202612180800'), {updatedAt: new Date(NOW - 4 * H).toISOString()}),
+    c(6, lockBody('run-202612180900'), {author: 'attacker'}),
+    c(7, 'lock: run-202612180900'),
+    c(8, '🤖 issue-runner\nlock: run 1'),
+    c(9, lockBody('run-202612181200')),
+  ];
+  assert.deepEqual(electLock(comments, 'run-202612181200', 'jonyfs', NOW), {winner: 'run-202612181200', mine: 9, stale: [5]});
+});
+
+test('electLock with no live lock elects nobody', () => {
+  assert.deepEqual(electLock([], 'run-202612181200', 'jonyfs', NOW), {winner: null, mine: null, stale: []});
+});
+
+test('cursorState reads the owner\'s cursor comment and ignores forged ones', () => {
+  const comments = [
+    c(3, cursorBody('2026-12-01T00:00:00Z', 0), {author: 'attacker'}),
+    c(4, cursorBody('2026-12-10T00:00:00Z', 250)),
+    c(9, cursorBody('2027-01-01T00:00:00Z', 999)), // a second one: the oldest owner comment wins
+  ];
+  assert.deepEqual(cursorState(comments, 'jonyfs'), {id: 4, cursor: '2026-12-10T00:00:00Z', lastPr: 250});
+  assert.equal(cursorState([], 'jonyfs'), null);
 });
 
 // ---- harvest ---------------------------------------------------------------------------------
@@ -155,6 +178,21 @@ test('takeWithinCap files what fits and keeps the PR open when findings remain',
   assert.deepEqual(takeWithinCap([], 5, 5), {take: [], complete: true});
 });
 
+test('mergedSince keeps merged PRs at or after the cursor and says when paging can stop', () => {
+  const page = [
+    {number: 9, merged_at: '2026-12-18T10:00:00Z', updated_at: '2026-12-18T11:00:00Z'},
+    {number: 8, merged_at: null, updated_at: '2026-12-18T10:30:00Z'},
+    {number: 7, merged_at: '2026-12-17T10:00:00Z', updated_at: '2026-12-18T10:10:00Z'}, // old merge, edited later
+    {number: 6, merged_at: '2026-12-18T09:00:00Z', updated_at: '2026-12-18T09:00:02Z'},
+    {number: 5, merged_at: '2026-12-18T07:00:00Z', updated_at: '2026-12-18T07:00:01Z'},
+  ];
+  const r = mergedSince(page, '2026-12-18T08:00:00Z');
+  assert.deepEqual(r.prs.map((p) => p.number), [9, 6]);
+  assert.equal(r.done, true);
+  assert.equal(mergedSince(page.slice(0, 4), '2026-12-18T08:00:00Z').done, false);
+  assert.deepEqual(r.prs[0], {number: 9, mergedAt: '2026-12-18T10:00:00Z'});
+});
+
 // ---- candidates ------------------------------------------------------------------------------
 
 const issue = (number, over = {}) => ({
@@ -214,12 +252,13 @@ test('pickCandidates puts an unfinished triage split first, then from-review, th
 
 // ---- orphans ---------------------------------------------------------------------------------
 
-test('orphans: an auto branch with no PR older than 3 h is deleted, others are kept', () => {
+test('orphans: an auto branch with no PR last pushed over 3 h ago is deleted, others are kept', () => {
   const branches = [
-    {name: 'auto/1-old', committedAt: new Date(NOW - 4 * H).toISOString()},
-    {name: 'auto/2-young', committedAt: new Date(NOW - 1 * H).toISOString()},
-    {name: 'auto/3-with-pr', committedAt: new Date(NOW - 9 * H).toISOString()},
-    {name: 'feature/x', committedAt: new Date(NOW - 9 * H).toISOString()},
+    {name: 'auto/1-old', pushedAt: new Date(NOW - 4 * H).toISOString()},
+    {name: 'auto/2-young', pushedAt: new Date(NOW - 1 * H).toISOString()},
+    {name: 'auto/3-with-pr', pushedAt: new Date(NOW - 9 * H).toISOString()},
+    {name: 'feature/x', pushedAt: new Date(NOW - 9 * H).toISOString()},
+    {name: 'auto/4-unknown', pushedAt: null}, // no push time known: never deleted
   ];
   assert.deepEqual(orphans(branches, [{headRefName: 'auto/3-with-pr'}], NOW), ['auto/1-old']);
 });
