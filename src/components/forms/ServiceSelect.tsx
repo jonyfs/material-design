@@ -2,6 +2,7 @@ import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {spaceKeyHandler} from './space-key.js';
@@ -45,7 +46,9 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const totalText = (from ? 'from ' : '') + money.format(total);
   return (
     <View style={style}>
-      <View accessibilityRole={multiple ? 'list' : 'radiogroup'} style={styles.list}>
+      {/* Checkboxes go in a group (a list would need listitems), radios in a radiogroup. 'group' is in RN's `Role`
+          union, not `AccessibilityRole`, hence the cast, as in SegmentedButton. */}
+      <View accessibilityRole={(multiple ? 'group' : 'radiogroup') as Role as AccessibilityRole} style={styles.list}>
         {services.map((s) => {
           const on = selected.includes(s.id);
           const price = s.price != null ? (s.priceFrom ? 'from ' : '') + money.format(s.price) : '';
