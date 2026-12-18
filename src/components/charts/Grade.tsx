@@ -89,7 +89,7 @@ export interface GradeProps {
 const styles = StyleSheet.create({
   root: {alignSelf: 'stretch'},
   head: {flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, paddingBottom: 8, marginBottom: 2},
-  row: {flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingVertical: 4},
+  row: {flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 4},
   cell: {paddingHorizontal: 8},
 });
 
@@ -215,7 +215,7 @@ export function Grade({
   );
 
   return (
-    <View style={[styles.root, style]} accessibilityRole="table" accessibilityLabel={title}>
+    <View style={[styles.root, style]} accessibilityRole="table" accessibilityLabel={title || 'Data table'}>
      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}}>
       <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}}>
       <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]} accessibilityRole="row">

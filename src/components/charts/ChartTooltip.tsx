@@ -5,11 +5,14 @@ import {useTheme} from '../../theme/ThemeProvider';
 /**
  * The interaction layer every chart shares: a tooltip, a selection callback, and a hit target per mark.
  *
- * FOUR THINGS DECIDED HERE, because deciding them once is the only way 22 charts behave the same.
+ * FOUR THINGS DECIDED HERE, because deciding them once is the only way every chart can behave the same.
+ * No chart wires these in yet: they are the building blocks, exported for a caller's own overlay, and
+ * the charts themselves still expose their data through the accessible summary only.
  *
- * 1. PRESS-IN SHOWS, PRESS-OUT ACTIVATES. React Native has no hover, so a tooltip cannot be a hover
+ * 1. PRESS-IN SHOWS, PRESS ACTIVATES. React Native has no hover, so a tooltip cannot be a hover
  *    affordance and a tap cannot mean both "tell me" and "take me there". Pressing a mark shows its
- *    tooltip; releasing on it fires `onSelect`. On the web `onPointerEnter` also shows the tooltip, so a
+ *    tooltip; completing the press (a tap, Enter or Space) fires `onSelect`, and a press that ends as a
+ *    scroll only hides the tooltip. On the web `onPointerEnter` also shows the tooltip, so a
  *    mouse gets the hover behaviour it expects without the touch path changing.
  *
  * 2. ONE DATUM SHAPE. Every chart reports `{seriesIndex, seriesLabel, index, label, value, extra}` —
@@ -35,6 +38,9 @@ export interface ChartDatum {
   extra?: Record<string, unknown>;
 }
 
+/** Smallest hit target per axis, in dp: the M3 touch-target minimum the rest of the library uses. */
+const MIN_TARGET = 48;
+
 const styles = StyleSheet.create({
   layer: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
   hit: {position: 'absolute'},
@@ -53,21 +59,26 @@ export function useChartSelection({onSelect, format}: {onSelect?: (d: ChartDatum
   const describe = React.useCallback((d: ChartDatum) => (format ? format(d)
     : [d.seriesLabel, d.label, d.value != null ? String(d.value) : null].filter(Boolean).join(' · ')), [format]);
 
-  /** Props for one hit target. `box` is the rectangle to cover, in chart pixels. */
-  const hitProps = React.useCallback((d: ChartDatum, box: {x: number; y: number; w: number; h: number}) => ({
-    key: `${d.seriesIndex ?? 0}-${d.index ?? 0}`,
+  /** Props for one hit target. `box` is the rectangle to cover, in chart pixels. No `key`: React warns when a
+   *  key arrives inside a spread, so the caller passes its own on `<ChartHit key=… {...hitProps(…)} />`. */
+  const hitProps = React.useCallback((d: ChartDatum, box: {x: number; y: number; w: number; h: number}) => {
+    // 48dp in each axis, M3's minimum touch target, grown evenly around the mark so it stays centred on it.
+    const w = Math.max(MIN_TARGET, box.w), h = Math.max(MIN_TARGET, box.h);
+    return {
     onPressIn: () => show(d, box.x + box.w / 2, box.y),
-    onPressOut: () => { hide(); onSelect?.(d); },
+    // Selection is the press itself (pointer, Enter or Space). A bare press-out also ends a scroll that started on
+    // a mark, so it only hides the tooltip.
+    onPress: () => onSelect?.(d),
+    onPressOut: hide,
     onPointerEnter: () => show(d, box.x + box.w / 2, box.y),
     onPointerLeave: hide,
     onFocus: () => show(d, box.x + box.w / 2, box.y),
     onBlur: hide,
     accessibilityRole: 'button' as const,
     accessibilityLabel: describe(d),
-    // A minimum of 24 in each axis: WCAG 2.5.8's target size, and the smallest a chart mark can be and
-    // still be hit. Charts pass their real slot when it is larger.
-    style: [styles.hit, {left: box.x, top: box.y, width: Math.max(24, box.w), height: Math.max(24, box.h)}],
-  }), [show, hide, onSelect, describe]);
+    style: [styles.hit, {left: box.x - (w - box.w) / 2, top: box.y - (h - box.h) / 2, width: w, height: h}],
+    };
+  }, [show, hide, onSelect, describe]);
 
   return {active, hitProps, describe, hide, interactive: !!onSelect};
 }
