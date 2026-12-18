@@ -23,6 +23,9 @@ export async function copyText(value, env = globalThis) {
     }
   }
   if (doc && typeof doc.createElement === 'function' && doc.body && typeof doc.execCommand === 'function') {
+    /* `select()` moves focus into the textarea, and removing it drops focus to the body: a keyboard user who
+       pressed the copy button would lose their place. Focus goes back to whatever had it. */
+    const previous = doc.activeElement;
     const area = doc.createElement('textarea');
     area.value = value;
     area.setAttribute('readonly', '');
@@ -37,6 +40,7 @@ export async function copyText(value, env = globalThis) {
       return false;
     } finally {
       doc.body.removeChild(area);
+      if (previous && previous !== doc.body && typeof previous.focus === 'function') previous.focus({preventScroll: true});
     }
   }
   return null;

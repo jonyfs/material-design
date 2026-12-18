@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
+import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
@@ -209,6 +209,10 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
             <G key={si}>
               <Path d={stepPath(s.data)} fill="none" stroke={U.seriesColor(colors, si)} strokeWidth={2.5}
                 strokeLinejoin="miter" {...U.dashAttr(si)} />
+              {/* `points` marks the samples themselves, so a reader can tell a reading from the held stretch after it. */}
+              {points ? s.data.map((v, i) => (
+                <Circle key={i} cx={sx(i)} cy={sy(v)} r={3} fill={U.seriesColor(colors, si)} />
+              )) : null}
             </G>
           ))}
         </Svg>
