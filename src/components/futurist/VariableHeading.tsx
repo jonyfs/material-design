@@ -1,5 +1,5 @@
 import React from 'react';
-import {Text, Animated, Platform, StyleSheet} from '../../rn';
+import {Text, Animated, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 
 /**
@@ -45,6 +45,9 @@ const styles = StyleSheet.create({
 export function VariableHeading({children, trigger = 'press', axes, style}: VariableHeadingProps) {
   const {colors, typescale} = useTheme();
   const web = Platform.OS === 'web';
+  /* Reduced motion keeps the axis change but drops the 350 ms morph, as native already snaps. */
+  const reduced = useReducedMotion();
+  const transition = reduced ? 'none' : 'font-variation-settings 350ms cubic-bezier(.2,0,0,1)';
   const [active, setActive] = React.useState(false);
   const [scrollAxes, setScrollAxes] = React.useState<{wght: number; wdth: number; slnt: number} | null>(null);
 
@@ -69,14 +72,14 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
       ? {
           fontFamily: `'${WEB_FAMILY}', ${typescale?.brand?.fontFamily || 'sans-serif'}`,
           fontVariationSettings: `'wght' ${live.wght}, 'wdth' ${live.wdth ?? 100}, 'slnt' ${live.slnt ?? 0}`,
-          transition: 'font-variation-settings 350ms cubic-bezier(.2,0,0,1)',
+          transition,
         }
       : {fontWeight: snapWeight(live.wght)}
     : web
     ? {
         fontFamily: `'${WEB_FAMILY}', ${typescale?.brand?.fontFamily || 'sans-serif'}`,
         fontVariationSettings: `'wght' 400, 'wdth' 100, 'slnt' 0`,
-        transition: 'font-variation-settings 350ms cubic-bezier(.2,0,0,1)',
+        transition,
       }
     : {fontWeight: '400'};
 

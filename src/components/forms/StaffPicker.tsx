@@ -32,7 +32,7 @@ export interface StaffPickerProps {
 
 export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId, anyLabel = 'Anyone', labels = {}, style}: StaffPickerProps) {
   const L = {firstFree: 'First free', yourLast: 'Your last', ...labels};
-  const {colors, typescale} = useTheme();
+  const {colors, typescale, state} = useTheme();
   const ids = [null, ...staff.map((p) => p.id)];
   /* ARIA radio group: one tab stop (the selected radio), arrows move focus and select. */
   const roving = useRovingFocus(ids.length, {active: Math.max(0, ids.indexOf(selected)), isDisabled: (i) => i > 0 && !!staff[i - 1]?.unavailable, onMove: (i) => onSelect?.(ids[i] ?? null)});
@@ -40,6 +40,7 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
     const on = selected === id;
     const idx = ids.indexOf(id);
     const rv = roving(idx);
+    const fade = disabled ? {opacity: state.disabledContent} : null;
     return (
       <Pressable
         key={id ?? 'any'}
@@ -53,10 +54,12 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
         aria-disabled={disabled || undefined}
         accessibilityState={{checked: on, disabled}}
         accessibilityLabel={name + (sub ? ', ' + sub : '')}
-        style={[styles.item, disabled ? {opacity: 0.38} : null]}>
-        <View style={[styles.ring, {borderColor: on ? colors.primary : 'transparent'}]}>{node}</View>
-        <Text style={[typescale.labelLarge, styles.center, {color: on ? colors.primary : colors.onSurface}]}>{name}</Text>
-        {sub ? <Text style={[typescale.labelSmall, styles.center, {color: colors.onSurfaceVariant}]}>{sub}</Text> : null}
+        style={styles.item}>
+        {/* Disabled is the M3 tone, not a faded root (#210): avatar, name and reason are on-surface content at 38%,
+            each faded once, so the focus ring on the item stays at full strength. */}
+        <View style={[styles.ring, {borderColor: on && !disabled ? colors.primary : 'transparent'}, fade]}>{node}</View>
+        <Text style={[typescale.labelLarge, styles.center, {color: disabled ? colors.onSurface : on ? colors.primary : colors.onSurface}, fade]}>{name}</Text>
+        {sub ? <Text style={[typescale.labelSmall, styles.center, {color: disabled ? colors.onSurface : colors.onSurfaceVariant}, fade]}>{sub}</Text> : null}
       </Pressable>
     );
   };
