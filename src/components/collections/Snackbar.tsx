@@ -3,6 +3,7 @@ import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
 import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
+import {Icon} from '../core/Icon';
 
 /**
  * Snackbar — a brief message at the edge of the screen, optionally with one action.
@@ -85,7 +86,7 @@ export function Snackbar({
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
           style={styles.closeHit}>
-          <Text style={{color: colors.inverseOnSurface, fontSize: 18, lineHeight: 20}}>×</Text>
+          <Icon name="close" color={colors.inverseOnSurface} />
         </Pressable>
       ) : null}
     </View>

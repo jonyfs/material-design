@@ -1,5 +1,7 @@
+import {expect, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
+import {expectFiniteChart} from '../../testing/expectFiniteChart';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {LineChart, AreaChart, Sparkline} from './LineChart';
 import {revenueSeries, months, manyPointsSeries, manyLabels, sparkData} from './sampleData';
@@ -35,6 +37,55 @@ export const AutoBaseline: Story = {args: {baseline: 'auto'}};
 export const ColorOnly: Story = {args: {distinguishBy: 'color'}};
 export const ManyPoints: Story = {args: {series: manyPointsSeries, labels: manyLabels, title: 'Daily active users'}};
 export const LongLabels: Story = {args: {labels: months.map(m => `${m} fiscal period`)}};
+/**
+ * A narrow range away from zero: the y labels need a decimal ("1002.5"), and the gutter is sized for the labels
+ * it prints. It was sized for "1k", so every label was clipped to "10…".
+ */
+export const NarrowRangeAxis: Story = {
+  args: {series: [{label: 'Index', data: [1000, 1004, 1003, 1008, 1010]}], labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], baseline: 'auto', unit: '', title: 'Index level'},
+  play: async ({canvasElement}) => {
+    const label = await within(canvasElement).findByText('1002.5');
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  },
+};
+/** Path start commands per drawn line: a gap is a second `M`, a line that vanished has none. */
+const moves = (el: HTMLElement) => [...el.querySelectorAll('path[fill="none"]')].map(p => (p.getAttribute('d')?.match(/M/g) || []).length);
+
+/**
+ * Missing values (null, NaN) are gaps. They printed "NaN" into the path, which the renderer drops, so the
+ * whole series vanished; null was read as zero by the scale and dipped the line to the axis.
+ */
+export const MissingValues: Story = {
+  args: {series: [{label: 'Sensor', data: [12, 14, null, 15, NaN, 13, 16]}], labels: ['1', '2', '3', '4', '5', '6', '7'],
+    baseline: 'auto', points: true, unit: '', title: 'Readings'},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(moves(canvasElement)).toEqual([3]);
+    await expect(canvasElement.querySelectorAll('circle')).toHaveLength(5);
+    await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toBe('Readings. Sensor: up from 12 to 16, low 12, high 16.');
+  },
+};
+/** The same gaps on a smooth, filled area: each run is closed to the baseline on its own. */
+export const MissingValuesArea: Story = {
+  args: {...MissingValues.args, area: true, curve: 'smooth', baseline: 'zero'},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    const area = canvasElement.querySelector('path[fill-opacity="0.16"]');
+    await expect((area?.getAttribute('d')?.match(/Z/g) || []).length).toBe(3);
+  },
+};
+/** A second series longer than the first stays inside the plot: the x scale spans the longest one. */
+export const UnequalLengths: Story = {
+  args: {series: [{label: 'Plan', data: [10, 12, 14]}, {label: 'Actual', data: [9, 11, 15, 16, 18, 21]}], labels: [], points: true, unit: '', title: 'Plan vs actual'},
+  render: (args) => <View style={{width: 320}}><LineChart {...args} /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('circle')).toHaveLength(9)); // the legend draws before the plot
+    await expectFiniteChart(canvasElement);
+    const svgW = Number(canvasElement.querySelector('svg')?.getAttribute('width'));
+    const xs = [...canvasElement.querySelectorAll('circle')].map(c => Number(c.getAttribute('cx')));
+    await expect(Math.max(...xs)).toBeLessThanOrEqual(svgW);
+  },
+};
 export const Empty: Story = {args: {series: [], labels: []}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 export const Area: Story = {render: () => <AreaChart series={revenueSeries} labels={months} curve="smooth" title="Monthly revenue" />};
@@ -43,6 +94,24 @@ export const SparklineDefault: Story = {render: () => <Sparkline data={sparkData
 export const SparklineLine: Story = {render: () => <Sparkline data={sparkData} area={false} width={160} height={48} accent="tertiary" />};
 export const SparklineError: Story = {render: () => <Sparkline data={[14, 12, 13, 9, 8, 6, 7, 4]} accent="error" />};
 export const SparklineEmpty: Story = {render: () => <Sparkline data={[]} />};
+/** A missing last value: the line breaks and the end dot sits on the latest real value. */
+export const SparklineMissing: Story = {
+  render: () => <Sparkline data={[4, 6, null, 7, 9, NaN]} />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(canvasElement.querySelector('circle')?.getAttribute('cx')).not.toBeNull();
+  },
+};
+/** A rise then a plateau: the smooth curve stays inside the box instead of bulging past the top and clipping. */
+export const SparklinePlateau: Story = {
+  render: () => <Sparkline data={[0, 10, 10, 10, 0]} area={false} height={32} />,
+  play: async ({canvasElement}) => {
+    const d = canvasElement.querySelector('path')?.getAttribute('d') ?? '';
+    const ys = [...d.matchAll(/(-?\d+\.\d+) (-?\d+\.\d+)/g)].map(m => Number(m[2]));
+    await expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    await expect(Math.max(...ys)).toBeLessThanOrEqual(32);
+  },
+};
 
 /** Locks the narrow case: labels thin out and the y gutter holds, instead of every label wrapping or overlapping. */
 export const Narrow: Story = {

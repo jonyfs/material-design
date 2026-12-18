@@ -2,6 +2,7 @@ import React from 'react';
 import {View, useWindowDimensions} from 'react-native';
 import {Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
+import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
@@ -357,5 +358,36 @@ export const FocusHandBackStrictMode: Story = {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
     await expect(trigger).toHaveFocus();
+  },
+};
+
+function KeyboardDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
+  const [open, setOpen] = React.useState(false);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Open dialog</Button>
+      <Button variant="text" onPress={() => {}}>Behind the dialog</Button>
+      <ThemedText>{'dismiss calls: ' + calls}</ThemedText>
+      <Dialog {...args} open={open} onDismiss={() => { setCalls((c) => c + 1); setOpen(false); }}
+        actions={<><Button variant="text" onPress={() => setOpen(false)}>Keep editing</Button><Button variant="text" onPress={() => setOpen(false)}>Discard draft</Button></>}>
+        <ThemedText>Your unsaved changes will be lost.</ThemedText>
+      </Dialog>
+    </Stage>
+  );
+}
+
+/** The modal keyboard contract (#227): reached by Tab, focus moves in, stays in (also after a click on its text), Escape closes once, focus returns. */
+export const KeyboardFocusContract: Story = {
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await expectModalKeyboard({
+      trigger: await canvas.findByRole('button', {name: 'Open dialog'}),
+      findSurface: async () => (await canvas.findByText('Your unsaved changes will be lost.')).closest('[aria-modal="true"]') as HTMLElement,
+      innerText: () => canvas.getByText('Your unsaved changes will be lost.'),
+      dismissCalls: () => Number(/\d+/.exec(canvas.getByText(/^dismiss calls:/).textContent ?? '')![0]),
+      step,
+    });
   },
 };

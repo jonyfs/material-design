@@ -4,10 +4,13 @@ import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {dialTickAt} from './dialHit.js';
+import {normalizeTime, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {shape as shapeTokens} from '../../theme/tokens.js';
 import {StateLayer} from '../StateLayer';
+import {Icon} from '../core/Icon';
+import {TouchTarget, useSlop} from '../TouchTarget';
 import type {PressState} from '../pressState';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -89,19 +92,27 @@ const styles = StyleSheet.create({
   tick: {position: 'absolute', width: 40, height: 40, borderRadius: shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center'},
 });
 
-export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial', onChange, onCancel, onConfirm, style}: TimePickerProps) {
+export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period = 'AM', mode = 'dial', onChange, onCancel, onConfirm, style}: TimePickerProps) {
   const {colors, typescale} = useTheme();
   const [unit, setUnit] = React.useState('hour');
   const [entry, setEntry] = React.useState(mode);
-  const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>({hour, minute, period});
+  /* Cancel and OK are 40dp text buttons, at least 48dp wide: reach 48dp tall with 4dp above and below, never sideways
+     into each other. hitSlop does it on device; TouchTarget on the web, where hitSlop is ignored. */
+  const actionSlop = useSlop(48, 40, {x: 0, y: 4});
+  /* Props are normalized (timeValue.ts): hour 1-12, minute 0-59, period AM or PM; NaN falls back to the default.
+     Not through `set`, so normalizing never fires onChange on its own. */
+  const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>(() => normalizeTime({hour, minute, period}));
   /* Seeded once, then it ignored new props; a parent that reset the time saw no change. */
-  React.useEffect(() => { setSt({hour, minute, period}); }, [hour, minute, period]);
+  React.useEffect(() => { setSt(normalizeTime({hour, minute, period})); }, [hour, minute, period]);
   const set = (patch: Partial<typeof st>) => { const n = {...st, ...patch}; setSt(n); onChange?.(n); };
 
   const ring = unit === 'hour'
     ? Array.from({length: 12}, (_, i) => i + 1)
     : Array.from({length: 12}, (_, i) => i * 5);
-  const activeValue = unit === 'hour' ? st.hour : st.minute;
+  /* A minute between ticks (32) keeps its value; the dial highlights the nearest tick (30) so one number is always
+     marked. Only a tick equal to the value reports pressed: "Minute 30, pressed" at 32 would be the wrong state. */
+  const exactValue = unit === 'hour' ? st.hour : st.minute;
+  const activeValue = unit === 'hour' ? st.hour : nearestMinuteTick(st.minute);
   /* One touch surface for the whole dial: a press that misses a number's own box goes to the nearest number. Each
      number keeps its 40dp box; no number reaches into a neighbour, so nothing is stolen. Measured on the dial's own width. */
   const [dialWidth, setDialWidth] = React.useState(0);
@@ -139,7 +150,8 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
           </>
         ) : (
           <>
-            <UnitInput value={st.hour} min={1} max={12} label="Hour" onCommit={(n) => set({hour: n})} />
+            {/* min 0 so a typed 00 reaches normalizeTime, which reads it as 12, like the `hour` prop. */}
+            <UnitInput value={st.hour} min={0} max={12} label="Hour" onCommit={(n) => set({hour: normalizeTime({hour: n}).hour})} />
             <Text style={[styles.colon, {color: colors.onSurface, marginBottom: 22}]}>:</Text>
             <UnitInput value={st.minute} min={0} max={59} label="Minute" onCommit={(n) => set({minute: n})} />
           </>
@@ -163,9 +175,10 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
           {ring.map((v, i) => {
             const a = (i * 30 - 90) * Math.PI / 180;
             const on = v === activeValue;
+            const pressedNow = v === exactValue;
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
-                accessibilityRole="button" accessibilityState={{selected: on}} {...webProps({...webAria({pressed: on}), dataSet: {mdDialTick: ''}})} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + pad(v)}
+                accessibilityRole="button" accessibilityState={{selected: pressedNow}} {...webProps({...webAria({pressed: pressedNow}), dataSet: {mdDialTick: '', ...(on ? {mdDialMark: ''} : {})}})} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + pad(v)}
                 style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 {({pressed, hovered, focused}: PressState) => (<>
                   <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shapeTokens.largeIncreased} pressed={pressed} hovered={hovered} focused={focused} />
@@ -181,18 +194,20 @@ export function TimePicker({hour = 9, minute = 30, period = 'AM', mode = 'dial',
           accessibilityLabel={entry === 'dial' ? 'Switch to keyboard entry' : 'Switch to dial'} style={{width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}}>
           {({pressed, hovered, focused}: PressState) => (<>
             <StateLayer color={colors.onSurfaceVariant} radius={24} pressed={pressed} hovered={hovered} focused={focused} />
-            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'dial' ? 'keyboard' : 'schedule'}</Text>
+            <Icon name={entry === 'dial' ? 'keyboard' : 'schedule'} size={24} color={colors.onSurfaceVariant} />
           </>)}
         </Pressable>
         <View style={{flex: 1}} />
-        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}>
+        <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={actionSlop} style={{height: 40, minWidth: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center'}}>
           {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={actionSlop} />
             <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={[typescale.labelLarge, {color: colors.primary}]}>Cancel</Text>
           </>)}
         </Pressable>
-        <Pressable onPress={() => onConfirm?.(st)} accessibilityRole="button" hitSlop={{top: 4, bottom: 4, left: 0, right: 0}} style={{height: 40, paddingHorizontal: 12, justifyContent: 'center'}}>
+        <Pressable onPress={() => onConfirm?.(st)} accessibilityRole="button" hitSlop={actionSlop} style={{height: 40, minWidth: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center'}}>
           {({pressed, hovered, focused}: PressState) => (<>
+            <TouchTarget slop={actionSlop} />
             <StateLayer color={colors.primary} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={[typescale.labelLarge, {color: colors.primary}]}>OK</Text>
           </>)}

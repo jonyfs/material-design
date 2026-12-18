@@ -78,7 +78,9 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
     return (
       <View accessibilityRole="navigation" accessibilityLabel={L.navigation} onLayout={measure} style={[styles.row, style]}>
         {prev}
-        <Text style={[typescale.bodyMedium, styles.count, {color: colors.onSurface}]}>{L.summary(page, pageCount)}</Text>
+        {/* A polite live region: the summary is the only thing that changes on a page turn, so without it a screen-reader
+            user presses Next and hears nothing about where they are. */}
+        <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, styles.count, {color: colors.onSurface}]}>{L.summary(page, pageCount)}</Text>
         {next}
       </View>
     );
