@@ -89,8 +89,10 @@ export interface PictogramChartProps {
  * repeating a fixed-size one, which encodes by area and misleads by the square — so this repeats, and the
  * final partial glyph is clipped rather than shrunk, keeping every whole glyph the same size.
  */
-export function PictogramChart({rows = [], per = 100, glyph = 'circle', size = 16, unit = '', title, accessibilityLabel, style}: PictogramChartProps) {
+export function PictogramChart({rows = [], per: perProp = 100, glyph = 'circle', size = 16, unit = '', title, accessibilityLabel, style}: PictogramChartProps) {
   const {colors, typescale} = useTheme();
+  // A unit of 0 or less means an infinite row of glyphs (Array.from threw); fall back to the default unit.
+  const per = perProp > 0 && Number.isFinite(perProp) ? perProp : 100;
   const gap = 4;
   const maxGlyphs = Math.max(1, ...rows.map(r => Math.ceil(r.value / per)));
   const w = maxGlyphs * (size + gap);
