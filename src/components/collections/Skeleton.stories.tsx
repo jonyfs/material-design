@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {Animated} from 'react-native';
 import {countAnimated, wait} from '../../testing/motionProbe';
-import {Skeleton} from './Skeleton';
+import {Skeleton, SkeletonGroup} from './Skeleton';
 
 const meta = {
   title: 'Collections/Skeleton',
@@ -46,5 +46,23 @@ export const PulsesUnderFullMotion: Story = {
   play: async ({canvasElement}) => {
     await expect(spy.calls.loop).toBeGreaterThan(0);
     for (const o of opacities(canvasElement)) await expect(Number(o)).not.toBeCloseTo(0.75, 2);
+  },
+};
+
+/* #232: inside a SkeletonGroup the bars share the group's pulse, so a group of four runs one loop, not five. */
+export const GroupRunsOneLoop: Story = {
+  globals: {motion: 'full'},
+  beforeEach: spyLoop,
+  render: (args) => (
+    <SkeletonGroup label="Loading profile">
+      <Skeleton variant="circle" width={40} />
+      <Skeleton {...args} />
+      <Skeleton variant="text" lines={2} />
+      <Skeleton variant="rect" width={240} />
+    </SkeletonGroup>
+  ),
+  play: async () => {
+    await wait(100);
+    await expect(spy.calls.loop).toBe(1);
   },
 };

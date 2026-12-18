@@ -70,12 +70,25 @@ export function Breadcrumbs({items = [], maxItems = 4, lastIsCurrent = true, lab
   const collapse = !expanded && items.length > maxItems;
   const first = items[0];
   const shown: (Crumb | 'more')[] = collapse && first ? [first, 'more', ...items.slice(-2)] : items;
+  /* Links by their index in `items`. Pressing "…" unmounts it, and focus would fall to the page body; so once the trail
+     has expanded, focus goes to the first revealed crumb that is a link, else the next link to its right. When no
+     crumb after the root is a link there is nothing focusable to land on and focus is left where the browser puts it. */
+  const links = React.useRef<Record<number, {focus?: () => void} | null>>({});
+  React.useEffect(() => {
+    if (!expanded) return;
+    for (let i = 1; i < items.length; i++) {
+      const node = links.current[i];
+      if (items[i]?.onPress && node?.focus) { node.focus(); return; }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded]);
 
   return (
     <View role="navigation" aria-label={L.navigation} style={style}>
       <View role="list" style={styles.row}>
         {shown.map((c, i) => {
           const current = lastIsCurrent && i === shown.length - 1;
+          const at = collapse && i > 1 ? items.length - (shown.length - i) : i;
           return (
             <View key={c === 'more' ? 'more' : c.label + i} style={styles.cell} role="listitem">
               {i > 0 ? <Icon name={sep} size={18} color={colors.onSurfaceVariant} /> : null}
@@ -93,7 +106,7 @@ export function Breadcrumbs({items = [], maxItems = 4, lastIsCurrent = true, lab
               ) : current ? (
                 <Text aria-current="page" style={[typescale.bodyMedium, {color: colors.onSurface, fontWeight: '500'}]}>{c.label}</Text>
               ) : c.onPress ? (
-                <Pressable onPress={c.onPress} accessibilityRole="link" style={styles.link}>
+                <Pressable ref={(n: {focus?: () => void} | null) => { links.current[at] = n; }} onPress={c.onPress} accessibilityRole="link" style={styles.link}>
                   {({pressed, hovered, focused}: PressState) => (<>
                   <StateLayer color={colors.primary} radius={4} pressed={pressed} hovered={hovered} focused={focused} />
                   <Text style={[typescale.bodyMedium, {color: colors.primary}]}>{c.label}</Text>
