@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LABELS, readBlock, writeBlock, lockDecision, fingerprintHash, sarifExit, harvestable,
-  issueBody, dedupe, pickCandidates, orphans, mergeReport, envCheck,
+  issueBody, dedupe, takeWithinCap, pickCandidates, orphans, mergeReport, envCheck,
 } from './issue-cycle.mjs';
 
 const H = 3600_000;
@@ -113,6 +113,14 @@ test('dedupe drops findings already filed, open or closed, and repeats within on
   assert.deepEqual(dedupe([a, b, b2], existing, seen).map((f) => f.id), ['F2']);
   assert.ok(seen.has('b'.repeat(64)));
   assert.deepEqual(dedupe([b], existing, seen), []);
+});
+
+test('takeWithinCap files what fits and keeps the PR open when findings remain', () => {
+  // A PR with more findings than the cap must still make progress: dedupe skips the filed ones next run.
+  assert.deepEqual(takeWithinCap([1, 2, 3, 4, 5, 6, 7], 0, 5), {take: [1, 2, 3, 4, 5], complete: false});
+  assert.deepEqual(takeWithinCap([1, 2], 4, 5), {take: [1], complete: false});
+  assert.deepEqual(takeWithinCap([1, 2], 3, 5), {take: [1, 2], complete: true});
+  assert.deepEqual(takeWithinCap([], 5, 5), {take: [], complete: true});
 });
 
 // ---- candidates ------------------------------------------------------------------------------

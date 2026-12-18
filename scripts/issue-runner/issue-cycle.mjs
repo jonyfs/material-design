@@ -119,6 +119,13 @@ export function dedupe(findings, existing, seen) {
   return out;
 }
 
+// Files what fits under the per-run issue cap. `complete: false` keeps the cursor on that PR; the
+// next run's dedupe skips what was filed, so a PR with more findings than the cap still progresses.
+export function takeWithinCap(todo, used, cap) {
+  const room = Math.max(0, cap - used);
+  return {take: todo.slice(0, room), complete: todo.length <= room};
+}
+
 // ---- candidates ------------------------------------------------------------------------------
 
 const names = (i) => (i.labels ?? []).map((l) => l.name ?? l);
@@ -266,6 +273,8 @@ function cmdHarvest(args) {
   const {harvest_cursor: since} = cmdCursor([]);
   const prs = ghJson('pr', 'list', '--state', 'merged', '--search', `merged:>${since}`, '--limit', '200',
     '--json', 'number,mergedAt,closingIssuesReferences').sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt));
+  // gh returns the newest first, so a full page may have dropped the oldest: never advance past them.
+  if (prs.length === 200) throw new Error('200 or more pull requests merged since the cursor: move harvest_cursor forward by hand');
   const existing = allFromReviewBodies();
   const seen = new Set();
   const report = {created: [], skipped: [], stopped: null, cursor: since};
@@ -280,14 +289,15 @@ function cmdHarvest(args) {
     if (action === 'stop') { report.stopped = `#${pr.number}: export-sarif exit ${x.code}`; break; }
     if (action === 'skip') { report.skipped.push(pr.number); report.cursor = pr.mergedAt; continue; }
     const todo = dedupe(harvestable(JSON.parse(x.out), {depthOne}), existing, seen);
-    if (report.created.length + todo.length > cap) { report.stopped = `issue cap ${cap} reached before #${pr.number}`; break; }
-    for (const f of todo) {
+    const {take, complete} = takeWithinCap(todo, report.created.length, cap);
+    for (const f of take) {
       if (dry) { report.created.push({pr: pr.number, finding: f.id, dryRun: true}); continue; }
       const r = sh('gh', ['issue', 'create', '--title', `review finding: ${f.claim.slice(0, 70)}`,
         '--label', 'from-review', '--body-file', '-'], {input: issueBody(f, pr.number)});
       if (r.code !== 0) throw new Error(`could not create the issue for ${f.id} of #${pr.number}: ${r.err}`);
       report.created.push({pr: pr.number, finding: f.id, url: r.out});
     }
+    if (!complete) { report.stopped = `issue cap ${cap} reached inside #${pr.number}`; break; }
     report.cursor = pr.mergedAt;
   }
   if (!dry && report.cursor !== since) cmdCursor(['set', report.cursor]);
