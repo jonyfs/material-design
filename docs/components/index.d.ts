@@ -1690,6 +1690,8 @@ export interface SegmentedListProps {
   items?: SegItem[];
   selectedIndex?: number;
   onSelect?: (index: number) => void;
+  /** Accessible name of the group. Required in practice when `selectedIndex` is set (an unnamed radiogroup). */
+  accessibilityLabel?: string;
   style?: object;
 }
 
