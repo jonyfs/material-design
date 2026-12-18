@@ -5,6 +5,7 @@ import {SegmentedButton} from './SegmentedButton';
 import {narrow, narrowRtl} from './storyFrames';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {View, Pressable, Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const segments = [
@@ -129,10 +130,11 @@ export const WarnsForUnnamedIconSegment: Story = {
   },
   render: (args) => {
     const [n, setN] = React.useState(0);
+    const {colors} = useTheme();
     return (
       <View>
         <SegmentedButton {...args} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text style={{color: colors.onSurface}}>{`Rerender ${n}`}</Text></Pressable>
       </View>
     );
   },
