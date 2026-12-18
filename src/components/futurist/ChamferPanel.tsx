@@ -32,11 +32,18 @@ const styles = StyleSheet.create({
   body: {paddingVertical: 20, paddingHorizontal: 24},
 });
 
-/** The bevel outline, as a closed path in the measured box. */
-function chamferPath(w: number, h: number, cut: number, all: boolean) {
+const EDGE_WIDTH = 1;
+
+/**
+ * The bevel outline, as a closed path in the measured box, inset by `inset` on every side. An SVG
+ * stroke is centred on the path, so a path on the viewBox edge would lose half its stroke to the
+ * clip; insetting by half the stroke width keeps the whole stroke inside the box.
+ */
+function chamferPath(w: number, h: number, cut: number, all: boolean, inset: number) {
+  const l = inset, t = inset, r = w - inset, b = h - inset;
   return all
-    ? `M${cut} 0 L${w - cut} 0 L${w} ${cut} L${w} ${h - cut} L${w - cut} ${h} L${cut} ${h} L0 ${h - cut} L0 ${cut} Z`
-    : `M${cut} 0 L${w} 0 L${w} ${h - cut} L${w - cut} ${h} L0 ${h} L0 ${cut} Z`;
+    ? `M${l + cut} ${t} L${r - cut} ${t} L${r} ${t + cut} L${r} ${b - cut} L${r - cut} ${b} L${l + cut} ${b} L${l} ${b - cut} L${l} ${t + cut} Z`
+    : `M${l + cut} ${t} L${r} ${t} L${r} ${b - cut} L${r - cut} ${b} L${l} ${b} L${l} ${t + cut} Z`;
 }
 
 export function ChamferPanel({
@@ -61,10 +68,10 @@ export function ChamferPanel({
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Svg width={box.width} height={box.height} viewBox={`0 0 ${box.width} ${box.height}`}>
             <Path
-              d={chamferPath(box.width, box.height, cut, corners === 'all')}
+              d={chamferPath(box.width, box.height, cut, corners === 'all', edge ? EDGE_WIDTH / 2 : 0)}
               fill={colors.surfaceContainer}
               stroke={edge ? colors.primary : 'none'}
-              strokeWidth={edge ? 1 : 0}
+              strokeWidth={edge ? EDGE_WIDTH : 0}
             />
           </Svg>
         </View>
