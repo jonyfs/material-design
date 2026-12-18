@@ -28,13 +28,17 @@ export interface CommandPaletteProps {
   emptyText?: string;
   /** Accessible name of the backdrop button that closes the palette. */
   closeLabel?: string;
+  /** Accessible name of the palette dialog. */
+  label?: string;
+  /** Visible hint for the key that closes the palette. */
+  escapeHint?: string;
   style?: object;
 }
 
 const fold = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let uid = 0;
 
-export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', closeLabel = 'Close command palette', style}: CommandPaletteProps) {
+export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', closeLabel = 'Close command palette', label = 'Command palette', escapeHint = 'Esc', style}: CommandPaletteProps) {
   const {colors, typescale, shape, elevation} = useTheme();
   const [q, setQ] = React.useState('');
   const [hi, setHi] = React.useState(0);
@@ -87,7 +91,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
       {/* The scrim token at the M3 32% scrim opacity, as Dialog does; the panel stays opaque. */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} tabIndex={-1} />
-      <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label="Command palette"
+      <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label={label}
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>
         <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]}>
           <Icon name="search" size={22} color={colors.onSurfaceVariant} />
@@ -97,7 +101,7 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
             placeholder={placeholder} placeholderTextColor={colors.onSurfaceVariant}
             role="combobox" aria-expanded aria-controls={id} aria-activedescendant={list[hi] ? id + '-' + hi : undefined}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
-          <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>Esc</Text>
+          <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{escapeHint}</Text>
         </View>
         <ScrollView ref={scroller} onScroll={(e: {nativeEvent: {contentOffset: {y: number}}}) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {

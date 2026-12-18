@@ -118,6 +118,16 @@ export const CloseLabelOverride: Story = {
   },
 };
 
+/** The dialog's accessible name and the Escape key hint are props, so an app can translate them. */
+export const TranslatedLabels: Story = {
+  args: {label: 'Quick actions', escapeHint: 'Esc key'},
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    await expect(panel).toHaveAccessibleName('Quick actions');
+    await expect(within(panel).getByText('Esc key')).toBeTruthy();
+  },
+};
+
 /** Web: hover and press tint a command row with the state-layer tokens. The keyboard-active row is covered by ActiveRow. */
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {

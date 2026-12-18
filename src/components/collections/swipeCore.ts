@@ -15,3 +15,28 @@ export function swipeSettle(dx: number, open: boolean, reveal: number, rtl: bool
   const p = Math.abs(swipeOffset(dx, open, reveal, rtl));
   return p > reveal / 2 ? (rtl ? reveal : -reveal) : 0;
 }
+
+type Gesture = {dx: number; dy?: number};
+export interface SwipeResponderOptions {
+  open: boolean;
+  reveal: number;
+  rtl: boolean;
+  setValue: (x: number) => void;
+  snap: (to: number) => void;
+}
+
+/**
+ * The PanResponder config for a row. A claimed horizontal swipe is kept (a parent ScrollView asking for it
+ * mid-swipe is refused), and if the system takes it anyway the row settles by the same threshold as a release,
+ * so it is never left at a partial offset with `open` out of sync.
+ */
+export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeResponderOptions) {
+  const settle = (_: unknown, g: Gesture) => snap(swipeSettle(g.dx, open, reveal, rtl));
+  return {
+    onMoveShouldSetPanResponder: (_: unknown, g: Gesture) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy ?? 0),
+    onPanResponderMove: (_: unknown, g: Gesture) => setValue(swipeOffset(g.dx, open, reveal, rtl)),
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderRelease: settle,
+    onPanResponderTerminate: settle,
+  };
+}

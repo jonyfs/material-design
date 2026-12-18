@@ -48,3 +48,22 @@ export const PressableRowKeyboard: Story = {
     expect(args.onRowPress).toHaveBeenCalledTimes(1);
   },
 };
+
+/** Every body row is at least 48dp tall: a pressable row is a touch target, and 44 was under the M3 minimum. */
+export const RowTargetSize: Story = {
+  args: {onRowPress: fn()},
+  play: async ({canvasElement}) => {
+    const rows = [...canvasElement.querySelectorAll<HTMLElement>('[role="row"]')].slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
+  },
+};
+
+/** With no title the table still has a name, so a screen reader does not announce an unnamed table. */
+export const Untitled: Story = {
+  args: {title: undefined},
+  play: async ({canvasElement}) => {
+    const table = canvasElement.querySelector('[role="table"]');
+    expect(table?.getAttribute('aria-label')).toBeTruthy();
+  },
+};
