@@ -35,6 +35,14 @@ export const Contour: Story = {render: () => <ContourChart points={clusterPoints
 export const ContourFine: Story = {render: () => <ContourChart points={clusterPoints} levels={8} grid={34} accent="secondary" />};
 export const ContourEmpty: Story = {render: () => <ContourChart points={[]} />};
 export const Quadrant: Story = {render: () => <QuadrantChart points={quadrantPoints} xLabel="Effort" yLabel="Impact" quadrantLabels={['Quick wins', 'Big bets', 'Fill-ins', 'Money pits']} midX={50} midY={50} title="Feature prioritisation" />};
+/** `xLabel` and `yLabel` name the axes; without them the four regions have no stated dimensions. */
+export const QuadrantAxisLabels: Story = {
+  render: () => <QuadrantChart points={quadrantPoints} xLabel="Effort" yLabel="Impact" midX={50} midY={50} title="Feature prioritisation" />,
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByText('Effort')).toBeVisible();
+    await expect(await within(canvasElement).findByText('Impact')).toBeVisible();
+  },
+};
 export const QuadrantEmpty: Story = {render: () => <QuadrantChart points={[]} />};
 export const Voronoi: Story = {render: () => <VoronoiChart points={quadrantPoints} title="Coverage zones" />};
 export const VoronoiEmpty: Story = {render: () => <VoronoiChart points={[]} />};
