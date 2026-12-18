@@ -88,6 +88,18 @@ export const CollapsesAboveMax: Story = {
   },
 };
 
+/** Pressing "…" removes it, so focus moves to the first crumb it revealed instead of falling to the page body. */
+export const ExpandKeepsFocus: Story = {
+  args: {items: longTrail, maxItems: 4},
+  play: async ({canvasElement}) => {
+    const more = await waitFor(() => within(canvasElement).getByRole('button'));
+    more.focus();
+    more.click();
+    await waitFor(() => expect(crumbLabels(canvasElement)).toHaveLength(7));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Store'));
+  },
+};
+
 /** No items with a negative `maxItems` renders an empty list instead of throwing (the old code read `undefined.label`). */
 export const EmptyWithNegativeMax: Story = {
   args: {items: [], maxItems: -1},
