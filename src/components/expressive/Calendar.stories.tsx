@@ -359,3 +359,21 @@ export const YearPhoneTargets: Story = {
     });
   },
 };
+
+/** Back-to-back 30-minute meetings stack in one column at the default zoom; the short-event minimum does not push them apart. */
+export const BackToBackStack: Story = {
+  args: {
+    height: 640, defaultView: 'day', defaultDate: '2026-11-12',
+    events: [
+      {id: 'b1', title: 'Planning', start: '2026-11-12T09:00:00', end: '2026-11-12T09:30:00', calendarId: 'work'},
+      {id: 'b2', title: 'Retro', start: '2026-11-12T09:30:00', end: '2026-11-12T10:00:00', calendarId: 'work'},
+    ],
+  },
+  play: async ({canvasElement}) => {
+    const a = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Planning')))).getBoundingClientRect();
+    const b = buttonLabelled(canvasElement, (l) => l.startsWith('Retro')).getBoundingClientRect();
+    await expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+    await expect(Math.abs(a.width - b.width)).toBeLessThan(1);
+    await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
+  },
+};

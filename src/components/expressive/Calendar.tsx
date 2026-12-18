@@ -1051,10 +1051,10 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
   const bars = CC.layoutBars(allDay, keys);
   const lanes = bars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
 
-  /* The shortest block still shows its title line: labelLarge's line, 2dp padding above and below, and the 2dp selected
-     border on both edges. The packing uses the same minimum in minutes, so a short event drawn taller than its time
-     moves beside the next one instead of covering it. */
-  const minEventPx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2 + 2 * 2;
+  /* The shortest block still shows its title line: labelLarge's line and 2dp padding above and below (24dp, a 30-minute
+     event at the default zoom, so back-to-back half hours still stack). The packing uses the same minimum in minutes,
+     so a shorter event drawn taller than its time moves beside the next one instead of covering it. */
+  const minEventPx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2;
   const minMinutes = Math.max(20, Math.ceil((minEventPx * 60) / hourHeight));
   /* timed events per column, folded past `maxCols` into a "+N" that opens the day */
   const cols = keys.map((k) => {
