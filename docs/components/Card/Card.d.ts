@@ -7,6 +7,12 @@ export interface CardProps {
    * because on iOS `overflow: 'hidden'` and `shadow*` on the same View cancel out.
    */
   clip?: boolean;
+  /**
+   * Edge-to-edge content above the children, such as a header image. It runs to the card's edges and
+   * is clipped to its corners, while the children keep their 16dp padding. Implies `clip`;
+   * `null`, `undefined` and `false` mean no media.
+   */
+  media?: React.ReactNode;
   accessibilityLabel?: string;
   /** Spoken after the name, for what pressing the card does. Reaches the pressable and the static view; the web gets `aria-description`. */
   accessibilityHint?: string;
