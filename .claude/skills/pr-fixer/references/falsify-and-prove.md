@@ -195,7 +195,7 @@ C2 refused: does not reproduce.
 
 | ID | Severity | Claim | Owner |
 |---|---|---|---|
-| W2 | 🟡 WARNING | refresh path has no test | person |
+| W2 | 🟡 WARNING | no test fails if the refresh-path fix is undone | person |
 
 ```proofs
 [{"command": "pytest tests/auth/test_session.py", "exit_code": 1, "head_sha": "...", "tree_hash": "...", "tool_versions": {"python3": "3.12.4"}, "output_sha256": "..."},
@@ -223,6 +223,9 @@ Rules for the closure comment:
   the first.
 - Status per finding is one of `closed`, `refused`, `escalated`, `open` (not reached). Only the
   reviewer turns `refused` into `refused-accepted` or `refused-rejected`.
+- Comments: one line per review or issue comment the cycle read from `fetch-feedback.py`, with its url
+  and outcome (`fixed in <sha7>`, `declined`, `escalated`, `not acted: author not trusted`). Naming the
+  url is what tells `fetch-feedback.py --pending` the comment was answered.
 - Debt is one table row per item, the same items as the `pr-debt` block of the PR body. A login is
   written without the `@`.
 - The `proofs` block comes last (see "Proof block" below). Avoid a `details` tag, HTML comments other

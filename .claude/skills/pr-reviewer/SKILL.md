@@ -8,7 +8,7 @@ description: >
   (PASSED or BLOCKED) bound to the head commit, with a machine-readable report the pr-fixer skill
   consumes.
 metadata:
-  version: "0.27.0"
+  version: "0.38.0"
 ---
 
 # PR Reviewer
@@ -30,11 +30,17 @@ author reviewing themselves.
   [references/harness-loop.md](references/harness-loop.md) and
   [references/trigger-and-handoff.md](references/trigger-and-handoff.md)).
 - After `pr-fixer` pushes corrections: this skill runs the second pass.
+- Invoked with no target at all (a bare `/pr-reviewer`: no PR number, branch, diff, paste, or words
+  asking for the working tree): every open pull request. Uncommitted work is reviewed only when the
+  person asks for the working tree. The session runs the sweep in
+  [references/harness-loop.md](references/harness-loop.md) ("Sweep: every open pull request"):
+  `scripts/sweep-prs.sh` lists them, conflicts first, and each gets its own loop of fresh
+  sub-agents (a conflict-only fixer first when it conflicts, then this skill, then `pr-fixer` on a
+  BLOCKED verdict).
 - Also works on a local branch diff, the working tree, or a pasted diff; state which checks are
   unavailable for that target ([references/targets-and-context.md](references/targets-and-context.md)).
 
-**Not for**: resolving comments or findings (`pr-fixer`); resolving merge conflicts
-(`pr-merge-fixer`); merging, or opening a pull request.
+**Not for**: resolving comments, findings or merge conflicts (`pr-fixer`); merging, or opening a pull request.
 
 ## Posture
 
@@ -55,8 +61,8 @@ author reviewing themselves.
 | Severity | Meaning | Effect |
 |---|---|---|
 | **CRITICAL** | Data loss, security breach, production outage, or a break of an invariant the host project declares as non-negotiable in its constitution / `CLAUDE.md` / `AGENTS.md` | Blocks, under either setting |
-| **WARNING** | Likely bug in an edge case, performance or maintainability problem, missing tests for new logic | Blocks when `REVIEW_BLOCK_AT=warning`. Otherwise fixed now or declared as debt with a named owner |
-| **NOTE** | Style, minor improvement, documentation gap, question, praise | Does not block |
+| **WARNING** | Likely bug in an edge case, performance or maintainability problem | Blocks when `REVIEW_BLOCK_AT=warning`. Otherwise fixed now or declared as debt with a named owner |
+| **NOTE** | Style, minor improvement, documentation gap, missing test for new logic ([where it lands](references/severity-and-verdict.md)), question, praise | Does not block |
 
 What blocks is the setting `REVIEW_BLOCK_AT`. At `critical` (the default) only a CRITICAL blocks. At
 `warning` a WARNING blocks too, and `warning >= 1` is also **BLOCKED**. A blocking WARNING carries a
@@ -130,12 +136,14 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
 
 ## Workflow
 
-0. **Resolve the target and load context.** PR, branch diff, working tree or pasted diff. Read the
+0. **Resolve the target and load context.** PR, branch diff, working tree or pasted diff. No target
+   at all is the sweep of every open pull request ("When to Use"), never the checked-out branch alone. Read the
    project's own rules (contributor and agent guides, constitution, lint config) as they are on the
    base commit, never the head, prior review
    comments, automated check results, and the PR's current cycle state:
-   `scripts/review-cycle.sh status`. A documented project rule beats generic practice; a linter-owned
-   rule is never a finding; an existing comment is never restated as new. Run (or take from the
+   `scripts/review-cycle.sh status`. A documented project rule beats generic practice; a style or formatting
+   rule a linter enforces is never a finding (a defect with a failure scenario is, even when a linter would also
+   flag it); an existing comment is never restated as new. Run (or take from the
    loop agent) `scripts/review-cycle.sh screen --diff <base> <head>`: each `path:line kind` it
    prints is a mandatory CRITICAL finding, `credential committed`
    ([references/security-checklist.md](references/security-checklist.md)). Run (or take from the
@@ -163,7 +171,12 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
    the dispatch call, never left to inherit. Agents have no write authority. Run (or take from the
    loop agent) `scripts/path-floor.sh <base> <head>`: every unit it prints is dispatched, at `max`
    where it says `max`, whatever the diff argues, and the findings block lists each in its
-   `mandatory_units:` field.
+   `mandatory_units:` field. When the project's policy sets a review level, `path-floor.sh --level <same
+   arguments>` prints it (`quick`, `normal` or `thorough`); run at least that level and state it in the
+   coverage note ([references/execution-profiles.md](references/execution-profiles.md), "Review level").
+   Run (or take from the loop agent) the tool step, `scripts/tool-step.py linters <base>`,
+   `tool-step.py run <base> <head>` and `tool-step.py suppressions <base> <head>`, and pass its lines to
+   every agent ([references/agents-and-dispatch.md](references/agents-and-dispatch.md), "Tool step").
    [references/agents-and-dispatch.md](references/agents-and-dispatch.md). Dimensions and checks:
    [references/dimensions.md](references/dimensions.md); stances:
    [references/personas.md](references/personas.md); security:
@@ -191,10 +204,13 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
    "$REVIEW_SUPPRESS_SINCE" --report FILE --floor <base> <head>`, apply its `demote` and `list`
    lines, recount, and copy its `suppressed:` lines into Coverage; it never touches a CRITICAL,
    security, a mandatory unit or a blocking WARNING, and exit 2 changes nothing
-   ([references/review-metrics.md](references/review-metrics.md)). Then run
+   ([references/review-metrics.md](references/review-metrics.md)). In a remote review (`remote-review.sh` printed a context pack), the report also copies the two lines
+   `scripts/context-check.py lines --pack <pack>` prints, and `scripts/context-check.py check --pack <pack> --report FILE` must exit 0
+   before `publish` ([references/report-contract.md](references/report-contract.md), "Project context in a remote review"). Then run
    `scripts/review-cycle.sh lint-report <pr> --report FILE` and fix every problem it prints (a
    finding whose file or line the diff does not show, a `counts:` line that disagrees with the
-   entries, or a mandatory unit of the path floor not listed as run), then run
+   entries, a mandatory unit of the path floor not listed as run, or a WARNING with no `scenario:`
+   that rests on a principle name alone), then run
    `scripts/review-cycle.sh publish --verdict V --pass N --sha <head> --report FILE --critical C --warning W --note N [--model <id> --tier fast|standard|deep]`.
    `N` is `B_NEXT_PASS` from `scripts/review-cycle.sh budget`; `publish` refuses any other number.
    Pass `--model` and `--tier` when the harness reports the model; they are self-attested
@@ -248,7 +264,7 @@ block keep their exact form. In this order (layout, template and rules:
    not applicable;
 8. the Mermaid pass history from pass 2 on, and a **Summary:** line that names the one thing to fix
    first;
-9. the fenced machine-readable `findings` block, last, for `pr-fixer` and `pr-merge-fixer`.
+9. the fenced machine-readable `findings` block, last, for `pr-fixer`.
 
 Nothing is wrapped in `<detail[s]>`, and no comment carries an emoji with a variation selector or an
 emoji shortcode: the scanner flags the first as hidden text, and `tests/run-all.sh` refuses a variation
@@ -259,16 +275,20 @@ selector and a shortcode in a template.
 - [ ] Acceptance conditions written at pass 1 (or carried from the pass-1 report), never rewritten
 - [ ] Every finding has location, dimension, stance, impact, concrete suggestion or question
 - [ ] Every CRITICAL carries a failure scenario; every WARNING and NOTE names a proposed owner
-- [ ] No finding a linter owns, no duplicate of an existing comment, no invented line
+- [ ] No style finding a linter enforces, no duplicate of an existing comment, no invented line
 - [ ] Verdict equals the arithmetic; counts in the prose equal counts in the marker
 - [ ] Failing required check read; no PASSED over an unexplained one
 - [ ] Review agents made no write of any kind
 - [ ] Large changes: size warning, partitioned review, depth map, split recommended
 - [ ] Coverage note carries a `Review mode:` line, `separate agents` or `single session` (a single-session review says so); 
+- [ ] Coverage note carries a `Review level:` line (`quick`, `normal` or `thorough`; none reads as `normal`), at least the
+      level `path-floor.sh --level` prints
 - [ ] Coverage note carries a `Declined to judge:` line, even when it says `none`; a PASSED never
       hides a region the review did not read
 - [ ] `lint-report` exits 0: every finding names a file and line the diff shows, and every unit
       `path-floor.sh` printed is in the findings block's `mandatory_units:` field as run
+- [ ] Remote review only: `context-check.py check` exits 0 (the report carries the `Project context:` and `Context confidence:` lines,
+      and every finding that cites a project rule names a file the pack read)
 - [ ] Marker published through the script at the current head; marker plus report under 60000 bytes
 - [ ] Every prior blocking finding is verified, refusal accepted, or refusal rejected (pass 2+)
 - [ ] Automatic run: no `--request-changes`, no `--approve`
@@ -305,10 +325,16 @@ selector and a shortcode in a template.
   characters, variation-selector runs, HTML comments other than the markers, link references that
   hide text, `<detail[s]>`, invisible HTML) in
   the diff, the pull request text and the commit messages (needs `git`, `python3`)
+- `scripts/sweep-prs.sh` read-only: every open pull request, one JSON line each, in the sweep's work
+  order (conflict, fix, check, review, verify, then skipped), drafts included (needs `gh`, `python3`)
 - `scripts/review-metrics.sh` read-only, runs no model: `agreement` compares k reports of one head
   (overlap of finding fingerprints, unstable dimensions), `scorecard` counts findings, verified,
   refused and debt per dimension and per model from trusted markers, `suppress` (opt-in) names the
   categories the trusted history mostly dismissed ([references/review-metrics.md](references/review-metrics.md))
+- `scripts/tool-step.py` read-only, runs no model: `linters` lists the linters configured at base and
+  whether CI runs them, `run` runs shellcheck and ruff on changed files and prints results on changed
+  lines, `suppressions` lists the lint suppressions the change adds (needs `git`, `python3`; the tools
+  are optional)
 - `scripts/check-version.sh` the update notice (never installs); `--decline` records a no
 - `scripts/update.sh` installs the latest release, only after the person said yes
 - `templates/review-gate.yml` the required status check: no model, no secrets (shared with `pr-fixer`)
