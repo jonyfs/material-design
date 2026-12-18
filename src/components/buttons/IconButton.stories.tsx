@@ -7,6 +7,7 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 
 const meta = {
   title: 'Buttons/IconButton',
@@ -78,5 +79,30 @@ export const StateLayersTonal: Story = {
   args: {variant: 'tonal'}, play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/* Paints whatever colour IconButton hands it, so a play test can read the colour the icon really got. */
+function ColorProbe({color, testID = 'color-probe'}: {color?: string; size?: number; testID?: string}) {
+  return <View testID={testID} style={{width: 24, height: 24, backgroundColor: color}} />;
+}
+
+/** An icon that names its own colour keeps it: the variant tint only fills in a colour the caller left out. */
+export const CallerColor: Story = {
+  args: {variant: 'filled'},
+  render: (args) => {
+    const {colors} = useTheme();
+    return (
+      <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
+        <IconButton {...args} icon={<ColorProbe color={colors.tertiary} />} />
+        <ColorProbe color={colors.tertiary} testID="reference" />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const probe = await c.findByTestId('color-probe');
+    const reference = getComputedStyle(c.getByTestId('reference')).backgroundColor;
+    await expect(getComputedStyle(probe).backgroundColor).toBe(reference);
   },
 };
