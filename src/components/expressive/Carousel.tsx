@@ -1,6 +1,7 @@
 import React from 'react';
-import {View, Text, ScrollView, Pressable, StyleSheet} from '../../rn';
-import {useTheme} from '../../theme/ThemeProvider';
+import {View, Text, ScrollView, Pressable, StyleSheet, Platform} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {webStyle} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 
@@ -12,6 +13,10 @@ import type {PressState} from '../pressState';
  * ResizeObserver. RN has no ResizeObserver and no CSS flex-basis crop; the honest native form is a
  * horizontal ScrollView of fixed-width items with snap. Item media fills the tile; a caption sits on
  * a scrim at the bottom. `variant` sets the item width (multi-browse 240, hero 300, uncontained 200).
+ *
+ * Snap: multi-browse and hero stop on an item's leading edge, as M3 specifies; uncontained scrolls freely.
+ * On device that is `snapToInterval` (item width plus the 8dp gap) with fast deceleration; react-native-web
+ * ignores `snapToInterval`, so the web gets CSS scroll snap (`x mandatory` on the strip, `start` on each item).
  *
  * The scrim is not decoration. Caption text over media is white by definition — it cannot adapt to an
  * unknown photograph — so without something behind it the caption is legible only when the media
@@ -36,6 +41,10 @@ export interface CarouselProps {
 }
 
 const WIDTH = {'multi-browse': 240, hero: 300, uncontained: 200};
+const GAP = 8;
+/* The row's 2dp padding keeps the focus ring inside the strip; the snap positions skip it on both platforms. */
+const PAD = 2;
+const IS_WEB = Platform.OS === 'web';
 
 const styles = StyleSheet.create({
   item: {height: 220, overflow: 'hidden', justifyContent: 'flex-end'},
@@ -50,14 +59,18 @@ const styles = StyleSheet.create({
 export function Carousel({items = [], variant = 'multi-browse', onSelect, label = 'Carousel', style}: CarouselProps) {
   const {colors, typescale, shape} = useTheme();
   const w = WIDTH[variant] || 240;
+  const snap = variant !== 'uncontained';
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="list"
       accessibilityLabel={label}
-      style={style}>
-      <View style={{flexDirection: 'row', gap: 8, padding: 2}}>
+      snapToInterval={snap && !IS_WEB ? w + GAP : undefined}
+      snapToAlignment={snap && !IS_WEB ? 'start' : undefined}
+      decelerationRate={snap && !IS_WEB ? 'fast' : undefined}
+      style={[IS_WEB ? webStyle({scrollSnapType: snap ? 'x mandatory' : 'none', scrollPaddingInline: PAD}) : null, style]}>
+      <View style={{flexDirection: 'row', gap: GAP, padding: PAD}}>
         {items.map((it, i) => (
           /* A list owns listitems, not buttons (axe aria-required-children). The button takes its name from what it
              shows, label and supporting text, so the visible text is in the name. */
@@ -68,7 +81,9 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, label 
             disabled={!onSelect}
             focusable={!!onSelect}
             accessibilityRole={onSelect ? 'button' : undefined}
-            style={[styles.item, {width: variant === 'uncontained' ? 200 : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh}]}>
+            /* The tile is the web snap point (the strip's CSS scroll snap); on device snapToInterval does it. */
+            style={[styles.item, {width: variant === 'uncontained' ? 200 : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh},
+              snap && IS_WEB ? webStyle({scrollSnapAlign: 'start'}) : null]}>
             {({pressed, hovered, focused}: PressState) => (<>
             {it.media ? <View style={styles.media}>{it.media}</View> : null}
             {/* Between the media and the caption: the press, hover and focus layer tints the tile, and the caption stays on top. */}
