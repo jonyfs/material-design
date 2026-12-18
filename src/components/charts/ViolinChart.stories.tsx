@@ -1,5 +1,7 @@
 import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
+import {expectFiniteChart} from '../../testing/expectFiniteChart';
+import {expectAxisLabels} from '../../testing/expectAxisLabels';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ViolinChart, RidgelineChart, DensityChart, BeeswarmChart, ErrorBarChart} from './ViolinChart';
 import {violinGroups, errorPoints, normalSamples} from './sampleData';
@@ -60,5 +62,84 @@ export const RidgelineFitsAndNamesGroups: Story = {
     for (const p of canvasElement.querySelectorAll<SVGPathElement>('path')) await expect(p.getBBox().y).toBeGreaterThanOrEqual(-0.5);
     const name = within(canvasElement).getByRole('img').getAttribute('aria-label') ?? '';
     for (const g of violinGroups) await expect(name).toContain(g.label);
+  },
+};
+
+const attrs = (el: HTMLElement, sel: string, a: string) => [...el.querySelectorAll(sel)].map(n => Number(n.getAttribute(a)));
+const span = (v: number[]) => Math.max(...v) - Math.min(...v);
+const label = (el: HTMLElement) => within(el).getAllByRole('img')[0]?.getAttribute('aria-label') ?? '';
+
+/** The violin prints its value axis in the gutter it reserves. */
+export const ViolinAxis: Story = {
+  play: async ({canvasElement}) => { await expectAxisLabels(canvasElement, 3); },
+};
+/**
+ * A group with no values keeps its slot and draws nothing; it is named "no values". It announced
+ * "median NaN, range undefined to undefined" and drew a median line at zero.
+ */
+export const ViolinEmptyGroup: Story = {
+  args: {groups: [{label: 'Morning', data: [40, 44, 47, 52]}, {label: 'Night', data: []}], title: 'Session length'},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(label(canvasElement)).toBe('Session length. Morning: 4 values, median 45.5, range 40 to 52. Night: no values.');
+    await expect(canvasElement.querySelectorAll('path')).toHaveLength(1);
+    await expect(canvasElement.querySelectorAll('line').length).toBeLessThanOrEqual(1 + 8);
+  },
+};
+/** Every group empty: the shared empty state, not a blank box. */
+export const ViolinAllGroupsEmpty: Story = {
+  args: {groups: [{label: 'A', data: []}], title: 'Session length'},
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Session length'); },
+};
+
+/** Values far from zero fill the plot height (zero was forced in and squeezed them into a band) and the axis prints. */
+export const BeeswarmNarrowRange: Story = {
+  render: () => <BeeswarmChart groups={[{label: 'A', data: [1000, 1002, 1005, 1007, 1010]}]} title="Build time" />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(span(attrs(canvasElement, 'circle', 'cy'))).toBeGreaterThan(100);
+    await expectAxisLabels(canvasElement, 3);
+  },
+};
+/** All values equal: no NaN, the dots sit inside the plot. */
+export const BeeswarmAllEqual: Story = {
+  render: () => <BeeswarmChart groups={[{label: 'A', data: [7, 7, 7]}]} title="Flat" />,
+  play: async ({canvasElement}) => { await expectFiniteChart(canvasElement); },
+};
+export const BeeswarmNoValues: Story = {
+  render: () => <BeeswarmChart groups={[]} title="Build time" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Build time'); },
+};
+
+/** Intervals far from zero use the plot height, and the axis prints. */
+export const ErrorBarNarrowRange: Story = {
+  render: () => <ErrorBarChart points={[{label: 'A', value: 1004, low: 1000, high: 1008}, {label: 'B', value: 1006, low: 1003, high: 1010}]} labels={['A', 'B']} title="Estimates" />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(span(attrs(canvasElement, 'circle', 'cy'))).toBeGreaterThan(10);
+    await expect(span([...attrs(canvasElement, 'line', 'y1'), ...attrs(canvasElement, 'line', 'y2')])).toBeGreaterThan(100);
+    await expectAxisLabels(canvasElement, 3);
+  },
+};
+/** A zero-width interval (low = high = value) has no span to scale: no NaN. */
+export const ErrorBarDegenerate: Story = {
+  render: () => <ErrorBarChart points={[{label: 'A', value: 4, low: 4, high: 4}]} title="Exact" />,
+  play: async ({canvasElement}) => { await expectFiniteChart(canvasElement); },
+};
+export const ErrorBarNoValues: Story = {
+  render: () => <ErrorBarChart points={[]} title="Estimates" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Estimates'); },
+};
+/** Category labels sit under their marks: the label row starts at the plot, not at the container edge. */
+export const ErrorBarLabelsUnderMarks: Story = {
+  render: () => <ErrorBarChart points={errorPoints} labels={errorPoints.map(p => p.label)} title="Estimates" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('circle').length).toBe(4));
+    const svgLeft = canvasElement.querySelector('svg')!.getBoundingClientRect().left;
+    const cxs = attrs(canvasElement, 'circle', 'cx');
+    for (const [i, p] of errorPoints.entries()) {
+      const r = within(canvasElement).getByText(p.label).getBoundingClientRect();
+      await expect(Math.abs(r.left + r.width / 2 - (svgLeft + cxs[i]!))).toBeLessThan(2);
+    }
   },
 };
