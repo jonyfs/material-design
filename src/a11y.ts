@@ -10,7 +10,7 @@ import {AccessibilityInfo, I18nManager} from 'react-native';
 import {readReduced, subscribeReduced} from './reducedMotion';
 import {useTheme} from './theme/ThemeContext';
 import {isRtlElement} from './rtl';
-import {opaqueColor, pickParentBackground} from './a11y-core.js';
+import {opaqueColor, pickParentBackground, focusLeftGroup} from './a11y-core.js';
 
 type AnyRef = {current: any};
 
@@ -251,5 +251,10 @@ export function useRovingFocus(
     },
     onKeyDown: keyDown(i),
     onFocus: () => setFocusIdx(i),
+    /* Once focus leaves the group, forget the last focused item, so Tab comes back to `active` (the checked
+       radio, the current tab) and not to wherever focus was before the selection changed (#206). */
+    onBlur: (e: any) => {
+      if (focusLeftGroup(e?.relatedTarget ?? e?.nativeEvent?.relatedTarget, refs.current)) setFocusIdx(-1);
+    },
   });
 }

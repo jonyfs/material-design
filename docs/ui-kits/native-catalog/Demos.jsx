@@ -290,6 +290,7 @@ function Demo({id}) {
         <SegmentedList
           selectedIndex={row}
           onSelect={setRow}
+          accessibilityLabel="Connections"
           items={[
             {headline: 'Wi-Fi', supporting: 'Connected to Studio', leading: <Icon name="wifi" />},
             {headline: 'Bluetooth', supporting: '2 devices', leading: <Icon name="bluetooth" />},

@@ -10,7 +10,8 @@ test('static rows are listitems inside the list', () => {
 });
 
 test('the container is a list only when static', () => {
-  assert.match(src, /interactive \? 'group' : 'list'/);
+  assert.match(src, /const role = selectable \? 'radiogroup' : interactive \? 'group' : 'list';/);
+  assert.match(src, /accessibilityRole=\{role as Role as AccessibilityRole\} role=\{role as Role\}/);
 });
 
 test('the interactive branch has no listitem role', () => {
