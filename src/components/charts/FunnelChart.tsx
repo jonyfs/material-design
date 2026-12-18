@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, XAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, XAxisLabels, labelTextWidth} from './ChartAxis';
 import T from './chartText';
 import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -274,12 +274,12 @@ export function TreemapChart({nodes = [], height = 220, title, accessibilityLabe
           ))}
         </Svg>
       ) : null}
-      {/* Each cell is named, so identity is not colour alone. A label that would not fit its cell (the width is an
-          estimate that errs wide) is left out rather than cut; the summary still names every item. */}
+      {/* Each cell is named, so identity is not colour alone. A label that would not fit its cell (measured with
+          `labelTextWidth`) is left out rather than cut; the summary still names every item. */}
       {w > 0 ? rects.map((r, i) => {
         const label = r.n.label;
         const boxW = r.w - 2 - 8;
-        if (!label || r.h - 2 < 20 || boxW < Math.ceil(label.length * LABEL_CHAR_W) + 4) return null;
+        if (!label || r.h - 2 < 20 || boxW < labelTextWidth(label) + 4) return null;
         const fill = U.seriesColor(colors, r.i);
         const color = T.readableOn(T.blend(fill, colors.surface, 0.85), [colors.onSurface, colors.surface]);
         return (

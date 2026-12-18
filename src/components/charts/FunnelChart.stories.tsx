@@ -127,6 +127,16 @@ export const TreemapLabels: Story = {
     await expect(within(canvasElement).getByText('Mobile')).toBeVisible();
   },
 };
+/** Labels of wide glyphs are left out or whole, never cut: the fit check used an average glyph width. */
+export const TreemapWideLabelsFit: Story = {
+  render: () => <View style={{width: 320}}><TreemapChart nodes={Array.from({length: 24}, (_, i) => ({label: 'MW'.repeat(2 + (i % 5)), value: 100 - i * 3}))} height={260} /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('rect').length).toBeGreaterThan(0));
+    const labels = [...canvasElement.querySelectorAll<HTMLElement>('div')].filter(d => d.children.length === 0 && /^(MW)+$/.test(d.textContent ?? ''));
+    await expect(labels.length).toBeGreaterThan(0);
+    for (const el of labels) await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 0.5);
+  },
+};
 export const TreemapLabelsFit: Story = {
   render: () => <View style={{width: 280}}><TreemapChart nodes={Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 100 - i * 2}))} height={240} /></View>,
   play: async ({canvasElement}) => {
