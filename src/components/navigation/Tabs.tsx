@@ -6,7 +6,7 @@ import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {elementDirection} from '../../rtl';
-import {tabDomId, tabPanelAttrs, indicatorStyle, inferRtl, tabArrowStep} from './tabsLayout';
+import {tabDomId, tabPanelAttrs, indicatorStyle, inferRtl, tabArrowStep, tabStopIndex} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -50,7 +50,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const {colors, typescale} = useTheme();
   const [layouts, setLayouts] = React.useState<Record<string, {x: number; width: number}>>({});
   const active = activeKey ?? tabs[0]?.key;
-  const idx = tabs.findIndex((t) => t.key === active);
+  /* The tab stop, and where the arrows step from: the selected tab, or the first one when activeKey matches none. */
+  const idx = tabStopIndex(tabs.map((t) => t.key), active);
   const lay = active === undefined ? undefined : layouts[active];
   const [barWidth, setBarWidth] = React.useState(0);
   const rtl = inferRtl(tabs.map((t) => layouts[t.key]?.x), I18nManager.isRTL);
@@ -79,7 +80,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
       onLayout={(e: any) => setBarWidth(e.nativeEvent.layout.width)}
       {...({onKeyDown} as object)}
       style={[styles.bar, {borderBottomWidth: 1, borderBottomColor: colors.surfaceVariant, backgroundColor: colors.surface}]}>
-      {tabs.map((t) => {
+      {tabs.map((t, i) => {
         const on = t.key === active;
         return (
           <Pressable
@@ -93,8 +94,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
             {...webProps({...webAria({selected: on}), ...(idPrefix ? {id: tabDomId(idPrefix, 'tab', t.key), ...(on ? {'aria-controls': tabDomId(idPrefix, 'panel', t.key)} : {})} : {})})}
-            /* One tab stop for the tablist: the selected tab. Arrows move between tabs. */
-            tabIndex={on ? 0 : -1}
+            /* One tab stop for the tablist: the selected tab (the first when activeKey matches none). Arrows move between tabs. */
+            tabIndex={i === idx ? 0 : -1}
             style={[styles.tab, scrollable ? {flex: 0, minWidth: 90} : null]}>
             {({pressed, hovered, focused}: PressState) => (<>
             <StateLayer color={on ? colors.primary : colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />

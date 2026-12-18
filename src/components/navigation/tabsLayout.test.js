@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tabDomId, tabPanelAttrs, indicatorStyle, tabArrowStep} from './tabsLayout.ts';
+import {tabDomId, tabPanelAttrs, indicatorStyle, tabArrowStep, tabStopIndex} from './tabsLayout.ts';
 
 test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and stays distinct', () => {
   const id = tabDomId('my demo/1', 'tab', 'one');
@@ -104,4 +104,12 @@ test('tabArrowStep: measured layout decides when there is no DOM direction', () 
 test('tabArrowStep: other keys have no step', () => {
   assert.equal(tabArrowStep('Home', {domDirection: 'rtl', xs: [], flag: true}), 0);
   assert.equal(tabArrowStep('ArrowUp', {domDirection: 'ltr', xs: [], flag: false}), 0);
+});
+
+test('tabStopIndex: the selected tab is the tab stop; an activeKey that matches no tab falls back to the first tab', () => {
+  const keys = ['overview', 'activity', 'files'];
+  assert.equal(tabStopIndex(keys, 'activity'), 1);
+  assert.equal(tabStopIndex(keys, 'nope'), 0);
+  assert.equal(tabStopIndex(keys, undefined), 0);
+  assert.equal(tabStopIndex([], 'nope'), -1);
 });
