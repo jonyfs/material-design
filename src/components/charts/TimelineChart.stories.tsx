@@ -1,6 +1,7 @@
 import {View} from '../../rn';
 import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
+import {expectFiniteChart} from '../../testing/expectFiniteChart';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TimelineChart, LorenzCurveChart, SmallMultiplesChart, BigNumberChart, RadialLineChart} from './TimelineChart';
 import {timelineEvents, incomeValues, smallPanels, radarAxes, radarSeries} from './sampleData';
@@ -42,6 +43,31 @@ const fills = (el: HTMLElement) => [...el.querySelectorAll('circle, path')].flat
 export const Ticks: Story = {
   play: async ({canvasElement}) => {
     for (const t of ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov']) await expect(await within(canvasElement).findByText(t)).toBeVisible();
+  },
+};
+const centreX = (el: Element) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+/**
+ * Ticks given with `at` sit at that value, under the event at the same value. Spread evenly, "Tue" landed at
+ * 1.17 on a 0..7 axis instead of under the event at 1 (logistics Analytics).
+ */
+export const TicksAtValues: Story = {
+  args: {events: [{label: 'Storm warning', at: 1, kind: 'note'}, {label: 'Peak volume', at: 5, kind: 'milestone'}], min: 0, max: 7,
+    ticks: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label, at) => ({label, at})), title: 'Network events this week'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('circle')).toHaveLength(2));
+    const [storm, peak] = [...canvasElement.querySelectorAll('circle')];
+    await expect(Math.abs(centreX(await within(canvasElement).findByText('Tue')) - centreX(storm!))).toBeLessThanOrEqual(1);
+    await expect(Math.abs(centreX(within(canvasElement).getByText('Sat')) - centreX(peak!))).toBeLessThanOrEqual(1);
+  },
+};
+/** Unevenly spaced ticks (days before today): "Today" sits at 0, not at the fourth of five even slots. */
+export const TicksUneven: Story = {
+  args: {events: [{label: 'Offer', at: 0, kind: 'milestone'}], min: -45, max: 7,
+    ticks: [{label: '-45', at: -45}, {label: '-30', at: -30}, {label: '-15', at: -15}, {label: 'Today', at: 0}, {label: '+7', at: 7}], title: 'Hiring timeline'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('circle')).toHaveLength(1));
+    const offer = canvasElement.querySelector('circle')!;
+    await expect(Math.abs(centreX(await within(canvasElement).findByText('Today')) - centreX(offer))).toBeLessThanOrEqual(1);
   },
 };
 /**
@@ -86,8 +112,34 @@ export const BigNumberCustomWords: Story = {
   parameters: {docs: {description: {story: 'The direction words default to English (above / below). The chart ships no translations: pass `deltaWords={{up: t("chart.above"), down: t("chart.below")}}` from your own i18n layer.'}}},
   render: () => <BigNumberChart value="12,480" label="Active users" delta={8.2} improveWhen="up" deltaWords={{up: 'higher', down: 'lower'}} trend={[3, 4, 4, 6, 5, 7, 8]} />,
 };
+/**
+ * A trend far from zero still fills the sparkline box: with zero forced into the domain, 1000..1010 was a flat
+ * line pressed against the top.
+ */
+export const BigNumberNarrowRange: Story = {
+  render: () => <BigNumberChart value="1,010" label="Index" trend={[1000, 1003, 1010, 1006, 1008]} />,
+  play: async ({canvasElement}) => {
+    const path = canvasElement.querySelector('path')!;
+    await expect(path.getBoundingClientRect().height).toBeGreaterThan(15);
+  },
+};
+/** A flat trend draws a level line, not NaN. */
+export const BigNumberFlat: Story = {
+  render: () => <BigNumberChart value={5} label="Open incidents" trend={[5, 5, 5, 5]} />,
+  play: async ({canvasElement}) => { await expectFiniteChart(canvasElement); },
+};
 export const BigNumberEmpty: Story = {render: () => <BigNumberChart />};
 export const RadialLine: Story = {render: () => <RadialLineChart series={radarSeries} axes={radarAxes} title="Radial line" />};
+/** Missing values and a short series leave gaps in the loop instead of NaN or a loop closed early. */
+export const RadialLineMissing: Story = {
+  render: () => <RadialLineChart axes={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']} title="Rainfall"
+    series={[{label: 'This year', data: [3, null as unknown as number, 5, NaN, 4, 6]}, {label: 'Last year', data: [2, 3, 4]}]} />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    const lines = [...canvasElement.querySelectorAll('path[fill="none"]')].map(p => p.getAttribute('d') ?? '');
+    await expect(lines.every(d => !d.includes('Z'))).toBe(true);
+  },
+};
 export const RadialLineEmpty: Story = {render: () => <RadialLineChart series={[]} axes={[]} />};
 
 /** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */

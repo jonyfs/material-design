@@ -52,3 +52,20 @@ export const ModeSwitchClears: Story = {
     await expect(c.getByRole('textbox', {name: 'Type your full name'})).toHaveValue('');
   },
 };
+
+/** One stroke reports one change, even under StrictMode, where React calls state updaters twice: `onChange`
+ *  is never called from inside an updater (#234). */
+export const OneChangePerStroke: Story = {
+  decorators: [(Story) => <React.StrictMode><Story /></React.StrictMode>],
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const pad = c.getByRole('img');
+    const r = pad.getBoundingClientRect();
+    const at = (dx: number, dy: number) => ({clientX: r.left + dx, clientY: r.top + dy, button: 0, buttons: 1});
+    (args.onChange as ReturnType<typeof fn>).mockClear();
+    await userEvent.pointer([{keys: '[MouseLeft>]', target: pad, coords: at(20, 80)}, {coords: at(60, 60)}, {coords: at(100, 90)}, {keys: '[/MouseLeft]'}]);
+    await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(expect.stringMatching(/^M/)));
+    await new Promise((res) => setTimeout(res, 100));
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+  },
+};

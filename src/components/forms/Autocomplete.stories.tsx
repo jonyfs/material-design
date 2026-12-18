@@ -1,7 +1,7 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Autocomplete} from './Autocomplete';
+import {Autocomplete, type AutocompleteOption} from './Autocomplete';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
@@ -113,3 +113,18 @@ export const ActiveRowDark: Story = {args: {value: 'a'}, globals: {mode: 'dark'}
 
 /** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
 export const ClearButtonStateLayersDark: Story = {...ClearButtonStateLayers, globals: {mode: 'dark'}};
+
+/** Hovering the options does not refilter the list: the results are memoised on the query and the options (#234). */
+let filterCalls = 0;
+const countingFilter = (q: string, opts: AutocompleteOption[]) => { filterCalls++; return opts.filter((o) => o.label.toLowerCase().startsWith(q.toLowerCase())); };
+export const FilterRunsOncePerQuery: Story = {
+  args: {filter: countingFilter},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.type(await c.findByRole('combobox'), 'ap');
+    const opts = await c.findAllByRole('option');
+    const before = filterCalls;
+    for (const o of opts) { await userEvent.hover(o); await userEvent.unhover(o); }
+    await expect(filterCalls).toBe(before);
+  },
+};

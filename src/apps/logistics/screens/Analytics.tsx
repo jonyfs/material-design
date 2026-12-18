@@ -35,7 +35,7 @@ export function Analytics() {
         <HexbinChart points={pts} height={210} radius={13} title="Density of stops across the network" accessibilityLabel="Hexagon map of stop density across the network" />
       </Panel>
       <Panel title="Network events" summary="Milestones over the last week.">
-        <TimelineChart events={[{label: 'Storm warning', at: 1, kind: 'note'}, {label: 'Harbor Point reopened', at: 3, kind: 'milestone'}, {label: 'New van added', at: 5, kind: 'milestone'}, {label: 'Peak volume', at: 6.4, kind: 'note'}]} min={0} max={7} ticks={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+        <TimelineChart events={[{label: 'Storm warning', at: 1, kind: 'note'}, {label: 'Harbor Point reopened', at: 3, kind: 'milestone'}, {label: 'New van added', at: 5, kind: 'milestone'}, {label: 'Peak volume', at: 6.4, kind: 'note'}]} min={0} max={7} ticks={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label, at) => ({label, at}))}
           height={120} title="Network events this week" accessibilityLabel="Four network events this week: storm warning, harbor reopened, new van, peak volume" />
       </Panel>
     </ScreenScroll>
