@@ -3,6 +3,7 @@ import {View, Animated, Easing, StyleSheet, Platform, useReducedMotion} from '..
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {progressValue, ariaValue} from './progressValue';
 
 /**
  * Circular progress. This is the component with NO honest pure-RN implementation of the determinate
@@ -24,7 +25,11 @@ export interface CircularProgressProps {
   indeterminate?: boolean;
   size?: number;
   strokeWidth?: number;
-  /** What a screen reader says for the spinner: the caller knows what is loading. */
+  /**
+   * What a screen reader says: the caller knows what is loading. The spinner defaults to "Loading". With
+   * `renderArc` the arc is a progressbar carrying `value` only when this is set; without it the arc stays
+   * unannounced, so a wrapper that already carries the progressbar semantics is not announced twice.
+   */
   accessibilityLabel?: string;
   renderArc?: (opts: {value: number; size: number; strokeWidth: number; color: string; track: string}) => React.ReactNode;
   style?: object;
@@ -48,8 +53,17 @@ export function CircularProgress({
     return () => loop.stop && loop.stop();
   }, [indeterminate, reduced]);
 
+  /* A whole percent, as LinearProgress and LinearWavyProgress report it. */
+  const valueA11y = progressValue(value, indeterminate);
   if (!indeterminate && renderArc) {
-    return <View style={style}>{renderArc({value, size, strokeWidth, color: colors.primary, track: colors.secondaryContainer})}</View>;
+    const arc = renderArc({value, size, strokeWidth, color: colors.primary, track: colors.secondaryContainer});
+    if (accessibilityLabel === undefined) return <View style={style}>{arc}</View>;
+    return (
+      <View style={style} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel} accessibilityValue={valueA11y}
+        {...webProps(ariaValue(valueA11y))}>
+        {arc}
+      </View>
+    );
   }
   if (!indeterminate && !renderArc && !warnedDeterminate) {
     warnedDeterminate = true;
@@ -58,8 +72,9 @@ export function CircularProgress({
 
   const rotate = spin.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
   return (
-    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}
-      {...webProps(webAria({busy: indeterminate || undefined}))}>
+    <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel ?? 'Loading'}
+      accessibilityValue={valueA11y}
+      {...webProps({...webAria({busy: indeterminate || undefined}), ...ariaValue(valueA11y)})}>
       <Animated.View
         style={{
           width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth,

@@ -12,13 +12,14 @@ export const LABEL_CHAR_W = 6.4;
  */
 export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {ticks: number[]; toY: (v: number) => number; gutter: number; unit?: string; side?: 'left' | 'right'}) {
   const {colors, typescale} = useTheme();
+  const labels = T.formatTicks(ticks, {unit});
   return (
     <View pointerEvents="none" style={{position: 'absolute', [side]: 0, top: 0, width: gutter}}>
       {ticks.map((t, i) => (
         <Text key={i} numberOfLines={1}
           style={[typescale.labelSmall, {position: 'absolute', [side === 'left' ? 'left' : 'right']: 0, width: gutter - 6, textAlign: side === 'left' ? 'right' : 'left',
             top: toY(t) - 8, height: 16, lineHeight: 16, color: colors.onSurfaceVariant}]}>
-          {T.formatTick(t, {unit})}
+          {labels[i]}
         </Text>
       ))}
     </View>

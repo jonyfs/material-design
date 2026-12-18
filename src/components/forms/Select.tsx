@@ -7,6 +7,7 @@ import type {PressState} from '../pressState';
 import {fieldTones} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
+import {optionKeys, selectedIndex} from './selectKeys';
 
 /**
  * A menu-backed select — the field looks like a TextField, and tapping it opens a menu of options.
@@ -61,7 +62,11 @@ export function Select({
   /* Same M3 state colours as TextField, disabled included (outline at on-surface 12%, text 38%) —
      replacing the whole-field 38% fade. */
   const tone = fieldTones(colors, {focused: open, hovered: hovered && !open, error, disabled, outlined: true});
-  const selected = options.find((o) => o.value === value);
+  const values = options.map((o) => o.value);
+  /* One selected row even when two options share the value (selectKeys.ts). */
+  const selIdx = selectedIndex(values, value);
+  const selected = selIdx < 0 ? undefined : options[selIdx];
+  const keys = optionKeys(values);
   const root = React.useRef<any>(null);
   const list = React.useRef<any>(null);
   const uid = React.useRef('md-select-' + ++selectUid).current;
@@ -70,7 +75,7 @@ export function Select({
      behind. Now the WAI listbox pattern: focus moves to the selected option, ↑/↓/Home/End move, Enter
      or Space picks, Escape or Tab closes, focus returns to the field. */
   useModalFocus(open, {ref: list, onDismiss: () => setOpen(false), trap: false});
-  const roving = useRovingFocus(options.length, {active: Math.max(0, options.findIndex((o) => o.value === value)), orientation: 'vertical', loop: false});
+  const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
     /* A tap outside closes the menu and, unless it landed on something that takes focus itself, gives
@@ -148,7 +153,7 @@ export function Select({
         <View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
           <ScrollView style={{maxHeight: 240}}>
             {options.map((o, i) => {
-              const on = o.value === value;
+              const on = i === selIdx;
               const move = roving(i);
               /* Type a letter to jump to the next label that starts with it (`typeaheadStep`). */
               const typeahead = (e: any) => {
@@ -163,7 +168,9 @@ export function Select({
               };
               return (
                 <Pressable
-                  key={o.value}
+                  /* The value, with a suffix on a repeat: two options may share a value, and a key of the value alone
+                     collided. Not the index: a row keeps its identity, and its focus, when options are inserted. */
+                  key={keys[i]}
                   {...move}
                   onKeyDown={typeahead}
                   onPress={() => { onChange?.(o.value); setOpen(false); }}
