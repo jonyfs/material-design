@@ -35,7 +35,7 @@ const THUMBS = [0, 1] as const;
 type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, typescale, state} = useTheme();
   /* The 20dp thumbs are dragged through this 44dp track (its pan handlers pick the nearer thumb), so the track is the
      target: 2dp above and below reach 48dp. */
   const slop = useSlop(48, 44, {y: 2});
@@ -87,10 +87,16 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   return (
     <View style={style}>
       <Text style={[typescale.titleSmall, {color: colors.onSurface, marginBottom: 12}]}>{format(value[0])} – {format(value[1])}</Text>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.track, disabled ? {opacity: 0.38} : null]} {...pan.panHandlers}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={styles.track} {...pan.panHandlers}>
         <TouchTarget slop={slop} />
-        <View style={[styles.rail, {backgroundColor: colors.surfaceContainerHighest}]} />
-        <View style={[styles.rail, {backgroundColor: colors.primary, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
+        {/* Disabled is the M3 tone, not a faded track (#210): the active rail and thumbs are on-surface at 38%, the
+            inactive rail on-surface at 12%. Disabled, the inactive rail is drawn only either side of the range, so
+            the 12% and 38% never stack. */}
+        {disabled ? (<>
+          <View style={[styles.rail, {backgroundColor: colors.onSurface, opacity: state.disabledContainer, end: 100 - pct(value[0]) + '%'}]} />
+          <View style={[styles.rail, {backgroundColor: colors.onSurface, opacity: state.disabledContainer, start: pct(value[1]) + '%'}]} />
+        </>) : <View style={[styles.rail, {backgroundColor: colors.surfaceContainerHighest}]} />}
+        <View style={[styles.rail, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
         {THUMBS.map((i) => (
           <View
             key={i}
@@ -103,7 +109,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
             accessibilityState={{disabled}}
             /* react-native-web drops accessibilityValue and accessibilityState, so the web gets slider semantics from aria-*. */
             {...webProps({role: 'slider', 'aria-valuemin': bounds(i).min, 'aria-valuemax': bounds(i).max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
-            style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: colors.primary, borderColor: colors.surface}]}
+            style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: disabled ? colors.onSurface : colors.primary, borderColor: colors.surface}, disabled ? {opacity: state.disabledContent} : null]}
           />
         ))}
       </View>
