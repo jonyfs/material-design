@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialsFor, badgeText, badgeAnnouncement, avatarName, peopleLabel} from './core-text.js';
+import {initialsFor, badgeText, badgeAnnouncement, avatarName, peopleLabel, moreLabel} from './core-text.js';
 
 test('initialsFor uses first and last word', () => {
   assert.equal(initialsFor('Ada Lovelace'), 'AL');
@@ -34,4 +34,23 @@ test('peopleLabel pluralises', () => {
   assert.equal(peopleLabel(1), '1 person');
   assert.equal(peopleLabel(0), '0 people');
   assert.equal(peopleLabel(5), '5 people');
+});
+
+test('badgeText caps a numeric string like a number (#230)', () => {
+  assert.equal(badgeText('1204', 999), '999+');
+  assert.equal(badgeText(' 1204 ', 99), '99+');
+  assert.equal(badgeText('12', 99), '12');
+  assert.equal(badgeText('1.5k', 99), '1.5k');
+  assert.equal(badgeText('-5', 99), '-5');
+});
+
+test('avatarName takes a translated status word and fallback name (#230)', () => {
+  assert.equal(avatarName('Ada Lovelace', 'busy', {statusLabel: 'ocupada'}), 'Ada Lovelace, ocupada');
+  assert.equal(avatarName('', 'online', {statusLabel: 'en linea', fallback: 'Cuenta'}), 'Cuenta, en linea');
+  assert.equal(avatarName('', undefined, {fallback: 'Conta'}), 'Conta');
+  assert.equal(avatarName('Ada', 'away', {}), 'Ada, away');
+});
+
+test('moreLabel names the overflow in English by default (#230)', () => {
+  assert.equal(moreLabel(3), 'and 3 more');
 });

@@ -45,7 +45,7 @@ export function VerticalSlider({
   value = 0, min = 0, max = 100, step, height = 200, disabled = false,
   onValueChange, onSlidingComplete, accessibilityLabel, valueText, style,
 }: VerticalSliderProps) {
-  const {colors} = useTheme();
+  const {colors, state} = useTheme();
   const [h, setH] = React.useState(height);
   const f = fractionOf(value, min, max);
 
@@ -108,13 +108,16 @@ export function VerticalSlider({
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{min, max, now: value, text: valueText}}
-      style={[styles.root, {height}, disabled ? {opacity: 0.38} : null, style]}>
-      <View style={[styles.track, {backgroundColor: colors.secondaryContainer}]} pointerEvents="none">
-        <View style={{height: `${f * 100}%`, backgroundColor: colors.primary}} />
+      style={[styles.root, {height}, style]}>
+      {/* Disabled is the M3 tone, not a faded root (#210): active track and handle on-surface at 38%, the inactive
+          track on-surface at 12% on its own layer above the active part, so the tones never stack. */}
+      <View style={[styles.track, {backgroundColor: disabled ? 'transparent' : colors.secondaryContainer}]} pointerEvents="none">
+        {disabled ? <View style={{position: 'absolute', top: 0, start: 0, end: 0, height: `${(1 - f) * 100}%`, backgroundColor: colors.onSurface, opacity: state.disabledContainer}} /> : null}
+        <View style={{height: `${f * 100}%`, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}} />
       </View>
       <View
         pointerEvents="none"
-        style={[styles.handle, {backgroundColor: colors.primary, bottom: Math.max(0, Math.min(h - 4, h * f - 2))}]}
+        style={[styles.handle, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, bottom: Math.max(0, Math.min(h - 4, h * f - 2))}]}
       />
     </View>
   );

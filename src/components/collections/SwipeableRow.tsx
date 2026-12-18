@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {moveTo} from '../../reducedMotion';
-import {swipeOffset, swipeSettle} from './swipeCore';
+import {swipeResponder} from './swipeCore';
 
 /**
  * A list row that reveals actions when swiped — archive, cancel, mark as done.
@@ -39,11 +39,9 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
   const [open, setOpen] = React.useState(false);
   const reveal = actions.length * W;
   const snap = (to: number) => { moveTo(x, to, reduced, () => Animated.spring(x, {toValue: to, useNativeDriver: Platform.OS !== 'web', bounciness: 0})); setOpen(to !== 0); };
-  const pan = React.useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderMove: (_, g) => x.setValue(swipeOffset(g.dx, open, reveal, rtl)),
-    onPanResponderRelease: (_, g) => snap(swipeSettle(g.dx, open, reveal, rtl)),
-  }), [open, reveal, rtl, reduced]);
+  const pan = React.useMemo(() => PanResponder.create(
+    swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), snap}),
+  ), [open, reveal, rtl, reduced]);
   const run = (a: SwipeAction) => { snap(0); a.onPress?.(); };
   return (
     <View

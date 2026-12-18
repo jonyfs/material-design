@@ -8,11 +8,13 @@
  *
  * The root keeps a transparent border of the same width so a disabled button is the same size as an
  * enabled one, and the layer is inset by -width because absolute children are placed inside the
- * border. Both come from `width`, so they cannot drift apart.
+ * border. Both come from `width`, so they cannot drift apart. `width` is returned too, so the caller's
+ * TouchTarget inset reads the same number instead of a hard-coded 1.
  */
 export function outlineStyles({disabled, border, radius, onSurface, disabledContainer, width = 1}) {
-  if (!disabled) return {root: {borderWidth: width, borderColor: border}, layer: null};
+  if (!disabled) return {width, root: {borderWidth: width, borderColor: border}, layer: null};
   return {
+    width,
     root: {borderWidth: width, borderColor: 'transparent'},
     layer: {
       position: 'absolute', top: -width, start: -width, end: -width, bottom: -width,
