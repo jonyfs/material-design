@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, spyOn, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {Icon} from './Icon';
 
@@ -30,4 +31,24 @@ export const Sizes: Story = {
       {[16, 24, 32, 48].map((s) => <Icon key={s} {...args} size={s} />)}
     </View>
   ),
+};
+
+/** Forty icons of one size share a single font request: the face is checked once per size, not once per icon (#230). */
+export const ManyIconsOneFontCheck: Story = {
+  beforeEach: () => {
+    const fonts = (document as unknown as {fonts: {load: (s: string) => Promise<unknown>}}).fonts;
+    const spy = spyOn(fonts, 'load');
+    return () => spy.mockRestore();
+  },
+  render: (args) => (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 4}}>
+      {Array.from({length: 40}, (_, i) => <Icon key={i} {...args} name="star" size={29} accessibilityLabel={i === 0 ? 'First star' : undefined} />)}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(within(canvasElement).getByRole('img', {name: 'First star'})).toBeVisible());
+    const load = (document as unknown as {fonts: {load: {mock: {calls: unknown[][]}}}}).fonts.load;
+    const calls = load.mock.calls.filter((c) => String(c[0]).startsWith('29px '));
+    await expect(calls.length).toBeLessThanOrEqual(1);
+  },
 };

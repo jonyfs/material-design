@@ -87,6 +87,19 @@ let warned = false;
  * On device none of this applies — RN cannot report whether a linked font resolved, so this returns
  * true there and `codepoint` is the real defence.
  */
+const waits = new Map<string, {loaded: Promise<unknown>; settled: Promise<unknown>}>();
+
+/** The load and the settled font set for one face spec, created once per spec and shared by every icon. */
+function fontWaits(fonts: {load: (spec: string) => unknown; ready: Promise<unknown>}, spec: string) {
+  let w = waits.get(spec);
+  if (!w) {
+    const loaded = Promise.resolve(fonts.load(spec));
+    w = {loaded, settled: Promise.all([loaded, fonts.ready])};
+    waits.set(spec, w);
+  }
+  return w;
+}
+
 function useFontAvailable(size: number) {
   const canCheck =
     Platform.OS === 'web' && typeof document !== 'undefined' && !!(document as any).fonts;
@@ -121,10 +134,12 @@ function useFontAvailable(size: number) {
 
     /* One load, two settles. `load()` requests the face; the first settle takes the early answer if
        it is already positive, the second is the authoritative one once the document's font set has
-       finished. Calling `load()` twice would be harmless (it caches) but says the wrong thing. */
-    const loaded = Promise.resolve(fonts.load(spec));
+       finished. Both promises are shared by every icon of this size (see `fontWaits`), so a list of a
+       hundred icons makes one request, not a hundred. Each icon still asks `check()` itself when they
+       settle, so a face that arrives later is seen by every icon mounted after it. */
+    const {loaded, settled} = fontWaits(fonts, spec);
     loaded.then(() => settle(false), () => settle(false));
-    Promise.all([loaded, fonts.ready]).then(() => settle(true), () => settle(true));
+    settled.then(() => settle(true), () => settle(true));
 
     return () => {
       cancelled = true;
@@ -208,7 +223,9 @@ export function Icon({name, codepoint, size, color, filled, accessibilityLabel, 
     : {fontSize: px, lineHeight: px, width: px, height: px, color: tint};
 
   return (
-    <Text {...a11y} {...webOnly} style={[styles.glyph, webBox, sizing, style]}>
+    /* `allowFontScaling={false}`: the glyph is sized in dp inside a fixed box, like any image. Scaled with the system
+       text size it outgrows that box on device and is clipped or overlaps its neighbours. */
+    <Text {...a11y} {...webOnly} allowFontScaling={false} style={[styles.glyph, webBox, sizing, style]}>
       {glyph}
     </Text>
   );
