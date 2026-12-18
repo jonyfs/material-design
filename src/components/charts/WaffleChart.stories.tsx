@@ -60,6 +60,15 @@ export const NarrowContainer: Story = {
   },
 };
 
+/** Each part is named in a legend: colour alone could not say which square is which. */
+export const WaffleLegend: Story = {
+  args: {slices: [{label: 'Done', value: 50}, {label: 'In progress', value: 30}, {label: 'Blocked', value: 20}]},
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('listitem');
+    await expect(items.map(i => i.textContent)).toEqual(['Done', 'In progress', 'Blocked']);
+  },
+};
+
 export const Pictogram: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} title="Orders (each icon = 50)" />};
 export const PictogramPerson: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="person" size={20} />};
 export const PictogramSquare: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="square" />};
