@@ -91,12 +91,12 @@ function whenText(o, fmt, S, locale) {
 /* `eventName` from src/calendar/calendar-copy.js, copied because this file is plain globals: the visible
    text first, in display order (WCAG 2.5.3 Label in Name), then the rest of `parts`. A test keeps the two
    identical. */
-function eventName(shown, parts) {
+function eventName(shown, parts, time) {
   const rest = parts.filter(Boolean);
   const out = [];
   shown.filter(Boolean).forEach((s, i, all) => {
     const last = i === all.length - 1;
-    const at = rest.findIndex((p) => p === s || (last && p.startsWith(s)));
+    const at = rest.findIndex((p) => p === s || (last && Boolean(time) && p === time && p.startsWith(s)));
     out.push(at < 0 ? s : rest.splice(at, 1)[0]);
   });
   return [...out, ...rest].join(', ');
@@ -113,7 +113,7 @@ function ariaFor(o, fmt, S, calName, locale, shown = []) {
   if (o.status === 'cancelled') parts.push(S.cancelled);
   if (o.recurringId || o.rrule) parts.push(S.recurring);
   if (o.editable === false) parts.push(S.readOnly);
-  return eventName(shown, parts);
+  return eventName(shown, parts, time);
 }
 function highlight(text, q) {
   const words = CC.fold(q).split(/\s+/).filter(w => w && !w.includes(':'));

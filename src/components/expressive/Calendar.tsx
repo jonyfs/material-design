@@ -19,7 +19,7 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
   compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
-  eventName(shown: string[], parts: string[]): string;
+  eventName(shown: string[], parts: string[], time?: string): string;
 };
 const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName} = CP;
 
@@ -296,7 +296,7 @@ function spokenFor(o: Occ, fmt: Fmt, S: Strings, calName?: string, shown: string
   if (o.status === 'cancelled') parts.push(str(S, 'cancelled'));
   if (o.recurringId != null || o.rrule) parts.push(str(S, 'recurring'));
   if (o.editable === false) parts.push(str(S, 'readOnly'));
-  return eventName(shown, parts);
+  return eventName(shown, parts, time);
 }
 
 /* ── reduced motion: the seam's hook when it has one, AccessibilityInfo otherwise ─────────────── */
