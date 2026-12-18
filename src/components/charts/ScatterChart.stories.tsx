@@ -1,4 +1,6 @@
-import {expect, spyOn, within} from 'storybook/test';
+import {expect, spyOn, waitFor, within} from 'storybook/test';
+import {expectFiniteChart} from '../../testing/expectFiniteChart';
+import {expectAxisLabels} from '../../testing/expectAxisLabels';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ScatterChart, BubbleChart, HistogramChart, BoxPlotChart} from './ScatterChart';
@@ -80,5 +82,67 @@ export const BoxPlotAllGroupsEmpty: Story = {
     await expect(within(canvasElement).getByText('No data to show')).toBeVisible();
     await expect(canvasElement.innerHTML).not.toContain('NaN');
     await expect(boxErrorSpy).not.toHaveBeenCalled();
+  },
+};
+
+/** The spread of a set of numbers. */
+const span = (v: number[]) => Math.max(...v) - Math.min(...v);
+const attrs = (el: HTMLElement, sel: string, a: string) => [...el.querySelectorAll(sel)].map(n => Number(n.getAttribute(a)));
+const svgW = (el: HTMLElement) => Number(el.querySelector('svg')?.getAttribute('width'));
+
+/**
+ * Values far from zero fill the plot and both axes print their values. Zero was forced into the domain, so
+ * x 1000..1010 sat in a sliver at the right edge, and the gutters reserved for the axes stayed empty.
+ */
+export const ScatterNarrowRange: Story = {
+  args: {series: [{label: 'Runs', points: [{x: 1000, y: 50}, {x: 1003, y: 58}, {x: 1006, y: 53}, {x: 1010, y: 60}]}], title: 'Load vs latency'},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(span(attrs(canvasElement, 'circle', 'cx'))).toBeGreaterThan(svgW(canvasElement) * 0.6);
+    await expectAxisLabels(canvasElement, 4);
+    await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toBe('Load vs latency. 4 points, x from 1000 to 1010, y from 50 to 60.');
+  },
+};
+/** One point, a negative bubble size and a missing coordinate: nothing reads NaN and the bad point is left out. */
+export const ScatterDegenerate: Story = {
+  args: {bubble: true, series: [{label: 'A', points: [{x: 5, y: 5, r: -4}, {x: NaN, y: 2}]}], title: 'One point'},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(canvasElement.querySelectorAll('circle')).toHaveLength(1);
+  },
+};
+
+/** Values 1000..1010 spread over the bins: with zero forced in, 11 of 12 bins were empty. The axes print counts and bin values. */
+export const HistogramNarrowRange: Story = {
+  render: () => <HistogramChart data={Array.from({length: 120}, (_, i) => 1000 + (i % 11))} title="Latency" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('rect').length).toBeGreaterThan(0));
+    const filled = attrs(canvasElement, 'rect', 'height').filter(h => h > 1);
+    await expect(filled.length).toBeGreaterThanOrEqual(10);
+    await expectAxisLabels(canvasElement, 4);
+  },
+};
+/** Missing values are not counted and nothing reads NaN; no values at all is the shared empty state. */
+export const HistogramMissingValues: Story = {
+  render: () => <HistogramChart data={[3, 4, NaN, 5, null as unknown as number, 4]} bins={3} title="Scores" />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toMatch(/^Scores\. 4 values from 3 to 5/);
+  },
+};
+export const HistogramNoValues: Story = {
+  render: () => <HistogramChart data={[]} title="Scores" />,
+  play: async ({canvasElement}) => {
+    await expectEmptyRoot(canvasElement, 'Scores');
+  },
+};
+/** The box plot prints its value axis, and its axis starts near the data, not at zero. */
+export const BoxPlotAxis: Story = {
+  render: () => <BoxPlotChart groups={[{label: 'A', data: [1000, 1002, 1004, 1006, 1008]}, {label: 'B', data: [1001, 1003, 1005, 1009, 1010]}]} labels={['A', 'B']} title="Build time" />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expectAxisLabels(canvasElement, 3);
+    const boxes = attrs(canvasElement, 'rect', 'height');
+    await expect(Math.max(...boxes)).toBeGreaterThan(20);
   },
 };

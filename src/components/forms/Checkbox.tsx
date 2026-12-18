@@ -36,11 +36,16 @@ export function Checkbox({
   checked = false, indeterminate = false, disabled = false, error = false,
   onChange, accessibilityLabel, style,
 }: CheckboxProps) {
-  const {colors} = useTheme();
+  const {colors, state} = useTheme();
   /* 40dp box: 4dp a side lifts it to 48dp. Rows keep the label outside, 8dp away, so 4 never reaches it. */
   const slop = useSlop(40, 40, {x: 4, y: 4});
   const on = checked || indeterminate;
-  const active = error ? colors.error : colors.primary;
+  /* Disabled is the M3 tone, not a faded node (#210): the box is on-surface at 38% (outline or fill) and
+     the mark is surface, a cut-out of the faded fill. Error does not show while disabled. The 38% sits on
+     the box alone, so the focus ring and touch target are never dimmed and no opacity multiplies another. */
+  const active = disabled ? colors.onSurface : error ? colors.error : colors.primary;
+  const outline = disabled ? colors.onSurface : error ? colors.error : colors.onSurfaceVariant;
+  const mark = disabled ? colors.surface : error ? colors.onError : colors.onPrimary;
 
   return (
     <Pressable
@@ -56,22 +61,21 @@ export function Checkbox({
       accessibilityState={{checked: indeterminate ? 'mixed' : checked, disabled}}
       hitSlop={4}
       {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onChange?.(!checked))} as object))}
-      style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      style={[styles.root, style]}>
       {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
       <StateLayer color={error ? colors.error : on ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       <View
         style={[
           styles.box,
-          on
-            ? {backgroundColor: active}
-            : {borderWidth: 2, borderColor: error ? colors.error : colors.onSurfaceVariant},
+          on ? {backgroundColor: active} : {borderWidth: 2, borderColor: outline},
+          disabled ? {opacity: state.disabledContent} : null,
         ]}>
         {on ? (
           <Icon
             name={indeterminate ? 'remove' : 'check'}
             size={16}
-            color={error ? colors.onError : colors.onPrimary}
+            color={mark}
           />
         ) : null}
       </View>

@@ -33,10 +33,17 @@ export interface ChipInputProps {
   supporting?: string;
   /** Said under the field while any entry fails `validate`, so the problem is not only a colour. */
   invalidText?: string;
+  /** M3 error state for the whole field (e.g. a required list left empty): error outline, `errorText` under it, aria-invalid. */
+  error?: boolean;
+  /** Shown under the field while `error` is set, in place of `supporting`. */
+  errorText?: string;
   style?: object;
 }
 
-export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, invalidText = 'Fix the highlighted entries', removeLabel, disabled = false, supporting, style}: ChipInputProps) {
+let uidSeq = 0;
+const IS_WEB = Platform.OS === 'web';
+
+export function ChipInput({value = [], onChange, label = 'Tags', placeholder = 'Type and press Enter', max, validate, invalidText = 'Fix the highlighted entries', removeLabel, disabled = false, supporting, error = false, errorText, style}: ChipInputProps) {
   const {colors, typescale, shape} = useTheme();
   /* The remove glyph is 16dp in a 32dp chip. Vertical reach stops at the chip's edge (8dp) plus half the 6dp row gap
      (3dp), so the rows above and below keep their own presses; sideways it stops at the chip's 6dp padding. That is
@@ -50,6 +57,13 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
   const dim = withAlpha(colors.onSurface, 0.38);
   const anyBad = validate ? value.some((t) => !validate(t)) : false;
   const full = max != null && value.length >= max;
+  /* Error: the field's own error state, or an entry failing `validate`. Either way the outline, the supporting
+     line and aria-invalid say so, as in TextField; disabled shows no error. */
+  const invalid = !disabled && (error || anyBad);
+  const footer = !disabled && error && errorText ? errorText : anyBad && !disabled ? invalidText : supporting || '';
+  const uid = React.useMemo(() => 'chipinput-' + ++uidSeq, []);
+  /* Web: the supporting line is linked to the input so it is read on focus. RN has no describedby. */
+  const describedBy = footer && IS_WEB ? uid + '-sup' : undefined;
   const add = (raw: string) => {
     const parts = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
     const seen = new Set(value.map((v) => v.toLowerCase()));
@@ -67,14 +81,15 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
   };
   return (
     <View style={style}>
-      <Text style={[typescale.bodySmall, {color: disabled ? dim : focused ? colors.primary : colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
+      <Text style={[typescale.bodySmall, {color: disabled ? dim : invalid ? colors.error : focused ? colors.primary : colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
       {/* Border grows 1→3dp on focus; padding shrinks by the same 2dp so the chips do not jump. */}
+      {/* react-native-web drops onHoverIn/onHoverOut on a plain View, so the web listens to the mouse directly,
+          as TextField does. */}
       <View
-        onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}
+        {...(IS_WEB ? {onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false)} as object : null)}
         aria-disabled={disabled || undefined}
         onClick={(e: any) => { if (!disabled && e?.target?.tagName !== 'INPUT') inputRef.current?.focus?.(); }}
-        style={[styles.box, {borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : focused ? colors.primary : hovered ? colors.onSurface : colors.outline,
+        style={[styles.box, {borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : invalid ? colors.error : focused ? colors.primary : hovered ? colors.onSurface : colors.outline,
           borderWidth: focused ? 3 : 1, padding: focused ? 6 : 8, borderRadius: shape.extraSmall}]}>
         {value.map((t, i) => {
           const bad = validate ? !validate(t) : false;
@@ -104,14 +119,15 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
             onBlur={() => { setFocused(false); if (text.trim()) add(text); }}
             placeholder={value.length ? '' : placeholder}
             placeholderTextColor={colors.onSurfaceVariant}
-            accessibilityLabel={label + ', ' + value.length + ' added'}
+            accessibilityLabel={label + ', ' + value.length + ' added' + (invalid && footer && !IS_WEB ? ', ' + footer : '')}
+            {...({'aria-describedby': describedBy, 'aria-invalid': invalid || undefined} as object)}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
           />
         ) : null}
       </View>
-      {supporting || anyBad || max != null ? (
+      {footer || max != null ? (
         <View style={{flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16}}>
-          <Text accessibilityLiveRegion={anyBad ? 'polite' : undefined} style={[typescale.bodySmall, {flex: 1, color: disabled ? dim : anyBad ? colors.error : colors.onSurfaceVariant}]}>{anyBad ? invalidText : supporting || ''}</Text>
+          <Text nativeID={uid + '-sup'} accessibilityLiveRegion={invalid ? 'polite' : undefined} style={[typescale.bodySmall, {flex: 1, color: disabled ? dim : invalid ? colors.error : colors.onSurfaceVariant}]}>{footer}</Text>
           {max != null ? <Text aria-hidden style={[typescale.bodySmall, {color: disabled ? dim : colors.onSurfaceVariant, fontVariant: ['tabular-nums']}]}>{value.length}/{max}</Text> : null}
         </View>
       ) : null}

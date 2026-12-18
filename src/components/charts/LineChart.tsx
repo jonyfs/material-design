@@ -24,7 +24,8 @@ import {ChartLegend} from './DonutChart';
  * IT MEASURES ITSELF. The chart takes no fixed width — it reads its own box via onLayout and redraws.
  * A chart with a hardcoded width is wrong on every screen but one, and RN has no percentage-width SVG.
  */
-export interface ChartSeries { label?: string; data: number[]; }
+/** `null` (or NaN) marks a missing value: the line breaks there instead of dropping to zero or vanishing. */
+export interface ChartSeries { label?: string; data: (number | null)[]; }
 export interface LineChartProps {
   /** Text shown when there is no data. */
   emptyText?: string;
@@ -65,7 +66,8 @@ export function LineChart({
   const padL = axis ? Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4)) : 4;
   const innerW = Math.max(0, w - padL - padR);
   const innerH = Math.max(0, height - padT - padB);
-  const nPts = series[0]?.data.length || 0;
+  /* The x scale spans the LONGEST series: built from series[0] alone, a longer series ran off the right edge. */
+  const nPts = series.reduce((m, s) => Math.max(m, s.data.length), 0);
   const x = U.scale(0, Math.max(1, (nPts || 2) - 1), padL, padL + innerW);
   const y = U.scale(lo, hi, padT + innerH, padT);
 
@@ -86,19 +88,20 @@ export function LineChart({
             </G>
           ) : null}
           {series.map((s, si) => {
-            const pts = s.data.map((v, i) => [x(i), y(v)]);
-            if (!pts.length) return null;
+            /* A missing value is a null point: the path breaks there and no marker is drawn. */
+            const pts = s.data.map((v, i) => (U.isNum(v) ? [x(i), y(v)] : null));
+            if (!pts.some(Boolean)) return null;
             const d = curve === 'smooth' ? U.smoothPath(pts) : U.linePath(pts);
             const c = U.seriesColor(colors, si);
             const dash = distinguishBy === 'color+dash' ? U.seriesDash(si) : null;
             return (
               <G key={si}>
-                {area ? <Path d={U.areaPath(d, pts, y(Math.max(lo, 0)))} fill={c} fillOpacity={0.16} /> : null}
+                {area ? <Path d={U.gapAreaPath(pts, y(Math.max(lo, 0)), curve === 'smooth')} fill={c} fillOpacity={0.16} /> : null}
                 <Path d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"
                   {...(dash ? {strokeDasharray: dash.join(',')} : {})} />
-                {points ? pts.map((p, i) => (
+                {points ? pts.map((p, i) => (p ? (
                   <Circle key={i} cx={p[0]} cy={p[1]} r={3} fill={colors.surface} stroke={c} strokeWidth={2} />
-                )) : null}
+                ) : null)) : null}
               </G>
             );
           })}
@@ -131,7 +134,8 @@ export function AreaChart(p: LineChartProps) {
  * legend or ticks, so the props that would produce an unreadable one are simply not offered.
  */
 export interface SparklineProps {
-  data?: number[];
+  /** `null` (or NaN) marks a missing value: the line breaks there. */
+  data?: (number | null)[];
   height?: number;
   width?: number;
   area?: boolean;
@@ -142,20 +146,21 @@ export interface SparklineProps {
 
 export function Sparkline({data = [], height = 32, width = 96, area = true, accent = 'primary', accessibilityLabel, style}: SparklineProps) {
   const {colors} = useTheme();
-  if (!data.length) return null;
+  if (!data.some(U.isNum)) return null;
   const [lo, hi] = U.extent([{data}], {baseline: false});
   const x = U.scale(0, Math.max(1, data.length - 1), 2, width - 2);
   const y = U.scale(lo, hi, height - 3, 3);
-  const pts = data.map((v, i) => [x(i), y(v)]);
+  const pts = data.map((v, i) => (U.isNum(v) ? [x(i), y(v)] : null));
   const d = U.smoothPath(pts);
   const c = colors[accent] || colors.primary;
-  const last = pts[pts.length - 1];
-  if (!last) return null; // unreachable: data is non-empty here
+  /* The end dot marks the latest value there is, which is not the last slot when that slot is missing. */
+  const last = [...pts].reverse().find(Boolean);
+  if (!last) return null; // unreachable: data has a finite value here
   return (
     <View style={style} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || U.summarise([{label: 'trend', data}])}>
       <Svg width={width} height={height}>
-        {area ? <Path d={U.areaPath(d, pts, height - 1)} fill={c} fillOpacity={0.16} /> : null}
+        {area ? <Path d={U.gapAreaPath(pts, height - 1, true)} fill={c} fillOpacity={0.16} /> : null}
         <Path d={d} fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" />
         <Circle cx={last[0]} cy={last[1]} r={2.5} fill={c} />
       </Svg>

@@ -55,6 +55,28 @@ export const HitTarget: Story = {
   },
 };
 
+/** Web: Cancel and OK are 40dp text buttons whose press target reaches 48dp tall (hitSlop alone is ignored on the web),
+ *  the entry-mode toggle is 48dp, and none of the three steals a neighbour's presses (#220). */
+export const ActionsHitTarget: Story = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    expectHitTarget(canvas.getByRole('button', {name: 'Cancel'}), {height: 48, width: 48});
+    expectHitTarget(canvas.getByRole('button', {name: 'OK'}), {height: 48, width: 48});
+    expectHitTarget(canvas.getByRole('button', {name: 'Switch to keyboard entry'}), {height: 48, width: 48});
+    expectNoStolenPresses(canvasElement);
+  },
+};
+
+/** Web: the entry-mode toggle draws its glyph with `Icon` (the icon font, hidden from assistive tech), not a raw text node (#220). */
+export const EntryToggleIcon: Story = {
+  play: async ({canvasElement}) => {
+    const toggle = within(canvasElement).getByRole('button', {name: 'Switch to keyboard entry'});
+    await expect(toggle).toHaveAccessibleName('Switch to keyboard entry');
+    /* Icon renders its glyph hidden from assistive tech (or a dashed box when the font is missing); a raw Text glyph is exposed. */
+    await expect(toggle.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  },
+};
+
 /** Web: the active unit and period publish aria-pressed. Checks the DOM attribute, since react-native-web drops accessibilityState. */
 export const AriaPressed: Story = {
   play: async ({canvasElement}) => {

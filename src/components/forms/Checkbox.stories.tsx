@@ -6,6 +6,8 @@ import {expect, waitFor, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 
 const meta = {
   title: 'Forms/Checkbox',
@@ -39,8 +41,25 @@ export const Default: Story = {};
 export const Checked: Story = {args: {checked: true}};
 export const Indeterminate: Story = {args: {indeterminate: true}};
 export const Error: Story = {args: {error: true}};
-export const DisabledUnchecked: Story = {args: {disabled: true}};
-export const DisabledChecked: Story = {args: {disabled: true, checked: true}};
+/* Disabled follows the M3 tones with no root opacity (#210): the box is on-surface, faded once to 38%.
+   The check mark is surface, so it reads as a cut-out of the faded box. Error does not show while disabled. */
+const disabledBox = async (canvasElement: HTMLElement, paint: 'borderTopColor' | 'backgroundColor') => {
+  const box = within(canvasElement).getByRole('checkbox');
+  const {content} = await expectDisabledTones(box, {content: 1});
+  await expect(getComputedStyle(content[0])[paint]).toBe(toneOf(canvasElement, 'onSurface'));
+};
+export const DisabledUnchecked: Story = {
+  args: {disabled: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => disabledBox(canvasElement, 'borderTopColor'),
+};
+export const DisabledChecked: Story = {
+  args: {disabled: true, checked: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => disabledBox(canvasElement, 'backgroundColor'),
+};
+export const DisabledError: Story = {
+  args: {disabled: true, error: true, checked: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => disabledBox(canvasElement, 'backgroundColor'),
+};
 
 const atScale = (scale: number) => (Story: React.ComponentType) => <TextScaleContext.Provider value={scale}><View style={{padding: 72}}><Story /></View></TextScaleContext.Provider>;
 
