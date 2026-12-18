@@ -79,8 +79,54 @@ export const HexbinEdges: Story = {
     }
   },
 };
+/**
+ * Values far from zero spread over the plot. Zero was forced into the domain, so x 1000..1010 and y 50..60
+ * all binned into one or two cells in a corner.
+ */
+export const HexbinNarrowRange: Story = {
+  args: {radius: 8, title: 'Load vs latency',
+    points: Array.from({length: 121}, (_, i) => ({x: 1000 + (i % 11), y: 50 + Math.floor(i / 11)}))},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await waitFor(() => expect(canvasElement.querySelectorAll('path').length).toBeGreaterThan(20));
+    const w = Number(canvasElement.querySelector('svg')!.getAttribute('width'));
+    const xs = [...canvasElement.querySelectorAll('path')].map(p => p.getBoundingClientRect().left);
+    await expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(w / 2);
+  },
+};
 export const QuadrantEmpty: Story = {render: () => <QuadrantChart points={[]} />};
 export const Voronoi: Story = {render: () => <VoronoiChart points={quadrantPoints} title="Coverage zones" />};
 export const VoronoiEmpty: Story = {render: () => <VoronoiChart points={[]} />};
 export const Matrix: Story = {render: () => <MatrixChart nodes={people} links={chordLinks} title="Adjacency matrix" />};
+/**
+ * Columns are named too, each label over its own column and printed whole. Only the rows had names, so a
+ * filled cell could be read along its row but not up its column.
+ */
+export const MatrixColumnLabels: Story = {
+  render: () => <MatrixChart nodes={people} links={chordLinks} title="Adjacency matrix" />,
+  play: async ({canvasElement}) => {
+    const rects = [...canvasElement.querySelectorAll('rect')].slice(0, people.length).map(r => r.getBoundingClientRect());
+    for (const [i, name] of people.entries()) {
+      const els = within(canvasElement).getAllByText(name);
+      await expect(els).toHaveLength(2);
+      const col = els.find(el => el.closest('[data-testid="matrix-col"]'));
+      await expect(col).toBeTruthy();
+      await expect(col!.scrollWidth).toBeLessThanOrEqual(col!.clientWidth);
+      const box = col!.getBoundingClientRect(), cell = rects[i]!;
+      await expect(Math.abs((box.left + box.right) / 2 - (cell.left + cell.right) / 2)).toBeLessThan(2);
+      await expect(box.bottom).toBeLessThanOrEqual(cell.top + 0.5);
+    }
+  },
+};
+/** Column names of wide glyphs print whole: the header height came from an average glyph width. */
+export const MatrixWideColumnLabels: Story = {
+  render: () => <MatrixChart nodes={['MWM', 'WWW', 'MMW']} links={[{from: 'MWM', to: 'WWW', value: 2}, {from: 'WWW', to: 'MMW', value: 1}]} title="Wide names" />,
+  play: async ({canvasElement}) => {
+    for (const name of ['MWM', 'WWW', 'MMW']) {
+      const col = within(canvasElement).getAllByText(name).find(el => el.closest('[data-testid="matrix-col"]'));
+      await expect(col).toBeTruthy();
+      await expect(col!.scrollWidth).toBeLessThanOrEqual(col!.clientWidth);
+    }
+  },
+};
 export const MatrixEmpty: Story = {render: () => <MatrixChart nodes={[]} links={[]} />};

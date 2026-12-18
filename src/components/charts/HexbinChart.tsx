@@ -1,10 +1,11 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, labelTextWidth} from './ChartAxis';
 import type {TextStyle} from 'react-native';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import {hexBins} from './hexbin';
 
 /**
  * Dense-scatter and matrix shapes — hexbin, contour, quadrant, Voronoi, adjacency matrix.
@@ -39,30 +40,16 @@ export interface HexbinChartProps {
 export function HexbinChart({points = [], height = 200, radius = 11, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: HexbinChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  /* A point with a missing coordinate cannot be placed, so it is not counted. */
+  const placed = points.filter(p => U.isNum(p.x) && U.isNum(p.y));
+  if (!placed.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   const pad = 6;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
-  const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  const [x0, x1] = [Math.min(...xs, 0), Math.max(...xs, 1)];
-  const [y0, y1] = [Math.min(...ys, 0), Math.max(...ys, 1)];
+  /* Position is not a proportion, so the domain fits the data: zero forced in put 1000..1010 in one corner cell. */
+  const [x0, x1] = U.paddedDomain(placed.map(p => p.x)), [y0, y1] = U.paddedDomain(placed.map(p => p.y));
   const sx = U.scale(x0, x1, pad, pad + iw), sy = U.scale(y0, y1, pad + ih, pad);
-  const dx = radius * Math.sqrt(3), dy = radius * 1.5;
-
-  const bins = new Map<string, {cx: number; cy: number; n: number}>();
-  for (const p of points) {
-    const px = sx(p.x), py = sy(p.y);
-    const row = Math.round(py / dy);
-    const off = row % 2 ? dx / 2 : 0;
-    const col = Math.round((px - off) / dx);
-    const key = row + ':' + col;
-    /* A cell centre is kept far enough from the edge for its whole hexagon to show; a border point snapped to
-       a cell centred at 0 (or past the width) and half of that hexagon was cut off. */
-    const cx = Math.min(Math.max(col * dx + off, dx / 2), Math.max(dx / 2, w - dx / 2));
-    const cy = Math.min(Math.max(row * dy, radius), Math.max(radius, height - radius));
-    const b = bins.get(key);
-    if (b) b.n++; else bins.set(key, {cx, cy, n: 1});
-  }
-  const peak = Math.max(1, ...[...bins.values()].map(b => b.n));
+  const cells = hexBins(placed.map(p => ({px: sx(p.x), py: sy(p.y)})), {radius, width: w, height});
+  const peak = Math.max(1, ...cells.map(b => b.n));
   const hex = (cx: number, cy: number) => Array.from({length: 6}, (_, i) => {
     const a = (Math.PI / 180) * (60 * i - 30);
     return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
@@ -72,10 +59,10 @@ export function HexbinChart({points = [], height = 200, radius = 11, accent = 'p
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Hexbin plot'}. ${points.length} points in ${bins.size} cells, densest cell ${peak}.`}>
+      accessibilityLabel={accessibilityLabel || `${title || 'Hexbin plot'}. ${placed.length} points in ${cells.length} cells, densest cell ${peak}.`}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {[...bins.values()].map((b, i) => (
+          {cells.map((b, i) => (
             <Path key={i} d={U.linePath(hex(b.cx, b.cy)) + ' Z'} fill={c} fillOpacity={0.18 + 0.8 * (b.n / peak)} />
           ))}
         </Svg>
@@ -304,6 +291,8 @@ export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent 
   const {colors, typescale} = useTheme();
   const labelW = 52;
   const n = nodes.length;
+  /* Room for the longest column name read upward (at most the 52dp the row names get), plus a 4dp gap to the grid. */
+  const headerH = Math.min(labelW, Math.max(...nodes.map(k => labelTextWidth(String(k))), 0) + 6) + 4;
   const size = Math.max(0, n * (cell + gap) - gap);
   const idx = new Map(nodes.map((k, i) => [k, i]));
   const grid = nodes.map(() => new Array(n).fill(0));
@@ -322,6 +311,19 @@ export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent 
   return (
     <View style={style} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Adjacency matrix'}. ${n} nodes, ${links.length} connections.`}>
+      {/* Column names, turned to read upward, each over its own column: only the rows were named, so a cell
+          could be read along its row but not up its column. */}
+      <View style={{flexDirection: 'row', marginLeft: labelW, height: headerH}}>
+        {nodes.map(k => (
+          <View key={k} style={{width: cell + gap, height: headerH}}>
+            <View style={{position: 'absolute', width: headerH - 4, height: cell, left: cell / 2 - (headerH - 4) / 2,
+              top: (headerH - 4) / 2 - cell / 2, transform: [{rotate: '-90deg'}]}}>
+              <Text testID="matrix-col" numberOfLines={1} style={[typescale.labelSmall, {width: headerH - 4, lineHeight: cell,
+                textAlign: 'left', color: colors.onSurfaceVariant}]}>{k}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
       <View style={{flexDirection: 'row'}}>
         <View style={{width: labelW}}>
           {nodes.map(k => (

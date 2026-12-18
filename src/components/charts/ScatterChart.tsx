@@ -48,12 +48,15 @@ export function ScatterChart({series = [], height = 200, grid = true, bubble = f
   const yTicks = U.ticks(y0, y1, 4), xTicks = U.ticks(x0, x1, 4);
   const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 4;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
-  const sx = U.scale(x0, x1, padL, padL + iw), sy = U.scale(y0, y1, padT + ih, padT);
   /* A negative or missing size is no size: the floor radius, never the NaN of a negative square root. */
   const size = (v?: number) => (U.isNum(v) ? Math.max(0, v as number) : 1);
   const rMax = Math.max(...all.map(p => size(p.r)), 1);
   // √ scaling: a bubble's AREA should track the value, and area goes as r².
   const rad = (v?: number) => 4 + Math.sqrt(size(v) / rMax) * (maxRadius - 4);
+  /* Bubbles at the edge of the data used to be cut: the 5% domain padding knows nothing of radius. The
+     scale range is inset by the largest drawn radius plus half its stroke, so every bubble fits whole. */
+  const inset = bubble ? Math.min(Math.max(...all.map(p => rad(p.r))) + 1, iw / 2, ih / 2) : 0;
+  const sx = U.scale(x0, x1, padL + inset, padL + iw - inset), sy = U.scale(y0, y1, padT + ih - inset, padT + inset);
   const [rx0, rx1] = rawRange(xs), [ry0, ry1] = rawRange(ys);
 
   return (
