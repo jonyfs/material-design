@@ -71,3 +71,14 @@ export function tabArrowStep(key: string, o: {domDirection?: string | undefined;
   const rtl = o.domDirection === 'rtl' ? true : o.domDirection === 'ltr' ? false : inferRtl(o.xs, o.flag);
   return (key === 'ArrowRight') === rtl ? -1 : 1;
 }
+
+/**
+ * Index of the tablist's single tab stop: the selected tab, or the first tab when `active` matches no
+ * key (an unknown or stale `activeKey`). Without the fallback every tab would get tabIndex -1 and the
+ * tablist could not be reached with Tab at all. -1 only when there are no tabs.
+ */
+export function tabStopIndex(keys: string[], active: string | undefined): number {
+  if (keys.length === 0) return -1;
+  const i = active === undefined ? -1 : keys.indexOf(active);
+  return i < 0 ? 0 : i;
+}
