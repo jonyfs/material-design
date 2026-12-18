@@ -61,7 +61,7 @@ export function validateDay(day: DayHours): (null | 'invalid' | 'endsBefore' | '
   });
 }
 
-function TimeBox({value, onChangeText, label, error, describedBy, disabled = false}: {value: string; onChangeText: (t: string) => void; label: string; error: boolean; describedBy?: string; disabled?: boolean}) {
+function TimeBox({value, onChangeText, label, error, describedBy, disabled = false}: {value: string; onChangeText: (t: string) => void; label: string; error: boolean; describedBy?: string | undefined; disabled?: boolean}) {
   const {colors, typescale, shape} = useTheme();
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
