@@ -95,8 +95,10 @@ export function SegmentedButton({
               styles.seg,
               {
                 borderColor: colors.outline,
-                borderStartWidth: first ? 1 : 0.5,
-                borderEndWidth: last ? 1 : 0.5,
+                /* One 1dp divider per seam, drawn by the segment before it. Half a pixel on each side rounds up to 1px
+                   each at 1x density, so the seams came out 2px against a 1px outline. */
+                borderStartWidth: first ? 1 : 0,
+                borderEndWidth: 1,
                 backgroundColor: on ? colors.secondaryContainer : 'transparent',
                 borderTopStartRadius: first ? shape.full : 0,
                 borderBottomStartRadius: first ? shape.full : 0,
