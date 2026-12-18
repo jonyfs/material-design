@@ -1390,6 +1390,12 @@ export interface CardProps {
    * because on iOS `overflow: 'hidden'` and `shadow*` on the same View cancel out.
    */
   clip?: boolean;
+  /**
+   * Edge-to-edge content above the children, such as a header image. It runs to the card's edges and
+   * is clipped to its corners, while the children keep their 16dp padding. Implies `clip`;
+   * `null`, `undefined` and `false` mean no media.
+   */
+  media?: React.ReactNode;
   accessibilityLabel?: string;
   /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
   className?: string;
@@ -1690,6 +1696,8 @@ export interface SegmentedListProps {
   items?: SegItem[];
   selectedIndex?: number;
   onSelect?: (index: number) => void;
+  /** Accessible name of the group. Required in practice when `selectedIndex` is set (an unnamed radiogroup). */
+  accessibilityLabel?: string;
   style?: object;
 }
 

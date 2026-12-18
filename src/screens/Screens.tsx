@@ -103,7 +103,7 @@ export function MusicPlayerScreen({device}: ScreenProps) {
         </View>
         <View style={[row.r, {gap: 16}]}>
           <IconButton icon={<Glyph name="skip_previous" size={28} />} accessibilityLabel="Previous track" />
-          <IconButton variant="filled" size={64} icon={<Icon name={playing ? 'pause' : 'play_arrow'} size={32} color={colors.onPrimary} />} accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={() => setPlaying(!playing)} />
+          <IconButton variant="filled" size={64} icon={<Icon name={playing ? 'pause' : 'play_arrow'} size={32} />} accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={() => setPlaying(!playing)} />
           <IconButton icon={<Glyph name="skip_next" size={28} />} accessibilityLabel="Next track" />
         </View>
       </View>

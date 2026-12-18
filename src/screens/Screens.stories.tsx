@@ -1,6 +1,8 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {AuthLoginScreen, ChatThreadScreen, FinanceOverviewScreen, MusicPlayerScreen, SmartHomeScreen, WeatherNowScreen} from './Screens';
 import {deviceOptions, screenDecorators} from './ScreenFrame';
+import {expect, within} from 'storybook/test';
+import {cssContrast} from '../testing/expectIconOnPill';
 
 const meta = {
   title: 'Screens/Gallery',
@@ -24,7 +26,17 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const AuthLogin: Story = {};
 export const WeatherNow: Story = {render: (args) => <WeatherNowScreen {...args} />};
-export const MusicPlayer: Story = {render: (args) => <MusicPlayerScreen {...args} />};
+/** Web: the play button's glyph keeps the filled variant's tint, readable (3:1) on its container. */
+export const MusicPlayer: Story = {
+  render: (args) => <MusicPlayerScreen {...args} />,
+  play: async ({canvasElement}) => {
+    const play = await within(canvasElement).findByRole('button', {name: /^(Play|Pause)$/});
+    const glyph = [...play.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].find((n) => n.children.length === 0)!;
+    await expect(glyph).toBeTruthy();
+    const ink = getComputedStyle(glyph).color;
+    await expect(cssContrast(ink, getComputedStyle(play).backgroundColor)).toBeGreaterThanOrEqual(3);
+  },
+};
 export const ChatThread: Story = {render: (args) => <ChatThreadScreen {...args} />};
 export const SmartHome: Story = {render: (args) => <SmartHomeScreen {...args} />};
 export const FinanceOverview: Story = {render: (args) => <FinanceOverviewScreen {...args} />};

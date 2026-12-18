@@ -6,7 +6,9 @@ import {expect, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {View} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 
 const meta = {
   title: 'Buttons/IconButton',
@@ -29,6 +31,14 @@ export const Filled: Story = {args: {variant: 'filled'}};
 export const Tonal: Story = {args: {variant: 'tonal'}};
 export const Outlined: Story = {args: {variant: 'outlined'}};
 export const Disabled: Story = {args: {variant: 'filled', disabled: true}};
+/** Web: a disabled outlined icon button keeps its root at full opacity, fades the icon once to 38%,
+ *  and draws the outline in onSurface at 12% over exactly the button's border box (#230). */
+export const OutlinedDisabled: Story = {
+  args: {variant: 'outlined', disabled: true},
+  play: async ({canvasElement}) => {
+    await expectOutlinedDisabledTones(await within(canvasElement).findByRole('button', {name: 'Add to favorites'}));
+  },
+};
 export const Selected: Story = {args: {variant: 'filled', selected: true}};
 
 export const Toggle: Story = {
@@ -78,5 +88,43 @@ export const StateLayersTonal: Story = {
   args: {variant: 'tonal'}, play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/* Paints whatever colour IconButton hands it, so a play test can read the colour the icon really got. */
+function ColorProbe({color, testID = 'color-probe'}: {color?: string; size?: number; testID?: string}) {
+  return <View testID={testID} style={{width: 24, height: 24, backgroundColor: color}} />;
+}
+
+/** An icon that names its own colour keeps it: the variant tint only fills in a colour the caller left out. Selected uses the variant tint unless `selectedIcon` names its own colour; disabled is on-surface at 38%. */
+export const CallerColor: Story = {
+  args: {variant: 'filled'},
+  render: (args) => {
+    const {colors} = useTheme();
+    return (
+      <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
+        <IconButton {...args} icon={<ColorProbe color={colors.tertiary} />} />
+        <ColorProbe color={colors.tertiary} testID="reference" />
+        <IconButton {...args} disabled accessibilityLabel="Disabled" icon={<ColorProbe color={colors.tertiary} testID="disabled-probe" />} />
+        <ColorProbe color={colors.onSurface} testID="disabled-reference" />
+        <IconButton {...args} selected accessibilityLabel="Selected" icon={<ColorProbe color={colors.primary} testID="selected-probe" />} />
+        <ColorProbe color={colors.onPrimary} testID="selected-reference" />
+        <IconButton {...args} selected accessibilityLabel="Selected custom" icon={<ColorProbe color={colors.primary} />} selectedIcon={<ColorProbe color={colors.tertiaryContainer} testID="selected-icon-probe" />} />
+        <ColorProbe color={colors.tertiaryContainer} testID="selected-icon-reference" />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const probe = await c.findByTestId('color-probe');
+    const reference = getComputedStyle(c.getByTestId('reference')).backgroundColor;
+    await expect(getComputedStyle(probe).backgroundColor).toBe(reference);
+    const disabledReference = getComputedStyle(c.getByTestId('disabled-reference')).backgroundColor;
+    await expect(getComputedStyle(c.getByTestId('disabled-probe')).backgroundColor).toBe(disabledReference);
+    /* Selected swaps the container, so the unselected icon's colour would vanish on it: the variant tint wins... */
+    const bg = (id: string) => getComputedStyle(c.getByTestId(id)).backgroundColor;
+    await expect(bg('selected-probe')).toBe(bg('selected-reference'));
+    /* ...unless the toggle names a colour on `selectedIcon`, which is kept. */
+    await expect(bg('selected-icon-probe')).toBe(bg('selected-icon-reference'));
   },
 };

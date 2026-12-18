@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {opaqueColor, pickParentBackground} from './a11y-core.js';
+import {opaqueColor, pickParentBackground, focusLeftGroup} from './a11y-core.js';
 
 test('opaqueColor keeps an opaque colour and drops a translucent or missing one', () => {
   assert.equal(opaqueColor('rgb(10, 20, 30)'), 'rgb(10, 20, 30)');
@@ -21,4 +21,17 @@ test('pickParentBackground prefers what was read, then the caller fallback, then
 test('with no provider, no parent and no platform support, the result is still a colour', () => {
   // Outside any provider useTheme() hands back the baseline scheme, so `surface` is always a string.
   assert.equal(typeof pickParentBackground(null, undefined, '#fef7ff'), 'string');
+});
+
+/* #206 review: a roving group must forget the last focused item once focus leaves it, so Tab returns to the
+   active (checked) item. `focusLeftGroup` decides that from the blur's relatedTarget. */
+test('focusLeftGroup is false while focus moves to another item of the group, true when it leaves', () => {
+  const inner = {};
+  const a = {contains: (n) => n === inner};
+  const b = {contains: () => false};
+  assert.equal(focusLeftGroup(b, [a, b]), false);
+  assert.equal(focusLeftGroup(inner, [a, b]), false);
+  assert.equal(focusLeftGroup({}, [a, b]), true);
+  assert.equal(focusLeftGroup(null, [a, undefined, b]), true);
+  assert.equal(focusLeftGroup(undefined, []), true);
 });

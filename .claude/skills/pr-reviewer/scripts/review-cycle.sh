@@ -109,7 +109,9 @@
 #                          path-floor.sh (beside this script) finds mandatory units in the changed
 #                          paths, the `findings` block's `mandatory_units` field must list each with
 #                          `status: run`, `effort: max` where the floor says max. An entry's optional
-#                          `repro:` must be reproduced, not-reproduced or skipped. The floor comes
+#                          `repro:` must be reproduced, not-reproduced or skipped. An open WARNING
+#                          whose claim rests on a principle name (SRP, DRY, YAGNI...) needs a
+#                          `scenario:`, under either REVIEW_BLOCK_AT. The floor comes
 #                          from a structured file list only: the PR's API file list with a number,
 #                          else --files (NUL-separated) or --base/--head; --diff alone is exit 2.
 #                          The anchors read `gh pr diff --color=never`, or --diff. Run before
@@ -136,6 +138,22 @@
 #                          runs it on the pull request before dispatching the reviewer)
 #     ensure-labels        creates or updates the six review:* labels in the current repository
 #                          (gh resolves the repository from the working directory or GH_REPO)
+#     watch [pr]           read-only, whether a PASSED head is still worth watching (harness-loop.md,
+#                          step 7). Prints W_STATE (watching | not-passed | stop-closed | stop-age |
+#                          stop-passes | stop-edited), W_WHY, W_PASS, W_PASSED_AT and W_AGE_HOURS.
+#                          It stops after WATCH_MAX_DAYS (7) from the PASSED marker's own time, or
+#                          when the highest trusted pass= has reached MAX_REVIEW_CYCLES_HARD, so a
+#                          watch that keeps pushing and being reviewed ends. Exit 0 whenever it
+#                          answered, 2 when it could not (a watch that cannot see does not go on)
+#     deliver-check [base] read-only, the refusals of the delivery trigger (harness-loop.md, "Deliver"):
+#                          exit 1, with each reason on stderr, when the branch (read from the symbolic
+#                          ref) is the default branch (read from gh) or `base`, when the push target is
+#                          not the branch's own name, when an open pull request on the branch is by
+#                          another login, when a staged path, or one already committed since
+#                          origin/<base>, is named like a secret (`.env`, `*.pem`, `id_rsa*`, ...)
+#                          whatever it holds, when nothing is staged, when the staged lines fail
+#                          `screen --staged`, or when gh cannot answer (it fails closed).
+#                          Exit 0 prints the staged paths. Writes nothing, stages nothing
 #
 # ENVIRONMENT:
 #
@@ -2440,16 +2458,25 @@ PY
 # but no floor, and the floor is always needed, so that is exit 2. The line anchors read the diff text,
 # from `--diff` or from `gh pr diff --color=never`.
 #
+# The project policy (`.github/review-policy.json`: extra units and the review level) is read from the BASE:
+# a pull request number reads it at the pull request's base commit, `--base`/`--head` at `<base>`, which must be the
+# base branch's commit (it is the caller's claim, so offline use only: a commit of the pull request's own branch would
+# read the head's policy), and `--files` takes it from `--policy <file>`. `--files` with a policy in the repository and
+# no `--policy` is exit 2, never "no policy". The report states `Review level: quick|normal|thorough.` (no line reads
+# normal; when it says it more than once the lowest counts; lines in code blocks do not count) and may run deeper
+# than the policy asks, never shallower.
+#
 # Exit 0 = every check holds · 1 = a finding is not anchored, the report has no valid findings block,
 # or a mandatory unit is not listed as run · 2 = an input could not be read, or the floor could not be
 # computed.
 cmd_lint_report() {
-  local pr="" report="" diff="" files="" fbase="" fhead=""
+  local pr="" report="" diff="" files="" fbase="" fhead="" fpolicy=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --report) [ $# -ge 2 ] || die "review-cycle: --report needs a value"; report="${2:-}"; shift 2 ;;
       --diff)   [ $# -ge 2 ] || die "review-cycle: --diff needs a value"; diff="${2:-}"; shift 2 ;;
       --files)  [ $# -ge 2 ] || die "review-cycle: --files needs a value"; files="${2:-}"; shift 2 ;;
+      --policy) [ $# -ge 2 ] || die "review-cycle: --policy needs a value"; fpolicy="${2:-}"; shift 2 ;;
       --base)   [ $# -ge 2 ] || die "review-cycle: --base needs a value"; fbase="${2:-}"; shift 2 ;;
       --head)   [ $# -ge 2 ] || die "review-cycle: --head needs a value"; fhead="${2:-}"; shift 2 ;;
       *) pr="$1"; shift ;;
@@ -2467,7 +2494,20 @@ cmd_lint_report() {
   elif [ -n "$files" ]; then
     [ -z "$fbase$fhead" ] || { echo "review-cycle: give --files or --base and --head, not both" >&2; return 2; }
     floor_args=(--files "$files")
+    if [ -n "$fpolicy" ]; then
+      floor_args+=(--policy "$fpolicy")
+    else
+      # --files names no base to read the policy from. A policy in this repository that is not given is not "no policy"
+      # (PR 153 C1): the floor units and the level it asks for would read as absent. Name it with --policy, or use a pull
+      # request number or --base/--head, which read the base's.
+      local _top
+      _top="$(git rev-parse --show-toplevel 2>/dev/null)"
+      if [ -n "$_top" ] && [ -e "$_top/.github/review-policy.json" ]; then
+        echo "review-cycle: lint-report --files cannot read the base's .github/review-policy.json: give it with --policy <file>, or use a pull request number or --base/--head. INCONCLUSIVE" >&2; return 2
+      fi
+    fi
   elif [ -n "$fbase" ] && [ -n "$fhead" ]; then
+    [ -z "$fpolicy" ] || { echo "review-cycle: --policy goes with --files; --base and --head read the base's policy" >&2; return 2; }
     floor_args=("$fbase" "$fhead")
   else
     [ -n "$diff" ] || { echo "review-cycle: lint-report needs a pull request number or --diff <file>" >&2; return 2; }
@@ -2495,10 +2535,17 @@ cmd_lint_report() {
   fi
   # The path floor (path-floor.sh, shipped beside this script in both skills): the units the paths
   # of this change make mandatory. A floor that cannot be computed is not an empty floor.
-  local floor frc
+  local floor frc lvl lrc want_level
   floor="$(bash "$(dirname "$0")/path-floor.sh" "${floor_args[@]}")"; frc=$?
   if [ "$frc" -ne 0 ]; then
     rm -f "$tmp"; echo "review-cycle: path-floor.sh could not read the changed paths (exit $frc), so the mandatory units are unknown, INCONCLUSIVE" >&2; return 2
+  fi
+  # The review level the project policy asks for (quick, normal or thorough; normal with no policy). A report may run
+  # deeper than the policy asks, never shallower, and says so in a `Review level:` line (no line reads as normal).
+  lvl="$(bash "$(dirname "$0")/path-floor.sh" --level "${floor_args[@]}")"; lrc=$?
+  want_level="${lvl#level }"
+  if [ "$lrc" -ne 0 ] || [ "$lvl" = "$want_level" ]; then
+    rm -f "$tmp"; echo "review-cycle: path-floor.sh could not read the review level (exit $lrc), INCONCLUSIVE" >&2; return 2
   fi
   local block brc
   block="$(findings_block_json "$report" 2>&1)"; brc=$?
@@ -2509,7 +2556,7 @@ cmd_lint_report() {
     echo "  - ${block#review-cycle: }"
     return 1
   fi
-  X_REPORT="$report" X_DIFF="$diff" X_FLOOR="$floor" X_BLOCK="$block" X_BLOCK_AT="${REVIEW_BLOCK_AT:-critical}" python3 -I - <<'PY'
+  X_REPORT="$report" X_DIFF="$diff" X_FLOOR="$floor" X_LEVEL="$want_level" X_BLOCK="$block" X_BLOCK_AT="${REVIEW_BLOCK_AT:-critical}" python3 -I - <<'PY'
 import json, os, re, sys
 
 report = open(os.environ["X_REPORT"], encoding="utf-8", errors="replace").read()
@@ -2578,6 +2625,29 @@ for ln in diff:
 blk = json.loads(os.environ["X_BLOCK"])
 entries = blk["entries"]
 
+# Principle names a WARNING may not rest on alone; whole words only, so "dryrun" or "solid-state" do not match.
+# The acronyms match in capitals only, so "Dry run" or "no solid lock" is a plain word, and "DRY RUN" or "the
+# DRY flag" is not DRY; OCP and LSP are left out, since they also name a platform and the language server protocol.
+# A spelled-out name that is no everyday phrase counts on its own. One that is ("open/closed", "clean code",
+# "keep it simple") counts only right before "principle", so "the clean code path violates lock ordering" or "breaks
+# the open/closed state" is a plain claim. A name this misses is still a NOTE without a scenario, by
+# severity-and-verdict.md; a miss fails open, a wrong match refuses a real defect, so the match stays narrow.
+PRINCIPLE_ACRONYM = re.compile(r"(?<![\w-])(SRP|DRY(?![\s-]+(?i:run|flag|mode|option)|=)|KISS|YAGNI|SOLID)(?![\w-])")
+PRINCIPLE_NAME = re.compile(r"(?<![\w-])(single[- ]responsibility|law[- ]of[- ]demeter|separation of concerns|liskov|"
+                            r"interface segregation|dependency inversion|don[\u2019']?t repeat yourself|"
+                            r"you aren[\u2019']?t gonna need it)(?![\w-])", re.I)
+_PHRASE = r"(open[/-]closed|clean code|keep it simple)"
+PRINCIPLE_PHRASE = re.compile(r"(?<![\w-])" + _PHRASE + r"\s+principles?\b", re.I)
+
+
+def principle_name(text):
+    m = PRINCIPLE_ACRONYM.search(text) or PRINCIPLE_NAME.search(text)
+    if m:
+        return m.group(1)
+    m = PRINCIPLE_PHRASE.search(text)
+    return m.group(1) if m else None
+
+
 problems = []
 for f in entries:
     fid = f["id"]
@@ -2591,6 +2661,15 @@ for f in entries:
     if (os.environ.get("X_BLOCK_AT") == "warning" and f.get("severity", "").upper() == "WARNING"
             and (f.get("status") or "open") in ("open", "refused-rejected") and not f.get("scenario")):
         problems.append("%s: a WARNING blocks under REVIEW_BLOCK_AT=warning, so it needs a `scenario:` with a concrete failing input; without one it is a NOTE" % fid)
+    # A WARNING that rests on a principle name (SRP, DRY, ...) with no scenario states a taste, not a failure
+    # (review-depth X3); under REVIEW_BLOCK_AT=warning the rule above already says so, once.
+    _sev, _st = f.get("severity", "").upper(), f.get("status") or "open"
+    if (_sev == "WARNING" and _st in ("open", "refused-rejected") and not f.get("scenario")
+            and os.environ.get("X_BLOCK_AT") != "warning"):
+        _pm = principle_name(f.get("claim") or "")
+        if _pm:
+            problems.append("%s: a WARNING that rests on a principle name (%s) needs a `scenario:` naming the change "
+                            "that breaks; without one it is a NOTE" % (fid, _pm))
     if not path:
         problems.append("%s: no file named, so it cannot be checked against the diff" % fid)
         continue
@@ -2617,6 +2696,21 @@ if not re.search(r"Declined to judge:", report):
 mode = re.search(r"^\s*Review mode:\s*(separate agents|single session)\.?\s*$", report, re.M | re.I)
 if not mode:
     problems.append("the coverage note has no `Review mode:` line (write `separate agents` or `single session`)")
+# The review level (path-floor.sh --level): the report may run deeper than the project policy asks, never shallower.
+# A report with no `Review level:` line says normal. The floor's units are checked below at every level.
+_rank = {"quick": 0, "normal": 1, "thorough": 2}
+# Fenced blocks are skipped (a quoted line is not the report's own), and when the report says it more than once the
+# lowest level counts (PR 153 W1).
+_body = re.sub(r"(?ms)^[ \t]*```.*?^[ \t]*```[ \t]*$", "", report)
+_all = [m.lower() for m in re.findall(r"(?mi)^\s*Review level:\s*(\S+?)\.?\s*$", _body)] or ["normal"]
+_bad = [m for m in _all if m not in _rank]
+if _bad:
+    problems.append("`Review level:` must be quick, normal or thorough, not `%s`" % _bad[0])
+else:
+    _stated = min(_all, key=_rank.get)
+    if _rank[_stated] < _rank.get(os.environ.get("X_LEVEL", "normal"), 1):
+        problems.append("the project policy asks for review level %s and the report says %s; write `Review level: %s` or deeper"
+                        % (os.environ.get("X_LEVEL"), _stated, os.environ.get("X_LEVEL")))
 
 # The path floor: each mandatory unit must be in the block's `mandatory_units` field with status `run`,
 # and a unit the floor wants at `max` with `effort: max`. A malformed field is refused whatever the
@@ -2739,7 +2833,144 @@ cmd_preflight() {
     echo "preflight: the change adds conflict markers (<<<<<<< / ======= / >>>>>>>) on origin/$base..${head:0:12}: finish the merge first" >&2; rc=1
   fi
   rm -f "$cpf"
+  # A secret-named path is refused by name on the commits the push would send, whatever it holds: the content screen
+  # cannot see a plain password, and a commit made by a hook or by `git commit -- <path>` is not what was staged (PR 150 C2, W1).
+  local named
+  named="$(git -c core.quotePath=false diff --name-only --diff-filter=ACMRT -z "origin/$base...$head" -- 2>/dev/null | secret_named_paths)"
+  if [ -n "$named" ]; then
+    while IFS= read -r cpf; do echo "preflight: $cpf is named like a secret and is on origin/$base..${head:0:12}: remove it from the history before the push" >&2; done <<<"$named"; rc=1
+  fi
   [ "$rc" = 0 ] && echo "preflight: clean at ${head:0:12} against origin/$base"
+  return "$rc"
+}
+
+# Read-only. Whether a pull request whose head carries a trusted PASSED marker is still worth watching. Every limit is
+# read from the trusted markers on GitHub, never from a counter the session keeps: a session can be resumed, and the
+# marker's own time is what 7 days is counted from. WATCH_NOW (an ISO time) and WATCH_MAX_DAYS exist for tests.
+cmd_watch() {
+  local json at="" hours="" hard days
+  marker_authors_ready || { echo "review-cycle: $NOT_READY_MSG: INCONCLUSIVE" >&2; return 2; }
+  json="$(pr_json "${1:-}")"
+  [ -n "$json" ] || { echo "watch: no such pull request, gh is offline, or comment edits could not be checked: INCONCLUSIVE" >&2; return 2; }
+  parse "$json"
+  [ -n "${NUMBER:-}" ] || { echo "watch: could not read the pull request: INCONCLUSIVE" >&2; return 2; }
+  hard="${MAX_REVIEW_CYCLES_HARD:-10}"; days="${WATCH_MAX_DAYS:-7}"
+  case "$hard" in ''|*[!0-9]*) echo "watch: MAX_REVIEW_CYCLES_HARD is not a number: INCONCLUSIVE" >&2; return 2 ;; esac
+  case "$days" in ''|*[!0-9]*) echo "watch: WATCH_MAX_DAYS is not a number: INCONCLUSIVE" >&2; return 2 ;; esac
+  watch_say() { # state why
+    printf "W_STATE='%s'\nW_WHY='%s'\nW_PASS=%s\nW_PASSED_AT='%s'\nW_AGE_HOURS=%s\n" "$1" "$2" "${MARKER_MAX_PASS:-0}" "${at:--}" "${hours:--}"
+  }
+  if [ "$STATE" != OPEN ]; then watch_say stop-closed "the pull request is $STATE"; return 0; fi
+  if [ "${MARKER_FOREIGN_EDIT:--}" != - ]; then
+    watch_say stop-edited "a trusted comment was edited or deleted by ${MARKER_FOREIGN_EDIT}: the pass count is not trusted"; return 0
+  fi
+  if [ "$MARKER_VERDICT" != PASSED ] || [ -z "${MARKER_SHA:-}" ] || [ "${HEAD:0:${#MARKER_SHA}}" != "$MARKER_SHA" ]; then
+    watch_say not-passed "no trusted PASSED marker at the head: go back to step 1 of the loop"; return 0
+  fi
+  if [ "${MARKER_MAX_PASS:-0}" -ge "$hard" ]; then
+    watch_say stop-passes "the highest pass is ${MARKER_MAX_PASS}, the ceiling is $hard: a person decides"; return 0
+  fi
+  at="$(printf '%s' "$json" | P_ALLOW="$(marker_authors)" P_SHA="$MARKER_SHA" node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let at="";try{
+    const p=JSON.parse(s),allow=(process.env.P_ALLOW||"").split(",").filter(Boolean),sha=process.env.P_SHA;
+    const re=/^[ \t\n\r\f\v]*<!--[ \t\n\r\f\v]*adversarial-review:[ \t\n\r\f\v]*sha=([0-9a-f]{7,40})[ \t\n\r\f\v]+verdict=PASSED[ \t\n\r\f\v]/;
+    for(const c of (p.comments||[])){const who=String((c&&c.author&&c.author.login)||"").toLowerCase();
+      if(!allow.includes(who))continue;const m=re.exec((c&&c.body)||"");
+      if(m&&m[1].toLowerCase()===sha&&c.createdAt&&Date.parse(c.createdAt)>0&&(!at||Date.parse(c.createdAt)>Date.parse(at)))at=c.createdAt;}
+    }catch(e){}process.stdout.write(at);});' 2>/dev/null)" || at=""
+  if [ -z "$at" ]; then echo "watch: the PASSED marker has no readable time, so 7 days cannot be counted: INCONCLUSIVE" >&2; return 2; fi
+  hours="$(WATCH_AT="$at" WATCH_NOW_V="${WATCH_NOW:-}" node -e 'const n=process.env.WATCH_NOW_V?Date.parse(process.env.WATCH_NOW_V):Date.now();const a=Date.parse(process.env.WATCH_AT);
+    process.stdout.write(Number.isFinite(n)&&Number.isFinite(a)?String(Math.max(0,Math.floor((n-a)/3600000))):"")' 2>/dev/null)" || hours=""
+  case "$hours" in ''|*[!0-9]*) echo "watch: could not compute the age of the PASSED marker: INCONCLUSIVE" >&2; return 2 ;; esac
+  if [ "$hours" -ge $(( days * 24 )) ]; then watch_say stop-age "the PASSED marker is $hours hours old, the watch lasts $days days"; return 0; fi
+  watch_say watching "PASSED at ${MARKER_SHA:0:12}, $hours hours old, pass ${MARKER_MAX_PASS} of at most $hard"
+  return 0
+}
+
+# Paths named like a secret, whatever they hold. Reads NUL-separated paths on stdin, prints each offender on its own line.
+# One list for the delivery guard (the index) and for preflight (everything the branch adds), so they cannot drift.
+secret_named_paths() {
+  local path bn
+  while IFS= read -r -d '' path; do
+    bn="$(printf '%s' "${path##*/}" | tr 'A-Z' 'a-z')"
+    case "$bn" in
+      *.pub) ;;
+      .env.example | .env.sample | .env.template | .env.dist) ;;
+      .env | .env.* | *.pem | *.p12 | *.pfx | *.p8 | *.ppk | *.key | *.keystore | *.jks | *.kdbx | *.tfstate | *.tfstate.* \
+        | .netrc | .pgpass | .git-credentials | credentials | service-account*.json \
+        | id_rsa | id_rsa.* | id_dsa | id_dsa.* | id_ecdsa | id_ecdsa.* | id_ed25519 | id_ed25519.*)
+        printf '%s\n' "$path" ;;
+    esac
+  done
+}
+
+# Read-only. The refusals of the delivery trigger, run before the agent commits and pushes a person's work
+# (harness-loop.md, "Deliver"). Every refusal is named on stderr and the exit is 1; a gh that cannot answer is a
+# refusal too, because a delivery that cannot see the pull requests on the branch cannot tell whose they are.
+# It never stages, commits or pushes: the agent stages the paths the person named, never `git add -A`.
+cmd_deliver_check() {
+  local base="${1:-}" ref branch def me prs n a rc=0 path staged=0 list="" self hit pushref pushbranch
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  # The branch is read from the symbolic ref, not from `rev-parse --abbrev-ref`: a tag with the branch's name makes the
+  # latter say heads/<name>, which equals neither the default branch nor the head ref of a pull request (PR 150 C1).
+  ref="$(git symbolic-ref -q HEAD 2>/dev/null)" || ref=""
+  case "$ref" in
+    refs/heads/?*) branch="${ref#refs/heads/}" ;;
+    *) echo "deliver-check: HEAD is detached or not inside a git work tree, so there is no branch to deliver: refused" >&2; return 1 ;;
+  esac
+  def="$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name 2>/dev/null)" || def=""
+  if [ -z "$def" ]; then
+    echo "deliver-check: could not read the default branch from gh (offline, or not signed in): refused" >&2; return 1
+  fi
+  if [ "$branch" = "$def" ] || { [ -n "$base" ] && [ "$branch" = "$base" ]; }; then
+    echo "deliver-check: $branch is the default or base branch: deliver from a feature branch" >&2; rc=1
+  fi
+  # `git push` with push.default=upstream sends the branch to its upstream's name, not its own. The delivery pushes
+  # `git push -u origin <branch>` (harness-loop.md), and this refuses a configuration that would say otherwise (W2).
+  pushref="$(git rev-parse --symbolic-full-name '@{push}' 2>/dev/null)" || pushref=""
+  if [ -n "$pushref" ]; then
+    pushbranch="${pushref#refs/remotes/}"; pushbranch="${pushbranch#*/}"
+    if [ "$pushbranch" != "$branch" ]; then
+      echo "deliver-check: the push target of $branch is $pushbranch, not $branch: fix branch.$branch.merge or push.default" >&2; rc=1
+    fi
+  fi
+  me="$(gh api user --jq .login 2>/dev/null)" || me=""
+  if [ -z "$me" ]; then
+    echo "deliver-check: could not resolve the login gh acts as (gh api user): refused" >&2; return 1
+  fi
+  if ! prs="$(gh pr list --head "$branch" --state open --limit 1000 --json number,author --jq '.[] | "\(.number) \(.author.login)"' 2>/dev/null)"; then
+    echo "deliver-check: could not list the open pull requests on $branch: refused" >&2; return 1
+  fi
+  while read -r n a; do
+    [ -n "$n" ] || continue
+    if [ "$a" != "$me" ]; then
+      echo "deliver-check: pull request #$n on $branch is by $a, not $me: it is not yours to push to" >&2; rc=1
+    fi
+  done <<<"$prs"
+  while IFS= read -r -d '' path; do
+    staged=$((staged+1)); list="$list$path"$'\n'
+  done < <(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT -z 2>/dev/null)
+  hit="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT -z 2>/dev/null | secret_named_paths)"
+  if [ -n "$hit" ]; then
+    while IFS= read -r path; do echo "deliver-check: the staged path $path is named like a secret: unstage it, whatever it holds" >&2; done <<<"$hit"; rc=1
+  fi
+  # What the branch already holds counts too: a secret-named file committed earlier would be pushed with this delivery.
+  if [ -n "$base" ]; then
+    if ! git rev-parse --verify -q "origin/$base^{commit}" >/dev/null; then
+      echo "deliver-check: origin/$base is not fetched, so the commits already on the branch cannot be checked: git fetch origin $base" >&2; rc=1
+    else
+      hit="$(git -c core.quotePath=false diff --name-only --diff-filter=ACMRT -z "origin/$base...HEAD" -- 2>/dev/null | secret_named_paths)"
+      if [ -n "$hit" ]; then
+        while IFS= read -r path; do echo "deliver-check: $path is already committed on this branch and is named like a secret: remove it from the history first" >&2; done <<<"$hit"; rc=1
+      fi
+    fi
+  fi
+  if [ "$staged" = 0 ]; then echo "deliver-check: nothing is staged: stage the paths the person named, one by one" >&2; rc=1; fi
+  if [ "$staged" != 0 ] && ! "$self" screen --staged >/dev/null 2>&1; then
+    echo "deliver-check: the secret screen finds something in the staged changes: run review-cycle.sh screen --staged" >&2; rc=1
+  fi
+  if [ "$rc" = 0 ]; then
+    printf 'deliver-check: ok on %s (%s). Staged:\n%s' "$branch" "$me" "$list"
+  fi
   return "$rc"
 }
 
@@ -2871,6 +3102,8 @@ case "${1:-status}" in
   next)    shift || true; cmd_next    "${1:-}" ;;
   wait-head) shift || true; cmd_wait_head "$@" ;;
   preflight) shift || true; cmd_preflight "${1:-main}" ;;
+  watch) shift || true; cmd_watch "${1:-}" ;;
+  deliver-check) shift || true; cmd_deliver_check "${1:-}" ;;
   delta)   shift || true; cmd_delta   "${1:-}" ;;
   base-scanner) shift || true; cmd_base_scanner "${1:-main}" ;;
   fix)     shift || true; cmd_fix     "${1:-}" ;;
@@ -2886,6 +3119,6 @@ case "${1:-status}" in
   findings-block) shift || true; cmd_findings_block "$@" ;;
   screen)  shift || true; cmd_screen  "$@" ;;
   ensure-labels) shift || true; cmd_ensure_labels ;;
-  *) die "usage: review-cycle.sh {status|next|wait-head|debt|start|fix|halt|budget|extend|export-audit|export-sarif|stale|marker|publish|lint-report|findings-block|screen|ensure-labels|preflight|delta|base-scanner} [pr]; wait-head takes <pr> [sha]; preflight takes [base]" ;;
+  *) die "usage: review-cycle.sh {status|next|wait-head|debt|start|fix|halt|budget|extend|export-audit|export-sarif|stale|marker|publish|lint-report|findings-block|screen|ensure-labels|preflight|watch|deliver-check|delta|base-scanner} [pr]; wait-head takes <pr> [sha]; preflight and deliver-check take [base]" ;;
 esac
 fi
