@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
+import {expect, fn, userEvent} from 'storybook/test';
 import {Grade} from './Grade';
 import {gradeColumns, gradeRows} from './sampleData';
 
@@ -32,3 +33,18 @@ export const Euro: Story = {args: {locale: 'de-DE', columns: gradeColumns.map(c 
 export const Empty: Story = {args: {rows: []}};
 /** Narrow container: numbers keep their full width and the grid scrolls sideways instead of cutting "$125,000" to "$125…". */
 export const Narrow: Story = {render: (args) => <View style={{width: 280}}><Grade {...args} /></View>};
+
+/** A pressable row is a table row (not a row inside a button): it takes keyboard focus and Enter opens it (#215). */
+export const PressableRowKeyboard: Story = {
+  args: {onRowPress: fn()},
+  parameters: {a11y: {test: 'error'}},
+  play: async ({canvasElement, args}) => {
+    const rows = [...canvasElement.querySelectorAll<HTMLElement>('[role="row"]')];
+    expect(canvasElement.querySelector('[role="button"] [role="row"]')).toBeNull();
+    const first = rows[1];
+    first.focus();
+    expect(document.activeElement).toBe(first);
+    await userEvent.keyboard('{Enter}');
+    expect(args.onRowPress).toHaveBeenCalledTimes(1);
+  },
+};

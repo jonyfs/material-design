@@ -133,9 +133,7 @@ export function Grade({
              screen reader got four sorted column names and then one undifferentiated string per row
              ("Busca4820038%4.2%"). Announcing which column orders rows whose cells are invisible to the
              reader is worse than not announcing it: it promises structure that is not there. */
-          <View accessibilityRole="row"
-            style={[styles.row, zebra && ri % 2 === 1 ? {backgroundColor: colors.surfaceContainerHigh} : null]}>
-            {columns.map(c => {
+          columns.map(c => {
               const raw = r[c.key];
               const num = Number(raw) || 0;
               const numeric = c.render === 'number' || c.render === 'bar' || c.render === 'heat';
@@ -191,15 +189,17 @@ export function Grade({
                   {numeric && raw !== '' && raw != null && !isNaN(Number(raw)) ? formatCell(Number(raw), c, locale) : String(raw ?? '')}
                 </Text>
               );
-            })}
-          </View>
+            })
         );
+        const rowStyle = [styles.row, zebra && ri % 2 === 1 ? {backgroundColor: colors.surfaceContainerHigh} : null];
+        /* A pressable row is the row itself. It was a row inside a button: the row lost its table (axe
+           aria-required-parent) and the button's name, built from raw values, did not match the formatted cells.
+           The cells name the row now, as they do for a row that is not pressable. */
         return onRowPress ? (
-          <Pressable key={ri} onPress={() => onRowPress(r, ri)} accessibilityRole="button"
-            accessibilityLabel={columns.map(c => `${c.label || c.key}: ${r[c.key]}`).join(', ')}>
+          <Pressable key={ri} onPress={() => onRowPress(r, ri)} accessibilityRole="row" style={rowStyle}>
             {inner}
           </Pressable>
-        ) : <View key={ri}>{inner}</View>;
+        ) : <View key={ri} accessibilityRole="row" style={rowStyle}>{inner}</View>;
       })}
     </View>
   );
@@ -237,7 +237,8 @@ export function Grade({
           );
         })}
       </View>
-      {height ? <ScrollView style={{height}} accessibilityRole="rowgroup">{body}</ScrollView> : body}
+      {/* No role on the scroller: `body` is already the rowgroup, and a rowgroup may not own another. */}
+      {height ? <ScrollView style={{height}}>{body}</ScrollView> : body}
       </View>
      </ScrollView>
     </View>
