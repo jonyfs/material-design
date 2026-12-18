@@ -1,4 +1,5 @@
 import {expect, spyOn, within} from 'storybook/test';
+import {blend, contrastRatio} from './chartText';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {CirclePackChart, IcicleChart, WordCloudChart, ActivityRingsChart, SpiralChart} from './CirclePackChart';
@@ -31,6 +32,36 @@ export const Empty: Story = {
 };
 
 export const Icicle: Story = {render: () => <IcicleChart root={hierarchy} title="Headcount hierarchy" />};
+/**
+ * Every node is drawn: a node the spiral search could not place was dropped without a trace (two equal nodes
+ * drew one circle, twenty drew eighteen).
+ */
+export const AllNodesPlaced: Story = {
+  args: {nodes: Array.from({length: 20}, (_, i) => ({label: `Team ${i + 1}`, value: 10})), size: 200},
+  play: async ({canvasElement, args}) => {
+    await expect(canvasElement.querySelectorAll('circle')).toHaveLength(args.nodes!.length);
+  },
+};
+/** Band names read at 4.5:1 on their band: onSurface on a full-strength series colour did not. */
+export const IcicleLabelsReadable: Story = {
+  render: () => <IcicleChart root={hierarchy} title="Headcount hierarchy" />,
+  play: async ({canvasElement}) => {
+    await within(canvasElement).findByText('Engineering');
+    const rects = [...canvasElement.querySelectorAll('rect')];
+    const names = ['Engineering', 'Sales', 'Support', 'Web', 'Mobile', 'Platform', 'EMEA', 'AMER'];
+    const labels = names.map(n => within(canvasElement).queryByText(n)).filter((el): el is HTMLElement => !!el);
+    await expect(labels.length).toBeGreaterThan(0);
+    for (const el of labels) {
+      const r = el.getBoundingClientRect(), mx = r.left + 4, my = r.top + r.height / 2;
+      const band = rects.find(b => { const q = b.getBoundingClientRect(); return mx >= q.left && mx <= q.right && my >= q.top && my <= q.bottom; });
+      await expect(band).toBeTruthy();
+      let bg = 'rgb(255, 255, 255)';
+      for (let n: Element | null = canvasElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && !/rgba\(.*,\s*0\)$/.test(c) && c !== 'transparent') { bg = c; break; } }
+      const fill = blend(band!.getAttribute('fill')!, bg, Number(band!.getAttribute('fill-opacity') ?? 1));
+      await expect(contrastRatio(getComputedStyle(el).color, fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  },
+};
 export const IcicleDeep: Story = {render: () => <IcicleChart root={hierarchy} depth={2} />};
 export const IcicleEmpty: Story = {render: () => <IcicleChart />};
 export const WordCloud: Story = {render: () => <WordCloudChart words={words} title="Most used terms" />};

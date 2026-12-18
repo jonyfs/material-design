@@ -55,7 +55,9 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
      A row never drops below MIN_ROW, so a short height with many rows grows past it instead of overlapping. */
   const labelW = 104, rowH = height ? Math.max(MIN_ROW, height / data.length) : 26;
   const hi = Math.max(1, ...data.map(r => r.value));
-  const iw = Math.max(0, w - labelW - 44);
+  /* The value column fits the widest value on one line: a fixed 40dp wrapped "1234.5%" onto two. */
+  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, {fontSize: 12})))) + 2);
+  const iw = Math.max(0, w - labelW - valueW - 4);
   const sx = (v: number) => (Math.max(0, v) / hi) * iw;
 
   return (
@@ -73,7 +75,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
               <Circle cx={Math.max(2, sx(r.value))} cy={(rowH - 8) / 2} r={5} fill={bar} />
             </Svg>
           ) : null}
-          <Text style={[typescale.labelMedium, {color: colors.onSurface, width: 40, textAlign: 'right'}]}>{r.value}{unit}</Text>
+          <Text numberOfLines={1} style={[typescale.labelMedium, {color: colors.onSurface, width: valueW, textAlign: 'right'}]}>{r.value}{unit}</Text>
         </View>
       ))}
     </View>
@@ -200,6 +202,10 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
   const hi = rank ? Math.max(...all, 2) : Math.max(...all, 1);
   const sy = rank ? U.scale(lo, hi, padT, padT + ih) : U.scale(lo, hi, padT + ih, padT);
   const sx = (i: number) => padL + (iw * i) / Math.max(1, n - 1);
+  /* End labels are moved apart (16dp, one line) so series that start or end close together do not print on top
+     of each other, and a name keeps its series colour only where that colour reads at 4.5:1 on the surface. */
+  const startY = T.dodgeLabels(ranked.map(d => sy(d[0] ?? NaN)), 16, 8, height - 8);
+  const endY = T.dodgeLabels(ranked.map(d => sy(d[n - 1] ?? NaN)), 16, 8, height - 8);
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -227,14 +233,14 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
       {/* Labels at both ends — a slope chart with a legend forces the reader to look away and back. */}
       <View style={{position: 'absolute', left: 0, top: 0, width: padL - 8}} pointerEvents="none">
         {series.map((s, i) => (
-          <Text key={i} style={[typescale.labelSmall, {color: U.seriesColor(colors, i), position: 'absolute',
-            top: sy(ranked[i]?.[0] ?? NaN) - 8, right: 0, textAlign: 'right'}]} numberOfLines={1}>{s.label}</Text>
+          <Text key={i} style={[typescale.labelSmall, {color: T.readableOn(colors.surface, [U.seriesColor(colors, i), colors.onSurface]), position: 'absolute',
+            top: (startY[i] ?? NaN) - 8, right: 0, textAlign: 'right'}]} numberOfLines={1}>{s.label}</Text>
         ))}
       </View>
       <View style={{position: 'absolute', right: 0, top: 0, width: padR - 8}} pointerEvents="none">
         {series.map((s, i) => (
           <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, position: 'absolute',
-            top: sy(ranked[i]?.[n - 1] ?? NaN) - 8, left: 0}]} numberOfLines={1}>
+            top: (endY[i] ?? NaN) - 8, left: 0}]} numberOfLines={1}>
             {rank ? '#' + ranked[i]?.[n - 1] : s.data[n - 1] + unit}
           </Text>
         ))}

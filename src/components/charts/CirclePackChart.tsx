@@ -4,6 +4,7 @@ import {ChartEmpty, labelTextWidth} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
 
 /**
  * Hierarchy and text shapes — circle pack, icicle, word cloud, activity rings, spiral.
@@ -39,24 +40,30 @@ export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No 
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
   const cx = size / 2, cy = size / 2;
   // Total circle area fills ~62% of the box; the rest is the packing slack circles inevitably leave.
-  const areaBudget = Math.PI * (size / 2) ** 2 * 0.62;
-  const rOf = (v: number) => Math.sqrt((Math.max(0, v) / total) * areaBudget / Math.PI);
-
-  const placed: {x: number; y: number; r: number; i: number}[] = [];
-  sorted.forEach((n, i) => {
-    const r = rOf(n.value);
-    if (!i) { placed.push({x: cx, y: cy, r, i}); return; }
-    // Spiral outward until nothing overlaps — deterministic, unlike a random-restart packer.
-    for (let t = 0; t < 4000; t++) {
-      const a = t * 0.5, rad = 2 + t * 0.32;
-      const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
-      if (x - r < 0 || x + r > size || y - r < 0 || y + r > size) continue;
-      if (placed.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + 1.5) ** 2)) {
-        placed.push({x, y, r, i});
-        return;
+  const layout = (fill: number) => {
+    const areaBudget = Math.PI * (size / 2) ** 2 * fill;
+    const rOf = (v: number) => Math.sqrt((Math.max(0, v) / total) * areaBudget / Math.PI);
+    const out: {x: number; y: number; r: number; i: number}[] = [];
+    sorted.forEach((n, i) => {
+      const r = rOf(n.value);
+      if (!i) { out.push({x: cx, y: cy, r, i}); return; }
+      // Spiral outward until nothing overlaps — deterministic, unlike a random-restart packer.
+      for (let t = 0; t < 4000; t++) {
+        const a = t * 0.5, rad = 2 + t * 0.32;
+        const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
+        if (x - r < 0 || x + r > size || y - r < 0 || y + r > size) continue;
+        if (out.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + 1.5) ** 2)) {
+          out.push({x, y, r, i});
+          return;
+        }
       }
-    }
-  });
+    });
+    return out;
+  };
+  /* A node the spiral cannot fit was dropped without a trace (two equal nodes drew one circle), so the circles
+     shrink until every node is placed. Areas stay proportional: one scale for all of them. */
+  let placed = layout(0.62);
+  for (let fill = 0.62 * 0.85; placed.length < sorted.length && fill > 0.05; fill *= 0.85) placed = layout(fill);
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
@@ -141,7 +148,7 @@ export function IcicleChart({root, height = 180, depth = 3, title, accessibility
       {bands.filter(b => b.w > 44 && b.label).map((b, i) => (
         <Text key={i} numberOfLines={1} pointerEvents="none"
           style={[typescale.labelSmall, {position: 'absolute', left: b.x + 5, top: b.d * rowH + rowH / 2 - 8,
-            width: b.w - 10, color: colors.onSurface}]}>{b.label}</Text>
+            width: b.w - 10, color: T.readableOn(T.blend(U.seriesColor(colors, b.ci), colors.surface, 1 - b.d * 0.22), [colors.onSurface, colors.surface])}]}>{b.label}</Text>
       ))}
     </View>
   );

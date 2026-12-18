@@ -178,6 +178,29 @@ export function placeLabels(centers, boxW, total, lanes = 2) {
   return result;
 }
 
+/**
+ * Centres (px) for labels stacked along one axis so none is closer than `gap` to the next, each as near its
+ * own value as that allows, inside [lo, hi]. Labels keep their order; a NaN (missing value) passes through.
+ * Slope chart end labels of series that start or end close together printed on top of each other.
+ * @param {number[]} ys
+ * @param {number} gap
+ * @param {number} lo
+ * @param {number} hi
+ * @returns {number[]}
+ */
+export function dodgeLabels(ys, gap, lo, hi) {
+  const out = ys.slice();
+  const order = ys.map((_, i) => i).filter(i => Number.isFinite(ys[i])).sort((a, b) => ys[a] - ys[b] || a - b);
+  if (!order.length) return out;
+  const pos = order.map(i => ys[i]);
+  // push down from the top, then pull back up from the bottom edge, then keep the top edge
+  for (let k = 0; k < pos.length; k++) pos[k] = Math.max(pos[k], k ? pos[k - 1] + gap : lo);
+  for (let k = pos.length - 1; k >= 0; k--) pos[k] = Math.min(pos[k], k < pos.length - 1 ? pos[k + 1] - gap : hi);
+  for (let k = 0; k < pos.length; k++) pos[k] = Math.max(pos[k], lo);
+  order.forEach((idx, k) => { out[idx] = pos[k]; });
+  return out;
+}
+
 /** [r, g, b] (0-255) of "#rgb", "#rrggbb", "rgb(...)" or "rgba(...)" (alpha is ignored: the colour is read as opaque), else null. */
 export function parseColor(c) {
   const s = String(c ?? '').trim();
@@ -258,4 +281,4 @@ export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} 
   return parts.join(' ');
 }
 
-export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, blend, contrastRatio, readableOn};
+export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};
