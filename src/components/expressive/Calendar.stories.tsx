@@ -259,3 +259,103 @@ export const StateLayersYearDay: Story = {args: {view: 'year', sidebar: false}, 
 export const StateLayersMiniMonthDay: Story = {args: {defaultView: 'week', sidebar: true}, play: layersPlay(exactDay, true)};
 /** A view picker option: rounded to the chip, not to the 48dp row. */
 export const StateLayersViewOption: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Month', 'radio'), true)};
+
+/* ── #233: layout and timing checks for the deferred Calendar review items ────────────────────────── */
+/* A line of text is fully shown when its box is at least one line tall and sits inside its container. */
+const inside = (inner: HTMLElement, outer: HTMLElement) => {
+  const a = inner.getBoundingClientRect(); const b = outer.getBoundingClientRect();
+  const line = parseFloat(getComputedStyle(inner).lineHeight);
+  return a.height >= line - 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+};
+const textLeaves = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('*')].filter((n) => n.children.length === 0 && (n.textContent ?? '').trim() !== '');
+
+/** A 15-minute event is tall enough for its title line: the text is not cut off at the bottom. */
+export const ShortEventNotClipped: Story = {
+  args: {height: 640, events: longEvents, defaultView: 'day', defaultDate: '2026-11-12'},
+  parameters: nameInLabel,
+  play: async ({canvasElement}) => {
+    const ev = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Standup')));
+    const title = textLeaves(ev).find((n) => n.textContent === 'Standup');
+    await expect(title).toBeTruthy();
+    await expect(inside(title!, ev)).toBe(true);
+  },
+};
+
+const timelineResources = [{id: 'r1', name: 'Room 4B', group: 'Meeting rooms'}, {id: 'r2', name: 'Room 5A', group: 'Meeting rooms'}];
+const timelineEvents: CalendarEvent[] = [
+  {id: 't1', title: 'Board sync', start: '2026-11-12T14:00:00', end: '2026-11-12T15:00:00', calendarId: 'work', resourceId: 'r1'},
+  {id: 't2', title: 'Hiring panel', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work', resourceId: 'r2'},
+  {id: 't3', title: 'Vendor call', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'me', resourceId: 'r2'},
+  {id: 't4', title: 'Budget review', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work', resourceId: 'r2'},
+  {id: 't5', title: 'Press briefing', start: '2026-11-12T09:30:00', end: '2026-11-12T10:30:00', calendarId: 'me', resourceId: 'r2'},
+];
+const timelineArgs = {height: 640, defaultView: 'timeline', resources: timelineResources, events: timelineEvents, sidebar: false} as const;
+
+/** Right-to-left timeline: a booking sits under the hour it starts at, because the hour header mirrors too. */
+export const TimelineRtl: Story = {
+  args: timelineArgs,
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')));
+    const head = within(canvasElement).getByText('2 PM');
+    const b = bar.getBoundingClientRect(); const h = head.getBoundingClientRect();
+    const mid = (b.left + b.right) / 2;
+    await expect(mid).toBeGreaterThanOrEqual(h.left);
+    await expect(mid).toBeLessThanOrEqual(h.right);
+  },
+};
+
+/** Four overlapping bookings on one resource: the row grows so each bar still has room for its line of text. */
+export const TimelineOverlapsReadable: Story = {
+  args: timelineArgs,
+  play: async ({canvasElement}) => {
+    for (const name of ['Hiring panel', 'Vendor call', 'Budget review', 'Press briefing']) {
+      const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith(name)));
+      const text = textLeaves(bar).find((n) => n.textContent === name);
+      await expect(text).toBeTruthy();
+      await expect(inside(text!, bar)).toBe(true);
+    }
+  },
+};
+
+/** The Undo snackbar waits behind a sheet: its timer does not run out while the sheet hides it. */
+export const UndoOutlivesSheet: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const launch = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    launch.focus();
+    await userEvent.keyboard('{Delete}');
+    await c.findByRole('button', {name: 'Undo'});
+    buttonLabelled(canvasElement, (l) => l.startsWith('Dentist')).click();
+    await c.findByRole('dialog');
+    await pause(6500);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('dialog')).toBeNull());
+    await expect(c.getByRole('button', {name: 'Undo'})).toBeInTheDocument();
+  },
+};
+
+/** The sheet scrim is not an accessibility element, so it does not carry the dialog's name a second time. */
+export const SheetScrimUnnamed: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Dentist')))).click();
+    const dialog = await c.findByRole('dialog');
+    const name = dialog.getAttribute('aria-label');
+    await expect(name).toBeTruthy();
+    await expect([...canvasElement.querySelectorAll('[aria-label]')].filter((n) => n.getAttribute('aria-label') === name)).toEqual([dialog]);
+  },
+};
+
+/** Year view on a 360dp phone: every day is a 48dp target (one month per row on compact widths). */
+export const YearPhoneTargets: Story = {
+  args: {height: 640, defaultView: 'year', sidebar: false},
+  decorators: [(Story: React.ComponentType) => <View style={{width: 360} as never}><Story /></View>],
+  play: async ({canvasElement}) => {
+    /* the first pass draws at the window width; the Calendar's own width arrives with its first layout */
+    await waitFor(() => {
+      const r = buttonLabelled(canvasElement, (l) => l.startsWith('Thursday, November 12')).getBoundingClientRect();
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(48);
+    });
+  },
+};
