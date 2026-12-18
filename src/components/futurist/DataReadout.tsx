@@ -23,10 +23,18 @@ export interface DataReadoutProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   /** Animate toward changes instead of snapping. Numeric values only. */
   live?: boolean;
+  /** Overrides the spoken name, which is built from label, value, unit and trend by default. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
 const VALUE_SIZE = {sm: 18, md: 28, lg: 44};
+
+/** Decimal places a number is written with: 72 has 0, 72.4 has 1. */
+const decimals = (n: number) => {
+  const m = /\.(\d+)$/.exec(String(n));
+  return m ? m[1]!.length : 0;
+};
 
 const styles = StyleSheet.create({
   root: {gap: 2},
@@ -39,7 +47,7 @@ const styles = StyleSheet.create({
 });
 
 export function DataReadout({
-  label, value, unit, trend, size = 'md', accent = 'primary', live = false, style,
+  label, value, unit, trend, size = 'md', accent = 'primary', live = false, accessibilityLabel, style,
 }: DataReadoutProps) {
   const {colors, typescale} = useTheme();
   const reduced = useReducedMotion();
@@ -49,10 +57,12 @@ export function DataReadout({
     if (!live || reduced || typeof value !== 'number' || typeof shown !== 'number') { setShown(value); return undefined; }
     let raf = 0;
     const from = shown as number;
+    /* Mid-tween frames keep the precision of the end points: an integer readout never shows 73.41 on its way. */
+    const places = Math.max(decimals(from), decimals(value));
     const start = Date.now();
     const step = () => {
       const k = Math.min(1, (Date.now() - start) / 400);
-      setShown(Number((from + ((value as number) - from) * (1 - (1 - k) ** 3)).toFixed(2)));
+      setShown(Number((from + ((value as number) - from) * (1 - (1 - k) ** 3)).toFixed(places)));
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -60,11 +70,21 @@ export function DataReadout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, live, reduced]);
 
-  const mono = typescale?.mono?.fontFamily || (Platform.OS === 'web' ? 'ui-monospace, monospace' : 'Menlo');
+  /* Menlo exists only on Apple platforms; Android's generic monospace family is the matching fallback there. */
+  const mono = typescale?.mono?.fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
   const tint = colors[accent] || colors.primary;
+  /* One accessible unit, named from the target value (not the tweening frame), so a screen reader hears
+     "Core temperature: 72.4 °C" instead of three loose texts. A named group on the web (a name on a role-less
+     div is ignored); `accessible` makes it a single element on device. */
+  const name = accessibilityLabel ?? [
+    label ? `${label}: ` : '',
+    String(value ?? ''),
+    unit ? ` ${unit}` : '',
+    trend ? `, ${trend.direction} ${trend.label}` : '',
+  ].join('');
 
   return (
-    <View style={[styles.root, style]}>
+    <View accessible role="group" accessibilityLabel={name} style={[styles.root, style]}>
       {label ? (
         <Text style={[styles.label, {fontFamily: mono, color: colors.onSurfaceVariant}]}>{label}</Text>
       ) : null}

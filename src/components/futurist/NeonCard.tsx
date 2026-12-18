@@ -30,6 +30,10 @@ export interface NeonCardProps {
   /** Render as a pressable, with a press that swaps the diagonal. */
   interactive?: boolean;
   onPress?: () => void;
+  /** Name of the interactive card. Needed when its content has no text (an icon-only card). */
+  accessibilityLabel?: string;
+  /** Interactive only: the card takes no press and is announced as disabled. */
+  disabled?: boolean;
   style?: object;
 }
 
@@ -43,14 +47,14 @@ const diagonal = (alt: boolean) =>
     : {borderTopLeftRadius: 28, borderTopRightRadius: 8, borderBottomRightRadius: 28, borderBottomLeftRadius: 8};
 
 export function NeonCard({
-  children, accent = 'primary', alt = false, interactive = false, onPress, style,
+  children, accent = 'primary', alt = false, interactive = false, onPress, accessibilityLabel, disabled = false, style,
 }: NeonCardProps) {
   const {colors} = useTheme();
   const tint = colors[accent] || colors.primary;
 
-  /* iOS reads shadowColor and gives a true coloured glow; Android reads `elevation`, which is always
-     a dark shadow. Rather than emit a grey smudge where a glow was intended, Android gets a slightly
-     stronger accent border and no elevation at all. */
+  /* iOS and the web read shadowColor and give a true coloured glow. Android draws shadows only from
+     `elevation`, which is never set here, so it shows no glow and the 1px accent border (the same on
+     every platform) carries the edge: no grey smudge where a glow was intended. */
   const glow = {
     shadowColor: tint,
     shadowOffset: {width: 0, height: 0},
@@ -71,7 +75,10 @@ export function NeonCard({
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{disabled}}
       style={({pressed}) => [...skin, pressed ? diagonal(!alt) : null]}>
       {children}
     </Pressable>

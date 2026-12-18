@@ -83,3 +83,37 @@ export const ReducedMotion: Story = {
     await waitFor(() => expect(c.getByText('99')).toBeVisible(), {timeout: 100});
   },
 };
+
+/** Read as one unit: label, value and unit (and the trend) form a single accessible name, not three loose texts. */
+export const ReadAsOneUnit: Story = {
+  args: {trend: {direction: 'up', label: '+2.1%'}},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('group', {name: 'Core temperature: 72.4 °C, up +2.1%'})).toBeInTheDocument();
+  },
+};
+
+/** While a live integer counts up, every frame shows an integer: the tween keeps the precision of its end points. */
+export const LiveKeepsPrecision: Story = {
+  args: {live: true, value: 10, label: 'Load', unit: ''},
+  render: (args) => {
+    const [v, setV] = React.useState(10);
+    return (
+      <View style={{gap: 16, alignItems: 'flex-start'}}>
+        <DataReadout {...args} value={v} />
+        <Button onPress={() => setV(99)}>Set to 99</Button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const seen = new Set<string>();
+    await userEvent.click(c.getByRole('button', {name: 'Set to 99'}));
+    const end = performance.now() + 600;
+    while (performance.now() < end) {
+      seen.add(c.getByLabelText(/^Load: /).textContent ?? '');
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await expect([...seen].filter((t) => /\d\.\d/.test(t)), `frames: ${[...seen].join(' | ')}`).toEqual([]);
+    await expect(seen.size, 'it did count up through several frames').toBeGreaterThan(3);
+  },
+};
