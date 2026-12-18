@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, labelTextWidth} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -273,9 +273,7 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
      on the left, centred at top and bottom. The band is the room the widest of them needs along its spoke. */
   const labelH = 14;
   const phase = (i: number) => -Math.PI / 2 + (i / Math.max(1, labels.length)) * Math.PI * 2;
-  /* LABEL_CHAR_W is an average: a label with wide letters ("February" in CI's Linux Roboto) measured 61 in a
-     60 box and was cut, so the box carries 15% headroom over the estimate. */
-  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, Math.ceil(String(l).length * LABEL_CHAR_W * 1.15) + 8));
+  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, labelTextWidth(l) + 8));
   const band = labels.length ? Math.min(size * 0.3, labels.reduce((m, l, i) => {
     const cos = Math.abs(Math.cos(phase(i)));
     return Math.max(m, cos > 0.3 ? widthOf(l) * cos : labelH);

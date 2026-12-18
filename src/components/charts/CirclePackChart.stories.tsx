@@ -70,6 +70,21 @@ export const SpiralLongLabels: Story = {
     }
   },
 };
+const WIDE_PHASES = ['WWWWWW', 'MMMMMM', 'Wm%', 'Mass', 'Width', 'WMW'];
+/** Phase labels of wide glyphs print whole: the box was an average glyph width plus 15%, which W and M exceed. */
+export const SpiralWideLabels: Story = {
+  render: () => <SpiralChart data={spiralData} turns={3} size={240} labels={WIDE_PHASES} title="Seasonal pattern" />,
+  play: async ({canvasElement}) => {
+    const box = within(canvasElement).getByRole('img').getBoundingClientRect();
+    for (const m of WIDE_PHASES) {
+      const el = within(canvasElement).getByText(m);
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+      const r = el.getBoundingClientRect();
+      await expect(r.left).toBeGreaterThanOrEqual(box.left - 1);
+      await expect(r.right).toBeLessThanOrEqual(box.right + 1);
+    }
+  },
+};
 /** The light theme's error colour. Turns are an order, not categories: the fourth turn was painted as an error. */
 const ERROR_HEX = '#b3261e';
 export const SpiralFourTurns: Story = {

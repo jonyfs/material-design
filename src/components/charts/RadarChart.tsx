@@ -3,7 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
-import {ChartEmpty, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, labelTextWidth} from './ChartAxis';
 import {ChartLegend} from './DonutChart';
 
 /**
@@ -42,9 +42,11 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
   const n = axes.length;
   if (!n) return <View style={[{width: size}, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
   const cx = size / 2, cy = size / 2;
-  const longest = axes.reduce((m, a) => Math.max(m, String(a || '').length), 0);
-  const band = Math.min(size * 0.26, Math.max(16, longest * 5.6 + 6));
-  const r = Math.max(size * 0.22, size / 2 - band);
+  /* The band is the room the widest axis name needs; a long one wraps to a second line inside it. */
+  const widest = axes.reduce((m, a) => Math.max(m, labelTextWidth(String(a || ''))), 0);
+  const band = Math.min(size * 0.26, Math.max(16, widest + 6));
+  /* The label box is the band plus 8, set 4 off the spoke tip: reserve all of it so a side label stays inside. */
+  const r = Math.max(size * 0.22, size / 2 - band - 12);
   const hi = max ?? Math.max(1, ...series.flatMap(s => s.data.filter(num)));
   const angle = (i: number) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
   const pt = (i: number, v: number): [number, number] => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
@@ -98,12 +100,12 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
           const w = Math.max(28, band + 8);
           /* A long axis name wraps to a second line instead of ending in an ellipsis; the box is centred
              on the spoke tip either way. */
-          const oneLine = String(label).length * 5.6 <= w - 4;
+          const oneLine = labelTextWidth(String(label)) <= w - 4;
           return (
             <Text key={i} numberOfLines={2} pointerEvents="none"
               style={[typescale.labelSmall, {
                 position: 'absolute', width: w,
-                left: p[0] + (cos > 0.3 ? 4 : cos < -0.3 ? -w - 4 : -w / 2),
+                left: Math.max(0, Math.min(size - w, p[0] + (cos > 0.3 ? 4 : cos < -0.3 ? -w - 4 : -w / 2))),
                 top: p[1] - (oneLine ? 8 : 16),
                 textAlign: side === 'center' ? 'center' : side,
                 color: colors.onSurfaceVariant,
@@ -139,8 +141,8 @@ export function PolarAreaChart({slices = [], size = 200, rings = 3, title, acces
   const n = slices.length;
   /* Each sector is named at the rim, at its mid-angle. Colour alone could not name it, and past six sectors the
      palette repeats. The label band is sized from the longest label, as on the radar. */
-  const longest = slices.reduce((m, s) => Math.max(m, String(s.label || '').length), 0);
-  const band = longest ? Math.min(size * 0.26, Math.max(16, longest * LABEL_CHAR_W + 6)) : 0;
+  const longest = slices.reduce((m, s) => Math.max(m, labelTextWidth(String(s.label || ''))), 0);
+  const band = longest ? Math.min(size * 0.26, Math.max(16, longest + 6)) : 0;
   const labelW = band + 8;
   const cx = size / 2, cy = size / 2, rMax = Math.max(size * 0.2, size / 2 - (longest ? labelW + 4 : 6));
   const hi = Math.max(1, ...slices.map(s => s.value));
@@ -164,7 +166,7 @@ export function PolarAreaChart({slices = [], size = 200, rings = 3, title, acces
         const a = -Math.PI / 2 + (i + 0.5) * step, cos = Math.cos(a);
         const x = cx + (rMax + 4) * cos, y = cy + (rMax + 4) * Math.sin(a);
         const side = cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center';
-        const oneLine = s.label.length * LABEL_CHAR_W <= labelW - 4;
+        const oneLine = labelTextWidth(s.label) <= labelW - 4;
         const left = Math.max(0, Math.min(size - labelW, cos > 0.3 ? x : cos < -0.3 ? x - labelW : x - labelW / 2));
         return (
           <Text key={i} numberOfLines={2} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: labelW,
