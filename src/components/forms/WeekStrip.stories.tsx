@@ -1,9 +1,8 @@
 import React from 'react';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
-import {within} from 'storybook/test';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {WeekStrip, type WeekStripDay} from './WeekStrip';
 
 const days: WeekStripDay[] = [
@@ -38,7 +37,7 @@ export const Default: Story = {};
 export const Closed: Story = {
   decorators: [withToneProbes],
   play: async ({canvasElement}) => {
-    const closed = await within(canvasElement).findByRole('tab', {name: /closed/});
+    const closed = await within(canvasElement).findByRole('radio', {name: /closed/});
     const {content} = await expectDisabledTones(closed, {content: 2});
     for (const n of content) await expect(getComputedStyle(n).color).toBe(toneOf(canvasElement, 'onSurface'));
   },
@@ -47,11 +46,39 @@ export const Preselected: Story = {args: {selected: '2030-01-17'}};
 export const Portuguese: Story = {args: {locale: 'pt-BR'}};
 export const AllOpen: Story = {args: {days: days.map((d) => ({...d, availability: 'open' as const}))}};
 
-/** Web: the chosen day tab publishes aria-selected. Checks the DOM attribute, since react-native-web drops accessibilityState. */
-export const AriaSelected: Story = {
+/** Web: the chosen day publishes aria-checked (a radio, one choice). Checks the DOM attribute, since react-native-web drops accessibilityState. */
+export const AriaChecked: Story = {
   args: {selected: '2030-01-17'},
   play: async ({canvasElement}) => {
-    await waitFor(() => expect(canvasElement.querySelector('[aria-selected="true"]')).not.toBeNull());
-    await expect(canvasElement.querySelector('[aria-selected="false"]')).not.toBeNull();
+    await waitFor(() => expect(canvasElement.querySelector('[role="radio"][aria-checked="true"]')).not.toBeNull());
+    await expect(canvasElement.querySelector('[role="radio"][aria-checked="false"]')).not.toBeNull();
+  },
+};
+
+/** One choice from a row of days is a radiogroup with roving focus, like SegmentedList (#206): one tab stop (the
+ *  chosen day), arrows move focus and select, a closed day is skipped, Space selects. */
+export const RovingFocus: Story = {
+  args: {selected: '2030-01-18'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole('radiogroup')).toBeTruthy();
+    const days = c.getAllByRole('radio');
+    const stops = () => days.filter((d) => d.getAttribute('tabindex') === '0');
+    await expect(stops()).toHaveLength(1);
+    await expect(stops()[0]).toHaveAttribute('aria-checked', 'true');
+    (document.activeElement as HTMLElement | null)?.blur();
+    await userEvent.tab();
+    await expect(days[4]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(days[5]).toHaveFocus();
+    await waitFor(() => expect(days[5]).toHaveAttribute('aria-checked', 'true'));
+    /* Sunday the 20th is closed: ArrowRight skips it. */
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(days[7]).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await expect(days[4]).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(days[4]).toHaveAttribute('aria-checked', 'true'));
+    await expect(stops()).toEqual([days[4]]);
   },
 };
