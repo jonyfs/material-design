@@ -4,7 +4,7 @@ import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectStateLayers} from '../../testing/expectStateLayer';
-import {dragAcross, pause} from '../../testing/pointerAt';
+import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -55,8 +55,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/* #209, WCAG 2.5.3 Label in Name: an event's accessible name starts with the words it shows. These stories gate on
+   axe's label-content-name-mismatch alone (it is experimental, so it is enabled here); other rules stay 'todo'. */
+const nameInLabel = {a11y: {test: 'error', config: {rules: [{id: 'label-content-name-mismatch', enabled: true}]}, options: {runOnly: {type: 'rule', values: ['label-content-name-mismatch']}}}};
+
 /** English by default; pass `locale="pt-BR"` for the Portuguese strings. */
-export const Default: Story = {};
+export const Default: Story = {parameters: nameInLabel};
 
 /** An event time is short and fixed: it must never be ellipsized (the title yields instead). */
 export const EventTimeNotClipped: Story = {
@@ -69,12 +73,12 @@ export const EventTimeNotClipped: Story = {
   },
 };
 export const Week: Story = {};
-export const Day: Story = {args: {defaultView: 'day'}};
+export const Day: Story = {args: {defaultView: 'day'}, parameters: nameInLabel};
 export const WorkWeek: Story = {args: {defaultView: 'workweek'}};
 export const Month: Story = {args: {defaultView: 'month'}};
 export const Year: Story = {args: {defaultView: 'year'}};
-export const List: Story = {args: {defaultView: 'list'}};
-export const Compact: Story = {args: {density: 'compact', hour12: true}};
+export const List: Story = {args: {defaultView: 'list'}, parameters: nameInLabel};
+export const Compact: Story = {args: {density: 'compact', hour12: true}, parameters: nameInLabel};
 export const ReadOnly: Story = {args: {readOnly: true, fab: false}};
 export const WithSidebarAndWeekNumbers: Story = {args: {defaultView: 'month', sidebar: true, showWeekNumbers: true, weekStart: 1}};
 export const Resources: Story = {
@@ -104,7 +108,7 @@ export const PhoneCompact: Story = {args: {height: '100%', defaultView: 'week'},
 /** Compact month: dots instead of clipped titles; tap a day to open it. */
 export const PhoneMonth: Story = {args: {height: '100%', defaultView: 'month'}, decorators: [fill], ...viewport('phone')};
 /** Compact agenda: the list view is the natural phone layout. */
-export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], ...viewport('phone')};
+export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], parameters: nameInLabel, ...viewport('phone')};
 /** Medium (600 to 839 dp): full week, zoom controls, no sidebar. */
 export const TabletMedium: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('tablet')};
 /** Expanded (>= 840 dp): mini month and calendar list in a side panel beside the grid. */
@@ -128,7 +132,7 @@ const narrow = (Story: React.ComponentType) => (
 );
 
 /** Long titles wrap inside their block and the toolbar title keeps its own space. */
-export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('phone')};
+export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], parameters: nameInLabel, ...viewport('phone')};
 /** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
 export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, defaultView: 'month'}, decorators: [fill], ...viewport('phone')};
 /** 320 dp wide: toolbar, view picker and grid stay inside the container. */
@@ -255,3 +259,152 @@ export const StateLayersYearDay: Story = {args: {view: 'year', sidebar: false}, 
 export const StateLayersMiniMonthDay: Story = {args: {defaultView: 'week', sidebar: true}, play: layersPlay(exactDay, true)};
 /** A view picker option: rounded to the chip, not to the 48dp row. */
 export const StateLayersViewOption: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Month', 'radio'), true)};
+
+/* ── #233: layout and timing checks for the deferred Calendar review items ────────────────────────── */
+/* A line of text is fully shown when its box is at least one line tall and sits inside its container. */
+const inside = (inner: HTMLElement, outer: HTMLElement) => {
+  const a = inner.getBoundingClientRect(); const b = outer.getBoundingClientRect();
+  const line = parseFloat(getComputedStyle(inner).lineHeight);
+  return a.height >= line - 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+};
+const textLeaves = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('*')].filter((n) => n.children.length === 0 && (n.textContent ?? '').trim() !== '');
+
+/** A 15-minute event is tall enough for its title line: the text is not cut off at the bottom. */
+export const ShortEventNotClipped: Story = {
+  args: {height: 640, events: longEvents, defaultView: 'day', defaultDate: '2026-11-12'},
+  parameters: nameInLabel,
+  play: async ({canvasElement}) => {
+    const ev = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Standup')));
+    const title = textLeaves(ev).find((n) => n.textContent === 'Standup');
+    await expect(title).toBeTruthy();
+    await expect(inside(title!, ev)).toBe(true);
+  },
+};
+
+const timelineResources = [{id: 'r1', name: 'Room 4B', group: 'Meeting rooms'}, {id: 'r2', name: 'Room 5A', group: 'Meeting rooms'}];
+const timelineEvents: CalendarEvent[] = [
+  {id: 't1', title: 'Board sync', start: '2026-11-12T14:00:00', end: '2026-11-12T15:00:00', calendarId: 'work', resourceId: 'r1'},
+  {id: 't2', title: 'Hiring panel', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work', resourceId: 'r2'},
+  {id: 't3', title: 'Vendor call', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'me', resourceId: 'r2'},
+  {id: 't4', title: 'Budget review', start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work', resourceId: 'r2'},
+  {id: 't5', title: 'Press briefing', start: '2026-11-12T09:30:00', end: '2026-11-12T10:30:00', calendarId: 'me', resourceId: 'r2'},
+];
+const timelineArgs = {height: 640, defaultView: 'timeline', resources: timelineResources, events: timelineEvents, sidebar: false} as const;
+
+/** Right-to-left timeline: a booking sits under the hour it starts at, because the hour header mirrors too. */
+export const TimelineRtl: Story = {
+  args: timelineArgs,
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')));
+    const head = within(canvasElement).getByText('2 PM');
+    const b = bar.getBoundingClientRect(); const h = head.getBoundingClientRect();
+    const mid = (b.left + b.right) / 2;
+    await expect(mid).toBeGreaterThanOrEqual(h.left);
+    await expect(mid).toBeLessThanOrEqual(h.right);
+  },
+};
+
+/** Right-to-left timeline: a tap on a free stretch of a row creates the event at the hour shown above that spot. */
+export const TimelineRtlTapCreates: Story = {
+  args: timelineArgs,
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const track = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')))).parentElement!;
+    /* 9:06 sits 9.1 hours from the row's right edge under RTL (14:54 if the tap were read left to right) */
+    await clickAt(track, 1 - 9.1 / 24);
+    const dialog = await c.findByRole('dialog');
+    await expect(dialog.textContent).toMatch(/9:00\sAM/);
+  },
+};
+
+/** A click on a free slot of the day grid creates the event at the time under the pointer, not at midnight. */
+export const DayTapCreatesAtPointer: Story = {
+  args: {height: 640, defaultView: 'day', defaultDate: '2026-11-12', events: []},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const col = await waitFor(() => {
+      const el = [...canvasElement.querySelectorAll<HTMLElement>('[tabindex="-1"]')].find((n) => n.getBoundingClientRect().height > 600);
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    const r = col.getBoundingClientRect();
+    await userEvent.pointer([{keys: '[MouseLeft]', target: col, coords: {clientX: r.left + r.width / 2, clientY: r.top + (r.height / 24) * 14.1}}]);
+    const dialog = await c.findByRole('dialog');
+    await expect(dialog.textContent).toMatch(/2:00\sPM/);
+  },
+};
+
+/** Four overlapping bookings on one resource: the row grows so each bar still has room for its line of text. */
+export const TimelineOverlapsReadable: Story = {
+  args: timelineArgs,
+  play: async ({canvasElement}) => {
+    for (const name of ['Hiring panel', 'Vendor call', 'Budget review', 'Press briefing']) {
+      const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith(name)));
+      const text = textLeaves(bar).find((n) => n.textContent === name);
+      await expect(text).toBeTruthy();
+      await expect(inside(text!, bar)).toBe(true);
+    }
+  },
+};
+
+/** The Undo snackbar waits behind a sheet: its timer does not run out while the sheet hides it. */
+export const UndoOutlivesSheet: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const launch = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    launch.focus();
+    await userEvent.keyboard('{Delete}');
+    await c.findByRole('button', {name: 'Undo'});
+    buttonLabelled(canvasElement, (l) => l.startsWith('Dentist')).click();
+    await c.findByRole('dialog');
+    await pause(6500);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('dialog')).toBeNull());
+    await expect(c.getByRole('button', {name: 'Undo'})).toBeInTheDocument();
+  },
+};
+
+/** The sheet scrim is not an accessibility element, so it does not carry the dialog's name a second time. */
+export const SheetScrimUnnamed: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Dentist')))).click();
+    const dialog = await c.findByRole('dialog');
+    const name = dialog.getAttribute('aria-label');
+    await expect(name).toBeTruthy();
+    await expect([...canvasElement.querySelectorAll('[aria-label]')].filter((n) => n.getAttribute('aria-label') === name)).toEqual([dialog]);
+  },
+};
+
+/** Year view on a 360dp phone: every day is a 48dp target (one month per row on compact widths). */
+export const YearPhoneTargets: Story = {
+  args: {height: 640, defaultView: 'year', sidebar: false},
+  decorators: [(Story: React.ComponentType) => <View style={{width: 360} as never}><Story /></View>],
+  play: async ({canvasElement}) => {
+    /* the first pass draws at the window width; the Calendar's own width arrives with its first layout */
+    await waitFor(() => {
+      const r = buttonLabelled(canvasElement, (l) => l.startsWith('Thursday, November 12')).getBoundingClientRect();
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(48);
+    });
+  },
+};
+
+/** Back-to-back 30-minute meetings stack in one column at the default zoom; the short-event minimum does not push them apart. */
+export const BackToBackStack: Story = {
+  args: {
+    height: 640, defaultView: 'day', defaultDate: '2026-11-12',
+    events: [
+      {id: 'b1', title: 'Planning', start: '2026-11-12T09:00:00', end: '2026-11-12T09:30:00', calendarId: 'work'},
+      {id: 'b2', title: 'Retro', start: '2026-11-12T09:30:00', end: '2026-11-12T10:00:00', calendarId: 'work'},
+    ],
+  },
+  play: async ({canvasElement}) => {
+    const a = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Planning')))).getBoundingClientRect();
+    const b = buttonLabelled(canvasElement, (l) => l.startsWith('Retro')).getBoundingClientRect();
+    await expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+    await expect(Math.abs(a.width - b.width)).toBeLessThan(1);
+    await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
+  },
+};

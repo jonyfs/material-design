@@ -1,4 +1,5 @@
 export interface OutlineStyles {
+  width: number;
   root: {borderWidth: number; borderColor: string};
   layer: null | {
     position: 'absolute'; top: number; start: number; end: number; bottom: number;

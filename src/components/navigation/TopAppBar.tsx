@@ -39,6 +39,8 @@ const styles = StyleSheet.create({
   bar: {paddingHorizontal: 4},
   row: {height: 64, flexDirection: 'row', alignItems: 'center', gap: 4},
   slot: {minWidth: 48, flexDirection: 'row', alignItems: 'center', gap: 4},
+  slotEnd: {justifyContent: 'flex-end'},
+  slotInner: {flexDirection: 'row', alignItems: 'center', gap: 4},
   inlineTitle: {flex: 1, paddingHorizontal: 12},
   centerTitle: {flex: 1, paddingHorizontal: 12, textAlign: 'center'},
   stackedTitle: {paddingHorizontal: 16, paddingBottom: 24},
@@ -50,18 +52,29 @@ export function TopAppBar({
   const {colors, typescale} = useTheme();
   const stacked = variant === 'medium' || variant === 'large';
   const bg = scrolled ? colors.surfaceContainer : colors.surface;
+  /* Center variant: the title is centred on the BAR, not between the slots. The slots are content-sized, so one
+     leading icon and two trailing ones would push a flex-centred title half the difference off centre. Both slots
+     take the width of the wider one, measured on their contents (not on the slot itself, which would then never
+     shrink back). The contents are measured in every variant: react-native-web starts observing a view only if it
+     has an onLayout at mount, so a bar that mounts as `small` and turns `center` would otherwise never measure. */
+  const center = variant === 'center';
+  const [lead, setLead] = React.useState(0);
+  const [trail, setTrail] = React.useState(0);
+  const side = center ? {minWidth: Math.max(48, lead, trail)} : null;
+  const width = (set: (w: number) => void) =>
+    (e: {nativeEvent: {layout: {width: number}}}) => set(Math.ceil(e.nativeEvent.layout.width));
 
   return (
     <View style={[styles.bar, {minHeight: HEIGHT[variant], backgroundColor: bg}, style]}>
       <View style={styles.row}>
-        <View style={styles.slot}>{leading}</View>
+        <View style={[styles.slot, side]}><View onLayout={width(setLead)} style={styles.slotInner}>{leading}</View></View>
         {!stacked && title ? (
           <Text
             accessibilityRole="header"
             numberOfLines={1}
             style={[
               typescale.titleLarge,
-              variant === 'center' ? styles.centerTitle : styles.inlineTitle,
+              center ? styles.centerTitle : styles.inlineTitle,
               {color: colors.onSurface},
             ]}>
             {title}
@@ -69,7 +82,7 @@ export function TopAppBar({
         ) : (
           <View style={{flex: 1}} />
         )}
-        <View style={styles.slot}>{trailing}</View>
+        <View style={[styles.slot, styles.slotEnd, side]}><View onLayout={width(setTrail)} style={styles.slotInner}>{trailing}</View></View>
       </View>
       {stacked && title ? (
         <Text

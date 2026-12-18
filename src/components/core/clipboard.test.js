@@ -58,3 +58,11 @@ test('button name combines the action and the label', () => {
   assert.equal(copyButtonName('Copiar', 'ID'), 'Copiar ID');
   assert.equal(copyButtonName(undefined, undefined), 'Copy');
 });
+
+test('the execCommand fallback gives focus back to the element that had it (#225)', async () => {
+  const document = fakeDoc(false);
+  const button = {focused: 0, focus() { this.focused++; }};
+  document.activeElement = button;
+  await copyText('x', {document});
+  assert.equal(button.focused, 1);
+});

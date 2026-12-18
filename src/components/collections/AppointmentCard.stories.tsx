@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect} from 'storybook/test';
 import {AppointmentCard} from './AppointmentCard';
 
 const meta = {
@@ -34,4 +35,22 @@ export const Cancelled: Story = {args: {status: 'cancelled'}};
 export const Pressable: Story = {args: {onPress: () => {}}};
 export const LongText: Story = {
   args: {client: {name: 'Maria Fernanda de Albuquerque Lopez'}, services: ['Haircut and styling', 'Deep conditioning treatment', 'Beard trim'], staff: 'Ana Carolina', status: 'inService', onPress: () => {}},
+};
+
+const oneLine = async (canvas: HTMLElement, text: string) => {
+  const el = Array.from(canvas.querySelectorAll<HTMLElement>('div')).find((d) => (d.textContent ?? '').replace(/\s/g, ' ') === text && d.children.length === 0);
+  await expect(el).toBeTruthy();
+  const line = parseFloat(getComputedStyle(el!).lineHeight);
+  await expect(el!.getBoundingClientRect().height).toBeLessThan(line * 1.5);
+};
+
+/* #232: a 12-hour time ("03:30 PM") in titleMedium is wider than a fixed 52dp column; it must not wrap. */
+export const TwelveHourTimeFits: Story = {
+  play: async ({canvasElement}) => { await oneLine(canvasElement, '03:30 PM'); },
+};
+
+/* Control: a 24-hour locale still fits in one line. */
+export const TwentyFourHourTimeFits: Story = {
+  args: {locale: 'pt-BR'},
+  play: async ({canvasElement}) => { await oneLine(canvasElement, '15:30'); },
 };

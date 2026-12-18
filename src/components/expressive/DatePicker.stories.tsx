@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DatePicker, DateRangePicker} from './DatePicker';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
+import {Button} from '../buttons/Button';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
@@ -296,3 +297,111 @@ export const HitTarget: Story = {
 
 /** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
 export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};
+
+/**
+ * A parent that changes `value`, `month`, `year` or `mode` after mount is followed: the heading, the visible month and the
+ * selected day move to the new value, and the entry mode switches. They were seeded once and then ignored (#233).
+ */
+export const ResyncsFromProps: Story = {
+  render: (args) => {
+    const [value, setValue] = React.useState('2026-06-15');
+    const [mode, setMode] = React.useState<'calendar' | 'input'>('calendar');
+    const [ym, setYm] = React.useState({month: 5, year: 2026});
+    return (
+      <div>
+        <button type="button" onClick={() => { setValue('2026-07-04'); setYm({month: 6, year: 2026}); }}>Pick July 4</button>
+        <button type="button" onClick={() => setYm({month: 8, year: 2026})}>Show September</button>
+        <button type="button" onClick={() => setMode((m) => (m === 'calendar' ? 'input' : 'calendar'))}>Toggle mode</button>
+        <DatePicker {...args} value={value} month={ym.month} year={ym.year} mode={mode} />
+      </div>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getByText('Mon, Jun 15')).toBeInTheDocument());
+    await userEvent.click(c.getByRole('button', {name: 'Pick July 4'}));
+    await waitFor(() => expect(c.getByText('Sat, Jul 4')).toBeInTheDocument());
+    await expect(c.getByText('July 2026')).toBeInTheDocument();
+    await expect(dayNamed(canvasElement, 'Saturday, July 4')).toHaveAttribute('aria-pressed', 'true');
+    await expect(dayNamed(canvasElement, 'Saturday, July 4')).toHaveAttribute('tabindex', '0');
+    await userEvent.click(c.getByRole('button', {name: 'Show September'}));
+    await waitFor(() => expect(c.getByText('September 2026')).toBeInTheDocument());
+    await userEvent.click(c.getByRole('button', {name: 'Toggle mode'}));
+    await waitFor(() => expect(c.getByRole('textbox')).toHaveValue('2026-07-04'));
+  },
+};
+
+/** The mode toggle, the month chevrons and the Cancel and OK actions are drawn at 40dp but answer presses over 48dp, without reaching into each other. */
+export const IconAndActionHitTargets: Story = {
+  args: {onCancel: fn(), onConfirm: fn()},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    for (const name of ['Switch to keyboard entry', 'Previous month', 'Next month', 'Cancel', 'OK']) expectHitTarget(c.getByRole('button', {name}), {height: 48, width: 48});
+    expectNoStolenPresses(canvasElement);
+  },
+};
+
+/**
+ * Web: the selected day says so. The cell comment promised `aria-pressed`, but react-native-web drops `accessibilityState`,
+ * so a selected day was announced like any other. In a range, the ends and the days between are pressed; the rest are not.
+ */
+export const SelectedDayAnnounced: Story = {
+  args: {range: true, value: '2026-06-10', rangeEnd: '2026-06-12'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    for (const d of ['Wednesday, June 10', 'Thursday, June 11', 'Friday, June 12']) await expect(dayNamed(canvasElement, d)).toHaveAttribute('aria-pressed', 'true');
+    await expect(dayNamed(canvasElement, 'Saturday, June 13')).toHaveAttribute('aria-pressed', 'false');
+  },
+};
+
+/**
+ * A parent that re-renders with an inline `Date` (a new object each render, the same day) does not wipe what the user picked:
+ * the resync compares the civil day, not the object.
+ */
+export const InlineDateParentRerender: Story = {
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <>
+        <Button variant="text" onPress={() => setN(n + 1)}>{`Re-render ${n}`}</Button>
+        <DatePicker {...args} value={new Date(2026, 5, 15)} />
+      </>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await userEvent.click(dayNamed(canvasElement, 'Saturday, June 20'));
+    await waitFor(() => expect(c.getByText('Sat, Jun 20')).toBeInTheDocument());
+    await userEvent.click(c.getByRole('button', {name: 'Re-render 0'}));
+    await waitFor(() => expect(c.getByRole('button', {name: 'Re-render 1'})).toBeInTheDocument());
+    await expect(c.getByText('Sat, Jun 20')).toBeInTheDocument();
+    await expect(dayNamed(canvasElement, 'Saturday, June 20')).toHaveAttribute('aria-pressed', 'true');
+  },
+};
+
+/**
+ * A controlled range whose end lands in the next month: the parent echoes the selection back, and the picker stays on the month
+ * the user is in, with focus on the day just picked, instead of jumping back to the start's month and dropping focus.
+ */
+export const ControlledRangeAcrossMonths: Story = {
+  args: {range: true},
+  render: (args) => {
+    const [sel, setSel] = React.useState<{start: string | null; end: string | null}>({start: null, end: null});
+    return <DatePicker {...args} value={sel.start ?? undefined} rangeEnd={sel.end ?? undefined} onChange={setSel} />;
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await userEvent.click(dayNamed(canvasElement, 'Sunday, June 28'));
+    await userEvent.click(c.getByRole('button', {name: 'Next month'}));
+    await waitFor(() => expect(c.getByText('July 2026')).toBeInTheDocument());
+    const end = dayNamed(canvasElement, 'Friday, July 3');
+    end.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(dayNamed(canvasElement, 'Friday, July 3')).toHaveAttribute('aria-pressed', 'true'));
+    await expect(c.getByText('July 2026')).toBeInTheDocument();
+    await expect(dayNamed(canvasElement, 'Friday, July 3')).toHaveFocus();
+  },
+};
