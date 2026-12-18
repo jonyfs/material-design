@@ -200,11 +200,11 @@ describe('views', () => {
     expect(ww).toHaveLength(5);
     expect(ww[0]).toBe('Abrir Segunda-feira, 9 de novembro de 2026');
   });
-  it('a time grid speaks each event with its status and calendar', () => {
+  it('a time grid speaks each event title first, then its time, date, status and calendar', () => {
     const l = labels(html({view: 'week', events: EVENTS, calendars: CALS}));
-    expect(l).toContain('Corte, Sábado, 14 de novembro de 2026 · 10:00 – 11:00, Centro, Trabalho');
-    expect(l).toContain('Barba, Quinta-feira, 12 de novembro de 2026 · 14:00 – 14:30, Trabalho, Tentativo');
-    expect(l).toContain('Reunião, Segunda-feira, 9 de novembro de 2026 · 9:00 – 10:00, Trabalho, Recorrente');
+    expect(l).toContain('Corte, 10:00 – 11:00, Sábado, 14 de novembro de 2026, Centro, Trabalho');
+    expect(l).toContain('Barba, 14:00 – 14:30, Quinta-feira, 12 de novembro de 2026, Trabalho, Tentativo');
+    expect(l).toContain('Reunião, 9:00 – 10:00, Segunda-feira, 9 de novembro de 2026, Trabalho, Recorrente');
   });
   it('year draws twelve months with a density label per day', () => {
     const l = labels(html({view: 'year', events: EVENTS}));
