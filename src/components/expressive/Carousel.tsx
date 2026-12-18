@@ -62,7 +62,7 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, label 
           /* A list owns listitems, not buttons (axe aria-required-children). The button takes its name from what it
              shows, label and supporting text, so the visible text is in the name. */
           <View key={it.key ?? i} accessibilityRole="listitem">
-          /* Without onSelect a tile is content, not a control: no button role, no Tab stop, no press feedback. */
+          {/* Without onSelect a tile is content, not a control: no button role, no Tab stop, no press feedback. */}
           <Pressable
             onPress={onSelect ? () => onSelect(it, i) : undefined}
             disabled={!onSelect}

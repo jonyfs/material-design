@@ -56,6 +56,8 @@ export const NotSelectable: Story = {
     await expect(c.queryAllByRole('button')).toHaveLength(0);
     await expect(canvasElement.querySelectorAll('[tabindex="0"]')).toHaveLength(0);
     await expect(c.getByText('Mountain trail')).toBeVisible();
+    // No stray source text (a JSX comment written as a bare child) inside the tiles: on native it would throw.
+    await expect(canvasElement.textContent).not.toContain('/*');
   },
 };
 
@@ -66,5 +68,6 @@ export const Selectable: Story = {
     const tile = within(canvasElement).getByRole('button', {name: /Harbor sunrise/});
     await userEvent.click(tile);
     await expect(args.onSelect).toHaveBeenCalledWith(items[1], 1);
+    await expect(canvasElement.textContent).not.toContain('/*');
   },
 };
