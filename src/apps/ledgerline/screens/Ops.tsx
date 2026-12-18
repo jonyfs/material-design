@@ -224,7 +224,7 @@ function Sites() {
         const units = s.lots.filter((l) => l.wh === w.id).reduce((a, l) => a + l.qty, 0);
         return (
           <Card key={w.id} variant="outlined" onPress={() => nav.push({screen: 'warehouse', params: {id: w.id}, title: w.name})} style={{padding: 16, gap: 8, alignItems: 'center'}}>
-            <Deco><CircularProgress value={Math.min(1, units / w.capacity)} size={72} /></Deco>
+            <Deco><CircularProgress value={Math.min(1, units / w.capacity)} size={72} accessibilityLabel={`${w.name} capacity used`} /></Deco>
             <Heading>{w.name}</Heading>
             <Muted>{`${units} of ${w.capacity.toLocaleString('en-US')} units`}</Muted>
           </Card>

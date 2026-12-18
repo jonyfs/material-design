@@ -1179,20 +1179,24 @@ function TimelineView({ S, fmt, tz, today, nowMs, idx, visible, evStyle, calMap,
   const [sc, setSc] = useState({ x: 0, y: 0, w: 1000, h: 600 });
   const HW = Math.round(hourHeight * 2); const RW = 200; const RH = 56; const GH = 28;
   const d0 = CalendarCore.dayStart(date, tz);
-  const rows = useMemo(() => {
-    const out = []; let y = 0; let g = null;
-    for (const r of resources) {
-      if (r.group && r.group !== g) { g = r.group; out.push({ type: 'group', name: g, top: y, height: GH }); y += GH; }
-      out.push({ type: 'res', r, top: y, height: RH }); y += RH;
-    }
-    out.total = y; return out;
-  }, [resources]);
   const byRes = useMemo(() => {
     const m = new Map();
     for (const o of (idx.byDay.get(date) || [])) { if (!visible(o)) continue; const k = String(o.resourceId); let l = m.get(k); if (!l) { l = []; m.set(k, l); } l.push(o); }
     for (const l of m.values()) { const ends = []; for (const o of l.sort((a, b) => a.startMs - b.startMs)) { let i = ends.findIndex(e => e <= o.startMs); if (i < 0) { i = ends.length; ends.push(0); } ends[i] = o.endMs; o._lane = i; } l.lanes = ends.length; }
     return m;
   }, [idx, date, visible]);
+  /* Overlapping bookings stack in the row. It grows so each bar keeps one title line (labelLarge, 20px, plus its
+     borders and gap): four bookings at once no longer squeeze a bar to 10px. Same rule as the native Calendar. */
+  const LANE = 24;
+  const rows = useMemo(() => {
+    const out = []; let y = 0; let g = null;
+    for (const r of resources) {
+      if (r.group && r.group !== g) { g = r.group; out.push({ type: 'group', name: g, top: y, height: GH }); y += GH; }
+      const height = Math.max(RH, 8 + Math.max(1, byRes.get(String(r.id))?.lanes || 1) * LANE);
+      out.push({ type: 'res', r, top: y, height }); y += height;
+    }
+    out.total = y; return out;
+  }, [resources, byRes]);
   useLayoutEffect(() => { const el = ref.current; if (!el) return; el.scrollLeft = Math.max(0, ((date === today ? CalendarCore.minutesIntoDay(nowMs, tz) / 60 : 8) - 1) * HW); setSc({ x: el.scrollLeft, y: el.scrollTop, w: el.clientWidth, h: el.clientHeight }); }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
   const raf = useRef(0);
   const onScroll = () => { cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => { const el = ref.current; if (el) setSc({ x: el.scrollLeft, y: el.scrollTop, w: el.clientWidth, h: el.clientHeight }); }); };
@@ -1232,19 +1236,19 @@ function TimelineView({ S, fmt, tz, today, nowMs, idx, visible, evStyle, calMap,
           if (row.type === 'group') return <div key={'g' + row.name} className="mdcal-tlg" style={{ top: row.top, width: RW + 24 * HW }} role="row"><span style={{ position: 'sticky', left: 16 }}>{row.name}</span></div>;
           const r = row.r; const list = byRes.get(String(r.id)) || []; const L = Math.max(1, list.lanes || 1);
           return (
-            <div key={r.id} className="mdcal-tlr" style={{ top: row.top, height: RH }} role="row" data-resource={r.id}>
-              <div className="name" role="rowheader" style={{ height: RH }}>{r.name}{r.capacity ? <small>{r.capacity}</small> : null}</div>
-              <div className="track" style={{ width: 24 * HW, height: RH }} onDoubleClick={e => { if (readOnly || e.target !== e.currentTarget) return; const rr = e.currentTarget.getBoundingClientRect(); const m = Math.floor(((e.clientX - rr.left) / HW) * 60 / slotMinutes) * slotMinutes; const s = d0 + m * 60000; setQuick({ startMs: s, endMs: s + 3600000, allDay: false, resourceId: r.id, x: e.clientX, y: e.clientY }); }}>
+            <div key={r.id} className="mdcal-tlr" style={{ top: row.top, height: row.height }} role="row" data-resource={r.id}>
+              <div className="name" role="rowheader" style={{ height: row.height }}>{r.name}{r.capacity ? <small>{r.capacity}</small> : null}</div>
+              <div className="track" style={{ width: 24 * HW, height: row.height }} onDoubleClick={e => { if (readOnly || e.target !== e.currentTarget) return; const rr = e.currentTarget.getBoundingClientRect(); const m = Math.floor(((e.clientX - rr.left) / HW) * 60 / slotMinutes) * slotMinutes; const s = d0 + m * 60000; setQuick({ startMs: s, endMs: s + 3600000, allDay: false, resourceId: r.id, x: e.clientX, y: e.clientY }); }}>
                 {list.filter(o => minOf(o.endMs) > winA && minOf(o.startMs) < winB).map(o => {
                   const moving = drag && drag.occ.key === o.key;
                   const left = Math.max(0, minOf(o.startMs)) / 60 * HW; const right = Math.min(1440, minOf(o.endMs)) / 60 * HW;
-                  const h = (RH - 8) / L;
+                  const h = (row.height - 8) / L;
                   return <div key={o.key} data-evkey={o.key} tabIndex={0} role="button" aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale, h >= 30 ? [titleOf(o, S), `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`] : [titleOf(o, S)])} className={['mdcal-ev', h < 30 ? 'short' : '', o.status || '', selected.has(o.key) ? 'sel' : '', moving ? 'dragging' : '', o.endMs <= nowMs ? 'past' : ''].join(' ')}
                     style={{ ...evStyle(o), left: left + 1, width: Math.max(right - left - 2, 6), top: 4 + o._lane * h, height: h - 2 }} onPointerDown={e => begin(e, o)} onFocus={() => setSelected(new Set([o.key]))}>
                     <span className="t" style={{ WebkitLineClamp: 1 }}>{o.busyOnly ? S.busy : o.title || S.untitled}{h >= 30 ? ' ' : null}</span>{h >= 30 && <span className="m">{fmt.time(o.startMs)} – {fmt.time(o.endMs)}</span>}
                   </div>;
                 })}
-                {drag && String(drag.res) === String(r.id) && <div className="mdcal-ev ghost" style={{ ...evStyle(drag.occ), left: minOf(drag.s) / 60 * HW, width: (drag.e - drag.s) / 3600000 * HW, top: 4, height: RH - 10 }}><span className="mdcal-tip">{fmt.time(drag.s)} – {fmt.time(drag.e)}</span><span className="t">{drag.occ.title}</span></div>}
+                {drag && String(drag.res) === String(r.id) && <div className="mdcal-ev ghost" style={{ ...evStyle(drag.occ), left: minOf(drag.s) / 60 * HW, width: (drag.e - drag.s) / 3600000 * HW, top: 4, height: row.height - 10 }}><span className="mdcal-tip">{fmt.time(drag.s)} – {fmt.time(drag.e)}</span><span className="t">{drag.occ.title}</span></div>}
               </div>
             </div>);
         })}

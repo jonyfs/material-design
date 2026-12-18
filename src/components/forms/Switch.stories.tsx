@@ -1,5 +1,7 @@
 import React from 'react';
 import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Platform, View} from '../../rn';
@@ -26,8 +28,36 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const On: Story = {args: {value: true}};
 export const WithIcons: Story = {args: {icons: true, value: true}};
-export const DisabledOff: Story = {args: {disabled: true}};
-export const DisabledOn: Story = {args: {disabled: true, value: true}};
+/* Disabled follows the M3 tones with no root opacity (#210). Off: the track (surfaceContainerHighest fill,
+   on-surface outline) is one 12% layer and the on-surface thumb is 38%. On: the on-surface track is 12% and
+   the surface thumb stays opaque, so only the check icon (when shown) is 38%. */
+export const DisabledOff: Story = {
+  args: {disabled: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch');
+    const {content, container} = await expectDisabledTones(sw, {content: 1, container: 1});
+    await expect(getComputedStyle(container[0]).backgroundColor).toBe(toneOf(canvasElement, 'surfaceContainerHighest'));
+    await expect(getComputedStyle(container[0]).borderTopColor).toBe(toneOf(canvasElement, 'onSurface'));
+    await expect(content[0].getAttribute('data-testid')).toBe('switch-thumb');
+    await expect(getComputedStyle(content[0]).backgroundColor).toBe(toneOf(canvasElement, 'onSurface'));
+  },
+};
+export const DisabledOn: Story = {
+  args: {disabled: true, value: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch');
+    const {container} = await expectDisabledTones(sw, {content: 0, container: 1});
+    await expect(getComputedStyle(container[0]).backgroundColor).toBe(toneOf(canvasElement, 'onSurface'));
+    await expect(getComputedStyle(within(canvasElement).getByTestId('switch-thumb')).backgroundColor).toBe(toneOf(canvasElement, 'surface'));
+  },
+};
+export const DisabledOnWithIcons: Story = {
+  args: {disabled: true, value: true, icons: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch');
+    await expectDisabledTones(sw, {content: 1, container: 1});
+  },
+};
 
 /** The accessible role, name and checked state are exposed to the DOM, not only to native. */
 export const Labelled: Story = {args: {accessibilityLabel: 'Email notifications', value: true}};
