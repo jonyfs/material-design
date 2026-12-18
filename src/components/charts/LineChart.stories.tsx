@@ -48,6 +48,16 @@ export const NarrowRangeAxis: Story = {
     await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
   },
 };
+/** A unit of wide glyphs ("MW") fits the y gutter, which was sized from an average glyph width. */
+export const WideUnitAxis: Story = {
+  args: {series: [{label: 'Load', data: [400, 650, 800, 720, 1000]}], labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], baseline: 'zero', unit: 'MW', title: 'Grid load'},
+  play: async ({canvasElement}) => {
+    for (const text of ['1kMW', '500MW', '0MW']) {
+      const el = await within(canvasElement).findByText(text);
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    }
+  },
+};
 /** Path start commands per drawn line: a gap is a second `M`, a line that vanished has none. */
 const moves = (el: HTMLElement) => [...el.querySelectorAll('path[fill="none"]')].map(p => (p.getAttribute('d')?.match(/M/g) || []).length);
 

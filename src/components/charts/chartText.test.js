@@ -1,7 +1,7 @@
 // Chart text helpers: tick formatting, label thinning and truncation (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatTick, formatTicks, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
+import {formatTick, formatTicks, labelWidth, dodgeLabels, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
 
 test('formatTick keeps small numbers plain and compacts large ones', () => {
   assert.equal(formatTick(0), '0');
@@ -54,10 +54,36 @@ test('truncateLabel shortens with an ellipsis and keeps short text', () => {
 });
 
 test('tickLabelWidth sizes the gutter to the widest formatted tick', () => {
-  assert.equal(tickLabelWidth(['0', '25', '50'], 6), 12 + 12);
-  assert.equal(tickLabelWidth(['0', '1.2k', '10k'], 6), 24 + 12);
+  // Never narrower than the caller's per-character width, plus the 12px gap...
+  assert.ok(tickLabelWidth(['0', '25', '50'], 6) >= 12 + 12);
+  assert.ok(tickLabelWidth(['0', '1.2k', '10k'], 6) >= 24 + 12);
+  // ...and not much wider for plain digit labels (the old exact values were 24 and 36): a gutter that grew
+  // without bound would squeeze the plot.
+  assert.ok(tickLabelWidth(['0', '25', '50'], 6) <= 12 + 12 + 6);
+  assert.ok(tickLabelWidth(['0', '1.2k', '10k'], 6) <= 24 + 12 + 6);
   assert.equal(tickLabelWidth([], 6), 12);
+  // ...and at least the measured width of the widest label: "100%" was cut by an average-glyph gutter.
+  assert.ok(tickLabelWidth(['0%', '100%'], 6.4) >= labelWidth('100%') + 12);
+  assert.ok(tickLabelWidth(['0MW', '1kMW'], 6.4) > 4 * 6.4 + 12);
 });
+
+test('labelWidth estimates conservatively by glyph class, letter spacing included', () => {
+  assert.equal(labelWidth(''), 0);
+  // Wide glyphs are wider than the 6.4px average the charts used at 11px: "WWWWWW" overflowed its box.
+  assert.ok(labelWidth('WWWWWW') > 6 * 6.4 * 1.15);
+  assert.ok(labelWidth('MMMM%') > 5 * 6.4 * 1.15);
+  // Narrow glyphs are not inflated to the wide size.
+  assert.ok(labelWidth('1111') < labelWidth('WWWW'));
+  assert.ok(labelWidth('illi') < labelWidth('mmmm'));
+  // Letter spacing adds per character, font size scales the glyphs.
+  assert.ok(Math.abs(labelWidth('abc', {letterSpacing: 1}) - labelWidth('abc', {letterSpacing: 0}) - 3) < 1e-9);
+  assert.ok(labelWidth('abc', {fontSize: 22}) > 1.9 * labelWidth('abc', {fontSize: 11}) - 3);
+  // A label at least as wide as the old estimates it replaces (average glyph plus 15%): the Linux CI font
+  // measured "February" at 61px and "100%" at 33px.
+  assert.ok(labelWidth('February') + 8 >= 61);
+  assert.ok(labelWidth('100%') >= 33);
+});
+
 
 test('placeLabels clamps boxes inside the container', () => {
   const out = placeLabels([2, 298], 84, 300);
@@ -198,4 +224,33 @@ test('formatTicks formats a whole axis with its own step, so the gutter is sized
   assert.deepEqual(formatTicks([0, 5000, 10000], {unit: '%'}), ['0%', '5k%', '10k%']);
   assert.deepEqual(formatTicks([7]), ['7']);
   assert.deepEqual(formatTicks([]), []);
+});
+
+test('formatTicks adds precision until close large values print distinct labels', () => {
+  // 1.25M rounded to one decimal printed "1.3M", the same as its neighbour.
+  assert.deepEqual(formatTicks([1.2e6, 1.25e6, 1.3e6]), ['1.2M', '1.25M', '1.3M']);
+  assert.deepEqual(formatTicks([1.2e6, 1.24e6, 1.3e6, 1.35e6]), ['1.2M', '1.24M', '1.3M', '1.35M']);
+  assert.deepEqual(formatTicks([1, 1.001, 1.002]), ['1', '1.001', '1.002']);
+  // A label must not misstate its tick by a large part of the step either: 1.25M is not "1.3M".
+  assert.deepEqual(formatTicks([1e6, 1.25e6, 1.5e6]), ['1M', '1.25M', '1.5M']);
+  assert.deepEqual(formatTicks([1000, 1250, 1500]), ['1k', '1.25k', '1.5k']);
+  // Ticks that already read apart keep the short form.
+  assert.deepEqual(formatTicks([0, 5e5, 1e6, 1.5e6]), ['0', '500k', '1M', '1.5M']);
+  assert.deepEqual(formatTicks([0, 0.25, 0.5]), ['0', '0.25', '0.5']);
+});
+
+test('dodgeLabels moves close labels apart, keeps order, stays inside the band', () => {
+  const out = dodgeLabels([50, 51, 52, 20, 21, 80], 16, 0, 200);
+  const sorted = [...out].sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i] - sorted[i - 1] >= 16 - 1e-9);
+  // order by input value is kept, and a label far from the others stays put
+  assert.ok(out[0] < out[1] && out[1] < out[2] && out[3] < out[4]);
+  assert.equal(dodgeLabels([50, 51, 150], 16, 0, 200)[2], 150);
+  // pushed back inside [lo, hi] at the edges
+  const edge = dodgeLabels([198, 199, 200], 16, 0, 200);
+  assert.ok(Math.max(...edge) <= 200 && Math.min(...edge) >= 0);
+  assert.deepEqual(dodgeLabels([10, 100], 16, 0, 200), [10, 100]);
+  assert.deepEqual(dodgeLabels([], 16, 0, 200), []);
+  // NaN (a missing value) passes through and takes no room
+  assert.ok(Number.isNaN(dodgeLabels([NaN, 5], 16, 0, 200)[0]));
 });
