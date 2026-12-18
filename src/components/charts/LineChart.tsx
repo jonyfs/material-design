@@ -62,7 +62,7 @@ export function LineChart({
   const zeroed = baseline ? baseline === 'zero' : area;
   const [lo, hi] = U.extent(series.length ? series : [{data: [0, 1]}], {baseline: zeroed});
   const gridTicks = U.ticks(lo, hi, 4);
-  const padL = axis ? Math.max(28, T.tickLabelWidth(gridTicks.map(t => T.formatTick(t, {unit})), 6.4)) : 4;
+  const padL = axis ? Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4)) : 4;
   const innerW = Math.max(0, w - padL - padR);
   const innerH = Math.max(0, height - padT - padB);
   const nPts = series[0]?.data.length || 0;
