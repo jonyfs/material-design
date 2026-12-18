@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {spaceKeyHandler} from './space-key.js';
+import {outlineStyles} from '../buttons/outlineTone.js';
 
 /**
  * Choose a start time from what is actually free.
@@ -31,7 +32,7 @@ export interface TimeSlotPickerProps {
 }
 
 export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale, labels = {}, style}: TimeSlotPickerProps) {
-  const {colors, typescale, shape} = useTheme();
+  const {colors, typescale, shape, state} = useTheme();
   const fmt = React.useMemo(() => new Intl.DateTimeFormat(locale, {hour: '2-digit', minute: '2-digit', timeZone}), [locale, timeZone]);
   const hourOf = React.useMemo(() => new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone}), [timeZone]);
   const L: Record<string, string> = {morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', none: 'Nothing free', taken: 'taken', ...labels};
@@ -49,6 +50,10 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
             <View accessibilityRole="radiogroup" accessibilityLabel={L[k]} style={styles.grid}>
               {list.map((s) => {
                 const on = s.start === selected, free = s.available !== false;
+                /* A taken slot is disabled with the M3 tones, not a faded root (#210): the outline is on-surface at
+                   12% on a sibling layer (as an outlined Button) and the struck-through time on-surface at 38%. */
+                const outline = outlineStyles({disabled: !free, border: on ? colors.primary : colors.outlineVariant, radius: shape.small,
+                  onSurface: colors.onSurface, disabledContainer: state.disabledContainer});
                 return (
                   <Pressable
                     key={s.start}
@@ -61,10 +66,11 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                     aria-disabled={!free || undefined}
                     accessibilityState={{checked: on, disabled: !free}}
                     accessibilityLabel={fmt.format(new Date(s.start)) + (free ? '' : ', ' + L.taken)}
-                    style={[styles.slot, {borderRadius: shape.small, borderColor: on ? colors.primary : colors.outlineVariant,
-                      backgroundColor: on ? colors.primary : 'transparent'}, free ? null : {opacity: 0.38}]}>
-                    <Text style={[typescale.labelLarge, {color: on ? colors.onPrimary : colors.onSurface,
-                      textDecorationLine: free ? 'none' : 'line-through', fontVariant: ['tabular-nums']}]}>
+                    style={[styles.slot, {borderRadius: shape.small, backgroundColor: on && free ? colors.primary : 'transparent'}, outline.root]}>
+                    {outline.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
+                    <Text style={[typescale.labelLarge, {color: on && free ? colors.onPrimary : colors.onSurface,
+                      textDecorationLine: free ? 'none' : 'line-through', fontVariant: ['tabular-nums']},
+                      free ? null : {opacity: state.disabledContent}]}>
                       {fmt.format(new Date(s.start))}
                     </Text>
                   </Pressable>
@@ -82,5 +88,5 @@ const styles = StyleSheet.create({
   root: {gap: 20},
   group: {gap: 10},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  slot: {minWidth: 76, minHeight: 48, paddingHorizontal: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center'},
+  slot: {minWidth: 76, minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center'},
 });

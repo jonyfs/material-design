@@ -1,4 +1,7 @@
 import React from 'react';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {within} from 'storybook/test';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor} from 'storybook/test';
 import {WeekStrip, type WeekStripDay} from './WeekStrip';
@@ -31,6 +34,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+/** A closed day follows the M3 disabled tones with no root opacity (#210): weekday and date are on-surface at 38%. */
+export const Closed: Story = {
+  decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const closed = await within(canvasElement).findByRole('tab', {name: /closed/});
+    const {content} = await expectDisabledTones(closed, {content: 2});
+    for (const n of content) await expect(getComputedStyle(n).color).toBe(toneOf(canvasElement, 'onSurface'));
+  },
+};
 export const Preselected: Story = {args: {selected: '2030-01-17'}};
 export const Portuguese: Story = {args: {locale: 'pt-BR'}};
 export const AllOpen: Story = {args: {days: days.map((d) => ({...d, availability: 'open' as const}))}};
