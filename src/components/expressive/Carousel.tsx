@@ -57,11 +57,12 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, label 
       style={style}>
       <View style={{flexDirection: 'row', gap: 8, padding: 2}}>
         {items.map((it, i) => (
+          /* A list owns listitems, not buttons (axe aria-required-children). The button takes its name from what it
+             shows, label and supporting text, so the visible text is in the name. */
+          <View key={it.key ?? i} accessibilityRole="listitem">
           <Pressable
-            key={it.key ?? i}
             onPress={() => onSelect?.(it, i)}
             accessibilityRole="button"
-            accessibilityLabel={it.label}
             style={[styles.item, {width: variant === 'uncontained' ? 200 : w, backgroundColor: colors.surfaceContainerHigh}]}>
             {it.media ? <View style={styles.media}>{it.media}</View> : null}
             {it.label ? (
@@ -72,6 +73,7 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, label 
               </View>
             ) : null}
           </Pressable>
+          </View>
         ))}
       </View>
     </ScrollView>
