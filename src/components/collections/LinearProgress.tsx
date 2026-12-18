@@ -3,6 +3,7 @@ import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {progressValue, ariaValue} from './progressValue';
 import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
 
 /**
@@ -17,7 +18,7 @@ import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
 export interface LinearProgressProps {
   value?: number;
   indeterminate?: boolean;
-  /** What a screen reader says for the bar: the caller knows what is loading. */
+  /** What a screen reader says for the bar: the caller knows what is loading. Defaults to "Loading". */
   accessibilityLabel?: string;
   style?: object;
 }
@@ -26,7 +27,7 @@ const styles = StyleSheet.create({
   track: {height: 4, borderRadius: 2, overflow: 'hidden', alignSelf: 'stretch'},
 });
 
-export function LinearProgress({value = 0, indeterminate = false, accessibilityLabel, style}: LinearProgressProps) {
+export function LinearProgress({value = 0, indeterminate = false, accessibilityLabel = 'Loading', style}: LinearProgressProps) {
   const {colors} = useTheme();
   const reduced = useReducedMotion();
   const anim = React.useRef(new Animated.Value(0)).current;
@@ -42,6 +43,7 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
   }, [indeterminate, reduced]);
 
   const pct = Math.max(0, Math.min(1, value));
+  const valueA11y = progressValue(value, indeterminate);
   const translate = anim.interpolate({inputRange: [0, 1], outputRange: [-width * 0.6, width]});
 
   return (
@@ -50,8 +52,8 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
       style={[styles.track, {backgroundColor: colors.secondaryContainer}, style]}
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={indeterminate ? undefined : {min: 0, max: 1, now: pct}}
-      {...webProps(webAria({busy: indeterminate || undefined}))}>
+      accessibilityValue={valueA11y}
+      {...webProps({...webAria({busy: indeterminate || undefined}), ...ariaValue(valueA11y)})}>
       {indeterminate && reduced ? (
         /* Reduced motion: a static centred segment. It sits symmetrically in the track and does not start at
            the left edge, so it never reads as a fraction of progress. Its opacity is measured, not chosen by eye:
