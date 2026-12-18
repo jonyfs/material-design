@@ -18,12 +18,18 @@ The fixer starts when any of these holds at the **current head**:
    edits, no commits, no label change, no `review-cycle.sh fix <pr>`; only the owners into the `pr-debt`
    block and one closure comment.
 3. A report carries WARNINGS the owner asked to close, with a `findings` block.
-4. A human or bot comment or a failing required check appears and the user named the PR. A conflict
-   goes to `pr-merge-fixer` instead ([conflicts.md](conflicts.md)).
+4. A human or bot comment or a failing required check appears and the user named the PR. Or a person
+   invoked either skill, the verdict at the head is PASSED, and `scripts/fetch-feedback.py <pr> --pending` lists trusted
+   reviewer feedback nobody has answered: the review loop dispatches **comment-only mode**
+   ([harness-loop.md](harness-loop.md), "Pending reviewer feedback"). A conflict
+   starts it too ([conflicts.md](conflicts.md)).
 5. **The review loop agent dispatches it**, with nobody naming the PR: `review-cycle.sh budget`
    said `fix`, or a person's session found a failing check on an open same-repository PR and
    `scripts/triage-pr.sh <n>` returned lanes and no `skip_reason`. Playbook:
-   [ci-failures.md](ci-failures.md); a conflict is handed off ([conflicts.md](conflicts.md)).
+   [ci-failures.md](ci-failures.md); a conflict starts a conflict-only run ([conflicts.md](conflicts.md)).
+6. **A person invokes it with no pull request number**: the sweep of every open pull request
+   ([harness-loop.md](harness-loop.md), "Sweep: every open pull request"). `scripts/sweep-prs.sh`
+   lists them, conflicts first, and each is dispatched as in 1 to 5, with its number named.
 
 Nothing starts while the pull request carries `review:needs-human`: a halted PR waits for a person.
 The next run of the loop asks again (`budget` says `ask`), and a `continue N` answer resumes it.
@@ -49,7 +55,7 @@ The loop is dispatched by the review loop agent in the person's session, as desc
   It runs no model and calls `review-cycle.sh` from the base commit, not from the PR tree. Protect
   `.agents/skills/**` and `.github/workflows/**` with CODEOWNERS and require code owner review.
 - Optional environment variables: `MAX_REVIEW_CYCLES` (5), `MAX_REVIEW_CYCLES_HARD` (10),
-  `MAX_CONFLICT_FILES` (15; `pr-merge-fixer` reads it, no script enforces it),
+  `MAX_CONFLICT_FILES` (15; read by the agent, no script enforces it),
   `REVIEW_MARKER_AUTHORS`.
 
 ## Order of operations
@@ -60,8 +66,8 @@ Each step that touches the PR follows [pr-protocol.md](pr-protocol.md).
    debt-only mode).
 2. Ingest the `findings` block of the trusted verdict comment at the head (filter F1). Split
    blocking and declared debt.
-3. Writing lanes serially: findings, comments, checks. A conflict is not one of them: stop and
-   report `conflict owed to pr-merge-fixer` ([conflicts.md](conflicts.md)).
+3. Resolve a conflict with the base first ([conflicts.md](conflicts.md)), then the writing lanes
+   serially: findings, comments, checks. Check for conflicts again after the last push.
 4. Verify, re-check the remote head, push.
 5. Replace the `pr-debt` block in the PR body with the owners (read-modify-write, filter F4). Never
    overwrite the author's text. Screen the new body with `review-cycle.sh screen --file` first.

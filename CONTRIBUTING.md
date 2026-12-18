@@ -45,7 +45,7 @@ Every pull request goes through three Agent Skills installed in `.claude/skills/
 
 - `pr-reviewer` reads the diff and publishes a `PASSED` or `BLOCKED` verdict.
 - `pr-fixer` fixes the findings, with a failing test first.
-- `pr-merge-fixer` resolves conflicts with `main`.
+- `pr-fixer` also resolves conflicts with `main` (`pr-merge-fixer` is a retired stub since 0.31.0).
 
 They never merge. A maintainer makes the merge decision.
 
