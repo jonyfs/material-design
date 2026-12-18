@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {blend, readableOn} from './chartText.js';
 import {webStyle} from '../../webStyle';
@@ -119,6 +119,13 @@ export function Grade({
     onSort(c.key, sortKey === c.key && sortDir === 'desc' ? 'asc' : 'desc');
   };
 
+  const cellText = (r: Record<string, unknown>, c: (typeof columns)[number]) => {
+    const raw = r[c.key];
+    const numeric = c.render === 'number' || c.render === 'bar' || c.render === 'heat';
+    return numeric && raw !== '' && raw != null && !isNaN(Number(raw)) ? formatCell(Number(raw), c, locale) : String(raw ?? '');
+  };
+  const spokenRow = (r: Record<string, unknown>) => columns.map(c => `${c.label || c.key}: ${cellText(r, c)}`).join(', ');
+
   const body = (
     <View accessibilityRole="rowgroup">
       {rows.length === 0 ? (
@@ -196,7 +203,10 @@ export function Grade({
            aria-required-parent) and the button's name, built from raw values, did not match the formatted cells.
            The cells name the row now, as they do for a row that is not pressable. */
         return onRowPress ? (
-          <Pressable key={ri} onPress={() => onRowPress(r, ri)} accessibilityRole="row" style={rowStyle}>
+          <Pressable key={ri} onPress={() => onRowPress(r, ri)} style={rowStyle}
+            /* Native has no table roles, so there the row stays a button (the cue that it acts) with a name of the
+               formatted values it shows. */
+            accessibilityRole={Platform.OS === 'web' ? 'row' : 'button'} accessibilityLabel={Platform.OS === 'web' ? undefined : spokenRow(r)}>
             {inner}
           </Pressable>
         ) : <View key={ri} accessibilityRole="row" style={rowStyle}>{inner}</View>;
