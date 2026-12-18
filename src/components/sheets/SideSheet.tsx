@@ -84,7 +84,7 @@ export function SideSheet({
       accessibilityViewIsModal={(modal && open) || undefined}
       accessibilityLabel={headline || undefined}
       /* iOS VoiceOver's escape gesture dismisses a modal sheet, as the close button and the scrim do. */
-      onAccessibilityEscape={modal ? onDismiss : undefined}
+      onAccessibilityEscape={modal && open ? onDismiss : undefined}
       style={[
         styles.surface,
         {backgroundColor: colors.surfaceContainerLow, width: w},

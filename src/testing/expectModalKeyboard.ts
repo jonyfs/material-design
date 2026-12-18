@@ -1,6 +1,10 @@
 import {expect, userEvent, waitFor} from 'storybook/test';
 import {expectFocusRing} from './expectStateLayer';
 
+/** The same tab stops `useModalFocus` cycles through. */
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
 /** Tabs from the top of the page, as a keyboard user arriving on it would, until `host` has focus. */
 export async function tabFromTop(host: HTMLElement) {
   (document.activeElement as HTMLElement | null)?.blur();
@@ -47,9 +51,16 @@ export async function expectModalKeyboard({trigger, findSurface, innerText, dism
     await stayInside('{Shift>}{Tab}{/Shift}');
   });
   await step('a click on its text keeps Tab and Shift+Tab inside', async () => {
+    /* From the surface itself, Tab lands on its first control and Shift+Tab on its last. */
+    const controls = () =>
+      (Array.from(surface.querySelectorAll(FOCUSABLE)) as HTMLElement[]).filter((el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]'));
     await userEvent.click(innerText());
+    await userEvent.keyboard('{Tab}');
+    await expect(document.activeElement, 'Tab from the surface lands on its first control').toBe(controls()[0]);
     await stayInside('{Tab}');
     await userEvent.click(innerText());
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect(document.activeElement, 'Shift+Tab from the surface lands on its last control').toBe(controls().at(-1));
     await stayInside('{Shift>}{Tab}{/Shift}');
   });
   await step('after a click on its text, Escape closes it once and focus returns to the trigger', async () => {

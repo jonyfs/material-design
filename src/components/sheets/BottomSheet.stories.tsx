@@ -259,6 +259,8 @@ function KeyboardDemo({args}: {args: React.ComponentProps<typeof BottomSheet>}) 
 /** The modal keyboard contract (#227): reached by Tab, focus moves in, stays in (also after a click on its text), Escape closes once, focus returns. */
 export const KeyboardFocusContract: Story = {
   args: {variant: 'modal', header: 'Send to', onHeightChange: () => {}},
+  /* The demo owns open and onDismiss, and the contract is the modal one: those controls would change nothing or break it. */
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'variant']}},
   render: (args) => <KeyboardDemo args={args} />,
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
