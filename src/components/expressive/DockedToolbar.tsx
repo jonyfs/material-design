@@ -39,7 +39,7 @@ export function FlexibleBottomAppBar({children, fab, arrangement = 'spaced', hei
   const {colors} = useTheme();
   const justify = arrangement === 'spaced' ? 'space-between' : arrangement === 'centered' ? 'center' : 'flex-start';
   return (
-    <View style={[styles.flex, {minHeight: height === 'large' ? 88 : 64, backgroundColor: colors.surfaceContainer}, style]}>
+    <View accessibilityRole="toolbar" style={[styles.flex, {minHeight: height === 'large' ? 88 : 64, backgroundColor: colors.surfaceContainer}, style]}>
       <View style={{flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: justify}}>{children}</View>
       {fab}
     </View>

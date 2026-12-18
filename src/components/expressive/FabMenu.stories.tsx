@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, within} from 'storybook/test';
 import {FabMenu} from './FabMenu';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {Icon} from '../core/Icon';
 
 const items = [
@@ -50,5 +51,16 @@ export const OpenLabelOverride: Story = {
   args: {openLabel: 'Show actions'},
   play: async ({canvasElement}) => {
     await expect(await within(canvasElement).findByRole('button', {name: 'Show actions'})).toBeTruthy();
+  },
+};
+
+/** An item is 56dp at least and grows with its label at large text sizes instead of letting it overflow the pill. */
+export const ItemGrowsWithText: Story = {
+  args: {open: true},
+  play: async ({canvasElement}) => {
+    const item = within(canvasElement).getAllByRole('button')[0];
+    const name = item.getAttribute('aria-label');
+    const label = Array.from(item.querySelectorAll<HTMLElement>('*')).find((e) => e.childElementCount === 0 && e.textContent === name) as HTMLElement;
+    await expectGrowsWithText(item, label, 56);
   },
 };

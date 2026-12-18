@@ -3,7 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {Carousel, CenteredHeroCarousel, UncontainedCarousel} from './Carousel';
 import {expectStateLayers} from '../../testing/expectStateLayer';
-import {expect, fn, userEvent} from 'storybook/test';
+import {expect, fn, userEvent, within} from 'storybook/test';
 
 const tile = (c: string) => <View style={{flex: 1, backgroundColor: c}} />;
 const items = [
@@ -44,5 +44,27 @@ export const StateLayers: Story = {
     (args.onSelect as ReturnType<typeof fn>).mockClear();
     await userEvent.click([...first.querySelectorAll<HTMLElement>('div[dir="auto"]')][0]);
     await expect(args.onSelect).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Without `onSelect` the tiles are content, not controls: no button role and no Tab stop, so nothing is announced as actionable. */
+export const NotSelectable: Story = {
+  args: {onSelect: undefined},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getAllByRole('listitem')).toHaveLength(5);
+    await expect(c.queryAllByRole('button')).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll('[tabindex="0"]')).toHaveLength(0);
+    await expect(c.getByText('Mountain trail')).toBeVisible();
+  },
+};
+
+/** With `onSelect` every tile stays a button named by its caption. */
+export const Selectable: Story = {
+  args: {onSelect: fn()},
+  play: async ({canvasElement, args}) => {
+    const tile = within(canvasElement).getByRole('button', {name: /Harbor sunrise/});
+    await userEvent.click(tile);
+    await expect(args.onSelect).toHaveBeenCalledWith(items[1], 1);
   },
 };
