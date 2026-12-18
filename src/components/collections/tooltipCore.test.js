@@ -53,3 +53,14 @@ test('touch: it closes on a tap elsewhere, a new press, blur or Escape', () => {
 test('a tap outside does not close a tooltip that keyboard focus holds open', () => {
   assert.equal(isOpen(run('focus', 'outside')), true);
 });
+
+test('keyboard (#225): Tab from the trigger into a rich tooltip keeps it open while focus is inside it', () => {
+  assert.equal(isOpen(run('focus', 'focusToContent')), true);
+  assert.equal(isOpen(run('focus', 'focusToContent', 'contentFocus')), true);
+});
+
+test('keyboard (#225): focus leaving the tooltip content closes it; Escape closes it from inside', () => {
+  assert.equal(isOpen(run('focus', 'focusToContent', 'contentFocus', 'contentBlur')), false);
+  assert.equal(isOpen(run('focus', 'focusToContent', 'contentFocus', 'escape')), false);
+  assert.equal(isOpen(run('focus', 'focusToContent', 'contentBlur', 'focus')), true);
+});
