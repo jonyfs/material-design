@@ -55,14 +55,14 @@ export function TopAppBar({
   /* Center variant: the title is centred on the BAR, not between the slots. The slots are content-sized, so one
      leading icon and two trailing ones would push a flex-centred title half the difference off centre. Both slots
      take the width of the wider one, measured on their contents (not on the slot itself, which would then never
-     shrink back). */
+     shrink back). The contents are measured in every variant: react-native-web starts observing a view only if it
+     has an onLayout at mount, so a bar that mounts as `small` and turns `center` would otherwise never measure. */
   const center = variant === 'center';
   const [lead, setLead] = React.useState(0);
   const [trail, setTrail] = React.useState(0);
   const side = center ? {minWidth: Math.max(48, lead, trail)} : null;
-  const width = (set: (w: number) => void) => center
-    ? (e: {nativeEvent: {layout: {width: number}}}) => set(Math.ceil(e.nativeEvent.layout.width))
-    : undefined;
+  const width = (set: (w: number) => void) =>
+    (e: {nativeEvent: {layout: {width: number}}}) => set(Math.ceil(e.nativeEvent.layout.width));
 
   return (
     <View style={[styles.bar, {minHeight: HEIGHT[variant], backgroundColor: bg}, style]}>

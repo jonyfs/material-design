@@ -31,22 +31,41 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 /** One leading and two trailing icons: the title is centred on the bar, not between the unequal slots. */
+const expectTitleCentred = async (canvasElement: HTMLElement) => {
+  const title = await waitFor(() => {
+    const h = canvasElement.querySelector<HTMLElement>('[role="heading"]');
+    if (!h) throw new Error('no title');
+    return h;
+  });
+  // The slots settle after one layout pass, so the check waits for it.
+  await waitFor(() => {
+    const bar = title.parentElement!.parentElement!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const text = range.getBoundingClientRect();
+    expect(Math.abs((text.left + text.width / 2) - (bar.left + bar.width / 2))).toBeLessThanOrEqual(1);
+  });
+};
 export const CenterAligned: Story = {
   args: {variant: 'center'},
+  play: async ({canvasElement}) => expectTitleCentred(canvasElement),
+};
+/** The bar mounts as `small` and becomes `center` afterwards (a caller switching variants): the title still centres
+ *  on the bar, because the slots are measured from the first render, not only once the variant is `center`. */
+export const CenterAfterVariantSwitch: Story = {
+  argTypes: {variant: {control: false}},
+  render: function Render(args) {
+    const [variant, setVariant] = React.useState<'small' | 'center'>('small');
+    React.useEffect(() => {
+      const t = setTimeout(() => setVariant('center'), 50);
+      return () => clearTimeout(t);
+    }, []);
+    return <TopAppBar {...args} variant={variant} />;
+  },
   play: async ({canvasElement}) => {
-    const title = await waitFor(() => {
-      const h = canvasElement.querySelector<HTMLElement>('[role="heading"]');
-      if (!h) throw new Error('no title');
-      return h;
-    });
-    // The slots settle after one layout pass, so the check waits for it.
-    await waitFor(() => {
-      const bar = title.parentElement!.parentElement!.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(title);
-      const text = range.getBoundingClientRect();
-      expect(Math.abs((text.left + text.width / 2) - (bar.left + bar.width / 2))).toBeLessThanOrEqual(1);
-    });
+    await waitFor(() => expect(canvasElement.querySelector('[role="heading"]')).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 100));
+    await expectTitleCentred(canvasElement);
   },
 };
 export const Medium: Story = {args: {variant: 'medium'}};
