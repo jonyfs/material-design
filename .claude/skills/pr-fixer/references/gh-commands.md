@@ -58,8 +58,8 @@ scripts/review-cycle.sh screen --file closure.md && gh pr comment <n> --body-fil
 ```
 
 Write the debt block with the read-modify-write recipe there, which screens the new body before
-`gh pr edit`. Any other comment (an overflow of a long closure report) goes through `screen` the
-same way. `screen` exits 1 and names the kind of secret, never the value; replace it with
+`gh pr edit`. Any other comment (an overflow of a long closure report) opens with the banner
+`🔧 **Written by pr-fixer**` and goes through `screen` the same way. `screen` exits 1 and names the kind of secret, never the value; replace it with
 `[REDACTED]` and screen again.
 
 ## Comments (Comment Lane)
@@ -105,8 +105,8 @@ git rev-parse "origin/$HEAD_REF"   # must equal the SHA you planned against
 git push                           # to the PR head branch only, never the protected base
 ```
 
-Never `git push --force`, `--force-with-lease` or `--force-if-includes`. A conflict is not resolved
-here: `pr-merge-fixer` merges the base into the head, which pushes as a fast-forward. A rebase of a pushed branch is
+Never `git push --force`, `--force-with-lease` or `--force-if-includes`. A conflict is resolved by
+merging ([conflicts.md](conflicts.md)): the skill merges the base into the head, which pushes as a fast-forward. A rebase of a pushed branch is
 never pushed: if the project requires linear history, hand the rebase to a person.
 
 ## Head Writability & Check Re-Runs
