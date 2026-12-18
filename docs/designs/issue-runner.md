@@ -110,7 +110,6 @@ The skill lives in the repo (`.claude/skills/issue-runner/`), so it ships with e
 - When the choice was between deciding design questions alone or proposing and moving on, you picked "Propor e seguir": the loop keeps moving, and the taste calls stay with you.
 - You chose "Auto só baixo risco" over "Auto sempre", after a session in which you had to clear one blocked merge by hand.
 
-<!-- gstack:office-hours:concerns:start -->
 ## Reviewer Concerns
 
 Disposition: CONCERNS_RECORDED
@@ -375,7 +374,6 @@ Stop: CONVERGENCE
 issues verified: 6 of 6
 
 Verification is deterministic: a fix counts when its `applied_text` is in the current design and absent from the round-3 snapshot. It confirms applied edits, never a review verdict; no reviewer was launched past the cap.
-<!-- gstack:office-hours:concerns:end -->
 
 ---
 
