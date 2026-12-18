@@ -3,7 +3,8 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
 import {narrow, narrowRtl} from './storyFrames';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
+import {View, Pressable, Text} from '../../rn';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const segments = [
@@ -110,6 +111,50 @@ export const IconOnly: Story = {
       {key: 'grid', icon: 'grid_view', accessibilityLabel: 'Grid view'},
     ],
     selected: ['list'],
+  },
+};
+const warnCalls = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('SegmentedButton:'));
+const unnamedSegments = [
+  {key: 'list', icon: 'list'},
+  {key: 'grid', icon: 'grid_view', accessibilityLabel: 'Grid view'},
+];
+/** Dev only: an icon-only segment with no `accessibilityLabel` is an unnamed radio, so it warns once per mount, however
+ *  often the group re-renders (#220). Intentionally unnamed; axe's radio-name rule is off for this story only. */
+export const WarnsForUnnamedIconSegment: Story = {
+  args: {segments: unnamedSegments, selected: ['list'], accessibilityLabel: 'View mode'},
+  parameters: {a11y: {config: {rules: [{id: 'aria-toggle-field-name', enabled: false}]}}},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <View>
+        <SegmentedButton {...args} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    await userEvent.click(rerender);
+    await userEvent.click(rerender);
+    const calls = warnCalls();
+    await expect(calls).toHaveLength(1);
+    await expect(String(calls[0]![0])).toContain('list');
+  },
+};
+/** Named icon-only segments (and labelled ones) do not warn. */
+export const NoWarningWhenNamed: Story = {
+  args: IconOnly.args,
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBe(2));
+    await expect(warnCalls()).toHaveLength(0);
   },
 };
 const longSegments = [
