@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
 import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
-import {useTheme} from '../../theme/ThemeProvider';
+import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
 
@@ -21,9 +21,9 @@ import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
  * as its own region. Giving a rich tooltip `role="tooltip"` hides its actions from assistive tech,
  * which is the failure this split exists to prevent.
  *
- * Positioning is the caller's. This renders the bubble and an optional caret; where it sits relative to
- * its trigger needs a measured rect, and a component that guesses produces tooltips off the edge of the
- * screen. `placement` only points the caret and applies the 8dp offset in that direction.
+ * Positioning is the caller's. This renders the bubble only (no caret); where it sits relative to its
+ * trigger needs a measured rect, and a component that guesses produces tooltips off the edge of the
+ * screen. `placement` only applies the 8dp offset on the side facing the trigger.
  */
 export interface TooltipProps {
   open?: boolean;
@@ -40,6 +40,9 @@ export interface TooltipProps {
   /** Pointer entered / left the tooltip itself; `useTooltipTrigger().contentProps` wires these so the tooltip is hoverable. */
   onHoverIn?: () => void;
   onHoverOut?: () => void;
+  /** Keyboard focus entered / left a rich tooltip's actions (web); `contentProps` wires these so Tab can reach them. */
+  onFocusIn?: () => void;
+  onFocusOut?: (e?: unknown) => void;
   style?: object;
 }
 
@@ -75,15 +78,36 @@ type TriggerHandlers = {
  *   runs first, then the tooltip's. Spreading `triggerProps` and then writing your own handler would
  *   replace the tooltip's.
  */
+/** Is the element receiving focus (a focus event's `relatedTarget`) inside the tooltip with this DOM id? Web only. */
+function focusMovesInto(e: unknown, id: string): boolean {
+  if (typeof document === 'undefined') return false;
+  const ev = e as {relatedTarget?: unknown; nativeEvent?: {relatedTarget?: unknown}} | undefined;
+  const to = (ev?.relatedTarget ?? ev?.nativeEvent?.relatedTarget) as Node | null | undefined;
+  const tip = document.getElementById(id);
+  return !!(tip && to && tip.contains(to));
+}
+
 export function useTooltipTrigger() {
-  const [state, setState] = React.useState<{hover: boolean; focus: boolean; press: boolean; content: boolean}>(CLOSED);
+  const [state, setState] = React.useState<{hover: boolean; focus: boolean; press: boolean; content: boolean; within: boolean}>(CLOSED);
   const tooltipId = `md-tooltip-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const send = (event: string) => setState((s) => tooltipReduce(s, event));
   const open = isOpen(state);
+  /* The trigger's DOM node, from its last focus. Closing the tooltip while focus is on one of its actions would
+     unmount that action under the focus, so focus goes back to the trigger first (web). */
+  const triggerNode = React.useRef<{focus?: () => void} | null>(null);
+  const returnFocus = () => {
+    if (typeof document === 'undefined') return;
+    const tip = document.getElementById(tooltipId);
+    if (tip && document.activeElement && tip.contains(document.activeElement)) triggerNode.current?.focus?.();
+  };
+  const close = () => {
+    returnFocus();
+    setState((s) => tooltipReduce(s, 'escape'));
+  };
 
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setState((s) => tooltipReduce(s, 'escape')); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     const onDown = () => setState((s) => tooltipReduce(s, 'outside'));
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
@@ -100,8 +124,15 @@ export function useTooltipTrigger() {
       ...own,
       onHoverIn: both(own.onHoverIn, 'hoverIn'),
       onHoverOut: both(own.onHoverOut, 'hoverOut'),
-      onFocus: both(own.onFocus, 'focus'),
-      onBlur: both(own.onBlur, 'blur'),
+      onFocus: (e?: unknown) => {
+        const ev = e as {currentTarget?: unknown; nativeEvent?: {target?: unknown}} | undefined;
+        triggerNode.current = (ev?.currentTarget ?? ev?.nativeEvent?.target ?? null) as {focus?: () => void} | null;
+        own.onFocus?.(e);
+        send('focus');
+      },
+      /* Tab from the trigger into a rich tooltip's action blurs the trigger; that must not close the tooltip,
+         or the action unmounts under the focus and the keyboard user lands on the body. */
+      onBlur: (e?: unknown) => { own.onBlur?.(e); send(focusMovesInto(e, tooltipId) ? 'focusToContent' : 'blur'); },
       onLongPress: both(own.onLongPress, 'longPress'),
       onPressIn: both(own.onPressIn, 'pressIn'),
       // Releasing after a long press keeps the tooltip open (touch); see the reducer.
@@ -113,8 +144,14 @@ export function useTooltipTrigger() {
       ...webProps({'aria-describedby': open ? tooltipId : undefined}),
     };
   };
-  const contentProps = {onHoverIn: () => send('contentIn'), onHoverOut: () => send('contentOut')};
-  return {open, tooltipId, triggerProps: getTriggerProps(), getTriggerProps, contentProps, dismiss: () => send('escape')};
+  const contentProps = {
+    onHoverIn: () => send('contentIn'),
+    onHoverOut: () => send('contentOut'),
+    onFocusIn: () => send('contentFocus'),
+    /* Moving between the two actions stays inside; anywhere else (including back to the trigger, which then opens it by focus) leaves. */
+    onFocusOut: (e?: unknown) => { if (!focusMovesInto(e, tooltipId)) send('contentBlur'); },
+  };
+  return {open, tooltipId, triggerProps: getTriggerProps(), getTriggerProps, contentProps, dismiss: close};
 }
 
 /* The 8dp gap is padding on an outer, transparent wrapper (not margin) so it belongs to the tooltip's hover area: the pointer crossing the gap from the trigger is still over the tooltip (WCAG 1.4.13 hoverable). */
@@ -129,7 +166,7 @@ const styles = StyleSheet.create({
 });
 
 export function Tooltip({
-  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, onHoverIn, onHoverOut, style,
+  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, onHoverIn, onHoverOut, onFocusIn, onFocusOut, style,
 }: TooltipProps) {
   const {colors, elevation, typescale} = useTheme();
   const {mounted, fade} = useOverlayMotion(open, 'hint');
@@ -162,6 +199,7 @@ export function Tooltip({
       accessibilityLabel={subhead || undefined}
       {...webProps({id})}
       {...hover}
+      {...webProps({onFocus: onFocusIn, onBlur: onFocusOut})}
       style={[offset, fade, style]}>
       <View style={[styles.rich, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
       {subhead ? (

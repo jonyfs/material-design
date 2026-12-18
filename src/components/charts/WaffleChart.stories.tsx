@@ -51,6 +51,13 @@ export const EmptyAllZero: Story = {
 export const Pictogram: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} title="Orders (each icon = 50)" />};
 export const PictogramPerson: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="person" size={20} />};
 export const PictogramSquare: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="square" />};
+/** `per` of 0 (or less) has no meaning: the default unit of 100 is used instead of an infinite row of glyphs, which threw. */
+export const PictogramZeroPer: Story = {
+  render: () => <PictogramChart rows={pictogramRows} per={0} title="Orders" />,
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toContain('Each mark is 100');
+  },
+};
 export const PictogramEmpty: Story = {render: () => <PictogramChart rows={[]} />};
 export const Sunburst: Story = {render: () => <SunburstChart root={hierarchy} title="Headcount hierarchy" />};
 export const SunburstEmpty: Story = {render: () => <SunburstChart />};

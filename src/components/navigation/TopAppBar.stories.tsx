@@ -1,4 +1,5 @@
 import React from 'react';
+import {expect, waitFor} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
@@ -29,7 +30,55 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const CenterAligned: Story = {args: {variant: 'center'}};
+/** One leading and two trailing icons: the title is centred on the bar, not between the unequal slots. */
+const expectTitleCentred = async (canvasElement: HTMLElement) => {
+  const title = await waitFor(() => {
+    const h = canvasElement.querySelector<HTMLElement>('[role="heading"]');
+    if (!h) throw new Error('no title');
+    return h;
+  });
+  // The slots settle after one layout pass, so the check waits for it.
+  await waitFor(() => {
+    const bar = title.parentElement!.parentElement!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const text = range.getBoundingClientRect();
+    expect(Math.abs((text.left + text.width / 2) - (bar.left + bar.width / 2))).toBeLessThanOrEqual(1);
+  });
+};
+export const CenterAligned: Story = {
+  args: {variant: 'center'},
+  play: async ({canvasElement}) => expectTitleCentred(canvasElement),
+};
+/** Right-to-left: the slots swap sides, the title stays centred on the bar and the trailing icons hug the outer (left) edge. */
+export const CenterAlignedRtl: Story = {
+  args: {variant: 'center'},
+  decorators: [narrowRtl],
+  play: async ({canvasElement}) => {
+    await expectTitleCentred(canvasElement);
+    const bar = canvasElement.querySelector<HTMLElement>('[role="heading"]')!.parentElement!.getBoundingClientRect();
+    const more = canvasElement.querySelector<HTMLElement>('[aria-label="More"]')!.getBoundingClientRect();
+    expect(more.left - bar.left).toBeLessThanOrEqual(1);
+  },
+};
+/** The bar mounts as `small` and becomes `center` afterwards (a caller switching variants): the title still centres
+ *  on the bar, because the slots are measured from the first render, not only once the variant is `center`. */
+export const CenterAfterVariantSwitch: Story = {
+  argTypes: {variant: {control: false}},
+  render: function Render(args) {
+    const [variant, setVariant] = React.useState<'small' | 'center'>('small');
+    React.useEffect(() => {
+      const t = setTimeout(() => setVariant('center'), 50);
+      return () => clearTimeout(t);
+    }, []);
+    return <TopAppBar {...args} variant={variant} />;
+  },
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[role="heading"]')).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 100));
+    await expectTitleCentred(canvasElement);
+  },
+};
 export const Medium: Story = {args: {variant: 'medium'}};
 export const Large: Story = {args: {variant: 'large'}};
 export const Scrolled: Story = {args: {scrolled: true}};
