@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {DatePicker, DateRangePicker} from './DatePicker';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
+import {Button} from '../buttons/Button';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
@@ -351,5 +352,56 @@ export const SelectedDayAnnounced: Story = {
     await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
     for (const d of ['Wednesday, June 10', 'Thursday, June 11', 'Friday, June 12']) await expect(dayNamed(canvasElement, d)).toHaveAttribute('aria-pressed', 'true');
     await expect(dayNamed(canvasElement, 'Saturday, June 13')).toHaveAttribute('aria-pressed', 'false');
+  },
+};
+
+/**
+ * A parent that re-renders with an inline `Date` (a new object each render, the same day) does not wipe what the user picked:
+ * the resync compares the civil day, not the object.
+ */
+export const InlineDateParentRerender: Story = {
+  render: (args) => {
+    const [n, setN] = React.useState(0);
+    return (
+      <>
+        <Button variant="text" onPress={() => setN(n + 1)}>{`Re-render ${n}`}</Button>
+        <DatePicker {...args} value={new Date(2026, 5, 15)} />
+      </>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await userEvent.click(dayNamed(canvasElement, 'Saturday, June 20'));
+    await waitFor(() => expect(c.getByText('Sat, Jun 20')).toBeInTheDocument());
+    await userEvent.click(c.getByRole('button', {name: 'Re-render 0'}));
+    await waitFor(() => expect(c.getByRole('button', {name: 'Re-render 1'})).toBeInTheDocument());
+    await expect(c.getByText('Sat, Jun 20')).toBeInTheDocument();
+    await expect(dayNamed(canvasElement, 'Saturday, June 20')).toHaveAttribute('aria-pressed', 'true');
+  },
+};
+
+/**
+ * A controlled range whose end lands in the next month: the parent echoes the selection back, and the picker stays on the month
+ * the user is in, with focus on the day just picked, instead of jumping back to the start's month and dropping focus.
+ */
+export const ControlledRangeAcrossMonths: Story = {
+  args: {range: true},
+  render: (args) => {
+    const [sel, setSel] = React.useState<{start: string | null; end: string | null}>({start: null, end: null});
+    return <DatePicker {...args} value={sel.start ?? undefined} rangeEnd={sel.end ?? undefined} onChange={setSel} />;
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await userEvent.click(dayNamed(canvasElement, 'Sunday, June 28'));
+    await userEvent.click(c.getByRole('button', {name: 'Next month'}));
+    await waitFor(() => expect(c.getByText('July 2026')).toBeInTheDocument());
+    const end = dayNamed(canvasElement, 'Friday, July 3');
+    end.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(dayNamed(canvasElement, 'Friday, July 3')).toHaveAttribute('aria-pressed', 'true'));
+    await expect(c.getByText('July 2026')).toBeInTheDocument();
+    await expect(dayNamed(canvasElement, 'Friday, July 3')).toHaveFocus();
   },
 };

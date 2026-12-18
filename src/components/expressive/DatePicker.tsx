@@ -146,13 +146,19 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const iconSlop = useSlop(40, 40);
   const actionSlop = useSlop(48, 40);
   const mounted = React.useRef(false);
+  /* Compared as civil-day keys, not as props: an inline `new Date(...)` is a new object on every parent render and
+     would wipe the user's pick each time. A parent echoing back what `onChange` just sent (a controlled picker) is
+     not a change either: following it would jump a range back to its start's month and drop focus from the end day. */
+  const valueKey = keyOf(civil(value));
+  const endKey = keyOf(civil(rangeEnd));
   React.useEffect(() => {
     if (!mounted.current) return;
-    const c = civil(value);
-    setSel({start: keyOf(c), end: keyOf(civil(rangeEnd))});
+    if (valueKey === sel.start && endKey === sel.end) return;
+    const c = civil(valueKey ?? undefined);
+    setSel({start: valueKey, end: endKey});
     setTyped(null);
     if (c) { setView({y: c.y, m: c.m}); setFocusDay(c.d); }
-  }, [value, rangeEnd]);
+  }, [valueKey, endKey]);
   React.useEffect(() => {
     if (!mounted.current) return;
     setView((v) => ({y: year ?? v.y, m: month ?? v.m}));
