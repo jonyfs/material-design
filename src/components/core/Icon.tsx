@@ -87,6 +87,23 @@ let warned = false;
  * On device none of this applies — RN cannot report whether a linked font resolved, so this returns
  * true there and `codepoint` is the real defence.
  */
+const loads = new Map<string, Promise<unknown>>();
+
+/**
+ * The load for one face spec, requested once and shared by every icon, and the settled font set. `fonts.ready`
+ * is read on every call, never cached, so the authoritative answer always waits for the CURRENT font set. A
+ * load that rejects is forgotten, so the next icon asks again.
+ */
+function fontWaits(fonts: {load: (spec: string) => unknown; ready: Promise<unknown>}, spec: string) {
+  let loaded = loads.get(spec);
+  if (!loaded) {
+    loaded = Promise.resolve(fonts.load(spec));
+    loaded.catch(() => loads.delete(spec));
+    loads.set(spec, loaded);
+  }
+  return {loaded, settled: Promise.all([loaded, fonts.ready])};
+}
+
 function useFontAvailable(size: number) {
   const canCheck =
     Platform.OS === 'web' && typeof document !== 'undefined' && !!(document as any).fonts;
@@ -107,6 +124,8 @@ function useFontAvailable(size: number) {
         return;
       }
       if (!final) return;
+      /* Not available after the font set settled: forget the shared load, so an icon mounted later requests it again. */
+      loads.delete(spec);
       setOk(false);
       if (!warned) {
         warned = true;
@@ -121,10 +140,11 @@ function useFontAvailable(size: number) {
 
     /* One load, two settles. `load()` requests the face; the first settle takes the early answer if
        it is already positive, the second is the authoritative one once the document's font set has
-       finished. Calling `load()` twice would be harmless (it caches) but says the wrong thing. */
-    const loaded = Promise.resolve(fonts.load(spec));
+       finished. The load is shared by every icon of this size (see `fontWaits`), so a list of a hundred
+       icons makes one request, not a hundred. Each icon still asks `check()` itself when they settle. */
+    const {loaded, settled} = fontWaits(fonts, spec);
     loaded.then(() => settle(false), () => settle(false));
-    Promise.all([loaded, fonts.ready]).then(() => settle(true), () => settle(true));
+    settled.then(() => settle(true), () => settle(true));
 
     return () => {
       cancelled = true;
@@ -208,7 +228,9 @@ export function Icon({name, codepoint, size, color, filled, accessibilityLabel, 
     : {fontSize: px, lineHeight: px, width: px, height: px, color: tint};
 
   return (
-    <Text {...a11y} {...webOnly} style={[styles.glyph, webBox, sizing, style]}>
+    /* `allowFontScaling={false}`: the glyph is sized in dp inside a fixed box, like any image. Scaled with the system
+       text size it outgrows that box on device and is clipped or overlaps its neighbours. */
+    <Text {...a11y} {...webOnly} allowFontScaling={false} style={[styles.glyph, webBox, sizing, style]}>
       {glyph}
     </Text>
   );

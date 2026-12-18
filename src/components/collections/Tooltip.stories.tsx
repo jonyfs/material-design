@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Pressable, Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
+import {expectTabOrder, expectVisibleFocus} from '../../testing/expectKeyboardFocus';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
@@ -89,7 +90,8 @@ export const Wired: Story = {
     const c = within(canvasElement);
     const trigger = c.getByRole('button', {name: 'Favorite'});
     await expect(c.queryByRole('tooltip')).toBeNull();
-    await userEvent.tab();
+    /* #225: Tab from a fresh page lands on the trigger with a visible indicator (and focus opens the tooltip). */
+    await expectTabOrder(canvasElement, [trigger]);
     const tip = await c.findByRole('tooltip');
     await expect(trigger).toHaveAttribute('aria-describedby', tip.id);
     await userEvent.keyboard('{Escape}');
@@ -189,10 +191,20 @@ export const RichWiredId: Story = {
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
     const trigger = c.getByRole('button', {name: 'Favorite'});
-    await userEvent.tab();
+    /* #225: Tab from a fresh page lands on the trigger with a visible indicator (and focus opens the tooltip). */
+    await expectTabOrder(canvasElement, [trigger]);
     const tip = await c.findByRole('dialog', {name: 'Favorites'});
     await expect(tip.id).not.toBe('');
     await expect(trigger).toHaveAttribute('aria-describedby', tip.id);
+    /* #225: the rich tooltip's action is the next Tab stop, so it is reachable from the keyboard, with a visible indicator. */
+    const action = within(tip).getByRole('button', {name: 'Learn more'});
+    await userEvent.tab();
+    await waitFor(() => expect(document.activeElement).toBe(action));
+    await expectVisibleFocus(action);
+    /* Escape from inside closes the tooltip and gives focus back to the trigger, not to the body. */
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('dialog', {name: 'Favorites'})).toBeNull());
+    await expect(document.activeElement).toBe(trigger);
   },
 };
 

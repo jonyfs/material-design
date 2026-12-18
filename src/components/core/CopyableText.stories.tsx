@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {CopyableText} from './CopyableText';
 import {ThemedText, Rtl} from '../collections/StoryText';
+import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 
 /**
  * Replaces the browser clipboard for one story and restores it afterwards, so the result does not depend on the
@@ -53,6 +54,13 @@ export const Default: Story = {
       await expect(status.getAttribute('aria-live')).toBe('polite');
       await expect(status.textContent).toBe('');
     });
+    await step('#225: Tab reaches the copy button with a visible indicator; Enter copies and keeps focus there', async () => {
+      const button = canvas.getByRole('button', {name: 'Copy Support ID'});
+      await expectTabOrder(canvasElement, [button]);
+      await expectFocusKeptOnEnter(button);
+      await waitFor(() => expect(status.textContent).toBe('Copied'));
+      button.blur();
+    });
     await step('pressing the button announces "Copied" in that same region', async () => {
       await userEvent.click(canvas.getByRole('button', {name: 'Copy Support ID'}));
       await waitFor(() => expect(status.textContent).toBe('Copied'));
@@ -86,7 +94,13 @@ export const CopyFails: Story = {
   ),
   play: async ({canvasElement}) => {
     const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
-    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Copy Support ID'}));
+    const button = within(canvasElement).getByRole('button', {name: 'Copy Support ID'});
+    /* #225: a failed copy from the keyboard keeps focus on the button, with a visible indicator. */
+    await expectTabOrder(canvasElement, [button]);
+    await expectFocusKeptOnEnter(button);
+    await waitFor(() => expect(status.textContent).toBe('Could not copy'));
+    button.blur();
+    await userEvent.click(button);
     await waitFor(() => expect(status.textContent).toBe('Could not copy'));
     await expect(status.textContent).not.toBe('Copied'); // negative control
   },
@@ -99,7 +113,12 @@ export const VoidCallbackAfterFailedWebCopy: Story = {
   beforeEach: () => stubClipboard(false),
   play: async ({canvasElement, args}) => {
     const status = canvasElement.querySelector('[role="status"]') as HTMLElement;
-    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Copy Support ID'}));
+    const button = within(canvasElement).getByRole('button', {name: 'Copy Support ID'});
+    /* #225: Tab reaches the button with a visible indicator, and the failed copy keeps focus there. */
+    await expectTabOrder(canvasElement, [button]);
+    await expectFocusKeptOnEnter(button);
+    button.blur();
+    await userEvent.click(button);
     await waitFor(() => expect(status.textContent).toBe('Could not copy'));
     await expect(args.onCopy).toHaveBeenCalled();
     await expect(status.textContent).not.toBe('Copied');

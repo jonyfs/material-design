@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, LABEL_CHAR_W} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -183,7 +183,7 @@ export function WordCloudChart({words = [], height = 180, minSize = 11, maxSize 
       accessibilityLabel={accessibilityLabel || `${title || 'Word frequencies'}, most to least: ` +
         sorted.map(x => `${x.text} ${x.value}`).join(', ') + '.'}>
       {sorted.map((x, i) => (
-        <Text key={x.text} style={{fontSize: sizeOf(x.value), lineHeight: sizeOf(x.value) * 1.15,
+        <Text key={i} style={{fontSize: sizeOf(x.value), lineHeight: sizeOf(x.value) * 1.15,
           fontFamily: 'var(--md-ref-typeface-brand)', color: U.seriesColor(colors, i % 6)}}>{x.text}</Text>
       ))}
     </View>
@@ -204,8 +204,8 @@ export interface ActivityRingsChartProps {
  * Activity rings — closed loops, one per goal.
  *
  * Distinct from `RadialBarChart`: those are open 270° arcs for COMPARING metrics, these are full circles
- * for CLOSING them, where the reading is binary-ish — done or not — and a ring past 100% overlaps itself
- * rather than clipping, which is the behaviour people expect from the pattern. Each ring keeps its own
+ * for CLOSING them, where the reading is binary-ish — done or not. A ring past 100% is drawn closed (it does not
+ * lap itself), and the legend prints the real percentage, so 150% reads as "150%" next to a full ring. Each ring keeps its own
  * `max`, because three goals in different units do not share a scale.
  */
 export function ActivityRingsChart({rings = [], size = 160, unit = '', title, accessibilityLabel, style}: ActivityRingsChartProps) {
@@ -268,9 +268,19 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
   const {colors, typescale} = useTheme();
   const cx = size / 2, cy = size / 2;
   /* `labels` name the phases of one cycle (months, weekdays) around the rim, so the same phase lines up on
-     every turn; the spiral gives up a band of its radius for them. */
-  const labelW = 28, labelH = 14;
-  const rMax = size / 2 - 4 - (labels.length ? labelW : 0), rMin = rMax * 0.28;
+     every turn; the spiral gives up a band of its radius for them. Each label box is sized from its own text
+     (a fixed 28dp box cut "January" to "Ja…") and grows away from the spiral: rightward on the right, leftward
+     on the left, centred at top and bottom. The band is the room the widest of them needs along its spoke. */
+  const labelH = 14;
+  const phase = (i: number) => -Math.PI / 2 + (i / Math.max(1, labels.length)) * Math.PI * 2;
+  /* LABEL_CHAR_W is an average: a label with wide letters ("February" in CI's Linux Roboto) measured 61 in a
+     60 box and was cut, so the box carries 15% headroom over the estimate. */
+  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, Math.ceil(String(l).length * LABEL_CHAR_W * 1.15) + 8));
+  const band = labels.length ? Math.min(size * 0.3, labels.reduce((m, l, i) => {
+    const cos = Math.abs(Math.cos(phase(i)));
+    return Math.max(m, cos > 0.3 ? widthOf(l) * cos : labelH);
+  }, labelH) + 2) : 0;
+  const rMax = Math.max(size * 0.15, size / 2 - 4 - band), rMin = rMax * 0.28;
   const hi = Math.max(1, ...data);
   const n = data.length || 1;
 
@@ -284,16 +294,24 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
           const a1 = -Math.PI / 2 + ((i + 1) / n) * Math.PI * 2 * turns;
           const rBase = rMax - t * (rMax - rMin);
           const th = 3 + (Math.max(0, v) / hi) * ((rMax - rMin) / turns - 4);
+          /* Turns are an ORDER (first cycle to last), so one role with opacity rising toward the latest turn,
+             not a categorical colour per turn, which put the fourth turn in `error`. */
+          const turn = Math.min(turns - 1, Math.floor(t * turns));
           return <Path key={i} d={U.arcPath(cx, cy, rBase, rBase - th, a0, a1 + 0.002)}
-            fill={U.seriesColor(colors, Math.floor(t * turns) % 6)} fillOpacity={0.85} />;
+            fill={colors.primary} fillOpacity={0.45 + (0.5 * turn) / Math.max(1, turns - 1)} />;
         })}
       </Svg>
       {labels.map((l, i) => {
-        const a = -Math.PI / 2 + (i / labels.length) * Math.PI * 2;
-        const x = cx + (size / 2 - labelW / 2) * Math.cos(a), y = cy + (size / 2 - labelH / 2) * Math.sin(a);
+        const a = phase(i), labelW = widthOf(l);
+        const cos = Math.cos(a), sin = Math.sin(a);
+        // The label's anchor sits just outside the spiral, on the spoke of its phase.
+        const ax = cx + (rMax + 3) * cos, ay = cy + (rMax + 3 + labelH / 2) * sin;
+        const side = cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center';
+        const left = side === 'left' ? ax : side === 'right' ? ax - labelW : ax - labelW / 2;
         return (
           <Text key={i} numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute',
-            width: labelW, height: labelH, lineHeight: labelH, left: x - labelW / 2, top: y - labelH / 2, textAlign: 'center',
+            width: labelW, height: labelH, lineHeight: labelH, left: Math.max(0, Math.min(size - labelW, left)),
+            top: Math.max(0, Math.min(size - labelH, ay - labelH / 2)), textAlign: side === 'center' ? 'center' : side,
             color: colors.onSurfaceVariant}]}>{l}</Text>
         );
       })}

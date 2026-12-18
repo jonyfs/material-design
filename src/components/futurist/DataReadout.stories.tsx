@@ -4,6 +4,7 @@ import {View} from 'react-native';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {DataReadout} from './DataReadout';
+import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
 const VERDICT = "Reads colour roles only. The monospace face is a fixed fallback in every theme, futurist included.";
@@ -78,8 +79,51 @@ export const ReducedMotion: Story = {
   },
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
-    await userEvent.click(c.getByRole('button', {name: 'Set to 99'}));
+    const button = c.getByRole('button', {name: 'Set to 99'});
+    /* #225: the story's one control takes Tab with a visible indicator; the readout itself is not a stop. */
+    await expectTabOrder(canvasElement, [button]);
+    button.blur();
+    await userEvent.click(button);
     /* The count-up takes 400 ms; a 100 ms budget proves the value jumped. */
     await waitFor(() => expect(c.getByText('99')).toBeVisible(), {timeout: 100});
+  },
+};
+
+/** Read as one unit, once: label, value, unit and trend are spoken as one phrase, and the drawn texts are hidden from
+    assistive technology so nothing is announced twice. */
+export const ReadAsOneUnit: Story = {
+  args: {trend: {direction: 'up', label: '+2.1%'}},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(await c.findByText('Core temperature: 72.4 °C, up +2.1%')).toBeInTheDocument();
+    for (const drawn of ['Core temperature', '72.4', '°C']) {
+      await expect(c.getByText(drawn).closest('[aria-hidden="true"]'), `"${drawn}" is announced a second time`).not.toBeNull();
+    }
+  },
+};
+
+/** While a live integer counts up, every frame shows an integer: the tween keeps the precision of its end points. */
+export const LiveKeepsPrecision: Story = {
+  args: {live: true, value: 10, label: 'Load', unit: ''},
+  render: (args) => {
+    const [v, setV] = React.useState(10);
+    return (
+      <View style={{gap: 16, alignItems: 'flex-start'}}>
+        <DataReadout {...args} value={v} />
+        <Button onPress={() => setV(99)}>Set to 99</Button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const seen = new Set<string>();
+    await userEvent.click(c.getByRole('button', {name: 'Set to 99'}));
+    const end = performance.now() + 600;
+    while (performance.now() < end) {
+      seen.add(c.getByText(/^\d+(\.\d+)?$/).textContent ?? '');
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await expect([...seen].filter((t) => /\d\.\d/.test(t)), `frames: ${[...seen].join(' | ')}`).toEqual([]);
+    await expect(seen.size, 'it did count up through several frames').toBeGreaterThan(3);
   },
 };

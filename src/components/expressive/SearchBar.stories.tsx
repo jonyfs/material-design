@@ -1,5 +1,6 @@
 import React from 'react';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, fn, userEvent, within} from 'storybook/test';
+import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SearchBar} from './SearchBar';
 import {Icon} from '../core/Icon';
@@ -48,5 +49,14 @@ export const TextScale2x: Story = {
   play: async ({canvasElement}) => {
     const field = within(canvasElement).getByRole('textbox');
     await expectGrowsWithText(field.parentElement as HTMLElement, field, 56);
+  },
+};
+
+/** The clear button is drawn at 40dp and answers presses over 48dp, on the web too (hitSlop alone is ignored there). */
+export const ClearButtonHitTarget: Story = {
+  args: {value: 'Material design', onChangeText: fn(), trailing: <Icon name="mic" />},
+  play: async ({canvasElement}) => {
+    expectHitTarget(within(canvasElement).getByRole('button', {name: 'Clear search'}), {height: 48, width: 48});
+    expectNoStolenPresses(canvasElement);
   },
 };

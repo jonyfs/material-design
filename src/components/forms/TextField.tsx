@@ -7,6 +7,7 @@ import type {PressState} from '../pressState';
 import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
+import {fieldName} from './fieldName';
 
 /**
  * Filled or outlined text field with a floating label.
@@ -64,8 +65,10 @@ export interface TextFieldProps {
   suffix?: string | undefined;
   /** Caps the input and shows an "n/max" counter at the end of the supporting line. */
   maxLength?: number | undefined;
-  /** Adds " *" to the label and `aria-required`. */
+  /** Adds " *" to the label and `aria-required` (web); on device the name says `requiredLabel`. */
   required?: boolean | undefined;
+  /** Word appended to the name of a required field on device, where there is no aria-required. Default "required". */
+  requiredLabel?: string | undefined;
   /** Colour behind the outlined field's notched label. Defaults to `surface`; pass the parent's colour
    *  when the field sits on a container (a card, a dialog), or the notch shows as a patch. */
   labelBackground?: string | undefined;
@@ -87,6 +90,7 @@ export interface TextFieldProps {
 }
 
 const IS_WEB = Platform.OS === 'web';
+const metrics = (t: {fontSize: number; lineHeight: number; letterSpacing?: number}) => ({fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing});
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const LABEL_MOTION = `top 150ms ${EASE}, font-size 150ms ${EASE}, line-height 150ms ${EASE}, color 150ms linear`;
 let fieldUid = 0;
@@ -138,8 +142,7 @@ const styles = StyleSheet.create({
   fill: {position: 'absolute', top: 0, bottom: 0, start: 0, end: 0},
   inner: {flex: 1, alignSelf: 'stretch', justifyContent: 'center', position: 'relative'},
   row: {flexDirection: 'row', alignItems: 'flex-start'},
-  input: {flex: 1, fontSize: 16, lineHeight: 24},
-  affix: {fontSize: 16, lineHeight: 24},
+  input: {flex: 1},
   icon: {alignItems: 'center', justifyContent: 'center', minWidth: 24},
   clear: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginHorizontal: -8},
   /* `start`/`end`, not left/right, so the label sits on the reading edge in RTL too. `end: 0` on the
@@ -147,21 +150,25 @@ const styles = StyleSheet.create({
      value in a narrow column. */
   label: {position: 'absolute', start: 0, end: 0},
   footer: {flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16},
-  supporting: {flex: 1, fontSize: 12, lineHeight: 16},
-  counter: {fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums']},
+  supporting: {flex: 1},
+  counter: {fontVariant: ['tabular-nums']},
 });
 
 export function TextField({
   variant = 'filled', label, value = '', placeholder, supporting, error = false, errorText,
   disabled = false, leading, trailing, onChangeText, keyboardType, secureTextEntry, multiline,
   onFocus, onBlur, accessibilityLabel, testID, style, inputProps: extraInputProps, readOnly = false,
-  prefix, suffix, maxLength, required = false, labelBackground, numberOfLines = 3,
+  prefix, suffix, maxLength, required = false, requiredLabel, labelBackground, numberOfLines = 3,
   clearable = false, clearLabel = 'Clear', autoFocus, autoComplete, autoCapitalize, returnKeyType,
   onSubmitEditing, onKeyPress,
 }: TextFieldProps) {
   const theme = useTheme() as any;
   const {colors, shape, motion} = theme;
   const face = textFace(theme);
+  /* Size from the theme's type scale (value bodyLarge, supporting bodySmall), not literals, so a theme type change
+     reaches every field (#234). Only the metrics: the family and weight come from `face`. */
+  const bodyLarge = metrics(theme.typescale.bodyLarge);
+  const bodySmall = metrics(theme.typescale.bodySmall);
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const inputRef = React.useRef<any>(null);
@@ -203,7 +210,7 @@ export function TextField({
   const padTop = filled && label ? 24 : 16;
   const padBottom = filled && label ? 8 : 16;
   const showAffix = floating || !label;
-  const affixStyle = [styles.affix, face, {color: disabled ? tone.text : colors.onSurfaceVariant, paddingTop: padTop, paddingBottom: padBottom}];
+  const affixStyle = [bodyLarge, face, {color: disabled ? tone.text : colors.onSurfaceVariant, paddingTop: padTop, paddingBottom: padBottom}];
   const footerText = error && errorText ? errorText : supporting || '';
   const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
 
@@ -218,9 +225,7 @@ export function TextField({
        its name, and the error rides in the name because RN publishes no aria-invalid. On the web the
        supporting line is also linked with aria-describedby; it is left out of the name there to avoid
        reading it twice. */
-    accessibilityLabel: error && (errorText || supporting) && !IS_WEB
-      ? `${accessibilityLabel ?? label}, ${errorText || supporting}`
-      : accessibilityLabel ?? label,
+    accessibilityLabel: fieldName({label, accessibilityLabel, required, requiredLabel, error, errorText, supporting, web: IS_WEB}),
     'aria-describedby': describedBy,
     onChangeText,
     /* Chained, not replaced: these drive the floating label, so a caller's handler runs alongside. */
@@ -236,7 +241,7 @@ export function TextField({
     readOnly: readOnly || undefined,
     'aria-invalid': error || undefined,
     'aria-required': required || undefined,
-    style: [styles.input, face, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
+    style: [styles.input, bodyLarge, face, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
       multiline ? {minHeight: 24 * numberOfLines} : null,
       IS_WEB ? ({cursor: disabled ? 'default' : 'text'} as any) : null,
       inputFocusReset(IS_WEB), inputCaret(IS_WEB, tone.caret)],
@@ -315,11 +320,11 @@ export function TextField({
           <Text
             nativeID={uid + '-sup'}
             accessibilityLiveRegion={error ? 'polite' : undefined}
-            style={[styles.supporting, face, {color: tone.supporting}]}>
+            style={[styles.supporting, bodySmall, face, {color: tone.supporting}]}>
             {footerText}
           </Text>
           {maxLength != null ? (
-            <Text aria-hidden accessibilityElementsHidden style={[styles.counter, face, {color: tone.supporting}]}>
+            <Text aria-hidden accessibilityElementsHidden style={[styles.counter, bodySmall, face, {color: tone.supporting}]}>
               {value.length}/{maxLength}
             </Text>
           ) : null}

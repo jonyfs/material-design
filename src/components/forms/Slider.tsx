@@ -47,7 +47,7 @@ export function Slider({
   value = 0, min = 0, max = 100, step, disabled = false,
   onValueChange, onSlidingStart, onSlidingComplete, accessibilityLabel, valueText, style,
 }: SliderProps) {
-  const {colors} = useTheme();
+  const {colors, state} = useTheme();
   /* The root is 44dp: 2dp above and below reach 48dp. The press still lands on this View, so the pan handlers see it. */
   const slop = useSlop(48, 44, {y: 2});
   const [width, setWidth] = React.useState(0);
@@ -143,12 +143,16 @@ export function Slider({
       aria-valuenow={value}
       aria-valuetext={spoken}
       aria-disabled={disabled || undefined}
-      style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      style={[styles.root, style]}>
       {disabled ? null : <TouchTarget slop={slop} />}
-      <View style={[styles.track, {backgroundColor: colors.secondaryContainer}]} pointerEvents="none">
-        <View style={{width: width * pct, height: '100%', backgroundColor: colors.primary}} />
+      {/* Disabled is the M3 tone, not a faded root (#210): active track and handle are on-surface at 38%, the
+          inactive track on-surface at 12%. The inactive part is its own layer beside the active one, so the
+          two tones never stack and the track itself is never faded. */}
+      <View style={[styles.track, {backgroundColor: disabled ? 'transparent' : colors.secondaryContainer}]} pointerEvents="none">
+        {disabled ? <View style={{position: 'absolute', top: 0, bottom: 0, start: width * pct, end: 0, backgroundColor: colors.onSurface, opacity: state.disabledContainer}} /> : null}
+        <View style={{width: width * pct, height: '100%', backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}} />
       </View>
-      <View style={[styles.handle, {backgroundColor: colors.primary, start: Math.max(0, width * pct - 2)}]} pointerEvents="none" />
+      <View style={[styles.handle, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: Math.max(0, width * pct - 2)}]} pointerEvents="none" />
     </View>
   );
 }

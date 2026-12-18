@@ -41,6 +41,8 @@ const styles = StyleSheet.create({
   halo: {width: 40, height: 40},
   /* A fixed 28dp box; position and size come from transforms, so no layout property animates (#212 family). */
   thumb: {position: 'absolute', top: 0, width: THUMB.box, height: THUMB.box, borderRadius: THUMB.box / 2, alignItems: 'center', justifyContent: 'center'},
+  /* Inset by -2 to cover the track's 2dp border box: absolute children are placed inside the border. */
+  disabledTrack: {position: 'absolute', top: -2, start: -2, end: -2, bottom: -2, borderRadius: 16, borderWidth: 2},
   iconScale: {width: THUMB.box, height: THUMB.box, alignItems: 'center', justifyContent: 'center'},
 });
 
@@ -48,7 +50,7 @@ const SPRING = toRNSpring(motion.spring.standardFastSpatial);
 const clamp = {extrapolate: 'clamp'} as const;
 
 export function Switch({value = false, disabled = false, icons = false, onValueChange, accessibilityLabel, rtl = I18nManager.isRTL, style}: SwitchProps) {
-  const {colors} = useTheme();
+  const {colors, state} = useTheme();
   /* 52x32 track: 8dp above and below reach 48dp. Width is already past it. */
   /* The cap grows with the text size, or it would hold the target at 48dp at 200% text. */
   const slop = useSlop(52, 32, {y: scaleCap(8, 32, useMinTarget())});
@@ -81,6 +83,11 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
   const trackColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.surfaceContainerHighest, colors.primary], ...clamp});
   const borderColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.primary], ...clamp});
   const thumbColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.onPrimary], ...clamp});
+  /* Disabled is the M3 tone, not a faded node (#210). The track (surfaceContainerHighest off, on-surface on,
+     with an on-surface outline) is drawn at 12% on a sibling layer under the thumb; RN has no colour-mix(), and
+     fading the track itself would fade the thumb inside it too. The thumb is on-surface at 38% off and opaque
+     surface on; the check icon is on-surface at 38%. Nothing fades the root, so the focus ring stays full. */
+  const off = disabled ? {track: 'transparent', border: 'transparent', thumb: value ? colors.surface : colors.onSurface} : null;
 
   return (
     <Pressable
@@ -98,10 +105,13 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       accessibilityState={{checked: value, disabled}}
       hitSlop={slop}
       {...({onKeyDown: spaceKeyHandler(() => !disabled && onValueChange?.(!value))} as object)}
-      style={[disabled ? {opacity: 0.38} : null, style]}>
+      style={style}>
       {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
-      <Animated.View style={[styles.track, {backgroundColor: trackColor, borderWidth: 2, borderColor}]}>
+      <Animated.View style={[styles.track, {backgroundColor: off ? off.track : trackColor, borderWidth: 2, borderColor: off ? off.border : borderColor}]}>
+        {off ? (
+          <View pointerEvents="none" style={[styles.disabledTrack, {backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest, borderColor: colors.onSurface, opacity: state.disabledContainer}]} />
+        ) : null}
         {/* 40dp halo, a sibling painted BEFORE the thumb: M3 puts the handle above the state layer, so the
             thumb fill is never tinted. A zero-size box at the thumb's centre (it follows the on/off spring, not the
             pressed size), whose centred child overflows equally. */}
@@ -112,10 +122,10 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
             </View>
           </Animated.View>
         )}
-        <Animated.View testID="switch-thumb" style={[styles.thumb, {backgroundColor: thumbColor, ...(rtl ? {right: 0} : {left: 0}), transform: [{translateX: rtl ? Animated.multiply(travel, -1) : travel}, {scale: thumbScale}]}]}>
+        <Animated.View testID="switch-thumb" style={[styles.thumb, {backgroundColor: off ? off.thumb : thumbColor, opacity: off && !value ? state.disabledContent : 1, ...(rtl ? {right: 0} : {left: 0}), transform: [{translateX: rtl ? Animated.multiply(travel, -1) : travel}, {scale: thumbScale}]}]}>
           {icons && value ? (
-            <Animated.View style={[styles.iconScale, {transform: [{scale: iconScale}]}]}>
-              <Icon name="check" size={16} color={colors.onPrimaryContainer} />
+            <Animated.View style={[styles.iconScale, {transform: [{scale: iconScale}]}, off ? {opacity: state.disabledContent} : null]}>
+              <Icon name="check" size={16} color={off ? colors.onSurface : colors.onPrimaryContainer} />
             </Animated.View>
           ) : null}
         </Animated.View>

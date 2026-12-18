@@ -1,5 +1,8 @@
 import React from 'react';
 import {View} from '../../rn';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FileUpload, type UploadFile} from './FileUpload';
 
@@ -42,8 +45,30 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const WithFiles: Story = {args: {files}};
 export const SingleFile: Story = {args: {multiple: false}};
-export const Disabled: Story = {args: {disabled: true}};
+/** Disabled follows the M3 disabled tones with no root opacity (#210): the dashed outline is on-surface at 12%
+ *  on a sibling layer, and the icon, label and limits are on-surface at 38%. */
+export const Disabled: Story = {
+  args: {disabled: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const zone = await within(canvasElement).findByRole('button', {name: /Attachments/});
+    const {content, container} = await expectDisabledTones(zone, {content: 3, container: 1});
+    const on = toneOf(canvasElement, 'onSurface');
+    await expect(getComputedStyle(container[0]).borderTopColor).toBe(on);
+    await expect(getComputedStyle(container[0]).borderTopStyle).toBe('dashed');
+    for (const n of content.slice(1)) await expect(getComputedStyle(n).color).toBe(on);
+  },
+};
 
+/** Disabled covers the whole component, not only the drop zone: retry and remove cannot fire either (#234). */
+export const DisabledWithFiles: Story = {
+  args: {disabled: true, files},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const name of ['Retry huge.zip', 'Remove contract.pdf', 'Remove huge.zip']) {
+      await expect(await c.findByRole('button', {name})).toHaveAttribute('aria-disabled', 'true');
+    }
+  },
+};
 export const LongFileNameNarrow: Story = {
   args: {files: [
     {key: 'l1', name: 'quarterly-financial-statement-final-reviewed-v12-signed.pdf', size: 2_400_000, status: 'done'},
