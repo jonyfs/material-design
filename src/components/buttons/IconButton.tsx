@@ -77,10 +77,11 @@ export function IconButton({
 
   const glyph = selected && selectedIcon ? selectedIcon : icon;
   /* `??`, as in Button: the variant tint fills in a colour the caller left out and never overwrites
-     one the caller set. Disabled still dims the content to 38% through the wrapper below. */
+     one the caller set. Disabled is the exception: M3 disables content as on-surface at 38% (#210),
+     whatever colour it had, and the wrapper below supplies the 38%. */
   const tinted = React.isValidElement(glyph)
     ? React.cloneElement(glyph as IconElement, {
-        color: (glyph as IconElement).props.color ?? (disabled ? colors.onSurface : skin.content),
+        color: disabled ? colors.onSurface : (glyph as IconElement).props.color ?? skin.content,
         size: (glyph as IconElement).props.size ?? Math.round(size * 0.6),
       })
     : glyph;
