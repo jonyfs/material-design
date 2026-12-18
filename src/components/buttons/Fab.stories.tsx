@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import React from 'react';
 import {View, Pressable, Text} from '../../rn';
 import {Fab} from './Fab';
+import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {Icon} from '../core/Icon';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
@@ -72,6 +73,10 @@ export const WarnsOncePerMount: Story = {
   },
   play: async ({canvasElement}) => {
     const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    /* #225: both stops take Tab in order with a visible indicator, and a rerender from the keyboard keeps focus. */
+    await expectTabOrder(canvasElement, [canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]!, rerender]);
+    await expectFocusKeptOnEnter(rerender);
+    rerender.blur();
     await userEvent.click(rerender);
     await userEvent.click(rerender);
     await userEvent.click(rerender);
@@ -101,7 +106,12 @@ export const WarnsOnceUnderStrictMode: Story = {
     );
   },
   play: async ({canvasElement}) => {
-    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Rerender'}));
+    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    /* #225: under StrictMode too, both stops take Tab in order with a visible indicator, and focus survives a rerender. */
+    await expectTabOrder(canvasElement, [canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]!, rerender]);
+    await expectFocusKeptOnEnter(rerender);
+    rerender.blur();
+    await userEvent.click(rerender);
     const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Fab:'));
     await expect(calls).toHaveLength(1);
   },

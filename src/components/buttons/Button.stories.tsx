@@ -5,6 +5,7 @@ import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {Button} from './Button';
+import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {Icon} from '../core/Icon';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -348,6 +349,8 @@ export const FocusRingAfterScroll: Story = {
     while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     if (!scroller) throw new Error('FocusRingAfterScroll: no scrollable ancestor');
     scroller.scrollTop = 0;
+    /* #225: Tab from a fresh page reaches the button inside the scroller, with a visible indicator. */
+    await expectTabOrder(canvasElement, [host]);
     host.blur();
     await userEvent.keyboard('{Shift}');
     host.focus({preventScroll: true});
