@@ -2,7 +2,7 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
 const options = [
@@ -173,5 +173,33 @@ export const StateLayers: Story = {
     await userEvent.keyboard('{ArrowUp}');
     await expectKeyboardFocusLayer(canvas.getByRole('option', {name: 'Haircut'}));
     await expectPointerLayers(canvas.getByRole('option', {name: 'Manicure'}));
+  },
+};
+
+/* Console errors logged while the DuplicateValues story renders; filled by its beforeEach spy. */
+let duplicateValueErrors: string[] = [];
+/**
+ * Two options share a `value` (a list merged from two sources). Every row still renders, React logs no
+ * duplicate-key error, and both rows carrying the chosen value show as selected, because selection is
+ * by value.
+ */
+export const DuplicateValues: Story = {
+  args: {
+    value: 'trim',
+    options: [{label: 'Haircut', value: 'haircut'}, {label: 'Trim', value: 'trim'}, {label: 'Beard trim', value: 'trim'}],
+  },
+  beforeEach: () => {
+    duplicateValueErrors = [];
+    const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => { duplicateValueErrors.push(a.map(String).join(' ')); });
+    return () => spy.mockRestore();
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: 'Service, Trim'}));
+    const rows = await canvas.findAllByRole('option');
+    /* The selected rows end with the check icon's ligature text, which is not part of the label. */
+    await expect(rows.map((r) => r.textContent?.replace(/check$/, ''))).toEqual(['Haircut', 'Trim', 'Beard trim']);
+    await expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual(['false', 'true', 'true']);
+    await expect(duplicateValueErrors.filter((m) => /same key/i.test(m))).toEqual([]);
   },
 };

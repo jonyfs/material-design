@@ -163,7 +163,8 @@ export function Select({
               };
               return (
                 <Pressable
-                  key={o.value}
+                  /* Position plus value: two options may share a value, and a key of the value alone collided. */
+                  key={`${i}:${o.value}`}
                   {...move}
                   onKeyDown={typeahead}
                   onPress={() => { onChange?.(o.value); setOpen(false); }}
