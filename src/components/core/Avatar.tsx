@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, Image, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from './Icon';
-import {initialsFor, avatarName, peopleLabel} from './core-text.js';
+import {initialsFor, avatarName, peopleLabel, moreLabel} from './core-text.js';
 
 /**
  * A person or account, as an image, initials or an icon — in that order of preference.
@@ -30,6 +30,10 @@ export interface AvatarProps {
   shape?: 'circle' | 'rounded';
   /** A presence dot pinned to the trailing bottom corner. */
   status?: 'online' | 'away' | 'busy' | 'offline';
+  /** The spoken word for `status`, for a translated app ("ocupada"). Without it the status key is read. */
+  statusLabel?: string;
+  /** The whole accessible name, replacing "name, status" (and the "Account" fallback). */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -52,10 +56,12 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'circle', status, style}: AvatarProps) {
+export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'circle', status, statusLabel, accessibilityLabel, style}: AvatarProps) {
   const {colors} = useTheme();
-  const [failed, setFailed] = React.useState(false);
-  React.useEffect(() => setFailed(false), [src]);
+  /* The URL that failed, not a boolean: a new `src` is tried on its very first render. A boolean reset in an
+     effect drew the old initials for one frame before the new image could load. */
+  const [failedSrc, setFailedSrc] = React.useState<string | undefined>(undefined);
+  const failed = src != null && failedSrc === src;
   const d = SIZES[size];
   const [bg, fg] = ROLES[hash(name) % ROLES.length] ?? ROLES_FALLBACK;
   const radius = shape === 'circle' ? d / 2 : Math.round(d * 0.28);
@@ -65,7 +71,7 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
 
   let body;
   if (src && !failed) {
-    body = <Image source={{uri: src}} onError={() => setFailed(true)} style={{width: d, height: d}} accessibilityIgnoresInvertColors />;
+    body = <Image source={{uri: src}} onError={() => setFailedSrc(src)} style={{width: d, height: d}} accessibilityIgnoresInvertColors />;
   } else if (letters) {
     body = <Text style={{fontSize: FONT[size], lineHeight: d, fontWeight: '500', color: colors[fg]}}>{letters}</Text>;
   } else {
@@ -74,8 +80,10 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
 
   return (
     <View
+      /* `accessible`: on iOS a labelled View is not an accessibility element unless it says so. */
+      accessible
       accessibilityRole="image"
-      accessibilityLabel={avatarName(name, status)}
+      accessibilityLabel={accessibilityLabel || avatarName(name, status, {statusLabel})}
       style={[{width: d, height: d}, style]}>
       <View style={[styles.face, {width: d, height: d, borderRadius: radius, backgroundColor: colors[bg]}]}>{body}</View>
       {status ? (
@@ -91,16 +99,21 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
 }
 
 export interface AvatarGroupProps {
-  people: {name?: string; src?: string}[];
+  /** `id` keys the avatar, so a reordered list keeps each image's load state; without it the key is name and position. */
+  people: {id?: string; name?: string; src?: string}[];
   /** Avatars shown before the rest collapse into a "+N". */
   max?: number;
   size?: AvatarProps['size'];
+  /** The group's accessible name, replacing "N people". */
+  accessibilityLabel?: string;
+  /** Spoken name of the "+N" overflow, replacing "and N more". */
+  overflowLabel?: (rest: number) => string;
   style?: object;
 }
 
 /** Overlapping stack with an overflow count. The overflow is announced as "and N more", because "+3" read
  *  aloud is "plus three", which names a number and not people. */
-export function AvatarGroup({people = [], max = 4, size = 's', style}: AvatarGroupProps) {
+export function AvatarGroup({people = [], max = 4, size = 's', accessibilityLabel, overflowLabel = moreLabel, style}: AvatarGroupProps) {
   const {colors} = useTheme();
   const d = SIZES[size];
   const shown = people.slice(0, max);
@@ -109,16 +122,17 @@ export function AvatarGroup({people = [], max = 4, size = 's', style}: AvatarGro
   return (
     <View
       accessibilityRole="list"
-      accessibilityLabel={peopleLabel(people.length)}
+      accessibilityLabel={accessibilityLabel || peopleLabel(people.length)}
       style={[styles.group, style]}>
       {shown.map((p, i) => (
-        <View key={(p.name || '') + i} style={[ring, i ? {marginStart: -Math.round(d * 0.28)} : null]}>
+        <View key={p.id ?? (p.name || '') + i} style={[ring, i ? {marginStart: -Math.round(d * 0.28)} : null]}>
           <Avatar name={p.name} src={p.src} size={size} />
         </View>
       ))}
       {rest > 0 ? (
         <View
-          accessibilityLabel={'and ' + rest + ' more'}
+          accessible
+          accessibilityLabel={overflowLabel(rest)}
           style={[ring, styles.face, {marginStart: -Math.round(d * 0.28), minWidth: d + 4, height: d + 4, paddingHorizontal: 4, backgroundColor: colors.surfaceContainerHighest}]}>
           <Text style={{fontSize: FONT[size] - 1, fontWeight: '500', color: colors.onSurfaceVariant}}>+{rest}</Text>
         </View>

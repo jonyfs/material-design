@@ -46,11 +46,17 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
   const rowH = Math.max(44, height / Math.max(1, stages.length));
   const labelW = Math.max(110, Math.min(180, w * 0.45));
   const barArea = Math.max(0, w - labelW);
+  /* Conversion from the previous stage. After an empty stage there is none: dividing by a stand-in 1 printed a
+     stage's own value as its rate ("500%"). */
+  const rate = (i: number) => {
+    const prev = stages[i - 1]?.value ?? 0;
+    return prev > 0 ? Math.round(((stages[i]?.value ?? 0) / prev) * 100) : null;
+  };
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Funnel'}. ` + stages.map((s, i) =>
-        `${s.label || 'stage ' + (i + 1)}: ${s.value}` + (i ? `, ${Math.round((s.value / (stages[i - 1]?.value || 1)) * 100)} percent of previous` : '')).join('. ') + '.'}>
+        `${s.label || 'stage ' + (i + 1)}: ${s.value}` + (i ? (rate(i) == null ? ', no rate, previous stage is 0' : `, ${rate(i)} percent of previous`) : '')).join('. ') + '.'}>
       {stages.map((s, i) => {
         const frac = Math.max(0, s.value) / top;
         const bw = Math.max(3, frac * barArea);
@@ -59,7 +65,7 @@ export function FunnelChart({stages = [], height = 220, showRate = true, title, 
             <View style={{width: labelW, paddingRight: 10}}>
               <Text style={[typescale.labelLarge, {color: colors.onSurface}]} numberOfLines={1}>{s.label}</Text>
               <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>
-                {s.value}{showRate && i ? '  ·  ' + Math.round((s.value / (stages[i - 1]?.value || 1)) * 100) + '%' : ''}
+                {s.value}{showRate && i ? '  ·  ' + (rate(i) == null ? '–' : rate(i) + '%') : ''}
               </Text>
             </View>
             {barArea > 0 ? (
@@ -109,8 +115,9 @@ export function WaterfallChart({steps = [], height = 200, labels = [], title, ac
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Waterfall'}. ` + steps.map(s =>
-        `${s.label || 'step'}: ${s.total ? 'total ' : s.value >= 0 ? 'up ' : 'down '}${Math.abs(s.value)}`).join('. ') + `. Ends at ${run}.`}>
+      /* A total step reads the running total its bar draws, not the `value` the caller left on it. */
+      accessibilityLabel={accessibilityLabel || `${title || 'Waterfall'}. ` + steps.map((s, i) =>
+        `${s.label || 'step'}: ${s.total ? 'total ' + bars[i]?.v : (s.value >= 0 ? 'up ' : 'down ') + Math.abs(s.value)}`).join('. ') + `. Ends at ${run}.`}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           <SvgLine x1={padL} y1={sy(0)} x2={padL + iw} y2={sy(0)} stroke={colors.outlineVariant} strokeWidth={1} />

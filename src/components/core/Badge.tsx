@@ -19,24 +19,33 @@ export interface BadgeProps {
   count?: number | string;
   /** Cap the displayed number — 100 renders '99+' when max is 99. */
   max?: number;
-  /** What the count means, e.g. 'unread messages'. Announced as "3 unread messages". */
+  /** What the count means, e.g. 'unread messages'. Announced as "3 unread messages". On the dot it is the
+   *  whole announcement (default "New activity"). */
   label?: string;
+  /** The whole announcement, replacing "count label". For a language whose word order differs ("mensagens: 3")
+   *  or that pluralises the label. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
 const styles = StyleSheet.create({
   dot: {width: 6, height: 6, borderRadius: 3},
-  pill: {minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
+  /* `minHeight`, not `height`: at a large system text size the 11pt label grows, and a fixed 16dp pill would let
+     it spill out. Font scaling stays on, because a count is content (WCAG 1.4.4). */
+  pill: {minWidth: 16, minHeight: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
   label: {fontSize: 11, lineHeight: 16, fontWeight: '500'},
 });
 
-export function Badge({count, max = 999, label, style}: BadgeProps) {
+/* `accessible` on each labelled View: on iOS a View is not an accessibility element unless it says so, and
+   VoiceOver would skip the name. react-native-web does not turn it into a tab stop. */
+export function Badge({count, max = 999, label, accessibilityLabel, style}: BadgeProps) {
   const {colors} = useTheme();
   if (count === undefined || count === null) {
     return (
       <View
+        accessible
         accessibilityRole="image"
-        accessibilityLabel={label || 'New activity'}
+        accessibilityLabel={accessibilityLabel || label || 'New activity'}
         style={[styles.dot, {backgroundColor: colors.error}, style]}
       />
     );
@@ -44,10 +53,11 @@ export function Badge({count, max = 999, label, style}: BadgeProps) {
   const text = badgeText(count, max);
   return (
     <View
+      accessible
       accessibilityRole="image"
       /* The truncated text is what is SHOWN; the announcement uses the real count, because "99+" is
          a layout compromise and a screen reader has no width limit. */
-      accessibilityLabel={badgeAnnouncement(count, label)}
+      accessibilityLabel={accessibilityLabel || badgeAnnouncement(count, label)}
       style={[styles.pill, {backgroundColor: colors.error}, style]}>
       <Text style={[styles.label, {color: colors.onError}]}>{text}</Text>
     </View>
