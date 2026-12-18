@@ -145,7 +145,8 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
           </>
         ) : (
           <>
-            <UnitInput value={st.hour} min={1} max={12} label="Hour" onCommit={(n) => set({hour: n})} />
+            {/* min 0 so a typed 00 reaches normalizeTime, which reads it as 12, like the `hour` prop. */}
+            <UnitInput value={st.hour} min={0} max={12} label="Hour" onCommit={(n) => set({hour: normalizeTime({hour: n}).hour})} />
             <Text style={[styles.colon, {color: colors.onSurface, marginBottom: 22}]}>:</Text>
             <UnitInput value={st.minute} min={0} max={59} label="Minute" onCommit={(n) => set({minute: n})} />
           </>

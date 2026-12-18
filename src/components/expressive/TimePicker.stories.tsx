@@ -115,3 +115,18 @@ export const MinuteBetweenTicks: Story = {
     await expect(args.onConfirm).toHaveBeenCalledWith({hour: 9, minute: 32, period: 'AM'});
   },
 };
+
+/** Typing 00 in the keyboard hour field reads 12, the same rule the `hour` prop follows (12 AM, not 01 AM). */
+export const KeyboardHourZero: Story = {
+  args: {mode: 'input', hour: 9, minute: 15, period: 'AM', onConfirm: fn()},
+  play: async ({args, canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hourField = canvas.getByLabelText('Hour');
+    await userEvent.click(hourField);
+    await userEvent.keyboard('00');
+    await userEvent.tab();
+    await waitFor(() => expect(hourField).toHaveValue('12'));
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenCalledWith({hour: 12, minute: 15, period: 'AM'});
+  },
+};
