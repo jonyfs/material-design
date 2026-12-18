@@ -55,7 +55,10 @@ export function HexbinChart({points = [], height = 200, radius = 11, accent = 'p
     const off = row % 2 ? dx / 2 : 0;
     const col = Math.round((px - off) / dx);
     const key = row + ':' + col;
-    const cx = col * dx + off, cy = row * dy;
+    /* A cell centre is kept far enough from the edge for its whole hexagon to show; a border point snapped to
+       a cell centred at 0 (or past the width) and half of that hexagon was cut off. */
+    const cx = Math.min(Math.max(col * dx + off, dx / 2), Math.max(dx / 2, w - dx / 2));
+    const cy = Math.min(Math.max(row * dy, radius), Math.max(radius, height - radius));
     const b = bins.get(key);
     if (b) b.n++; else bins.set(key, {cx, cy, n: 1});
   }
@@ -176,9 +179,10 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
   const [w, setW] = React.useState(0);
   const pad = 22;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
-  const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  const [x0, x1] = [Math.min(...xs, 0), Math.max(...xs, 1)];
-  const [y0, y1] = [Math.min(...ys, 0), Math.max(...ys, 1)];
+  /* The scores' own range, padded: zero means nothing on a relative score, and forcing it in bunched 1000..1010
+     into a sliver at the edge. The default dividers are the middle of that range (the padding is symmetric). */
+  const [x0, x1] = U.paddedDomain(points.map(p => p.x));
+  const [y0, y1] = U.paddedDomain(points.map(p => p.y));
   const mx = midX ?? (x0 + x1) / 2, my = midY ?? (y0 + y1) / 2;
   const sx = U.scale(x0, x1, pad, pad + iw), sy = U.scale(y0, y1, pad + ih, pad);
   const quad = (p: QuadrantPoint) => (p.y >= my ? (p.x >= mx ? 0 : 1) : (p.x >= mx ? 3 : 2));

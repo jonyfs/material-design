@@ -15,12 +15,19 @@ import T from './chartText';
 const styles = StyleSheet.create({root: {alignSelf: 'stretch'}});
 
 export interface TimelineEvent { label?: string; at: number; kind?: 'milestone' | 'note'; }
+/** An axis label at a value on the event axis. */
+export interface TimelineTick { label: string; at: number; }
 export interface TimelineChartProps {
   events?: TimelineEvent[];
   min?: number;
   max?: number;
   height?: number;
-  ticks?: string[];
+  /**
+   * Axis labels along the bottom edge. A `{label, at}` tick sits at its value, under the events at that value.
+   * A plain string is spread evenly from `min` to `max` (first at the start, last at the end), which lines up
+   * with the events only when the ticks cover the axis in equal steps.
+   */
+  ticks?: (string | TimelineTick)[];
   title?: string;
   accessibilityLabel?: string;
   /** Text shown when there is no data. */
@@ -77,14 +84,15 @@ export function TimelineChart({events = [], min, max, height = 120, ticks = [], 
               left: boxes[i].left, top: i % 2 ? midY + 18 : midY - 34, color: colors.onSurfaceVariant}]}>{e.label}</Text>
         ) : null);
       })()}
-      {/* `ticks` are evenly spaced axis labels along the bottom edge, first at the start and last at the end. */}
+      {/* A `{label, at}` tick sits at its value; plain strings are spread evenly, first at the start and last at the end. */}
       {ticks.length && w > 0 ? (() => {
-        const xs = ticks.map((_, i) => padX + (ticks.length > 1 ? (iw * i) / (ticks.length - 1) : iw / 2));
+        const xs = ticks.map((t, i) => (typeof t === 'object' ? sx(t.at)
+          : padX + (ticks.length > 1 ? (iw * i) / (ticks.length - 1) : iw / 2)));
         const boxes = T.placeLabels(xs, 48, w, 1);
         return ticks.map((t, i) => boxes[i].show ? (
           <Text key={'t' + i} numberOfLines={1} pointerEvents="none"
             style={[typescale.labelSmall, {position: 'absolute', width: 48, textAlign: 'center',
-              left: boxes[i].left, bottom: 0, color: colors.onSurfaceVariant}]}>{t}</Text>
+              left: boxes[i].left, bottom: 0, color: colors.onSurfaceVariant}]}>{typeof t === 'object' ? t.label : t}</Text>
         ) : null);
       })() : null}
     </View>
@@ -243,7 +251,8 @@ export function BigNumberChart({value, label, delta, deltaUnit = '%', deltaWords
   const good = improveWhen && dir ? (improveWhen === dir) : null;
   const deltaColour = good === null ? colors.onSurfaceVariant : good ? colors.tertiary : colors.error;
   const sx = U.scale(0, Math.max(1, trend.length - 1), 1, 87);
-  const [lo, hi] = [Math.min(...trend, 0), Math.max(...trend, 1)];
+  /* The trend's own range, not one stretched to zero: a KPI near 1000 drew a flat line against the top. */
+  const [lo, hi] = U.paddedDomain(trend, {pad: 0});
   const sy = U.scale(lo, hi, 27, 3);
 
   return (
@@ -255,7 +264,7 @@ export function BigNumberChart({value, label, delta, deltaUnit = '%', deltaWords
         <Text style={[typescale.headlineMedium, {color: colors.onSurface}]}>{value}{unit}</Text>
         {trend.length ? (
           <Svg width={88} height={30}>
-            <Path d={U.smoothPath(trend.map((v, i) => [sx(i), sy(v)]))} fill="none"
+            <Path d={U.smoothPath(trend.map((v, i) => (U.isNum(v) ? [sx(i), sy(v)] : null)))} fill="none"
               stroke={U.seriesColor(colors, 0)} strokeWidth={2} strokeLinecap="round" />
           </Svg>
         ) : null}
@@ -301,17 +310,23 @@ export function RadialLineChart({series = [], axes = [], size = 190, max, title,
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Radial line chart'}. ` + series.map(s =>
-        `${s.label || 'series'}: ` + s.data.map((v, i) => `${axes[i] || i + 1} ${v}`).join(', ')).join('. ') + '.'}>
+        `${s.label || 'series'}: ` + Array.from({length: n}, (_, i) => { const v = s.data[i];
+          return `${axes[i] || i + 1} ${U.isNum(v) ? v : 'no value'}`; }).join(', ')).join('. ') + '.'}>
       <Svg width={size} height={size}>
         {[0.34, 0.67, 1].map((k, i) => (
           <Circle key={i} cx={cx} cy={cy} r={r * k} fill="none" stroke={colors.outlineVariant} strokeWidth={1} />
         ))}
         {series.map((s, si) => {
-          const pts = s.data.slice(0, n).map((v, i) => pt(i, v));
-          if (!pts.length) return null;
+          /* One slot per axis; a missing or absent value is a gap. A complete series is closed into a loop (the
+             reason to use this form); one with gaps is drawn open, started just after a gap so the run that
+             wraps from the last axis to the first stays joined. NaN used to reach the path, and a short series
+             was closed early, back to its first point. */
+          const slots = Array.from({length: n}, (_, i) => { const v = s.data[i]; return U.isNum(v) ? pt(i, v as number) : null; });
+          if (!slots.some(Boolean)) return null;
+          const gap = slots.indexOf(null);
+          const d = gap < 0 ? U.linePath(slots) + ' Z' : U.linePath([...slots.slice(gap + 1), ...slots.slice(0, gap)]);
           const c = U.seriesColor(colors, si);
-          // Closed: the loop is the reason to use this form.
-          return <Path key={si} d={U.linePath(pts) + ' Z'} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
+          return <Path key={si} d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
             {...U.dashAttr(si)} />;
         })}
       </Svg>

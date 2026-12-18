@@ -31,7 +31,7 @@ export function Timeline() {
       <SegmentedButton accessibilityLabel="Zoom" segments={[{key: 'month', label: 'First 5 weeks'}, {key: 'quarter', label: 'Quarter'}]} selected={[s.zoom]} onChange={(k) => k[0] && set({zoom: k[0] as S['zoom']})} />
       <Panel title="Milestones" summary={`${shown.length} of ${s.milestones.length} milestones in view.`}>
         <TimelineChart events={shown.map((m) => ({label: m.label, at: m.week, kind: 'milestone' as const}))} min={0} max={max} height={130}
-          ticks={Array.from({length: max + 1}, (_, i) => (i % (max > 6 ? 2 : 1) === 0 ? `W${i + 1}` : ''))} title="Milestones by week" accessibilityLabel={`${shown.length} milestones across ${max + 1} weeks`} />
+          ticks={Array.from({length: max + 1}, (_, i) => ({label: `W${i + 1}`, at: i})).filter((_, i) => i % (max > 6 ? 2 : 1) === 0)} title="Milestones by week" accessibilityLabel={`${shown.length} milestones across ${max + 1} weeks`} />
       </Panel>
       <SectionTitle>Epics</SectionTitle>
       {L.EPICS.map((e) => {
