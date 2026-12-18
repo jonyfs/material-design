@@ -7,6 +7,13 @@ import T from './chartText';
 export const LABEL_CHAR_W = 6.4;
 
 /**
+ * Width in px a `labelSmall` label needs on one line: measured on the web, estimated by glyph class elsewhere
+ * (chartText `labelWidth`), and never below the average-glyph estimate. An average glyph alone cut labels of
+ * wide letters ("February", "100%", "WWW") in CI's Linux fonts.
+ */
+export const labelTextWidth = (text: string) => Math.ceil(Math.max(String(text).length * LABEL_CHAR_W, T.labelWidth(String(text))));
+
+/**
  * Value labels for a y axis. Every chart draws grid lines, and a grid with no numbers on it asks the
  * reader to guess the scale, so the labels sit in the gutter the chart already reserves on the left.
  */

@@ -1049,6 +1049,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
   /* The web's caps (3 in a week, 4 in three days, 8 in a day), tightened by the width a column really has:
      an event narrower than MIN_EVENT_W is a sliver nobody can read or hit. */
   const maxCols = Math.max(1, Math.min(keys.length >= 7 ? 3 : keys.length >= 3 ? 4 : 8, Math.floor((colW - 4) / MIN_EVENT_W)));
+  const moreW = (colW - 4) / maxCols - 2;
   const scroller = React.useRef<{scrollTo?: (o: {y: number; animated?: boolean}) => void} | null>(null);
   const startHour = keys.includes(today) ? Math.max(0, CC.zoned(nowMs, tz).h - 1) : scrollToHour;
   /* Scrolled once the content has a size: a scrollTo issued before layout is clamped to whatever height the
@@ -1206,9 +1207,10 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
             })}
             {[...folded.values()].map((f, i) => (
               <Pressable key={'f' + i} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${S.dayView(fmt.full(k))}`}
-                style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: (colW - 4) / maxCols - 2,
+                style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: moreW,
                   backgroundColor: colors.surfaceContainerHighest, borderRadius: shape.small}]}>
-                <Text style={[typescale.labelSmall, {color: colors.onSurface}]}>{S.more(f.n)}</Text>
+                {/* one line in a 20dp chip: a narrow chip shows the bare count, as the month cell does ("+1156", not "+1156 more" on two lines) */}
+                <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurface}]}>{moreW < 72 ? `+${f.n}` : S.more(f.n)}</Text>
               </Pressable>
             ))}
             {k === today ? (

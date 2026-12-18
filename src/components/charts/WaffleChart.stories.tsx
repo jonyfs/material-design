@@ -1,4 +1,5 @@
-import {expect, within} from 'storybook/test';
+import {View} from '../../rn';
+import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {WaffleChart, PictogramChart, SunburstChart, MarimekkoChart, RadialBarChart} from './WaffleChart';
@@ -48,6 +49,17 @@ export const EmptyAllZero: Story = {
   },
 };
 
+/** In a container narrower than the grid, the squares shrink to fit (still square) instead of overflowing it. */
+export const NarrowContainer: Story = {
+  render: (args) => <View style={{width: 120}}><WaffleChart {...args} /></View>,
+  play: async ({canvasElement}) => {
+    const svg = canvasElement.querySelector('svg')!;
+    await waitFor(() => expect(svg.getBoundingClientRect().width).toBeLessThanOrEqual(120));
+    const rect = svg.querySelector('rect')!;
+    await expect(Number(rect.getAttribute('width'))).toBe(Number(rect.getAttribute('height')));
+  },
+};
+
 export const Pictogram: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} title="Orders (each icon = 50)" />};
 export const PictogramPerson: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="person" size={20} />};
 export const PictogramSquare: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="square" />};
@@ -68,6 +80,22 @@ export const MarimekkoLegend: Story = {
   play: async ({canvasElement}) => {
     const items = within(canvasElement).getAllByRole('listitem');
     await expect(items.map(i => i.textContent)).toEqual(['Hardware', 'Software']);
+  },
+};
+/** Columns whose parts differ in order and set: each part keeps one colour and every distinct part is in the legend. */
+export const MarimekkoMixedParts: Story = {
+  render: () => <MarimekkoChart title="Revenue by region and product" columns={[
+    {label: 'Americas', width: 50, parts: [{label: 'Hardware', value: 40}, {label: 'Software', value: 60}]},
+    {label: 'Europe', width: 50, parts: [{label: 'Services', value: 30}, {label: 'Hardware', value: 70}]},
+  ]} />,
+  play: async ({canvasElement}) => {
+    const items = within(canvasElement).getAllByRole('listitem');
+    await expect(items.map(i => i.textContent)).toEqual(['Hardware', 'Software', 'Services']);
+    await waitFor(() => expect(canvasElement.querySelectorAll('svg rect')).toHaveLength(4));
+    const fills = [...canvasElement.querySelectorAll('svg rect')].map(r => r.getAttribute('fill'));
+    // Americas/Hardware and Europe/Hardware share a colour; three parts, three colours.
+    await expect(fills[0]).toBe(fills[3]);
+    await expect(new Set(fills).size).toBe(3);
   },
 };
 export const MarimekkoEmpty: Story = {render: () => <MarimekkoChart columns={[]} />};

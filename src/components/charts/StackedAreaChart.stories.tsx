@@ -1,5 +1,6 @@
 import {View} from '../../rn';
-import {expect, waitFor} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectFiniteChart} from '../../testing/expectFiniteChart';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {StackedAreaChart, StreamGraph, StepLineChart, RangeAreaChart, CalendarHeatmap} from './StackedAreaChart';
@@ -49,4 +50,54 @@ export const CalendarEmpty: Story = {render: () => <CalendarHeatmap values={[]} 
 /** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
 export const Narrow: Story = {
   render: (args) => <View style={{width: 240}}><StackedAreaChart {...args} /></View>,
+};
+
+/** Path start commands per drawn line: a gap is a second `M`, a line that vanished has none. */
+const moves = (el: HTMLElement) => [...el.querySelectorAll('path[fill="none"]')].map(p => (p.getAttribute('d')?.match(/M/g) || []).length);
+
+/**
+ * Missing values (null, NaN) are gaps, as in LineChart: null was read as 0, so the step dropped below an axis
+ * that excludes 0, and NaN printed into the path.
+ */
+export const StepLineMissingValues: Story = {
+  render: () => <StepLineChart series={[{label: 'Sensor', data: [12, 14, null as unknown as number, 15, NaN, 13, 16]}]}
+    labels={['1', '2', '3', '4', '5', '6', '7']} points title="Readings" />,
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    await expect(moves(canvasElement)).toEqual([3]);
+    await expect(canvasElement.querySelectorAll('circle')).toHaveLength(5);
+    const h = Number(canvasElement.querySelector('svg')?.getAttribute('height'));
+    const ys = [...canvasElement.querySelectorAll('circle')].map(c => Number(c.getAttribute('cy')));
+    for (const y of ys) await expect(y).toBeLessThanOrEqual(h);
+  },
+};
+
+/** Label i sits under sample i, also when fewer labels than samples are given. */
+export const StepLineLabelsUnderPoints: Story = {
+  render: () => <View style={{width: 360}}><StepLineChart series={[{label: 'Load', data: [3, 5, 4, 6, 7, 5, 8, 9]}]} labels={['A', 'B', 'C', 'D']} points title="Load" /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('circle').length).toBe(8));
+    const svgLeft = canvasElement.querySelector('svg')!.getBoundingClientRect().left;
+    const cxs = [...canvasElement.querySelectorAll('circle')].map(c => Number(c.getAttribute('cx')));
+    for (const [i, l] of ['A', 'B', 'C', 'D'].entries()) {
+      const r = within(canvasElement).getByText(l).getBoundingClientRect();
+      await expect(Math.abs(r.left + r.width / 2 - (svgLeft + cxs[i]!))).toBeLessThan(2);
+    }
+  },
+};
+
+/** Label i sits under sample i of the band, also when fewer labels than samples are given. */
+export const RangeAreaLabelsUnderPoints: Story = {
+  render: () => <View style={{width: 360}}><RangeAreaChart band={rangeBand} labels={['Jan', 'Feb', 'Mar']} title="Forecast" /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('svg')).not.toBeNull());
+    const svg = canvasElement.querySelector('svg')!;
+    const w = Number(svg.getAttribute('width'));
+    const n = rangeBand.high.length, padL = 38, padR = 8;
+    for (const [i, l] of ['Jan', 'Feb', 'Mar'].entries()) {
+      const x = padL + ((w - padL - padR) * i) / (n - 1);
+      const r = within(canvasElement).getByText(l).getBoundingClientRect();
+      await expect(Math.abs(r.left + r.width / 2 - (svg.getBoundingClientRect().left + x))).toBeLessThan(2);
+    }
+  },
 };
