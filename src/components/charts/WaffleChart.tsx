@@ -4,6 +4,7 @@ import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Part-to-whole shapes — waffle, pictogram, sunburst, marimekko, radial bar.
@@ -227,6 +228,13 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
   const totalW = columns.reduce((s, c) => s + Math.max(0, c.width), 0) || 1;
   const avail = Math.max(0, w - gap * Math.max(0, columns.length - 1));
 
+  /* Part names by position: the first label given at each part index. Colour alone named the parts before. */
+  const legend: {label: string; index: number}[] = [];
+  columns.forEach(c => c.parts.forEach((p, pi) => {
+    if (p.label && !legend.some(l => l.index === pi)) legend.push({label: p.label, index: pi});
+  }));
+  legend.sort((a, b) => a.index - b.index);
+
   let x = 0;
   const cols = columns.map(c => {
     const cw = (Math.max(0, c.width) / totalW) * avail;
@@ -244,7 +252,8 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
   });
 
   return (
-    <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
+    <View style={[styles.root, style]}>
+    <View style={{height}} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Marimekko chart'}. ` + columns.map(c => {
         const sum = c.parts.reduce((s, p) => s + Math.max(0, p.value), 0) || 1;
@@ -264,6 +273,9 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
           <Text key={i} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, width: c.cw + gap, textAlign: 'center'}]} numberOfLines={1}>{c.label}</Text>
         ))}
       </View>
+    </View>
+      {/* Parts are coloured by their position in each column, so the legend names each position once. */}
+      {legend.length ? <ChartLegend style={{marginTop: 8}} distinguishBy="color" series={legend} /> : null}
     </View>
   );
 }
@@ -297,7 +309,9 @@ export function RadialBarChart({rows = [], size = 180, max, thickness, unit = ''
   const hi = max ?? Math.max(1, ...rows.map(r => r.value));
   const cx = size / 2, cy = size / 2;
   const band = (size / 2 - 6) / Math.max(1, rows.length);
-  const th = thickness ?? Math.max(4, band * 0.62);
+  /* A ring never grows past its own band: with many rows the 4dp floor was wider than the band, so the inner
+     rings overlapped and the last ones got a negative inner radius. */
+  const th = Math.min(thickness ?? Math.max(4, band * 0.62), Math.max(1, band - 1));
 
   return (
     <View style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]} accessibilityRole="image"
@@ -306,7 +320,7 @@ export function RadialBarChart({rows = [], size = 180, max, thickness, unit = ''
       <Svg width={size} height={size}>
         {rows.map((r, i) => {
           const rOuter = size / 2 - 6 - band * i;
-          const rInner = rOuter - th;
+          const rInner = Math.max(0, rOuter - th);
           const frac = Math.max(0, Math.min(1, r.value / hi));
           return (
             <G key={i}>

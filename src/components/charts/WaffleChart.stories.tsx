@@ -62,6 +62,23 @@ export const PictogramEmpty: Story = {render: () => <PictogramChart rows={[]} />
 export const Sunburst: Story = {render: () => <SunburstChart root={hierarchy} title="Headcount hierarchy" />};
 export const SunburstEmpty: Story = {render: () => <SunburstChart />};
 export const Marimekko: Story = {render: () => <MarimekkoChart columns={marimekkoColumns} title="Revenue by region and product" />};
+/** Parts are named in a legend: they were identified by colour alone. */
+export const MarimekkoLegend: Story = {
+  render: () => <MarimekkoChart columns={marimekkoColumns} title="Revenue by region and product" />,
+  play: async ({canvasElement}) => {
+    const items = within(canvasElement).getAllByRole('listitem');
+    await expect(items.map(i => i.textContent)).toEqual(['Hardware', 'Software']);
+  },
+};
 export const MarimekkoEmpty: Story = {render: () => <MarimekkoChart columns={[]} />};
 export const RadialBar: Story = {render: () => <RadialBarChart rows={radialBarRows} max={100} unit="%" title="Resource usage" />};
+/** Many rows: every ring keeps a positive inner radius. The innermost ones went below zero and drew garbage arcs. */
+export const RadialBarManyRows: Story = {
+  render: () => <RadialBarChart rows={Array.from({length: 30}, (_, i) => ({label: `Row ${i + 1}`, value: 10 + i * 3}))} max={100} />,
+  play: async ({canvasElement}) => {
+    const radii = [...canvasElement.querySelectorAll('path')].flatMap(p => [...(p.getAttribute('d') ?? '').matchAll(/A(-?[\d.]+)/g)].map(m => Number(m[1])));
+    await expect(radii.length).toBeGreaterThan(0);
+    await expect(Math.min(...radii)).toBeGreaterThanOrEqual(0);
+  },
+};
 export const RadialBarEmpty: Story = {render: () => <RadialBarChart rows={[]} />};

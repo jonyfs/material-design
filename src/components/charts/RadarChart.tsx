@@ -3,7 +3,8 @@ import {View, Text, StyleSheet} from '../../rn';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
-import {ChartEmpty} from './ChartAxis';
+import {ChartEmpty, LABEL_CHAR_W} from './ChartAxis';
+import {ChartLegend} from './DonutChart';
 
 /**
  * Radial comparison — radar and polar area.
@@ -14,13 +15,19 @@ import {ChartEmpty} from './ChartAxis';
  * correction the bubble chart makes, and for the same reason.
  */
 const styles = StyleSheet.create({root: {alignItems: 'center'}});
+/** A finite number; null, undefined and NaN are missing values. */
+const num = (v: number | null | undefined): v is number => U.isNum(v);
 
 export interface RadarAxis { label: string; }
 export interface RadarChartProps {
   /** Text shown when there are no axes. */
   emptyText?: string;
   axes?: string[];
-  series?: {label?: string; data: number[]}[];
+  /**
+   * One value per axis. A missing value (null, NaN) or a series shorter than `axes` is a gap: the outline
+   * breaks there and is neither closed nor filled, because joining across it would invent a value.
+   */
+  series?: {label?: string; data: (number | null)[]}[];
   size?: number;
   max?: number;
   rings?: number;
@@ -38,65 +45,77 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
   const longest = axes.reduce((m, a) => Math.max(m, String(a || '').length), 0);
   const band = Math.min(size * 0.26, Math.max(16, longest * 5.6 + 6));
   const r = Math.max(size * 0.22, size / 2 - band);
-  const hi = max ?? Math.max(1, ...series.flatMap(s => s.data));
+  const hi = max ?? Math.max(1, ...series.flatMap(s => s.data.filter(num)));
   const angle = (i: number) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
   const pt = (i: number, v: number): [number, number] => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
 
   return (
-    <View style={[styles.root, {width: size, height: size}, style]} accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Radar chart'}. ` + series.map(s =>
-        `${s.label || 'series'}: ` + axes.map((a, i) => `${a} ${s.data[i]}`).join(', ')).join('. ') + '.'}>
-      <Svg width={size} height={size}>
-        <G>
-          {Array.from({length: rings}, (_, k) => {
-            const rr = ((k + 1) / rings);
-            const d = Array.from({length: n}, (_, i) => {
-              const p = pt(i, hi * rr);
-              return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-            }).join(' ') + ' Z';
-            return <Path key={k} d={d} fill="none" stroke={colors.outlineVariant} strokeWidth={1} />;
+    <View style={[styles.root, {width: size}, style]}>
+      <View style={{width: size, height: size}} accessibilityRole="image"
+        accessibilityLabel={accessibilityLabel || `${title || 'Radar chart'}. ` + series.map(s =>
+          `${s.label || 'series'}: ` + axes.map((a, i) => `${a} ${num(s.data[i]) ? s.data[i] : 'no value'}`).join(', ')).join('. ') + '.'}>
+        <Svg width={size} height={size}>
+          <G>
+            {Array.from({length: rings}, (_, k) => {
+              const rr = ((k + 1) / rings);
+              const d = Array.from({length: n}, (_, i) => {
+                const p = pt(i, hi * rr);
+                return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+              }).join(' ') + ' Z';
+              return <Path key={k} d={d} fill="none" stroke={colors.outlineVariant} strokeWidth={1} />;
+            })}
+            {axes.map((_, i) => {
+              const p = pt(i, hi);
+              return <SvgLine key={i} x1={cx} y1={cy} x2={p[0]} y2={p[1]} stroke={colors.outlineVariant} strokeWidth={1} />;
+            })}
+          </G>
+          {series.map((s, si) => {
+            /* One point per axis; a missing or absent value is null, a gap. Only a complete ring is closed and
+               filled. Otherwise the runs are drawn open, and a run that wraps past the last axis joins the first. */
+            const pts = axes.map((_, i) => { const v = s.data[i]; return num(v) ? pt(i, v) : null; });
+            if (!pts.some(Boolean)) return null;
+            const complete = pts.every(Boolean);
+            const firstGap = pts.findIndex(p => !p);
+            const ordered = complete ? pts : [...pts.slice(firstGap), ...pts.slice(0, firstGap)];
+            const d = U.linePath(ordered) + (complete ? ' Z' : '');
+            const c = U.seriesColor(colors, si);
+            return (
+              <G key={si}>
+                {fill && complete ? <Path d={d} fill={c} fillOpacity={0.18} /> : null}
+                <Path d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
+                  {...U.dashAttr(si)} />
+                {pts.map((p, i) => (p ? <Circle key={i} cx={p[0]} cy={p[1]} r={2.5} fill={c} /> : null))}
+              </G>
+            );
           })}
-          {axes.map((_, i) => {
-            const p = pt(i, hi);
-            return <SvgLine key={i} x1={cx} y1={cy} x2={p[0]} y2={p[1]} stroke={colors.outlineVariant} strokeWidth={1} />;
-          })}
-        </G>
-        {series.map((s, si) => {
-          const pts = s.data.slice(0, n).map((v, i) => pt(i, v));
-          if (!pts.length) return null;
-          const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + ' Z';
-          const c = U.seriesColor(colors, si);
+        </Svg>
+        {/* Anchored by the angle's horizontal sign: right-hand labels grow rightward, left-hand ones
+            leftward, top and bottom centre. Without that, the leftmost label overhangs the box. */}
+        {axes.map((label, i) => {
+          const p = pt(i, hi);
+          const cos = Math.cos(angle(i));
+          const side = cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center';
+          const w = Math.max(28, band + 8);
+          /* A long axis name wraps to a second line instead of ending in an ellipsis; the box is centred
+             on the spoke tip either way. */
+          const oneLine = String(label).length * 5.6 <= w - 4;
           return (
-            <G key={si}>
-              {fill ? <Path d={d} fill={c} fillOpacity={0.18} /> : null}
-              <Path d={d} fill="none" stroke={c} strokeWidth={2.5} strokeLinejoin="round"
-                {...U.dashAttr(si)} />
-              {pts.map((p, i) => <Circle key={i} cx={p[0]} cy={p[1]} r={2.5} fill={c} />)}
-            </G>
+            <Text key={i} numberOfLines={2} pointerEvents="none"
+              style={[typescale.labelSmall, {
+                position: 'absolute', width: w,
+                left: p[0] + (cos > 0.3 ? 4 : cos < -0.3 ? -w - 4 : -w / 2),
+                top: p[1] - (oneLine ? 8 : 16),
+                textAlign: side === 'center' ? 'center' : side,
+                color: colors.onSurfaceVariant,
+              }]}>{label}</Text>
           );
         })}
-      </Svg>
-      {/* Anchored by the angle's horizontal sign: right-hand labels grow rightward, left-hand ones
-          leftward, top and bottom centre. Without that, the leftmost label overhangs the box. */}
-      {axes.map((label, i) => {
-        const p = pt(i, hi);
-        const cos = Math.cos(angle(i));
-        const side = cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center';
-        const w = Math.max(28, band + 8);
-        /* A long axis name wraps to a second line instead of ending in an ellipsis; the box is centred
-           on the spoke tip either way. */
-        const oneLine = String(label).length * 5.6 <= w - 4;
-        return (
-          <Text key={i} numberOfLines={2} pointerEvents="none"
-            style={[typescale.labelSmall, {
-              position: 'absolute', width: w,
-              left: p[0] + (cos > 0.3 ? 4 : cos < -0.3 ? -w - 4 : -w / 2),
-              top: p[1] - (oneLine ? 8 : 16),
-              textAlign: side === 'center' ? 'center' : side,
-              color: colors.onSurfaceVariant,
-            }]}>{label}</Text>
-        );
-      })}
+      </View>
+      {/* Series differ by colour and dash; with more than one, a legend names them. */}
+      {series.length > 1 ? (
+        <ChartLegend style={{marginTop: 8, justifyContent: 'center'}} distinguishBy="color+dash"
+          series={series.map((s, i) => ({label: s.label || `Series ${i + 1}`}))} />
+      ) : null}
     </View>
   );
 }
@@ -116,9 +135,14 @@ export interface PolarAreaChartProps {
 }
 
 export function PolarAreaChart({slices = [], size = 200, rings = 3, title, accessibilityLabel, style}: PolarAreaChartProps) {
-  const {colors} = useTheme();
+  const {colors, typescale} = useTheme();
   const n = slices.length;
-  const cx = size / 2, cy = size / 2, rMax = size / 2 - 6;
+  /* Each sector is named at the rim, at its mid-angle. Colour alone could not name it, and past six sectors the
+     palette repeats. The label band is sized from the longest label, as on the radar. */
+  const longest = slices.reduce((m, s) => Math.max(m, String(s.label || '').length), 0);
+  const band = longest ? Math.min(size * 0.26, Math.max(16, longest * LABEL_CHAR_W + 6)) : 0;
+  const labelW = band + 8;
+  const cx = size / 2, cy = size / 2, rMax = Math.max(size * 0.2, size / 2 - (longest ? labelW + 4 : 6));
   const hi = Math.max(1, ...slices.map(s => s.value));
   const step = (Math.PI * 2) / Math.max(1, n);
   return (
@@ -135,6 +159,19 @@ export function PolarAreaChart({slices = [], size = 200, rings = 3, title, acces
           return <Path key={i} d={U.arcPath(cx, cy, rr, 0, a0, a1)} fill={U.seriesColor(colors, i)} fillOpacity={0.75} />;
         })}
       </Svg>
+      {slices.map((s, i) => {
+        if (!s.label) return null;
+        const a = -Math.PI / 2 + (i + 0.5) * step, cos = Math.cos(a);
+        const x = cx + (rMax + 4) * cos, y = cy + (rMax + 4) * Math.sin(a);
+        const side = cos > 0.3 ? 'left' : cos < -0.3 ? 'right' : 'center';
+        const oneLine = s.label.length * LABEL_CHAR_W <= labelW - 4;
+        const left = Math.max(0, Math.min(size - labelW, cos > 0.3 ? x : cos < -0.3 ? x - labelW : x - labelW / 2));
+        return (
+          <Text key={i} numberOfLines={2} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: labelW,
+            left, top: Math.max(0, Math.min(size - 16, y - (oneLine ? 8 : 16))),
+            textAlign: side === 'center' ? 'center' : side, color: colors.onSurfaceVariant}]}>{s.label}</Text>
+        );
+      })}
     </View>
   );
 }
