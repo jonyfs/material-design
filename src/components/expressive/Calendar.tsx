@@ -285,7 +285,7 @@ function whenText(o: Occ, fmt: Fmt, S: Strings) {
   return date ? `${date} · ${time}` : time;
 }
 const titleOf = (o: Occ, S: Strings) => (o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled')));
-/** The spoken name of an event: title, time, date, place, calendar, status (a word, never colour alone).
+/** The spoken name of an event, word for word the web's `ariaFor`: title, time, date, place, calendar, status (a word, never colour alone).
     `shown` is the text the view draws on the event, in its order: the name starts with it (WCAG 2.5.3). */
 function spokenFor(o: Occ, fmt: Fmt, S: Strings, calName?: string, shown: string[] = []) {
   const {time, date} = whenParts(o, fmt, S);

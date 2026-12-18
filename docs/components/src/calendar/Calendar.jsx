@@ -74,23 +74,46 @@ function durationText(ms, locale) {
   const h = Math.floor(m / 60); const r = m % 60;
   return r ? `${h} h ${r} min` : (pt ? `${h} h` : `${h} h`);
 }
-function whenText(o, fmt, S, locale) {
-  if (o.allDay) {
-    const last = CC.addDays(o.endKey, -1);
-    return o.startKey === last ? `${fmt.full(o.startKey)} · ${S.allDay}` : `${fmt.range(o.startKey, last)} · ${S.allDay}`;
-  }
-  const sameDay = o.startKey === CC.addDays(o.endKey, -1);
-  return sameDay ? `${fmt.full(o.startKey)} · ${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}` : `${fmt.med(o.startKey)} ${fmt.time(o.startMs)} – ${fmt.med(CC.addDays(o.endKey, -1))} ${fmt.time(o.endMs)}`;
+/* When an event happens, as the time first and the date second; a timed event across days carries its
+   dates in the time. Same as the native Calendar's `whenParts`. */
+function whenParts(o, fmt, S) {
+  const last = CC.addDays(o.endKey, -1);
+  if (o.allDay) return { time: S.allDay, date: o.startKey === last ? fmt.full(o.startKey) : fmt.range(o.startKey, last) };
+  return o.startKey === last
+    ? { time: `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, date: fmt.full(o.startKey) }
+    : { time: `${fmt.med(o.startKey)} ${fmt.time(o.startMs)} – ${fmt.med(last)} ${fmt.time(o.endMs)}`, date: '' };
 }
-function ariaFor(o, fmt, S, calName, locale) {
-  const parts = [o.busyOnly ? S.busy : (o.title || S.untitled), whenText(o, fmt, S, locale)];
+/* The details sheet's and quick-create preview's "when" line: date first, then time. */
+function whenText(o, fmt, S, locale) {
+  const { time, date } = whenParts(o, fmt, S);
+  return date ? `${date} · ${time}` : time;
+}
+/* `eventName` from src/calendar/calendar-copy.js, copied because this file is plain globals: the visible
+   text first, in display order (WCAG 2.5.3 Label in Name), then the rest of `parts`. A test keeps the two
+   identical. */
+function eventName(shown, parts) {
+  const rest = parts.filter(Boolean);
+  const out = [];
+  shown.filter(Boolean).forEach((s, i, all) => {
+    const last = i === all.length - 1;
+    const at = rest.findIndex((p) => p === s || (last && p.startsWith(s)));
+    out.push(at < 0 ? s : rest.splice(at, 1)[0]);
+  });
+  return [...out, ...rest].join(', ');
+}
+const titleOf = (o, S) => (o.busyOnly ? S.busy : (o.title || S.untitled));
+/* An event's name: title, time, date, place, calendar, status as a word. `shown` is the text the view
+   draws on the event, in its order, and the name starts with it. Same as the native `spokenFor`. */
+function ariaFor(o, fmt, S, calName, locale, shown = []) {
+  const { time, date } = whenParts(o, fmt, S);
+  const parts = [titleOf(o, S), time, date];
   if (o.location && !o.busyOnly) parts.push(o.location);
   if (calName) parts.push(calName);
   if (o.status === 'tentative') parts.push(S.tentative);
   if (o.status === 'cancelled') parts.push(S.cancelled);
   if (o.recurringId || o.rrule) parts.push(S.recurring);
   if (o.editable === false) parts.push(S.readOnly);
-  return parts.join(', ');
+  return eventName(shown, parts);
 }
 function highlight(text, q) {
   const words = CC.fold(q).split(/\s+/).filter(w => w && !w.includes(':'));
@@ -652,7 +675,7 @@ function EventBlock({ o, box, S, fmt, evStyle, selected, onPointerDown, onFocus,
   const cls = ['mdcal-ev', short ? 'short' : '', past ? 'past' : '', o.status === 'tentative' ? 'tentative' : '', o.status === 'cancelled' ? 'cancelled' : '', selected ? 'sel' : '', ghost ? 'ghost' : '', dragging ? 'dragging' : '', canEdit ? '' : 'ro'].filter(Boolean).join(' ');
   const t = o.busyOnly ? S.busy : (o.title || S.untitled);
   return (
-    <div className={cls} role="button" tabIndex={ghost ? -1 : 0} data-evkey={ghost ? undefined : o.key} aria-label={ghost ? undefined : label || ariaFor(o, fmt, S, calName, locale)} aria-pressed={selected || undefined}
+    <div className={cls} role="button" tabIndex={ghost ? -1 : 0} data-evkey={ghost ? undefined : o.key} aria-label={ghost ? undefined : label || ariaFor(o, fmt, S, calName, locale, renderEvent ? [] : [titleOf(o, S), `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, o.busyOnly ? '' : o.location])} aria-pressed={selected || undefined}
       style={{ ...evStyle(o), top: box.top, height: box.h, left: box.left, width: box.width, zIndex: box.z != null ? 2 + box.z : undefined, '--lines': Math.max(1, Math.floor((box.h - 22) / 20)) }}
       onPointerDown={onPointerDown} onFocus={onFocus} onDoubleClick={onDoubleClick}>
       {tip && <span className="mdcal-tip">{tip}</span>}
@@ -709,7 +732,7 @@ function TimeGrid(props) {
     const lay = CalendarCore.layoutDay(occs, s0, s1).map(r => {
       const top = r.clipTop ? 0 : CalendarCore.minutesIntoDay(r.occ.startMs, tz);
       const bottom = r.clipBottom ? 1440 : (r.occ.endMs >= s1 ? 1440 : CalendarCore.minutesIntoDay(r.occ.endMs, tz) || 1440);
-      return { ...r, top, height: Math.max(bottom - top, 20), label: ariaFor(r.occ, fmt, S, calMap[r.occ.calendarId]?.name, locale) };
+      return { ...r, top, height: Math.max(bottom - top, 20), label: ariaFor(r.occ, fmt, S, calMap[r.occ.calendarId]?.name, locale, renderEvent ? [] : [titleOf(r.occ, S), `${fmt.time(r.occ.startMs)} – ${fmt.time(r.occ.endMs)}`, r.occ.busyOnly ? '' : r.occ.location]) };
     });
     /* dense clusters: cap the columns and fold the rest into "+N" chips per hour, so 140 meetings in a
        day stay readable and the DOM stays small */
@@ -890,7 +913,7 @@ function TimeGrid(props) {
               return (
                 <button key={o.key} data-evkey={o.key} className={['mdcal-bar-ev', b.clipStart ? 'clipS' : '', b.clipEnd ? 'clipE' : '', past ? 'past' : '', o.status || '', selected.has(o.key) ? 'sel' : '', moving ? 'ghost' : ''].join(' ')}
                   style={{ ...evStyle(o), top: 3 + b.lane * 24, left: pct(st), width: `calc(${(Math.min(b.span, n - st) / n) * 100}% - 4px)` }}
-                  aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale)} onPointerDown={e => beginBar(e, b)} onFocus={() => setSelected(new Set([o.key]))} onKeyDown={e => e.key === 'Enter' && setOpenOcc(o)}>
+                  aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale, [titleOf(o, S)])} onPointerDown={e => beginBar(e, b)} onFocus={() => setSelected(new Set([o.key]))} onKeyDown={e => e.key === 'Enter' && setOpenOcc(o)}>
                   {b.clipStart && <Ic n="chevron_left" style={{ fontSize: 16 }} />}<span className="tt">{o.busyOnly ? S.busy : o.title || S.untitled}</span>{b.clipEnd && <Ic n="chevron_right" style={{ fontSize: 16 }} />}
                 </button>);
             })}
@@ -1023,7 +1046,7 @@ function MonthView(props) {
                   const cls = ['mdcal-bar-ev', bar ? '' : 'dot', b.clipStart ? 'clipS' : '', b.clipEnd ? 'clipE' : '', o.endMs <= nowMs ? 'past' : '', o.status || '', selected.has(o.key) ? 'sel' : ''].join(' ');
                   return (
                     <button key={o.key} data-evkey={o.key} className={cls} style={{ ...evStyle(o), pointerEvents: 'auto', top: 32 + b.lane * 24, left: `calc(${(b.start / 7) * 100}% + 3px)`, width: `calc(${(b.span / 7) * 100}% - 6px)`, opacity: drop && drop.occ.key === o.key ? 0.4 : undefined }}
-                      aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale)} onPointerDown={e => beginBar(e, o)} onFocus={() => setSelected(new Set([o.key]))} onKeyDown={e => e.key === 'Enter' && setOpenOcc(o)}>
+                      aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale, bar ? [titleOf(o, S)] : [fmt.time(o.startMs), titleOf(o, S)])} onPointerDown={e => beginBar(e, o)} onFocus={() => setSelected(new Set([o.key]))} onKeyDown={e => e.key === 'Enter' && setOpenOcc(o)}>
                       {!bar && <span style={{ flex: 'none', opacity: .85 }}>{fmt.time(o.startMs)}</span>}
                       {(o.recurringId || o.rrule) && bar && <Ic n="repeat" style={{ fontSize: 14 }} />}
                       <span className="tt">{o.busyOnly ? S.busy : o.title || S.untitled}</span>
@@ -1132,10 +1155,13 @@ function ListView({ S, fmt, tz, today, nowMs, idx, visible, evStyle, calMap, sel
             const o = r.o; const cal = calMap[o.calendarId];
             const meta = [o.busyOnly ? null : o.location, cal?.name, o.attendees?.length ? S.attendees(o.attendees.length) : null, o.status === 'tentative' ? S.tentative : null, o.status === 'cancelled' ? S.cancelled : null].filter(Boolean).join(' · ');
             const time = o.allDay ? S.allDay : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`;
+            const tm = groupBy === 'day' ? time : `${fmt.short(o.startKey)} · ${time}`;
+            /* the meta line, item by item, so the name does not repeat the place and calendar after it */
+            const metaShown = density === 'compact' ? [] : [o.busyOnly ? null : o.location, cal?.name, o.attendees?.length ? S.attendees(o.attendees.length) : null, o.status === 'tentative' ? S.tentative : null, o.status === 'cancelled' ? S.cancelled : null];
             return (
               <button key={o.key} data-evkey={o.key} className={['mdcal-lr', o.endMs <= nowMs ? 'past' : '', o.status || '', selected.has(o.key) ? 'sel' : ''].join(' ')} style={{ ...evStyle(o), top: r.top, height: r.height }}
-                aria-label={ariaFor(o, fmt, S, cal?.name, locale)} onFocus={() => setSelected(new Set([o.key]))} onClick={() => { setSelected(new Set([o.key])); setOpenOcc(o); onEventClick?.(o); }}>
-                <span className="tm">{groupBy === 'day' ? time : `${fmt.short(o.startKey)} · ${time}`}</span>
+                aria-label={ariaFor(o, fmt, S, cal?.name, locale, [tm, titleOf(o, S), ...metaShown])} onFocus={() => setSelected(new Set([o.key]))} onClick={() => { setSelected(new Set([o.key])); setOpenOcc(o); onEventClick?.(o); }}>
+                <span className="tm">{tm}</span>
                 <span className="sw" />
                 <span className="tx"><b>{o.busyOnly ? S.busy : highlight(o.title || S.untitled, query)}</b>{meta && density !== 'compact' && <span>{highlight(meta, query)}</span>}</span>
                 {(o.recurringId || o.rrule) && <Ic n="repeat" label={S.recurring} />}{o.conferenceUrl && <Ic n="videocam" label={S.video} />}
@@ -1213,7 +1239,7 @@ function TimelineView({ S, fmt, tz, today, nowMs, idx, visible, evStyle, calMap,
                   const moving = drag && drag.occ.key === o.key;
                   const left = Math.max(0, minOf(o.startMs)) / 60 * HW; const right = Math.min(1440, minOf(o.endMs)) / 60 * HW;
                   const h = (RH - 8) / L;
-                  return <div key={o.key} data-evkey={o.key} tabIndex={0} role="button" aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale)} className={['mdcal-ev', h < 30 ? 'short' : '', o.status || '', selected.has(o.key) ? 'sel' : '', moving ? 'dragging' : '', o.endMs <= nowMs ? 'past' : ''].join(' ')}
+                  return <div key={o.key} data-evkey={o.key} tabIndex={0} role="button" aria-label={ariaFor(o, fmt, S, calMap[o.calendarId]?.name, locale, h >= 30 ? [titleOf(o, S), `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`] : [titleOf(o, S)])} className={['mdcal-ev', h < 30 ? 'short' : '', o.status || '', selected.has(o.key) ? 'sel' : '', moving ? 'dragging' : '', o.endMs <= nowMs ? 'past' : ''].join(' ')}
                     style={{ ...evStyle(o), left: left + 1, width: Math.max(right - left - 2, 6), top: 4 + o._lane * h, height: h - 2 }} onPointerDown={e => begin(e, o)} onFocus={() => setSelected(new Set([o.key]))}>
                     <span className="t" style={{ WebkitLineClamp: 1 }}>{o.busyOnly ? S.busy : o.title || S.untitled}</span>{h >= 30 && <span className="m">{fmt.time(o.startMs)} – {fmt.time(o.endMs)}</span>}
                   </div>;
