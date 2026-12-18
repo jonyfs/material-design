@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import {TimePicker} from './TimePicker';
@@ -80,3 +80,53 @@ export const StateLayers: Story = {
 
 /** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
 export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};
+
+/**
+ * Out-of-range props are normalized, not shown as given: hour 13 becomes 12, minute 75 becomes 59 (the same
+ * clamp the keyboard fields apply), and period "am" becomes AM. OK reports the normalized time.
+ */
+export const OutOfRangeProps: Story = {
+  args: {hour: 13, minute: 75, period: 'am' as 'AM', onConfirm: fn()},
+  play: async ({args, canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', {name: 'Select hour, currently 12'})).toBeInTheDocument();
+    await expect(canvas.getByRole('button', {name: 'Select minute, currently 59'})).toBeInTheDocument();
+    await expect(canvas.getByRole('button', {name: 'AM'})).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas.getByRole('button', {name: 'Hour 12'})).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenCalledWith({hour: 12, minute: 59, period: 'AM'});
+  },
+};
+
+/**
+ * A minute between two ticks (32) is kept as given. The dial still shows the nearest tick (30) highlighted, but no
+ * tick reports pressed: "Minute 30, pressed" would tell a screen reader the wrong value. The minute chip names it.
+ */
+export const MinuteBetweenTicks: Story = {
+  args: {hour: 9, minute: 32, period: 'AM', onConfirm: fn()},
+  play: async ({args, canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: 'Select minute, currently 32'}));
+    await expect(canvas.getByRole('button', {name: 'Minute 30'})).toHaveAttribute('aria-pressed', 'false');
+    await expect(canvasElement.querySelectorAll('[data-md-dial-tick][aria-pressed="true"]').length).toBe(0);
+    const marked = [...canvasElement.querySelectorAll('[data-md-dial-mark]')];
+    await expect(marked.map((t) => t.getAttribute('aria-label'))).toEqual(['Minute 30']);
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenCalledWith({hour: 9, minute: 32, period: 'AM'});
+  },
+};
+
+/** Typing 00 in the keyboard hour field reads 12, the same rule the `hour` prop follows (12 AM, not 01 AM). */
+export const KeyboardHourZero: Story = {
+  args: {mode: 'input', hour: 9, minute: 15, period: 'AM', onConfirm: fn()},
+  play: async ({args, canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hourField = canvas.getByLabelText('Hour');
+    await userEvent.click(hourField);
+    await userEvent.keyboard('00');
+    await userEvent.tab();
+    await waitFor(() => expect(hourField).toHaveValue('12'));
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenCalledWith({hour: 12, minute: 15, period: 'AM'});
+  },
+};
