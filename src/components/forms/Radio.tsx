@@ -34,12 +34,15 @@ const styles = StyleSheet.create({
 export function Radio({
   selected = false, disabled = false, error = false, onSelect, accessibilityLabel, style,
 }: RadioProps) {
-  const {colors} = useTheme();
+  const {colors, state} = useTheme();
   /* 40dp circle: 4dp a side lifts it to 48dp. */
   const slop = useSlop(40, 40, {x: 4, y: 4});
   /* M3 gives the radio an error state (Checkbox already had one here). Both rings take the error
      role, not just the selected dot — an unselected radio in an invalid group has to show it too. */
-  const active = error ? colors.error : colors.primary;
+  const active = disabled ? colors.onSurface : error ? colors.error : colors.primary;
+  /* Disabled is the M3 tone, not a faded node (#210): ring and dot are on-surface, faded once to 38% on the
+     ring alone, so the focus ring and touch target are never dimmed. Error does not show while disabled. */
+  const ring = disabled ? colors.onSurface : error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant;
   return (
     <Pressable
       onPress={onSelect}
@@ -54,11 +57,11 @@ export function Radio({
       accessibilityState={{checked: selected, disabled}}
       hitSlop={4}
       {...(disabled ? null : ({onKeyDown: spaceKeyHandler(() => onSelect?.())} as object))}
-      style={[styles.root, disabled ? {opacity: 0.38} : null, style]}>
+      style={[styles.root, style]}>
       {({pressed, hovered, focused}: PressState) => (<>
       {disabled ? null : <TouchTarget slop={slop} />}
       <StateLayer color={error ? colors.error : selected ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
-      <View style={[styles.ring, {borderColor: error ? colors.error : selected ? colors.primary : colors.onSurfaceVariant}]}>
+      <View style={[styles.ring, {borderColor: ring}, disabled ? {opacity: state.disabledContent} : null]}>
         {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}
       </View>
       </>)}
