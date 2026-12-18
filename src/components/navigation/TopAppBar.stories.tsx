@@ -1,4 +1,5 @@
 import React from 'react';
+import {expect, waitFor} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
@@ -29,7 +30,25 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const CenterAligned: Story = {args: {variant: 'center'}};
+/** One leading and two trailing icons: the title is centred on the bar, not between the unequal slots. */
+export const CenterAligned: Story = {
+  args: {variant: 'center'},
+  play: async ({canvasElement}) => {
+    const title = await waitFor(() => {
+      const h = canvasElement.querySelector<HTMLElement>('[role="heading"]');
+      if (!h) throw new Error('no title');
+      return h;
+    });
+    // The slots settle after one layout pass, so the check waits for it.
+    await waitFor(() => {
+      const bar = title.parentElement!.parentElement!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      expect(Math.abs((text.left + text.width / 2) - (bar.left + bar.width / 2))).toBeLessThanOrEqual(1);
+    });
+  },
+};
 export const Medium: Story = {args: {variant: 'medium'}};
 export const Large: Story = {args: {variant: 'large'}};
 export const Scrolled: Story = {args: {scrolled: true}};
