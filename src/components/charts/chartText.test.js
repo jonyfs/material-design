@@ -57,6 +57,10 @@ test('tickLabelWidth sizes the gutter to the widest formatted tick', () => {
   // Never narrower than the caller's per-character width, plus the 12px gap...
   assert.ok(tickLabelWidth(['0', '25', '50'], 6) >= 12 + 12);
   assert.ok(tickLabelWidth(['0', '1.2k', '10k'], 6) >= 24 + 12);
+  // ...and not much wider for plain digit labels (the old exact values were 24 and 36): a gutter that grew
+  // without bound would squeeze the plot.
+  assert.ok(tickLabelWidth(['0', '25', '50'], 6) <= 12 + 12 + 6);
+  assert.ok(tickLabelWidth(['0', '1.2k', '10k'], 6) <= 24 + 12 + 6);
   assert.equal(tickLabelWidth([], 6), 12);
   // ...and at least the measured width of the widest label: "100%" was cut by an average-glyph gutter.
   assert.ok(tickLabelWidth(['0%', '100%'], 6.4) >= labelWidth('100%') + 12);

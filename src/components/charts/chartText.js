@@ -80,6 +80,7 @@ function glyphEm(ch) {
 
 let ctx2d; // one shared canvas context on the web; null once we know there is none
 const measured = new Map();
+const MEASURED_MAX = 1000;
 function measureOnWeb(text, font) {
   if (ctx2d === undefined) {
     ctx2d = null;
@@ -95,7 +96,11 @@ function measureOnWeb(text, font) {
   if (!(w >= 0)) return null;
   /* A web font still loading is measured in its fallback and must not be cached for good. */
   const loaded = typeof document === 'undefined' || !document.fonts || document.fonts.check(font, text);
-  if (loaded) measured.set(key, w);
+  /* Bounded: live charts print a new value string on every tick, so an unbounded map grew for the page's life. */
+  if (loaded) {
+    if (measured.size >= MEASURED_MAX) measured.clear();
+    measured.set(key, w);
+  }
   return loaded ? w : null;
 }
 
