@@ -113,3 +113,8 @@ test('tabStopIndex: the selected tab is the tab stop; an activeKey that matches 
   assert.equal(tabStopIndex(keys, undefined), 0);
   assert.equal(tabStopIndex([], 'nope'), -1);
 });
+
+test('tabStopIndex: duplicate keys take the first match, so there is still exactly one tab stop', () => {
+  assert.equal(tabStopIndex(['a', 'a'], 'a'), 0);
+  assert.equal(tabStopIndex(['x', 'a', 'a'], 'a'), 1);
+});

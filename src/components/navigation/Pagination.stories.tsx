@@ -1,8 +1,16 @@
 import React from 'react';
-import {expect, waitFor} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {View, Text, Pressable} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {Pagination} from './Pagination';
+
+/** Story text takes its colour from the theme, so it stays readable in dark mode. */
+const StoryText = ({children}: {children: React.ReactNode}) => {
+  const {colors, typescale} = useTheme();
+  return <Text style={[typescale.labelLarge, {color: colors.onSurface, padding: 12}]}>{children}</Text>;
+};
 import {narrow, narrowRtl} from './storyFrames';
 
 const meta = {
@@ -77,5 +85,53 @@ export const SummaryIsLive: Story = {
       return t;
     });
     expect(summary.closest('[aria-live="polite"]')).not.toBeNull();
+  },
+};
+
+const liveRegions = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[aria-live="polite"]')];
+
+/** Web: the numbered form says where the user is too. A hidden polite region carries the summary, so Next is announced. */
+export const NumberedNextIsAnnounced: Story = {
+  args: {page: 3, pageCount: 20},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('[aria-current="page"]')).not.toBeNull());
+    await waitFor(() => expect(liveRegions(canvasElement)).toHaveLength(1));
+    const region = liveRegions(canvasElement)[0]!;
+    await expect(region.textContent).toBe('Page 3 of 20');
+    /* Visually hidden: the numbered row already shows the page, and the region must not take row width. */
+    await expect(getComputedStyle(region).position).toBe('absolute');
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Next page'}));
+    await waitFor(() => expect(region.textContent).toBe('Page 4 of 20'));
+    await expect(liveRegions(canvasElement)).toHaveLength(1);
+  },
+};
+
+/** Web: switching between the numbered and the summary form keeps the same live region mounted. A region mounted
+ *  together with its text is often not announced, so a flip that remounted it would turn the page silently. */
+export const FormFlipKeepsLiveRegion: Story = {
+  args: {page: 3, pageCount: 20},
+  render: (args) => {
+    const [compact, setCompact] = React.useState(false);
+    const [page, setPage] = React.useState(args.page);
+    return (
+      <View>
+        <Pagination {...args} compact={compact} page={page} onChange={setPage} />
+        <Pressable accessibilityRole="button" onPress={() => setCompact((c) => !c)}><StoryText>Toggle form</StoryText></Pressable>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(liveRegions(canvasElement)).toHaveLength(1));
+    const region = liveRegions(canvasElement)[0]!;
+    await userEvent.click(canvas.getByRole('button', {name: 'Toggle form'}));
+    await waitFor(() => expect(canvasElement.querySelector('[aria-current="page"]')).toBeNull());
+    await expect(liveRegions(canvasElement)).toEqual([region]);
+    await expect(region.isConnected).toBe(true);
+    /* In the summary form the region is the visible summary. */
+    await expect(getComputedStyle(region).position).not.toBe('absolute');
+    await userEvent.click(canvas.getByRole('button', {name: 'Toggle form'}));
+    await waitFor(() => expect(canvasElement.querySelector('[aria-current="page"]')).not.toBeNull());
+    await expect(liveRegions(canvasElement)).toEqual([region]);
   },
 };

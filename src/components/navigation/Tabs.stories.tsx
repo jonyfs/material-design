@@ -1,9 +1,9 @@
 import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
-import {View, Text, I18nManager} from '../../rn';
+import {View, Text, Pressable, I18nManager} from '../../rn';
 import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl, rtl} from './storyFrames';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
@@ -40,7 +40,8 @@ export const Primary: Story = {args: {variant: 'primary'}};
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 /** The bar's divider is the M3 divider role, `outlineVariant`, like every other divider in the library (not `surfaceVariant`). */
 export const DividerToken: Story = {
-  globals: {mode: 'light'},
+  /* Pinned to the baseline palette too: the expected colour is `palette.light`, so another theme global would fail it. */
+  globals: {mode: 'light', theme: 'baseline'},
   play: async ({canvasElement}) => {
     const bar = await within(canvasElement).findByRole('tablist');
     expect(getComputedStyle(bar).borderBottomWidth).toBe('1px');
@@ -270,13 +271,43 @@ export const FlagDecoratorDoesNotLeak: Story = {
   play: async () => { await expect(I18nManager.isRTL).toBe(false); },
 };
 
+/** Web: the arrows step from the tab that has focus, not from the selected one. A parent that ignores `onChange`
+ *  (selection it does not follow, or a slow async one) used to pin the arrows to the same neighbour. */
+export const ArrowsFromFocusedTab: Story = {
+  args: {activeKey: 'overview', onChange: fn()},
+  render: (args) => <Tabs {...args} />,
+  play: async ({canvasElement, args}) => {
+    await press(canvasElement, 0, '{ArrowRight}');
+    await waitFor(() => expect(document.activeElement).toBe(tabEls(canvasElement)[1]));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(document.activeElement).toBe(tabEls(canvasElement)[2]));
+    await expect(args.onChange).toHaveBeenNthCalledWith(1, 'activity');
+    await expect(args.onChange).toHaveBeenNthCalledWith(2, 'files');
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(document.activeElement).toBe(tabEls(canvasElement)[1]));
+    /* Selection never moved, so the selected tab is still the one tab stop. */
+    await expect(tabEls(canvasElement).map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+  },
+};
+
 /** Web: an `activeKey` that matches no tab selects nothing, but the first tab stays a tab stop, so Tab still reaches the tablist and the arrows work from there. */
 export const UnknownActiveKey: Story = {
   args: {activeKey: 'missing'},
+  /* A focusable sentinel before the tablist: Tab then starts from a known place, whatever else the canvas holds. */
+  render: (args) => {
+    const [key, setKey] = React.useState(args.activeKey);
+    return (
+      <>
+        <Pressable accessibilityRole="button" accessibilityLabel="Before tabs" style={{width: 48, height: 48}} />
+        <Tabs {...args} activeKey={key} onChange={setKey} />
+      </>
+    );
+  },
   play: async ({canvasElement}) => {
     await waitFor(() => expect(tabEls(canvasElement).length).toBe(3));
     await expect(tabEls(canvasElement).map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
     await expect(selectedLabel(canvasElement)).toBeUndefined();
+    within(canvasElement).getByRole('button', {name: 'Before tabs'}).focus();
     await userEvent.tab();
     await expect(document.activeElement).toBe(tabEls(canvasElement)[0]);
     await userEvent.keyboard('{ArrowRight}');

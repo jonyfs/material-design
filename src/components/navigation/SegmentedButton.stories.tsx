@@ -194,16 +194,19 @@ export const FocusRingAboveNeighbours: Story = {
 
 /** Every edge, outer and inner, is one 1dp outline. Half-pixel borders on both sides of a seam render as 1px each
  *  at 1x density, so the inner dividers came out twice as thick as the outline. */
-export const OneDpSeams: Story = {
-  play: async ({canvasElement}) => {
-    await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBe(3));
-    const items = [...canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')];
-    const w = (el: HTMLElement, side: 'Left' | 'Right') => parseFloat(getComputedStyle(el)[`border${side}Width`]);
-    expect(w(items[0], 'Left')).toBe(1);
-    expect(w(items[2], 'Right')).toBe(1);
-    for (let i = 0; i < items.length - 1; i++) expect(w(items[i], 'Right') + w(items[i + 1], 'Left')).toBe(1);
-  },
+const oneDpSeamsPlay: Story['play'] = async ({canvasElement}) => {
+  await waitFor(() => expect(canvasElement.querySelectorAll('[role="radio"]').length).toBe(3));
+  /* In screen order, left to right, so the same check holds when RTL puts the first segment on the right. */
+  const items = [...canvasElement.querySelectorAll<HTMLElement>('[role="radio"]')]
+    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  const w = (el: HTMLElement, side: 'Left' | 'Right') => parseFloat(getComputedStyle(el)[`border${side}Width`]);
+  expect(w(items[0]!, 'Left')).toBe(1);
+  expect(w(items[2]!, 'Right')).toBe(1);
+  for (let i = 0; i < items.length - 1; i++) expect(w(items[i]!, 'Right') + w(items[i + 1]!, 'Left')).toBe(1);
 };
+export const OneDpSeams: Story = {play: oneDpSeamsPlay};
+/** The same 1dp seams right to left: logical start/end borders mirror, so no seam doubles and no outer edge goes missing. */
+export const OneDpSeamsRtl: Story = {decorators: [rtlDirAndFlag], play: oneDpSeamsPlay};
 
 /* Right to left: Day sits at the right edge, so ArrowRight goes to the PREVIOUS segment (Week to Day). */
 const rtlSegmentedPlay: Story['play'] = async ({canvasElement}) => {

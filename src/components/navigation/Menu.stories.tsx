@@ -1,8 +1,8 @@
 import React from 'react';
-import {expect, waitFor} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Text} from '../../rn';
+import {Text, Pressable} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Menu, type MenuOption} from './Menu';
@@ -61,5 +61,28 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitem"]')[0]);
+  },
+};
+
+/** Web: Tab leaves the menu and Shift+Tab comes back to its active item (the first enabled one), not to the item the
+ *  arrows last reached: the roving hook forgets the last focused item once focus leaves the group (#206, #262). */
+export const TabReturnsToActiveItem: Story = {
+  render: (args) => (
+    <>
+      <Menu {...args} />
+      <Pressable accessibilityRole="button" accessibilityLabel="After menu" style={{width: 48, height: 48}} />
+    </>
+  ),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const item = (name: string) => canvas.getByRole('menuitem', {name: new RegExp('^' + name)});
+    await waitFor(() => expect(canvas.getAllByRole('menuitem').length).toBe(4));
+    item('Edit').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(item('Copy')).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', {name: 'After menu'})).toHaveFocus();
+    await userEvent.tab({shift: true});
+    await expect(item('Edit')).toHaveFocus();
   },
 };

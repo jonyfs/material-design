@@ -173,6 +173,57 @@ export const ResultCountAnnounced: Story = {
   },
 };
 
+/** Web: the region waits until typing pauses (about 300ms) before it changes, so a screen reader hears the count for
+ *  the query, not one count per keystroke. */
+export const ResultCountDebounced: Story = {
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    const region = panel.querySelector<HTMLElement>('[aria-live="polite"]')!;
+    await userEvent.type(within(panel).getByRole('combobox'), 'go to');
+    await expect(region.textContent).toBe('');
+    await waitFor(() => expect(region.textContent).toBe('2 commands'), {timeout: 1500});
+  },
+};
+
+/** Web: the visible "Esc" hint is hidden from assistive tech: it is a picture of a key, and the dialog already
+ *  closes on Escape. Read out, it lands between the field and the results as a stray word. */
+export const EscapeHintHidden: Story = {
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    const hint = within(panel).getByText('Esc');
+    await expect(hint).toHaveAttribute('aria-hidden', 'true');
+  },
+};
+
+/** Every word the palette says comes from one `labels` object, as Pagination and Breadcrumbs take theirs. */
+export const LabelsObject: Story = {
+  args: {
+    placeholder: undefined,
+    emptyText: undefined,
+    labels: {
+      dialog: 'Quick actions',
+      placeholder: 'Type a command',
+      empty: 'Nothing found',
+      close: 'Dismiss',
+      escapeHint: 'Esc key',
+      results: (n: number) => `${n} found`,
+    },
+  },
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    await expect(panel).toHaveAccessibleName('Quick actions');
+    await expect(within(canvasElement).getByRole('button', {name: 'Dismiss'})).toBeTruthy();
+    await expect(within(panel).getByText('Esc key')).toBeTruthy();
+    const input = within(panel).getByRole('combobox');
+    await expect(input).toHaveAttribute('placeholder', 'Type a command');
+    const region = panel.querySelector<HTMLElement>('[aria-live="polite"]')!;
+    await userEvent.type(input, 'invite');
+    await waitFor(() => expect(region.textContent).toBe('1 found'), {timeout: 1500});
+    await userEvent.type(input, 'zzz');
+    await waitFor(() => expect(within(panel).getAllByText('Nothing found').length).toBeGreaterThan(0), {timeout: 1500});
+  },
+};
+
 /** The count wording is translatable. */
 export const ResultCountTranslated: Story = {
   args: {resultsText: (n: number) => `${n} result${n === 1 ? '' : 's'} found`},

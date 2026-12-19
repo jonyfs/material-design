@@ -1,5 +1,5 @@
 import {expectStateLayers} from '../../testing/expectStateLayer';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Breadcrumbs} from './Breadcrumbs';
 import {narrow, narrowRtl} from './storyFrames';
@@ -97,6 +97,44 @@ export const ExpandKeepsFocus: Story = {
     more.click();
     await waitFor(() => expect(crumbLabels(canvasElement)).toHaveLength(7));
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Store'));
+  },
+};
+
+/** When the first revealed crumb is plain text (no `onPress`), focus skips it to the next revealed link. */
+export const ExpandSkipsPlainCrumb: Story = {
+  args: {items: longTrail.map((c) => (c.label === 'Store' ? {label: 'Store'} : c)), maxItems: 4},
+  play: async ({canvasElement}) => {
+    const more = await waitFor(() => within(canvasElement).getByRole('button'));
+    more.focus();
+    more.click();
+    await waitFor(() => expect(crumbLabels(canvasElement)).toHaveLength(7));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Products'));
+  },
+};
+
+/** When no revealed crumb is a link, focus is left where the browser puts it and nothing throws. */
+export const ExpandWithNoRevealedLink: Story = {
+  args: {items: longTrail.map((c, i) => (i === 0 || i === longTrail.length - 1 ? c : {label: c.label})), maxItems: 4},
+  play: async ({canvasElement}) => {
+    const more = await waitFor(() => within(canvasElement).getByRole('button'));
+    more.focus();
+    more.click();
+    await waitFor(() => expect(crumbLabels(canvasElement)).toHaveLength(7));
+    await expect(canvasElement.querySelectorAll('[role="link"]')).toHaveLength(1);
+    await expect(canvasElement.contains(document.activeElement) && document.activeElement?.getAttribute('role') === 'link').toBe(false);
+  },
+};
+
+/** Web: expanding with the mouse moves focus to the revealed crumb but paints no keyboard focus layer or ring on it:
+ *  the state layer shows focus only after keyboard input, as `:focus-visible` does. */
+export const MouseExpandShowsNoFocusRing: Story = {
+  args: {items: longTrail, maxItems: 4},
+  play: async ({canvasElement}) => {
+    const more = await waitFor(() => within(canvasElement).getByRole('button'));
+    await userEvent.click(more);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Store'));
+    await new Promise((r) => setTimeout(r, 100));
+    await expect((document.activeElement as HTMLElement).querySelector('[data-focus-ring]')).toBeNull();
   },
 };
 

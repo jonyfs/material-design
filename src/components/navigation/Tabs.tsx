@@ -50,7 +50,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const {colors, typescale} = useTheme();
   const [layouts, setLayouts] = React.useState<Record<string, {x: number; width: number}>>({});
   const active = activeKey ?? tabs[0]?.key;
-  /* The tab stop, and where the arrows step from: the selected tab, or the first one when activeKey matches none. */
+  /* The tab stop: the selected tab, or the first one when activeKey matches none. The arrows step from the focused tab (see onKeyDown). */
   const idx = tabStopIndex(tabs.map((t) => t.key), active);
   const lay = active === undefined ? undefined : layouts[active];
   const [barWidth, setBarWidth] = React.useState(0);
@@ -63,8 +63,16 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const onKeyDown = (e: any) => {
     const domDirection = elementDirection(e.currentTarget);
     const step = tabArrowStep(e.key, {domDirection, xs: tabs.map((t) => layouts[t.key]?.x), flag: I18nManager.isRTL});
+    /* Step from the tab that has focus: a parent that does not follow onChange leaves the selected tab (idx) behind,
+       and stepping from it would pin the arrows to one neighbour. idx when the target is not one of the tabs. */
+    const target0 = e.target;
+    const focusedAt = tabs.findIndex((t) => {
+      const n = nodes.current[t.key];
+      return !!n && (n === target0 || (typeof n.contains === 'function' && n.contains(target0)));
+    });
+    const from = focusedAt >= 0 ? focusedAt : idx;
     let next = -1;
-    if (step) next = (idx + step + tabs.length) % tabs.length;
+    if (step) next = (from + step + tabs.length) % tabs.length;
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = tabs.length - 1;
     const target = next < 0 ? undefined : tabs[next];

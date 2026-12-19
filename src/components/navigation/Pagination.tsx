@@ -6,6 +6,7 @@ import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {pageWindow, numberedRowFits} from './paginationWindow.js';
+import {useAnnounce} from './useAnnounce';
 
 export {pageWindow, numberedRowWidth, numberedRowFits} from './paginationWindow.js';
 
@@ -74,21 +75,21 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
      the screen, fall back to the summary form when the measured width cannot hold it. */
   const inline = !compact && numberedRowFits(avail, page, pageCount, siblings);
   const measure = (e: {nativeEvent: {layout: {width: number}}}) => setAvail(e.nativeEvent.layout.width);
-  if (!inline) {
-    return (
-      <View accessibilityRole="navigation" accessibilityLabel={L.navigation} onLayout={measure} style={[styles.row, style]}>
-        {prev}
-        {/* A polite live region: the summary is the only thing that changes on a page turn, so without it a screen-reader
-            user presses Next and hears nothing about where they are. */}
-        <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, styles.count, {color: colors.onSurface}]}>{L.summary(page, pageCount)}</Text>
-        {next}
-      </View>
-    );
-  }
+  const summary = L.summary(page, pageCount);
+  useAnnounce(summary);
+  /* One polite live region in both forms, at the same place in the tree, so it stays mounted when the row flips between
+     them (a region mounted together with its text is often not announced). In the summary form it is the visible
+     count; in the numbered form it is visually hidden, because the buttons already show the page but say nothing on
+     Next. iOS has no live regions: useAnnounce speaks the same text there. */
+  const region = (
+    <Text key="summary" accessibilityLiveRegion="polite"
+      style={inline ? styles.srOnly : [typescale.bodyMedium, styles.count, {color: colors.onSurface}]}>{summary}</Text>
+  );
   return (
     <View accessibilityRole="navigation" accessibilityLabel={L.navigation} onLayout={measure} style={[styles.row, style]}>
       {prev}
-      {pageWindow(page, pageCount, siblings).map((p, i) => p === 'gap' ? (
+      {region}
+      {inline ? pageWindow(page, pageCount, siblings).map((p, i) => p === 'gap' ? (
         <Text key={'g' + i} accessibilityElementsHidden aria-hidden style={[typescale.bodyMedium, styles.gap, {color: colors.onSurfaceVariant}]}>…</Text>
       ) : (
         <Pressable
@@ -106,7 +107,7 @@ export function Pagination({page, pageCount, onChange, siblings = 1, compact = f
           </View>
           </>)}
         </Pressable>
-      ))}
+      )) : null}
       {next}
     </View>
   );
@@ -123,4 +124,6 @@ const styles = StyleSheet.create({
   dot: {minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
   gap: {width: 24, textAlign: 'center'},
   count: {paddingHorizontal: 12, flexShrink: 1, textAlign: 'center'},
+  /* Out of the row's flow and invisible, still read: the row's width maths does not see it. */
+  srOnly: {position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden'},
 });

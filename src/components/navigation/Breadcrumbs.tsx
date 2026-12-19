@@ -1,9 +1,10 @@
 import React from 'react';
-import {View, Text, Pressable, I18nManager, StyleSheet} from '../../rn';
+import {View, Text, Pressable, I18nManager, StyleSheet, Platform, AccessibilityInfo, findNodeHandle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {Icon} from '../core/Icon';
+import {moveFocus} from './screenReader.js';
 
 /**
  * Where the current page sits in a hierarchy, with a way back up each level.
@@ -72,13 +73,14 @@ export function Breadcrumbs({items = [], maxItems = 4, lastIsCurrent = true, lab
   const shown: (Crumb | 'more')[] = collapse && first ? [first, 'more', ...items.slice(-2)] : items;
   /* Links by their index in `items`. Pressing "…" unmounts it, and focus would fall to the page body; so once the trail
      has expanded, focus goes to the first revealed crumb that is a link, else the next link to its right. When no
-     crumb after the root is a link there is nothing focusable to land on and focus is left where the browser puts it. */
+     crumb after the root is a link there is nothing focusable to land on and focus is left where the browser puts it.
+     On device `focus()` does not move the screen reader's cursor, so moveFocus sets accessibility focus there instead. */
   const links = React.useRef<Record<number, {focus?: () => void} | null>>({});
   React.useEffect(() => {
     if (!expanded) return;
     for (let i = 1; i < items.length; i++) {
       const node = links.current[i];
-      if (items[i]?.onPress && node?.focus) { node.focus(); return; }
+      if (items[i]?.onPress && node) { moveFocus(Platform.OS, node, {findNodeHandle, setAccessibilityFocus: (tag) => AccessibilityInfo.setAccessibilityFocus(tag)}); return; }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
