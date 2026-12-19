@@ -37,8 +37,7 @@ jobs:
     name: storybook-tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Non-required while it earns trust; drop this line after about two weeks of green runs.
-    continue-on-error: true
+    # Required on main (#229): a failing story test or a11y gate blocks the merge.
     strategy:
       fail-fast: false
       matrix:
