@@ -12,7 +12,7 @@ pnpm build-storybook   # static build; CI runs this on every pull request
 pnpm test              # scripts/run-tests.mjs: node:test over src/**/*.test.js and scripts/**/*.test.mjs, minus the Vitest suite Calendar.test.js and two timing-sensitive calendar-core cases (--test-skip-pattern)
 pnpm test-storybook    # every story as a browser test (Vitest + Playwright); run `pnpm exec playwright install chromium` once first, see docs/testing.md
 pnpm check:vendoring  # strict type-check of every component, src/theme and seam file a consumer copies, in a clean project; the KNOWN_FAILING allowlist is empty by default; see [README](README.md) "Vendoring" and [docs/vendoring.md](docs/vendoring.md); slower than pnpm test, run it when you touch any file listed by `pnpm check:vendoring --list` or a seam or helper named in docs/vendoring.md
-pnpm typecheck         # tsc --noEmit; required in CI and must stay at zero errors
+pnpm typecheck         # scripts/typecheck.mjs: tsc --noEmit on TypeScript 7 (the `typescript-7` alias); `typescript` stays 5.9 for docgen and vendoring; required in CI and must stay at 0 errors
 ```
 
 Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006, so a silent port change breaks the MCP link. If 6006 is busy, free it. Run Storybook CLI tools with `pnpm exec storybook ...` (after `pnpm install`), not a global install.
