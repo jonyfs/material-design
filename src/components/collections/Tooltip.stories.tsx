@@ -244,3 +244,38 @@ export const LongPressStaysOpen: Story = {
     });
   },
 };
+
+/** The rich tooltip can leave the tree while one of its actions has focus: here its action hides it. */
+function UnmountDemo(props: React.ComponentProps<typeof Tooltip>) {
+  const {open, tooltipId, triggerProps, contentProps} = useTooltipTrigger();
+  const [shown, setShown] = React.useState(true);
+  return (
+    <View style={{alignItems: 'flex-start', gap: 8, padding: 48}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Favorite" style={{padding: 12}} {...triggerProps}>
+        <ThemedText>Favorite</ThemedText>
+      </Pressable>
+      <ThemedText>{'tooltip open: ' + (open ? 'yes' : 'no')}</ThemedText>
+      {shown ? <Tooltip {...props} open={open} id={tooltipId} {...contentProps} actions={[{label: 'Hide tips', onPress: () => setShown(false)}]} /> : null}
+    </View>
+  );
+}
+
+/**
+ * #338: removing a focused element fires no blur, so an action that unmounts the tooltip under the keyboard focus
+ * would leave `within` set and the trigger's tooltip open with nothing on screen. The content resets it as it goes.
+ */
+export const UnmountUnderFocusCloses: Story = {
+  args: {variant: 'rich', subhead: 'Favorites', children: 'Saved items appear in your library.'},
+  render: (args) => <UnmountDemo {...args} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expectTabOrder(canvasElement, [c.getByRole('button', {name: 'Favorite'})]);
+    const tip = await c.findByRole('dialog', {name: 'Favorites'});
+    const action = within(tip).getByRole('button', {name: 'Hide tips'});
+    await userEvent.tab();
+    await waitFor(() => expect(document.activeElement).toBe(action));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(c.queryByRole('dialog', {name: 'Favorites'})).toBeNull());
+    await waitFor(() => expect(c.getByText('tooltip open: no')).toBeInTheDocument());
+  },
+};
