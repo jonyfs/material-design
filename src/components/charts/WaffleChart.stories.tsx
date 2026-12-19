@@ -60,6 +60,17 @@ export const NarrowContainer: Story = {
   },
 };
 
+/** Padding on `style` is not room for the grid: with 20px each side in a 160px box, the grid fits the 120px inside. */
+export const PaddedNarrowContainer: Story = {
+  render: (args) => <View style={{width: 160}}><WaffleChart {...args} style={{padding: 20}} /></View>,
+  play: async ({canvasElement}) => {
+    const svg = canvasElement.querySelector('svg')!;
+    const box = (canvasElement.querySelector('[role="img"]') as HTMLElement).getBoundingClientRect();
+    await waitFor(() => expect(svg.getBoundingClientRect().width).toBeLessThanOrEqual(120));
+    await expect(svg.getBoundingClientRect().right).toBeLessThanOrEqual(box.right - 20 + 0.5);
+  },
+};
+
 /** Each part is named in a legend: colour alone could not say which square is which. */
 export const WaffleLegend: Story = {
   args: {slices: [{label: 'Done', value: 50}, {label: 'In progress', value: 30}, {label: 'Blocked', value: 20}]},
