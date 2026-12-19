@@ -14,6 +14,7 @@ import {SegmentedButton} from '../../components/navigation/SegmentedButton';
 import {Tabs} from '../../components/navigation/Tabs';
 import {Grade} from '../../components/charts/Grade';
 import {BigNumberChart} from '../../components/charts/TimelineChart';
+import {ColorSwatchPicker} from '../../components/forms/ColorSwatchPicker';
 import {ScreenScroll, useAppNav, WithOverlay} from '../_shared';
 import {useCtl, useL, useToast, useSim, sim, deepEqual} from './store';
 import {stamp} from './fmt';
@@ -180,4 +181,17 @@ export const orderOpenCount = (s: ReturnType<typeof sim.createState>) => s.sales
 export function Heading({children}: {children: React.ReactNode}) {
   const {colors, typescale} = useTheme();
   return <Text accessibilityRole="header" style={[typescale.titleSmall, {color: colors.onSurface}]}>{children}</Text>;
+}
+
+type SwatchRole = 'primary' | 'secondary' | 'tertiary' | 'error';
+/** A colour picker over theme roles. The choice is stored as the role, so it follows the theme and dark mode; the
+    picker gets the role's colour, because a role name such as 'primary' is not a CSS colour and drew a transparent dot. */
+export function RoleSwatchPicker({label, value, onChange, roles}: {label: string; value: string; onChange: (role: SwatchRole) => void; roles: {role: SwatchRole; name: string}[]}) {
+  const {colors} = useTheme();
+  const known = roles.find((r) => r.role === value);
+  return (
+    <ColorSwatchPicker label={label} value={known ? colors[known.role] : undefined}
+      onChange={(c) => { const r = roles.find((x) => colors[x.role] === c); if (r) onChange(r.role); }}
+      swatches={roles.map((r) => ({value: colors[r.role], name: r.name}))} />
+  );
 }
