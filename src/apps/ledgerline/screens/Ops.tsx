@@ -30,7 +30,6 @@ import {TimeSlotPicker} from '../../../components/forms/TimeSlotPicker';
 import {BusinessHoursEditor} from '../../../components/forms/BusinessHoursEditor';
 import {Rating} from '../../../components/forms/Rating';
 import {ChipInput} from '../../../components/forms/ChipInput';
-import {ColorSwatchPicker} from '../../../components/forms/ColorSwatchPicker';
 import {DatePicker} from '../../../components/expressive/DatePicker';
 import {ShortNavigationBar} from '../../../components/expressive/ShortNavigationBar';
 import {Breadcrumbs} from '../../../components/navigation/Breadcrumbs';
@@ -44,7 +43,7 @@ import {sim, useSimView, useCtl, useSim, useL, deepEqual} from '../store';
 import {CopyableText} from '../../../components/core/CopyableText';
 import {FittedText} from '../../../components/core/FittedText';
 import {ListDetailLayout} from '../../../components/navigation/ListDetailLayout';
-import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading} from '../ui';
+import {Page, HubTabs, useTab, Section, Muted, Body, StatusChip, DataTable, Filters, Heading, RoleSwatchPicker} from '../ui';
 import {stockRows} from '../selectors';
 import {usd, stamp, dayLabel, isoDay, isoTime, parseCents} from '../fmt';
 
@@ -275,7 +274,7 @@ export function ProductDetail({route}: {route?: unknown}) {
         <Body>{`${p.sku}, ${p.cat}. Cost ${usd(p.cost)}, price ${usd(p.price)}. On hand ${sim.onHand(s, p.sku)}, free ${sim.available(s, p.sku)}, reorder at ${p.reorder}.`}</Body>
         {sim.available(s, p.sku) < p.reorder ? <Banner tone="warning">Below the reorder point. A purchase order is raised automatically.</Banner> : null}
         <Rating value={4} readOnly label="Turnover rating" />
-        <ColorSwatchPicker label="Shelf label colour" value={color} onChange={setColor} swatches={[{value: 'primary', name: 'Blue'}, {value: 'secondary', name: 'Grey'}, {value: 'tertiary', name: 'Rose'}, {value: 'error', name: 'Red'}]} />
+        <RoleSwatchPicker label="Shelf label colour" value={color} onChange={setColor} roles={[{role: 'primary', name: 'Blue'}, {role: 'secondary', name: 'Grey'}, {role: 'tertiary', name: 'Rose'}, {role: 'error', name: 'Red'}]} />
       </Section>
       <Section title="Price history (illustrative sample)"><LineChart labels={history.map((_, i) => `W${i + 1}`)} series={[{label: 'Price', data: history}]} height={150} unit=" USD" title="Price" accessibilityLabel="Price over twelve weeks" /></Section>
       <Section title="Stock by lot">

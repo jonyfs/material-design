@@ -260,7 +260,8 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
   const low = band?.low || [], high = band?.high || [];
-  const n = Math.max(low.length, high.length, 2);
+  /* No floor of 2: one sample has one label. The scale and the label pitch already guard n - 1 against zero. */
+  const n = Math.max(low.length, high.length);
   /* Position, not a proportion: the domain fits the band (and its mid line). Zero forced in drew a band around
      1000 as a sliver at the top of the plot. */
   const [lo, hi] = U.paddedDomain([...low, ...high, ...(band?.mid || [])]);

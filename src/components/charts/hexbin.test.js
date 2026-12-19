@@ -43,3 +43,21 @@ test('a point lands in a cell near it', () => {
 test('no points, no cells', () => {
   assert.deepEqual(hexBins([], box), []);
 });
+
+test('an inside point goes to the hexagon that contains it: the nearest centre, not a rectangular nearest', () => {
+  // Every lattice centre of the box; the hexagon around a centre is exactly the set of points nearest to it.
+  const dy = box.radius * 1.5, centres = [];
+  for (let row = 0; box.radius + row * dy + box.radius <= box.height + 1e-9; row++) {
+    const x0 = dx / 2 + (row % 2 ? dx / 2 : 0);
+    for (let col = 0; x0 + col * dx + dx / 2 <= box.width + 1e-9; col++) centres.push([x0 + col * dx, box.radius + row * dy]);
+  }
+  const nearest = (p) => Math.min(...centres.map(([x, y]) => Math.hypot(x - p.px, y - p.py)));
+  // Inside points only: past the last whole cell an edge point is clamped on purpose.
+  const inside = [];
+  for (let x = dx; x <= box.width - dx; x += 1.7) for (let y = 2 * box.radius; y <= box.height - 2 * box.radius; y += 1.3) inside.push({px: x, py: y});
+  for (const p of inside) {
+    const [c] = hexBins([p], box);
+    const d = Math.hypot(c.cx - p.px, c.cy - p.py);
+    assert.ok(d <= nearest(p) + 1e-6, `point (${p.px.toFixed(1)}, ${p.py.toFixed(1)}) went to a centre ${d.toFixed(2)} away; the nearest is ${nearest(p).toFixed(2)}`);
+  }
+});

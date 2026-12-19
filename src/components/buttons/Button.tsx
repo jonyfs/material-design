@@ -123,6 +123,9 @@ export function Button({
     text: {container: 'transparent', content: colors.primary},
   };
   const skin = skins[variant] || skins.filled;
+  /* M3 lifts a button on hover: elevated from level 1 to 2, filled and tonal from 0 to 1; outlined and text have no
+     hover elevation. Hover only arrives under react-native-web, so on device the button keeps its resting elevation. */
+  const hoverLift = variant === 'elevated' ? elevation.level2 : variant === 'filled' || variant === 'tonal' ? elevation.level1 : null;
   const hasContainer = skin.container !== 'transparent';
 
   /* Disabled colours are the on-surface role at fixed opacities rather than a grey, so they stay
@@ -162,7 +165,7 @@ export function Button({
       {...webProps(webAria({disabled: disabled || undefined}))}
       hitSlop={disabled ? undefined : slop}
       {...rest}
-      style={() => [
+      style={({hovered, pressed}: PressState) => [
         styles.root,
         {
           minHeight: s.height,
@@ -174,6 +177,8 @@ export function Button({
         outline ? outline.root : null,
         /* M3 keeps the resting elevation while pressed; the state layer carries the press. */
         skin.shadow && !disabled ? skin.shadow : null,
+        /* After the resting shadow so it wins; a press drops it back to rest, and a disabled button never lifts. */
+        hoverLift && !disabled && hovered && !pressed ? hoverLift : null,
         /* Alignment belongs to the component, not to each caller. `styles.root` hard-codes
            `justifyContent: 'center'`, and because that is a base style no `style` prop could reliably
            override it through the template's CSS-string attribute: `justify-content` was mapped onto

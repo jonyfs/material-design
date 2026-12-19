@@ -60,6 +60,29 @@ export const NarrowContainer: Story = {
   },
 };
 
+/** Padding on `style` is not room for the grid: with 20px each side in a 160px box, the grid fits the 120px inside. */
+export const PaddedNarrowContainer: Story = {
+  render: (args) => <View style={{width: 160}}><WaffleChart {...args} style={{padding: 20}} /></View>,
+  play: async ({canvasElement}) => {
+    const svg = canvasElement.querySelector('svg')!;
+    const box = (canvasElement.querySelector('[role="img"]') as HTMLElement).getBoundingClientRect();
+    await waitFor(() => expect(svg.getBoundingClientRect().width).toBeLessThanOrEqual(120));
+    await expect(svg.getBoundingClientRect().right).toBeLessThanOrEqual(box.right - 20 + 0.5);
+  },
+};
+
+/** Empty, the grid's room is measured inside the root's padding too, so the placeholder keeps the height the grid
+    would have (cell 9 in 120 of room: 10 rows of 9 with 3 gaps = 117), not the height measured across the padding. */
+export const EmptyPaddedStyle: Story = {
+  args: {slices: []},
+  render: (args) => <View style={{width: 160}}><WaffleChart {...args} style={{padding: 20}} /></View>,
+  play: async ({canvasElement, args}) => {
+    await expectEmptyRoot(canvasElement, args.title);
+    const empty = within(canvasElement).getByText('No data to show').parentElement!;
+    await waitFor(() => expect(empty.getBoundingClientRect().height).toBe(117));
+  },
+};
+
 /** Each part is named in a legend: colour alone could not say which square is which. */
 export const WaffleLegend: Story = {
   args: {slices: [{label: 'Done', value: 50}, {label: 'In progress', value: 30}, {label: 'Blocked', value: 20}]},

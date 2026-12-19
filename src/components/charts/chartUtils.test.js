@@ -1,7 +1,7 @@
 // Series dash patterns and the dash attribute the charts derive from them (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seriesDash, dashAttr, quantile, SERIES_DASH, localIsoDate} from './chartUtils.js';
+import {seriesDash, dashAttr, quantile, SERIES_DASH, localIsoDate, edgeInsets} from './chartUtils.js';
 
 test('dashAttr spreads nothing for a solid series and a strokeDasharray for a dashed one', () => {
   assert.deepEqual(dashAttr(0), {});
@@ -126,4 +126,26 @@ test('paddedDomain never returns an empty or non-finite range', () => {
   }
   const [lo, hi] = paddedDomain([5]);
   assert.ok(lo < 5 && hi > 5);
+});
+
+test('edgeInsets: each edge is inset only by the marks near it', () => {
+  // One huge bubble in the middle and small ones at the ends: the middle one fits without any inset.
+  const marks = [{t: 0.05, r: 5}, {t: 0.5, r: 30}, {t: 0.95, r: 5}];
+  const [lo, hi] = edgeInsets(marks, 300);
+  assert.ok(lo < 6 && hi < 6, `insets ${lo}, ${hi} should come from the small end bubbles, not the 30px one`);
+  // Every mark fits whole between the insets.
+  const span = 300 - lo - hi;
+  for (const {t, r} of marks) assert.ok(lo + t * span - r >= -1e-6 && lo + t * span + r <= 300 + 1e-6, `t ${t} r ${r}`);
+});
+
+test('edgeInsets: a big bubble at one edge insets that edge only', () => {
+  const marks = [{t: 0, r: 20}, {t: 1, r: 4}];
+  const [lo, hi] = edgeInsets(marks, 200);
+  assert.ok(Math.abs(lo - 20) < 1e-6 && Math.abs(hi - 4) < 1e-6, `insets ${lo}, ${hi}`);
+});
+
+test('edgeInsets: no marks, no inset; marks bigger than the length never leave a negative span', () => {
+  assert.deepEqual(edgeInsets([], 100), [0, 0]);
+  const [lo, hi] = edgeInsets([{t: 0.5, r: 80}], 100);
+  assert.ok(lo >= 0 && hi >= 0 && lo + hi <= 100, `insets ${lo}, ${hi}`);
 });

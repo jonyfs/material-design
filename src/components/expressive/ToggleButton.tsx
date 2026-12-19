@@ -85,6 +85,17 @@ export function ToggleButton({
       })
     : icon;
 
+  const box = [
+    styles.root,
+    {height: s.height, paddingHorizontal: s.paddingHorizontal, borderRadius: radius, backgroundColor: skin.c},
+    skin.border ? {borderWidth: 1, borderColor: skin.border} : null,
+    disabled ? {opacity: 0.38} : null,
+    style,
+  ];
+  /* The touch target is placed inside the border, so its inset reads the resolved border width (the outline, or one
+     set on `style`), as Button reads its outline width; a hard-coded 1 left a thicker outline short of 48dp. */
+  const border = (StyleSheet.flatten(box as never) as {borderWidth?: number}).borderWidth ?? 0;
+
   return (
     <Pressable
       onPress={() => onChange?.(!selected)}
@@ -94,16 +105,10 @@ export function ToggleButton({
       {...webProps(webAria({pressed: selected, disabled: disabled || undefined}))}
       accessibilityLabel={accessibilityLabel}
       hitSlop={disabled ? undefined : slop}
-      style={[
-        styles.root,
-        {height: s.height, paddingHorizontal: s.paddingHorizontal, borderRadius: radius, backgroundColor: skin.c},
-        skin.border ? {borderWidth: 1, borderColor: skin.border} : null,
-        disabled ? {opacity: 0.38} : null,
-        style,
-      ]}>
+      style={box}>
       {({pressed, hovered, focused}: {pressed: boolean; hovered?: boolean; focused?: boolean}) => (
         <>
-          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
+          {!disabled ? <TouchTarget slop={slop} border={border} /> : null}
           <StateLayer color={skin.t} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           {tintedIcon}
           {children ? <Text style={[styles.label, textFace(theme), {fontSize: s.fontSize, color: skin.t}]}>{children}</Text> : null}
