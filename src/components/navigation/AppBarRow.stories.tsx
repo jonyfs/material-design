@@ -32,7 +32,7 @@ export const AllFit: Story = {args: {actions: actions.slice(0, 3)}};
 export const Rtl: Story = {decorators: [rtl]};
 export const CustomOverflowLabel: Story = {args: {labels: {overflow: 'More options'}}};
 
-/** Web: choosing an overflow item from the keyboard runs it, closes the menu and hands focus back to the overflow button,
+/** Web: choosing an overflow item from the keyboard (Enter opens, the arrows move, Enter runs) runs it, closes the menu and hands focus back to the overflow button,
  *  and the Enter that chose it does not reopen the menu on the button (#220). Escape does the same without running anything. */
 export const OverflowFocusReturn: Story = {
   args: {actions: actions.map((a) => (a.key === 'delete' ? {...a, onPress: fn()} : a))},
@@ -42,8 +42,12 @@ export const OverflowFocusReturn: Story = {
     const del = args.actions.find((a) => a.key === 'delete')!.onPress as ReturnType<typeof fn>;
     more.focus();
     await userEvent.keyboard('{Enter}');
+    /* Keyboard only: the menu opens with focus on its first item, and ArrowDown skips the disabled Share and wraps
+       back to Delete, so the item is reached the way a keyboard user reaches it, never by a programmatic focus(). */
     const item = await canvas.findByRole('menuitem', {name: 'Delete'});
-    item.focus();
+    await waitFor(() => expect(item).toHaveFocus());
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(item).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
     await expect(del).toHaveBeenCalledTimes(1);

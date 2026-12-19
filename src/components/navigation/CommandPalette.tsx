@@ -5,6 +5,7 @@ import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
+import {useAnnounce} from './useAnnounce';
 
 /**
  * ⌘K — jump to any screen or run any command by typing.
@@ -24,26 +25,63 @@ export interface CommandPaletteProps {
   open: boolean;
   onClose?: () => void;
   commands: Command[];
+  /** The words the palette says. An app passes its own translations. Wins over the single props below. */
+  labels?: Partial<CommandPaletteLabels>;
+  /** @deprecated Use `labels.placeholder`. */
   placeholder?: string;
+  /** @deprecated Use `labels.empty`. */
   emptyText?: string;
-  /** Accessible name of the backdrop button that closes the palette. */
+  /** @deprecated Use `labels.close`. */
   closeLabel?: string;
-  /** Accessible name of the palette dialog. */
+  /** @deprecated Use `labels.dialog`. */
   label?: string;
-  /** Visible hint for the key that closes the palette. */
+  /** @deprecated Use `labels.escapeHint`. */
   escapeHint?: string;
-  /** Text announced (politely) for the number of matching commands while typing. Default: "1 command", "N commands". */
+  /** @deprecated Use `labels.results`. */
   resultsText?: (count: number) => string;
   style?: object;
 }
 
-const defaultResultsText = (n: number) => (n === 1 ? '1 command' : n + ' commands');
+export interface CommandPaletteLabels {
+  /** Placeholder of the search field. */
+  placeholder: string;
+  /** Shown, and announced, when no command matches. */
+  empty: string;
+  /** Accessible name of the backdrop button that closes the palette. */
+  close: string;
+  /** Accessible name of the palette dialog. */
+  dialog: string;
+  /** Visible hint for the key that closes the palette. Hidden from assistive tech: the dialog closes on Escape anyway. */
+  escapeHint: string;
+  /** Announced (politely) for the number of matching commands once typing pauses. */
+  results: (count: number) => string;
+}
+
+const DEFAULT_LABELS: CommandPaletteLabels = {
+  placeholder: 'Search commands',
+  empty: 'No matching commands',
+  close: 'Close command palette',
+  dialog: 'Command palette',
+  escapeHint: 'Esc',
+  results: (n) => (n === 1 ? '1 command' : n + ' commands'),
+};
+/* The live region waits this long after the last keystroke, so a screen reader hears one count per pause in typing. */
+const ANNOUNCE_DELAY = 300;
 const srOnly = {position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden'} as const;
 const fold = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let uid = 0;
 
-export function CommandPalette({open, onClose, commands = [], placeholder = 'Search commands', emptyText = 'No matching commands', closeLabel = 'Close command palette', label = 'Command palette', escapeHint = 'Esc', resultsText = defaultResultsText, style}: CommandPaletteProps) {
+export function CommandPalette({open, onClose, commands = [], labels, placeholder, emptyText, closeLabel, label, escapeHint, resultsText, style}: CommandPaletteProps) {
   const {colors, typescale, shape, elevation} = useTheme();
+  /* `labels` first, then the deprecated single props, then the defaults. */
+  const L: CommandPaletteLabels = {
+    placeholder: labels?.placeholder ?? placeholder ?? DEFAULT_LABELS.placeholder,
+    empty: labels?.empty ?? emptyText ?? DEFAULT_LABELS.empty,
+    close: labels?.close ?? closeLabel ?? DEFAULT_LABELS.close,
+    dialog: labels?.dialog ?? label ?? DEFAULT_LABELS.dialog,
+    escapeHint: labels?.escapeHint ?? escapeHint ?? DEFAULT_LABELS.escapeHint,
+    results: labels?.results ?? resultsText ?? DEFAULT_LABELS.results,
+  };
   const [q, setQ] = React.useState('');
   const [hi, setHi] = React.useState(0);
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
@@ -59,6 +97,15 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
   useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
   const f = fold(q.trim());
   const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
+  /* The live region's text follows the query only once typing pauses; cleared at once when the query is. */
+  const status = f ? (list.length ? L.results(list.length) : L.empty) : '';
+  const [said, setSaid] = React.useState('');
+  React.useEffect(() => {
+    if (!open || !status) { setSaid(''); return; }
+    const t = setTimeout(() => setSaid(status), ANNOUNCE_DELAY);
+    return () => clearTimeout(t);
+  }, [status, open]);
+  useAnnounce(said);
   // Keyboard moves scroll only as far as needed to show the active row. Positions are measured at the moment of the
   // move (not cached), so a row that moves without changing size is still found on web. Pointer moves do not scroll.
   React.useEffect(() => {
@@ -94,18 +141,18 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
     <View style={styles.scrim}>
       {/* The scrim token at the M3 32% scrim opacity, as Dialog does; the panel stays opaque. */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, {backgroundColor: colors.scrim, opacity: 0.32}]} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} tabIndex={-1} />
-      <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label={label}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={L.close} tabIndex={-1} />
+      <View ref={panelRef} accessibilityRole="dialog" aria-modal aria-label={L.dialog}
         style={[styles.panel, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, elevation.level3, style]}>
         <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]}>
           <Icon name="search" size={22} color={colors.onSurfaceVariant} />
           {/* No ring: the palette is modal, this is its only field and it is focused on open; the
               header's divider and the caret mark it. A 3dp ring inside the header doubled the frame. */}
           <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); setByKey(true); }} onKeyPress={onKey}
-            placeholder={placeholder} placeholderTextColor={colors.onSurfaceVariant}
+            placeholder={L.placeholder} placeholderTextColor={colors.onSurfaceVariant}
             role="combobox" aria-expanded aria-controls={id} aria-activedescendant={list[hi] ? id + '-' + hi : undefined}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
-          <Text style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{escapeHint}</Text>
+          <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{L.escapeHint}</Text>
         </View>
         <ScrollView ref={scroller} onScroll={(e: {nativeEvent: {contentOffset: {y: number}}}) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>
           {list.length ? list.map((c, i) => {
@@ -126,11 +173,12 @@ export function CommandPalette({open, onClose, commands = [], placeholder = 'Sea
                 </Pressable>
               </React.Fragment>
             );
-          }) : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, padding: 16}]}>{emptyText}</Text>}
+          }) : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, padding: 16}]}>{L.empty}</Text>}
         </ScrollView>
         {/* One polite region, mounted with the panel: the count while a query is typed, the empty text when nothing
-            matches. A region mounted together with its text (the empty state used to be one) is often not announced. */}
-        <Text accessibilityLiveRegion="polite" style={srOnly}>{f ? (list.length ? resultsText(list.length) : emptyText) : ''}</Text>
+            matches. A region mounted together with its text (the empty state used to be one) is often not announced.
+            iOS has no live regions, so useAnnounce speaks the same text there. */}
+        <Text accessibilityLiveRegion="polite" style={srOnly}>{said}</Text>
       </View>
     </View>
   );
