@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {neonState} from './neon-skin.js';
 
 /**
  * Card with asymmetric corners and glow in its own accent colour.
@@ -55,10 +56,12 @@ export function NeonCard({
   /* iOS and the web read shadowColor and give a true coloured glow. Android draws shadows only from
      `elevation`, which is never set here, so it shows no glow and the 1px accent border (the same on
      every platform) carries the edge: no grey smudge where a glow was intended. */
+  /* A disabled interactive card is drawn at the M3 38% disabled opacity and stops glowing. */
+  const {opacity, shadowOpacity} = neonState({interactive, disabled});
   const glow = {
     shadowColor: tint,
     shadowOffset: {width: 0, height: 0},
-    shadowOpacity: 0.55,
+    shadowOpacity,
     shadowRadius: 16,
   };
 
@@ -67,6 +70,7 @@ export function NeonCard({
     {backgroundColor: colors.surfaceContainerLow, borderColor: tint},
     diagonal(alt),
     glow,
+    {opacity},
     style,
   ];
 
