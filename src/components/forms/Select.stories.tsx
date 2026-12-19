@@ -2,7 +2,7 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
-import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
@@ -238,7 +238,8 @@ export const DescribedByError: Story = {
 function OddTokens({children}: {children: React.ReactNode}) {
   const theme = useTheme();
   const typescale = {...theme.typescale, bodyLarge: {...theme.typescale.bodyLarge, fontSize: 20, lineHeight: 28}, bodySmall: {...theme.typescale.bodySmall, fontSize: 14, lineHeight: 20}};
-  return <ThemeContext.Provider value={{...theme, typescale, shape: {...theme.shape, extraSmall: 10}} as any}>{children}</ThemeContext.Provider>;
+  const override: Theme = {...theme, typescale, shape: {...theme.shape, extraSmall: 10}};
+  return <ThemeContext.Provider value={override}>{children}</ThemeContext.Provider>;
 }
 /** The field, its menu and its text follow the theme: `shape.extraSmall` for the corners, `typescale.bodyLarge` for the value and options, `bodySmall` for the label and supporting text. */
 export const ThemeTokens: Story = {

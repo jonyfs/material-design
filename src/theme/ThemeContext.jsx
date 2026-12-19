@@ -20,7 +20,8 @@ import tokens, {palette} from './tokens';
  * exports on the window namespace, so card and UI-kit files read the theme with
  * `React.useContext(ThemeContext)`. Code that imports this module normally keeps using `useTheme()`.
  */
-export const ThemeContext = React.createContext(null);
+/** @type {React.Context<Theme | null>} The resolved theme, or null outside a provider (then `useTheme` falls back). */
+export const ThemeContext = React.createContext(/** @type {Theme | null} */ (null));
 
 /* Hoisted, not built per call: `useTheme` returns this when no provider is mounted, and a fresh
    object each time would break every consumer that puts the theme (or a slice of it) in a dependency
