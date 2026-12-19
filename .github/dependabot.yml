@@ -10,6 +10,17 @@ updates:
         patterns:
           - storybook
           - "@storybook/*"
+    ignore:
+      # `typescript` stays on 5.x: Storybook docgen (react-docgen-typescript), the vendoring parser and the
+      # consumer check need the JavaScript compiler API, which TypeScript 7 does not ship. Bumping it to 7
+      # silently breaks the docgen props tables (#199, #222). 6.x is held back too, so the vendoring
+      # consumer check keeps proving 5.x. Keep 5.x patch and minor updates.
+      - dependency-name: typescript
+        versions: [">= 6"]
+      # `typescript-7` (npm alias of typescript@7.x) runs `pnpm typecheck`: take 7.x minor and patch updates,
+      # but a new major is a deliberate move, not a bot bump.
+      - dependency-name: typescript-7
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

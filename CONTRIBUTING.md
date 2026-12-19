@@ -20,6 +20,12 @@ pnpm test
 pnpm build-storybook
 ```
 
+`pnpm typecheck` runs TypeScript 7 (the `typescript-7` alias of `typescript@7.0.2`, see
+`scripts/typecheck.mjs`). The `typescript` package itself stays on 5.9.3 on purpose: TypeScript 7
+ships no classic JavaScript compiler API (only an unstable new one), and Storybook's docgen (react-docgen-typescript), the vendoring
+parser and the vendoring consumer check (`pnpm check:vendoring`, which proves consumers on 5.9) all
+need it. Do not bump `typescript` to 7 until Storybook's docgen supports it (#199).
+
 ## Adding or changing a component
 
 1. Branch from `main` (`feat/<name>` or `stories/<area>`).
