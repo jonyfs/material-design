@@ -79,7 +79,14 @@ export function useModalFocus(
     const prev = document.activeElement as HTMLElement | null;
     /* A trapping surface is a programmatic focus target: a click on its own text then focuses the surface instead
        of dropping focus to the page body, where Tab would leave the modal and Escape would reach nobody (#227). */
-    if (trap && !node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+    /* Only an attribute this effect added is removed in its cleanup: a caller's own tabindex stays (#338). */
+    let addedTabIndex = false;
+    const makeFocusable = () => {
+      if (node.hasAttribute('tabindex')) return;
+      node.setAttribute('tabindex', '-1');
+      addedTabIndex = true;
+    };
+    if (trap) makeFocusable();
     const list = () =>
       (Array.from(node.querySelectorAll(FOCUSABLE)) as HTMLElement[]).filter(
         (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]'),
@@ -88,7 +95,7 @@ export function useModalFocus(
       const first = (initialFocusRef && initialFocusRef.current) || list()[0];
       if (first) first.focus({preventScroll: true});
       else {
-        if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+        makeFocusable();
         node.focus({preventScroll: true});
       }
     }
@@ -99,7 +106,9 @@ export function useModalFocus(
         dismiss.current();
         return;
       }
-      if (e.key !== 'Tab' || !trap) return;
+      /* A modal rendered inside this one's DOM (not portaled) already handled the Tab: acting on it again would
+         move focus a second time, out of the inner surface (#338). */
+      if (e.key !== 'Tab' || !trap || e.defaultPrevented) return;
       const f = list();
       if (!f.length) {
         e.preventDefault();
@@ -131,6 +140,8 @@ export function useModalFocus(
            inside the leaving node: never taken from a control the user moved to. No timer. */
         pending.current = {prev, node, mine};
       }
+      /* After the hand-back: removing the attribute from a focused node would drop focus to the body. */
+      if (addedTabIndex) node.removeAttribute('tabindex');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

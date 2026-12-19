@@ -57,4 +57,16 @@ export const GaugeEmpty: Story = {render: () => <GaugeChart />};
 
 export const Legend: Story = {render: () => <ChartLegend series={[{label: 'Direct', value: '38%'}, {label: 'Search', value: '27%'}, {label: 'Social', value: '18%'}]} />};
 export const LegendColorOnly: Story = {render: () => <ChartLegend distinguishBy="color" series={[{label: 'Direct'}, {label: 'Search'}, {label: 'Social'}]} />};
+/** `swatch="square"` for charts whose marks are squares (waffle): the key matches the mark's shape. */
+export const LegendSquare: Story = {
+  render: () => <ChartLegend distinguishBy="color" swatch="square" series={[{label: 'Done'}, {label: 'Blocked'}]} />,
+  play: async ({canvasElement}) => {
+    const items = within(canvasElement).getAllByRole('listitem');
+    await expect(items).toHaveLength(2);
+    for (const item of items) {
+      await expect(item.querySelector('svg rect')).not.toBeNull();
+      await expect(item.querySelector('svg path')).toBeNull();
+    }
+  },
+};
 export const LegendEmpty: Story = {render: () => <ChartLegend series={[]} />};

@@ -5,7 +5,7 @@ import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {outlineStyles} from './outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -89,9 +89,11 @@ export function IconButton({
      the container changes under the same icon, so a colour picked for the unselected container (say
      primary on surfaceContainerHighest) would vanish on the selected one (primary on primary). */
   const callerColor = !selected || selectedIcon ? (glyph as IconElement | undefined)?.props?.color : undefined;
+  /* One resolved colour for the glyph and the state layer, so hovering a caller-coloured icon tints in its hue. */
+  const content = callerColor ?? skin.content;
   const tinted = React.isValidElement(glyph)
     ? React.cloneElement(glyph as IconElement, {
-        color: disabled ? colors.onSurface : callerColor ?? skin.content,
+        color: disabled ? colors.onSurface : content,
         size: (glyph as IconElement).props.size ?? Math.round(size * 0.6),
       })
     : glyph;
@@ -135,7 +137,7 @@ export function IconButton({
           {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
-            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
+            <StateLayer color={content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           ) : null}
           <View style={{opacity: disabled ? state.disabledContent : 1}}>{tinted}</View>
         </>

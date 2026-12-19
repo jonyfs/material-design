@@ -82,3 +82,27 @@ export const RovingFocus: Story = {
     await expect(stops()).toEqual([days[4]]);
   },
 };
+
+/** A pointer (or script) focus on a closed day does not take the group's tab stop away: the closed day is skipped,
+ *  so the chosen day stays the one tab stop and Tab still reaches the strip. */
+export const ClosedDayFocus: Story = {
+  args: {selected: '2030-01-18'},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const days = c.getAllByRole('radio');
+    const stops = () => days.filter((d) => d.getAttribute('tabindex') === '0');
+    days[6]!.focus();
+    await expect(days[6]).toHaveFocus();
+    /* Let the focus handler's state update render before reading the tab stops. */
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(stops()).toEqual([days[4]]);
+  },
+};
+
+/** The radiogroup takes its accessible name from `accessibilityLabel`. */
+export const Named: Story = {
+  args: {accessibilityLabel: 'Appointment day'},
+  play: async ({canvasElement}) => {
+    await expect(await within(canvasElement).findByRole('radiogroup', {name: 'Appointment day'})).toBeTruthy();
+  },
+};

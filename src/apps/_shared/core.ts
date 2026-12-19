@@ -26,6 +26,7 @@ export const layout = unwrap<{
   appLayout(width: number): AppLayout;
   deviceWidth(d: Device): number | undefined;
   deviceHeight(d: Device): number | undefined;
+  scrubPer(count: number, per: number, width: number, min?: number): number;
 }>(LayoutModule);
 export const nav = unwrap<{
   initNav(sections: string[]): NavState;

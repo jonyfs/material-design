@@ -170,6 +170,17 @@ export function Tooltip({
 }: TooltipProps) {
   const {colors, elevation, typescale} = useTheme();
   const {mounted, fade} = useOverlayMotion(open, 'hint');
+  /* Removing a focused element fires no blur. If the rich content leaves the tree (the caller unmounts it, or it
+     stops rendering) while one of its actions has focus, report the focus as gone, or the trigger hook keeps
+     `within` set and the tooltip open with nothing on screen (#338). */
+  const focusInside = React.useRef(false);
+  const focusOut = React.useRef(onFocusOut);
+  focusOut.current = onFocusOut;
+  React.useEffect(() => () => {
+    if (!focusInside.current) return;
+    focusInside.current = false;
+    focusOut.current?.();
+  }, [mounted, variant]);
   if (!mounted) return null;
   const offset = OFFSET[placement];
   const hover = webProps({onMouseEnter: onHoverIn, onMouseLeave: onHoverOut});
@@ -199,7 +210,10 @@ export function Tooltip({
       accessibilityLabel={subhead || undefined}
       {...webProps({id})}
       {...hover}
-      {...webProps({onFocus: onFocusIn, onBlur: onFocusOut})}
+      {...webProps({
+        onFocus: () => { focusInside.current = true; onFocusIn?.(); },
+        onBlur: (e?: unknown) => { focusInside.current = false; onFocusOut?.(e); },
+      })}
       style={[offset, fade, style]}>
       <View style={[styles.rich, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
       {subhead ? (

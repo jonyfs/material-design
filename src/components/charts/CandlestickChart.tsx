@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
 import T from './chartText';
 import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -38,6 +38,7 @@ export interface CandlestickChartProps {
  */
 export function CandlestickChart({candles = [], height = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CandlestickChartProps) {
   const {colors} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
   /* Prices are not proportions, so the scale spans the data rather than starting at zero: anchored at zero a
@@ -46,7 +47,7 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
   const lo = dataLo, hi = dataHi > dataLo ? dataHi : dataLo + 1;
   const yTicks = U.ticks(lo, hi, 4);
   /* The gutter grows to the widest price label: a fixed 40dp clipped "1007.5" to "100…". */
-  const padL = Math.max(40, T.tickLabelWidth(T.formatTicks(yTicks), LABEL_CHAR_W)), padR = 8, padT = 10, padB = 10;
+  const padL = Math.max(40, T.tickLabelWidth(T.formatTicks(yTicks), LABEL_CHAR_W, face)), padR = 8, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, candles.length);

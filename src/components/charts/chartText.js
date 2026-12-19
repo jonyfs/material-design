@@ -12,9 +12,20 @@ import {textFace} from '../../theme/typeface.js';
  * 1200 -> "1.2k", 2500000 -> "2.5M", 0.1+0.2 -> "0.3". A short unit ("%", "k") is appended.
  * Pass the axis `step` so neighbouring ticks stay distinct: one decimal of a unit cannot show a step below a
  * tenth of it (1000..1010 all read "1k"), so such a unit is skipped and the plain number prints.
+ * Precision grows past `digits` until the label is off its value by less than a tenth of `step` (or, without a
+ * step, by less than half a percent): one decimal printed 1250 as "1.3k".
  */
 export function formatTick(v, {unit = '', step = 0, digits = 1} = {}) {
-  return tickParts(v, step, digits).text + unit;
+  const tolerance = step ? Math.abs(step) / 10 : Math.abs(v) / 200;
+  let parts = tickParts(v, step, digits);
+  for (let d = digits + 1; d <= maxDigits(step) && Math.abs(parts.value - v) >= tolerance && tolerance > 0; d++) parts = tickParts(v, step, d);
+  return parts.text + unit;
+}
+
+/** Most decimals a label may need: 6, or enough to show a tenth of a smaller step. */
+function maxDigits(step) {
+  const s = Math.abs(step);
+  return s > 0 && s < 1e-5 ? Math.min(20, Math.ceil(-Math.log10(s)) + 1) : 6;
 }
 
 /** formatTick without the unit, plus the number the text stands for (to check a label against its tick). */
@@ -42,16 +53,16 @@ function tickParts(v, step, digits) {
 /**
  * Every label of one axis, formatted with the axis step. Use it both to size the gutter and to print the
  * labels: sizing from formatTick(t) without the step measured "1k" while the axis printed "1002.5".
- * Precision grows (up to 6 decimals) until the labels are distinct and none is off its tick by a tenth of
+ * Precision grows (up to 6 decimals, more for a smaller step) until the labels are distinct and none is off its tick by a tenth of
  * the step or more: one decimal printed 1.2M, 1.25M, 1.3M as "1.2M, 1.3M, 1.3M".
  * @param {number[]} ticks
  * @param {{unit?: string}} [options]
  * @returns {string[]}
  */
 export function formatTicks(ticks, {unit = ''} = {}) {
-  const step = ticks.length > 1 ? ticks[1] - ticks[0] : 0;
+  const step = ticks.length > 1 ? (ticks[1] ?? 0) - (ticks[0] ?? 0) : 0;
   let parts = ticks.map(t => tickParts(t, step, 1));
-  for (let digits = 2; digits <= 6; digits++) {
+  for (let digits = 2; digits <= maxDigits(step); digits++) {
     const distinct = new Set(parts.map(p => p.text)).size === parts.length;
     const close = !step || parts.every((p, i) => Math.abs(p.value - (ticks[i] ?? 0)) < Math.abs(step) / 10);
     if (distinct && close) break;
@@ -128,21 +139,24 @@ export function labelWidth(text, {fontSize = 11, letterSpacing = 0.5, fontWeight
 /**
  * Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot: the wider of
  * `charW` per character and the label's `labelWidth` (an average glyph cut "100%" and "1kMW").
+ * `fontFamily` is the face the labels are drawn in (the theme's plain face); left out, the shipped face.
  */
-export function tickLabelWidth(strings, charW) {
-  const widest = strings.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s))), 0);
+export function tickLabelWidth(strings, charW, fontFamily) {
+  const font = fontFamily ? {fontFamily} : undefined;
+  const widest = strings.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s), font)), 0);
   return Math.ceil(widest) + 12;
 }
 
 /**
  * Indexes of the labels to show so none overlap. Keeps the first and the last, and spaces the rest
- * evenly. `width` is the room the labels share, in px.
+ * evenly. `width` is the room the labels share, in px; `fontFamily` the face they are drawn in.
  */
-export function thinLabels(labels, width, charW) {
+export function thinLabels(labels, width, charW, fontFamily) {
   const n = labels.length;
   if (n === 0) return [];
   if (n === 1) return [0];
-  const widest = labels.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s))), 0) + 6;
+  const font = fontFamily ? {fontFamily} : undefined;
+  const widest = labels.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s), font)), 0) + 6;
   const fit = Math.max(2, Math.floor(width / widest));
   if (fit >= n) return labels.map((_, i) => i);
   const step = Math.ceil((n - 1) / (fit - 1));
@@ -264,6 +278,16 @@ export function readableOn(bg, preferred, min = 4.5) {
   return contrastRatio('#000000', bg) >= contrastRatio('#ffffff', bg) ? '#000000' : '#ffffff';
 }
 
+/**
+ * Legend entries for the parts of a part-to-whole chart (waffle) that draw something: a named part with a
+ * positive value, with the colour index it is drawn in. A zero part was listed with no square to match it.
+ * @param {{label?: string, value: number}[]} slices
+ * @returns {{label: string, index: number}[]}
+ */
+export function legendSlices(slices) {
+  return slices.flatMap((s, index) => (s.label && s.value > 0 ? [{label: s.label, index}] : []));
+}
+
 /** Legend entries for the series a ComboChart really draws, each with the colour index it is drawn in (bars 0, line 1). */
 export function comboLegendSeries({bars, line} = {}, barsLabel = 'Bars', lineLabel = 'Line') {
   const out = [];
@@ -286,4 +310,4 @@ export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} 
   return parts.join(' ');
 }
 
-export default {comboAriaLabel, parseColor, comboLegendSeries, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};
+export default {comboAriaLabel, parseColor, comboLegendSeries, legendSlices, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};

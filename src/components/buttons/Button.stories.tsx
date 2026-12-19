@@ -59,7 +59,9 @@ function ColorProbe({color, testID = 'color-probe'}: {color?: string; size?: num
 
 /** An icon that names its own colour keeps it while enabled; a disabled button draws it in on-surface (at 38%), like IconButton (#210). */
 export const CallerColor: Story = {
-  render: (args) => {
+  /* The story draws one enabled and one disabled button side by side, so a `disabled` control has nothing to change. */
+  argTypes: {disabled: {control: false}},
+  render: ({disabled: _disabled, ...args}) => {
     const {colors} = useTheme();
     return (
       <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
@@ -76,6 +78,18 @@ export const CallerColor: Story = {
     await c.findByTestId('color-probe');
     await expect(bg('color-probe')).toBe(bg('reference'));
     await expect(bg('disabled-probe')).toBe(bg('disabled-reference'));
+  },
+};
+/** The enabled half stays enabled whatever `disabled` arrives in args (#270): only the second button is disabled. */
+export const CallerColorDisabledArg: Story = {
+  ...CallerColor,
+  args: {disabled: true},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('button', {name: 'Enabled'})).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(c.getByRole('button', {name: 'Disabled'})).toHaveAttribute('aria-disabled', 'true');
+    const bg = (id: string) => getComputedStyle(c.getByTestId(id)).backgroundColor;
+    await expect(bg('color-probe')).toBe(bg('reference'));
   },
 };
 export const EnabledNotAriaDisabled: Story = {
@@ -175,6 +189,54 @@ export const ElevatedPressKeepsElevation: Story = {
   },
 };
 
+/** Web: M3 lifts a button on hover, elevated from level 1 to 2, filled and tonal from 0 to 1, and drops it back after.
+    Outlined and text buttons have no hover elevation. (A disabled button takes no pointer events, so it cannot be hovered.) */
+export const HoverLift: Story = {
+  render: () => (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      {(['elevated', 'filled', 'tonal', 'outlined', 'text'] as const).map((v) => (
+        <Button key={v} variant={v} onPress={() => {}}>{`Hover ${v}`}</Button>
+      ))}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const v of ['elevated', 'filled', 'tonal']) {
+      const button = c.getByRole('button', {name: `Hover ${v}`});
+      const rest = getComputedStyle(button).boxShadow;
+      if (v === 'elevated') await expect(rest).not.toBe('none');
+      else await expect(rest).toBe('none');
+      await userEvent.hover(button);
+      await waitFor(() => expect(getComputedStyle(button).boxShadow).not.toBe(rest));
+      await expect(getComputedStyle(button).boxShadow).not.toBe('none');
+      await userEvent.unhover(button);
+      await waitFor(() => expect(getComputedStyle(button).boxShadow).toBe(rest));
+    }
+    for (const v of ['outlined', 'text']) {
+      const button = c.getByRole('button', {name: `Hover ${v}`});
+      await userEvent.hover(button);
+      await new Promise((r) => setTimeout(r, 50));
+      await expect(getComputedStyle(button).boxShadow).toBe('none');
+      await userEvent.unhover(button);
+    }
+  },
+};
+
+/** Web: M3 keeps the resting elevation while pressed, so a press under the pointer drops the hover lift. */
+export const PressDropsHoverLift: Story = {
+  args: {variant: 'elevated'},
+  play: async ({canvasElement}) => {
+    const button = within(canvasElement).getByRole('button', {name: 'Save changes'});
+    const rest = getComputedStyle(button).boxShadow;
+    await userEvent.hover(button);
+    await waitFor(() => expect(getComputedStyle(button).boxShadow).not.toBe(rest));
+    await userEvent.pointer({keys: '[MouseLeft>]', target: button});
+    await waitFor(() => expect(getComputedStyle(button).boxShadow).toBe(rest));
+    await userEvent.pointer({keys: '[/MouseLeft]', target: button});
+    await userEvent.unhover(button);
+  },
+};
+
 /** Dev only: an icon-only button with no name warns once per mount, as Fab does (#230). */
 // Intentionally unnamed: this story checks the missing-label warning. axe's button-name rule is off here only.
 export const WarnsWhenIconOnlyUnnamed: Story = {
@@ -202,6 +264,39 @@ export const WarnsWhenIconOnlyUnnamed: Story = {
     await userEvent.click(rerender);
     const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Button:'));
     await expect(calls).toHaveLength(1);
+  },
+};
+
+/** Dev only: an empty-string label is no name, so an icon button with `''` as its child warns too (#300). */
+// Intentionally unnamed: this story checks the missing-label warning. axe's button-name rule is off here only.
+export const WarnsWhenLabelEmpty: Story = {
+  args: {children: '', icon: <Icon name="add" />},
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async () => {
+    const calls = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Button:'));
+    await waitFor(() => expect(calls()).toHaveLength(1));
+  },
+};
+
+/** Dev only: under StrictMode, which renders twice, the missing-name warning still prints once (#300). */
+// Intentionally unnamed: this story checks the missing-label warning. axe's button-name rule is off here only.
+export const WarnsOnceUnderStrictMode: Story = {
+  args: {children: undefined, icon: <Icon name="add" />},
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
+  decorators: [(Story) => <React.StrictMode><Story /></React.StrictMode>],
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async () => {
+    const calls = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Button:'));
+    await waitFor(() => expect(calls().length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(calls()).toHaveLength(1);
   },
 };
 

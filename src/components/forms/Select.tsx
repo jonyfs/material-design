@@ -7,7 +7,8 @@ import type {PressState} from '../pressState';
 import {fieldTones} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
-import {optionKeys, selectedIndex} from './selectKeys';
+import {optionKeys, selectedIndex, duplicateValues} from './selectKeys';
+import {isDev} from '../../isDev.js';
 
 /**
  * A menu-backed select — the field looks like a TextField, and tapping it opens a menu of options.
@@ -74,6 +75,14 @@ export function Select({
   const selIdx = selectedIndex(values, value);
   const selected = selIdx < 0 ? undefined : options[selIdx];
   const keys = optionKeys(values);
+  /* Selection is by value, so the second option of a repeated value can never be the selected one (#267). Say so in
+     development, once per set of repeated values. */
+  const dups = isDev() ? duplicateValues(values).join('", "') : '';
+  const warnedDups = React.useRef('');
+  if (dups && warnedDups.current !== dups) {
+    warnedDups.current = dups;
+    console.warn(`Select: options share the value "${dups}"; picking a later one selects the first. Give each option its own value.`);
+  }
   const root = React.useRef<any>(null);
   const list = React.useRef<any>(null);
   const uid = React.useRef('md-select-' + ++selectUid).current;

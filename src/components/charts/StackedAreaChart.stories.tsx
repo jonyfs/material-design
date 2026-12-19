@@ -5,6 +5,8 @@ import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {StackedAreaChart, StreamGraph, StepLineChart, RangeAreaChart, CalendarHeatmap} from './StackedAreaChart';
 import {stackedSeries, stackedLabels, rangeBand, months, calendarValues, manyPointsSeries, manyLabels} from './sampleData';
+import U from './chartUtils';
+import T from './chartText';
 
 const meta = {
   title: 'Charts/StackedAreaChart',
@@ -122,5 +124,47 @@ export const StepLineUnevenSeries: Story = {
       const r = c.getBoundingClientRect();
       await expect(r.right).toBeLessThanOrEqual(svg.right + 0.5);
     }
+  },
+};
+
+/** Labels past the last sample are dropped: they had no point to sit under and piled up at the right edge. */
+export const LabelsBeyondSamples: Story = {
+  render: () => (
+    <View style={{width: 360, gap: 16}}>
+      <StackedAreaChart series={[{label: 'Visits', data: [3, 5, 4]}]} labels={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']} title="Stacked" />
+      <StreamGraph series={[{label: 'Visits', data: [3, 5, 4]}]} labels={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']} title="Stream" />
+      <StepLineChart series={[{label: 'Load', data: [3, 5, 4]}]} labels={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']} title="Step" />
+      <RangeAreaChart band={{low: [1, 2, 3], high: [4, 5, 6]}} labels={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']} title="Range" />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getAllByText('Mar')).toHaveLength(4));
+    for (const l of ['Apr', 'May', 'Jun']) await expect(c.queryAllByText(l)).toHaveLength(0);
+  },
+};
+
+/** A range band sits on a non-zero baseline, so its gridlines carry their values in the left gutter. */
+export const RangeAreaYLabels: Story = {
+  render: () => <View style={{width: 360}}><RangeAreaChart band={{low: [1000, 1002, 1001, 1004], high: [1008, 1010, 1009, 1012]}} labels={['Q1', 'Q2', 'Q3', 'Q4']} title="Narrow band" /></View>,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('svg line').length).toBeGreaterThan(1));
+    const lines = canvasElement.querySelectorAll('svg line').length;
+    // The labels are the axis' own formatted ticks, one per gridline; checked by text, not by pixel.
+    const [lo, hi] = U.paddedDomain([1000, 1002, 1001, 1004, 1008, 1010, 1009, 1012]);
+    const labels = T.formatTicks(U.ticks(lo, hi, 4));
+    await expect(labels).toHaveLength(lines);
+    for (const l of labels) await expect(within(canvasElement).getByText(l)).toBeVisible();
+  },
+};
+
+/** One sample has one label: the sample count had a floor of 2, so a second label sat at the right edge with no point. */
+export const RangeAreaOneSample: Story = {
+  render: () => <View style={{width: 360}}><RangeAreaChart band={{low: [1], high: [2], mid: [1.5]}} labels={['Jan', 'Feb']} title="One sample" /></View>,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getByText('Jan')).toBeVisible());
+    await expect(c.queryByText('Feb')).toBeNull();
+    await expectFiniteChart(canvasElement);
   },
 };

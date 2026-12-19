@@ -9,7 +9,8 @@ import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor, capSlop} from '../targetSlop';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {outlineStyles} from './outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
+import {missingName} from './accessibleName.js';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -97,12 +98,15 @@ export function Button({
   const theme = useTheme();
   const {colors, shape, elevation, state} = theme;
   /* An icon-only button with no name is an unlabelled button. Types cannot require it (a migrating call site may
-     pass `aria-label`), so say so in development, once per mount, as Fab does. */
+     pass `aria-label`), so say so in development, once per mount. From an effect, not the render body: a render
+     React discards, or StrictMode's second one, must not print. An empty-string child is no name either. */
   const warned = React.useRef(false);
-  if (!warned.current && isDev() && !accessibilityLabel && !rest['aria-label'] && children == null) {
+  const unnamed = missingName({label: accessibilityLabel, ariaLabel: rest['aria-label'], children});
+  React.useEffect(() => {
+    if (warned.current || !unnamed || !isDev()) return;
     warned.current = true;
     console.warn('Button: pass accessibilityLabel (or children); an icon-only button has no accessible name.');
-  }
+  }, [unnamed]);
   const s = SIZES[size] || SIZES.s;
   const radius = shape.full;
   const minT = useMinTarget(minTarget);
@@ -119,6 +123,9 @@ export function Button({
     text: {container: 'transparent', content: colors.primary},
   };
   const skin = skins[variant] || skins.filled;
+  /* M3 lifts a button on hover: elevated from level 1 to 2, filled and tonal from 0 to 1; outlined and text have no
+     hover elevation. Hover only arrives under react-native-web, so on device the button keeps its resting elevation. */
+  const hoverLift = variant === 'elevated' ? elevation.level2 : variant === 'filled' || variant === 'tonal' ? elevation.level1 : null;
   const hasContainer = skin.container !== 'transparent';
 
   /* Disabled colours are the on-surface role at fixed opacities rather than a grey, so they stay
@@ -158,7 +165,7 @@ export function Button({
       {...webProps(webAria({disabled: disabled || undefined}))}
       hitSlop={disabled ? undefined : slop}
       {...rest}
-      style={() => [
+      style={({hovered, pressed}: PressState) => [
         styles.root,
         {
           minHeight: s.height,
@@ -170,6 +177,8 @@ export function Button({
         outline ? outline.root : null,
         /* M3 keeps the resting elevation while pressed; the state layer carries the press. */
         skin.shadow && !disabled ? skin.shadow : null,
+        /* After the resting shadow so it wins; a press drops it back to rest, and a disabled button never lifts. */
+        hoverLift && !disabled && hovered && !pressed ? hoverLift : null,
         /* Alignment belongs to the component, not to each caller. `styles.root` hard-codes
            `justifyContent: 'center'`, and because that is a base style no `style` prop could reliably
            override it through the template's CSS-string attribute: `justify-content` was mapped onto

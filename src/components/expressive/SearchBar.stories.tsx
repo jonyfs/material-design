@@ -4,6 +4,9 @@ import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTar
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SearchBar} from './SearchBar';
 import {Icon} from '../core/Icon';
+import {IconButton} from '../buttons/IconButton';
+import {Button} from '../buttons/Button';
+import {View} from '../../rn';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
@@ -41,6 +44,72 @@ export const NoBrowserFocusBox: Story = {
 export const WithText: Story = {args: {value: 'Material design'}};
 export const WithLeadingAndTrailing: Story = {args: {leading: <Icon name="menu" />, trailing: <Icon name="mic" />, placeholder: 'Search your files'}};
 export const Disabled: Story = {args: {disabled: true}};
+
+const onMenu = fn();
+const onVoice = fn();
+/** Disabled reaches the slots: a menu button in `leading` and a voice button in `trailing` can be neither focused nor pressed. */
+export const DisabledSlots: Story = {
+  args: {
+    disabled: true,
+    leading: <IconButton icon={<Icon name="menu" />} accessibilityLabel="Open menu" onPress={onMenu} />,
+    trailing: <IconButton icon={<Icon name="mic" />} accessibilityLabel="Voice search" onPress={onVoice} />,
+  },
+  play: async ({canvasElement}) => {
+    onMenu.mockClear();
+    onVoice.mockClear();
+    const buttons = ['Open menu', 'Voice search'].map((name) => within(canvasElement).getByRole('button', {name, hidden: true}));
+    for (const button of buttons) {
+      /* inert takes it out of the tab order and the accessibility tree; pointer-events none stops a click */
+      await expect(button.closest('[inert]')).not.toBeNull();
+      await expect(getComputedStyle(button).pointerEvents).toBe('none');
+    }
+    const reached: Element[] = [];
+    for (let i = 0; i < 4; i++) { await userEvent.tab(); if (document.activeElement) reached.push(document.activeElement); }
+    await expect(reached.filter((el) => buttons.includes(el as HTMLElement))).toEqual([]);
+    await expect(onMenu).not.toHaveBeenCalled();
+    await expect(onVoice).not.toHaveBeenCalled();
+  },
+};
+
+/** Enabled, the same slots are ordinary buttons: focusable and pressable. */
+export const EnabledSlots: Story = {
+  args: {...DisabledSlots.args, disabled: false},
+  play: async ({canvasElement}) => {
+    onVoice.mockClear();
+    const voice = within(canvasElement).getByRole('button', {name: 'Voice search'});
+    await expect(voice.closest('[inert]')).toBeNull();
+    await userEvent.click(voice);
+    await expect(onVoice).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Disabled, then enabled in place: the slots come back without a remount, and `inert` is removed from them. */
+export const ReEnabledSlots: Story = {
+  args: {...DisabledSlots.args, disabled: true},
+  render: (args) => {
+    const [disabled, setDisabled] = React.useState(!!args.disabled);
+    // Resync when the disabled control changes, otherwise the control does nothing.
+    React.useEffect(() => setDisabled(!!args.disabled), [args.disabled]);
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <SearchBar {...args} disabled={disabled} />
+        <Button variant="outlined" onPress={() => setDisabled((d) => !d)}>{disabled ? 'Enable' : 'Disable'}</Button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    onVoice.mockClear();
+    const canvas = within(canvasElement);
+    const voice = canvas.getByRole('button', {name: 'Voice search', hidden: true});
+    await expect(voice.closest('[inert]')).not.toBeNull();
+    await userEvent.click(canvas.getByRole('button', {name: 'Enable'}));
+    /* the same node: toggling never remounts the slot */
+    await expect(canvas.getByRole('button', {name: 'Voice search'})).toBe(voice);
+    await expect(voice.closest('[inert]')).toBeNull();
+    await userEvent.click(voice);
+    await expect(onVoice).toHaveBeenCalledTimes(1);
+  },
+};
 
 /** Text scale 2x (toolbar global): the bar is 56dp at least and grows with the field instead of clipping it. */
 export const TextScale2x: Story = {

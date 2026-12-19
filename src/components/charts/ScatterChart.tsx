@@ -1,13 +1,13 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
 import {Svg, Circle, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
 
 /** Width of a y gutter that fits these tick labels (at least `min`). */
-const gutterFor = (ticks: number[], min = 28) => Math.max(min, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W));
+const gutterFor = (ticks: number[], face: string | undefined, min = 28) => Math.max(min, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W, face));
 /** Raw min and max of finite values, for the accessible name (the axis domain is padded). */
 const rawRange = (v: number[]) => [Math.min(...v), Math.max(...v)] as const;
 
@@ -37,6 +37,7 @@ export interface ScatterChartProps {
 
 export function ScatterChart({series = [], height = 200, grid = true, bubble = false, maxRadius = 18, title, emptyText = 'No data to show', accessibilityLabel, style}: ScatterChartProps) {
   const {colors} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   /* A point with a missing coordinate cannot be placed: it is left out rather than drawn at NaN. */
   const drawn = series.map(s => s.points.filter(p => U.isNum(p.x) && U.isNum(p.y)));
@@ -46,17 +47,20 @@ export function ScatterChart({series = [], height = 200, grid = true, bubble = f
   /* Position is not a proportion, so the domain fits the data: zero forced in squeezed 1000..1010 into a sliver. */
   const [x0, x1] = U.paddedDomain(xs), [y0, y1] = U.paddedDomain(ys);
   const yTicks = U.ticks(y0, y1, 4), xTicks = U.ticks(x0, x1, 4);
-  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 4;
+  const padL = gutterFor(yTicks, face), padR = 10, padT = 10, padB = 4;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   /* A negative or missing size is no size: the floor radius, never the NaN of a negative square root. */
   const size = (v?: number) => (U.isNum(v) ? Math.max(0, v as number) : 1);
   const rMax = Math.max(...all.map(p => size(p.r)), 1);
   // √ scaling: a bubble's AREA should track the value, and area goes as r².
   const rad = (v?: number) => 4 + Math.sqrt(size(v) / rMax) * (maxRadius - 4);
-  /* Bubbles at the edge of the data used to be cut: the 5% domain padding knows nothing of radius. The
-     scale range is inset by the largest drawn radius plus half its stroke, so every bubble fits whole. */
-  const inset = bubble ? Math.min(Math.max(...all.map(p => rad(p.r))) + 1, iw / 2, ih / 2) : 0;
-  const sx = U.scale(x0, x1, padL + inset, padL + iw - inset), sy = U.scale(y0, y1, padT + ih - inset, padT + inset);
+  /* Bubbles at the edge of the data used to be cut: the 5% domain padding knows nothing of radius. Each end of
+     each axis is inset by what the bubbles near it need (radius plus half the stroke), so every bubble fits
+     whole; one big bubble in the middle no longer takes range from every edge. */
+  const insets = (vs: number[], lo: number, hi: number, len: number): [number, number] => (bubble
+    ? U.edgeInsets(all.map((p, i) => ({t: ((vs[i] as number) - lo) / (hi - lo), r: rad(p.r) + 1})), len) : [0, 0]);
+  const [inL, inR] = insets(xs, x0, x1, iw), [inB, inT] = insets(ys, y0, y1, ih);
+  const sx = U.scale(x0, x1, padL + inL, padL + iw - inR), sy = U.scale(y0, y1, padT + ih - inB, padT + inT);
   const [rx0, rx1] = rawRange(xs), [ry0, ry1] = rawRange(ys);
 
   return (
@@ -108,6 +112,7 @@ export interface HistogramChartProps {
 
 export function HistogramChart({data = [], bins = 12, height = 180, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: HistogramChartProps) {
   const {colors, shape} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   /* A missing value is not an observation: NaN used to index a bin named "NaN" and vanish from the counts. */
   const values = data.filter(U.isNum);
@@ -122,7 +127,7 @@ export function HistogramChart({data = [], bins = 12, height = 180, accent = 'pr
   /* Counts are whole numbers, so the count axis only prints whole ticks. */
   const yTicks = U.ticks(0, maxC, 4).filter(t => Number.isInteger(t));
   const xTicks = U.ticks(lo, hi, 4);
-  const padL = gutterFor(yTicks, 24), padR = 8, padT = 8, padB = 2;
+  const padL = gutterFor(yTicks, face, 24), padR = 8, padT = 8, padB = 2;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const bw = iw / bins;
   const sx = U.scale(lo, hi, padL, padL + iw), sy = U.scale(0, maxC, padT + ih, padT);
@@ -171,6 +176,7 @@ export interface BoxPlotChartProps {
 
 export function BoxPlotChart({groups = [], height = 200, labels = [], title, emptyText = 'No data to show', accessibilityLabel, style}: BoxPlotChartProps) {
   const {colors, shape, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   // A group with no observations has no quantiles: it gets no stats (and no marks, no words in the accessible
   // name), but it keeps its slot below, so the other groups do not shift and still line up with `labels`.
@@ -187,7 +193,7 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, emp
   /* A distribution's axis fits the data: zero forced in squeezed the boxes of 1000..1010 into flat lines. */
   const [y0, y1] = U.paddedDomain(groups.flatMap(g => g.data));
   const yTicks = U.ticks(y0, y1, 4);
-  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
+  const padL = gutterFor(yTicks, face), padR = 10, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sy = U.scale(y0, y1, padT + ih, padT);
   const slot = iw / Math.max(1, groups.length);

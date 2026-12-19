@@ -48,6 +48,8 @@ export const DisabledOn: Story = {
     const sw = await within(canvasElement).findByRole('switch');
     const {container} = await expectDisabledTones(sw, {content: 0, container: 1});
     await expect(getComputedStyle(container[0]).backgroundColor).toBe(toneOf(canvasElement, 'onSurface'));
+    /* On, the layer is filled: no outline of the same colour drawn over the fill (#273). */
+    await expect(getComputedStyle(container[0]).borderTopColor).toBe('rgba(0, 0, 0, 0)');
     await expect(getComputedStyle(within(canvasElement).getByTestId('switch-thumb')).backgroundColor).toBe(toneOf(canvasElement, 'surface'));
   },
 };

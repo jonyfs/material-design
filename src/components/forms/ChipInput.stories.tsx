@@ -73,7 +73,8 @@ export const SupportingDescribed: Story = {
 };
 
 /** An error state like TextField's: error outline, error supporting text, aria-invalid (#234). */
-export const Error: Story = {
+export const ErrorState: Story = {
+  name: 'Error',
   args: {error: true, errorText: 'Add at least one tag', supporting: 'Press Enter to add a tag'},
   decorators: [withProbes],
   play: async ({canvasElement}) => {

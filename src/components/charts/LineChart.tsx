@@ -4,7 +4,7 @@ import {Svg, Path, Circle, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
-import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {YAxisLabels, XAxisLabels, ChartEmpty, useLabelFace} from './ChartAxis';
 import {ChartLegend} from './DonutChart';
 
 /**
@@ -58,12 +58,13 @@ export function LineChart({
   emptyText = 'No data to show', seriesLabel = 'Series', accessibilityLabel, style,
 }: LineChartProps) {
   const {colors} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   const padR = 12, padT = 8, padB = 4;
   const zeroed = baseline ? baseline === 'zero' : area;
   const [lo, hi] = U.extent(series.length ? series : [{data: [0, 1]}], {baseline: zeroed});
   const gridTicks = U.ticks(lo, hi, 4);
-  const padL = axis ? Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4)) : 4;
+  const padL = axis ? Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4, face)) : 4;
   const innerW = Math.max(0, w - padL - padR);
   const innerH = Math.max(0, height - padT - padB);
   /* The x scale spans the LONGEST series: built from series[0] alone, a longer series ran off the right edge. */

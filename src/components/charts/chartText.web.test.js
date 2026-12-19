@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 
 let fontsLoaded = false;
 let measureCalls = 0;
-const ctx = {font: '', measureText: (t) => { measureCalls++; return {width: t.length * 5}; }};
+const fonts = [];
+const ctx = {font: '', measureText: (t) => { measureCalls++; fonts.push(ctx.font); return {width: t.length * 5}; }};
 globalThis.document = {
   createElement: () => ({getContext: () => ctx}),
   fonts: {check: () => fontsLoaded},
 };
-const {labelWidth} = await import('./chartText.js');
+const {labelWidth, tickLabelWidth, thinLabels} = await import('./chartText.js');
 
 test('labelWidth uses the estimate while the web font loads, then the measured width', () => {
   fontsLoaded = false;
@@ -35,4 +36,18 @@ test('labelWidth keeps its measurement cache bounded for streaming values', () =
   const before = measureCalls;
   labelWidth('first');
   assert.equal(measureCalls, before + 1, 'an old entry was evicted, so the cache does not grow without bound');
+});
+
+test('tickLabelWidth and thinLabels measure in the face the chart draws its labels in', () => {
+  // Labels draw in the consumer theme face; measuring them in the shipped face sized the gutter for another font.
+  fontsLoaded = true;
+  fonts.length = 0;
+  tickLabelWidth(['gutter-face'], 6, 'Acme Sans');
+  assert.ok(fonts.some(f => f.endsWith(' Acme Sans')), fonts.join(' | '));
+  fonts.length = 0;
+  thinLabels(['thin-a', 'thin-b'], 300, 6, 'Acme Sans');
+  assert.ok(fonts.length > 0 && fonts.every(f => f.endsWith(' Acme Sans')), fonts.join(' | '));
+  fonts.length = 0;
+  tickLabelWidth(['default-face'], 6);
+  assert.ok(fonts.every(f => !f.includes('Acme')), 'without a face the shipped face is used');
 });

@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {spaceKeyHandler} from './space-key.js';
-import {outlineStyles} from '../buttons/outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
 
 /**
  * Choose a start time from what is actually free.

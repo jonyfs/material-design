@@ -391,3 +391,72 @@ export const KeyboardFocusContract: Story = {
     });
   },
 };
+
+/**
+ * #338: the trap makes the surface a programmatic focus target with `tabindex="-1"` while it is modal. That is the
+ * hook's own attribute, so it goes when the dialog stops being modal: half way through the exit the surface is still
+ * mounted and carries no tabindex.
+ */
+export const ExitDropsTrapTabIndex: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  render: (args) => <InertDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hold = holdExit(Animated);
+    try {
+      const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      const surface = await canvas.findByRole('dialog');
+      await expect(surface).toHaveAttribute('tabindex', '-1');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(hold.exits.length).toBeGreaterThan(0));
+      await expect(surface.isConnected).toBe(true);
+      await expect(surface).not.toHaveAttribute('tabindex');
+      await expect(trigger).toHaveFocus();
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+  },
+};
+
+/** A dialog rendered inside another dialog's content, not portaled: both traps see the same key events. */
+function InlineNestedDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
+  const [inner, setInner] = React.useState(false);
+  return (
+    <Stage>
+      <Dialog {...args} headline="Outer" open onDismiss={() => {}}
+        actions={<Button variant="text" onPress={() => setInner(true)}>Open inner</Button>}>
+        <ThemedText>Outer body</ThemedText>
+        <Dialog {...args} headline="Inner" open={inner} onDismiss={() => setInner(false)}
+          actions={<Button variant="text" onPress={() => setInner(false)}>Close inner</Button>}>
+          <ThemedText>Inner body</ThemedText>
+        </Dialog>
+      </Dialog>
+    </Stage>
+  );
+}
+
+/**
+ * #338: with the inner dialog inside the outer one's DOM, a Tab the inner trap already handled bubbles to the outer
+ * trap. Its only control is also the outer's first, so without a check of `defaultPrevented` the outer one sends
+ * Shift+Tab out of the inner dialog to its own last control.
+ */
+export const NestedInlineTrapKeepsInner: Story = {
+  /* The demo owns both dialogs' open state, headlines and dismiss handlers: those controls would change nothing. */
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'headline', 'actions']}},
+  render: (args) => <InlineNestedDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Open inner'})).focus();
+    await userEvent.keyboard('{Enter}');
+    const inner = await canvas.findByRole('dialog', {name: 'Inner'});
+    const close = within(inner).getByRole('button', {name: 'Close inner'});
+    await waitFor(() => expect(close).toHaveFocus());
+    for (const keys of ['{Shift>}{Tab}{/Shift}', '{Tab}', '{Shift>}{Tab}{/Shift}']) {
+      await userEvent.keyboard(keys);
+      await expect(inner.contains(document.activeElement), `${keys} left the inner dialog for ${document.activeElement?.outerHTML.slice(0, 80)}`).toBe(true);
+    }
+  },
+};

@@ -279,6 +279,6 @@ export const HeaderIsHeading: Story = {
   args: {open: true, header: 'Share album'},
   render: (args) => (<Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>),
   play: async () => {
-    await expect(await within(document.body).findByRole('heading', {name: 'Share album'})).toBeInTheDocument();
+    await expect(await within(document.body).findByRole('heading', {name: 'Share album', level: 2})).toBeInTheDocument();
   },
 };

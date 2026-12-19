@@ -67,4 +67,12 @@ function eventName(shown, parts, time) {
   return [...out, ...rest].join(', ');
 }
 
-module.exports = {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName};
+/** The "+N more" chip's text. Under 72dp at 1x, "+12 more" wraps or clips in a one-line chip, so a narrow chip
+    shows the bare count ("+1156"), as the month cell does. The label is labelSmall with no font-scale cap, so at
+    2x it is twice as wide and the threshold doubles with it; a scale under 1 never lowers it. */
+function moreLabel(width, n, more, fontScale = 1) {
+  const scale = Number.isFinite(fontScale) ? Math.max(1, fontScale) : 1;
+  return width < 72 * scale ? `+${n}` : more(n);
+}
+
+module.exports = {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName, moreLabel};

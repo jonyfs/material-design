@@ -32,6 +32,12 @@ import CF from './codeFormats';
 export interface MaskedFieldProps {
   format?: 'cpf' | 'cnpj' | 'cep' | 'phoneBR' | 'cnh' | 'pis' | 'tituloEleitor' | 'placa'
     | 'processoCNJ' | 'boleto' | 'iban' | 'card' | 'imei' | 'isbn' | 'gtin' | 'zipUS' | 'ssnUS' | 'postcodeUK';
+  /**
+   * The raw value (digits or characters, no punctuation). Controlled: keep it in step with the raw value
+   * `onChangeText` reports. The field re-reads `value` only when it CHANGES, so a parent that never passes the typed
+   * value back cannot clear the field by setting `value=""` again (the prop did not change). To reset such a
+   * field, pass the typed value back, or remount it with a new `key`.
+   */
   value?: string;
   label?: string;
   variant?: 'filled' | 'outlined';

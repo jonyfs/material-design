@@ -230,6 +230,6 @@ export const KeyboardFocusContract: Story = {
 export const HeadlineIsHeading: Story = {
   args: {open: true, onDismiss: () => {}, headline: 'Filters'},
   play: async () => {
-    await expect(await within(document.body).findByRole('heading', {name: 'Filters'})).toBeInTheDocument();
+    await expect(await within(document.body).findByRole('heading', {name: 'Filters', level: 2})).toBeInTheDocument();
   },
 };

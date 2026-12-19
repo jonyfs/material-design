@@ -7,6 +7,7 @@ import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {isDev} from '../../isDev.js';
+import {missingName} from '../buttons/accessibleName.js';
 
 /**
  * Toggle button — selection carried by SHAPE as much as by colour (M3 Expressive): unselected it
@@ -53,12 +54,15 @@ export function ToggleButton({
   /* xs 32dp and s 40dp are visual sizes: reach 48dp vertically, as Button does; horizontal reach would steal a neighbour in a row. */
   const slop = useSlop(48, s.height);
 
-  /* An icon-only toggle takes its name from accessibilityLabel alone. Warn once per mount in development, as Fab does. */
+  /* An icon-only toggle takes its name from accessibilityLabel alone. Warn once per mount in development, from an
+     effect so a discarded or StrictMode render does not print, as Button does. */
   const warned = React.useRef(false);
-  if (!warned.current && isDev() && !accessibilityLabel && children == null) {
+  const unnamed = missingName({label: accessibilityLabel, children});
+  React.useEffect(() => {
+    if (warned.current || !unnamed || !isDev()) return;
     warned.current = true;
     console.warn('ToggleButton: pass accessibilityLabel (or a text label); an icon-only toggle has no accessible name.');
-  }
+  }, [unnamed]);
 
   type Skin = {c: string; t: string; border?: string};
   const skins: Record<NonNullable<ToggleButtonProps['variant']>, Skin> = {
@@ -81,6 +85,17 @@ export function ToggleButton({
       })
     : icon;
 
+  const box = [
+    styles.root,
+    {height: s.height, paddingHorizontal: s.paddingHorizontal, borderRadius: radius, backgroundColor: skin.c},
+    skin.border ? {borderWidth: 1, borderColor: skin.border} : null,
+    disabled ? {opacity: 0.38} : null,
+    style,
+  ];
+  /* The touch target is placed inside the border, so its inset reads the resolved border width (the outline, or one
+     set on `style`), as Button reads its outline width; a hard-coded 1 left a thicker outline short of 48dp. */
+  const border = (StyleSheet.flatten(box as never) as {borderWidth?: number}).borderWidth ?? 0;
+
   return (
     <Pressable
       onPress={() => onChange?.(!selected)}
@@ -90,16 +105,10 @@ export function ToggleButton({
       {...webProps(webAria({pressed: selected, disabled: disabled || undefined}))}
       accessibilityLabel={accessibilityLabel}
       hitSlop={disabled ? undefined : slop}
-      style={[
-        styles.root,
-        {height: s.height, paddingHorizontal: s.paddingHorizontal, borderRadius: radius, backgroundColor: skin.c},
-        skin.border ? {borderWidth: 1, borderColor: skin.border} : null,
-        disabled ? {opacity: 0.38} : null,
-        style,
-      ]}>
+      style={box}>
       {({pressed, hovered, focused}: {pressed: boolean; hovered?: boolean; focused?: boolean}) => (
         <>
-          {!disabled ? <TouchTarget slop={slop} border={skin.border ? 1 : 0} /> : null}
+          {!disabled ? <TouchTarget slop={slop} border={border} /> : null}
           <StateLayer color={skin.t} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           {tintedIcon}
           {children ? <Text style={[styles.label, textFace(theme), {fontSize: s.fontSize, color: skin.t}]}>{children}</Text> : null}
