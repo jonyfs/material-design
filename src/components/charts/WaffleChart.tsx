@@ -65,8 +65,9 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
     <View style={[styles.root, style]} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Waffle chart'}. ` + slices.map((s, i) =>
         `${s.label || 'part'}: ${Math.round((s.value / total) * 100)} percent`).join(', ') + `. Total ${total}${unit}.`}>
-      {/* The grid's room is measured inside the root: the root's own width includes any padding on `style`. */}
-      <View onLayout={onLayout}>
+      {/* The grid's room is measured inside the root, by an empty full-width row: the root's own width includes
+          any padding on `style`. */}
+      <View onLayout={onLayout} />
       <Svg width={w} height={h}>
         {Array.from({length: cells}, (_, k) => {
           const r = Math.floor(k / columns), c = k % columns;
@@ -75,7 +76,6 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
             fill={si === undefined ? colors.surfaceContainerHighest : U.seriesColor(colors, si)} />;
         })}
       </Svg>
-      </View>
       {/* Colour alone cannot say which part a square belongs to, so every named part is listed, in its colour. */}
       {legend.length ? <ChartLegend style={{marginTop: 8}} distinguishBy="color" series={legend} /> : null}
     </View>
