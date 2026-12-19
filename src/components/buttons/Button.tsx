@@ -9,7 +9,7 @@ import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor, capSlop} from '../targetSlop';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {outlineStyles} from './outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.

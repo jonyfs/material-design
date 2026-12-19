@@ -5,7 +5,7 @@ import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {outlineStyles} from './outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
