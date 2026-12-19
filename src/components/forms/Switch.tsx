@@ -84,7 +84,8 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
   const borderColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.primary], ...clamp});
   const thumbColor = anim.interpolate({inputRange: [0, 1], outputRange: [colors.outline, colors.onPrimary], ...clamp});
   /* Disabled is the M3 tone, not a faded node (#210). The track (surfaceContainerHighest off, on-surface on,
-     with an on-surface outline) is drawn at 12% on a sibling layer under the thumb; RN has no colour-mix(), and
+     with an on-surface outline when off; on, the fill is already on-surface, so no outline) is drawn at 12% on a
+     sibling layer under the thumb; RN has no colour-mix(), and
      fading the track itself would fade the thumb inside it too. The thumb is on-surface at 38% off and opaque
      surface on; the check icon is on-surface at 38%. Nothing fades the root, so the focus ring stays full. */
   const off = disabled ? {track: 'transparent', border: 'transparent', thumb: value ? colors.surface : colors.onSurface} : null;
@@ -110,7 +111,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
       {disabled ? null : <TouchTarget slop={slop} />}
       <Animated.View style={[styles.track, {backgroundColor: off ? off.track : trackColor, borderWidth: 2, borderColor: off ? off.border : borderColor}]}>
         {off ? (
-          <View pointerEvents="none" style={[styles.disabledTrack, {backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest, borderColor: colors.onSurface, opacity: state.disabledContainer}]} />
+          <View pointerEvents="none" style={[styles.disabledTrack, {backgroundColor: value ? colors.onSurface : colors.surfaceContainerHighest, borderColor: value ? 'transparent' : colors.onSurface, opacity: state.disabledContainer}]} />
         ) : null}
         {/* 40dp halo, a sibling painted BEFORE the thumb: M3 puts the handle above the state layer, so the
             thumb fill is never tinted. A zero-size box at the thumb's centre (it follows the on/off spring, not the
