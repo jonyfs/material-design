@@ -23,7 +23,7 @@ export function showsFocusRing({focused, pressed}, {isWeb, keyboard} = {}) {
 export function parseColor(c) {
   if (Array.isArray(c)) return c.length === 3 ? [...c, 1] : c;
   if (c[0] === '#') {
-    const h = c.length === 4 ? [...c.slice(1)].map((x) => x + x).join('') : c.slice(1, 7);
+    const h = c.length === 4 ? [...c.slice(1)].map((x) => x + x).join('') : c.slice(1, 9);
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).concat(h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1);
   }
   const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];

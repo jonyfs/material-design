@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
 import {ChartEmpty} from './ChartAxis';
-import {Svg, Path, G} from '../../svg';
+import {Svg, Path, G, Rect} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 
@@ -165,10 +165,13 @@ export function GaugeChart({
 export interface ChartLegendProps {
   series?: {label?: string; value?: string; /** Colour and dash slot; defaults to the entry's position. */ index?: number}[];
   distinguishBy?: 'color' | 'color+dash';
+  /** Shape of the key: a line (line and area charts, default) or a square for charts whose marks are squares
+   *  (waffle). A square has no dash, so it suits `distinguishBy="color"`. */
+  swatch?: 'line' | 'square';
   style?: object;
 }
 
-export function ChartLegend({series = [], distinguishBy = 'color+dash', style}: ChartLegendProps) {
+export function ChartLegend({series = [], distinguishBy = 'color+dash', swatch = 'line', style}: ChartLegendProps) {
   const {colors, typescale} = useTheme();
   return (
     <View style={[{flexDirection: 'row', flexWrap: 'wrap', gap: 16}, style]} accessibilityRole="list">
@@ -178,10 +181,14 @@ export function ChartLegend({series = [], distinguishBy = 'color+dash', style}: 
         const dash = distinguishBy === 'color+dash' ? U.seriesDash(slot) : null;
         return (
           <View key={i} accessibilityRole="listitem" style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-            <Svg width={18} height={10}>
-              <Path d="M1 5 L17 5" stroke={c} strokeWidth={3} strokeLinecap="round"
-                {...(dash ? {strokeDasharray: dash.join(',')} : {})} />
-            </Svg>
+            {swatch === 'square' ? (
+              <Svg width={10} height={10}><Rect x={0} y={0} width={10} height={10} rx={2} fill={c} /></Svg>
+            ) : (
+              <Svg width={18} height={10}>
+                <Path d="M1 5 L17 5" stroke={c} strokeWidth={3} strokeLinecap="round"
+                  {...(dash ? {strokeDasharray: dash.join(',')} : {})} />
+              </Svg>
+            )}
             <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{s.label}</Text>
             {s.value ? <Text style={[typescale.labelMedium, {color: colors.onSurface}]}>{s.value}</Text> : null}
           </View>

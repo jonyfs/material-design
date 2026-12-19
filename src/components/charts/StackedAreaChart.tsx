@@ -4,7 +4,7 @@ import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
-import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {YAxisLabels, XAxisLabels, ChartEmpty, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
 import {ChartLegend} from './DonutChart';
 
 /**
@@ -82,8 +82,9 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
       ) : null}
       {w > 0 && n ? <YAxisLabels ticks={U.ticks(0, hi, 4)} toY={sy} gutter={padL} unit={normalise ? '%' : unit} /> : null}
       {labels.length && w > 0 ? (
-        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given; labels
+           past the last sample have no point to sit under and are dropped (they piled up at the right edge). */
+        <XAxisLabels labels={labels.slice(0, n)} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
       {w > 0 && !n ? <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} nested /></View> : null}
       {series.length > 1 ? <ChartLegend style={{marginTop: 12}} distinguishBy="color" series={series.map((s, i) => ({label: s.label || `${seriesLabel} ${i + 1}`}))} /> : null}
@@ -145,8 +146,9 @@ export function StreamGraph({series = [], labels = [], height = 180, title, acce
         </Svg>
       ) : null}
       {labels.length && w > 0 ? (
-        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given; labels
+           past the last sample have no point to sit under and are dropped (they piled up at the right edge). */
+        <XAxisLabels labels={labels.slice(0, n)} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -175,10 +177,13 @@ export interface StepLineChartProps {
  */
 export function StepLineChart({series = [], labels = [], height = 180, align = 'after', points = false, title, unit = '', accessibilityLabel, style}: StepLineChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
-  const padL = 38, padR = 8, padT = 10, padB = 4;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const [lo, hi] = U.extent(series.length ? series : [{data: [0, 1]}], {baseline: false});
+  /* The baseline is not zero, so the gridlines carry their values; the gutter grows for long ones. */
+  const yTicks = U.ticks(lo, hi, 4);
+  const padL = Math.max(38, T.tickLabelWidth(T.formatTicks(yTicks, {unit}), LABEL_CHAR_W, face)), padR = 8, padT = 10, padB = 4;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   /* The longest series sets the x scale: sized from series[0] alone, a longer series ran off the right edge. */
   const n = Math.max(0, ...series.map(s => s.data.length)) || 2;
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
@@ -206,7 +211,7 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
       accessibilityLabel={accessibilityLabel || U.summarise(series, {title: title || 'Step chart', unit})}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          {U.ticks(lo, hi, 4).map((t, i) => (
+          {yTicks.map((t, i) => (
             <SvgLine key={i} x1={padL} y1={sy(t)} x2={padL + iw} y2={sy(t)} stroke={colors.outlineVariant} strokeWidth={1} />
           ))}
           {series.map((s, si) => (
@@ -221,9 +226,11 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
           ))}
         </Svg>
       ) : null}
+      {w > 0 && series.length ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} unit={unit} /> : null}
       {labels.length && w > 0 ? (
-        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given; labels
+           past the last sample have no point to sit under and are dropped (they piled up at the right edge). */
+        <XAxisLabels labels={labels.slice(0, n)} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
     </View>
   );
@@ -250,14 +257,17 @@ export interface RangeAreaChartProps {
  */
 export function RangeAreaChart({band, labels = [], height = 180, title, unit = '', accessibilityLabel, style}: RangeAreaChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
-  const padL = 38, padR = 8, padT = 10, padB = 4;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const low = band?.low || [], high = band?.high || [];
   const n = Math.max(low.length, high.length, 2);
   /* Position, not a proportion: the domain fits the band (and its mid line). Zero forced in drew a band around
      1000 as a sliver at the top of the plot. */
   const [lo, hi] = U.paddedDomain([...low, ...high, ...(band?.mid || [])]);
+  /* With a baseline that is not zero, unlabelled gridlines gave no scale at all: they carry their values. */
+  const yTicks = U.ticks(lo, hi, 4);
+  const padL = Math.max(38, T.tickLabelWidth(T.formatTicks(yTicks, {unit}), LABEL_CHAR_W, face)), padR = 8, padT = 10, padB = 4;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const c = U.seriesColor(colors, 0);
@@ -269,7 +279,7 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
         `Low ${Math.min(...low)}${unit} to ${Math.max(...low)}${unit}, high ${Math.min(...high)}${unit} to ${Math.max(...high)}${unit}.`}>
       {w > 0 && low.length ? (
         <Svg width={w} height={height}>
-          {U.ticks(lo, hi, 4).map((t, i) => (
+          {yTicks.map((t, i) => (
             <SvgLine key={i} x1={padL} y1={sy(t)} x2={padL + iw} y2={sy(t)} stroke={colors.outlineVariant} strokeWidth={1} />
           ))}
           <Path fill={c} fillOpacity={0.24}
@@ -280,9 +290,11 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
           {band?.mid ? <Path d={U.smoothPath(band.mid.map((v, i) => [sx(i), sy(v)]))} fill="none" stroke={c} strokeWidth={2} /> : null}
         </Svg>
       ) : null}
+      {w > 0 && low.length ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} unit={unit} /> : null}
       {labels.length && w > 0 ? (
-        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given. */
-        <XAxisLabels labels={labels} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
+        /* Label i sits under sample i (the data's own x scale), also when fewer labels than samples are given; labels
+           past the last sample have no point to sit under and are dropped (they piled up at the right edge). */
+        <XAxisLabels labels={labels.slice(0, n)} plotWidth={iw} pitch={iw / Math.max(1, n - 1)} xAt={sx} containerWidth={w} />
       ) : null}
     </View>
   );

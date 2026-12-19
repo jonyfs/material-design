@@ -1,13 +1,13 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
 
 /** Width of a y gutter that fits these tick labels. */
-const gutterFor = (ticks: number[]) => Math.max(28, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W));
+const gutterFor = (ticks: number[], face: string | undefined) => Math.max(28, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W, face));
 
 /** Category labels under the slots. The row starts and ends where the plot does, so each label sits under its mark. */
 function SlotLabels({labels, padL, padR}: {labels: string[]; padL: number; padR: number}) {
@@ -84,6 +84,7 @@ export interface ViolinChartProps {
  */
 export function ViolinChart({groups = [], height = 200, labels: labelsProp, showMedian = true, title, emptyText = 'No data to show', accessibilityLabel, style}: ViolinChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
   /* A missing value is not an observation; a group with none keeps its slot and draws nothing. */
@@ -95,7 +96,7 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
   const xsAll = est.flatMap(e => e.xs);
   const [lo, hi] = [Math.min(...xsAll), Math.max(...xsAll)];
   const yTicks = U.ticks(lo, hi, 4);
-  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
+  const padL = gutterFor(yTicks, face), padR = 10, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const slot = iw / Math.max(1, groups.length);
   const sy = U.scale(lo, hi, padT + ih, padT);
@@ -279,6 +280,7 @@ export interface BeeswarmChartProps {
  */
 export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, radius = 3.5, title, emptyText = 'No data to show', accessibilityLabel, style}: BeeswarmChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
   const data = groups.map(g => g.data.filter(U.isNum));
@@ -287,7 +289,7 @@ export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, ra
      into a band), padded by a dot's radius so the extreme dots are not cut. */
   const [lo, hi] = U.paddedDomain(data.flat(), {pad: 0.06});
   const yTicks = U.ticks(lo, hi, 4);
-  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
+  const padL = gutterFor(yTicks, face), padR = 10, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, groups.length);
@@ -354,6 +356,7 @@ export interface ErrorBarChartProps {
  */
 export function ErrorBarChart({points = [], height = 180, labels = [], accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: ErrorBarChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   // Four measurements of ONE quantity, so one role. Indexing the palette per point put `error` on the
   // fourth reading, which reads as "this measurement failed" rather than "this measurement is higher".
   const mark = colors[accent] || colors.primary;
@@ -363,7 +366,7 @@ export function ErrorBarChart({points = [], height = 180, labels = [], accent = 
      intervals could be told apart. */
   const [lo, hi] = U.paddedDomain(points.flatMap(p => [p.low, p.high, p.value]));
   const yTicks = U.ticks(lo, hi, 4);
-  const padL = gutterFor(yTicks), padR = 10, padT = 10, padB = 10;
+  const padL = gutterFor(yTicks, face), padR = 10, padT = 10, padB = 10;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, points.length);

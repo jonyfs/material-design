@@ -25,3 +25,15 @@ export function optionKeys(values: string[]): string[] {
 export function selectedIndex(values: string[], value: string | undefined): number {
   return value === undefined ? -1 : values.indexOf(value);
 }
+
+/**
+ * The values more than one option uses, each once, in order. Selection is by value (`onChange` reports a value), so
+ * picking the second option of a repeated value selects the first one; Select warns in development when this is
+ * not empty (#267). Give every option its own value.
+ */
+export function duplicateValues(values: string[]): string[] {
+  const seen = new Set<string>();
+  const dup = new Set<string>();
+  for (const v of values) (seen.has(v) ? dup : seen).add(v);
+  return [...dup];
+}

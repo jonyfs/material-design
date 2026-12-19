@@ -53,9 +53,8 @@ export function Search() {
               onSelect={(it) => open(String(it.key))} />
             <Grid minItem={280}>
               {shown.map((l) => (
-                <Card key={l.id} variant="outlined" style={{padding: 0, overflow: 'hidden'}}>
-                  <Placeholder seed={l.id} height={110} radius={0} />
-                  <View style={{padding: 16, gap: 4}}>
+                <Card key={l.id} variant="outlined" media={<Placeholder seed={l.id} height={110} radius={0} />}>
+                  <View style={{gap: 4}}>
                     <Txt t="titleMedium">{l.title}</Txt>
                     <Txt t="titleSmall" c="primary">{homes.formatMoney(l.price)}</Txt>
                     <Txt c="onSurfaceVariant">{`${l.beds} bd · ${l.baths} ba · ${l.sqft.toLocaleString('en-US')} sq ft · ${l.type}`}</Txt>

@@ -203,3 +203,12 @@ export const ThemeTypeScale: Story = {
     await expect(getComputedStyle(c.getByText('8/40')).fontSize).toBe('14px');
   },
 };
+/** A multiline field's starting height is its rows times the theme's bodyLarge line height (28 here), not 24 a row. */
+export const ThemeTypeScaleMultiline: Story = {
+  args: {label: 'Message', multiline: true, numberOfLines: 3},
+  decorators: [(Story) => <BigBodyType><Story /></BigBodyType>],
+  play: async ({canvasElement}) => {
+    const input = await within(canvasElement).findByRole('textbox');
+    await expect(getComputedStyle(input).minHeight).toBe('84px');
+  },
+};

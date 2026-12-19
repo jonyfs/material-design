@@ -39,6 +39,16 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
      answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
   const slop = useSlop(40, 40, {x: 1, y: 4});
   const refs = React.useRef<any[]>([]);
+  /* Set by an arrow key; the focus moves only once the parent has confirmed the new value (#296). */
+  const pendingFocus = React.useRef(false);
+  /* A layout effect, so focus lands on the new tab stop in the same commit that makes it one. */
+  React.useLayoutEffect(() => {
+    if (!pendingFocus.current) return;
+    pendingFocus.current = false;
+    const doc = typeof document === 'undefined' ? null : document;
+    if (doc && !refs.current.includes(doc.activeElement)) return;
+    refs.current[Math.max(0, Math.min(max, Math.round(value)) - 1)]?.focus?.();
+  }, [value]);
   const star = (i: number) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
   const filled = (i: number) => value >= i - 0.5;
   if (readOnly) {
@@ -61,10 +71,11 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     const next = up ? Math.min(max, Math.round(value) + 1) : down ? Math.max(1, Math.round(value) - 1) : 0;
     if (!next) return;
     e.preventDefault?.();
-    onChange?.(next);
     /* Roving tabindex (#234): focus follows the value, so the group stays one tab stop and the arrows are found
-       where the user is, not only while focus happens to be inside the group. */
-    refs.current[next - 1]?.focus?.();
+       where the user is. It follows the value the parent sets, in the effect above: a parent that refuses the change
+       keeps focus on the checked star, the only tab stop. */
+    pendingFocus.current = true;
+    onChange?.(next);
   };
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} onKeyDown={key} style={[styles.row, style]}>

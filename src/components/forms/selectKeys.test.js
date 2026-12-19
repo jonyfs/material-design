@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {optionKeys, selectedIndex} from './selectKeys.ts';
+import {optionKeys, selectedIndex, duplicateValues} from './selectKeys.ts';
 
 test('optionKeys: unique values keep the value itself as the key, so a row keeps its identity when options move', () => {
   assert.deepEqual(optionKeys(['a', 'b', 'c']), ['a', 'b', 'c']);
@@ -22,4 +22,10 @@ test('selectedIndex: the first option with the value is the one selected; -1 whe
   assert.equal(selectedIndex(['haircut', 'trim', 'trim'], 'trim'), 1);
   assert.equal(selectedIndex(['haircut'], 'nope'), -1);
   assert.equal(selectedIndex(['haircut'], undefined), -1);
+});
+
+test('duplicateValues: each value that more than one option uses, once, in order (#267: selection is by value)', () => {
+  assert.deepEqual(duplicateValues(['haircut', 'trim', 'trim', 'cut', 'cut', 'trim']), ['trim', 'cut']);
+  assert.deepEqual(duplicateValues(['a', 'b']), []);
+  assert.deepEqual(duplicateValues([]), []);
 });

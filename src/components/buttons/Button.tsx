@@ -9,7 +9,8 @@ import {TouchTarget, useMinTarget} from '../TouchTarget';
 import {slopFor, capSlop} from '../targetSlop';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {outlineStyles} from './outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
+import {missingName} from './accessibleName.js';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -97,12 +98,15 @@ export function Button({
   const theme = useTheme();
   const {colors, shape, elevation, state} = theme;
   /* An icon-only button with no name is an unlabelled button. Types cannot require it (a migrating call site may
-     pass `aria-label`), so say so in development, once per mount, as Fab does. */
+     pass `aria-label`), so say so in development, once per mount. From an effect, not the render body: a render
+     React discards, or StrictMode's second one, must not print. An empty-string child is no name either. */
   const warned = React.useRef(false);
-  if (!warned.current && isDev() && !accessibilityLabel && !rest['aria-label'] && children == null) {
+  const unnamed = missingName({label: accessibilityLabel, ariaLabel: rest['aria-label'], children});
+  React.useEffect(() => {
+    if (warned.current || !unnamed || !isDev()) return;
     warned.current = true;
     console.warn('Button: pass accessibilityLabel (or children); an icon-only button has no accessible name.');
-  }
+  }, [unnamed]);
   const s = SIZES[size] || SIZES.s;
   const radius = shape.full;
   const minT = useMinTarget(minTarget);

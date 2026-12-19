@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, labelTextWidth} from './ChartAxis';
+import {ChartEmpty, labelTextWidth, useLabelFace} from './ChartAxis';
 import type {TextStyle} from 'react-native';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -146,7 +146,10 @@ export interface QuadrantChartProps {
   xLabel?: string;
   yLabel?: string;
   quadrantLabels?: [string, string, string, string];
+  /** Where the vertical divider sits, in data units. Defaults to the middle of the plotted x range (the observed
+   *  range, padded evenly), not 0 and not the mean: pass it to split at a fixed score such as a target. */
   midX?: number;
+  /** Where the horizontal divider sits, in data units. Defaults to the middle of the plotted y range, as `midX`. */
   midY?: number;
   title?: string;
   accessibilityLabel?: string;
@@ -289,10 +292,11 @@ export interface MatrixChartProps {
  */
 export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent = 'primary', title, accessibilityLabel, style}: MatrixChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const labelW = 52;
   const n = nodes.length;
   /* Room for the longest column name read upward (at most the 52dp the row names get), plus a 4dp gap to the grid. */
-  const headerH = Math.min(labelW, Math.max(...nodes.map(k => labelTextWidth(String(k))), 0) + 6) + 4;
+  const headerH = Math.min(labelW, Math.max(...nodes.map(k => labelTextWidth(String(k), face)), 0) + 6) + 4;
   const size = Math.max(0, n * (cell + gap) - gap);
   const idx = new Map(nodes.map((k, i) => [k, i]));
   const grid = nodes.map(() => new Array(n).fill(0));
