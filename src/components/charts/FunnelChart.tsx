@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, XAxisLabels, labelTextWidth} from './ChartAxis';
+import {ChartEmpty, XAxisLabels, labelTextWidth, useLabelFace} from './ChartAxis';
 import T from './chartText';
 import {Svg, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -218,6 +218,7 @@ export interface TreemapChartProps {
  */
 export function TreemapChart({nodes = [], height = 220, title, accessibilityLabel, style}: TreemapChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   const sorted = [...nodes].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
@@ -279,7 +280,7 @@ export function TreemapChart({nodes = [], height = 220, title, accessibilityLabe
       {w > 0 ? rects.map((r, i) => {
         const label = r.n.label;
         const boxW = r.w - 2 - 8;
-        if (!label || r.h - 2 < 20 || boxW < labelTextWidth(label) + 4) return null;
+        if (!label || r.h - 2 < 20 || boxW < labelTextWidth(label, face) + 4) return null;
         const fill = U.seriesColor(colors, r.i);
         const color = T.readableOn(T.blend(fill, colors.surface, 0.85), [colors.onSurface, colors.surface]);
         return (

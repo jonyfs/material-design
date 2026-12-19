@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
 import T from './chartText';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -22,6 +22,8 @@ export interface RankRow { label?: string; value: number; }
 
 export interface LollipopChartProps {
   rows?: RankRow[];
+  /** Total height, shared between the rows. A row never gets less than 20dp (one label line), so a small height
+   *  with many rows grows past it. Left out, each row takes its natural height. */
   height?: number;
   unit?: string;
   sort?: boolean;
@@ -43,6 +45,7 @@ export interface LollipopChartProps {
  */
 export function LollipopChart({rows = [], height, unit = '', sort = true, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: LollipopChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   /* ONE role for every row, not one per row. These rows are five values of the SAME measure, so
      colouring them differently encodes a distinction that does not exist — and with six roles in the
      series palette the fourth row landed on `error`, which in M3 means error. Per-category colour is
@@ -56,7 +59,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
   const labelW = 104, rowH = height ? Math.max(MIN_ROW, height / data.length) : 26;
   const hi = Math.max(1, ...data.map(r => r.value));
   /* The value column fits the widest value on one line: a fixed 40dp wrapped "1234.5%" onto two. */
-  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, {fontSize: 12})))) + 2);
+  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, {fontSize: 12, ...(face ? {fontFamily: face} : {})})))) + 2);
   const iw = Math.max(0, w - labelW - valueW - 4);
   const sx = (v: number) => (Math.max(0, v) / hi) * iw;
 
@@ -85,6 +88,8 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
 export interface DumbbellRow { label?: string; from: number; to: number; }
 export interface DumbbellChartProps {
   rows?: DumbbellRow[];
+  /** Total height, legend included, shared between the rows. A row never gets less than 20dp (one label line), so
+   *  a small height with many rows grows past it. Left out, each row takes its natural height. */
   height?: number;
   fromLabel?: string;
   toLabel?: string;
@@ -273,6 +278,7 @@ export interface ParetoChartProps {
  */
 export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '', title, accessibilityLabel, style}: ParetoChartProps) {
   const {colors, shape, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   const data = [...rows].sort((a, b) => b.value - a.value);
   const total = data.reduce((s, r) => s + Math.max(0, r.value), 0) || 1;
@@ -284,8 +290,8 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
   const top = barTicks[barTicks.length - 1] ?? hi;
   if (top < hi) barTicks.push(+(top + (barTicks[1] ?? hi) - (barTicks[0] ?? 0)).toFixed(10));
   const barMax = barTicks[barTicks.length - 1] ?? hi;
-  const padL = Math.max(28, T.tickLabelWidth(T.formatTicks(barTicks, {unit}), LABEL_CHAR_W));
-  const padR = Math.max(28, T.tickLabelWidth(T.formatTicks(pctTicks, {unit: '%'}), LABEL_CHAR_W));
+  const padL = Math.max(28, T.tickLabelWidth(T.formatTicks(barTicks, {unit}), LABEL_CHAR_W, face));
+  const padR = Math.max(28, T.tickLabelWidth(T.formatTicks(pctTicks, {unit: '%'}), LABEL_CHAR_W, face));
   const padT = 12, padB = 4;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const slot = iw / Math.max(1, data.length);

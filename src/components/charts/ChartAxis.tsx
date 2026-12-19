@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import T from './chartText';
+import {textFace} from '../../theme/typeface.js';
 
 /** Average glyph width of `labelSmall` (11px) in px; deliberately a little wide, see chartText. */
 export const LABEL_CHAR_W = 6.4;
@@ -11,7 +12,17 @@ export const LABEL_CHAR_W = 6.4;
  * (chartText `labelWidth`), and never below the average-glyph estimate. An average glyph alone cut labels of
  * wide letters ("February", "100%", "WWW") in CI's Linux fonts.
  */
-export const labelTextWidth = (text: string) => Math.ceil(Math.max(String(text).length * LABEL_CHAR_W, T.labelWidth(String(text))));
+export const labelTextWidth = (text: string, fontFamily?: string) =>
+  Math.ceil(Math.max(String(text).length * LABEL_CHAR_W, T.labelWidth(String(text), fontFamily ? {fontFamily} : {})));
+
+/**
+ * The face chart labels are drawn in: the theme's plain typeface, as the `src/rn` Text seam applies it. Pass it
+ * to the width helpers so a label is measured in the font it is painted in, not the shipped one; undefined
+ * (the shipped theme on device, or no ThemeProvider) leaves them on the shipped face.
+ */
+export function useLabelFace(): string | undefined {
+  return textFace(useTheme() as {typeface?: Record<string, string>}).fontFamily;
+}
 
 /**
  * Value labels for a y axis. Every chart draws grid lines, and a grid with no numbers on it asks the
@@ -40,7 +51,8 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
  */
 export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Infinity}: {labels: string[]; xAt: (i: number) => number; plotWidth: number; pitch: number; containerWidth?: number}) {
   const {colors, typescale} = useTheme();
-  const keep = T.thinLabels(labels, plotWidth, LABEL_CHAR_W);
+  const face = useLabelFace();
+  const keep = T.thinLabels(labels, plotWidth, LABEL_CHAR_W, face);
   const slot = keep.length > 1 ? Math.max(24, pitch * (keep[1] - keep[0])) : 48;
   return (
     <View pointerEvents="none" style={{height: 16, marginTop: 6}}>

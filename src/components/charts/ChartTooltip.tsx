@@ -28,6 +28,10 @@ import {useTheme} from '../../theme/ThemeProvider';
  * 4. HIT TARGETS ARE RECTANGLES OVER THE MARK, NOT THE MARK ITSELF. A 3px line point or a 2px sankey
  *    ribbon cannot be pressed. The overlay is sized to the slot the mark occupies, with a floor, so the
  *    target is reachable even when the drawing is not.
+ *
+ * 5. THE CALLER SAYS HOW MUCH ROOM A TARGET HAS. A target grows to 48dp only up to the `room` passed to
+ *    `hitProps`. Marks that sit closer than 48dp apart (bars or cells that touch, dense points) must pass their
+ *    pitch as `room.maxW` / `room.maxH`, or neighbouring targets overlap and a press lands on the wrong datum.
  */
 export interface ChartDatum {
   seriesIndex?: number;
