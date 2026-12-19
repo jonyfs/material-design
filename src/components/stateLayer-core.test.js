@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect, parseColor} from './stateLayer-core.js';
 
 test('clipRadius: the largest px radius, or null when a corner is a percentage or elliptical (not safe to reduce to one number)', () => {
   assert.equal(clipRadius(['0px', '0px', '0px', '0px']), 0);
@@ -138,4 +138,11 @@ test('focus ring colour: at least 3:1 on every backdrop of every shipped scheme,
 test('focus ring colour: the M3 secondary wherever it already reaches 3:1', () => {
   assert.equal(pickRingColor('#fef7ff', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
   assert.notEqual(pickRingColor('#6750a4', {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7'}), '#625b71');
+});
+
+test('parseColor: #rrggbbaa keeps its alpha (it was cut to six digits and read as opaque)', () => {
+  assert.deepEqual(parseColor('#00000080'), [0, 0, 0, 128 / 255]);
+  assert.deepEqual(parseColor('#ff000000'), [255, 0, 0, 0]);
+  assert.deepEqual(parseColor('#336699'), [51, 102, 153, 1]);
+  assert.deepEqual(parseColor('#fff'), [255, 255, 255, 1]);
 });
