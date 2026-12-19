@@ -185,13 +185,22 @@ export function Heading({children}: {children: React.ReactNode}) {
 
 type SwatchRole = 'primary' | 'secondary' | 'tertiary' | 'error';
 /** A colour picker over theme roles. The choice is stored as the role, so it follows the theme and dark mode; the
-    picker gets the role's colour, because a role name such as 'primary' is not a CSS colour and drew a transparent dot. */
+    picker gets the role's colour, because a role name such as 'primary' is not a CSS colour and drew a transparent dot.
+    Roles that resolve to one colour in this theme (the monochrome and fidelity variants do it at some contrast levels)
+    share one swatch: the picker keys and checks swatches by colour, so two would both show checked, and picking the
+    second stored the first role. The shared swatch stands for the stored role when it is one of them. */
 export function RoleSwatchPicker({label, value, onChange, roles}: {label: string; value: string; onChange: (role: SwatchRole) => void; roles: {role: SwatchRole; name: string}[]}) {
   const {colors} = useTheme();
+  const shown: {role: SwatchRole; name: string}[] = [];
+  for (const r of roles) {
+    const i = shown.findIndex((x) => colors[x.role] === colors[r.role]);
+    if (i < 0) shown.push(r);
+    else if (r.role === value) shown[i] = r;
+  }
   const known = roles.find((r) => r.role === value);
   return (
     <ColorSwatchPicker label={label} value={known ? colors[known.role] : undefined}
-      onChange={(c) => { const r = roles.find((x) => colors[x.role] === c); if (r) onChange(r.role); }}
-      swatches={roles.map((r) => ({value: colors[r.role], name: r.name}))} />
+      onChange={(c) => { const r = shown.find((x) => colors[x.role] === c); if (r) onChange(r.role); }}
+      swatches={shown.map((r) => ({value: colors[r.role], name: r.name}))} />
   );
 }

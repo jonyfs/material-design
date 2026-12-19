@@ -5,6 +5,11 @@ import {LedgerlineApp} from './App';
 import {Login} from './screens/Login';
 import {CtlContext, createCtl, sim, SEED} from './store';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {ThemeProvider} from '../../theme/ThemeProvider';
+import {palette} from '../../theme/tokens';
+import {RoleSwatchPicker} from './ui';
+import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 
 const meta = {
   title: 'Apps/Ledgerline ERP',
@@ -79,5 +84,43 @@ export const ShelfLabelSwatches: Story = {
     const sku = sim.createState(SEED).products[0]!.sku;
     await userEvent.click((await c.findAllByText(sku, {}, {timeout: 5000}))[0]!);
     await expectPaintedSwatches(canvasElement, 'Shelf label colour');
+  },
+};
+
+/* A theme where two roles resolve to one colour (here tertiary is primary; the monochrome and fidelity variants do
+   this at some contrast levels). The picker must still have exactly one checked swatch, and the stored role must not
+   jump to the other role of the same colour. */
+const sameColourScheme = {
+  light: {...palette.light, tertiary: palette.light.primary},
+  dark: {...palette.dark, tertiary: palette.dark.primary},
+};
+function StoredRole({role}: {role: string}) {
+  const {colors} = useTheme();
+  return <Text testID="stored-role" style={{color: colors.onSurface}}>{role}</Text>;
+}
+function RolePickerHarness() {
+  const [role, setRole] = React.useState<string>('tertiary');
+  return (
+    <ThemeProvider scheme={sameColourScheme} mode="light">
+      <RoleSwatchPicker label="Accent" value={role} onChange={setRole} roles={[{role: 'primary', name: 'Blue'}, {role: 'secondary', name: 'Grey'}, {role: 'tertiary', name: 'Rose'}]} />
+      <StoredRole role={role} />
+    </ThemeProvider>
+  );
+}
+
+/** Two roles of one colour: one swatch is checked, and picking it keeps the stored role. */
+export const RoleSwatchesSharedColour: Story = {
+  args: {device: 'desktop'},
+  render: () => <RolePickerHarness />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const picker = await c.findByRole('radiogroup', {name: 'Accent'});
+    const checked = () => within(picker).getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true');
+    await expect(checked()).toHaveLength(1);
+    await userEvent.click(checked()[0]!);
+    await expect(c.getByTestId('stored-role')).toHaveTextContent('tertiary');
+    await userEvent.click(within(picker).getByRole('radio', {name: 'Grey'}));
+    await waitFor(() => expect(c.getByTestId('stored-role')).toHaveTextContent('secondary'));
+    await expect(checked()).toHaveLength(1);
   },
 };
