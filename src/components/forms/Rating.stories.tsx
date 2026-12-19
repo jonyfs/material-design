@@ -155,3 +155,17 @@ export const RovingFocus: Story = {
     await expect(all.filter((s) => s.getAttribute('tabindex') === '0')).toEqual([all[3]]);
   },
 };
+
+/** Focus follows the value the parent confirms, not the key: a parent that keeps the value (here, one that ignores
+ *  `onChange`) keeps focus on the checked star, the group's only tab stop. */
+export const FocusWaitsForValue: Story = {
+  render: () => <Rating value={3} onChange={() => {}} />,
+  play: async ({canvasElement}) => {
+    const all = stars(canvasElement);
+    all[2]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(all[2]).toHaveFocus();
+    await expect(all.filter((s) => s.getAttribute('tabindex') === '0')).toEqual([all[2]]);
+  },
+};

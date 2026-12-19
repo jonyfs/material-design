@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {LinearProgress} from '../collections/LinearProgress';
-import {outlineStyles} from '../buttons/outlineTone.js';
+import {outlineStyles} from '../outlineTone.js';
 
 /**
  * A place to attach files, and the list of what has been attached with each one's state.

@@ -23,10 +23,12 @@ export interface WeekStripProps {
   selected?: string;
   onSelect?: (date: string) => void;
   locale?: string;
+  /** Accessible name of the radiogroup, for example "Appointment day". */
+  accessibilityLabel?: string;
   style?: object;
 }
 
-export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekStripProps) {
+export function WeekStrip({days = [], selected, onSelect, locale, accessibilityLabel, style}: WeekStripProps) {
   const {colors, typescale, shape, state} = useTheme();
   const wd = React.useMemo(() => new Intl.DateTimeFormat(locale, {weekday: 'short'}), [locale]);
   /* The name starts with the visible weekday and day, so axe sees the drawn text in it ("Mon 14 January, open"). */
@@ -42,7 +44,8 @@ export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekSt
   const roving = useRovingFocus(days.length, {active: chosen >= 0 ? chosen : firstOpen, isDisabled: isClosed,
     onMove: (i) => { const d = days[i]; if (d) onSelect?.(d.date); }});
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" role="radiogroup" style={style}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" role="radiogroup"
+      accessibilityLabel={accessibilityLabel} style={style}
       contentContainerStyle={styles.row}>
       {days.map((d, i) => {
         const dt = new Date(d.date + 'T12:00:00');
@@ -62,7 +65,9 @@ export function WeekStrip({days = [], selected, onSelect, locale, style}: WeekSt
             accessibilityRole="radio"
             accessibilityState={{checked: sel, disabled: closed}}
             {...webProps({role: 'radio', ...webAria({checked: sel, disabled: closed || undefined})})}
-            {...({ref: rv.ref, tabIndex: closed ? -1 : rv.tabIndex, onFocus: rv.onFocus, onBlur: rv.onBlur,
+            {...({ref: rv.ref, tabIndex: closed ? -1 : rv.tabIndex,
+              /* A closed day never takes the roving index: a pointer focus on it would leave the group with no tab stop. */
+              onFocus: closed ? undefined : rv.onFocus, onBlur: rv.onBlur,
               onKeyDown: (e: any) => { if (closed) return; spaceKeyHandler(() => onSelect?.(d.date))(e); rv.onKeyDown(e); }} as object)}
             accessibilityLabel={`${wd.format(dt).replace('.', '')} ${dt.getDate()} ${monthLong.format(dt)}${NOTE[d.availability || 'open']}`}
             style={[styles.day, {borderRadius: shape.large}, sel ? {backgroundColor: colors.primary} : null]}>
