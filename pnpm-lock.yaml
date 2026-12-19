@@ -194,8 +194,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       material-symbols:
-        specifier: ^0.50.0
-        version: 0.50.0
+        specifier: ^0.51.0
+        version: 0.51.0
       playwright:
         specifier: 1.65.2
         version: 1.65.2
@@ -1922,8 +1922,8 @@ packages:
   map-or-similar@1.5.0:
     resolution: {integrity: sha512-0aF7ZmVon1igznGI4VS30yugpduQW3y3GkcgGJOp7d8x8QrizhigUxjI/m2UojsXXto+jLAH3KSz+xOJTiORjg==}
 
-  material-symbols@0.50.0:
-    resolution: {integrity: sha512-JLw3iFGJrlgSmeH3IEsBxkB254KnaQijCDeFSEVkT/hTJr+MKYfSrm4iVLvMggTYnZdPZSyjr912Lq5frLu4eA==}
+  material-symbols@0.51.0:
+    resolution: {integrity: sha512-zGDrLDNIZchjZVDHelmwJlqDLQgHH4Pff7h448fiBxJwSFvsVk7fmCJlREVNYlXKYH10FKvNDd0uH7ES+cCzHg==}
 
   mdn-data@2.0.14:
     resolution: {integrity: sha512-dn6wd0uw5GsdswPFfsgMp5NSB0/aDe6fK94YJV/AJDYXL6HVLWBsxeq7js7Ad+mU2K9LAlwpk6kN2D5mwCPVow==}
@@ -4078,7 +4078,7 @@ snapshots:
 
   map-or-similar@1.5.0: {}
 
-  material-symbols@0.50.0: {}
+  material-symbols@0.51.0: {}
 
   mdn-data@2.0.14: {}
 
