@@ -1,7 +1,7 @@
 // Per-child animated values of ElasticRow / ElasticPress (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lazyValue, valuesByKey, childDisabled} from './elastic-values.js';
+import {lazyValue, valuesByKey, childDisabled, uniqueKeys} from './elastic-values.js';
 
 test('lazyValue builds the value once, on the first call only', () => {
   const ref = {current: null};
@@ -45,4 +45,12 @@ test('childDisabled is false for enabled children and non-elements', () => {
   assert.equal(childDisabled({props: {}}), false);
   assert.equal(childDisabled('text'), false);
   assert.equal(childDisabled(null), false);
+});
+
+test('uniqueKeys keeps distinct keys and suffixes repeats, so duplicate child keys never share a value', () => {
+  assert.deepEqual(uniqueKeys(['.$a', '.$b']), ['.$a', '.$b']);
+  assert.deepEqual(uniqueKeys(['.$a', '.$a', '.$a']), ['.$a', '.$a#1', '.$a#2']);
+  const store = new Map();
+  const [x, y] = valuesByKey(store, uniqueKeys(['.$a', '.$a']), () => ({}));
+  assert.notEqual(x, y);
 });

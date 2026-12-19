@@ -15,3 +15,19 @@ export function decimals(n) {
   const places = (m[1] ? m[1].length : 0) - (m[2] ? Number(m[2]) : 0);
   return Math.min(Math.max(places, 0), MAX_DECIMALS);
 }
+
+/**
+ * One frame of the readout tween (ease-out cubic) at progress `k` in [0, 1]. Mid-tween frames keep the
+ * precision of the end points; the last frame is the exact target, so the MAX_DECIMALS cap never rounds the
+ * value a readout comes to rest on.
+ *
+ * @param {number} from
+ * @param {number} to
+ * @param {number} k
+ * @returns {number}
+ */
+export function tweenFrame(from, to, k) {
+  if (k >= 1) return to;
+  const places = Math.max(decimals(from), decimals(to));
+  return Number((from + (to - from) * (1 - (1 - k) ** 3)).toFixed(places));
+}

@@ -49,3 +49,19 @@ export function childDisabled(child) {
   return p.disabled === true || p.accessibilityState?.disabled === true
     || p['aria-disabled'] === true || p['aria-disabled'] === 'true';
 }
+
+/**
+ * The keys as given, with a repeat suffixed `#1`, `#2`... Duplicate child keys would otherwise share one
+ * value and collide as React keys of the wrapping views.
+ *
+ * @param {readonly string[]} keys
+ * @returns {string[]}
+ */
+export function uniqueKeys(keys) {
+  const seen = new Map();
+  return keys.map((k) => {
+    const n = seen.get(k) ?? 0;
+    seen.set(k, n + 1);
+    return n === 0 ? k : `${k}#${n}`;
+  });
+}

@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {isDisabledTarget} from './press-target.js';
 import {nudgeFor, ELASTIC_SPRING} from './elastic-value.js';
-import {lazyValue, valuesByKey, childDisabled} from './elastic-values.js';
+import {lazyValue, valuesByKey, childDisabled, uniqueKeys} from './elastic-values.js';
 
 /**
  * The "connected mass" micro-interaction: pressing a child scales it down and nudges its neighbours
@@ -94,7 +94,7 @@ export function ElasticRow({children, style}: ElasticRowProps) {
 
   /* One nudge and one scale value per child, keyed by the child's key. Each is created once and kept, so a
      render never resets a running animation; a reordered child keeps its own pair, a new child gets one. */
-  const keys = items.map((child, i) => String((child as {key?: React.Key | null}).key ?? i));
+  const keys = uniqueKeys(items.map((child, i) => String((child as {key?: React.Key | null}).key ?? i)));
   type Pair = {nudge: Animated.Value; scale: Animated.Value};
   const store = lazyValue(React.useRef<Map<string, Pair> | null>(null), () => new Map<string, Pair>());
   const pairs = valuesByKey(store, keys, () => ({nudge: new Animated.Value(0), scale: new Animated.Value(1)}));
