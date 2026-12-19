@@ -1,7 +1,7 @@
 // Chart text helpers: tick formatting, label thinning and truncation (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatTick, formatTicks, labelWidth, dodgeLabels, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
+import {formatTick, formatTicks, legendSlices, labelWidth, dodgeLabels, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
 
 test('formatTick keeps small numbers plain and compacts large ones', () => {
   assert.equal(formatTick(0), '0');
@@ -253,4 +253,30 @@ test('dodgeLabels moves close labels apart, keeps order, stays inside the band',
   assert.deepEqual(dodgeLabels([], 16, 0, 200), []);
   // NaN (a missing value) passes through and takes no room
   assert.ok(Number.isNaN(dodgeLabels([NaN, 5], 16, 0, 200)[0]));
+});
+
+test('formatTick with a step does not misstate its tick by a tenth of the step or more', () => {
+  // One decimal of a unit printed 1250 as "1.3k", 50 off a tick whose step is 250.
+  assert.equal(formatTick(1250, {step: 250}), '1.25k');
+  assert.equal(formatTick(1.25e6, {step: 2.5e5}), '1.25M');
+  assert.equal(formatTick(1500, {step: 250}), '1.5k');
+  assert.equal(formatTick(1250, {step: 250, unit: '%'}), '1.25k%');
+});
+
+test('formatTick without a step keeps two significant decimals when one would round the value off', () => {
+  assert.equal(formatTick(1250), '1.25k');
+  assert.equal(formatTick(1200), '1.2k');
+  assert.equal(formatTick(15000), '15k');
+});
+
+test('formatTicks takes its decimals from the step, so very small steps still print distinct labels', () => {
+  assert.deepEqual(formatTicks([0, 1e-7, 2e-7]), ['0', '1e-7', '2e-7'].map(Number).map(String));
+  const tiny = formatTicks([0.5, 0.5000001, 0.5000002]);
+  assert.equal(new Set(tiny).size, 3, tiny.join(', '));
+});
+
+test('legendSlices lists only parts that draw something, keeping each colour index', () => {
+  assert.deepEqual(legendSlices([{label: 'Done', value: 5}, {label: 'Blocked', value: 0}, {label: 'Open', value: 3}, {value: 2}, {label: 'Neg', value: -1}]),
+    [{label: 'Done', index: 0}, {label: 'Open', index: 2}]);
+  assert.deepEqual(legendSlices([]), []);
 });

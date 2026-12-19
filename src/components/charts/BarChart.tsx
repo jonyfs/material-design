@@ -4,7 +4,7 @@ import {Svg, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
-import {YAxisLabels, XAxisLabels, ChartEmpty} from './ChartAxis';
+import {YAxisLabels, XAxisLabels, ChartEmpty, useLabelFace} from './ChartAxis';
 import {ChartLegend} from './DonutChart';
 
 /**
@@ -45,6 +45,7 @@ export function BarChart({
   grid = true, unit = '', title, emptyText = 'No data to show', seriesLabel = 'Series', accessibilityLabel, style,
 }: BarChartProps) {
   const {colors, shape, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
   const horiz = orientation === 'horizontal';
   /* Horizontal bars exist to accommodate long category names, so the gutter only pays for itself if the
@@ -60,7 +61,7 @@ export function BarChart({
   const [lo, hi] = U.extent(totals.length ? totals : [{data: [0, 1]}], {baseline: true});
   const gridTicks = U.ticks(lo, hi, 4);
   const padT = 8, padR = 8, padB = 4;
-  const padL = horiz ? (labels.length ? 72 : 8) : Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4));
+  const padL = horiz ? (labels.length ? 72 : 8) : Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4, face));
   const innerW = Math.max(0, w - padL - padR);
   const innerH = Math.max(0, height - padT - padB);
   const r = shape.extraSmall ?? 4;

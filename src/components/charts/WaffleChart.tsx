@@ -4,6 +4,7 @@ import {ChartEmpty} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
+import T from './chartText';
 import {ChartLegend} from './DonutChart';
 
 /**
@@ -59,7 +60,8 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
   const seq: number[] = [];
   alloc.forEach((n, i) => { for (let k = 0; k < n; k++) seq.push(i); });
   const w = columns * (cell + gap) - gap, h = rows * (cell + gap) - gap;
-  const legend = slices.flatMap((s, index) => (s.label ? [{label: s.label, index}] : []));
+  // Only parts that draw a square are listed, each in the colour index it is drawn in.
+  const legend = T.legendSlices(slices);
 
   return (
     <View style={[styles.root, style]} onLayout={onLayout} accessibilityRole="image"
@@ -73,8 +75,9 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
             fill={si === undefined ? colors.surfaceContainerHighest : U.seriesColor(colors, si)} />;
         })}
       </Svg>
-      {/* Colour alone cannot say which part a square belongs to, so every named part is listed, in its colour. */}
-      {legend.length ? <ChartLegend style={{marginTop: 8}} distinguishBy="color" series={legend} /> : null}
+      {/* Colour alone cannot say which part a square belongs to, so every named part is listed, in its colour, with
+          a square key like the marks. */}
+      {legend.length ? <ChartLegend style={{marginTop: 8}} distinguishBy="color" swatch="square" series={legend} /> : null}
     </View>
   );
 }

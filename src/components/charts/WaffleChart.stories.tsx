@@ -69,6 +69,26 @@ export const WaffleLegend: Story = {
   },
 };
 
+/** A part of zero draws no square, so it is not listed either: a legend entry with nothing to match read as a bug. */
+export const WaffleLegendSkipsZero: Story = {
+  args: {slices: [{label: 'Done', value: 50}, {label: 'Cancelled', value: 0}, {label: 'Blocked', value: 50}]},
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('listitem');
+    await expect(items.map(i => i.textContent)).toEqual(['Done', 'Blocked']);
+  },
+};
+
+/** The legend swatch is a square, the shape of the marks it names, not a line. */
+export const WaffleLegendSquares: Story = {
+  play: async ({canvasElement}) => {
+    const items = await within(canvasElement).findAllByRole('listitem');
+    for (const item of items) {
+      await expect(item.querySelector('svg rect')).not.toBeNull();
+      await expect(item.querySelector('svg path')).toBeNull();
+    }
+  },
+};
+
 export const Pictogram: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} title="Orders (each icon = 50)" />};
 export const PictogramPerson: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="person" size={20} />};
 export const PictogramSquare: Story = {render: () => <PictogramChart rows={pictogramRows} per={50} glyph="square" />};

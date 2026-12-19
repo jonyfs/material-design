@@ -1,10 +1,11 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, labelTextWidth} from './ChartAxis';
+import {ChartEmpty, labelTextWidth, useLabelFace} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
+import {packCircles} from './packCircles';
 
 /**
  * Hierarchy and text shapes — circle pack, icicle, word cloud, activity rings, spiral.
@@ -35,35 +36,12 @@ export interface CirclePackChartProps {
  */
 export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No data to show', accessibilityLabel, style}: CirclePackChartProps) {
   const {colors} = useTheme();
+  /* The spiral layout (and the shrink loop that retries it until every node fits) is the costly part, so it
+     runs when the nodes or the size change, not on every render. Above the early return: hooks keep their order. */
+  const placed = React.useMemo(() => packCircles(nodes, size), [nodes, size]);
   if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
   const sorted = [...nodes].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
-  const cx = size / 2, cy = size / 2;
-  // Total circle area fills ~62% of the box; the rest is the packing slack circles inevitably leave.
-  const layout = (fill: number) => {
-    const areaBudget = Math.PI * (size / 2) ** 2 * fill;
-    const rOf = (v: number) => Math.sqrt((Math.max(0, v) / total) * areaBudget / Math.PI);
-    const out: {x: number; y: number; r: number; i: number}[] = [];
-    sorted.forEach((n, i) => {
-      const r = rOf(n.value);
-      if (!i) { out.push({x: cx, y: cy, r, i}); return; }
-      // Spiral outward until nothing overlaps — deterministic, unlike a random-restart packer.
-      for (let t = 0; t < 4000; t++) {
-        const a = t * 0.5, rad = 2 + t * 0.32;
-        const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
-        if (x - r < 0 || x + r > size || y - r < 0 || y + r > size) continue;
-        if (out.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + 1.5) ** 2)) {
-          out.push({x, y, r, i});
-          return;
-        }
-      }
-    });
-    return out;
-  };
-  /* A node the spiral cannot fit was dropped without a trace (two equal nodes drew one circle), so the circles
-     shrink until every node is placed. Areas stay proportional: one scale for all of them. */
-  let placed = layout(0.62);
-  for (let fill = 0.62 * 0.85; placed.length < sorted.length && fill > 0.05; fill *= 0.85) placed = layout(fill);
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
@@ -273,6 +251,7 @@ export interface SpiralChartProps {
  */
 export function SpiralChart({data = [], size = 200, turns = 3, labels = [], title, accessibilityLabel, style}: SpiralChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const cx = size / 2, cy = size / 2;
   /* `labels` name the phases of one cycle (months, weekdays) around the rim, so the same phase lines up on
      every turn; the spiral gives up a band of its radius for them. Each label box is sized from its own text
@@ -280,7 +259,7 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
      on the left, centred at top and bottom. The band is the room the widest of them needs along its spoke. */
   const labelH = 14;
   const phase = (i: number) => -Math.PI / 2 + (i / Math.max(1, labels.length)) * Math.PI * 2;
-  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, labelTextWidth(l) + 8));
+  const widthOf = (l: string) => Math.min(size * 0.4, Math.max(20, labelTextWidth(l, face) + 8));
   const band = labels.length ? Math.min(size * 0.3, labels.reduce((m, l, i) => {
     const cos = Math.abs(Math.cos(phase(i)));
     return Math.max(m, cos > 0.3 ? widthOf(l) * cos : labelH);
