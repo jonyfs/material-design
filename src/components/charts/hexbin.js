@@ -20,14 +20,31 @@ export function hexBins(points, {radius, width, height}) {
   const lastRow = Math.floor((height - 2 * radius) / dy);
   const bins = new Map();
   for (const {px, py} of points) {
-    const row = clamp(Math.round((py - radius) / dy), lastRow);
+    /* The hexagon that contains the point is the nearest centre: round in cube coordinates. Rounding the row and
+       then the column on their own (a rectangular nearest) sent a point near a slanted edge to a cell up to 1.5
+       cells away. */
+    const [q, r] = cubeRound((px - dx / 2) / dx - (py - radius) / (3 * radius), (py - radius) / dy);
+    const row = clamp(r, lastRow);
     const x0 = dx / 2 + (row % 2 ? dx / 2 : 0);
-    const col = clamp(Math.round((px - x0) / dx), Math.floor((width - dx / 2 - x0) / dx));
+    /* A row clamped onto the box shifts by half a cell on alternate rows, so the column is found again in it. */
+    const c = row === r ? q + (r - (r & 1)) / 2 : Math.round((px - x0) / dx);
+    const col = clamp(c, Math.floor((width - dx / 2 - x0) / dx));
     const key = row + ':' + col;
     const b = bins.get(key);
     if (b) b.n++; else bins.set(key, {cx: x0 + col * dx, cy: radius + row * dy, n: 1});
   }
   return [...bins.values()];
+}
+
+/** Nearest whole axial hex (q, r) to fractional axial (q, r), by rounding the cube coordinates (q, r, -q-r). */
+function cubeRound(q, r) {
+  const s = -q - r;
+  let rq = Math.round(q), rr = Math.round(r);
+  const rs = Math.round(s);
+  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  return [rq, rr];
 }
 
 export default {hexBins};

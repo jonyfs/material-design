@@ -134,6 +134,32 @@ export const BubbleEdgesFit: Story = {
   },
 };
 
+/**
+ * Bubble mode, one huge bubble in the middle: it fits without any inset, so the small bubbles at the edges keep
+ * their place near the plot edge. Every edge was inset by the largest radius, which shrank the plot for nothing.
+ */
+export const BubbleBigMiddle: Story = {
+  args: {bubble: true, maxRadius: 24, height: 160, title: 'Big middle bubble',
+    series: [{label: 'A', points: [{x: 0, y: 0, r: 1}, {x: 100, y: 100, r: 1}, {x: 0, y: 100, r: 1}, {x: 100, y: 0, r: 1}, {x: 50, y: 50, r: 100}]}]},
+  play: async ({canvasElement}) => {
+    await expectFiniteChart(canvasElement);
+    const svg = canvasElement.querySelector('svg') as SVGSVGElement;
+    const W = Number(svg.getAttribute('width')), H = Number(svg.getAttribute('height'));
+    const circles = [...canvasElement.querySelectorAll('circle')].map(c => ({
+      cx: Number(c.getAttribute('cx')), cy: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')),
+      sw: Number(c.getAttribute('stroke-width') ?? 0) / 2}));
+    for (const {cx, cy, r, sw} of circles) {
+      await expect(cx - r - sw).toBeGreaterThanOrEqual(0);
+      await expect(cy - r - sw).toBeGreaterThanOrEqual(0);
+      await expect(cx + r + sw).toBeLessThanOrEqual(W);
+      await expect(cy + r + sw).toBeLessThanOrEqual(H);
+    }
+    // The top edge: padT is 10 and the 5% domain padding is about 7px; no room is kept for the 24px bubble.
+    const top = Math.min(...circles.filter(c => c.r < 10).map(c => c.cy - c.r));
+    await expect(top).toBeLessThan(16);
+  },
+};
+
 /** Values 1000..1010 spread over the bins: with zero forced in, 11 of 12 bins were empty. The axes print counts and bin values. */
 export const HistogramNarrowRange: Story = {
   render: () => <HistogramChart data={Array.from({length: 120}, (_, i) => 1000 + (i % 11))} title="Latency" />,

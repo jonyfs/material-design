@@ -64,9 +64,12 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
   const legend = T.legendSlices(slices);
 
   return (
-    <View style={[styles.root, style]} onLayout={onLayout} accessibilityRole="image"
+    <View style={[styles.root, style]} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Waffle chart'}. ` + slices.map((s, i) =>
         `${s.label || 'part'}: ${Math.round((s.value / total) * 100)} percent`).join(', ') + `. Total ${total}${unit}.`}>
+      {/* The grid's room is measured inside the root, by an empty full-width row: the root's own width includes
+          any padding on `style`. */}
+      <View onLayout={onLayout} />
       <Svg width={w} height={h}>
         {Array.from({length: cells}, (_, k) => {
           const r = Math.floor(k / columns), c = k % columns;
@@ -245,12 +248,13 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
      parts in another order recoloured them, and only the first name at each position reached the legend.
      An unnamed part is keyed by its position. */
   const colorKeys: string[] = [];
+  const colorIndex = new Map<string, number>(); // key -> its index in colorKeys: a lookup, not a scan per part
   const keyOf = (p: {label?: string | undefined}, pi: number) => (p.label ? `l:${p.label}` : `p:${pi}`);
   columns.forEach(c => c.parts.forEach((p, pi) => {
     const k = keyOf(p, pi);
-    if (!colorKeys.includes(k)) colorKeys.push(k);
+    if (!colorIndex.has(k)) { colorIndex.set(k, colorKeys.length); colorKeys.push(k); }
   }));
-  const colorOf = (p: {label?: string | undefined}, pi: number) => colorKeys.indexOf(keyOf(p, pi));
+  const colorOf = (p: {label?: string | undefined}, pi: number) => colorIndex.get(keyOf(p, pi)) ?? 0;
   const legend = colorKeys.flatMap((k, index) => (k.startsWith('l:') ? [{label: k.slice(2), index}] : []));
 
   let x = 0;

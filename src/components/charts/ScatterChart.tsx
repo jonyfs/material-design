@@ -54,10 +54,13 @@ export function ScatterChart({series = [], height = 200, grid = true, bubble = f
   const rMax = Math.max(...all.map(p => size(p.r)), 1);
   // √ scaling: a bubble's AREA should track the value, and area goes as r².
   const rad = (v?: number) => 4 + Math.sqrt(size(v) / rMax) * (maxRadius - 4);
-  /* Bubbles at the edge of the data used to be cut: the 5% domain padding knows nothing of radius. The
-     scale range is inset by the largest drawn radius plus half its stroke, so every bubble fits whole. */
-  const inset = bubble ? Math.min(Math.max(...all.map(p => rad(p.r))) + 1, iw / 2, ih / 2) : 0;
-  const sx = U.scale(x0, x1, padL + inset, padL + iw - inset), sy = U.scale(y0, y1, padT + ih - inset, padT + inset);
+  /* Bubbles at the edge of the data used to be cut: the 5% domain padding knows nothing of radius. Each end of
+     each axis is inset by what the bubbles near it need (radius plus half the stroke), so every bubble fits
+     whole; one big bubble in the middle no longer takes range from every edge. */
+  const insets = (vs: number[], lo: number, hi: number, len: number): [number, number] => (bubble
+    ? U.edgeInsets(all.map((p, i) => ({t: ((vs[i] as number) - lo) / (hi - lo), r: rad(p.r) + 1})), len) : [0, 0]);
+  const [inL, inR] = insets(xs, x0, x1, iw), [inB, inT] = insets(ys, y0, y1, ih);
+  const sx = U.scale(x0, x1, padL + inL, padL + iw - inR), sy = U.scale(y0, y1, padT + ih - inB, padT + inT);
   const [rx0, rx1] = rawRange(xs), [ry0, ry1] = rawRange(ys);
 
   return (

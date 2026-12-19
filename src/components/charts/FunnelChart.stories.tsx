@@ -119,6 +119,27 @@ export const SankeyRibbonsFillNodes: Story = {
   },
 };
 
+/**
+ * More nodes than the height holds gaps for (20 sources: 19 gaps of 8px would need 152px of 100): the gaps
+ * shrink, so the value scale stays positive. It went negative, every node drew at its 2px floor whatever its
+ * value and every ribbon had a negative thickness.
+ */
+export const SankeyManyNodesShort: Story = {
+  render: () => <SankeyChart height={100} title="Crowded flow"
+    links={Array.from({length: 20}, (_, i) => ({from: `Source ${i + 1}`, to: i % 2 ? 'Even' : 'Odd', value: i + 1}))} />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('path').length).toBe(20));
+    const nodes = [...canvasElement.querySelectorAll('rect')].filter(r => Number(r.getAttribute('x')) === 0)
+      .map(r => ({y: Number(r.getAttribute('y')), h: Number(r.getAttribute('height'))}));
+    // Node height follows value (source 20 is twice source 10; before, both sat at the 2px floor), inside the chart.
+    await expect(nodes[19]!.h).toBeGreaterThan(nodes[9]!.h * 1.5);
+    for (const n of nodes) {
+      await expect(n.y).toBeGreaterThanOrEqual(-0.01);
+      await expect(n.y + n.h).toBeLessThanOrEqual(100.01);
+    }
+  },
+};
+
 /** Cells are named on the chart, not by colour alone; a label that would not fit its cell is left out. */
 export const TreemapLabels: Story = {
   render: () => <TreemapChart nodes={treemapNodes} title="Revenue by platform" />,
