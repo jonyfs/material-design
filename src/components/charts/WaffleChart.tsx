@@ -59,6 +59,7 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
   const seq: number[] = [];
   alloc.forEach((n, i) => { for (let k = 0; k < n; k++) seq.push(i); });
   const w = columns * (cell + gap) - gap, h = rows * (cell + gap) - gap;
+  const legend = slices.flatMap((s, index) => (s.label ? [{label: s.label, index}] : []));
 
   return (
     <View style={[styles.root, style]} onLayout={onLayout} accessibilityRole="image"
@@ -72,6 +73,8 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
             fill={si === undefined ? colors.surfaceContainerHighest : U.seriesColor(colors, si)} />;
         })}
       </Svg>
+      {/* Colour alone cannot say which part a square belongs to, so every named part is listed, in its colour. */}
+      {legend.length ? <ChartLegend style={{marginTop: 8}} distinguishBy="color" series={legend} /> : null}
     </View>
   );
 }

@@ -101,3 +101,26 @@ export const RangeAreaLabelsUnderPoints: Story = {
     }
   },
 };
+
+/** The band fills the plot: zero was forced into the y domain, so a band around 1000 was a sliver at the top. */
+export const RangeAreaNarrowRange: Story = {
+  render: () => <RangeAreaChart band={{low: [1000, 1002, 1001, 1004], high: [1008, 1010, 1009, 1012], mid: [1004, 1006, 1005, 1008]}} labels={['Q1', 'Q2', 'Q3', 'Q4']} title="Narrow band" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('svg path')).toBeTruthy());
+    const svg = canvasElement.querySelector('svg')!.getBoundingClientRect();
+    const band = canvasElement.querySelector('svg path')!.getBoundingClientRect();
+    await expect(band.height).toBeGreaterThan(svg.height * 0.5);
+  },
+};
+/** A series longer than the first is drawn inside the plot: the x scale was sized from series[0] alone. */
+export const StepLineUnevenSeries: Story = {
+  render: () => <StepLineChart points series={[{label: 'Short', data: [3, 5, 4]}, {label: 'Long', data: [2, 4, 6, 5, 7, 6]}]} title="Uneven series" />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('svg circle').length).toBe(9));
+    const svg = canvasElement.querySelector('svg')!.getBoundingClientRect();
+    for (const c of canvasElement.querySelectorAll('svg circle')) {
+      const r = c.getBoundingClientRect();
+      await expect(r.right).toBeLessThanOrEqual(svg.right + 0.5);
+    }
+  },
+};

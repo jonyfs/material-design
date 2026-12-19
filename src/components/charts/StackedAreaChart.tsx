@@ -179,7 +179,8 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
   const padL = 38, padR = 8, padT = 10, padB = 4;
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const [lo, hi] = U.extent(series.length ? series : [{data: [0, 1]}], {baseline: false});
-  const n = series[0]?.data.length || 2;
+  /* The longest series sets the x scale: sized from series[0] alone, a longer series ran off the right edge. */
+  const n = Math.max(0, ...series.map(s => s.data.length)) || 2;
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(lo, hi, padT + ih, padT);
 
@@ -254,7 +255,9 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
   const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const low = band?.low || [], high = band?.high || [];
   const n = Math.max(low.length, high.length, 2);
-  const lo = Math.min(...low, ...high, 0), hi = Math.max(...low, ...high, 1);
+  /* Position, not a proportion: the domain fits the band (and its mid line). Zero forced in drew a band around
+     1000 as a sliver at the top of the plot. */
+  const [lo, hi] = U.paddedDomain([...low, ...high, ...(band?.mid || [])]);
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const c = U.seriesColor(colors, 0);
