@@ -1,6 +1,6 @@
 import React from 'react';
-import {expectDisabledTones} from '../../testing/expectDisabledTones';
-import {withToneProbes, toneOf} from '../../testing/ToneProbes';
+import {expectSliderTones} from '../../testing/expectDisabledTones';
+import {withToneProbes} from '../../testing/ToneProbes';
 import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text} from '../../rn';
@@ -42,13 +42,6 @@ function Live(args: React.ComponentProps<typeof VerticalSlider>) {
 export const Default: Story = {render: (args) => <Live {...args} />};
 export const Stepped: Story = {args: {step: 20, value: 60}, render: (args) => <Live {...args} />};
 
-/* Disabled follows the M3 tones with no root opacity (#210): the active track and the handle are on-surface
-   at 38% and the inactive track is on-surface at 12%, each faded once. */
-const expectSliderTones = async (canvasElement: HTMLElement, root: HTMLElement, content: number, container: number) => {
-  const t = await expectDisabledTones(root, {content, container});
-  const on = toneOf(canvasElement, 'onSurface');
-  for (const n of [...t.content, ...t.container]) await expect(getComputedStyle(n).backgroundColor).toBe(on);
-};
 export const Disabled: Story = {
   args: {disabled: true}, decorators: [withToneProbes], render: (args) => <Live {...args} />,
   play: async ({canvasElement}) => expectSliderTones(canvasElement, await within(canvasElement).findByRole('slider'), 2, 1),
