@@ -3,6 +3,7 @@ import {View, Text, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {ScreenReaderOnly} from '../core/SpokenText';
 import {spokenProps} from '../core/spokenMap.js';
+import {decimals} from './readout-decimals.js';
 
 /**
  * A live numeric value in the "instrument panel" idiom: uppercase micro-label, monospaced figures,
@@ -32,11 +33,6 @@ export interface DataReadoutProps {
 
 const VALUE_SIZE = {sm: 18, md: 28, lg: 44};
 
-/** Decimal places a number is written with: 72 has 0, 72.4 has 1. */
-const decimals = (n: number) => {
-  const m = /\.(\d+)$/.exec(String(n));
-  return m ? m[1]!.length : 0;
-};
 
 const styles = StyleSheet.create({
   root: {gap: 2},
