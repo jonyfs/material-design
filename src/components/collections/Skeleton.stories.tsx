@@ -66,3 +66,34 @@ export const GroupRunsOneLoop: Story = {
     await expect(spy.calls.loop).toBe(1);
   },
 };
+
+/* The values the pulse's timings drive. Under Vitest the Animated mock never runs a loop, so a story moves the value itself. */
+let driven: Animated.Value[] = [];
+const captureTimings = () => {
+  const original = Animated.timing;
+  driven = [];
+  (Animated as any).timing = (value: Animated.Value, config: Animated.TimingAnimationConfig) => {
+    if (!driven.includes(value)) driven.push(value);
+    return original(value, config);
+  };
+  return () => { (Animated as any).timing = original; };
+};
+
+/* #338: a group runs one loop, and every bar in it follows that loop: moving the group's pulse moves the opacity of
+   each grouped bar. A bar that fell back to a pulse of its own (which starts no loop in a group) would hold still. */
+export const GroupBarsFollowThePulse: Story = {
+  globals: {motion: 'full'},
+  beforeEach: captureTimings,
+  render: GroupRunsOneLoop.render,
+  play: async ({canvasElement}) => {
+    await wait(100);
+    await expect(driven).toHaveLength(1);
+    const grouped = bars(canvasElement);
+    await expect(grouped.length).toBeGreaterThan(3);
+    for (const to of [0.5, 0.9]) {
+      driven[0]!.setValue(to);
+      await wait(50);
+      for (const o of opacities(canvasElement)) await expect(Number(o)).toBeCloseTo(to, 2);
+    }
+  },
+};

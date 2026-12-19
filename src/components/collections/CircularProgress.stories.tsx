@@ -76,3 +76,19 @@ export const UnlabelledSpinnerIsNamed: Story = {
     await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
   },
 };
+
+/* #338: an empty label is no label. On the arc path the ring stays unannounced (no unnamed progressbar)... */
+export const EmptyLabelArcIsUnannounced: Story = {
+  args: {indeterminate: false, value: 0.6, accessibilityLabel: '', renderArc: ({size}) => <View style={{width: size, height: size}} />},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).queryByRole('progressbar')).toBeNull();
+  },
+};
+
+/* ...and the spinner falls back to "Loading", as it does without one. */
+export const EmptyLabelSpinnerIsNamed: Story = {
+  args: {indeterminate: true, accessibilityLabel: ''},
+  play: async ({canvasElement}) => {
+    await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
+  },
+};

@@ -104,7 +104,8 @@ export function BottomSheet({
       {header ? (
         <View style={styles.header}>
           {typeof header === 'string'
-            ? <Text accessibilityRole="header" style={[typescale.titleLarge, {color: colors.onSurface}]}>{header}</Text>
+            /* Level 2: without one react-native-web renders an h1, a second top-level heading inside the page (#338). */
+            ? <Text accessibilityRole="header" {...webProps({'aria-level': 2})} style={[typescale.titleLarge, {color: colors.onSurface}]}>{header}</Text>
             : header}
         </View>
       ) : null}

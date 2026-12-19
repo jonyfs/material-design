@@ -38,8 +38,10 @@ export interface CircularProgressProps {
 let warnedDeterminate = false;
 
 export function CircularProgress({
-  value = 0, indeterminate = true, size = 48, strokeWidth = 4, renderArc, accessibilityLabel, style,
+  value = 0, indeterminate = true, size = 48, strokeWidth = 4, renderArc, accessibilityLabel: labelProp, style,
 }: CircularProgressProps) {
+  /* An empty label is no label: '' would name nothing and still make the arc an unnamed progressbar (#338). */
+  const accessibilityLabel = labelProp || undefined;
   const {colors} = useTheme();
   const reduced = useReducedMotion();
   const spin = React.useRef(new Animated.Value(0)).current;

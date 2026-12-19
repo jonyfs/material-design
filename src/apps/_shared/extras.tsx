@@ -3,6 +3,7 @@ import {View, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Card} from '../../components/core/Card';
 import {ChartTooltip, ChartHit, ChartHitLayer, useChartSelection} from '../../components/charts/ChartTooltip';
+import {layout} from './core';
 
 /** Hides a purely decorative node from assistive tech so a row's name equals its visible text. */
 export function Deco({children}: {children: React.ReactNode}) {
@@ -26,12 +27,14 @@ export function Panel({title, summary, children, action}: {title: string; summar
 
 /**
  * A strip of pressable blocks under a chart. Pressing, hovering or focusing a block shows a ChartTooltip with
- * its reading, so keyboard and touch users get the same numbers a mouse gets from hovering.
+ * its reading, so keyboard and touch users get the same numbers a mouse gets from hovering. `per` readings go in
+ * each block; on a strip too narrow for 48dp blocks it groups more, so every block stays a touch target.
  */
-export function ScrubStrip({labels, values, unit, per}: {labels: string[]; values: number[]; unit: string; per: number}) {
+export function ScrubStrip({labels, values, unit, per: asked}: {labels: string[]; values: number[]; unit: string; per: number}) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const sel = useChartSelection({format: (d) => `${d.label}: ${d.value} ${unit}`});
+  const per = layout.scrubPer(values.length, asked, w);
   const blocks = Math.ceil(values.length / per);
   const bw = w / blocks;
   return (
