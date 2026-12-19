@@ -133,6 +133,33 @@ export const HitTarget200: Story = {
   },
 };
 
+/** Web: M3 lifts a FAB on hover from level 3 to 4 and drops it back after. */
+export const HoverLift: Story = {
+  play: async ({canvasElement}) => {
+    const fab = within(canvasElement).getByRole('button', {name: 'Create'});
+    const rest = getComputedStyle(fab).boxShadow;
+    await expect(rest).not.toBe('none');
+    await userEvent.hover(fab);
+    await waitFor(() => expect(getComputedStyle(fab).boxShadow).not.toBe(rest));
+    await userEvent.unhover(fab);
+    await waitFor(() => expect(getComputedStyle(fab).boxShadow).toBe(rest));
+  },
+};
+
+/** Web: M3 keeps level 3 while pressed, so a press under the pointer drops the hover lift. */
+export const PressDropsHoverLift: Story = {
+  play: async ({canvasElement}) => {
+    const fab = within(canvasElement).getByRole('button', {name: 'Create'});
+    const rest = getComputedStyle(fab).boxShadow;
+    await userEvent.hover(fab);
+    await waitFor(() => expect(getComputedStyle(fab).boxShadow).not.toBe(rest));
+    await userEvent.pointer({keys: '[MouseLeft>]', target: fab});
+    await waitFor(() => expect(getComputedStyle(fab).boxShadow).toBe(rest));
+    await userEvent.pointer({keys: '[/MouseLeft]', target: fab});
+    await userEvent.unhover(fab);
+  },
+};
+
 /** M3: a FAB stays at level 3 while pressed; the state layer carries the press (#230). */
 export const PressKeepsElevation: Story = {
   play: async ({canvasElement}) => {

@@ -75,6 +75,18 @@ export const HitTarget200: Story = {
   },
 };
 
+/** The extended target is measured from the outer edge whatever the border: its inset reads the resolved border width,
+    so an outlined xs toggle with a 2dp border from `style` still reaches 48dp (a hard-coded 1 left it 2dp short). */
+export const HitTargetThickOutline: Story = {
+  args: {variant: 'outlined', size: 'xs', style: {borderWidth: 2}},
+  decorators: [atScale(1)],
+  play: async ({canvasElement}) => {
+    const button = await within(canvasElement).findByRole('button', {name: 'Favorite'});
+    await expect(getComputedStyle(button).borderTopWidth).toBe('2px');
+    expectHitTarget(button, {height: 48, width: 48});
+  },
+};
+
 /** Web: a toggle publishes aria-pressed in both states. Checks the DOM attribute, since react-native-web drops accessibilityState. */
 export const AriaPressed: Story = {
   args: {selected: true},

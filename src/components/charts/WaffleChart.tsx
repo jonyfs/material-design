@@ -47,7 +47,8 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
   const fit = box > 0 ? (box - gap * Math.max(0, columns - 1)) / Math.max(1, columns) : cellProp;
   const cell = Math.max(1, Math.min(cellProp, Math.floor(fit)));
   const onLayout = (e: any) => setBox(e.nativeEvent.layout.width);
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]} onLayout={onLayout}><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  /* Empty, the room is measured the same way as with data: by an inner row, so padding on `style` is not counted. */
+  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><View onLayout={onLayout} /><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
   const cells = columns * rows;
   // Largest-remainder allocation: plain rounding loses or gains squares and the grid stops summing to 100.

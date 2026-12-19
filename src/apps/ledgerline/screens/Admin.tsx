@@ -20,7 +20,6 @@ import {TextField} from '../../../components/forms/TextField';
 import {PasswordField} from '../../../components/forms/PasswordField';
 import {ChipInput} from '../../../components/forms/ChipInput';
 import {BusinessHoursEditor} from '../../../components/forms/BusinessHoursEditor';
-import {ColorSwatchPicker} from '../../../components/forms/ColorSwatchPicker';
 import {DatePicker} from '../../../components/expressive/DatePicker';
 import {ExpressiveNavBar} from '../../../components/expressive/ExpressiveNavBar';
 import {Breadcrumbs} from '../../../components/navigation/Breadcrumbs';
@@ -32,7 +31,7 @@ import {VerticalDragHandle} from '../../../components/navigation/VerticalDragHan
 import {NavigationSuite} from '../../../components/navigation/NavigationSuite';
 import {Grid, useAppNav} from '../../_shared';
 import {sim, useSimView, useCtl, useL, useSim} from '../store';
-import {Loads, Page, useTab, Section, Muted, Body, DataTable, Filters, Heading} from '../ui';
+import {Loads, Page, useTab, Section, Muted, Body, DataTable, Filters, Heading, RoleSwatchPicker} from '../ui';
 import {usd, stamp, parseCents, isoDay, dayLabel, amountError} from '../fmt';
 import {ROLES, PERMS, DEFAULT_PERMS, INTEGRATIONS} from '../data';
 import {PASSWORD_RULES} from './Login';
@@ -212,7 +211,7 @@ function Settings() {
       </Section>
       <Section title="Company opening hours"><BusinessHoursEditor value={profile.hours} weekdays={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} onChange={(h) => ctl.set({profile: {...profile, hours: h}})} /></Section>
       <Section title="Brand colour">
-        <ColorSwatchPicker label="Accent for printed documents" value={profile.color} onChange={(c) => ctl.set({profile: {...profile, color: c}})} swatches={[{value: 'primary', name: 'Blue'}, {value: 'secondary', name: 'Grey'}, {value: 'tertiary', name: 'Rose'}]} />
+        <RoleSwatchPicker label="Accent for printed documents" value={profile.color} onChange={(c) => ctl.set({profile: {...profile, color: c}})} roles={[{role: 'primary', name: 'Blue'}, {role: 'secondary', name: 'Grey'}, {role: 'tertiary', name: 'Rose'}]} />
       </Section>
       <Section title="Statement date"><DatePicker value={day} month={new Date(day).getUTCMonth()} year={new Date(day).getUTCFullYear()} locale="en-US" onChange={(sel) => sel.start && setDay(sel.start)} /><Muted>{`Statements are cut on ${day}.`}</Muted></Section>
       <Section title="Navigation preview"><NavigationSuite destinations={[{key: 'a', label: 'Home', icon: <Icon name="dashboard" />}, {key: 'b', label: 'Finance', icon: <Icon name="account_balance_wallet" />}, {key: 'c', label: 'Admin', icon: <Icon name="admin_panel_settings" />}]} activeKey={suite} onChange={setSuite} width={320} height={220}><Body>{`Selected: ${suite}`}</Body></NavigationSuite></Section>

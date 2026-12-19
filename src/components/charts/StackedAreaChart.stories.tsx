@@ -157,3 +157,14 @@ export const RangeAreaYLabels: Story = {
     for (const l of labels) await expect(within(canvasElement).getByText(l)).toBeVisible();
   },
 };
+
+/** One sample has one label: the sample count had a floor of 2, so a second label sat at the right edge with no point. */
+export const RangeAreaOneSample: Story = {
+  render: () => <View style={{width: 360}}><RangeAreaChart band={{low: [1], high: [2], mid: [1.5]}} labels={['Jan', 'Feb']} title="One sample" /></View>,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getByText('Jan')).toBeVisible());
+    await expect(c.queryByText('Feb')).toBeNull();
+    await expectFiniteChart(canvasElement);
+  },
+};
