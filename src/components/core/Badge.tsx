@@ -32,14 +32,15 @@ const styles = StyleSheet.create({
   dot: {width: 6, height: 6, borderRadius: 3},
   /* `minHeight`, not `height`: at a large system text size the 11pt label grows, and a fixed 16dp pill would let
      it spill out. Font scaling stays on, because a count is content (WCAG 1.4.4). */
-  pill: {minWidth: 16, minHeight: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center'},
+  /* The corner is the theme's full shape, set below: a fixed 8dp would square off a pill taller than 16dp. */
+  pill: {minWidth: 16, minHeight: 16, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center'},
   label: {fontSize: 11, lineHeight: 16, fontWeight: '500'},
 });
 
 /* `accessible` on each labelled View: on iOS a View is not an accessibility element unless it says so, and
    VoiceOver would skip the name. react-native-web does not turn it into a tab stop. */
 export function Badge({count, max = 999, label, accessibilityLabel, style}: BadgeProps) {
-  const {colors} = useTheme();
+  const {colors, shape} = useTheme();
   if (count === undefined || count === null) {
     return (
       <View
@@ -58,7 +59,7 @@ export function Badge({count, max = 999, label, accessibilityLabel, style}: Badg
       /* The truncated text is what is SHOWN; the announcement uses the real count, because "99+" is
          a layout compromise and a screen reader has no width limit. */
       accessibilityLabel={accessibilityLabel || badgeAnnouncement(count, label)}
-      style={[styles.pill, {backgroundColor: colors.error}, style]}>
+      style={[styles.pill, {borderRadius: shape.full, backgroundColor: colors.error}, style]}>
       <Text style={[styles.label, {color: colors.onError}]}>{text}</Text>
     </View>
   );

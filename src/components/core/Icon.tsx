@@ -66,6 +66,23 @@ const styles = StyleSheet.create({
 });
 let warned = false;
 
+const loads = new Map<string, Promise<unknown>>();
+
+/**
+ * The load for one face spec, requested once and shared by every icon, and the settled font set. `fonts.ready`
+ * is read on every call, never cached, so the authoritative answer always waits for the CURRENT font set. A
+ * load that rejects is forgotten, so the next icon asks again.
+ */
+function fontWaits(fonts: {load: (spec: string) => unknown; ready: Promise<unknown>}, spec: string) {
+  let loaded = loads.get(spec);
+  if (!loaded) {
+    loaded = Promise.resolve(fonts.load(spec));
+    loaded.catch(() => loads.delete(spec));
+    loads.set(spec, loaded);
+  }
+  return {loaded, settled: Promise.all([loaded, fonts.ready])};
+}
+
 /**
  * Is the icon face actually available?
  *
@@ -87,23 +104,6 @@ let warned = false;
  * On device none of this applies — RN cannot report whether a linked font resolved, so this returns
  * true there and `codepoint` is the real defence.
  */
-const loads = new Map<string, Promise<unknown>>();
-
-/**
- * The load for one face spec, requested once and shared by every icon, and the settled font set. `fonts.ready`
- * is read on every call, never cached, so the authoritative answer always waits for the CURRENT font set. A
- * load that rejects is forgotten, so the next icon asks again.
- */
-function fontWaits(fonts: {load: (spec: string) => unknown; ready: Promise<unknown>}, spec: string) {
-  let loaded = loads.get(spec);
-  if (!loaded) {
-    loaded = Promise.resolve(fonts.load(spec));
-    loaded.catch(() => loads.delete(spec));
-    loads.set(spec, loaded);
-  }
-  return {loaded, settled: Promise.all([loaded, fonts.ready])};
-}
-
 function useFontAvailable(size: number) {
   const canCheck =
     Platform.OS === 'web' && typeof document !== 'undefined' && !!(document as any).fonts;

@@ -7,6 +7,7 @@ import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {isDev} from '../../isDev.js';
+import {missingName} from '../buttons/accessibleName.js';
 
 /**
  * Toggle button — selection carried by SHAPE as much as by colour (M3 Expressive): unselected it
@@ -53,12 +54,15 @@ export function ToggleButton({
   /* xs 32dp and s 40dp are visual sizes: reach 48dp vertically, as Button does; horizontal reach would steal a neighbour in a row. */
   const slop = useSlop(48, s.height);
 
-  /* An icon-only toggle takes its name from accessibilityLabel alone. Warn once per mount in development, as Fab does. */
+  /* An icon-only toggle takes its name from accessibilityLabel alone. Warn once per mount in development, from an
+     effect so a discarded or StrictMode render does not print, as Button does. */
   const warned = React.useRef(false);
-  if (!warned.current && isDev() && !accessibilityLabel && children == null) {
+  const unnamed = missingName({label: accessibilityLabel, children});
+  React.useEffect(() => {
+    if (warned.current || !unnamed || !isDev()) return;
     warned.current = true;
     console.warn('ToggleButton: pass accessibilityLabel (or a text label); an icon-only toggle has no accessible name.');
-  }
+  }, [unnamed]);
 
   type Skin = {c: string; t: string; border?: string};
   const skins: Record<NonNullable<ToggleButtonProps['variant']>, Skin> = {

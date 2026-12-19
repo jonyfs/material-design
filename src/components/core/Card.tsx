@@ -88,8 +88,13 @@ export function Card({variant = 'elevated', onPress, clip = false, media, access
   const box = [clipped ? null : styles.base, {borderRadius: radius}, skin, split ? split.outer : style];
   /* `false`, `null` and `''` children render nothing, so they must not leave an empty padded band. */
   const hasChildren = React.Children.toArray(children).some((c) => c !== '');
-  /* The outlined border sits outside the clip, so the clip's corners are 1dp tighter to meet it. */
-  const innerRadius = variant === 'outlined' ? radius - 1 : radius;
+  /* The border sits outside the clip, so the clip's corners are tighter by the resolved border width (the
+     outlined hairline, or whatever `style` sets) to meet it. */
+  const resolved = (clipped ? StyleSheet.flatten(box as never) : {}) as {borderRadius?: number; borderWidth?: number};
+  const innerRadius = Math.max(0, (resolved.borderRadius ?? radius) - (resolved.borderWidth ?? 0));
+  /* M3 lifts an interactive card on hover: elevated from level 1 to 2, filled and outlined from 0 to 1. Hover
+     only arrives under react-native-web, so on device the card keeps its resting elevation. */
+  const hoverLift = variant === 'elevated' ? elevation.level2 : elevation.level1;
 
   const body = clipped ? (
     <View style={{borderRadius: innerRadius, overflow: 'hidden'}}>
@@ -116,8 +121,9 @@ export function Card({variant = 'elevated', onPress, clip = false, media, access
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
       {...hint}
       {...rest}
-      /* M3 keeps the resting elevation while pressed (the skin already carries level 1); the state layer carries the press. */
-      style={box}>
+      /* M3 keeps the resting elevation while pressed (the skin already carries level 1), so a press drops the hover
+         lift; the state layer carries the press. */
+      style={({hovered, pressed}: PressState) => [box, hovered && !pressed ? hoverLift : null]}>
       {({pressed, hovered, focused}: PressState) => (
         <>
           {body}

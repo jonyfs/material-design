@@ -2,8 +2,8 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from './IconButton';
 import {Icon} from '../core/Icon';
-import {expect, waitFor, within} from 'storybook/test';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
@@ -126,5 +126,32 @@ export const CallerColor: Story = {
     await expect(bg('selected-probe')).toBe(bg('selected-reference'));
     /* ...unless the toggle names a colour on `selectedIcon`, which is kept. */
     await expect(bg('selected-icon-probe')).toBe(bg('selected-icon-reference'));
+  },
+};
+
+/** Web: the state layer takes the glyph's resolved colour, so hovering a caller-coloured icon tints in that hue, not the variant's (#264). */
+export const CallerColorStateLayer: Story = {
+  args: {variant: 'standard'},
+  render: (args) => {
+    const {colors} = useTheme();
+    return (
+      <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
+        <IconButton {...args} icon={<ColorProbe color={colors.tertiary} />} />
+        <ColorProbe color={colors.tertiary} testID="reference" />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const button = await c.findByRole('button', {name: 'Add to favorites'});
+    const rgb = (v: string) => v.match(/\d+(\.\d+)?/g)!.slice(0, 3).join(',');
+    const reference = rgb(getComputedStyle(c.getByTestId('reference')).backgroundColor);
+    await userEvent.hover(button);
+    try {
+      await waitFor(() => expect(findStateLayers(button).length).toBeGreaterThan(0));
+      for (const layer of findStateLayers(button)) await expect(rgb(getComputedStyle(layer).backgroundColor)).toBe(reference);
+    } finally {
+      await userEvent.unhover(button);
+    }
   },
 };
