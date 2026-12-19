@@ -3,6 +3,8 @@
  * show whatever it was given: hour 13, minute 75 or NaN in the readout, no dial number selected, and with
  * period "am" neither AM nor PM pressed.
  *
+ * - A numeric string ("10", " 7 ", "45.5") is read as its number, so a value from a text field or a URL works.
+ *   Any other string, including "" (which `Number` would read as 0), is treated as missing.
  * - A value that is not a finite number (NaN, Infinity) is treated as missing: the defaults, 9 and 30.
  * - Otherwise it is rounded, then clamped: hour to 1-12, minute to 0-59. That is the same clamp the keyboard
  *   fields apply when a typed value is committed, so a prop and a typed value end up alike.
@@ -13,11 +15,20 @@
 export const DEFAULT_HOUR = 9;
 export const DEFAULT_MINUTE = 30;
 
-const unit = (v: unknown, min: number, max: number, fallback: number) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+/* Plain decimal only: no "", no "1e2", no "0x10", no "Infinity". */
+const NUMERIC = /^\s*[+-]?(\d+\.?\d*|\.\d+)\s*$/;
+const numberOf = (v: unknown): unknown => (typeof v === 'string' ? (NUMERIC.test(v) ? Number(v) : undefined) : v);
+
+const unit = (raw: unknown, min: number, max: number, fallback: number) => {
+  const v = numberOf(raw);
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+};
 
 /* Hour 0 reads 12; anything else is clamped to 1-12 like the keyboard field. */
-const hourOf = (v: unknown) => (typeof v === 'number' && Math.round(v) === 0 ? 12 : unit(v, 1, 12, DEFAULT_HOUR));
+const hourOf = (raw: unknown) => {
+  const v = numberOf(raw);
+  return typeof v === 'number' && Math.round(v) === 0 ? 12 : unit(v, 1, 12, DEFAULT_HOUR);
+};
 
 export function normalizeTime(t: {hour?: unknown; minute?: unknown; period?: unknown}): {hour: number; minute: number; period: 'AM' | 'PM'} {
   return {

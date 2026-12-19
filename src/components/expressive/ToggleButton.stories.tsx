@@ -114,6 +114,24 @@ export const WarnsWhenUnnamed: Story = {
   },
 };
 
+/** Under StrictMode, which renders twice, the warning still prints once (#294). */
+export const WarnsOnceUnderStrictMode: Story = {
+  args: {children: undefined, icon: <Icon name="favorite" />, accessibilityLabel: undefined},
+  // Intentionally unnamed: the story checks the warning for exactly this mistake.
+  parameters: {a11y: {config: {rules: [{id: 'button-name', enabled: false}]}}},
+  decorators: [(Story) => <React.StrictMode><Story /></React.StrictMode>],
+  beforeEach: () => {
+    const spy = spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mockRestore();
+  },
+  play: async () => {
+    const calls = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('ToggleButton:'));
+    await waitFor(() => expect(calls().length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(calls()).toHaveLength(1);
+  },
+};
+
 /** A labelled or text toggle does not warn. */
 export const NoWarningWhenNamed: Story = {
   args: {children: undefined, icon: <Icon name="favorite" />, accessibilityLabel: 'Favorite'},

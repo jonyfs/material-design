@@ -49,3 +49,24 @@ test('normalizeTime: hour 0 is 12 on a 12-hour clock (12 AM), not 1', () => {
   assert.equal(normalizeTime({hour: 0, minute: 0, period: 'PM'}).hour, 12);
   assert.equal(normalizeTime({hour: 0.4, minute: 0, period: 'AM'}).hour, 12);
 });
+
+test('normalizeTime: a numeric string is read as its number (a prop from a text field or a URL)', () => {
+  assert.deepEqual(normalizeTime({hour: '10', minute: '05', period: 'PM'}), {hour: 10, minute: 5, period: 'PM'});
+  assert.deepEqual(normalizeTime({hour: ' 7 ', minute: '45.4', period: 'AM'}), {hour: 7, minute: 45, period: 'AM'});
+  /* the same clamp and hour-0 rule as a number */
+  assert.equal(normalizeTime({hour: '13', minute: '0'}).hour, 12);
+  assert.equal(normalizeTime({hour: '0', minute: '0'}).hour, 12);
+});
+
+test('normalizeTime: a string that is not a number falls back to the default; an empty string is not 0', () => {
+  assert.deepEqual(normalizeTime({hour: '', minute: '  ', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: 'abc', minute: '1e2x', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: 'Infinity', minute: 'NaN', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+});
+
+test('normalizeTime: hex, binary, octal and exponent strings are not numbers here, though Number() reads them', () => {
+  /* Number('0x10') is 16 and Number('1e1') is 10: a loose parse would show 12:10, not the default 9:30 */
+  assert.deepEqual(normalizeTime({hour: '0x10', minute: '1e1', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: '0b1', minute: '0o7', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: '1E1', minute: '1_0', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+});

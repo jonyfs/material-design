@@ -46,7 +46,7 @@ export function Shop() {
         {list.length ? (
           <Grid minItem={200}>
             {list.map((p) => (
-              <Card key={p.id} variant="outlined" style={{overflow: 'hidden'}}>
+              <Card key={p.id} variant="outlined" clip style={{padding: 0}}>
                 <Pressable accessibilityRole="button" onPress={() => nav.push({screen: 'product', params: {id: p.id}, title: p.name})} style={{minHeight: 48}}>
                   <Placeholder seed={p.id} height={90} radius={0} />
                   <View style={{padding: 12, paddingBottom: 4, gap: 2}}>

@@ -495,7 +495,11 @@ export const ManyEventsWeek: Story = {
   tags: stressTags,
   args: {...stressArgs, defaultView: 'week'},
   decorators: [(Story: React.ComponentType) => <View style={{width: 1180} as never}><Story /></View>],
-  play: stressPlay(gridProblems),
+  /* the chip is under 72dp here, so its text is the bare count: "+1156", never "+1156 more" */
+  play: stressPlay((root) => [
+    ...gridProblems(root),
+    ...foldedChips(root).map((n) => n.textContent?.trim() ?? '').filter((t) => !/^\+\d+$/.test(t)).map((t) => `narrow chip reads "${t}", expected the bare count`),
+  ]),
 };
 /** 1200 events in one day, month view: a few chips, then "+N more" in the cell. */
 export const ManyEventsMonth: Story = {
@@ -504,12 +508,14 @@ export const ManyEventsMonth: Story = {
   play: stressPlay((root) => {
     const chips = eventsNamed(root, 'Booking ');
     const more = textLeaves(root).filter((n) => /^\+\d+/.test(n.textContent ?? ''));
-    if (more.length !== 1) return [`${more.length} "+N more" labels, expected 1`];
-    const total = chips.length + moreCount(more[0]!.textContent ?? '');
+    const label = more[0];
+    if (more.length !== 1 || !label) return [`${more.length} "+N more" labels, expected 1`];
+    const total = chips.length + moreCount(label.textContent ?? '');
+    const button = label.closest<HTMLElement>('[role="button"]');
     return [
       ...(total === STRESS_COUNT ? [] : [`${chips.length} chips + more = ${total}, not ${STRESS_COUNT}`]),
       ...geometryProblems(root, chips),
-      ...spillProblems([more[0]!.closest<HTMLElement>('[role="button"]')!, ...chips]),
+      ...(button ? spillProblems([button, ...chips]) : [`"${label.textContent}" is not inside a button`]),
     ];
   }),
 };
