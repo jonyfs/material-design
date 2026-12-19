@@ -65,5 +65,7 @@ export const InteractiveNameAndDisabled: Story = {
   play: async ({canvasElement}) => {
     const card = await within(canvasElement).findByRole('button', {name: 'Open reactor status'});
     await expect(card).toHaveAttribute('aria-disabled', 'true');
+    /* The M3 disabled look: the card is drawn at 38% opacity (#341). */
+    await expect(getComputedStyle(card).opacity).toBe('0.38');
   },
 };

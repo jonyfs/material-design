@@ -48,10 +48,10 @@ export function ColorSwatchPicker({swatches = [], value, onChange, label = 'Colo
             {({pressed, hovered, focused}: PressState) => (<>
               <TouchTarget slop={slop} border={2} />
               <View style={[styles.dot, {width: size, height: size, borderRadius: size / 2, backgroundColor: s.value, borderColor: colors.outlineVariant}]}>
-                {on ? <Icon name="check" size={Math.round(size * 0.55)} color={inkFor(s.value)} /> : null}
+                {on ? <Icon name="check" size={Math.round(size * 0.55)} color={inkFor(s.value, colors.surface)} /> : null}
               </View>
               {/* Over the colour dot (the ring border is 2dp, the dot sits inside it), tinted with the ink the check mark uses. */}
-              <StateLayer color={inkFor(s.value)} radius={size / 2} pressed={pressed} hovered={hovered} focused={focused} style={{top: 2, left: 2, right: 2, bottom: 2}} />
+              <StateLayer color={inkFor(s.value, colors.surface)} radius={size / 2} pressed={pressed} hovered={hovered} focused={focused} style={{top: 2, left: 2, right: 2, bottom: 2}} />
             </>)}
           </Pressable>
         );

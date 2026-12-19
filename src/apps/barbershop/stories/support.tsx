@@ -12,7 +12,7 @@ export const defaultArgs: Args = {device: 'auto', tenant: 'old-mill', persona: '
 
 export const SLOW = {timeout: 15000};
 
-/** The Home and Book screens use WeekStrip, whose day tabs are named with the spoken date while the visible text is "Tue 16" (axe label-content-name-mismatch): a library gap, listed in docs/apps.md. Stories that show it are `todo`, the others gate on `error`. */
+/** The Home and Book screens use WeekStrip, whose day radios are named with the spoken date while the visible text is "Tue 16" (axe label-content-name-mismatch): a library gap, listed in docs/apps.md. Stories that show it are `todo`, the others gate on `error`. */
 export const weekStripGap = {a11y: {test: 'todo'}} as const;
 
 export const ready = async (canvasElement: HTMLElement) => {

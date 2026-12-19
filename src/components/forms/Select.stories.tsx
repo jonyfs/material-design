@@ -2,7 +2,7 @@ import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
-import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
@@ -179,11 +179,14 @@ export const StateLayers: Story = {
 
 /* Console errors logged while the DuplicateValues story renders; filled by its beforeEach spy. */
 let duplicateValueErrors: string[] = [];
+/* Console warnings logged while it renders: Select names the repeated value in development (#267). */
+let duplicateValueWarnings: string[] = [];
 /**
  * Two options share a `value` (a list merged from two sources). Every row still renders and React logs no
  * duplicate-key error. Selection is by value, so the first row with the chosen value is the selected one:
  * a single-select listbox reports one selected option, and it matches the label the field shows.
  * Known limit: picking the second row ("Beard trim") still selects the first ("Trim"); give options unique values.
+ * Select says so in development with a console warning that names the repeated value.
  */
 export const DuplicateValues: Story = {
   args: {
@@ -192,19 +195,24 @@ export const DuplicateValues: Story = {
   },
   beforeEach: () => {
     duplicateValueErrors = [];
+    duplicateValueWarnings = [];
     /* Records and still prints: an unrelated error stays visible in the console. */
     const original = console.error;
     const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => { duplicateValueErrors.push(a.map(String).join(' ')); original(...a); });
-    return () => spy.mockRestore();
+    const originalWarn = console.warn;
+    const warn = spyOn(console, 'warn').mockImplementation((...a: unknown[]) => { duplicateValueWarnings.push(a.map(String).join(' ')); originalWarn(...a); });
+    return () => { spy.mockRestore(); warn.mockRestore(); };
   },
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', {name: 'Service, Trim'}));
     const rows = await canvas.findAllByRole('option');
-    /* The selected rows end with the check icon's ligature text, which is not part of the label. */
-    await expect(rows.map((r) => r.textContent?.replace(/check$/, ''))).toEqual(['Haircut', 'Trim', 'Beard trim']);
+    /* The label is the row's first text node; a selected row also holds the check icon's ligature text, so the
+       row's whole textContent is not the label. */
+    await expect(rows.map((r) => r.querySelector('[dir="auto"]')?.textContent)).toEqual(['Haircut', 'Trim', 'Beard trim']);
     await expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
     await expect(duplicateValueErrors.filter((m) => /same key/i.test(m))).toEqual([]);
+    await expect(duplicateValueWarnings.filter((m) => /Select: .*"trim"/.test(m))).toHaveLength(1);
   },
 };
 
@@ -230,7 +238,8 @@ export const DescribedByError: Story = {
 function OddTokens({children}: {children: React.ReactNode}) {
   const theme = useTheme();
   const typescale = {...theme.typescale, bodyLarge: {...theme.typescale.bodyLarge, fontSize: 20, lineHeight: 28}, bodySmall: {...theme.typescale.bodySmall, fontSize: 14, lineHeight: 20}};
-  return <ThemeContext.Provider value={{...theme, typescale, shape: {...theme.shape, extraSmall: 10}} as any}>{children}</ThemeContext.Provider>;
+  const override: Theme = {...theme, typescale, shape: {...theme.shape, extraSmall: 10}};
+  return <ThemeContext.Provider value={override}>{children}</ThemeContext.Provider>;
 }
 /** The field, its menu and its text follow the theme: `shape.extraSmall` for the corners, `typescale.bodyLarge` for the value and options, `bodySmall` for the label and supporting text. */
 export const ThemeTokens: Story = {

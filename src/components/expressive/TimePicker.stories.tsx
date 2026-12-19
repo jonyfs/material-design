@@ -72,8 +72,27 @@ export const EntryToggleIcon: Story = {
   play: async ({canvasElement}) => {
     const toggle = within(canvasElement).getByRole('button', {name: 'Switch to keyboard entry'});
     await expect(toggle).toHaveAccessibleName('Switch to keyboard entry');
-    /* Icon renders its glyph hidden from assistive tech (or a dashed box when the font is missing); a raw Text glyph is exposed. */
-    await expect(toggle.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    /* Icon renders its glyph hidden from assistive tech (or a dashed box when the font is missing); a raw Text glyph is exposed.
+       Any aria-hidden descendant would pass a bare check, so the node must be the Icon itself: the icon-font glyph
+       (the "keyboard" ligature in the Material Symbols font) or Icon's dashed missing-font box. */
+    const hidden = [...toggle.querySelectorAll<HTMLElement>('[aria-hidden="true"]')];
+    const isIcon = (n: HTMLElement) => {
+      const cs = getComputedStyle(n);
+      const glyph = cs.fontFamily.includes('Material Symbols') && n.textContent === 'keyboard';
+      const missingFontBox = cs.borderStyle === 'dashed' && n.textContent === '';
+      return glyph || missingFontBox;
+    };
+    await expect(hidden.filter(isIcon)).toHaveLength(1);
+  },
+};
+
+/** onChange reports only the user's changes: normalizing a prop (hour 13 shows as 12) does not call it. onConfirm gets the normalized time. */
+export const ConfirmIsTheSourceOfTruth: Story = {
+  args: {hour: 13, minute: 75, period: 'PM', onChange: fn(), onConfirm: fn()},
+  play: async ({args, canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'OK'}));
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(args.onConfirm).toHaveBeenCalledWith({hour: 12, minute: 59, period: 'PM'});
   },
 };
 

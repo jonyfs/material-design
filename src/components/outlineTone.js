@@ -1,5 +1,5 @@
 /**
- * Outline styles for an outlined Button or IconButton.
+ * Outline styles for an outlined control: Button and IconButton, and the outlined FileUpload and TimeSlotPicker.
  *
  * Disabled follows the M3 tones (#210): the outline is onSurface at the disabled-container opacity
  * (12%) and the content, styled by the caller, is onSurface at 38%. RN has no colour-mix(), so the

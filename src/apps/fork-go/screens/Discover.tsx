@@ -16,7 +16,7 @@ import type {FgState} from '../ui';
 function PlaceCard({p, onOpen}: {p: Place; onOpen: () => void}) {
   const {colors, typescale} = useTheme();
   return (
-    <Card variant="outlined" style={{overflow: 'hidden'}}>
+    <Card variant="outlined" clip style={{padding: 0}}>
       <Pressable onPress={onOpen} accessibilityRole="button" style={{minHeight: 48}}>
         <Placeholder seed={p.id} height={110} radius={0} />
         <View style={{padding: 12, paddingBottom: 4, gap: 4}}>

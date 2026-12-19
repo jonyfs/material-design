@@ -41,7 +41,7 @@ export function Recipes() {
       {pg.items.length ? (
         <Grid minItem={240}>
           {pg.items.map((r) => (
-            <Card key={r.id} variant="outlined" style={{overflow: 'hidden'}}>
+            <Card key={r.id} variant="outlined" clip style={{padding: 0}}>
               <Pressable accessibilityRole="button" onPress={() => nav.push({screen: 'recipe', params: {id: r.id}, title: r.name})} style={{minHeight: 48}}>
                 <Placeholder seed={r.id} height={110} radius={0} />
                 <View style={{padding: 12, paddingBottom: 4, gap: 2}}>

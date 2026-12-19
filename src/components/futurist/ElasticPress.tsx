@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {isDisabledTarget} from './press-target.js';
 import {nudgeFor, ELASTIC_SPRING} from './elastic-value.js';
+import {lazyValue, valuesByKey, childDisabled, uniqueKeys} from './elastic-values.js';
 
 /**
  * The "connected mass" micro-interaction: pressing a child scales it down and nudges its neighbours
@@ -91,28 +92,29 @@ export function ElasticRow({children, style}: ElasticRowProps) {
     () => setPressed(null),
   );
 
-  /* One nudge and one scale value per child. Each is created once and kept, so a render never resets a
-     running animation; a child added after mount gets its own pair here, so it animates like the others. */
-  const nudges = React.useRef<Animated.Value[]>([]).current;
-  const scales = React.useRef<Animated.Value[]>([]).current;
-  while (nudges.length < items.length) {
-    nudges.push(new Animated.Value(0));
-    scales.push(new Animated.Value(1));
-  }
+  /* One nudge and one scale value per child, keyed by the child's key. Each is created once and kept, so a
+     render never resets a running animation; a reordered child keeps its own pair, a new child gets one. */
+  const keys = uniqueKeys(items.map((child, i) => String((child as {key?: React.Key | null}).key ?? i)));
+  type Pair = {nudge: Animated.Value; scale: Animated.Value};
+  const store = lazyValue(React.useRef<Map<string, Pair> | null>(null), () => new Map<string, Pair>());
+  const pairs = valuesByKey(store, keys, () => ({nudge: new Animated.Value(0), scale: new Animated.Value(1)}));
+  const keyList = keys.join('|');
 
   React.useEffect(() => {
     items.forEach((_, i) => {
       const nudge = pressed === null ? 0 : i === pressed ? -1 : i < pressed ? -0.5 : 0.5;
       const scale = pressed === i ? PRESSED_SCALE : 1;
+      const pair = pairs[i]!;
       if (reduced) {
-        nudges[i]!.setValue(0);
-        scales[i]!.setValue(1);
+        pair.nudge.setValue(0);
+        pair.scale.setValue(1);
         return;
       }
-      Animated.spring(nudges[i]!, {toValue: nudge, ...SPRING}).start();
-      Animated.spring(scales[i]!, {toValue: scale, ...SPRING}).start();
+      Animated.spring(pair.nudge, {toValue: nudge, ...SPRING}).start();
+      Animated.spring(pair.scale, {toValue: scale, ...SPRING}).start();
     });
-  }, [pressed, reduced, items.length, nudges, scales]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pressed, reduced, keyList]);
 
   return (
     <View
@@ -122,11 +124,11 @@ export function ElasticRow({children, style}: ElasticRowProps) {
       onTouchCancel={() => setPressed(null)}>
       {items.map((child, i) => (
         <Animated.View
-          key={i}
+          key={keys[i]}
           {...({dataSet: {elasticIndex: i}} as object)}
-          onTouchStart={() => setPressed(i)}
+          onTouchStart={() => { if (!childDisabled(child)) setPressed(i); }}
           style={{
-            transform: [{translateX: nudgeFor(nudges[i]!)}, {scale: scales[i]!}],
+            transform: [{translateX: nudgeFor(pairs[i]!.nudge)}, {scale: pairs[i]!.scale}],
           }}>
           {child}
         </Animated.View>
@@ -140,7 +142,10 @@ export function ElasticPress({children, style}: ElasticRowProps) {
   const [on, setOn] = React.useState(false);
   const reduced = useReducedMotion();
   const ref = React.useRef<any>(null);
-  const scale = React.useRef(new Animated.Value(1)).current;
+  const scale = lazyValue(React.useRef<Animated.Value | null>(null), () => new Animated.Value(1));
+  /* A native touch on a disabled child springs nothing, as the web path already does via isDisabledTarget. */
+  const kids = React.Children.toArray(children);
+  const off = kids.length > 0 && kids.every(childDisabled);
   useWebPress(ref, () => setOn(true), () => setOn(false));
   React.useEffect(() => {
     if (reduced) scale.setValue(1);
@@ -149,7 +154,7 @@ export function ElasticPress({children, style}: ElasticRowProps) {
   return (
     <Animated.View
       ref={ref}
-      onTouchStart={() => setOn(true)}
+      onTouchStart={() => { if (!off) setOn(true); }}
       onTouchEnd={() => setOn(false)}
       onTouchCancel={() => setOn(false)}
       style={[{transform: [{scale}]}, style]}>

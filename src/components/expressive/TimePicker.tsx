@@ -72,9 +72,15 @@ export interface TimePickerProps {
   minute?: number;
   period?: 'AM' | 'PM';
   mode?: 'dial' | 'input';
+  /**
+   * Called when the user changes the time (a dial number, a typed unit, AM/PM). It is NOT called when the picker
+   * normalizes a prop (hour 13 shows as 12, NaN as the default), so a controlled parent can still hold the raw value
+   * it passed. Read the time from `onConfirm`, which always receives the normalized value the picker shows.
+   */
   onChange?: (value: {hour: number; minute: number; period: string}) => void;
   /** The Cancel and OK actions. They rendered with no handler, so neither did anything. */
   onCancel?: () => void;
+  /** The source of truth for the chosen time: the normalized value shown when OK is pressed (hour 1-12, minute 0-59, AM or PM). */
   onConfirm?: (value: {hour: number; minute: number; period: string}) => void;
   style?: object;
 }
