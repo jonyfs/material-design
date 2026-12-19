@@ -5,13 +5,13 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text, Pressable} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Pagination} from './Pagination';
+import {narrow, narrowRtl} from './storyFrames';
 
 /** Story text takes its colour from the theme, so it stays readable in dark mode. */
 const StoryText = ({children}: {children: React.ReactNode}) => {
   const {colors, typescale} = useTheme();
   return <Text style={[typescale.labelLarge, {color: colors.onSurface, padding: 12}]}>{children}</Text>;
 };
-import {narrow, narrowRtl} from './storyFrames';
 
 const meta = {
   title: 'Navigation/Pagination',
