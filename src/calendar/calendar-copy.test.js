@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint} = require('./calendar-copy');
+const {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, moreLabel} = require('./calendar-copy');
 
 test('mergeLabels: later sources win, null and wrong types are ignored', () => {
   const base = {save: 'Save', more: (n) => `+${n} more`};
@@ -65,4 +65,22 @@ test('the empty-state hint only shows when a control to create an event exists',
   assert.strictEqual(showEmptyHint({fab: true, readOnly: false}), true);
   assert.strictEqual(showEmptyHint({fab: false, readOnly: false}), false);
   assert.strictEqual(showEmptyHint({fab: true, readOnly: true}), false);
+});
+
+test('moreLabel: a chip under 72dp shows the bare count, a wider one the full label', () => {
+  const more = (n) => `+${n} more`;
+  assert.strictEqual(moreLabel(50, 1156, more), '+1156');
+  assert.strictEqual(moreLabel(71.9, 3, more), '+3');
+  assert.strictEqual(moreLabel(72, 3, more), '+3 more');
+  assert.strictEqual(moreLabel(120, 3, more, 1), '+3 more');
+});
+
+test('moreLabel: the 72dp threshold grows with the font scale, since the label grows with it', () => {
+  const more = (n) => `+${n} more`;
+  /* 100dp fits "+3 more" at 1x; at 2x the label is twice as wide, so it needs 144dp */
+  assert.strictEqual(moreLabel(100, 3, more, 2), '+3');
+  assert.strictEqual(moreLabel(144, 3, more, 2), '+3 more');
+  /* a scale below 1 (or a bad value) never shrinks it under 72dp */
+  assert.strictEqual(moreLabel(60, 3, more, 0.8), '+3');
+  assert.strictEqual(moreLabel(100, 3, more, NaN), '+3 more');
 });
