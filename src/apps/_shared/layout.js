@@ -33,4 +33,21 @@ function appLayout(width) {
   };
 }
 
-module.exports = {appLayout, DEVICE_WIDTHS, DEVICE_HEIGHTS, deviceWidth, deviceHeight};
+/**
+ * Readings per block for a ScrubStrip, so each block is a 48dp touch target. `per` is the caller's grouping; on a
+ * strip too narrow for that many blocks it rises to the smallest grouping that fits. Before the strip is measured
+ * (`width` 0) the caller's value stands.
+ * @param {number} count readings
+ * @param {number} per the caller's readings per block
+ * @param {number} width measured strip width in dp
+ * @param {number} [min] minimum block width in dp
+ */
+function scrubPer(count, per, width, min = 48) {
+  const asked = Math.max(1, Math.floor(per) || 1);
+  if (!(width > 0) || !(count > 0)) return asked;
+  const fit = Math.floor(width / min);
+  if (fit < 1) return Math.max(asked, count);
+  return Math.max(asked, Math.ceil(count / fit));
+}
+
+module.exports = {appLayout, DEVICE_WIDTHS, DEVICE_HEIGHTS, deviceWidth, deviceHeight, scrubPer};
