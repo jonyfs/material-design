@@ -94,7 +94,8 @@ export function SideSheet({
       ]}>
       {headline || modal ? (
         <View style={styles.header}>
-          <Text accessibilityRole={headline ? 'header' : undefined} style={[typescale.titleLarge, styles.headline, {color: colors.onSurface}]}>{headline}</Text>
+          {/* Level 2: without one react-native-web renders an h1, a second top-level heading inside the page (#338). */}
+          <Text accessibilityRole={headline ? 'header' : undefined} {...webProps(headline ? {'aria-level': 2} : {})} style={[typescale.titleLarge, styles.headline, {color: colors.onSurface}]}>{headline}</Text>
           {modal ? (
             <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={closeLabel} style={styles.closeHit}>
               <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', color: colors.onSurfaceVariant, fontSize: 24, lineHeight: 24}}>close</Text>
