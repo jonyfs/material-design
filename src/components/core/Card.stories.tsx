@@ -118,9 +118,9 @@ function Media() {
 export const MediaEdgeToEdge: Story = {
   args: {media: <Media />, accessibilityLabel: 'Weekly summary card'},
   play: async ({canvasElement, args}) => {
-    /* An outlined card's 1dp border sits outside the clip, so there the media starts 1dp in. */
-    const b = args.variant === 'outlined' ? 1 : 0;
+    /* The border sits outside the clip, so the media starts one border width in (1dp on outlined, more if `style` sets it). */
     const c = within(canvasElement);
+    const b = parseFloat(getComputedStyle(c.getByLabelText('Weekly summary card')).borderTopWidth) || 0;
     const card = c.getByLabelText('Weekly summary card').getBoundingClientRect();
     const media = (await c.findByTestId('card-media')).getBoundingClientRect();
     const title = c.getByText('Weekly summary').getBoundingClientRect();
@@ -142,6 +142,9 @@ export const MediaEdgeToEdge: Story = {
 
 /** Web: the same media in an outlined card meets the 1dp border, with its corners 1dp tighter. */
 export const MediaOutlined: Story = {...MediaEdgeToEdge, args: {...MediaEdgeToEdge.args, variant: 'outlined'}};
+
+/** Web: a thicker border set through `style` still meets the clip: the inset and the corners follow the resolved width (#265). */
+export const MediaThickBorder: Story = {...MediaEdgeToEdge, args: {...MediaEdgeToEdge.args, variant: 'outlined', style: {width: '100%', maxWidth: 320, borderWidth: 3}}};
 
 /** A plain block for layout checks, filled from the theme. */
 function Block({id}: {id: string}) {
@@ -205,5 +208,42 @@ export const PressableMediaHover: Story = {
     /* Same stacking context and z-index, so the later node paints on top. */
     await expect(Boolean(media.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     await userEvent.unhover(media);
+  },
+};
+
+/** Web: M3 lifts a pressable card on hover, elevated from level 1 to 2, filled and outlined from 0 to 1, and drops it back after (#300). */
+export const HoverLift: Story = {
+  render: () => (
+    <View style={{gap: 16}}>
+      {(['elevated', 'filled', 'outlined'] as const).map((v) => (
+        <Card key={v} variant={v} onPress={() => {}} accessibilityLabel={`Hover ${v}`} style={{width: 240}}><Body /></Card>
+      ))}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const v of ['elevated', 'filled', 'outlined']) {
+      const card = c.getByRole('button', {name: `Hover ${v}`});
+      const rest = getComputedStyle(card).boxShadow;
+      if (v === 'elevated') await expect(rest).not.toBe('none');
+      else await expect(rest).toBe('none');
+      await userEvent.hover(card);
+      await waitFor(() => expect(getComputedStyle(card).boxShadow).not.toBe(rest));
+      await expect(getComputedStyle(card).boxShadow).not.toBe('none');
+      await userEvent.unhover(card);
+      await waitFor(() => expect(getComputedStyle(card).boxShadow).toBe(rest));
+    }
+  },
+};
+
+/** A static card has no hover state, so it does not lift. */
+export const StaticNoHoverLift: Story = {
+  args: {variant: 'filled', accessibilityLabel: 'Static card'},
+  play: async ({canvasElement}) => {
+    const card = within(canvasElement).getByLabelText('Static card');
+    await userEvent.hover(card);
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(getComputedStyle(card).boxShadow).toBe('none');
+    await userEvent.unhover(card);
   },
 };

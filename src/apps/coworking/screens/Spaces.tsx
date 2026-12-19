@@ -41,9 +41,8 @@ export function Spaces() {
         ) : (
           <Grid minItem={260}>
             {list.map((x) => (
-              <Card key={x.id} variant="outlined" style={{overflow: 'hidden', opacity: x.bookable ? 1 : 0.6}}>
-                <Placeholder seed={x.id} height={100} radius={0} />
-                <View style={{padding: 16, gap: 6}}>
+              <Card key={x.id} variant="outlined" media={<Placeholder seed={x.id} height={100} radius={0} />} style={{opacity: x.bookable ? 1 : 0.6}}>
+                <View style={{gap: 6}}>
                   <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{x.name}</Text>
                   <Muted>{`${x.type} · Floor ${x.floor} · ${x.seats} ${x.seats === 1 ? 'seat' : 'seats'}`}</Muted>
                   <Text style={[typescale.labelLarge, {color: colors.onSurface}]}>{`${f.money(logic.cost(x, 0, 1, s.member))} per hour`}</Text>
