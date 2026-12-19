@@ -174,6 +174,30 @@ export function paddedDomain(values, {zero = false, pad = 0.05} = {}) {
   return [lo, hi];
 }
 
+/**
+ * How far to inset each end of an axis so round marks fit whole. A mark of radius `r` at fraction `t` (0..1) of
+ * the scale range is drawn at `lo + t * span`, and the insets are the smallest pair for which every mark clears
+ * both ends. Insetting both ends by the largest radius (the old way) took range from every edge for one big
+ * bubble in the middle. No marks, no inset; marks too big for `length` get half of it each at most.
+ * @param {Array<{t: number, r: number}>} marks
+ * @param {number} length
+ * @returns {[number, number]}
+ */
+export function edgeInsets(marks, length) {
+  let lo = 0, hi = 0;
+  /* The insets grow as the span shrinks, so iterating from zero climbs to the smallest pair that works. */
+  for (let i = 0; i < 64; i++) {
+    const span = Math.max(0, length - lo - hi);
+    let nlo = 0, nhi = 0;
+    for (const {t, r} of marks) { nlo = Math.max(nlo, r - t * span); nhi = Math.max(nhi, r - (1 - t) * span); }
+    nlo = Math.min(nlo, length / 2); nhi = Math.min(nhi, length / 2);
+    const done = Math.abs(nlo - lo) < 1e-3 && Math.abs(nhi - hi) < 1e-3;
+    lo = nlo; hi = nhi;
+    if (done) break;
+  }
+  return [lo, hi];
+}
+
 /** An SVG arc segment of a ring, for donuts and gauges. */export function arcPath(cx, cy, rOuter, rInner, a0, a1) {
   const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   const large = a1 - a0 > Math.PI ? 1 : 0;
@@ -231,4 +255,4 @@ export function summarise(series, {title, unit = ''} = {}) {
 /** The local calendar day as YYYY-MM-DD. Not toISOString(), which is UTC and shifts local midnight in UTC+ zones. */
 export const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, isNum, runs, extent, paddedDomain, scale, linePath, smoothPath, areaPath, gapAreaPath, arcPath, ticks, quantile, summarise, localIsoDate};
+export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, isNum, runs, extent, paddedDomain, edgeInsets, scale, linePath, smoothPath, areaPath, gapAreaPath, arcPath, ticks, quantile, summarise, localIsoDate};
