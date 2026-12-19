@@ -247,3 +247,20 @@ export const StaticNoHoverLift: Story = {
     await userEvent.unhover(card);
   },
 };
+
+/** Web: M3 keeps the resting elevation while pressed, so a press under the pointer drops the hover lift (#300). */
+export const PressDropsHoverLift: Story = {
+  render: () => (
+    <Card variant="elevated" onPress={() => {}} accessibilityLabel="Press elevated" style={{width: 240}}><Body /></Card>
+  ),
+  play: async ({canvasElement}) => {
+    const card = within(canvasElement).getByRole('button', {name: 'Press elevated'});
+    const rest = getComputedStyle(card).boxShadow;
+    await userEvent.hover(card);
+    await waitFor(() => expect(getComputedStyle(card).boxShadow).not.toBe(rest));
+    await userEvent.pointer({keys: '[MouseLeft>]', target: card});
+    await waitFor(() => expect(getComputedStyle(card).boxShadow).toBe(rest));
+    await userEvent.pointer({keys: '[/MouseLeft]', target: card});
+    await userEvent.unhover(card);
+  },
+};

@@ -121,8 +121,9 @@ export function Card({variant = 'elevated', onPress, clip = false, media, access
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
       {...hint}
       {...rest}
-      /* M3 keeps the resting elevation while pressed (the skin already carries level 1); the state layer carries the press. */
-      style={({hovered}: PressState) => [box, hovered ? hoverLift : null]}>
+      /* M3 keeps the resting elevation while pressed (the skin already carries level 1), so a press drops the hover
+         lift; the state layer carries the press. */
+      style={({hovered, pressed}: PressState) => [box, hovered && !pressed ? hoverLift : null]}>
       {({pressed, hovered, focused}: PressState) => (
         <>
           {body}
