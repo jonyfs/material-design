@@ -242,7 +242,8 @@ export function TextField({
     'aria-invalid': error || undefined,
     'aria-required': required || undefined,
     style: [styles.input, bodyLarge, face, {color: tone.text, paddingTop: padTop, paddingBottom: padBottom},
-      multiline ? {minHeight: 24 * numberOfLines} : null,
+      /* Rows times the theme's line height, so a larger bodyLarge keeps the same number of rows (#292). */
+      multiline ? {minHeight: bodyLarge.lineHeight * numberOfLines} : null,
       IS_WEB ? ({cursor: disabled ? 'default' : 'text'} as any) : null,
       inputFocusReset(IS_WEB), inputCaret(IS_WEB, tone.caret)],
   };
