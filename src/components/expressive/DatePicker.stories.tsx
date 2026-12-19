@@ -4,6 +4,7 @@ import {DatePicker, DateRangePicker} from './DatePicker';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
+import {View} from '../../rn';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
@@ -308,12 +309,14 @@ export const ResyncsFromProps: Story = {
     const [mode, setMode] = React.useState<'calendar' | 'input'>('calendar');
     const [ym, setYm] = React.useState({month: 5, year: 2026});
     return (
-      <div>
-        <button type="button" onClick={() => { setValue('2026-07-04'); setYm({month: 6, year: 2026}); }}>Pick July 4</button>
-        <button type="button" onClick={() => setYm({month: 8, year: 2026})}>Show September</button>
-        <button type="button" onClick={() => setMode((m) => (m === 'calendar' ? 'input' : 'calendar'))}>Toggle mode</button>
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+          <Button variant="outlined" onPress={() => { setValue('2026-07-04'); setYm({month: 6, year: 2026}); }}>Pick July 4</Button>
+          <Button variant="outlined" onPress={() => setYm({month: 8, year: 2026})}>Show September</Button>
+          <Button variant="outlined" onPress={() => setMode((m) => (m === 'calendar' ? 'input' : 'calendar'))}>Toggle mode</Button>
+        </View>
         <DatePicker {...args} value={value} month={ym.month} year={ym.year} mode={mode} />
-      </div>
+      </View>
     );
   },
   play: async ({canvasElement}) => {

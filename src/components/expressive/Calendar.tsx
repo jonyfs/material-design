@@ -1,6 +1,6 @@
 import React from 'react';
 import * as RN from '../../rn';
-import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Dimensions, Platform, PanResponder} from '../../rn';
+import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Dimensions, Platform, PanResponder, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {elementDirection} from '../../rtl';
@@ -20,8 +20,9 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
   eventName(shown: string[], parts: string[], time?: string): string;
+  moreLabel(width: number, n: number, more: (n: number) => string, fontScale?: number): string;
 };
-const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName} = CP;
+const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
 
 /**
  * Calendar — React Native.
@@ -1044,6 +1045,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
   const sh = props;
   const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
+  const {fontScale} = useWindowDimensions();
   const gutter = (size === 'compact' ? 48 : 56) + (secondaryTimeZone ? 48 : 0);
   const colW = Math.max(40, (width - gutter) / keys.length);
   /* The web's caps (3 in a week, 4 in three days, 8 in a day), tightened by the width a column really has:
@@ -1210,7 +1212,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
                 style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: moreW,
                   backgroundColor: colors.surfaceContainerHighest, borderRadius: shape.small}]}>
                 {/* one line in a 20dp chip: a narrow chip shows the bare count, as the month cell does ("+1156", not "+1156 more" on two lines) */}
-                <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurface}]}>{moreW < 72 ? `+${f.n}` : S.more(f.n)}</Text>
+                <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurface}]}>{moreLabel(moreW, f.n, S.more, fontScale)}</Text>
               </Pressable>
             ))}
             {k === today ? (
@@ -1229,6 +1231,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
 function MonthView(props: Shared & {keys: string[]; date: string; ws: number; showWeekNumbers: boolean; setDate: (k: string, d?: number) => void}) {
   const {S, fmt, today, idx, visible, keys, date, ws, showWeekNumbers, setDate, holidayMap, width, openDay, openEvent, colorsFor, density, nowMs} = props;
   const {colors, typescale, shape} = useTheme();
+  const {fontScale} = useWindowDimensions();
   const [cellH, setCellH] = React.useState(96);
   const wn = showWeekNumbers ? 32 : 0;
   const cellW = (width - wn) / 7;
@@ -1299,7 +1302,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                           {hol && width >= 600 ? <Text numberOfLines={1} style={[typescale.labelSmall, {flex: 1, color: colors.tertiary}]}>{hol.name}</Text> : null}
                         </View>
                         {hiddenPer[c] ? (
-                          <Text numberOfLines={1} style={[typescale.labelSmall, styles.cellMore, {color: colors.onSurfaceVariant}]}>{cellW < 72 ? `+${hiddenPer[c]}` : S.more(hiddenPer[c])}</Text>
+                          <Text numberOfLines={1} style={[typescale.labelSmall, styles.cellMore, {color: colors.onSurfaceVariant}]}>{moreLabel(cellW, hiddenPer[c], S.more, fontScale)}</Text>
                         ) : null}
                         </>)}
                       </Pressable>

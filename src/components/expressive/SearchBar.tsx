@@ -34,7 +34,27 @@ const styles = StyleSheet.create({
   ring: {position: 'absolute', top: -5, bottom: -5, left: -5, right: -5, borderRadius: 9999, borderWidth: 3},
   input: {flex: 1, fontSize: 16, lineHeight: 24, alignSelf: 'stretch'},
   clear: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center'},
+  slot: {flexDirection: 'row', alignItems: 'center'},
 });
+
+/* A `leading` or `trailing` slot is the caller's node (a menu button, an avatar), so `disabled` cannot be passed
+   into it. It is wrapped instead, always (so toggling `disabled` never remounts it): while disabled no press
+   reaches it (pointerEvents), on device it leaves the accessibility tree, and on the web it is `inert`, which
+   also takes it out of the tab order. react-native-web drops an `inert` prop, so it is set on the node. */
+function Slot({disabled, children}: {disabled: boolean; children: React.ReactNode}) {
+  const ref = React.useRef<any>(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el?.setAttribute) return;
+    if (disabled) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+  }, [disabled]);
+  return (
+    <View ref={ref} pointerEvents={disabled ? 'none' : 'auto'} accessibilityElementsHidden={disabled}
+      importantForAccessibility={disabled ? 'no-hide-descendants' : 'auto'} style={styles.slot}>
+      {children}
+    </View>
+  );
+}
 
 /* The shim's focus ring hugged the inner input — a rectangle drawn inside a pill. The ring now follows
    the bar's own shape (3dp secondary at 2dp offset, the library's focus spec), hover adds the 8% state
@@ -58,7 +78,7 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
       style={[styles.bar, {backgroundColor: disabled ? withAlpha(colors.onSurface, 0.04) : colors.surfaceContainerHigh}, disabled ? null : elevation.level1, style]}>
       {hovered && !focused && !disabled ? <View pointerEvents="none" style={[styles.fill, {backgroundColor: colors.onSurface, opacity: 0.08}]} /> : null}
       {focused ? <View pointerEvents="none" style={[styles.ring, {borderColor: colors.secondary}]} /> : null}
-      {leading || <Icon name="search" size={24} color={disabled ? dim : colors.onSurfaceVariant} />}
+      {leading ? <Slot disabled={disabled}>{leading}</Slot> : <Icon name="search" size={24} color={disabled ? dim : colors.onSurfaceVariant} />}
       <TextInput
         {...denseFontScale}
         ref={ref}
@@ -88,7 +108,7 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
           <Icon name="close" size={24} color={colors.onSurfaceVariant} />
         </Pressable>
       ) : null}
-      {trailing}
+      {trailing ? <Slot disabled={disabled}>{trailing}</Slot> : null}
     </View>
   );
 }
