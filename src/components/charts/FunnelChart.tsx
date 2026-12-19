@@ -163,11 +163,14 @@ export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, ac
   const targets = [...new Set(links.map(l => l.to))];
   const sum = (k: string, side: 'from' | 'to') => links.filter(l => l[side] === k).reduce((s, l) => s + l.value, 0);
   const total = links.reduce((s, l) => s + l.value, 0) || 1;
-  const gap = 8;
+  /* Gaps of 8px, shrunk when there are so many nodes that they would take more than half the height: past the
+     whole height the scale below went negative, flattening every node to its floor. */
+  const gaps = Math.max(0, Math.max(sources.length, targets.length) - 1);
+  const gap = gaps ? Math.min(8, height / 2 / gaps) : 8;
   /* One value-to-height scale for both columns and the ribbons, set by the column with more gaps. Each column
      used its own, while the ribbons used the taller column's, so ribbons fell short of the nodes they leave.
      The column with fewer nodes is centred. */
-  const k = (height - gap * Math.max(0, Math.max(sources.length, targets.length) - 1)) / total;
+  const k = (height - gap * gaps) / total;
   const spanFor = (keys: string[], side: 'from' | 'to') => {
     const used = keys.reduce((s, key) => s + sum(key, side) * k, 0) + gap * Math.max(0, keys.length - 1);
     let y = (height - used) / 2; const out: Record<string, {y0: number; y1: number; cursor: number}> = {};
