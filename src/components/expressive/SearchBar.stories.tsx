@@ -5,6 +5,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SearchBar} from './SearchBar';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {Button} from '../buttons/Button';
+import {View} from '../../rn';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
@@ -75,6 +77,34 @@ export const EnabledSlots: Story = {
   play: async ({canvasElement}) => {
     onVoice.mockClear();
     const voice = within(canvasElement).getByRole('button', {name: 'Voice search'});
+    await expect(voice.closest('[inert]')).toBeNull();
+    await userEvent.click(voice);
+    await expect(onVoice).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Disabled, then enabled in place: the slots come back without a remount, and `inert` is removed from them. */
+export const ReEnabledSlots: Story = {
+  args: {...DisabledSlots.args, disabled: true},
+  render: (args) => {
+    const [disabled, setDisabled] = React.useState(!!args.disabled);
+    // Resync when the disabled control changes, otherwise the control does nothing.
+    React.useEffect(() => setDisabled(!!args.disabled), [args.disabled]);
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <SearchBar {...args} disabled={disabled} />
+        <Button variant="outlined" onPress={() => setDisabled((d) => !d)}>{disabled ? 'Enable' : 'Disable'}</Button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    onVoice.mockClear();
+    const canvas = within(canvasElement);
+    const voice = canvas.getByRole('button', {name: 'Voice search', hidden: true});
+    await expect(voice.closest('[inert]')).not.toBeNull();
+    await userEvent.click(canvas.getByRole('button', {name: 'Enable'}));
+    /* the same node: toggling never remounts the slot */
+    await expect(canvas.getByRole('button', {name: 'Voice search'})).toBe(voice);
     await expect(voice.closest('[inert]')).toBeNull();
     await userEvent.click(voice);
     await expect(onVoice).toHaveBeenCalledTimes(1);

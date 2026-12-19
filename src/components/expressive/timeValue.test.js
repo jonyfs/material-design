@@ -63,3 +63,10 @@ test('normalizeTime: a string that is not a number falls back to the default; an
   assert.deepEqual(normalizeTime({hour: 'abc', minute: '1e2x', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
   assert.deepEqual(normalizeTime({hour: 'Infinity', minute: 'NaN', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
 });
+
+test('normalizeTime: hex, binary, octal and exponent strings are not numbers here, though Number() reads them', () => {
+  /* Number('0x10') is 16 and Number('1e1') is 10: a loose parse would show 12:10, not the default 9:30 */
+  assert.deepEqual(normalizeTime({hour: '0x10', minute: '1e1', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: '0b1', minute: '0o7', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: '1E1', minute: '1_0', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
+});
