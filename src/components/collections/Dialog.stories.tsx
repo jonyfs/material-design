@@ -398,6 +398,7 @@ export const KeyboardFocusContract: Story = {
  * mounted and carries no tabindex.
  */
 export const ExitDropsTrapTabIndex: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
   render: (args) => <InertDemo args={args} />,
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
@@ -443,6 +444,8 @@ function InlineNestedDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
  * Shift+Tab out of the inner dialog to its own last control.
  */
 export const NestedInlineTrapKeepsInner: Story = {
+  /* The demo owns both dialogs' open state, headlines and dismiss handlers: those controls would change nothing. */
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'headline', 'actions']}},
   render: (args) => <InlineNestedDemo args={args} />,
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);

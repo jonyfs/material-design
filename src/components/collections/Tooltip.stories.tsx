@@ -266,6 +266,8 @@ function UnmountDemo(props: React.ComponentProps<typeof Tooltip>) {
  */
 export const UnmountUnderFocusCloses: Story = {
   args: {variant: 'rich', subhead: 'Favorites', children: 'Saved items appear in your library.'},
+  /* The demo owns open, id and the action that hides the tooltip; the case needs a rich one. */
+  parameters: {controls: {exclude: ['open', 'id', 'actions', 'variant', 'onDismiss']}},
   render: (args) => <UnmountDemo {...args} />,
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
