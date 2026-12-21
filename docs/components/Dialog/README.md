@@ -11,9 +11,12 @@
 ```
 
 The component renders the scrim and surface as an overlay, not a native Modal — so it works in the
-preview and on device without Modal's platform quirks. In a real app wrap the tree in
-`<Modal transparent>` so it escapes its parent and traps the back button; `onDismiss` is already on
-the scrim.
+preview and on device without Modal's platform quirks. `onDismiss` answers the scrim, Escape on the web,
+Android's hardware back and VoiceOver's escape gesture. With several surfaces open, back dismisses only
+the one opened last. A dialog without `onDismiss` leaves back to the app or the system.
+
+To escape a clipping parent, wrap the tree in `<Modal transparent>` and pass the same handler as its
+`onRequestClose`: a native Modal takes the back button for itself.
 
 Actions are right-aligned and horizontal. Pass `stackedActions` when two labels would collide — RN
 cannot query whether the text fits the way a container query could, so it is your call.
@@ -33,3 +36,6 @@ headline) and `aria-describedby` (the body: a text `children` always, any other 
 `alertdialog`). Without `dismissLabel` the scrim has `aria-hidden="true"`; with it, the scrim is a named
 button that stays out of the Tab order. Pass `initialFocusRef` to start focus on the safest action of a
 destructive dialog.
+
+A dialog without any control takes focus itself. After keyboard input it draws the theme's focus ring inside
+its edge, in place of the browser's outline.

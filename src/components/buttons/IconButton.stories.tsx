@@ -6,6 +6,7 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectDeviceSlopMatchesWeb} from '../../testing/expectDeviceSlop';
 import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
@@ -153,5 +154,24 @@ export const CallerColorStateLayer: Story = {
     } finally {
       await userEvent.unhover(button);
     }
+  },
+};
+
+/** At 200% text the device `hitSlop` grows as the web target does, at every size. Below 40dp the sideways reach still
+ *  makes 48dp, as the device had before (#353). */
+export const DeviceTarget200: Story = {
+  decorators: [atScale(2)],
+  render: (args) => (
+    <View style={{gap: 100}}>
+      {[32, 40, 48, 64].map((size) => <IconButton key={size} {...args} size={size} accessibilityLabel={`${size}`} />)}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const reach = async (size: number) => expectDeviceSlopMatchesWeb(await c.findByRole('button', {name: `${size}`}));
+    await expect(await reach(32)).toEqual({top: 32, bottom: 32, left: 8, right: 8});
+    await expect(await reach(40)).toEqual({top: 28, bottom: 28, left: 4, right: 4});
+    await expect(await reach(48)).toEqual({top: 24, bottom: 24, left: 4, right: 4});
+    await expect(await reach(64)).toEqual({top: 16, bottom: 16, left: 4, right: 4});
   },
 };

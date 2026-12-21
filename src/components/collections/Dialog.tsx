@@ -1,7 +1,8 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus, useWindowDimensions} from '../../rn';
-import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
+import {useDismissOnBack} from '../useDismissOnBack';
+import {ModalFocusRing} from '../ModalFocusRing';
 import {useTheme} from '../../theme/ThemeContext';
 import {dialogMaxHeight} from './dialogSizing';
 import {useScrollableBody} from '../useScrollableBody';
@@ -14,8 +15,9 @@ import type {DialogRole} from './dialogA11y';
  *
  * This component renders the scrim and the surface, but NOT via a native Modal — it is an absolutely
  * filled overlay so it works identically in the browser preview and on device without pulling in
- * Modal's platform quirks. In a real app wrap the returned tree in `<Modal transparent>` so it
- * escapes the parent and traps the back button; the `onDismiss` prop is already wired to the scrim.
+ * Modal's platform quirks. `onDismiss` is wired to the scrim, Escape on the web, Android's hardware back
+ * and VoiceOver's escape gesture. To escape a clipping parent, wrap the tree in `<Modal transparent>` and
+ * pass the same handler as its `onRequestClose`: a native Modal takes the back button for itself.
  *
  * The action row is right-aligned and horizontal. When two long labels would collide it should stack
  * — that is a measured decision the caller makes with `stackedActions`, because RN cannot query
@@ -42,7 +44,7 @@ export interface DialogProps {
 
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 24},
-  surface: {width: '100%', maxWidth: 560, minWidth: 280, borderRadius: shape.extraLarge, padding: 24},
+  surface: {width: '100%', maxWidth: 560, minWidth: 280, padding: 24},
   headline: {marginBottom: 16},
   body: {flexShrink: 1, minHeight: 0},
   actions: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 24},
@@ -51,7 +53,7 @@ const styles = StyleSheet.create({
 let dialogUid = 0;
 
 export function Dialog({open = false, icon, headline, children, actions, stackedActions = false, onDismiss, bodyLabel, role, dismissLabel, initialFocusRef, style}: DialogProps) {
-  const {colors, elevation, typescale} = useTheme();
+  const {colors, elevation, shape, typescale} = useTheme();
   const surface = React.useRef(null);
   const {height: windowHeight} = useWindowDimensions();
   const bodyProps = useScrollableBody(bodyLabel ?? headline ?? 'Dialog content');
@@ -63,6 +65,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
      trapped, Escape dismisses, and focus returns to the control that opened it. */
   const {mounted, fade, rise} = useOverlayMotion(open);
   useModalFocus(open, {ref: surface, onDismiss, initialFocusRef, mounted});
+  useDismissOnBack(open, onDismiss);
   const scrim = scrimA11y(dismissLabel);
   if (!mounted) return null;
   return (
@@ -80,9 +83,11 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
         accessibilityRole={dialogRole(role) as any}
         {...webProps({role: dialogRole(role), 'aria-modal': open ? true : undefined})}
         accessibilityViewIsModal={open}
+        /* iOS VoiceOver's escape gesture dismisses the dialog, as the scrim and Android's back do. */
+        onAccessibilityEscape={open ? onDismiss : undefined}
         aria-labelledby={headline ? hid : undefined}
         aria-describedby={describedBy({role, textBody: typeof children === 'string', hasBody: children != null, id: bid})}
-        style={[styles.surface, {maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, rise(24), style]}>
+        style={[styles.surface, {borderRadius: shape.extraLarge, maxHeight: dialogMaxHeight(windowHeight), backgroundColor: colors.surfaceContainerHigh}, elevation.level3, rise(24), style]}>
         {icon ? <View style={{alignItems: 'center', marginBottom: 16}}>{icon}</View> : null}
         {headline ? (
           <Text nativeID={hid} style={[typescale.headlineSmall, styles.headline, {color: colors.onSurface, textAlign: icon ? 'center' : undefined}]}>
@@ -101,6 +106,7 @@ export function Dialog({open = false, icon, headline, children, actions, stacked
             {actions}
           </View>
         ) : null}
+        <ModalFocusRing radius={shape.extraLarge} />
       </Animated.View>
     </View>
   );

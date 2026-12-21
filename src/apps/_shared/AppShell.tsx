@@ -9,6 +9,7 @@ import {TopAppBar} from '../../components/navigation/TopAppBar';
 import {NavigationBar} from '../../components/navigation/NavigationBar';
 import {NavigationDrawer} from '../../components/navigation/NavigationDrawer';
 import {WideNavigationRail} from '../../components/expressive/WideNavigationRail';
+import {useDismissOnBack} from '../../components/useDismissOnBack';
 import {layout, nav, keys, validate, type AppLayout, type KeyLike, type NavAction, type NavState, type Route} from './core';
 import {activeNode, focusNode} from './focus';
 import {AppStateProvider} from './useAppState';
@@ -140,6 +141,9 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
       api.back();
     }
   };
+  // Android's hardware back does the same, in the pane too, where it closes the pane as its close button does.
+  // At a section root nothing is registered, so the press goes on to the app or the system.
+  useDismissOnBack(api.canGoBack, api.back);
   const webKeys = Platform.OS === 'web' ? {onKeyDown} : undefined;
 
   const pushed = showDetail && lay.detail === 'push';
