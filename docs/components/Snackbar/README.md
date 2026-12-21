@@ -23,3 +23,7 @@ goes to 68dp. Both are M3 metrics rather than free choices, so pick by how long 
 
 `inline` renders it in flow instead of pinned — that is for specimen pages and layout previews, not
 for a real app, where a snackbar belongs at the bottom of the screen above any bottom bar.
+
+The message is announced politely by the live region on Android and the web. iOS has no live regions, so it
+is spoken there each time the bar opens. That needs text children (a string, numbers, `Text`): with any other
+element inside, the bar stays silent on iOS.

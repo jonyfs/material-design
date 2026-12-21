@@ -14,4 +14,5 @@ device. Pass `keyboardType` and `secureTextEntry` through; they are no-ops on th
 phone, which is the whole reason to set them.
 
 Error state needs both `error` and `errorText` — the boolean recolours, the text explains. One
-without the other is half a message.
+without the other is half a message. An error that appears while the field is on screen is announced
+(live region on Android and the web, spoken on iOS); one that is there from the start is not.
