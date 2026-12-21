@@ -1,22 +1,26 @@
 import React from 'react';
-import {View, Animated, StyleSheet, useReducedMotion} from '../../rn';
+import {View, Animated, Easing, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {Svg, Path} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
+import {easing} from '../../theme/easing.js';
+import {webStyle} from '../../webStyle';
 import {shapePoints, lerpPoints, pointsToPath} from './MaterialShape';
+import {SPIN_MS, startMorph} from './loadingMorph';
 
 /**
  * The Expressive loading indicator: a shape that morphs through the shape library and rotates,
  * rather than a spinning arc.
  *
- * The web version was a CSS animation on a `::before`; neither survives the port, so the morph runs
- * off an `Animated.Value` driving a path recomputed per frame. The sequence is the published one —
- * a soft cycle through cookie, clover and burst forms — and it loops indefinitely.
+ * The sequence is a soft cycle through cookie, clover and burst forms, and it loops indefinitely. Each shape morphs into the
+ * next and then holds. React does not render while it runs: the path is written to the drawn element during a morph, nothing
+ * is computed during a hold, and the turn runs on the native driver on a device and as a CSS animation on the web (there an
+ * `Animated` transform would render React on every frame).
  *
  * `contained` puts it inside a primary-container circle, which is the form used when the indicator
  * sits on a busy surface and needs its own ground.
  *
- * Honours reduced motion by holding the first shape still. A morphing spinner is exactly the kind of
- * continuous non-essential motion that setting exists to stop.
+ * Reduced motion: no turn and no morph, the first shape fades slowly instead. A still cookie reads as a decoration or a
+ * stopped app, because this form has no track or arc that says "progress"; a fade travels no distance.
  */
 export interface LoadingIndicatorProps {
   size?: number;
@@ -29,11 +33,51 @@ export interface LoadingIndicatorProps {
 }
 
 const SEQUENCE = ['cookie4', 'cookie7', 'clover4', 'softBurst', 'cookie9', 'cookie4'];
-const STEP_MS = 650;
+const PULSE_MS = 800; // each way, as in Skeleton
+const FADED = 0.5;
+const EASE = easing('emphasized', Easing);
+const web = Platform.OS === 'web';
 
 const styles = StyleSheet.create({
   contained: {alignItems: 'center', justifyContent: 'center'},
 });
+
+const looping = {animationIterationCount: 'infinite'};
+const webMotion = web ? StyleSheet.create({
+  spin: webStyle({
+    ...looping, animationDuration: `${SPIN_MS}ms`, animationTimingFunction: 'linear',
+    animationKeyframes: {'0%': {transform: 'rotate(0deg)'}, '100%': {transform: 'rotate(360deg)'}},
+  }),
+  pulse: webStyle({
+    ...looping, animationDuration: `${PULSE_MS}ms`, animationTimingFunction: 'ease-in-out', animationDirection: 'alternate',
+    animationKeyframes: {'0%': {opacity: 1}, '100%': {opacity: FADED}},
+  }),
+}) : null;
+
+/** The endless part: a turn, or a fade under reduced motion. Its children are never rendered again by it. */
+function Endless({reduced, children}: {reduced: boolean; children: React.ReactNode}) {
+  const phase = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    if (web) return undefined;
+    phase.setValue(0);
+    const to = (toValue: number, duration: number, ease: (t: number) => number) => Animated.timing(phase, {toValue, duration, easing: ease, useNativeDriver: true});
+    const fade = Easing.inOut(Easing.ease);
+    const loop = Animated.loop(reduced ? Animated.sequence([to(1, PULSE_MS, fade), to(0, PULSE_MS, fade)]) : to(1, SPIN_MS, Easing.linear));
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, phase]);
+  if (webMotion) return <View style={reduced ? webMotion.pulse : webMotion.spin}>{children}</View>;
+  const style = reduced
+    ? {opacity: phase.interpolate({inputRange: [0, 1], outputRange: [1, FADED]})}
+    : {transform: [{rotate: phase.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']})}]};
+  /* A new view when the mode changes: one that ran on the native driver keeps its last native transform. */
+  return <Animated.View key={reduced ? 'pulse' : 'spin'} style={style}>{children}</Animated.View>;
+}
+
+/** Writes `d` to the drawn path without a render. react-native-svg takes the props under `style` on the web. */
+function writePath(path: React.ComponentRef<typeof Path> | null, d: string) {
+  path?.setNativeProps((web ? {style: {d}} : {d}) as Parameters<typeof path.setNativeProps>[0]);
+}
 
 export function LoadingIndicator({size = 48, contained = false, color, accessibilityLabel = 'Loading', style}: LoadingIndicatorProps) {
   const {colors, shape} = useTheme();
@@ -43,38 +87,36 @@ export function LoadingIndicator({size = 48, contained = false, color, accessibi
   /* Sampled once: every shape in the library is sampled to the same point count in the same order,
      so morphing is a plain lerp between two point sets and never needs re-sampling. */
   const frames = React.useMemo(() => SEQUENCE.map((n) => shapePoints(n)), []);
-  const [t, setT] = React.useState(0);
   const reduced = useReducedMotion();
+  const path = React.useRef<React.ComponentRef<typeof Path>>(null);
+  /** The shape on screen. A render for another reason (a new colour) draws this one, not the first. */
+  const points = React.useRef(frames[0] ?? []);
+  const box = React.useRef(glyph);
+  box.current = glyph;
 
   React.useEffect(() => {
+    const show = (next: typeof points.current) => {
+      points.current = next;
+      writePath(path.current, pointsToPath(next, box.current));
+    };
+    const first = frames[0] ?? [];
     if (reduced) {
-      setT(0);
+      show(first);
       return undefined;
     }
-    let raf = 0;
-    const start = Date.now();
-    const tick = () => {
-      setT(((Date.now() - start) / STEP_MS) % (frames.length - 1));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [frames.length, reduced]);
-
-  const i = Math.floor(t);
-  /* `t` stays below `frames.length - 1`, so `from` always exists; `to` wraps to the first frame. */
-  const from = frames[i];
-  const to = frames[i + 1] ?? frames[0];
-  const d = from && to ? pointsToPath(lerpPoints(from, to, t - i), glyph) : '';
+    return startMorph(frames.length - 1, EASE, (step, t) => show(lerpPoints(frames[step] ?? first, frames[step + 1] ?? first, t)));
+  }, [frames, reduced]);
 
   const indicator = (
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       style={contained ? null : style}>
-      <Svg width={glyph} height={glyph} viewBox={`0 0 ${glyph} ${glyph}`}>
-        <Path d={d} fill={tint} />
-      </Svg>
+      <Endless reduced={reduced}>
+        <Svg width={glyph} height={glyph} viewBox={`0 0 ${glyph} ${glyph}`}>
+          <Path ref={path} d={pointsToPath(points.current, glyph)} fill={tint} />
+        </Svg>
+      </Endless>
     </View>
   );
 
