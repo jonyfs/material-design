@@ -15,6 +15,9 @@ import type {VisitRow} from './frontDeskData';
 /** Scroll padding keeps a focused control clear of the scroll edge, so its focus ring is not clipped when Tab scrolls it into view. */
 const scrollStyle: ViewStyle & {scrollPaddingBottom?: number; scrollPaddingTop?: number} = {scrollPaddingBottom: 32, scrollPaddingTop: 32};
 
+/** One action in a wrapping row. Never wider than the row, so a long name wraps inside the button. */
+const ACTION = {minHeight: 48, maxWidth: '100%', justifyContent: 'center'} as const;
+
 type WalkInStatus = 'waiting' | 'served' | 'left';
 function walkInRows(state: FrontState): {id: string; name: string; status: WalkInStatus}[] {
   const rows = state.walkIns.map((w): {id: string; name: string; status: WalkInStatus} => {
@@ -69,8 +72,8 @@ export function Floor({visits, state, nowMs, tz, avgMin, barbers, onCheckIn, onN
             {groups.arriving.length === 0 ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>No visit is still to arrive.</Text> : null}
             {groups.arriving.map((v) => visitCard(v, (
               <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-                <View style={{minHeight: 48, justifyContent: 'center'}}><Button variant="filled" size="m" onPress={() => onCheckIn(v)}>{`Check in ${v.client}`}</Button></View>
-                <View style={{minHeight: 48, justifyContent: 'center'}}><Button variant="outlined" size="m" onPress={() => onNoShow(v)}>{`Mark ${v.client} as no-show`}</Button></View>
+                <View style={ACTION}><Button variant="filled" size="m" onPress={() => onCheckIn(v)}>{`Check in ${v.client}`}</Button></View>
+                <View style={ACTION}><Button variant="outlined" size="m" onPress={() => onNoShow(v)}>{`Mark ${v.client} as no-show`}</Button></View>
               </View>
             )))}
           </Block>
@@ -103,8 +106,8 @@ export function Floor({visits, state, nowMs, tz, avgMin, barbers, onCheckIn, onN
             </View>
             {w.status === 'waiting' ? (
               <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-                <View style={{minHeight: 48, justifyContent: 'center'}}><Button variant="filled" size="s" onPress={() => onServe(w.id, w.name)}>{`Mark ${w.name} served`}</Button></View>
-                <View style={{minHeight: 48, justifyContent: 'center'}}><Button variant="outlined" size="s" onPress={() => onLeave(w.id, w.name)}>{`Mark ${w.name} left`}</Button></View>
+                <View style={ACTION}><Button variant="filled" size="s" onPress={() => onServe(w.id, w.name)}>{`Mark ${w.name} served`}</Button></View>
+                <View style={ACTION}><Button variant="outlined" size="s" onPress={() => onLeave(w.id, w.name)}>{`Mark ${w.name} left`}</Button></View>
               </View>
             ) : null}
           </Tonal>

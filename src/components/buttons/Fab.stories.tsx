@@ -9,6 +9,7 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectDeviceSlopMatchesWeb} from '../../testing/expectDeviceSlop';
 import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 
 const meta = {
@@ -187,5 +188,36 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
+  },
+};
+
+/** At 200% text a small and a medium FAB reach 4dp past each side on the web; the device `hitSlop` is the same (#353). */
+export const DeviceTarget200: Story = {
+  decorators: [atScale(2)],
+  render: (args) => (
+    <View style={{gap: 24}}>
+      <Fab {...args} size="small" accessibilityLabel="Small" />
+      <Fab {...args} size="medium" accessibilityLabel="Medium" />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const name of ['Small', 'Medium']) {
+      await expect(await expectDeviceSlopMatchesWeb(await c.findByRole('button', {name}))).toEqual({top: 4, bottom: 4, left: 4, right: 4});
+    }
+  },
+};
+
+/** The extended label takes its metrics from the theme's labelLarge, not from literals (#354). */
+export const LabelFollowsTypeScale: Story = {
+  args: {label: 'Compose', icon: <Icon name="edit" />, accessibilityLabel: 'Compose'},
+  decorators: [(Story) => (
+    <ThemeContext.Provider value={{...FALLBACK_THEME, typescale: {...FALLBACK_THEME.typescale, labelLarge: {fontSize: 18, lineHeight: 26, fontWeight: '700', letterSpacing: 1}}} as any}>
+      <Story />
+    </ThemeContext.Provider>
+  )],
+  play: async ({canvasElement}) => {
+    const s = getComputedStyle(within(canvasElement).getByText('Compose'));
+    await expect([s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing]).toEqual(['18px', '26px', '700', '1px']);
   },
 };

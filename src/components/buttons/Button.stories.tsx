@@ -9,6 +9,7 @@ import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboa
 import {Icon} from '../core/Icon';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 
@@ -486,3 +487,46 @@ export const FocusRingAfterScroll: Story = {
 };
 /** The legacy `clip` property (position absolute) cuts the ring at the rect. */
 export const StateLayersLegacyClip: Story = wrapped({position: 'absolute', top: 40, left: 40, padding: 12, clip: 'rect(0px, 1000px, 1000px, 0px)'});
+
+const SIZES = ['xs', 's', 'm', 'l', 'xl'] as const;
+
+/** Each size takes the whole type-scale role: xs and s labelLarge, m titleMedium, l headlineSmall, xl headlineLarge (#354). */
+export const LabelTypeScale: Story = {
+  argTypes: {size: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12}}>
+      {SIZES.map((size) => <Button key={size} {...args} size={size}>{`Label ${size}`}</Button>)}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const {labelLarge, titleMedium, headlineSmall, headlineLarge} = FALLBACK_THEME.typescale;
+    const roles = {xs: labelLarge, s: labelLarge, m: titleMedium, l: headlineSmall, xl: headlineLarge};
+    for (const size of SIZES) {
+      const s = getComputedStyle(within(canvasElement).getByText(`Label ${size}`));
+      const role = roles[size] as {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing?: number};
+      await expect([s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing], size)
+        .toEqual([`${role.fontSize}px`, `${role.lineHeight}px`, role.fontWeight, role.letterSpacing ? `${role.letterSpacing}px` : 'normal']);
+    }
+  },
+};
+
+/** At every size a label that does not fit wraps inside the button, and larger text makes the button taller instead of
+ *  spilling out of it. The minimum heights stay the M3 ones. */
+export const GrowsWithText: Story = {
+  argTypes: {size: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12, width: 300}}>
+      {SIZES.map((size) => <Button key={size} {...args} size={size}>{`Save every change now ${size}`}</Button>)}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const heights = {xs: 32, s: 40, m: 56, l: 96, xl: 136};
+    for (const size of SIZES) {
+      const name = `Save every change now ${size}`;
+      const button = await c.findByRole('button', {name});
+      await expect(button.getBoundingClientRect().width, `${size} stays in its container`).toBeLessThanOrEqual(300.5);
+      await expectGrowsWithText(button, c.getByText(name), heights[size]);
+    }
+  },
+};
