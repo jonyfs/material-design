@@ -4,6 +4,10 @@ import {Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
 import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {useTheme, ThemeContext, type Theme} from '../../theme/ThemeContext';
+import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {expectSurfaceFocusRing, surfaceRing} from '../../testing/expectSurfaceFocusRing';
+import {accessibilityEscape} from '../../testing/accessibilityEscape';
 import {Button} from '../buttons/Button';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
@@ -121,7 +125,7 @@ export const ExitIsInert: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[aria-hidden="true"][role="dialog"]')).toBeNull());
   },
 };
-/** Reduced motion: no exit animation, the dialog is gone on the next frame. */
+/** Reduced motion: the dialog fades out in place, without the drop, and then leaves the tree. */
 export const ExitMotionReduced: Story = {
   globals: {motion: 'reduced'},
   render: (args) => <Demo {...args} initialOpen />,
@@ -457,6 +461,148 @@ export const NestedInlineTrapKeepsInner: Story = {
     for (const keys of ['{Shift>}{Tab}{/Shift}', '{Tab}', '{Shift>}{Tab}{/Shift}']) {
       await userEvent.keyboard(keys);
       await expect(inner.contains(document.activeElement), `${keys} left the inner dialog for ${document.activeElement?.outerHTML.slice(0, 80)}`).toBe(true);
+    }
+  },
+};
+
+/** Android's hardware back dismisses the dialog, once; with the dialog gone the press is left to the app. */
+export const HardwareBackDismisses: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expect(pressHardwareBack()).toBe(false); // closed: nothing listens
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open dialog'}));
+    await canvas.findByRole('dialog');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+    await expect(pressHardwareBack()).toBe(false);
+  },
+};
+
+/** Two dialogs, one opened from the other: each press of back closes only the one on top. */
+export const HardwareBackNested: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'headline', 'actions']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <NestedDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open outer'}));
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open inner'}));
+    await canvas.findByRole('dialog', {name: 'Inner'});
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {name: 'Inner', hidden: true})).toBeNull());
+    await expect(canvas.getByRole('dialog', {name: 'Outer'})).toBeInTheDocument();
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {name: 'Outer', hidden: true})).toBeNull());
+  },
+};
+
+/** VoiceOver's escape gesture dismisses the dialog, as the scrim and Android's back do. */
+export const AccessibilityEscapeDismisses: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open dialog'}));
+    await expect(accessibilityEscape(await canvas.findByRole('dialog'))).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+  },
+};
+
+function NoControlsDemo({args}: {args: React.ComponentProps<typeof Dialog>}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>Open dialog</Button>
+      <Dialog {...args} open={open} onDismiss={() => setOpen(false)}>Your changes are being saved.</Dialog>
+    </Stage>
+  );
+}
+
+/**
+ * #338: a dialog without controls takes focus itself. Opened from the keyboard it draws the theme's focus ring inside
+ * its edge, in place of the browser's blue outline; opened with a pointer it draws none.
+ */
+export const NoControlsFocusRing: Story = {
+  args: {headline: 'Saving draft'},
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  render: (args) => <NoControlsDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
+    await step('opened from the keyboard: the ring, and no browser outline', async () => {
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await expectSurfaceFocusRing(await canvas.findByRole('dialog'));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    });
+    await step('opened with a pointer: the surface has focus and no ring', async () => {
+      await userEvent.click(trigger);
+      const surface = await canvas.findByRole('dialog');
+      await waitFor(() => expect(surface).toHaveFocus());
+      await expect(surfaceRing(surface)).toBeNull();
+    });
+  },
+};
+export const NoControlsFocusRingDark: Story = {...NoControlsFocusRing, globals: {mode: 'dark'}};
+
+/** With a control inside, focus goes to the control: its ring shows and the surface draws none. */
+export const ControlFocusLeavesSurfaceUnringed: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Open dialog'})).focus();
+    await userEvent.keyboard('{Enter}');
+    const surface = await canvas.findByRole('dialog');
+    const first = canvas.getByRole('button', {name: 'Keep editing'});
+    await waitFor(() => expect(first).toHaveFocus());
+    await waitFor(() => expect(first.querySelector('[data-focus-ring]')).not.toBeNull());
+    await expect(surfaceRing(surface)).toBeNull();
+  },
+};
+
+/** The corner radius comes from the theme: a provider with its own `shape` changes it. */
+export const CornerFromTheme: Story = {
+  render: (args) => {
+    const theme = useTheme();
+    return (
+      <ThemeContext.Provider value={{...theme, shape: {...theme.shape, extraLarge: 12}} as unknown as Theme}>
+        <Stage><Dialog {...args} open>Your unsaved changes will be lost.</Dialog></Stage>
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const surface = await within(canvasElement).findByRole('dialog');
+    await expect(getComputedStyle(surface).borderTopLeftRadius).toBe('12px');
+  },
+};
+
+/** Back while the dialog is still leaving is not its press any more: it goes on to the app or the system. */
+export const HardwareBackIgnoresExit: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open dialog'}));
+    await canvas.findByRole('dialog');
+    const hold = holdExit(Animated);
+    try {
+      await expect(pressHardwareBack()).toBe(true);
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(canvas.getByRole('dialog', {hidden: true})).toBeInTheDocument();
+      await expect(pressHardwareBack()).toBe(false);
+      await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+      hold.release();
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    } finally {
+      hold.restore();
     }
   },
 };
