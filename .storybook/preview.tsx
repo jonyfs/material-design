@@ -64,7 +64,10 @@ const preview: Preview = {
     // `device` arg still sizes the frame inside the canvas.
     viewport: {
       options: {
+        // WCAG 1.4.10 Reflow is judged at 320 CSS px.
+        phoneSmall: {name: 'Small phone 320x568', styles: {width: '320px', height: '568px'}, type: 'mobile'},
         phone: {name: 'Phone 360x640', styles: {width: '360px', height: '640px'}, type: 'mobile'},
+        phoneLarge: {name: 'Large phone 412x915', styles: {width: '412px', height: '915px'}, type: 'mobile'},
         foldable: {name: 'Foldable 673x841', styles: {width: '673px', height: '841px'}, type: 'tablet'},
         tablet: {name: 'Tablet 768x1024', styles: {width: '768px', height: '1024px'}, type: 'tablet'},
         desktop: {name: 'Desktop 1280x800', styles: {width: '1280px', height: '800px'}, type: 'desktop'},
