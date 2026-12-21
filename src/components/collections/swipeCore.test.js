@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {swipeOffset, swipeSettle} from './swipeCore.ts';
+import {springVelocity, swipeDrag, swipeOffset, swipeSettle} from './swipeCore.ts';
 
 test('LTR: dragging left reveals, offset clamps to [-reveal, 0]', () => {
   assert.equal(swipeOffset(-30, false, 72, false), -30);
@@ -31,8 +31,8 @@ test('settle never returns -0', () => {
 import {swipeResponder} from './swipeCore.ts';
 
 const harness = (open = false, rtl = false) => {
-  const seen = {value: [], snap: []};
-  const cfg = swipeResponder({open, reveal: 72, rtl, setValue: (v) => seen.value.push(v), snap: (v) => seen.snap.push(v)});
+  const seen = {value: [], snap: [], velocity: []};
+  const cfg = swipeResponder({open, reveal: 72, rtl, setValue: (v) => seen.value.push(v), snap: (v, velocity) => { seen.snap.push(v); seen.velocity.push(velocity); }});
   return {cfg, seen};
 };
 
@@ -66,4 +66,95 @@ test('responder: a terminated swipe still settles, open or closed, never at a pa
   const c = harness(true, true);
   c.cfg.onPanResponderTerminate(null, {dx: -10});
   assert.deepEqual(c.seen.snap, [72]);
+});
+
+/* #356 D2: a flick opens or closes the row, the open end stretches, and the spring starts at the finger's speed. */
+const FLICK = 0.5, SLOW = 0.1;
+
+test('settle: a flick decides by its direction, whatever the distance', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1; // mirrored: every sign flips
+    const opened = -72 * s;
+    const settle = (dx, open, vx) => swipeSettle(dx * s, open, 72, rtl, vx * s);
+    assert.equal(settle(-12, false, -FLICK), opened, 'a short flick opens');
+    assert.equal(settle(-60, false, FLICK), 0, 'a flick back closes, past half');
+    assert.equal(settle(12, false, FLICK), 0, 'a flick against the open direction leaves a closed row closed');
+    assert.equal(settle(12, true, FLICK), 0, 'a short flick closes an open row');
+    assert.equal(settle(-12, true, -FLICK), opened, 'a flick further open keeps it open');
+    assert.equal(settle(60, true, -FLICK), opened, 'a flick open again wins over the distance');
+  }
+});
+
+test('settle: below 0.11 px/ms the distance decides', () => {
+  assert.equal(swipeSettle(-12, false, 72, false, -SLOW), 0);
+  assert.equal(swipeSettle(-50, false, 72, false, SLOW), -72);
+  assert.equal(swipeSettle(12, false, 72, true, SLOW), 0);
+  assert.equal(swipeSettle(50, false, 72, true, -SLOW), 72);
+});
+
+test('settle: a row with no actions never opens, and never returns -0', () => {
+  assert.ok(Object.is(swipeSettle(-50, false, 0, false, -FLICK), 0));
+  assert.ok(Object.is(swipeSettle(-50, false, 72, false, FLICK), 0));
+});
+
+test('drag: follows the finger up to the bound, then stretches less and less', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    const drag = (dx, open = false) => Math.abs(swipeDrag(dx * s, open, 72, rtl));
+    assert.equal(drag(-30), 30);
+    assert.equal(drag(-72), 72);
+    assert.ok(drag(-82) > 72 && drag(-82) < 82, 'past the bound it moves less than the finger');
+    assert.ok(drag(-200) > drag(-120), 'and keeps moving');
+    assert.ok(drag(-5000) < 72 + 48, 'but never past the limit');
+    assert.ok(drag(-20, true) > 72, 'from open too');
+    assert.equal(Math.sign(swipeDrag(-200 * s, false, 72, rtl)), -s, 'on the side the actions are on');
+  }
+});
+
+test('drag: the closed edge is a wall, there is nothing to reveal on that side', () => {
+  assert.equal(swipeDrag(40, false, 72, false), 0);
+  assert.equal(swipeDrag(-40, false, 72, true), 0);
+  assert.equal(swipeDrag(200, true, 72, false), 0);
+});
+
+test('drag: a row with no actions does not move', () => {
+  assert.equal(swipeDrag(-100, false, 0, false), 0);
+});
+
+test('spring velocity: px/ms from the gesture to px/s for Animated.spring, capped', () => {
+  assert.equal(springVelocity(-0.5), -500);
+  assert.equal(springVelocity(0), 0);
+  assert.equal(springVelocity(9), 2000);
+  assert.equal(springVelocity(-9), -2000);
+});
+
+const at = (timestamp) => ({nativeEvent: {timestamp}});
+
+test('responder: a release hands its velocity to the settle and to the spring', () => {
+  const {cfg, seen} = harness();
+  cfg.onPanResponderMove(at(100), {dx: -20, vx: -0.6});
+  cfg.onPanResponderRelease(at(110), {dx: -20, vx: -0.6});
+  assert.deepEqual(seen.snap, [-72]);
+  assert.deepEqual(seen.velocity, [-600]);
+});
+
+test('responder: a finger that rests before lifting has no velocity, so distance decides', () => {
+  const {cfg, seen} = harness();
+  cfg.onPanResponderMove(at(100), {dx: -20, vx: -0.6});
+  cfg.onPanResponderRelease(at(400), {dx: -20, vx: -0.6});
+  assert.deepEqual(seen.snap, [0]);
+  assert.deepEqual(seen.velocity, [0]);
+});
+
+test('responder: a swipe the system takes away is not a flick, distance decides', () => {
+  const {cfg, seen} = harness();
+  cfg.onPanResponderMove(at(100), {dx: -20, vx: -0.6});
+  cfg.onPanResponderTerminate(at(110), {dx: -20, vx: -0.6});
+  assert.deepEqual(seen.snap, [0]);
+  assert.deepEqual(seen.velocity, [0]);
+});
+
+test('settle: react-native-web has no `I18nManager.isRTL`, so an undefined direction is left-to-right', () => {
+  assert.equal(swipeSettle(-12, false, 72, undefined, -FLICK), -72);
+  assert.equal(swipeSettle(12, true, 72, undefined, FLICK), 0);
 });
