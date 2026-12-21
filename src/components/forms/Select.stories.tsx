@@ -1,9 +1,14 @@
 import React from 'react';
-import {View} from '../../rn';
+import {Animated, View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Select} from './Select';
 import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
+import {asIOS} from '../../testing/asIOS';
+import {holdExit} from '../../testing/holdExit';
+import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {Button} from '../buttons/Button';
+import {Dialog} from '../collections/Dialog';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
 
 const options = [
@@ -82,21 +87,21 @@ export const WithValue: Story = {
     });
     await step('Escape closes the menu and returns focus to the trigger', async () => {
       await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(canvas.queryByRole('listbox')).toBeNull());
+      await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
       await expect(trigger).toHaveFocus();
     });
     await step('a tap outside closes the menu', async () => {
       await userEvent.click(trigger);
       await expect(canvas.getByRole('listbox')).toBeInTheDocument();
       await userEvent.click(canvasElement.ownerDocument.body);
-      await waitFor(() => expect(canvas.queryByRole('listbox')).toBeNull());
+      await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
       await waitFor(() => expect(trigger).toHaveFocus());
     });
     await step('Enter picks the focused option and the name follows', async () => {
       await userEvent.click(trigger);
       await userEvent.keyboard('{ArrowDown}{Enter}');
       await expect(canvas.getByRole('button', {name: 'Service, Manicure'})).toBeInTheDocument();
-      await expect(canvas.queryByRole('listbox')).toBeNull();
+      await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
     });
   },
 };
@@ -271,5 +276,140 @@ export const ThemeTokens: Story = {
       await expect(px(menu, 'borderTopLeftRadius')).toBe('10px');
       await expect(px(within(menu).getByText('Haircut'), 'fontSize')).toBe('20px');
     });
+  },
+};
+
+/**
+ * Choosing an option closes the list at once for everyone but the eye: it fades and rises for the short2 hint exit
+ * (held half way here, see `holdExit`), hidden from assistive technology, out of the Tab order and out of reach of the
+ * pointer, and the trigger already says it is closed and has the focus.
+ */
+export const ExitMotion: Story = {
+  args: {value: 'coloring'},
+  play: async ({canvas, step}) => {
+    const trigger = canvas.getByRole('button', {name: 'Service, Coloring'});
+    await userEvent.click(trigger);
+    const list = await canvas.findByRole('listbox');
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.click(canvas.getByRole('option', {name: 'Manicure'}));
+      await step('the list is still drawn, on its way out', async () => {
+        await waitFor(() => expect(hold.exits).toEqual([{duration: 100}]));
+        await expect(list).toBeInTheDocument();
+        await expect(getComputedStyle(list).opacity).toBe('0.5');
+      });
+      await step('the trigger reports a closed list and has the focus', async () => {
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await expect(trigger).not.toHaveAttribute('aria-controls');
+        await expect(trigger).toHaveFocus();
+      });
+      await step('the leaving list takes no press, no focus and no screen reader', async () => {
+        await expect(canvas.queryByRole('listbox')).toBeNull();
+        await expect(getComputedStyle(list).pointerEvents).toBe('none');
+        for (const option of within(list).getAllByRole('option', {hidden: true})) await expect(option).toHaveAttribute('tabindex', '-1');
+        within(list).getByText('Coloring').click();
+        await expect(trigger).toHaveAccessibleName('Service, Manicure');
+      });
+      await step('opened again mid-exit it is live, with focus on the chosen option', async () => {
+        await userEvent.click(trigger);
+        await waitFor(() => expect(canvas.getByRole('option', {name: /Manicure/})).toHaveFocus());
+        await userEvent.keyboard('{Escape}');
+        await expect(trigger).toHaveFocus();
+      });
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await step('then it is gone', async () => {
+      await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
+      await expect(trigger).toHaveFocus();
+    });
+  },
+};
+
+/** Tab closes the list and goes on to the control after the field, never into the list that is leaving. */
+export const TabSkipsLeavingList: Story = {
+  args: {value: 'haircut'},
+  decorators: [(Story) => <View style={{gap: 16}}><Story /><Button>Next</Button></View>],
+  play: async ({canvas}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Service, Haircut'}));
+    await waitFor(() => expect(canvas.getByRole('option', {name: /Haircut/})).toHaveFocus());
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.tab();
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(canvas.getByRole('button', {name: 'Next'})).toHaveFocus();
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
+    await expect(canvas.getByRole('button', {name: 'Next'})).toHaveFocus();
+  },
+};
+
+function InDialog(args: React.ComponentProps<typeof Select>) {
+  const [open, setOpen] = React.useState(true);
+  return (
+    <View style={{height: 480}}>
+      <Dialog open={open} headline="New booking" onDismiss={() => setOpen(false)}>
+        <View style={{height: 260}}><Select {...args} /></View>
+      </Dialog>
+    </View>
+  );
+}
+/** Android's hardware back inside a Dialog closes the open list first; the next press closes the Dialog. */
+export const HardwareBackInDialog: Story = {
+  tags: ['!autodocs'],
+  args: {value: 'haircut'},
+  beforeEach: withHardwareBack,
+  render: (args) => <InDialog {...args} />,
+  play: async ({canvas}) => {
+    await userEvent.click(await canvas.findByRole('button', {name: 'Service, Haircut'}));
+    await canvas.findByRole('listbox');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
+    await expect(canvas.getByRole('dialog', {name: 'New booking'})).toBeInTheDocument();
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(pressHardwareBack()).toBe(false);
+  },
+};
+
+/** iOS has no live regions, so an error that appears is spoken there, once. */
+export const ErrorSpokenOnIOS: Story = {
+  tags: ['!autodocs'],
+  args: {supporting: 'Choose the service to book', errorText: 'A service is required'},
+  render: (args) => {
+    const [failed, setFailed] = React.useState(false);
+    return <View style={{gap: 16}}><Select {...args} error={failed} /><Button onPress={() => setFailed(true)}>Submit</Button></View>;
+  },
+  play: async ({canvas}) => {
+    await asIOS(async (said) => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Submit'}));
+      await waitFor(() => expect(said).toEqual(['A service is required']));
+    });
+  },
+};
+
+/** The label's place follows the theme's line heights: centred on the outline when it notches it, and on the value's line when it rests in an empty field. */
+export const ThemeTypeScaleLabel: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <OddTokens>
+      <View style={{gap: 24}}>
+        <Select label="Notched" options={options} />
+        <Select label="Resting" placeholder="" options={options} />
+      </View>
+    </OddTokens>
+  ),
+  play: async ({canvas}) => {
+    const gap = (name: string, at: (field: DOMRect) => number) => {
+      const field = canvas.getByRole('button', {name: new RegExp(`^${name}`)});
+      const label = within(field).getByText(new RegExp(`^${name}`)).getBoundingClientRect();
+      return Math.abs((label.top + label.bottom) / 2 - at(field.getBoundingClientRect()));
+    };
+    await expect(gap('Notched', (field) => field.top)).toBeLessThanOrEqual(0.5);
+    await expect(gap('Resting', (field) => (field.top + field.bottom) / 2)).toBeLessThanOrEqual(0.5);
   },
 };
