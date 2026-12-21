@@ -9,7 +9,7 @@ import {StackedAreaChart} from '../../../components/charts/StackedAreaChart';
 import {ComboChart} from '../../../components/charts/ComboChart';
 import {WaffleChart} from '../../../components/charts/WaffleChart';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {Grid, ScreenScroll, useAppState, fixtures as f} from '../../_shared';
+import {Grid, ScreenScroll, useAppState, countLabel, fixtures as f} from '../../_shared';
 import {L, HOURS, useEnergy, type S} from '../data';
 import {Panel} from '../../_shared';
 
@@ -46,7 +46,7 @@ export function Usage() {
         <EmptyState compact variant="noResults" headline="No categories selected" body="Turn at least one category on to see today's breakdown." action={{label: 'Show all', onPress: () => set({hidden: []})}} />
       ) : (
         <>
-          <Panel title="Today by category" summary={`${total} kWh across ${cats.length} categories.`}>
+          <Panel title="Today by category" summary={`${total} kWh across ${countLabel(cats.length, 'category', 'categories')}.`}>
             <StackedAreaChart series={cats} labels={HOURS} height={200} title="Hourly energy by category, stacked"
               accessibilityLabel={`Stacked hourly energy today by category, ${total} kWh in total`} />
           </Panel>

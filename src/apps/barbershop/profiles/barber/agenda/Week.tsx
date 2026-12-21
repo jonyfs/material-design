@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../../rn';
+import {countLabel} from '../../../../_shared';
 import {useTheme} from '../../../../../theme/ThemeContext';
 import {EmptyState} from '../../../../../components/collections/EmptyState';
 import {useSuite} from '../../../features/suite/suite';
@@ -27,10 +28,10 @@ export function Week({membershipId, dayKey, todayKey, onDay, tz, session: st}: {
           const count = d.entries.length;
           const name = DAY_NAMES[model.weekdayOf(d.dayKey)];
           return (
-            <Tap key={d.dayKey} role="radio" checked={checked} label={`${name} ${d.dayKey}, ${count} visits${d.dayKey === todayKey ? ', today' : ''}`} onPress={() => onDay(d.dayKey)} radius={16}
+            <Tap key={d.dayKey} role="radio" checked={checked} label={`${name} ${d.dayKey}, ${countLabel(count, 'visit')}${d.dayKey === todayKey ? ', today' : ''}`} onPress={() => onDay(d.dayKey)} radius={16}
               style={{flexGrow: 1, flexBasis: 96, minHeight: 64, padding: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: checked ? colors.primaryContainer : colors.surfaceContainerHigh}}>
               <Text style={[typescale.labelLarge, {color: checked ? colors.onPrimaryContainer : colors.onSurface}]}>{name}</Text>
-              <Text style={[typescale.bodySmall, {color: checked ? colors.onPrimaryContainer : colors.onSurfaceVariant}]}>{`${count} visits`}</Text>
+              <Text style={[typescale.bodySmall, {color: checked ? colors.onPrimaryContainer : colors.onSurfaceVariant}]}>{countLabel(count, 'visit')}</Text>
             </Tap>
           );
         })}

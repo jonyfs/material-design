@@ -65,6 +65,5 @@ function formatMinutes(m) {
   const x = ((Math.round(m) % 1440) + 1440) % 1440;
   return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
 }
-function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 
-module.exports = {nights, addDays, stayPrice, cancelPct, refundParts, convert, parseAmount, validateTrip, points, formatMinutes, plural};
+module.exports = {nights, addDays, stayPrice, cancelPct, refundParts, convert, parseAmount, validateTrip, points, formatMinutes};

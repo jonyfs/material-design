@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../rn';
+import {countLabel} from '../../../_shared';
 import {useTheme} from '../../../../theme/ThemeContext';
 import {Button} from '../../../../components/buttons/Button';
 import {EmptyState} from '../../../../components/collections/EmptyState';
@@ -34,7 +35,7 @@ export function Calendar({visits, dayKey, tz, onDay}: Props) {
             <Button variant="outlined" size="m" disabled={dayKey >= last} onPress={() => onDay(model.addDays(dayKey, 1))}>Next day</Button>
           </View>
         </View>
-        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${visits.length} visits across ${s.barbers.length} barbers`}</Text>
+        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${countLabel(visits.length, 'visit')} across ${s.barbers.length} barbers`}</Text>
       </View>
 
       {visits.length === 0 ? <EmptyState headline="No visits this day" body="Nothing is booked on any chair. Use the previous or next day." icon="event_available" /> : null}
