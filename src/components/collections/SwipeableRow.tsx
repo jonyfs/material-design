@@ -4,6 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {moveTo} from '../../reducedMotion';
+import {toRNSpring} from '../../theme/spring.js';
 import {swipeResponder} from './swipeCore';
 
 /**
@@ -13,6 +14,10 @@ import {swipeResponder} from './swipeCore';
  * reader cannot either, so a swipe must NEVER be the only way to reach an action. Every action is also
  * exposed as an `accessibilityAction` (VoiceOver/TalkBack read them from the rotor) and behind a visible
  * "More" button when `showMore` is set. The swipe is an accelerator, not the interface.
+ *
+ * Let go, the row settles by the flick's direction, or by distance when the finger was slow, on the theme's spring
+ * from the finger's speed. Dragged past the actions it stretches a little. Under reduced motion it still follows
+ * the finger and settles at once.
  *
  * A `destructive` action needs a second step: the first full swipe reveals it in the error colour, a tap
  * confirms. Swipe-to-delete with no confirmation is how users lose things by scrolling.
@@ -32,16 +37,23 @@ export interface SwipeableRowProps {
 const W = 72;
 
 export function SwipeableRow({children, actions = [], showMore = false, moreLabel = 'More actions', rtl: rtlProp, style}: SwipeableRowProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, typescale, motion} = useTheme();
+  const spring = motion.spring.standardDefaultSpatial;
   const rtl = rtlProp ?? I18nManager.isRTL;
   const reduced = useReducedMotion();
   const x = React.useRef(new Animated.Value(0)).current;
   const [open, setOpen] = React.useState(false);
   const reveal = actions.length * W;
-  const snap = (to: number) => { moveTo(x, to, reduced, () => Animated.spring(x, {toValue: to, useNativeDriver: Platform.OS !== 'web', bounciness: 0})); setOpen(to !== 0); };
+  const snap = (to: number, velocity = 0) => {
+    moveTo(x, to, reduced, () => Animated.spring(x, {
+      toValue: to, velocity, ...toRNSpring(spring), useNativeDriver: Platform.OS !== 'web',
+      overshootClamping: to === 0, // the closed edge is a wall: past it there is only the page behind the row
+    }));
+    setOpen(to !== 0);
+  };
   const pan = React.useMemo(() => PanResponder.create(
     swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), snap}),
-  ), [open, reveal, rtl, reduced]);
+  ), [open, reveal, rtl, reduced, spring]);
   const run = (a: SwipeAction) => { snap(0); a.onPress?.(); };
   return (
     <View

@@ -6,6 +6,7 @@ import {TouchTarget, useSlop} from '../TouchTarget';
 import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {SelectionMark} from './SelectionMark';
 
 /**
  * Checkbox with an 18dp box in a 40dp touch target.
@@ -13,6 +14,9 @@ import {Icon} from '../core/Icon';
  * The check mark is an Icon glyph rather than a drawn SVG path, because the web build used a font
  * glyph and matching it keeps the two identical. Indeterminate is a separate glyph, not a CSS
  * pseudo-element, for the same reason.
+ *
+ * The mark grows in and fades in on the theme's springs (`SelectionMark`) and leaves at once with the fill; under
+ * reduced motion it only fades.
  *
  * The 40dp target around an 18dp box is not decoration: RN gives no implicit hit expansion, so
  * without it the checkbox is a 18dp tap target, well under the 48dp minimum.
@@ -71,13 +75,9 @@ export function Checkbox({
           on ? {backgroundColor: active} : {borderWidth: 2, borderColor: outline},
           disabled ? {opacity: state.disabledContent} : null,
         ]}>
-        {on ? (
-          <Icon
-            name={indeterminate ? 'remove' : 'check'}
-            size={16}
-            color={mark}
-          />
-        ) : null}
+        <SelectionMark on={on}>
+          <Icon name={indeterminate ? 'remove' : 'check'} size={16} color={mark} />
+        </SelectionMark>
       </View>
       </>)}
     </Pressable>

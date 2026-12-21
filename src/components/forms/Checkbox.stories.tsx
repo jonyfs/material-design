@@ -3,6 +3,9 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Checkbox} from './Checkbox';
 import {expect, waitFor, within} from 'storybook/test';
+import {recordSprings} from '../../testing/recordSprings';
+import {motion} from '../../theme/tokens.js';
+import {toRNSpring} from '../../theme/spring.js';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
@@ -82,5 +85,89 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="checkbox"]').length).toBeGreaterThan(0));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="checkbox"]')[0], {radius: 20});
+  },
+};
+
+const markOf = (control: HTMLElement) => control.querySelector<HTMLElement>('[data-testid="selection-mark"]');
+const scaleOf = (mark: HTMLElement) => new DOMMatrix(getComputedStyle(mark).transform).a;
+
+/** The mark grows from 0.6 while it fades in, on the theme's springs. It leaves at once, with the fill it sits on. */
+export const MarkAppears: Story = {
+  globals: {motion: 'full'},
+  play: async ({canvasElement, step}) => {
+    const control = await within(canvasElement).findByRole('checkbox');
+    const probe = recordSprings();
+    try {
+      control.click();
+      await waitFor(() => expect(probe.configs).toHaveLength(2));
+      await step('it starts small and transparent', async () => {
+        await expect(scaleOf(markOf(control)!)).toBeCloseTo(0.6);
+        await expect(getComputedStyle(markOf(control)!).opacity).toBe('0');
+      });
+      await step('scale runs on the spatial token, opacity on the effects token', async () => {
+        await expect(probe.configs[0]).toMatchObject({toValue: 1, ...toRNSpring(motion.spring.standardFastSpatial)});
+        await expect(probe.configs[1]).toMatchObject({toValue: 1, ...toRNSpring(motion.spring.standardFastEffects)});
+      });
+      await step('unchecking removes it at once, on no spring', async () => {
+        control.click();
+        await waitFor(() => expect(markOf(control)).toBeNull());
+        await expect(probe.configs).toHaveLength(2);
+      });
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
+/** Reduced motion: the mark is at full size at once and only fades. */
+export const ReducedMotionOnlyFades: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    const control = await within(canvasElement).findByRole('checkbox');
+    const probe = recordSprings();
+    try {
+      control.click();
+      await waitFor(() => expect(probe.configs).toHaveLength(1));
+      await expect(probe.configs[0]).toMatchObject(toRNSpring(motion.spring.standardFastEffects));
+      await expect(scaleOf(markOf(control)!)).toBe(1);
+      await expect(getComputedStyle(markOf(control)!).opacity).toBe('0');
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
+let mountProbe: ReturnType<typeof recordSprings>;
+/** A control that is already on when it mounts shows its mark at rest: a list of them does not flicker in. */
+export const NoMotionOnMount: Story = {
+  args: {checked: true},
+  globals: {motion: 'full'},
+  beforeEach: () => {
+    mountProbe = recordSprings();
+    return mountProbe.restore;
+  },
+  play: async ({canvasElement}) => {
+    const control = await within(canvasElement).findByRole('checkbox');
+    await expect(getComputedStyle(markOf(control)!).opacity).toBe('1');
+    await expect(scaleOf(markOf(control)!)).toBe(1);
+    await expect(mountProbe.configs).toHaveLength(0);
+  },
+};
+
+/** The mark is centred in the 18dp box at its own 16dp, and quick taps end on the last state with one mark at rest. */
+export const MarkAtRest: Story = {
+  globals: {motion: 'full'},
+  play: async ({canvasElement}) => {
+    const control = await within(canvasElement).findByRole('checkbox');
+    for (let i = 0; i < 5; i++) {
+      control.click();
+      await waitFor(() => expect(control).toHaveAttribute('aria-checked', String(i % 2 === 0)));
+    }
+    await waitFor(() => expect(getComputedStyle(markOf(control)!).opacity).toBe('1'));
+    await expect(control.querySelectorAll('[data-testid="selection-mark"]')).toHaveLength(1);
+    const box = markOf(control)!.parentElement!.getBoundingClientRect(), glyph = within(control).getByText('check').getBoundingClientRect();
+    await expect([box.width, box.height]).toEqual([18, 18]);
+    await expect([glyph.width, glyph.height]).toEqual([16, 16]);
+    await expect([glyph.left - box.left, glyph.top - box.top]).toEqual([1, 1]);
   },
 };

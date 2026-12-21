@@ -6,14 +6,16 @@ import {thumbGeometry, thumbSizeAt, PRESSED_SIZE, THUMB} from './switch-motion.j
 /* The thumb sits in a fixed box of THUMB.box dp and moves with translateX and scale. The visual result
    must equal the old left/width spring: left = centre - size/2, width = size, centre = offCentre..+travel. */
 test('transform geometry reproduces the old left and width at every progress and press value', () => {
-  for (const p of [0, 0.25, 0.5, 1]) {
-    for (const q of [0, 0.5, 1]) {
-      const {x, scale} = thumbGeometry(p, q);
-      const size = thumbSizeAt(p, q);
-      const centre = THUMB.offCentre + THUMB.travel * p;
-      const visualLeft = x + THUMB.box / 2 - (THUMB.box / 2) * scale;
-      assert.ok(Math.abs(visualLeft - (centre - size / 2)) < 1e-9, `left p=${p} q=${q}`);
-      assert.ok(Math.abs(PRESSED_SIZE * scale - size) < 1e-9, `width p=${p} q=${q}`);
+  for (const icons of [false, true]) {
+    for (const p of [0, 0.25, 0.5, 1]) {
+      for (const q of [0, 0.5, 1]) {
+        const {x, scale} = thumbGeometry(p, q, icons);
+        const size = thumbSizeAt(p, q, icons);
+        const centre = THUMB.offCentre + THUMB.travel * p;
+        const visualLeft = x + THUMB.box / 2 - (THUMB.box / 2) * scale;
+        assert.ok(Math.abs(visualLeft - (centre - size / 2)) < 1e-9, `left p=${p} q=${q} icons=${icons}`);
+        assert.ok(Math.abs(PRESSED_SIZE * scale - size) < 1e-9, `width p=${p} q=${q} icons=${icons}`);
+      }
     }
   }
 });
@@ -27,6 +29,14 @@ test('RTL right offset equals the old right: start at every progress value', () 
     const visualRightOffset = x + THUMB.box / 2 - (THUMB.box / 2) * scale;
     assert.ok(Math.abs(visualRightOffset - (centre - size / 2)) < 1e-9, `right p=${p}`);
   }
+});
+
+/* Off with icons the 24dp thumb starts 2dp inside the track's padding box, which is 4dp from the track's outer edge. */
+test('icons move the off edge from 6dp to 2dp and leave the on end alone', () => {
+  const left = (p, icons) => thumbGeometry(p, 0, icons).x + (THUMB.box / 2) * (1 - thumbGeometry(p, 0, icons).scale);
+  assert.ok(Math.abs(left(0, false) - 6) < 1e-9);
+  assert.ok(Math.abs(left(0, true) - 2) < 1e-9);
+  assert.equal(left(1, true), left(1, false));
 });
 
 /* The component must read the shared constants, so the test above guards what ships. */
