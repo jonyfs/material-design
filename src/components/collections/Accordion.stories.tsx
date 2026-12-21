@@ -1,5 +1,10 @@
 import React from 'react';
-import {expect, waitFor} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {Animated, Easing} from '../../rn';
+import {easing} from '../../theme/easing.js';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Accordion} from './Accordion';
@@ -44,5 +49,70 @@ export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[aria-expanded]').length).toBeGreaterThan(0));
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[aria-expanded]')[0]);
+  },
+};
+
+/* A disabled header follows the M3 tones with no root opacity (#210): the text and the chevron are on-surface, each faded once to 38%. */
+export const DisabledHeader: Story = {
+  args: {items: [{key: 'd', title: 'Disabled section', supporting: 'Unavailable', content: 'Not reachable.', disabled: true}]},
+  decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const head = await within(canvasElement).findByRole('button', {name: /Disabled section/});
+    await expectDisabledTones(head, {content: 2});
+    for (const text of ['Disabled section', 'Unavailable', 'expand_more']) {
+      await expect(getComputedStyle(within(head).getByText(text)).color).toBe(toneOf(canvasElement, 'onSurface'));
+    }
+  },
+};
+
+/** Counts and records `Animated.timing`, which the chevron runs on. */
+function recordTimings() {
+  const animated = Animated as any;
+  const original = animated.timing;
+  const configs: any[] = [];
+  animated.timing = (value: unknown, config: any) => { configs.push(config); return original(value, config); };
+  return {configs, restore: () => { animated.timing = original; }};
+}
+const chevronOf = (head: HTMLElement) => within(head).getByText('expand_more').parentElement as HTMLElement;
+const turned = (head: HTMLElement) => Math.round(new DOMMatrix(getComputedStyle(chevronOf(head)).transform).a) === -1;
+
+/** The chevron turns on the theme's duration and the standard easing curve. */
+export const ChevronMotion: Story = {
+  tags: ['!autodocs'],
+  globals: {motion: 'full'},
+  decorators: [(Story) => {
+    const theme = useTheme();
+    const duration = {...theme.motion.duration, short4: 321};
+    return <ThemeContext.Provider value={{...theme, motion: {...theme.motion, duration}}}><Story /></ThemeContext.Provider>;
+  }],
+  play: async ({canvasElement}) => {
+    const head = await within(canvasElement).findByRole('button', {name: /Returns/});
+    const probe = recordTimings();
+    try {
+      head.click();
+      await waitFor(() => expect(turned(head)).toBe(true));
+      await expect(probe.configs).toHaveLength(1);
+      await expect(probe.configs[0].duration).toBe(321);
+      const standard = easing('standard', Easing);
+      for (const t of [0.2, 0.5, 0.8]) await expect(probe.configs[0].easing(t)).toBeCloseTo(standard(t), 5);
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
+/** Reduced motion: turning is spatial, so the chevron is at its end with no animation. */
+export const ChevronReducedMotion: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    const head = await within(canvasElement).findByRole('button', {name: /Returns/});
+    const probe = recordTimings();
+    try {
+      head.click();
+      await waitFor(() => expect(turned(head)).toBe(true));
+      await expect(probe.configs).toHaveLength(0);
+    } finally {
+      probe.restore();
+    }
   },
 };
