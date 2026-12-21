@@ -5,7 +5,7 @@ import {ChordChart} from '../../../components/charts/ChordChart';
 import {CirclePackChart} from '../../../components/charts/CirclePackChart';
 import {Tabs} from '../../../components/navigation/Tabs';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, Grid, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppState, countLabel} from '../../_shared';
 import {Stat, Txt} from '../kit';
 import {crm, money0, OWNERS, STAGE_LABEL, type CrmState, type Stage} from '../data';
 
@@ -19,7 +19,7 @@ export function Reports() {
   return (
     <ScreenScroll maxWidth={800}>
       <Grid minItem={150}>
-        <Stat label="Won revenue" value={money0(wonTotal)} hint={crm.countLabel(won.length, 'won deal')} />
+        <Stat label="Won revenue" value={money0(wonTotal)} hint={countLabel(won.length, 'won deal')} />
         <Stat label="Average won deal" value={won.length ? money0(Math.round(wonTotal / won.length)) : 'No won deals'} />
         <Stat label="Win rate" value={`${crm.winRate(s.deals)}%`} />
       </Grid>

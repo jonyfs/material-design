@@ -8,7 +8,7 @@ import {Checkbox} from '../../../components/forms/Checkbox';
 import {SwipeableRow} from '../../../components/collections/SwipeableRow';
 import {Snackbar} from '../../../components/collections/Snackbar';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, Grid, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppState, countLabel} from '../../_shared';
 import {Stat, Txt, Row} from '../kit';
 import {crm, type CrmState, type Task} from '../data';
 
@@ -45,7 +45,7 @@ export function Tasks() {
           <Select label="Related deal" value={s.taskDeal} placeholder="No deal" options={[{label: 'No deal', value: ''}, ...s.deals.filter((d) => (crm.OPEN as string[]).includes(d.stage)).map((d) => ({label: d.name, value: d.id}))]} onChange={(v) => set({taskDeal: v})} />
           <Row><Button variant="filled" size="m" onPress={add}>Add task</Button></Row>
         </Card>
-        <SectionTitle>{`${crm.countLabel(open.length, 'open task')}`}</SectionTitle>
+        <SectionTitle>{`${countLabel(open.length, 'open task')}`}</SectionTitle>
         {s.tasks.length === 0 ? <EmptyState compact variant="empty" headline="No tasks" body="Add one above." /> : s.tasks.map((t, i) => {
           const deal = s.deals.find((d) => d.id === t.dealId);
           const late = !t.done && t.due < 0;
