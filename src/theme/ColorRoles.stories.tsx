@@ -11,10 +11,11 @@ type Roles = Record<string, string>;
 
 /** Background role as the tile, foreground role on it: letters when the role carries text, a disc when it does not. */
 function PairSample({fg, bg, colors}: {fg: string; bg: string; colors: Roles}) {
+  const {shape, typescale} = useTheme();
   const carriesText = /^(on|inverseOn)[A-Z]/.test(fg);
   return (
-    <View testID={`${fg}/${bg}`} aria-hidden style={{width: 56, height: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors[bg], alignItems: 'center', justifyContent: 'center'}}>
-      {carriesText ? <Text style={{color: colors[fg], fontSize: 22, lineHeight: 28}}>Aa</Text> : <View style={{width: 28, height: 28, borderRadius: 14, backgroundColor: colors[fg]}} />}
+    <View testID={`${fg}/${bg}`} aria-hidden style={{width: 56, height: 56, borderRadius: shape.medium, borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors[bg], alignItems: 'center', justifyContent: 'center'}}>
+      {carriesText ? <Text style={[typescale.titleLarge, {color: colors[fg]}]}>Aa</Text> : <View style={{width: 28, height: 28, borderRadius: 14, backgroundColor: colors[fg]}} />}
     </View>
   );
 }
@@ -45,7 +46,7 @@ function ColorRolesPage() {
       <FoundationSection title="Roles without a pair" note="Nothing is written on these, so they have no contrast ratio.">
         {unpairedRoles(colors).map((role) => (
           <View key={role} style={{width: 272, flexDirection: 'row', gap: 12, alignItems: 'center'}}>
-            <View aria-hidden style={{width: 56, height: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors[role]}} />
+            <View aria-hidden style={{width: 56, height: 56, borderRadius: theme.shape.medium, borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors[role]}} />
             <View style={{flex: 1}}><TokenCaption name={role}>{isolate(colors[role])}</TokenCaption></View>
           </View>
         ))}

@@ -7,13 +7,13 @@ import {FoundationPage, FoundationSection, TokenCaption} from './FoundationLayou
 import {isolate} from './foundations.js';
 
 function ElevationPage() {
-  const {colors, elevation} = useTheme();
+  const {colors, elevation, shape} = useTheme();
   return (
     <FoundationPage intro="Elevation tokens carry one level for both platforms: Android reads elevation, iOS and the web read the shadow values.">
       <FoundationSection title="Levels" note="Shadows are faint on a dark surface. In dark mode, separate surfaces with the surface container roles and use the shadow as a second cue.">
         {Object.entries(elevation).map(([name, level]) => (
           <View key={name} style={{width: 128, gap: 16}}>
-            <View testID={name} aria-hidden style={[level, {height: 96, borderRadius: 12, backgroundColor: colors.surfaceContainerLow}]} />
+            <View testID={name} aria-hidden style={[level, {height: 96, borderRadius: shape.medium, backgroundColor: colors.surfaceContainerLow}]} />
             <TokenCaption dense name={name}>
               Elevation {isolate(`${level.elevation}dp`)}{'\n'}
               Shadow offset {isolate(level.shadowOffset.height)}, radius {isolate(level.shadowRadius)}, opacity {isolate(level.shadowOpacity)}
