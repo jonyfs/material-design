@@ -172,3 +172,14 @@ export const NoMotionOnMount: Story = {
     await expect(mountProbe.configs).toHaveLength(0);
   },
 };
+
+/** The 10dp dot is centred in the 20dp ring. */
+export const MarkAtRest: Story = {
+  args: {selected: true},
+  play: async ({canvasElement}) => {
+    const mark = markOf(await within(canvasElement).findByRole('radio'))!;
+    const ring = mark.parentElement!.getBoundingClientRect(), dot = mark.getBoundingClientRect();
+    await expect([ring.width, ring.height, dot.width, dot.height]).toEqual([20, 20, 10, 10]);
+    await expect([dot.left - ring.left, dot.top - ring.top]).toEqual([5, 5]);
+  },
+};

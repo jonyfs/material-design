@@ -153,3 +153,21 @@ export const NoMotionOnMount: Story = {
     await expect(mountProbe.configs).toHaveLength(0);
   },
 };
+
+/** The mark is centred in the 18dp box at its own 16dp, and quick taps end on the last state with one mark at rest. */
+export const MarkAtRest: Story = {
+  globals: {motion: 'full'},
+  play: async ({canvasElement}) => {
+    const control = await within(canvasElement).findByRole('checkbox');
+    for (let i = 0; i < 5; i++) {
+      control.click();
+      await waitFor(() => expect(control).toHaveAttribute('aria-checked', String(i % 2 === 0)));
+    }
+    await waitFor(() => expect(getComputedStyle(markOf(control)!).opacity).toBe('1'));
+    await expect(control.querySelectorAll('[data-testid="selection-mark"]')).toHaveLength(1);
+    const box = markOf(control)!.parentElement!.getBoundingClientRect(), glyph = within(control).getByText('check').getBoundingClientRect();
+    await expect([box.width, box.height]).toEqual([18, 18]);
+    await expect([glyph.width, glyph.height]).toEqual([16, 16]);
+    await expect([glyph.left - box.left, glyph.top - box.top]).toEqual([1, 1]);
+  },
+};

@@ -75,7 +75,12 @@ export interface SwipeResponderOptions {
  */
 export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeResponderOptions) {
   let movedAt: number | undefined;
-  const settle = (g: Gesture, vx: number) => snap(swipeSettle(g.dx, open, reveal, rtl, vx), springVelocity(vx));
+  const settle = (g: Gesture, vx: number) => {
+    const to = swipeSettle(g.dx, open, reveal, rtl, vx);
+    // A spring from the closed edge to the closed edge is not held by `overshootClamping`, so it must have no speed.
+    const atWall = to === 0 && swipeDrag(g.dx, open, reveal, rtl) === 0;
+    snap(to, atWall ? 0 : springVelocity(vx));
+  };
   return {
     onMoveShouldSetPanResponder: (_: unknown, g: Gesture) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy ?? 0),
     onPanResponderMove: (e: TouchEventLike, g: Gesture) => {

@@ -158,3 +158,20 @@ test('settle: react-native-web has no `I18nManager.isRTL`, so an undefined direc
   assert.equal(swipeSettle(-12, false, 72, undefined, -FLICK), -72);
   assert.equal(swipeSettle(12, true, 72, undefined, FLICK), 0);
 });
+
+/* `overshootClamping` in Animated compares start and target, so a spring from 0 to 0 with speed is not clamped: the row
+   would bulge past the closed edge, and show the page behind it. */
+test('responder: a row already at the closed edge takes no speed into the wall', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    const closed = harness(false, rtl);
+    closed.cfg.onPanResponderRelease(at(110), {dx: 20 * s, vx: 0.6 * s});
+    assert.deepEqual([closed.seen.snap, closed.seen.velocity], [[0], [0]], 'a flick against the open direction');
+    const shut = harness(true, rtl);
+    shut.cfg.onPanResponderRelease(at(110), {dx: 90 * s, vx: 0.6 * s});
+    assert.deepEqual([shut.seen.snap, shut.seen.velocity], [[0], [0]], 'an open row dragged all the way shut');
+    const part = harness(true, rtl);
+    part.cfg.onPanResponderRelease(at(110), {dx: 30 * s, vx: 0.6 * s});
+    assert.deepEqual([part.seen.snap, part.seen.velocity], [[0], [600 * s]], 'a flick shut from part way keeps its speed');
+  }
+});
