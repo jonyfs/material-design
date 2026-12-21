@@ -7,6 +7,8 @@ import {View} from '../../rn';
 import {expectAllTargets} from '../../testing/expectHitTarget';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {findStateLayers} from '../../testing/expectStateLayer';
+import {recordSprings} from '../../testing/recordSprings';
+import {motion} from '../../theme/tokens.js';
 
 const meta = {
   title: 'Expressive/SplitButton',
@@ -181,5 +183,70 @@ export const InnerCornersDrawn: Story = {
     const hits = (el: HTMLElement, x: number, y: number) => el.contains(document.elementFromPoint(x, y));
     await expect([hits(lead, a.right - 1, a.top + 1), hits(trail, b.left + 1, b.top + 1)], 'outside the 8dp corner').toEqual([false, false]);
     await expect([hits(lead, a.right - 5, a.top + 5), hits(trail, b.left + 5, b.top + 5)], 'inside the 8dp corner').toEqual([true, true]);
+  },
+};
+
+/** What a device would read: react-native-web drops `accessibilityState`, so it is taken from the nearest React fiber. */
+function deviceState(control: HTMLElement): unknown {
+  type Fiber = {memoizedProps?: Record<string, unknown> | null; return?: Fiber | null};
+  const key = Object.keys(control).find((k) => k.startsWith('__reactFiber$'));
+  let f: Fiber | null | undefined = key ? (control as unknown as Record<string, Fiber>)[key] : null;
+  while (f && !f.memoizedProps?.accessibilityState) f = f.return;
+  return f?.memoizedProps?.accessibilityState;
+}
+
+/** The angle the chevron is drawn at, in degrees. */
+function chevronAngle(trail: HTMLElement): number {
+  const glyph = within(trail).getByText('arrow_drop_down');
+  let el: HTMLElement | null = glyph;
+  while (el && el !== trail && getComputedStyle(el).transform === 'none') el = el.parentElement;
+  const m = new DOMMatrix(el && el !== trail ? getComputedStyle(el).transform : 'none');
+  return Math.round(Math.abs(Math.atan2(m.b, m.a) * 180 / Math.PI));
+}
+
+/** One chevron turns half way round on `standardFastSpatial`, in the colour of the label, and a device hears the open
+ *  state as well as the web (#354). */
+export const ChevronTurns: Story = {
+  argTypes: {open: {control: false}},
+  render: Interactive.render!,
+  play: async ({canvas, userEvent: user}) => {
+    const more = await canvas.findByRole('button', {name: 'More actions'});
+    await expect(chevronAngle(more)).toBe(0);
+    await expect(deviceState(more)).toEqual({expanded: false, disabled: false});
+    await expect(getComputedStyle(within(more).getByText('arrow_drop_down')).color).toBe(getComputedStyle(canvas.getByText('Send')).color);
+    const springs = recordSprings({land: true});
+    try {
+      await user.click(more);
+      await waitFor(() => expect(chevronAngle(more)).toBe(180));
+      await expect(springs.configs.filter((c) => c.toValue === 1 && c.stiffness === motion.spring.standardFastSpatial.stiffness)).toHaveLength(1);
+    } finally {
+      springs.restore();
+    }
+    await expect(deviceState(more)).toEqual({expanded: true, disabled: false});
+  },
+};
+
+/** Under reduced motion the chevron is simply the other way up. */
+export const ChevronReducedMotion: Story = {
+  ...ChevronTurns,
+  globals: {motion: 'reduced'},
+  play: async ({canvas, userEvent: user}) => {
+    const more = await canvas.findByRole('button', {name: 'More actions'});
+    const springs = recordSprings();
+    try {
+      await user.click(more);
+      await waitFor(() => expect(chevronAngle(more)).toBe(180));
+      await expect(springs.configs).toHaveLength(0);
+    } finally {
+      springs.restore();
+    }
+  },
+};
+
+/** Disabled, a device still hears that the trailing half is disabled. */
+export const DisabledState: Story = {
+  args: {disabled: true},
+  play: async ({canvas}) => {
+    await expect(deviceState(await canvas.findByRole('button', {name: 'More actions'}))).toEqual({expanded: false, disabled: true});
   },
 };

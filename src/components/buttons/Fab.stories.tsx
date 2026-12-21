@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import React from 'react';
-import {View, Pressable, Text} from '../../rn';
+import {Animated, View, Pressable, Text} from '../../rn';
 import {Fab} from './Fab';
 import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {Icon} from '../core/Icon';
@@ -21,6 +21,8 @@ const meta = {
     variant: {control: 'select', options: ['surface', 'primary', 'secondary', 'tertiary']},
     size: {control: 'select', options: ['small', 'medium', 'large']},
     label: {control: 'text'},
+    // Only an extended FAB can collapse.
+    expanded: {control: 'boolean', if: {arg: 'label', truthy: true}},
   },
 } satisfies Meta<typeof Fab>;
 
@@ -220,4 +222,69 @@ export const LabelFollowsTypeScale: Story = {
     const s = getComputedStyle(within(canvasElement).getByText('Compose'));
     await expect([s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing]).toEqual(['18px', '26px', '700', '1px']);
   },
+};
+
+const Collapsible: NonNullable<Story['render']> = ({label = 'Compose', ...args}) => {
+  const [expanded, setExpanded] = React.useState(true);
+  return (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      <Fab {...args} label={label} expanded={expanded} />
+      <Fab icon={<Icon name="edit" />} accessibilityLabel="Icon only" />
+      <Pressable accessibilityRole="button" accessibilityLabel="Scroll" onPress={() => setExpanded((e) => !e)}><Icon name="swap_vert" /></Pressable>
+    </View>
+  );
+};
+
+/** `expanded={false}` leaves exactly an icon FAB, with the name the label gave it, and back (#354). */
+export const Collapses: Story = {
+  args: {label: 'Compose', icon: <Icon name="edit" />, accessibilityLabel: undefined},
+  argTypes: {expanded: {control: false}},
+  render: Collapsible,
+  play: async ({canvas, userEvent: user}) => {
+    const fab = await canvas.findByRole('button', {name: 'Compose'});
+    const box = (el: HTMLElement) => [el.offsetWidth, el.offsetHeight, getComputedStyle(el).borderTopLeftRadius];
+    const wide = box(fab);
+    await expect(wide[0]).toBeGreaterThan(100);
+    await user.click(canvas.getByRole('button', {name: 'Scroll'}));
+    await waitFor(() => expect(canvas.queryByText('Compose')).toBeNull());
+    await expect(canvas.getByRole('button', {name: 'Compose'})).toBe(fab);
+    await expect(box(fab)).toEqual(box(canvas.getByRole('button', {name: 'Icon only'})));
+    await user.click(canvas.getByRole('button', {name: 'Scroll'}));
+    await waitFor(() => expect(box(fab)).toEqual(wide));
+  },
+};
+
+/** The label leaves before the width changes: while it fades the FAB keeps its full width, so no frame lays it out again. */
+export const CollapseKeepsWidthWhileFading: Story = {
+  ...Collapses,
+  play: async ({canvas, userEvent: user}) => {
+    const fab = await canvas.findByRole('button', {name: 'Compose'});
+    const wide = fab.offsetWidth;
+    const animated = Animated as any;
+    const timing = animated.timing;
+    let finish = () => {};
+    animated.timing = (value: any, config: any) => ({
+      start: (done: (r: {finished: boolean}) => void) => {
+        value.setValue(0.5);
+        finish = () => { value.setValue(config.toValue); done({finished: true}); };
+      },
+    });
+    try {
+      await user.click(canvas.getByRole('button', {name: 'Scroll'}));
+      const label = canvas.getByText('Compose').parentElement!;
+      await waitFor(() => expect(getComputedStyle(label).opacity).toBe('0.5'));
+      await expect(getComputedStyle(label).transform).toBe('matrix(1, 0, 0, 1, -4, 0)');
+      await expect(fab.offsetWidth).toBe(wide);
+      finish();
+      await waitFor(() => expect(fab.offsetWidth).toBe(56));
+    } finally {
+      animated.timing = timing;
+    }
+  },
+};
+
+/** With no icon there is nothing to collapse to, so the label stays. */
+export const NoIconStaysExtended: Story = {
+  args: {label: 'Compose', icon: undefined, accessibilityLabel: undefined, expanded: false},
+  play: async ({canvas}) => { await expect(await canvas.findByText('Compose')).toBeVisible(); },
 };
