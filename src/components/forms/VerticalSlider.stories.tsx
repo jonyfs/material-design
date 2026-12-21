@@ -1,12 +1,14 @@
 import React from 'react';
 import {expectSliderTones} from '../../testing/expectDisabledTones';
 import {withToneProbes} from '../../testing/ToneProbes';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {VerticalSlider} from './VerticalSlider';
 import {rtl} from '../navigation/storyFrames';
+import {screenReaderAction} from '../../testing/screenReaderAction';
+import {expectFocusRing} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Forms/VerticalSlider',
@@ -48,3 +50,52 @@ export const Disabled: Story = {
 };
 export const Short: Story = {args: {height: 96}, render: (args) => <Live {...args} />};
 export const Rtl: Story = {decorators: [rtl], render: (args) => <Live {...args} />};
+
+/** The screen-reader swipe up and down: the increment and decrement actions move one step and stop at the ends. */
+export const ScreenReaderActions: Story = {
+  args: {value: 90, step: 10}, render: (args) => <Live {...args} />,
+  play: async ({canvas}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    screenReaderAction(slider, 'increment');
+    await waitFor(() => expect(slider).toHaveAttribute('aria-valuenow', '100'));
+    screenReaderAction(slider, 'decrement');
+    await waitFor(() => expect(slider).toHaveAttribute('aria-valuenow', '90'));
+  },
+};
+
+const labelOf = (slider: HTMLElement) => slider.querySelector<HTMLElement>('[data-slider-label]');
+/** Keyboard focus narrows the handle to 2dp, draws the themed ring around it and shows the value beside it. */
+export const KeyboardFocus: Story = {
+  args: {value: 40}, render: (args) => <Live {...args} />,
+  play: async ({canvas, userEvent}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    const handle = slider.lastElementChild as HTMLElement;
+    await expect(handle.offsetHeight).toBe(4);
+    await userEvent.tab();
+    await expect(slider).toHaveFocus();
+    await waitFor(() => expectFocusRing(slider));
+    await expect(handle.offsetHeight).toBe(2);
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(labelOf(slider)).toHaveTextContent('41'));
+    await waitFor(() => {
+      const [l, h] = [labelOf(slider)!.getBoundingClientRect(), handle.getBoundingClientRect()];
+      expect(Math.abs(l.top + l.height / 2 - (h.top + h.height / 2))).toBeLessThanOrEqual(1);
+      expect(Math.round(l.left - h.right)).toBe(12);
+    });
+    slider.blur();
+    await waitFor(() => expect(labelOf(slider)).toBeNull());
+  },
+};
+/** The label shows while the handle is pressed and goes on release. */
+export const ValueLabelWhilePressed: Story = {
+  args: {value: 40, formatValue: (n: number) => `${Math.round(n)}%`}, render: (args) => <Live {...args} />,
+  play: async ({canvas, userEvent}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    const r = slider.getBoundingClientRect();
+    const coords = {clientX: r.left + r.width / 2, clientY: r.top + r.height / 2};
+    await userEvent.pointer({keys: '[MouseLeft>]', target: slider, coords});
+    await waitFor(() => expect(labelOf(slider)).toHaveTextContent(/^\d+%$/));
+    await userEvent.pointer({keys: '[/MouseLeft]', target: slider, coords});
+    await waitFor(() => expect(labelOf(slider)).toBeNull());
+  },
+};
