@@ -58,10 +58,11 @@ const styles = StyleSheet.create({
   surface: {width: '100%', maxWidth: 600, minWidth: 288, paddingStart: 16, paddingEnd: 8, flexDirection: 'row', alignItems: 'center', gap: 8},
   single: {minHeight: 48},
   multi: {minHeight: 68, flexDirection: 'column', alignItems: 'stretch', paddingTop: 14, paddingBottom: 10},
-  text: {flex: 1, paddingVertical: 12},
-  trailing: {flexDirection: 'row', alignItems: 'center', gap: 4},
+  text: {flex: 1, minWidth: 0, paddingVertical: 12},
+  /* A long action label wraps instead of pushing the buttons past the bar's edge; the message keeps a third of the row. */
+  trailing: {flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, maxWidth: '66%'},
   multiTrailing: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4},
-  actionHit: {minHeight: 48, paddingHorizontal: 12, justifyContent: 'center'},
+  actionHit: {flexShrink: 1, minHeight: 48, paddingHorizontal: 12, justifyContent: 'center'},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
 });
 

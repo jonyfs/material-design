@@ -175,3 +175,30 @@ export const SpokenOnIOS: Story = {
     });
   },
 };
+
+const LONG_ACTION = 'Notification-and-reminder-settings';
+const LONG_WORD = 'quarterly_report_final_version_2.pdf';
+/** A long action label or message in a narrow bar wraps, so the action and the close button stay whole inside the bar, which clips its overflow on the web. */
+export const LongActionStaysInside: Story = {
+  render: () => (
+    <View style={{width: 296, gap: 16}}>
+      <Snackbar inline showClose onDismiss={noop} action={{label: LONG_ACTION, onPress: noop}}>Draft saved</Snackbar>
+      <Snackbar inline multiline showClose onDismiss={noop} action={{label: LONG_ACTION + ' ' + LONG_ACTION, onPress: noop}}>Draft saved</Snackbar>
+      <Snackbar inline showClose onDismiss={noop} action={{label: LONG_ACTION, onPress: noop}}>{LONG_WORD}</Snackbar>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const bars = within(canvasElement).getAllByRole('status').map((s) => s.firstElementChild as HTMLElement);
+    for (const bar of bars) {
+      const b = bar.getBoundingClientRect();
+      for (const button of within(bar).getAllByRole('button')) {
+        const r = button.getBoundingClientRect();
+        await expect(r.right).toBeLessThanOrEqual(b.right + 0.5);
+        await expect(r.left).toBeGreaterThanOrEqual(b.left - 0.5);
+      }
+      const message = bar.firstElementChild!.getBoundingClientRect();
+      await expect(message.width).toBeGreaterThan(60);
+      await expect(b.height).toBeLessThan(240);
+    }
+  },
+};
