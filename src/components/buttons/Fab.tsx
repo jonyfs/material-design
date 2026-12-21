@@ -43,7 +43,7 @@ type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
-  label: {fontSize: 14, lineHeight: 20, fontWeight: '500', flexShrink: 1, minWidth: 0},
+  label: {flexShrink: 1, minWidth: 0},
 });
 
 export function Fab({
@@ -60,7 +60,7 @@ export function Fab({
   }
   const dim = SIZES[size] || SIZES.medium;
   const radius = shape[RADII[size] || 'large'];
-  /* Small is 40dp: extend to the 48dp minimum, 4dp a side at most, without changing layout. */
+  /* Extend to the minimum target (48dp, more at large text), 4dp a side at most, without changing layout. */
   const slop = useSlop(dim, dim, {x: 4, y: 4});
 
   const skins = {
@@ -83,8 +83,8 @@ export function Fab({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || rest['aria-label'] || label}
-      /* Small is 40dp: extend the target to the 48dp minimum without changing layout. */
-      hitSlop={dim < 48 ? Math.ceil((48 - dim) / 2) : undefined}
+      /* The same slop as the web `TouchTarget` below, so both targets agree at every text size. */
+      hitSlop={slop}
       {...rest}
       style={({hovered, pressed}: PressState) => [
         styles.root,
@@ -111,7 +111,7 @@ export function Fab({
                 ellipsis can only fire spuriously. `Button` was fixed and `Fab` was missed in the same
                 pass, which is why the sweep now classifies by whether the BOX can compress rather
                 than by which file the label lives in. */}
-            {label ? <Text style={[styles.label, textFace(theme), {color: skin.content}]}>{label}</Text> : null}
+            {label ? <Text style={[styles.label, textFace(theme), theme.typescale.labelLarge, {color: skin.content}]}>{label}</Text> : null}
           </View>
         </>
       )}
