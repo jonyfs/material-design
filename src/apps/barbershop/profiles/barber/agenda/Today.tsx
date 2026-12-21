@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../../rn';
+import {countLabel} from '../../../../_shared';
 import {useTheme} from '../../../../../theme/ThemeContext';
 import {EmptyState} from '../../../../../components/collections/EmptyState';
 import {useSuite} from '../../../features/suite/suite';
@@ -49,7 +50,7 @@ export function Today({membershipId, dayKey, todayKey, nowMs, tz, session: st, a
     <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
       <View style={{gap: 4}}>
         <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>{heading}</Text>
-        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${agenda.entries.length} visits, ${blocks.length} time off`}</Text>
+        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${countLabel(agenda.entries.length, 'visit')}, ${blocks.length} time off`}</Text>
       </View>
       {withNow.length === 0 ? (
         <EmptyState headline="No visits on this day" body="Nothing is booked on your chair for this day." icon="event_available" />

@@ -133,7 +133,7 @@ export function Reports() {
         </>
       )}
       <SectionTitle>Service hours</SectionTitle>
-      <Txt c="onSurfaceVariant">{`Open ${pos.weeklyHours(s.hours)} hours per week`}</Txt>
+      <Txt c="onSurfaceVariant">{`Open ${countLabel(pos.weeklyHours(s.hours), 'hour')} per week`}</Txt>
       <BusinessHoursEditor value={s.hours} onChange={(v) => set({hours: v})} />
     </ScreenScroll>
   );

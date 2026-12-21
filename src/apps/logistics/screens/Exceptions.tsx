@@ -7,7 +7,7 @@ import {Banner} from '../../../components/collections/Banner';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {Snackbar} from '../../../components/collections/Snackbar';
 import {SwipeableRow} from '../../../components/collections/SwipeableRow';
-import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, useAppNav, useAppState, countLabel} from '../../_shared';
 import {L, hubName, type S} from '../data';
 
 export function Exceptions() {
@@ -18,7 +18,7 @@ export function Exceptions() {
   const resolve = (id: string) => set({resolved: [...s.resolved, id], undoResolved: id});
   return (
     <ScreenScroll maxWidth={720}>
-      {open.length ? <Banner tone="warning" title={`${open.length} shipments need attention`}>Swipe a row for actions, or use the buttons.</Banner> : null}
+      {open.length ? <Banner tone="warning" title={`${countLabel(open.length, 'shipment needs', 'shipments need')} attention`}>Swipe a row for actions, or use the buttons.</Banner> : null}
       {open.length === 0 ? (
         <EmptyState variant="empty" icon="task_alt" headline="No open exceptions" body="Every problem is resolved. New ones show up here." action={{label: 'Restore resolved', onPress: () => set({resolved: []})}} />
       ) : open.map((x) => (
