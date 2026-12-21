@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
+import {View} from '../../rn';
 import {AppFrame, appArgTypes, appParameters} from '../_shared';
 import {BarberSuiteApp} from './features/shell/App';
 import * as phone from './stories/phone';
@@ -78,6 +79,18 @@ export const ErrorState: Story = phone.ErrorState;
 export const FrontDeskDefault: Story = desktop.FrontDeskDefault;
 
 export const FrontDeskPhone: Story = phone.FrontDeskPhone;
+
+/** 320dp wide, in a shop with a bold button label: a long action wraps inside its card instead of running off the screen. */
+export const FrontDeskNarrow: Story = {
+  args: {...frontArgs, device: 'phone', tenant: 'neon-fade'},
+  render: (a) => <View testID="narrow" style={{width: 320, height: 640}}><BarberSuiteApp tenant={a.tenant} persona={a.persona} density={a.density} viewState={a.viewState} clock={a.clock} /></View>,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const actions = await c.findAllByRole('button', {name: /as no-show$/}, {timeout: 15000});
+    const edge = c.getByTestId('narrow').getBoundingClientRect().right - 28; // the page gutter plus the card's padding
+    for (const action of actions) await expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5);
+  },
+};
 
 export const FrontDeskTablet: Story = tablet.FrontDeskTablet;
 
