@@ -5,6 +5,9 @@ import {View, Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
 import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 import {ThemedText, Rtl} from '../collections/StoryText';
+import {useTheme, ThemeContext, type Theme} from '../../theme/ThemeContext';
+import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {Button} from '../buttons/Button';
 import {SideSheet} from './SideSheet';
 
@@ -231,5 +234,60 @@ export const HeadlineIsHeading: Story = {
   args: {open: true, onDismiss: () => {}, headline: 'Filters'},
   play: async () => {
     await expect(await within(document.body).findByRole('heading', {name: 'Filters', level: 2})).toBeInTheDocument();
+  },
+};
+
+/** Android's hardware back dismisses a modal side sheet, once. */
+export const HardwareBackDismisses: Story = {
+  args: {variant: 'modal'},
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'variant']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Show filters'}));
+    await canvas.findByRole('dialog');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+    await expect(pressHardwareBack()).toBe(false);
+  },
+};
+
+/** A standard side sheet is part of the page: back is left to the app. */
+export const StandardLeavesHardwareBack: Story = {
+  args: {variant: 'standard', open: true, onDismiss: () => {}},
+  beforeEach: withHardwareBack,
+  render: (args) => <Stage><SideSheet {...args}><ThemedText>Choose which results to show.</ThemedText></SideSheet></Stage>,
+  play: async () => {
+    await expect(pressHardwareBack()).toBe(false);
+  },
+};
+
+/** The close button has the shared state layer and focus ring, and its glyph is the `Icon` component. */
+export const CloseButtonStateLayers: Story = {
+  args: {open: true, variant: 'modal', onDismiss: () => {}},
+  render: (args) => <Stage><SideSheet {...args}><ThemedText>Choose which results to show.</ThemedText></SideSheet></Stage>,
+  play: async ({canvasElement}) => {
+    const close = await within(canvasElement).findByRole('button', {name: 'Close panel'});
+    (document.activeElement as HTMLElement | null)?.blur(); // the modal focused it on open
+    await expectStateLayers(close);
+  },
+};
+
+/** The corner radius comes from the theme: a provider with its own `shape` changes it. */
+export const CornerFromTheme: Story = {
+  args: {open: true, variant: 'modal'},
+  render: (args) => {
+    const theme = useTheme();
+    return (
+      <ThemeContext.Provider value={{...theme, shape: {...theme.shape, extraLarge: 12}} as unknown as Theme}>
+        <Stage><SideSheet {...args}><ThemedText>Choose which results to show.</ThemedText></SideSheet></Stage>
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const surface = await within(canvasElement).findByRole('dialog');
+    await expect(getComputedStyle(surface).borderTopLeftRadius).toBe('12px');
   },
 };

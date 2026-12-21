@@ -1,8 +1,11 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, ScrollView, StyleSheet, Animated, BackHandler, Platform, useModalFocus} from '../../rn';
-import {shape} from '../../theme/tokens.js';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus} from '../../rn';
+import {ModalFocusRing} from '../ModalFocusRing';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {useDismissOnBack} from '../useDismissOnBack';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -45,9 +48,11 @@ export interface BottomSheetProps {
 const styles = StyleSheet.create({
   scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end'},
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 0},
-  surface: {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge, overflow: 'hidden'},
+  surface: {overflow: 'hidden'},
   /* A real 48dp row in the flow (the M3 minimum target), bar centred: no overlap with the content and no reach outside the sheet. */
   handleHit: {height: 48, alignItems: 'center', justifyContent: 'center'},
+  /* The state layer and focus ring sit on this pill: 24dp plus the 5dp ring on each side fits the 48dp row, so the sheet's edge does not clip it. */
+  handlePill: {width: 64, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},
   handle: {width: 32, height: 4, borderRadius: 2},
   header: {paddingHorizontal: 24, paddingBottom: 8},
   body: {paddingHorizontal: 24, paddingBottom: 24},
@@ -56,20 +61,13 @@ const styles = StyleSheet.create({
 export function BottomSheet({
   open = false, variant = 'modal', onHeightChange, children, header, height, handleLabel = 'Adjust sheet height', accessibilityLabel, onDismiss, style,
 }: BottomSheetProps) {
-  const {colors, elevation, typescale} = useTheme();
+  const {colors, elevation, shape, typescale} = useTheme();
   const surface = React.useRef(null);
   const [expanded, setExpanded] = React.useState(false);
   const modal = variant === 'modal';
   const {mounted, fade, rise} = useOverlayMotion(open);
   useModalFocus(open && modal, {ref: surface, onDismiss, mounted});
-  // Android's hardware back closes a modal sheet, as the scrim does. The sheet is a plain View, not a
-  // native Modal, so without this handler back does nothing. The handler is live only while it is open.
-  React.useEffect(() => {
-    // react-native-web's BackHandler logs console.error on every call, so the listener is native-only.
-    if (Platform.OS === 'web' || !open || !modal || !onDismiss) return undefined;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onDismiss(); return true; });
-    return () => sub.remove();
-  }, [open, modal, onDismiss]);
+  useDismissOnBack(open && modal, onDismiss);
   const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   if (!mounted) return null;
 
@@ -83,7 +81,7 @@ export function BottomSheet({
       onAccessibilityEscape={modal && open ? onDismiss : undefined}
       style={[
         styles.surface,
-        {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%'},
+        {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%', borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge},
         elevation.level1,
         rise(48),
         style,
@@ -96,7 +94,12 @@ export function BottomSheet({
           {...webProps(webAria({expanded}))}
           accessibilityLabel={handleLabel}
           style={styles.handleHit}>
-          <View style={[styles.handle, {backgroundColor: colors.outlineVariant}]} />
+          {({pressed, hovered, focused}: PressState) => (
+            <View style={styles.handlePill}>
+              <StateLayer color={colors.onSurfaceVariant} radius={12} pressed={pressed} hovered={hovered} focused={focused} />
+              <View style={[styles.handle, {backgroundColor: colors.outlineVariant}]} />
+            </View>
+          )}
         </Pressable>
       ) : (
         <View style={{height: 16}} />
@@ -110,6 +113,7 @@ export function BottomSheet({
         </View>
       ) : null}
       <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{children}</ScrollView>
+      {modal ? <ModalFocusRing radius={shape.extraLarge} /> : null}
     </Animated.View>
   );
 

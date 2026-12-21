@@ -40,7 +40,7 @@ The apps are built and verified on the web (Storybook with react-native-web). No
 | Part | Web | Native |
 | --- | --- | --- |
 | Safe-area padding (notch, home indicator) | CSS `env(safe-area-inset-*)`, applied through `webStyle()` | Not applied: wrap the app in a safe-area view of your choice |
-| Keyboard back (Escape, Alt+Left) | `onKeyDown` on the root, attached only on web | Not attached: use the hardware back button handler of your navigator |
+| Keyboard back (Escape, Alt+Left) | `onKeyDown` on the root, attached only on web | Android's hardware back (`useDismissOnBack`): closes the pushed detail or the detail pane, after any dialog over it; at a section root the press is left to your navigator or the system |
 | Focus on push and back | Moves DOM focus (`activeNode`, `focusNode` in `focus.ts`) | No-op: screen-reader focus is not moved |
 | `AppFrame` `device="auto"` | `calc(100vh - 48px)` | `flex: 1` of the parent |
 | Layout, navigation state, store, fixtures, screens | Shared | Plain React Native primitives from `src/rn`; same code |
