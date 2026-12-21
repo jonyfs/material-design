@@ -82,6 +82,5 @@ function formatMinutes(m) {
   const t = ((Math.round(m) % 1440) + 1440) % 1440;
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
-function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 
-module.exports = {monthlyPayment, amortize, balanceAfter, downPayment, loanAmount, parseDollars, formatMoney, pricePerSqft, filterListings, sortListings, tourConflict, formatMinutes, plural};
+module.exports = {monthlyPayment, amortize, balanceAfter, downPayment, loanAmount, parseDollars, formatMoney, pricePerSqft, filterListings, sortListings, tourConflict, formatMinutes};

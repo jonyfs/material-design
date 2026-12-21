@@ -59,9 +59,7 @@ test('median time to hire: empty, odd, even', () => {
   assert.equal(h.median([10, 21]), 16);
 });
 
-test('countLabel and offerRate', () => {
-  assert.equal(h.countLabel(1, 'role'), '1 role');
-  assert.equal(h.countLabel(0, 'role'), '0 roles');
+test('offerRate', () => {
   assert.equal(h.offerRate(0, 0), 0);
   assert.equal(h.offerRate(1, 3), 33);
   assert.equal(h.offerRate(3, 3), 100);

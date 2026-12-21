@@ -17,7 +17,7 @@ import {WeekStrip} from '../../../../../components/forms/WeekStrip';
 import {Stepper} from '../../../../../components/navigation/Stepper';
 import {Divider} from '../../../../../components/core/Divider';
 import {ScrollView} from '../../../../../rn';
-import {Deco, useAppNav, useAppState} from '../../../../_shared';
+import {Deco, useAppNav, useAppState, countLabel} from '../../../../_shared';
 import {focusNode} from '../../../../_shared/focus';
 import {model, ui} from '../../../features/engine/engine';
 import {money, timeOf, weekdayOf, dateOf, dayOf, personName, duration} from '../../../features/ui/fmt';
@@ -192,7 +192,7 @@ export function Book() {
                 return {date: d, availability: ui.nextOpenDay(s.ds, d, 0) !== d ? 'closed' : n === 0 ? 'full' : n < 6 ? 'few' : 'open'};
               })} />
             <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, {color: colors.onSurface}]}>
-              {slots.length ? `${slots.length} free times on ${dayOf(model.zonedToUtc(s.tz, day, 12 * 60), s.tz)}${b.barberId ? '' : ', across all barbers'}.` : `No free times on ${dayOf(model.zonedToUtc(s.tz, day, 12 * 60), s.tz)}. Pick another day.`}
+              {slots.length ? `${countLabel(slots.length, 'free time')} on ${dayOf(model.zonedToUtc(s.tz, day, 12 * 60), s.tz)}${b.barberId ? '' : ', across all barbers'}.` : `No free times on ${dayOf(model.zonedToUtc(s.tz, day, 12 * 60), s.tz)}. Pick another day.`}
             </Text>
             {slots.length ? (
               <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'}}>

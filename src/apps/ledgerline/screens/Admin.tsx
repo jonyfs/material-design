@@ -29,7 +29,7 @@ import {Stepper} from '../../../components/navigation/Stepper';
 import {FlexibleTopAppBar} from '../../../components/navigation/FlexibleTopAppBar';
 import {VerticalDragHandle} from '../../../components/navigation/VerticalDragHandle';
 import {NavigationSuite} from '../../../components/navigation/NavigationSuite';
-import {Grid, useAppNav} from '../../_shared';
+import {Grid, useAppNav, countLabel} from '../../_shared';
 import {sim, useSimView, useCtl, useL, useSim} from '../store';
 import {Loads, Page, useTab, Section, Muted, Body, DataTable, Filters, Heading, RoleSwatchPicker} from '../ui';
 import {usd, stamp, parseCents, isoDay, dayLabel, amountError} from '../fmt';
@@ -140,7 +140,7 @@ function Close() {
       <Stepper orientation="vertical" active={step} steps={[{label: 'Approve drafts', supporting: `${s.invoices.filter((i) => i.status === 'draft').length} remaining`}, {label: 'Reconcile bank', supporting: `${s.bank.filter((b) => !b.matched).length} to match`}, {label: 'Close the period', supporting: `Period ${sim.period(s) + 1}`}]} />
       {blockers.length ? <Banner tone="warning" title="Not ready to close">{blockers.join('. ')}.</Banner> : <Banner tone="success">The checklist is clean.</Banner>}
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-        <Button variant="tonal" size="m" onPress={() => ctl.run('admin', (x) => sim.reconcileAll(x), (r) => ({screen: 'admin', msg: `${r.count ?? 0} transactions reconciled`}))}>Reconcile bank</Button>
+        <Button variant="tonal" size="m" onPress={() => ctl.run('admin', (x) => sim.reconcileAll(x), (r) => ({screen: 'admin', msg: `${countLabel(r.count ?? 0, 'transaction')} reconciled`}))}>Reconcile bank</Button>
         <Button variant="filled" size="m" disabled={blockers.length > 0} onPress={() => setConfirm(true)}>Close the month</Button>
       </View>
       <Section title="Closed periods">{s.closes.length ? s.closes.map((c) => <Muted key={c.period}>{`Period ${c.period + 1} closed ${stamp(c.at)}, net profit ${usd(c.net)}`}</Muted>) : <Muted>No period has been closed yet.</Muted>}</Section>

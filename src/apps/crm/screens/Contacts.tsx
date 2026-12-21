@@ -10,7 +10,7 @@ import {MaskedField} from '../../../components/forms/MaskedField';
 import {SegmentedList} from '../../../components/expressive/SegmentedList';
 import {Pagination} from '../../../components/navigation/Pagination';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel, type Route} from '../../_shared';
 import {Txt, Face, Row} from '../kit';
 import {crm, COMPANIES, money0, STAGE_LABEL, type Contact, type CrmState} from '../data';
 
@@ -30,7 +30,7 @@ export function Contacts() {
         onChangeText={(t) => set({contactQuery: t, contactPage: 1})} onSelect={(o) => set({contactQuery: o.label, contactPage: 1})} />
       <Select label="Company" value={s.contactCompany} placeholder="All companies"
         options={[{label: 'All companies', value: ''}, ...COMPANIES.map((c) => ({label: c, value: c}))]} onChange={(v) => set({contactCompany: v, contactPage: 1})} />
-      <SectionTitle>{`${crm.countLabel(list.length, 'contact')}${list.length ? `, showing ${pg.from} to ${pg.to}` : ''}`}</SectionTitle>
+      <SectionTitle>{`${countLabel(list.length, 'contact')}${list.length ? `, showing ${pg.from} to ${pg.to}` : ''}`}</SectionTitle>
       {list.length === 0 ? (
         <EmptyState compact variant="noResults" headline="No contacts match" body="Clear the search or pick another company."
           action={{label: 'Clear filters', onPress: () => set({contactQuery: '', contactCompany: '', contactPage: 1})}} />

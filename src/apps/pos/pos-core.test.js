@@ -89,11 +89,6 @@ test('cutAtHour keeps hours up to and including the demo hour', () => {
   assert.deepEqual(p.cutAtHour([1, 2], -1), []);
 });
 
-test('plural', () => {
-  assert.equal(p.plural(1, 'order'), '1 order');
-  assert.equal(p.plural(0, 'order'), '0 orders');
-});
-
 test('restoreLine puts a removed line back at its index, and is a no-op when the item is back already', () => {
   const lines = [{itemId: 'a', qty: 1}, {itemId: 'c', qty: 2}];
   assert.deepEqual(p.restoreLine(lines, {line: {itemId: 'b', qty: 3}, index: 1}), [{itemId: 'a', qty: 1}, {itemId: 'b', qty: 3}, {itemId: 'c', qty: 2}]);
