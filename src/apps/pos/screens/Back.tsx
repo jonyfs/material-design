@@ -13,7 +13,7 @@ import {ExpressiveNavBar} from '../../../components/expressive/ExpressiveNavBar'
 import {ComboChart} from '../../../components/charts/ComboChart';
 import {BarChart} from '../../../components/charts/BarChart';
 import {WaffleChart} from '../../../components/charts/WaffleChart';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt, Row, Stat} from '../kit';
 import {pos, menu, itemOf, tableOf, money, CATS, HOURS, DEMO_HOUR, OPEN_HOUR, BASE_SALES, BASE_ORDERS, BASE_MIX, BASE_TOP, orderTotals, type Cat, type PosState} from '../data';
 
@@ -34,7 +34,7 @@ export function MenuScreen() {
     <ScreenScroll maxWidth={720}>
       <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented dishes and prices.</Txt>
       <Select label="Add to order" value={target ? target.id : ''} placeholder={open.length ? 'Choose an order' : 'No open orders'}
-        options={open.map((o) => ({label: `${tableOf(o.tableId).name} (${pos.plural(o.lines.reduce((a, l) => a + l.qty, 0), 'item')})`, value: o.id}))} onChange={(v) => set({menuOrder: v})} />
+        options={open.map((o) => ({label: `${tableOf(o.tableId).name} (${countLabel(o.lines.reduce((a, l) => a + l.qty, 0), 'item')})`, value: o.id}))} onChange={(v) => set({menuOrder: v})} />
       <ExpressiveNavBar activeKey={s.menuCat} onChange={(k) => set({menuCat: k})} destinations={CATS.map((c) => ({key: c, label: c, icon: <Icon name={CAT_ICON[c]} />}))} />
       {items.map((m) => {
         const off = !!s.off[m.id];
@@ -70,7 +70,7 @@ export function Kitchen() {
   return (
     <ScreenScroll maxWidth={800}>
       <Txt t="labelSmall" c="onSurfaceVariant">Timers start when an order is sent to the kitchen.</Txt>
-      <SectionTitle>{pos.plural(tickets.length, 'ticket')}</SectionTitle>
+      <SectionTitle>{countLabel(tickets.length, 'ticket')}</SectionTitle>
       {tickets.length === 0 ? <EmptyState compact variant="empty" headline="No tickets" body="Send an order to the kitchen from its detail screen." action={{label: 'Open orders', onPress: () => nav.select('orders')}} /> : (
         <Grid minItem={280}>
           {tickets.map((o) => (
@@ -120,7 +120,7 @@ export function Reports() {
       ) : (
         <>
           <Grid minItem={150}>
-            <Stat label="Sales today" value={money(total)} hint={`${pos.plural(paid.length, 'order')} paid this session`} />
+            <Stat label="Sales today" value={money(total)} hint={`${countLabel(paid.length, 'order')} paid this session`} />
             <Stat label="Orders today" value={String(n)} />
             <Stat label="Average check" value={n ? money(Math.round(total / n)) : money(0)} />
           </Grid>

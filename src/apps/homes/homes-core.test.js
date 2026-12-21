@@ -106,9 +106,7 @@ test('tourConflict: same day overlap only; touching ends are fine', () => {
   assert.equal(h.tourConflict(tours, {day: 2, start: 615, minutes: 30}, 't1'), false);
 });
 
-test('formatMinutes and plural', () => {
+test('formatMinutes', () => {
   assert.equal(h.formatMinutes(17 * 60 + 30), '17:30');
   assert.equal(h.formatMinutes(9 * 60), '09:00');
-  assert.equal(h.plural(1, 'home'), '1 home');
-  assert.equal(h.plural(0, 'home'), '0 homes');
 });
