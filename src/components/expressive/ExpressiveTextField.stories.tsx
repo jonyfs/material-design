@@ -3,6 +3,8 @@ import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {asIOS} from '../../testing/asIOS';
+import {expectLabelCrossfade, expectLabelFlight} from '../../testing/labelFlight';
+import {rtlDirOnly} from '../../testing/rtlFrames';
 import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ExpressiveTextField} from './ExpressiveTextField';
@@ -120,4 +122,36 @@ export const ErrorSpokenOnIOS: Story = {
       await waitFor(() => expect(said).toEqual(['Use digits only']));
     });
   },
+};
+
+const FLIGHTS: Record<string, Partial<React.ComponentProps<typeof ExpressiveTextField>>> = {
+  Inside: {labelPosition: 'inside'},
+  Cutout: {labelPosition: 'cutout'},
+  'Inside icon': {labelPosition: 'inside', leading: <Icon name="search" />},
+  'Cutout icon': {labelPosition: 'cutout', leading: <Icon name="search" />},
+};
+const flights = (prefix: string): Pick<Story, 'render' | 'play'> => ({
+  render: () => (
+    <View style={{gap: 24, width: 320}}>
+      {Object.entries(FLIGHTS).map(([name, props]) => (
+        <View key={name} style={{gap: 24}}>
+          <ExpressiveTextField {...props} label={prefix + name} />
+          <ExpressiveTextField {...props} label={`${prefix}${name} twin`} value="Jane" />
+        </View>
+      ))}
+    </View>
+  ),
+  play: async ({canvasElement, step}) => {
+    for (const name of Object.keys(FLIGHTS)) await step(name, () => expectLabelFlight(canvasElement, prefix + name, `${prefix}${name} twin`));
+  },
+});
+/** The label travels between its two places on one spring that drives a transform: from exactly where it was to where the label of a field that mounted with a value is. */
+export const LabelTravels: Story = {parameters: {controls: {disable: true}}, ...flights('')};
+/** Right to left. The labels begin with an invisible right-to-left mark, so the browser reads the English text as right-to-left. */
+export const LabelTravelsRtl: Story = {...LabelTravels, ...flights('\u200F'), decorators: [rtlDirOnly]};
+export const LabelTravelsTextScale2x: Story = {...LabelTravels, globals: {textScale: '2'}};
+/** Reduced motion: the label does not travel, it crossfades between its two places while its colour fades. */
+export const LabelReducedMotion: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => { await expectLabelCrossfade(canvasElement, 'Email'); },
 };
