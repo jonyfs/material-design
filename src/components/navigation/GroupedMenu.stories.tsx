@@ -1,9 +1,17 @@
 import React from 'react';
-import {expect, waitFor} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {GroupedMenu, type GroupedMenuGroup} from './GroupedMenu';
 import {Icon} from '../core/Icon';
+import {Button} from '../buttons/Button';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {expectExitIsInert} from '../../testing/expectExitIsInert';
+import {expectIconSize} from '../../testing/expectIconSize';
+import {withHardwareBack} from '../../testing/hardwareBack';
+import {InDialog, expectBackClosesInnerFirst} from '../../testing/menuInDialog';
+import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 import {narrow, narrowRtl} from './storyFrames';
 
 const groups: GroupedMenuGroup[] = [
@@ -71,5 +79,90 @@ export const StateLayers: Story = {
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitem"]')[0], {programmaticFocus: true});
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[1], {programmaticFocus: true});
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')[1], {programmaticFocus: true});
+  },
+};
+
+/** Opened from a button, closed with Escape. */
+function FromTrigger(args: React.ComponentProps<typeof GroupedMenu>) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen((o) => !o)}>Toggle menu</Button>
+      <GroupedMenu {...args} open={open} groups={open ? args.groups : []} onDismiss={() => { args.onDismiss?.(); setOpen(false); }} />
+    </>
+  );
+}
+/** Web: the menu fades out instead of vanishing. Leaving, it keeps its last groups, takes no pointer, key or focus and is hidden from assistive tech. */
+export const ExitIsInert: Story = {
+  args: {onSelectionChange: fn(), onAction: fn(), onDismiss: fn()},
+  parameters: {controls: {exclude: ['open']}},
+  render: (args) => <FromTrigger {...args} />,
+  play: async ({canvasElement, args}) => {
+    const trigger = await within(canvasElement).findByRole('button', {name: 'Toggle menu'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await expectExitIsInert(canvasElement, {
+      close: () => userEvent.keyboard('{Escape}'),
+      calls: () => [args.onSelectionChange, args.onAction].reduce((n, f) => n + (f as ReturnType<typeof fn>).mock.calls.length, 0),
+      whileLeaving: async (menu) => {
+        await expect(trigger).toHaveFocus();
+        await expect(menu.querySelectorAll('[role^="menuitem"]')).toHaveLength(8);
+      },
+    });
+  },
+};
+
+/** Android's back closes a menu inside a Dialog, and only the menu; the next press closes the dialog. */
+export const HardwareBackInsideDialog: Story = {
+  parameters: {controls: {exclude: ['open']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <InDialog>{(open, close) => <GroupedMenu {...args} open={open} onDismiss={close} />}</InDialog>,
+  play: ({canvasElement}) => expectBackClosesInnerFirst(canvasElement, {role: 'menu', name: 'Menu'}),
+};
+
+/** Disabled items (#210): content is onSurface at 38%, a checked one keeps a container at onSurface 12%, and neither fades the row. */
+export const DisabledTones: Story = {
+  decorators: [withToneProbes],
+  args: {groups: [{key: 'show', label: 'Show', selectionMode: 'multiple', selected: ['on'], items: [
+    {key: 'on', label: 'Checked', trailing: 'C', disabled: true}, {key: 'off', label: 'Unchecked', disabled: true},
+  ]}]},
+  play: async ({canvasElement}) => {
+    const [on, off] = await within(canvasElement).findAllByRole('menuitemcheckbox');
+    const tone = toneOf(canvasElement, 'onSurface');
+    const checked = await expectDisabledTones(on!, {content: 1, container: 1});
+    await expect(getComputedStyle(on!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await expect(getComputedStyle(checked.container[0]!).backgroundColor).toBe(tone);
+    await expect(getComputedStyle(within(on!).getByText('Checked')).color).toBe(tone);
+    await expect(getComputedStyle(within(on!).getByText('C')).color).toBe(tone);
+    await expect(getComputedStyle(within(on!).getByText('check')).color).toBe(tone);
+    await expectDisabledTones(off!, {content: 1});
+  },
+};
+
+/** Web: an icon passed without a size is 24dp, not the 14px default of an unsized glyph. */
+export const UnsizedIcons: Story = {
+  args: {groups: [{key: 'a', items: [{key: 'refresh', label: 'Refresh', icon: <Icon name="refresh" />}]}]},
+  play: async ({canvasElement}) => {
+    await within(canvasElement).findByRole('menu');
+    await expectIconSize(canvasElement);
+  },
+};
+
+/* A theme whose corner steps differ from the defaults, so a hard-coded radius is caught. */
+function OddCorners({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const shape = {...theme.shape, extraSmall: 6, medium: 14, large: 22};
+  return <ThemeContext.Provider value={{...theme, shape} as any}>{children}</ThemeContext.Provider>;
+}
+/** The corners come from the theme: `large` for the surface and its groups, `medium` for an item and its state layer. */
+export const ThemeShape: Story = {
+  decorators: [(Story) => <OddCorners><Story /></OddCorners>],
+  play: async ({canvasElement}) => {
+    const corner = (n: Element) => getComputedStyle(n).borderTopLeftRadius;
+    const menu = await within(canvasElement).findByRole('menu');
+    await expect(corner(menu)).toBe('22px');
+    await expect(corner(menu.querySelector('[role="group"]')!)).toBe('22px');
+    await expect(corner(menu.querySelector('[role="menuitemradio"]')!)).toBe('14px');
+    await expectStateLayers(menu.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[1]!, {radius: 14, programmaticFocus: true});
   },
 };

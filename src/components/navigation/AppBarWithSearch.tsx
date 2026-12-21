@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, useModalFocus} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
+import {useDismissOnBack} from '../useDismissOnBack';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 
@@ -15,7 +16,7 @@ import {IconButton} from '../buttons/IconButton';
  * `ExpandedFullScreenSearchBar` is the expanded state, a full-screen layer with a real text field, a back
  * button and the results as `children`. Render it inside a container that fills the screen (RN has no
  * `position: fixed`). While open it behaves as a modal dialog: focus moves to the field, Tab stays inside,
- * Escape calls `onClose`, and focus returns to the pill that opened it. It is controlled: `open` and
+ * Escape and Android's hardware back call `onClose`, and focus returns to the pill that opened it. It is controlled: `open` and
  * `query` come from the caller, so the two states can never disagree.
  */
 export interface AppBarWithSearchProps {
@@ -37,7 +38,7 @@ export interface ExpandedFullScreenSearchBarProps {
   placeholder?: string;
   onQueryChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
-  /** Back button, or Escape. */
+  /** Back button, Escape, or Android's hardware back. */
   onClose?: () => void;
   /** Search results or suggestions. */
   children?: React.ReactNode;
@@ -82,6 +83,7 @@ export function ExpandedFullScreenSearchBar({
   const surface = React.useRef(null);
   const input = React.useRef(null);
   useModalFocus(open, {ref: surface, onDismiss: onClose, initialFocusRef: input});
+  useDismissOnBack(open, onClose);
   if (!open) return null;
   return (
     <View

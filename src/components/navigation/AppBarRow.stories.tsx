@@ -4,6 +4,7 @@ import {View} from '../../rn';
 import {Icon} from '../core/Icon';
 import {AppBarRow, type AppBarAction} from './AppBarRow';
 import {rtl} from './storyFrames';
+import {expectExitIsInert} from '../../testing/expectExitIsInert';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 
 const actions: AppBarAction[] = [
@@ -58,5 +59,24 @@ export const OverflowFocusReturn: Story = {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
     await expect(more).toHaveFocus();
+  },
+};
+
+/** Web: the overflow menu fades out with its entries, and none of them can be pressed again on the way. */
+export const OverflowExitIsInert: Story = {
+  args: {actions: actions.map((a) => (a.key === 'delete' ? {...a, onPress: fn()} : a))},
+  play: async ({canvasElement, args}) => {
+    const canvas = within(canvasElement);
+    const more = await canvas.findByRole('button', {name: 'More actions'});
+    const del = args.actions.find((a) => a.key === 'delete')!.onPress as ReturnType<typeof fn>;
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', {name: 'Delete'})).toHaveFocus());
+    await expectExitIsInert(canvasElement, {
+      close: () => userEvent.keyboard('{Enter}'),
+      calls: () => del.mock.calls.length,
+      whileLeaving: async () => { await expect(more).toHaveAttribute('aria-expanded', 'false'); },
+    });
+    await expect(del).toHaveBeenCalledTimes(1);
   },
 };

@@ -6,6 +6,8 @@ import {narrow, narrowRtl} from './storyFrames';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {View, Pressable, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const segments = [
@@ -102,7 +104,27 @@ export const IconsWithLabels: Story = {
     accessibilityLabel: 'Text alignment',
   },
 };
-export const Disabled: Story = {args: {disabled: true}};
+/** Disabled (#210): content is onSurface at 38%, the outline and a selected segment's container are onSurface at 12%, and no root is faded, so nothing is multiplied. */
+export const Disabled: Story = {
+  args: {disabled: true},
+  decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const group = await within(canvasElement).findByRole('radiogroup');
+    const on = toneOf(canvasElement, 'onSurface');
+    const {content, container} = await expectDisabledTones(group, {content: 3, container: 3});
+    for (const n of content) await expect(getComputedStyle(n.lastElementChild!).color).toBe(on);
+    const segs = within(group).getAllByRole('radio');
+    for (const [i, layer] of container.entries()) {
+      const s = getComputedStyle(layer);
+      await expect(s.borderTopColor).toBe(on);
+      await expect(s.backgroundColor).toBe(i === 1 ? on : 'rgba(0, 0, 0, 0)');
+      /* The layer redraws the segment's own border box, so the outline does not move or change size. */
+      const a = segs[i]!.getBoundingClientRect();
+      const b = layer.getBoundingClientRect();
+      for (const k of ['left', 'top', 'width', 'height'] as const) await expect(Math.abs(a[k] - b[k]), k).toBeLessThan(0.5);
+    }
+  },
+};
 
 /** Icon-only segments name themselves with `accessibilityLabel`; nothing is visible but the glyph. */
 export const IconOnly: Story = {
@@ -223,3 +245,5 @@ const rtlSegmentedPlay: Story['play'] = async ({canvasElement}) => {
 export const KeyboardRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rtlSegmentedPlay};
 /** `dir="rtl"` with the flag on: same behaviour. */
 export const KeyboardRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rtlSegmentedPlay};
+/** The disabled seams stay one 1dp line each, also right to left. */
+export const DisabledSeamsRtl: Story = {args: {disabled: true}, decorators: [rtlDirAndFlag], play: oneDpSeamsPlay};
