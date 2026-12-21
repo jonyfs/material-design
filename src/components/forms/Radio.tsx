@@ -5,13 +5,14 @@ import type {PressState} from '../pressState';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {spaceKeyHandler} from './space-key.js';
 import {useTheme} from '../../theme/ThemeContext';
+import {SelectionMark} from './SelectionMark';
 
 /**
  * Radio button — two concentric rings, the inner one appearing when selected.
  *
  * Drawn with nested Views and border-radius rather than an SVG, so it needs no drawing dependency.
- * The inner dot scales from the centre; on RN with a spring this would animate, but the static form
- * is a plain conditional. Same 40dp target rule as Checkbox.
+ * The inner dot grows from the centre and fades in on the theme's springs (`SelectionMark`), and leaves at once;
+ * under reduced motion it only fades. Same 40dp target rule as Checkbox.
  *
  * Selection is single-choice, so this takes `selected` and `onSelect` rather than a toggle — a radio
  * that turns itself off is a checkbox, and conflating them is a common M3 porting error.
@@ -62,7 +63,7 @@ export function Radio({
       {disabled ? null : <TouchTarget slop={slop} />}
       <StateLayer color={error ? colors.error : selected ? active : colors.onSurface} radius={20} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       <View style={[styles.ring, {borderColor: ring}, disabled ? {opacity: state.disabledContent} : null]}>
-        {selected ? <View style={[styles.dot, {backgroundColor: active}]} /> : null}
+        <SelectionMark on={selected} style={[styles.dot, {backgroundColor: active}]} />
       </View>
       </>)}
     </Pressable>
