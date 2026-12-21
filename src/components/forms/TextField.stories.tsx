@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text} from '../../rn';
+import {Animated, View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
@@ -9,6 +9,9 @@ import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {ToggleButton} from '../expressive/ToggleButton';
 import {TextScaleContext} from '../TouchTarget';
+import {expectLabelCrossfade, expectLabelFlight, fieldLabel} from '../../testing/labelFlight';
+import {holdSprings} from '../../testing/holdSprings';
+import {rtlDirAndFlag, rtlDirOnly} from '../../testing/rtlFrames';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 
@@ -269,5 +272,128 @@ export const ErrorSpokenOnIOS: Story = {
       await userEvent.type(input, '{Backspace}');
       await waitFor(() => expect(said).toEqual(['Use digits only', 'Use digits only']));
     });
+  },
+};
+
+const FLIGHTS: Record<string, Partial<React.ComponentProps<typeof TextField>>> = {
+  Filled: {variant: 'filled'},
+  Outlined: {variant: 'outlined'},
+  'Filled icon': {variant: 'filled', leading: <Icon name="search" />},
+  'Outlined icon': {variant: 'outlined', leading: <Icon name="search" />},
+  'Filled lines': {variant: 'filled', multiline: true},
+  'Outlined lines': {variant: 'outlined', multiline: true},
+};
+/* Each field beside a twin that mounts with a value: its label is up from the start, so it shows where the flight must end. */
+function Flights({prefix = ''}: {prefix?: string}) {
+  return (
+    <View style={{gap: 24, width: 320}}>
+      {Object.entries(FLIGHTS).map(([name, props]) => (
+        <View key={name} style={{gap: 24}}>
+          <TextField {...props} label={prefix + name} />
+          <TextField {...props} label={`${prefix}${name} twin`} value="Jane" />
+        </View>
+      ))}
+    </View>
+  );
+}
+/**
+ * The label travels between its two places on one spring that drives a transform. Held (see `holdSprings`), it starts
+ * exactly where it was, and it ends where the label of a field that mounted with a value is, with and without a leading
+ * icon and on several lines.
+ */
+export const LabelTravels: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <Flights />,
+  play: async ({canvasElement, step}) => {
+    for (const name of Object.keys(FLIGHTS)) await step(name, () => expectLabelFlight(canvasElement, name, `${name} twin`));
+  },
+};
+/* An invisible right-to-left mark: the browser reads the English label as right-to-left text, so it starts on the right. */
+const RLM = '\u200F';
+/** Right to left through `dir` only: the label scales from the right edge and moves to the icon's side. */
+export const LabelTravelsRtl: Story = {
+  ...LabelTravels,
+  decorators: [rtlDirOnly],
+  render: () => <Flights prefix={RLM} />,
+  play: async ({canvasElement, step}) => {
+    for (const name of Object.keys(FLIGHTS)) await step(name, () => expectLabelFlight(canvasElement, RLM + name, `${RLM}${name} twin`));
+  },
+};
+/** Right to left with the React Native flag set too. */
+export const LabelTravelsRtlFlag: Story = {...LabelTravelsRtl, tags: ['!autodocs'], decorators: [rtlDirAndFlag]};
+/** An English label in a right-to-left page: the browser draws it from the left of the box, so it scales from there. */
+export const LabelTravelsEnglishInRtl: Story = {
+  ...LabelTravels,
+  tags: ['!autodocs'],
+  decorators: [rtlDirOnly],
+  play: async ({canvasElement, step}) => {
+    for (const name of ['Filled', 'Filled icon', 'Filled lines']) await step(name, () => expectLabelFlight(canvasElement, name, `${name} twin`));
+  },
+};
+export const LabelTravelsTextScale2x: Story = {...LabelTravels, globals: {textScale: '2'}};
+/** A theme with its own body type: the scale follows the ratio of the two sizes. */
+export const LabelTravelsThemeType: Story = {...LabelTravels, tags: ['!autodocs'], decorators: [(Story) => <BigBodyType><Story /></BigBodyType>]};
+
+/** Reduced motion: the label does not travel, it crossfades between its two places while its colour fades. */
+export const LabelReducedMotion: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => { await expectLabelCrossfade(canvasElement, 'Name'); },
+};
+
+/** A field that mounts with a value has its label up from the first frame. Focus then fades its colour and moves nothing. */
+export const PrefilledLabelStaysPut: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [shown, setShown] = React.useState(false);
+    return <View style={{gap: 16}}><button type="button" onClick={() => setShown(true)}>Mount</button>{shown ? <TextField label="Name" value="Jane" /> : null}</View>;
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hold = holdSprings(Animated);
+    try {
+      await userEvent.click(canvas.getByRole('button', {name: 'Mount'}));
+      const input = await canvas.findByRole('textbox', {name: 'Name'});
+      await expect(hold.targets).toEqual([]);
+      await expectLabelLayout(canvasElement, 'Name', 'inside', 12, 16);
+      const label = fieldLabel(canvasElement, 'Name');
+      const [before, ink] = [label.getBoundingClientRect(), getComputedStyle(label).color];
+      await userEvent.click(input);
+      await waitFor(() => expect(hold.targets).toHaveLength(1)); // the colour, and nothing that moves
+      await expect(getComputedStyle(label).color).toBe(ink);
+      hold.release();
+      await waitFor(() => expect(getComputedStyle(label).color).not.toBe(ink));
+      await expect(label.getBoundingClientRect()).toEqual(before);
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+/**
+ * Android and web: the live region is mounted with the field, empty and with no height, before any error text. The text
+ * then arrives in that same node, so it is announced. The counter is outside it: typing announces nothing.
+ */
+export const LiveRegionMounted: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    return (
+      <View style={{gap: 16}}>
+        <TextField label="Code" value={value} onChangeText={setValue} error={value === 'x'} errorText="Use digits only" />
+        <TextField label="Bio" value={value} maxLength={20} />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const [code, bio] = [...canvasElement.querySelectorAll<HTMLElement>('[aria-live="polite"]')];
+    await expect(code).toBeTruthy();
+    await expect(code!.textContent).toBe('');
+    const root = code!.parentElement!.parentElement!;
+    await expect(root.getBoundingClientRect().height).toBe(56);
+    await userEvent.type(within(canvasElement).getByRole('textbox', {name: 'Code'}), 'x');
+    await waitFor(() => expect(code!.textContent).toBe('Use digits only'));
+    await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(code);
+    await expect(within(canvasElement).getByText('1/20')).toBeInTheDocument();
+    await expect(bio!.textContent).toBe('');
   },
 };
