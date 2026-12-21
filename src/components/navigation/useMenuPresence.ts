@@ -36,6 +36,6 @@ export function useMenuPresence<T>(open: boolean, onDismiss: (() => void) | unde
     mounted,
     content: last.current,
     motion: rise(8),
-    surfaceProps: {ref: surface, pointerEvents: open ? ('auto' as const) : ('none' as const), 'aria-hidden': open ? undefined : true},
+    surfaceProps: {ref: surface, pointerEvents: open ? undefined : ('none' as const), 'aria-hidden': open ? undefined : true},
   };
 }

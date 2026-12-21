@@ -12,6 +12,7 @@ import {expectIconSize} from '../../testing/expectIconSize';
 import {withHardwareBack} from '../../testing/hardwareBack';
 import {InDialog, expectBackClosesInnerFirst} from '../../testing/menuInDialog';
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
+import {expectTextInside} from '../../testing/expectTextInside';
 import {narrow, narrowRtl} from './storyFrames';
 
 const groups: GroupedMenuGroup[] = [
@@ -68,8 +69,9 @@ export const LongLabelsNarrow: Story = {
     {key: 'b', label: 'Short'},
   ]}]},
   render: (args) => <Live {...args} />,
+  play: ({canvasElement}) => expectTextInside(canvasElement, '[role^="menuitem"]'),
 };
-export const NarrowRtl: Story = {decorators: [narrowRtl], render: (args) => <Live {...args} />};
+export const NarrowRtl: Story = {decorators: [narrowRtl], render: (args) => <Live {...args} />, play: ({canvasElement}) => expectTextInside(canvasElement, '[role^="menuitem"]')};
 
 /** Web: hover, keyboard focus and press tint an item with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10), shaped like the item. A checked item keeps its container. */
 export const StateLayers: Story = {

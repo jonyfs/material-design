@@ -2,7 +2,7 @@ import React from 'react';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Text, Pressable} from '../../rn';
+import {Animated, Text, Pressable} from '../../rn';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Menu, type MenuOption} from './Menu';
@@ -10,10 +10,12 @@ import {Button} from '../buttons/Button';
 import {Dialog} from '../collections/Dialog';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {expectExitIsInert} from '../../testing/expectExitIsInert';
+import {holdExit} from '../../testing/holdExit';
 import {expectIconSize} from '../../testing/expectIconSize';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {InDialog, expectBackClosesInnerFirst} from '../../testing/menuInDialog';
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
+import {expectTextInside} from '../../testing/expectTextInside';
 import {narrow, narrowRtl} from './storyFrames';
 
 const options: MenuOption[] = [
@@ -61,8 +63,8 @@ const longOptions: MenuOption[] = [
   {key: 'copy', label: 'Copy link', icon: <Icon name="link" size={20} />, trailing: '⌘L'},
 ];
 /** A long label with a shortcut at 320dp: the label wraps, the shortcut keeps its width, and the row grows instead of clipping. */
-export const LongLabelNarrow: Story = {args: {options: longOptions}, decorators: [narrow]};
-export const LongLabelNarrowRtl: Story = {args: {options: longOptions}, decorators: [narrowRtl]};
+export const LongLabelNarrow: Story = {args: {options: longOptions}, decorators: [narrow], play: ({canvasElement}) => expectTextInside(canvasElement, '[role="menuitem"]')};
+export const LongLabelNarrowRtl: Story = {args: {options: longOptions}, decorators: [narrowRtl], play: ({canvasElement}) => expectTextInside(canvasElement, '[role="menuitem"]')};
 
 /** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
 export const StateLayers: Story = {
@@ -194,6 +196,28 @@ export const HardwareBackPassesFixedMenu: Story = {
     await canvas.findByRole('menu');
     await expect(pressHardwareBack()).toBe(true);
     await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+  },
+};
+
+/** Web: an open menu inside a Dialog that is leaving takes no pointer either: it leaves with the dialog. */
+export const InsideLeavingDialog: Story = {
+  ...HardwareBackPassesFixedMenu,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const item = await canvas.findByRole('menuitem', {name: /^Edit/});
+    const r = item.getBoundingClientRect();
+    const hit = () => item.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    await expect(hit()).toBe(true);
+    const hold = holdExit(Animated);
+    try {
+      pressHardwareBack();
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await waitFor(() => expect(hit()).toBe(false));
+      hold.release();
+      await waitFor(() => expect(item.isConnected).toBe(false));
+    } finally {
+      hold.restore();
+    }
   },
 };
 

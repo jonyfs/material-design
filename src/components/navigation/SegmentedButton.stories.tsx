@@ -2,6 +2,7 @@ import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
+import {expectTextInside} from '../../testing/expectTextInside';
 import {narrow, narrowRtl} from './storyFrames';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {View, Pressable, Text} from '../../rn';
@@ -188,8 +189,8 @@ const longSegments = [
   {key: 'custom', label: 'Custom range'},
 ];
 /** Four two-word segments at 320dp: segments shrink and their labels wrap, so the group never leaves the screen. */
-export const LongLabelsNarrow: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrow]};
-export const LongLabelsNarrowRtl: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrowRtl]};
+export const LongLabelsNarrow: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrow], play: ({canvasElement}) => expectTextInside(canvasElement, '[role="radio"]')};
+export const LongLabelsNarrowRtl: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrowRtl], play: ({canvasElement}) => expectTextInside(canvasElement, '[role="radio"]')};
 
 /** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
 export const StateLayers: Story = {
