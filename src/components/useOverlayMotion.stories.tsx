@@ -1,8 +1,7 @@
 import React from 'react';
-import {useWindowDimensions} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor, within} from 'storybook/test';
-import {Animated, View} from '../rn';
+import {Animated, View, useWindowDimensions} from '../rn';
 import {holdExit} from '../testing/holdExit';
 import {Button} from './buttons/Button';
 import {Dialog} from './collections/Dialog';
