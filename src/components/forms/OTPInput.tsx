@@ -3,6 +3,7 @@ import {denseFontScale, DENSE_MAX_FONT_SCALE} from '../../fontScale.js';
 import {View, Text, TextInput, Pressable, StyleSheet, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
+import {useAnnounce} from '../navigation/useAnnounce';
 import {cleanCode, caretHeight as caretHeightFor} from './otpCode.js';
 
 /**
@@ -52,6 +53,8 @@ export function OTPInput({
   const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = React.useState(false);
   const fired = React.useRef('');
+  /* iOS has no live regions: the error is spoken there when it appears. */
+  useAnnounce((error && errorText) || '');
 
   const clean = (t: string) => cleanCode(t, length, alphanumeric);
   const onText = (t: string) => {
