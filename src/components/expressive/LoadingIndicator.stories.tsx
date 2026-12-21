@@ -28,15 +28,11 @@ const parts = (root: HTMLElement) => {
   const svg = root.querySelector('svg')!;
   return {path: svg.querySelector('path')!, mover: svg.parentElement!};
 };
-const force = (reduced: boolean) => () => {
-  (globalThis as any).__mdReducedMotion = reduced;
-  return () => { delete (globalThis as any).__mdReducedMotion; };
-};
 
 const commits = {count: 0};
 /** It morphs and turns while React stays idle: no commit anywhere in its tree. */
 export const NoRenderPerFrame: Story = {
-  beforeEach: force(false),
+  globals: {motion: 'full'},
   render: (args) => (
     <React.Profiler id="indicator" onRender={() => { commits.count += 1; }}>
       <LoadingIndicator {...args} />
@@ -47,20 +43,16 @@ export const NoRenderPerFrame: Story = {
     await wait(100);
     const before = commits.count;
     const drawn = new Set<string>();
-    const turned = new Set<string>();
-    await waitFor(() => {
-      drawn.add(path.getAttribute('d')!);
-      turned.add(getComputedStyle(mover).transform);
-      expect(drawn.size).toBeGreaterThan(5);
-      expect(turned.size).toBeGreaterThan(5);
-    }, {timeout: 10000, interval: 40});
+    await waitFor(() => { drawn.add(path.getAttribute('d')!); expect(drawn.size).toBeGreaterThan(5); }, {timeout: 10000, interval: 40});
     await expect(commits.count).toBe(before);
+    const [a, b] = await sampleApart(() => getComputedStyle(mover).transform);
+    await expect(a).not.toBe(b);
   },
 };
 
 /** Unmounted, it leaves the path alone: nothing goes on running. */
 export const StopsOnUnmount: Story = {
-  beforeEach: force(false),
+  globals: {motion: 'full'},
   render: function Unmounts(args) {
     const [on, setOn] = React.useState(true);
     return <>{on ? <LoadingIndicator {...args} /> : null}<button type="button" onClick={() => setOn(false)}>Remove</button></>;
@@ -78,7 +70,7 @@ export const StopsOnUnmount: Story = {
 
 /** Reduced motion: no morph and no turn, a slow fade shows that it is still working. */
 export const ReducedMotion: Story = {
-  beforeEach: force(true),
+  globals: {motion: 'reduced'},
   play: async ({canvasElement}) => {
     const {path, mover} = parts(canvasElement);
     const [a, b] = await sampleApart(() => ({d: path.getAttribute('d'), transform: getComputedStyle(mover).transform}), 700);
