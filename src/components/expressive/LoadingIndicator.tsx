@@ -55,7 +55,7 @@ const webMotion = web ? StyleSheet.create({
 }) : null;
 
 /** The endless part: a turn, or a fade under reduced motion. Its children are never rendered again by it. */
-function Endless({reduced, children}: {reduced: boolean; children: React.ReactNode}) {
+function Endless({reduced, size, children}: {reduced: boolean; size: number; children: React.ReactNode}) {
   const phase = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
     if (web) return undefined;
@@ -66,12 +66,14 @@ function Endless({reduced, children}: {reduced: boolean; children: React.ReactNo
     loop.start();
     return () => loop.stop();
   }, [reduced, phase]);
-  if (webMotion) return <View style={reduced ? webMotion.pulse : webMotion.spin}>{children}</View>;
+  /* As large as the shape: stretched across a column, the turn would swing it around the middle of the row. */
+  const box = {width: size, height: size};
+  if (webMotion) return <View style={[box, reduced ? webMotion.pulse : webMotion.spin]}>{children}</View>;
   const style = reduced
     ? {opacity: phase.interpolate({inputRange: [0, 1], outputRange: [1, FADED]})}
     : {transform: [{rotate: phase.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']})}]};
   /* A new view when the mode changes: one that ran on the native driver keeps its last native transform. */
-  return <Animated.View key={reduced ? 'pulse' : 'spin'} style={style}>{children}</Animated.View>;
+  return <Animated.View key={reduced ? 'pulse' : 'spin'} style={[box, style]}>{children}</Animated.View>;
 }
 
 /** Writes `d` to the drawn path without a render. react-native-svg takes the props under `style` on the web. */
@@ -112,7 +114,7 @@ export function LoadingIndicator({size = 48, contained = false, color, accessibi
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       style={contained ? null : style}>
-      <Endless reduced={reduced}>
+      <Endless reduced={reduced} size={glyph}>
         <Svg width={glyph} height={glyph} viewBox={`0 0 ${glyph} ${glyph}`}>
           <Path ref={path} d={pointsToPath(points.current, glyph)} fill={tint} />
         </Svg>

@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor, within} from 'storybook/test';
+import {View} from '../../rn';
 import {sampleApart, wait} from '../../testing/motionProbe';
 import {LoadingIndicator} from './LoadingIndicator';
 
@@ -33,12 +34,17 @@ const commits = {count: 0};
 /** It morphs and turns while React stays idle: no commit anywhere in its tree. */
 export const NoRenderPerFrame: Story = {
   globals: {motion: 'full'},
-  render: (args) => (
-    <React.Profiler id="indicator" onRender={() => { commits.count += 1; }}>
-      <LoadingIndicator {...args} />
-    </React.Profiler>
-  ),
-  play: async ({canvasElement}) => {
+  render: function Counted(args) {
+    const [size, setSize] = React.useState(args.size);
+    return (
+      <React.Profiler id="indicator" onRender={() => { commits.count += 1; }}>
+        <LoadingIndicator {...args} size={size} />
+        <button type="button" onClick={() => setSize(64)}>Resize</button>
+      </React.Profiler>
+    );
+  },
+  parameters: {controls: {disable: true}},
+  play: async ({canvas, canvasElement, userEvent}) => {
     const {path, mover} = parts(canvasElement);
     await wait(100);
     const before = commits.count;
@@ -47,6 +53,26 @@ export const NoRenderPerFrame: Story = {
     await expect(commits.count).toBe(before);
     const [a, b] = await sampleApart(() => getComputedStyle(mover).transform);
     await expect(a).not.toBe(b);
+    /* The counter does count: a real change is a commit. */
+    await userEvent.click(canvas.getByRole('button', {name: 'Resize'}));
+    await expect(commits.count).toBeGreaterThan(before);
+    await expect(canvasElement.querySelector('svg')!.clientWidth).toBe(64);
+  },
+};
+
+/** It turns around its own centre wherever it is placed: the turning box is exactly the shape, also in a wide column. */
+export const TurnsInPlace: Story = {
+  render: (args) => (
+    <View style={{width: 320, gap: 16}}>
+      <LoadingIndicator {...args} />
+      <LoadingIndicator {...args} contained />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    for (const svg of canvasElement.querySelectorAll('svg')) {
+      const mover = svg.parentElement!;
+      await expect([mover.offsetWidth, mover.offsetHeight]).toEqual([svg.clientWidth, svg.clientHeight]);
+    }
   },
 };
 
