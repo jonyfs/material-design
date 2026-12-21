@@ -4,6 +4,7 @@ import {expect, waitFor, within} from 'storybook/test';
 import {Animated, View, Text, ScrollView} from '../../rn';
 import {Button} from '../buttons/Button';
 import {holdSprings} from '../../testing/holdSprings';
+import {wait} from '../../testing/motionProbe';
 import {webProps} from '../../webStyle';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {IconButton} from '../buttons/IconButton';
@@ -106,7 +107,17 @@ export const CollapsesOnAnimatedScroll: Story = {
       region.scrollTop = 60;
       await waitFor(() => expect(height()).toBe(92));
       await waitFor(() => expect(exposedHeading(canvasElement)).not.toBe(big));
-      await expect(renders).toBe(start + 1);
+      await expect(renders).toBeGreaterThan(start);
+    });
+    await step('and after it the bar follows the scroll without rendering again', async () => {
+      await wait(100); // React may render one update more than once: let it settle before counting
+      const settled = renders;
+      for (const top of [66, 74, 82]) {
+        region.scrollTop = top;
+        await waitFor(() => expect(height()).toBe(152 - top));
+      }
+      await wait(100);
+      await expect(renders).toBe(settled);
     });
     await step('at the end the bar is 64dp and stays there', async () => {
       region.scrollTop = 300;
