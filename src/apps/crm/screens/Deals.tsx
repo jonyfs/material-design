@@ -7,7 +7,7 @@ import {Button} from '../../../components/buttons/Button';
 import {Accordion} from '../../../components/collections/Accordion';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {List, ListItem} from '../../../components/collections/List';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt} from '../kit';
 import {crm, closeLabel, money0, OWNERS, COMPANIES, STAGE_LABEL, type CrmState, type Stage} from '../data';
 
@@ -29,7 +29,7 @@ export function Deals() {
         options={COMPANIES.map((c) => ({label: c, value: c}))} onChangeText={(t) => set({dealQuery: t})} onSelect={(o) => set({dealQuery: o.label})} />
       <Select label="Owner" value={s.dealOwner} placeholder="All owners" options={[{label: 'All owners', value: ''}, ...OWNERS.map((o) => ({label: o, value: o}))]} onChange={(v) => set({dealOwner: v})} />
       <Select label="Sort by" value={s.dealSort} options={SORTS} onChange={(v) => set({dealSort: v})} />
-      <SectionTitle>{`${crm.countLabel(rows.length, 'deal')} worth ${money0(total)}`}</SectionTitle>
+      <SectionTitle>{`${countLabel(rows.length, 'deal')} worth ${money0(total)}`}</SectionTitle>
       {groups.length === 0 ? (
         <EmptyState compact variant="noResults" headline="No deals match" body="Try another owner or clear the search."
           action={{label: 'Clear filters', onPress: () => set({dealQuery: '', dealOwner: ''})}} />
@@ -37,7 +37,7 @@ export function Deals() {
         <Accordion key={groups.map((g) => g.st).join()} multiple variant="separated" defaultOpen={[groups[0].st]}
           items={groups.map((g) => ({
             key: g.st, title: STAGE_LABEL[g.st],
-            supporting: `${crm.countLabel(g.items.length, 'deal')} · ${money0(g.items.reduce((a, d) => a + d.amount, 0))}`,
+            supporting: `${countLabel(g.items.length, 'deal')} · ${money0(g.items.reduce((a, d) => a + d.amount, 0))}`,
             content: (
               <List>
                 {g.items.map((d) => (

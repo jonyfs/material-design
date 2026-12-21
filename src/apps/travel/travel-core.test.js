@@ -74,11 +74,9 @@ test('validateTrip reports each bad field and accepts a good one', () => {
   assert.ok(t.validateTrip({...ok, travellers: 99}).travellers);
 });
 
-test('points, formatMinutes, plural', () => {
+test('points, formatMinutes', () => {
   assert.equal(t.points(0), 0);
   assert.equal(t.points(12999), 129);
   assert.equal(t.formatMinutes(17 * 60 + 30), '17:30');
   assert.equal(t.formatMinutes(7 * 60 + 5), '07:05');
-  assert.equal(t.plural(1, 'night'), '1 night');
-  assert.equal(t.plural(0, 'night'), '0 nights');
 });

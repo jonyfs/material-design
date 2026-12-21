@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../rn';
+import {countLabel} from '../../../_shared';
 import {useTheme} from '../../../../theme/ThemeContext';
 import {EmptyState} from '../../../../components/collections/EmptyState';
 import {TextField} from '../../../../components/forms/TextField';
@@ -43,7 +44,7 @@ export function Clients() {
           <View style={{flexGrow: 2, flexBasis: 360}}>
             <Block title={`${card.firstName} ${card.lastName}`}>
               <Tonal style={{gap: 8}}>
-                <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{`${history.doneCount} visits done, ${history.noShowCount} no-shows`}</Text>
+                <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{`${countLabel(history.doneCount, 'visit')} done, ${countLabel(history.noShowCount, 'no-show')}`}</Text>
                 <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{history.lastDoneAt ? `Last visit ${dayOf(history.lastDoneAt, s.tz)}` : 'No finished visit yet'}</Text>
               </Tonal>
               {history.visits.length === 0 ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>No visits on record.</Text> : null}

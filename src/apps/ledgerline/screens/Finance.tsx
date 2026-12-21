@@ -41,7 +41,7 @@ import {Stepper} from '../../../components/navigation/Stepper';
 import {BottomSheet} from '../../../components/sheets/BottomSheet';
 import {AppBarRow} from '../../../components/navigation/AppBarRow';
 import {ToggleFab} from '../../../components/buttons/ToggleFab';
-import {Grid, ScrubStrip} from '../../_shared';
+import {Grid, ScrubStrip, countLabel} from '../../_shared';
 import {sim, useSimView, useCtl, useL, useSim, type Sim} from '../store';
 import {CopyableText} from '../../../components/core/CopyableText';
 import {SpokenText} from '../../../components/core/SpokenText';
@@ -109,7 +109,7 @@ function Receivables() {
   const open = s.invoices.filter((i) => sim.isOpen(i)).sort((a, b) => a.due - b.due).slice(0, 12);
   return (
     <>
-      <Banner tone="info" icon="schedule">{`Open receivables ${usd(ar.total)} in ${ar.buckets.reduce((a, b) => a + b.count, 0)} invoices. The buckets always add up to the ledger balance.`}</Banner>
+      <Banner tone="info" icon="schedule">{`Open receivables ${usd(ar.total)} in ${countLabel(ar.buckets.reduce((a, b) => a + b.count, 0), 'invoice')}. The buckets always add up to the ledger balance.`}</Banner>
       <Grid minItem={320}>
         <Section title="Ageing">
           <DonutChart size={180} centerLabel="Open" centerValue={usdShort(ar.total)} slices={ar.buckets.filter((b) => b.amount > 0).map((b) => ({label: b.label, value: b.amount / 100}))} title="Receivables ageing" accessibilityLabel="Receivables by age bucket" />
@@ -188,7 +188,7 @@ function Invoices() {
         <View style={{minWidth: 180, flex: 1}}><Select label="Sort by" value={sort} onChange={setSort} options={[{label: 'Newest', value: 'new'}, {label: 'Amount', value: 'amount'}, {label: 'Due date', value: 'due'}]} /></View>
         <View>
           <SplitButton label={`Approve ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`} variant="tonal" open={menu} onToggle={() => setMenu(!menu)}
-            onPress={() => { if (!drafts.length) ctl.say('finance', 'No drafts to approve. Turn off auto-approval in the menu to review them yourself.'); else ctl.run('finance', (x) => drafts.reduce((r, d) => { const n = sim.approveInvoice(r.state, d.id); return n.ok ? n : r; }, {ok: true, state: x} as ReturnType<typeof sim.approveInvoice>), () => ({screen: 'finance', msg: `${drafts.length} invoices approved`})); }} />
+            onPress={() => { if (!drafts.length) ctl.say('finance', 'No drafts to approve. Turn off auto-approval in the menu to review them yourself.'); else ctl.run('finance', (x) => drafts.reduce((r, d) => { const n = sim.approveInvoice(r.state, d.id); return n.ok ? n : r; }, {ok: true, state: x} as ReturnType<typeof sim.approveInvoice>), () => ({screen: 'finance', msg: `${countLabel(drafts.length, 'invoice')} approved`})); }} />
           <Menu open={menu} onDismiss={() => setMenu(false)} accessibilityLabel="Approval options"
             options={[{key: 'one', label: 'Approve the oldest draft'}, {key: 'auto', label: s.settings.autoApprove ? 'Turn off auto-approval' : 'Turn on auto-approval'}]}
             onSelect={(k) => { setMenu(false); if (k === 'one' && drafts.length) approve(drafts[drafts.length - 1].id); else if (k === 'auto') ctl.set({sim: sim.setSetting(ctl.store.getState().sim, 'autoApprove', !s.settings.autoApprove).state}); }} />
@@ -225,14 +225,14 @@ function Bank() {
   const unmatched = s.bank.filter((b) => !b.matched).length;
   return (
     <>
-      <Banner tone={unmatched ? 'warning' : 'success'} title={unmatched ? `${unmatched} transactions to reconcile` : 'Everything is reconciled'}>Open a transaction to match it, or reconcile all in one step. The month cannot close with unmatched items.</Banner>
+      <Banner tone={unmatched ? 'warning' : 'success'} title={unmatched ? `${countLabel(unmatched, 'transaction')} to reconcile` : 'Everything is reconciled'}>Open a transaction to match it, or reconcile all in one step. The month cannot close with unmatched items.</Banner>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
         <Switch accessibilityLabel="Show matched transactions" value={all} onValueChange={setAll} />
         <Body>Show matched transactions</Body>
-        <Button variant="tonal" size="m" disabled={!unmatched} onPress={() => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${r.count ?? 0} transactions reconciled`}))}>Reconcile all</Button>
+        <Button variant="tonal" size="m" disabled={!unmatched} onPress={() => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${countLabel(r.count ?? 0, 'transaction')} reconciled`}))}>Reconcile all</Button>
       </View>
       <ToggleFab label="Bank tools" expanded={more} onExpandedChange={setMore} icon={<Icon name="account_balance" />} expandedIcon={<Icon name="close" />} />
-      {more ? <Banner tone="info" actions={[{label: 'Reconcile all', onPress: () => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${r.count ?? 0} transactions reconciled`}))}]}>Reconcile everything that arrived so far, or open a row to match it by hand.</Banner> : null}
+      {more ? <Banner tone="info" actions={[{label: 'Reconcile all', onPress: () => ctl.run('finance', (x) => sim.reconcileAll(x), (r) => ({screen: 'finance', msg: `${countLabel(r.count ?? 0, 'transaction')} reconciled`}))}]}>Reconcile everything that arrived so far, or open a row to match it by hand.</Banner> : null}
       <DataTable title="Bank feed" height={360} onRow={(r) => nav.push({screen: 'bank', params: {id: r.id}, title: String(r.id)})}
         columns={[{key: 'id', label: 'Id', width: 90}, {key: 'when', label: 'Time', width: 150}, {key: 'kind', label: 'Direction', width: 90}, {key: 'amount', label: 'Amount', render: 'number', currency: 'USD', width: 110}, {key: 'ref', label: 'Reference', width: 100}, {key: 'state', label: 'State', width: 100}]}
         rows={rows.map((b) => ({id: b.id, when: stamp(b.at), kind: b.kind === 'in' ? 'In' : 'Out', amount: b.amount / 100, ref: b.ref, state: b.matched ? 'Matched' : 'To match'}))} />
@@ -317,8 +317,8 @@ export function InvoiceDetail({route}: {route?: unknown}) {
         ) : null}
       </Section>
       <Accordion items={[
-        {key: 'je', title: 'Ledger impact', supporting: `${entries.length} entries`, content: entries.length ? <View style={{gap: 4}}>{entries.map((e) => <Muted key={e.id}>{`${e.id}: ${e.memo} (${e.lines.map((l) => `${l.acct} ${l.dr ? 'Dr' : 'Cr'} ${usd(l.dr || l.cr)}`).join(', ')})`}</Muted>)}</View> : <Muted>Nothing posted yet. Approve the invoice to post it.</Muted>},
-        {key: 'files', title: 'Attachments', supporting: `${files.length} files`, content: <FileUpload label="Attach a purchase order or a delivery note" files={files} multiple accept="application/pdf" maxSizeMB={5} onPick={() => setFiles([...files, {key: `f${files.length + 1}`, name: `delivery-note-${files.length + 1}.pdf`, size: 120000, status: 'done'}])} onRemove={(k) => setFiles(files.filter((f) => f.key !== k))} />},
+        {key: 'je', title: 'Ledger impact', supporting: countLabel(entries.length, 'entry', 'entries'), content: entries.length ? <View style={{gap: 4}}>{entries.map((e) => <Muted key={e.id}>{`${e.id}: ${e.memo} (${e.lines.map((l) => `${l.acct} ${l.dr ? 'Dr' : 'Cr'} ${usd(l.dr || l.cr)}`).join(', ')})`}</Muted>)}</View> : <Muted>Nothing posted yet. Approve the invoice to post it.</Muted>},
+        {key: 'files', title: 'Attachments', supporting: countLabel(files.length, 'file'), content: <FileUpload label="Attach a purchase order or a delivery note" files={files} multiple accept="application/pdf" maxSizeMB={5} onPick={() => setFiles([...files, {key: `f${files.length + 1}`, name: `delivery-note-${files.length + 1}.pdf`, size: 120000, status: 'done'}])} onRemove={(k) => setFiles(files.filter((f) => f.key !== k))} />},
         {key: 'hist', title: 'History', content: <Timeline events={[{key: 'i', title: 'Invoice created', time: stamp(inv.issued), status: 'done'}, ...(inv.approvedAt !== undefined ? [{key: 'a', title: 'Approved', time: stamp(inv.approvedAt), status: 'done' as const}] : [])]} />},
       ]} />
     </Page>

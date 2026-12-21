@@ -16,7 +16,7 @@ import {StackedAreaChart} from '../../../components/charts/StackedAreaChart';
 import {LineChart} from '../../../components/charts/LineChart';
 import {CirclePackChart} from '../../../components/charts/CirclePackChart';
 import {DataReadout} from '../../../components/futurist/DataReadout';
-import {Grid, ScreenScroll, SectionTitle, useAppNav, useAppState, type Route} from '../../_shared';
+import {Grid, ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel, type Route} from '../../_shared';
 import {Panel, Deco} from '../../_shared';
 import {L, TEAM, member, epicName, TODAY_DAY, type S} from '../data';
 
@@ -31,7 +31,7 @@ export function Timeline() {
       <SegmentedButton accessibilityLabel="Zoom" segments={[{key: 'month', label: 'First 5 weeks'}, {key: 'quarter', label: 'Quarter'}]} selected={[s.zoom]} onChange={(k) => k[0] && set({zoom: k[0] as S['zoom']})} />
       <Panel title="Milestones" summary={`${shown.length} of ${s.milestones.length} milestones in view.`}>
         <TimelineChart events={shown.map((m) => ({label: m.label, at: m.week, kind: 'milestone' as const}))} min={0} max={max} height={130}
-          ticks={Array.from({length: max + 1}, (_, i) => ({label: `W${i + 1}`, at: i})).filter((_, i) => i % (max > 6 ? 2 : 1) === 0)} title="Milestones by week" accessibilityLabel={`${shown.length} milestones across ${max + 1} weeks`} />
+          ticks={Array.from({length: max + 1}, (_, i) => ({label: `W${i + 1}`, at: i})).filter((_, i) => i % (max > 6 ? 2 : 1) === 0)} title="Milestones by week" accessibilityLabel={`${countLabel(shown.length, 'milestone')} across ${max + 1} weeks`} />
       </Panel>
       <SectionTitle>Epics</SectionTitle>
       {L.EPICS.map((e) => {
@@ -76,12 +76,12 @@ export function Reports() {
         <DataReadout label="Done" value={done} size="sm" accent="secondary" trend={{direction: b.actual[TODAY_DAY] <= b.ideal[TODAY_DAY] ? 'up' : 'down', label: b.actual[TODAY_DAY] <= b.ideal[TODAY_DAY] ? 'ahead of plan' : 'behind plan'}} />
         <DataReadout label="Open tasks" value={open.length} size="sm" accent="tertiary" />
       </Grid>
-      <Panel title="Burndown" summary={`${b.actual[TODAY_DAY]} points left on day ${TODAY_DAY}; the plan says ${b.ideal[TODAY_DAY].toFixed(1)}.`}>
+      <Panel title="Burndown" summary={`${countLabel(b.actual[TODAY_DAY], 'point')} left on day ${TODAY_DAY}; the plan says ${b.ideal[TODAY_DAY].toFixed(1)}.`}>
         <LineChart series={[{label: 'Plan', data: b.ideal.slice(0, TODAY_DAY + 1)}, {label: 'Actual', data: b.actual.slice(0, TODAY_DAY + 1)}]} labels={days.map((d) => `D${d}`)} height={190} distinguishBy="color+dash" title="Sprint burndown, points remaining"
-          accessibilityLabel={`Burndown: ${b.actual[TODAY_DAY]} points remain on day ${TODAY_DAY}, plan is ${b.ideal[TODAY_DAY].toFixed(1)}`} />
+          accessibilityLabel={`Burndown: ${countLabel(b.actual[TODAY_DAY], 'point remains', 'points remain')} on day ${TODAY_DAY}, plan is ${b.ideal[TODAY_DAY].toFixed(1)}`} />
       </Panel>
       <Panel title="Flow" summary="Done grows as tasks finish; the rest is spread over the open columns.">
-        <StackedAreaChart series={flow} labels={days.map((d) => `D${d}`)} height={190} title="Cumulative flow" accessibilityLabel={`Cumulative flow over ${days.length} days, ${done} points done`} />
+        <StackedAreaChart series={flow} labels={days.map((d) => `D${d}`)} height={190} title="Cumulative flow" accessibilityLabel={`Cumulative flow over ${days.length} days, ${countLabel(done, 'point')} done`} />
       </Panel>
       <Panel title="Where the points are" summary="Bubble size is story points."
         action={<SegmentedButton accessibilityLabel="Group by" segments={[{key: 'epic', label: 'Epic'}, {key: 'label', label: 'Label'}]} selected={[s.range]} onChange={(k) => k[0] && set({range: k[0] as S['range']})} />}>
@@ -103,7 +103,7 @@ export function Team() {
             const mine = s.tasks.filter((t) => t.assignee === m.id && t.status !== 'done');
             const load = mine.filter((t) => t.status === 'doing' || t.status === 'review').reduce((a, t) => a + t.points, 0);
             return (
-              <ListItem key={m.id} headline={m.name} supporting={`${mine.length} open tasks · ${load} of 13 points in flight`} leading={<Deco><Avatar name={m.name} size="m" /></Deco>}
+              <ListItem key={m.id} headline={m.name} supporting={`${countLabel(mine.length, 'open task')} · ${load} of 13 points in flight`} leading={<Deco><Avatar name={m.name} size="m" /></Deco>}
                 trailing={<Badge count={mine.length} label="open tasks" />} onPress={() => nav.push({screen: 'member', params: {id: m.id}, title: m.name})} />
             );
           })}
