@@ -6,7 +6,7 @@ import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {AppBarWithSearch, ExpandedFullScreenSearchBar} from './AppBarWithSearch';
 import {withHardwareBack} from '../../testing/hardwareBack';
-import {InDialog, expectBackClosesInnerFirst} from '../../testing/menuInDialog';
+import {InDialog, expectBackClosesInnerFirst, expectEscapeGestureCloses} from '../../testing/menuInDialog';
 import {narrow, narrowRtl} from './storyFrames';
 
 const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
@@ -69,4 +69,11 @@ export const HardwareBackClosesSearch: StoryObj<FlowArgs> = {
   beforeEach: withHardwareBack,
   render: () => <InDialog>{(open, close) => <ExpandedFullScreenSearchBar open={open} onClose={close} />}</InDialog>,
   play: ({canvasElement}) => expectBackClosesInnerFirst(canvasElement, {role: 'dialog', name: 'Search'}),
+};
+
+/** VoiceOver's escape gesture closes the expanded search, as Escape does. */
+export const EscapeGesture: StoryObj<FlowArgs> = {
+  parameters: {controls: {disable: true}},
+  render: () => <InDialog>{(open, close) => <ExpandedFullScreenSearchBar open={open} onClose={close} />}</InDialog>,
+  play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'dialog', name: 'Search'}),
 };

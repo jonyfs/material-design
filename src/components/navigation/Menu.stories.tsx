@@ -13,7 +13,7 @@ import {expectExitIsInert} from '../../testing/expectExitIsInert';
 import {holdExit} from '../../testing/holdExit';
 import {expectIconSize} from '../../testing/expectIconSize';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
-import {InDialog, expectBackClosesInnerFirst} from '../../testing/menuInDialog';
+import {InDialog, expectBackClosesInnerFirst, expectEscapeGestureCloses} from '../../testing/menuInDialog';
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 import {expectTextInside} from '../../testing/expectTextInside';
 import {narrow, narrowRtl} from './storyFrames';
@@ -254,5 +254,46 @@ export const ThemeShape: Story = {
   decorators: [(Story) => <OddCorners><Story /></OddCorners>],
   play: async ({canvasElement}) => {
     await expect(getComputedStyle(await within(canvasElement).findByRole('menu')).borderTopLeftRadius).toBe('6px');
+  },
+};
+
+/** VoiceOver's escape gesture closes the menu, as Escape does. */
+export const EscapeGesture: Story = {
+  parameters: {controls: {exclude: ['open']}},
+  render: (args) => <InDialog>{(open, close) => <Menu {...args} open={open} onDismiss={close} />}</InDialog>,
+  play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'menu', name: 'Actions'}),
+};
+
+/** Opened again while it still leaves: it is the same menu, fully usable, and Escape gives focus back to the trigger. */
+export const ReopenedWhileLeaving: Story = {
+  args: {onSelect: fn()},
+  parameters: {controls: {exclude: ['open']}},
+  render: function Render(args) {
+    const [open, setOpen] = React.useState(false);
+    return <><Button onPress={() => setOpen(true)}>Open</Button><Menu {...args} open={open} onDismiss={() => setOpen(false)} /></>;
+  },
+  play: async ({canvasElement, args}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open'});
+    trigger.focus();
+    trigger.click();
+    const menu = await canvas.findByRole('menu');
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(trigger).toHaveFocus();
+      trigger.click();
+      await waitFor(() => expect(canvas.getByRole('menu')).toBe(menu));
+    } finally {
+      hold.restore();
+    }
+    await waitFor(() => expect(getComputedStyle(menu).opacity).toBe('1'));
+    await waitFor(() => expect(canvas.getByRole('menuitem', {name: /Edit/})).toHaveFocus());
+    await userEvent.click(canvas.getByRole('menuitem', {name: /Copy/}));
+    await expect(args.onSelect).toHaveBeenCalledWith('copy');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(menu.isConnected).toBe(false));
+    await expect(trigger).toHaveFocus();
   },
 };

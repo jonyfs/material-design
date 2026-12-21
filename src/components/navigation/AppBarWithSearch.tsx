@@ -88,6 +88,7 @@ export function ExpandedFullScreenSearchBar({
   return (
     <View
       ref={surface}
+      onAccessibilityEscape={onClose}
       {...webProps({role: 'dialog', 'aria-modal': true, 'aria-label': l.search})}
       style={[styles.full, {backgroundColor: colors.surfaceContainerHigh}, style]}>
       <View style={styles.head}>

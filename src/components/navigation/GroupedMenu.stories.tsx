@@ -10,7 +10,7 @@ import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {expectExitIsInert} from '../../testing/expectExitIsInert';
 import {expectIconSize} from '../../testing/expectIconSize';
 import {withHardwareBack} from '../../testing/hardwareBack';
-import {InDialog, expectBackClosesInnerFirst} from '../../testing/menuInDialog';
+import {InDialog, expectBackClosesInnerFirst, expectEscapeGestureCloses} from '../../testing/menuInDialog';
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 import {expectTextInside} from '../../testing/expectTextInside';
 import {narrow, narrowRtl} from './storyFrames';
@@ -167,4 +167,11 @@ export const ThemeShape: Story = {
     await expect(corner(menu.querySelector('[role="menuitemradio"]')!)).toBe('14px');
     await expectStateLayers(menu.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[1]!, {radius: 14, programmaticFocus: true});
   },
+};
+
+/** VoiceOver's escape gesture closes the menu, as Escape does. */
+export const EscapeGesture: Story = {
+  parameters: {controls: {exclude: ['open']}},
+  render: (args) => <InDialog>{(open, close) => <GroupedMenu {...args} open={open} onDismiss={close} />}</InDialog>,
+  play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'menu', name: 'Menu'}),
 };

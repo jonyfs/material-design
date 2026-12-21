@@ -6,8 +6,8 @@ import {useOverlayMotion} from '../useOverlayMotion';
 /**
  * What `Menu` and `GroupedMenu` share about being open: motion, focus and dismissal.
  *
- * A menu is not a dialog: Tab leaves it (no trap), Escape and Android's back close it, focus goes back to the trigger.
- * All three need `onDismiss`. A menu without it is a fixed part of the page, so it must not register for back either: a
+ * A menu is not a dialog: Tab leaves it (no trap), Escape, Android's back and VoiceOver's
+ * escape gesture close it, focus goes back to the trigger. All of that needs `onDismiss`. A menu without it is a fixed part of the page, so it must not register for back either: a
  * surface that cannot be dismissed would keep the press from the Dialog around it (see `dismissStack`).
  *
  * `content` is what the menu shows, kept from the last open render: callers change it in the render that closes the
@@ -36,6 +36,11 @@ export function useMenuPresence<T>(open: boolean, onDismiss: (() => void) | unde
     mounted,
     content: last.current,
     motion: rise(8),
-    surfaceProps: {ref: surface, pointerEvents: open ? undefined : ('none' as const), 'aria-hidden': open ? undefined : true},
+    surfaceProps: {
+      ref: surface,
+      pointerEvents: open ? undefined : ('none' as const),
+      'aria-hidden': open ? undefined : true,
+      onAccessibilityEscape: dismissible ? onDismiss : undefined,
+    },
   };
 }
