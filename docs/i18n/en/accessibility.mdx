@@ -21,7 +21,25 @@ Accessibility is part of the definition of done for every component.
 
 ## Checking in Storybook
 
-The accessibility addon runs on every story. Switch the **Contrast** toolbar item and the **Mode**
-item to check each combination.
+The accessibility addon runs on every story and reports in the Accessibility panel. It only sees the
+combination on screen, so go through the toolbar and check:
+
+- **Theme**: text and icons stay readable in the brand palettes you ship, not only in the baseline one.
+- **Mode**: nothing disappears in dark. Look at borders, disabled states and shadows, which are faint there.
+- **Contrast**: medium and high make text and outlines stronger, while containers keep their color. Text that
+  is hard to read and never changes probably has a hard-coded color.
+- **Variant**: selected, error and status states are still told apart when the palette changes. In
+  Monochrome, look for the icon, text or shape that carries the meaning without color.
+- **Direction**: in right to left the layout mirrors, icons that point somewhere flip, and the arrow keys
+  follow what is on screen.
+- **Text scale**: at 1.5x and 2x no text is cut or overlaps, and controls grow with it. This zooms the whole
+  canvas, so it only approximates the system text size: check that on a device too.
+- **Motion**: with reduced motion nothing slides or scales. Fades and color changes may stay, and every
+  action still shows its result.
+- **Viewport**: at 320px wide the page never scrolls sideways and no control leaves the screen.
+
+Run the keyboard through each story as well: every control is reachable, in reading order, with a visible
+focus ring. The addon cannot judge that. `Theme/Color roles` lists the contrast ratio of every role pair for
+the theme, mode, contrast and variant you selected.
 
 <LanguageSwitcher locale="en" page="accessibility" />

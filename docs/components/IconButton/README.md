@@ -11,7 +11,7 @@ reader user rather than merely awkward.
 
 **`hitSlop` is doing real work.** The 40dp container is the visual size; the touch target has to be
 48dp, and RN does not pad it for you the way a padded web button does. The component sets hitSlop to
-close the gap without changing layout. Do not override it downward.
+close the gap without changing layout, and the vertical reach grows with the system text size. Do not override it downward.
 
 Only for actions whose icon is unambiguous. If it needs a tooltip to be understood, it needs a label,
 which means it is a Button.

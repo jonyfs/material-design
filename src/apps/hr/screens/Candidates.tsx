@@ -9,7 +9,7 @@ import {Rating} from '../../../components/forms/Rating';
 import {FileUpload} from '../../../components/forms/FileUpload';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {List, ListItem} from '../../../components/collections/List';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt, Face, Row} from '../kit';
 import {hr, JOBS, STAGE_LABEL, jobOf, type Candidate, type HrState} from '../data';
 
@@ -29,7 +29,7 @@ export function Candidates() {
         <Rating label="Minimum score" value={s.fMin} onChange={(v) => set({fMin: v === s.fMin ? 0 : v})} />
         <Txt c="onSurfaceVariant">{s.fMin ? `${s.fMin} and up` : 'Any'}</Txt>
       </Row>
-      <SectionTitle>{hr.countLabel(rows.length, 'candidate')}</SectionTitle>
+      <SectionTitle>{countLabel(rows.length, 'candidate')}</SectionTitle>
       {rows.length === 0 ? (
         <EmptyState compact variant="noResults" headline="No candidates match" body="Remove a skill or lower the minimum score."
           action={{label: 'Clear filters', onPress: () => set({fJob: '', fSkills: [], fMin: 0})}} />

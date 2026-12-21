@@ -7,6 +7,7 @@ import KeysModule from './keys';
 import ValidateModule from './validate';
 import SelectModule from './select-core';
 import GridModule from './grid-core';
+import CountModule from './count-core';
 
 const unwrap = <T,>(m: unknown): T => ((m as {default?: unknown}).default ?? m) as T;
 
@@ -62,3 +63,4 @@ export const grid = unwrap<{
   columnsForWidth(width: number, minItem: number, gap: number): number;
   itemLayout(width: number, minItem: number, gap: number): {ready: boolean; columns: number; itemWidth: number | null};
 }>(GridModule);
+export const {countLabel} = unwrap<{countLabel(n: number, singular: string, plural?: string): string}>(CountModule);
