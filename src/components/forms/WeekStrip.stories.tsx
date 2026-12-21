@@ -117,3 +117,13 @@ export const StateLayersSelected: Story = {
   args: {selected: '2030-01-17'},
   play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /17 January/}), {programmaticFocus: true}),
 };
+
+/** The row leaves room above and below for the focus ring, so it is drawn outside the item and replaces the browser outline. */
+export const FocusRingOutside: Story = {
+  play: async ({canvas}) => {
+    const item = canvas.getByRole('radio', {name: /15 January/});
+    await userEvent.keyboard('{Shift}');
+    item.focus();
+    await waitFor(() => expect(item.querySelector('[data-focus-ring]')).toHaveAttribute('data-focus-ring', 'outer-visible'));
+  },
+};

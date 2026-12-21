@@ -87,8 +87,9 @@ const styles = StyleSheet.create({
   /* Room for a two-line caption under every avatar. The captions fit on one line in the live DOM and
      wrap in the raster, and the horizontal ScrollView is `overflow-y: hidden` sized to one line, so
      the second line was cut ("First / f…"). Width 84 makes one line likely; minHeight makes two safe. */
-  row: {gap: 12, paddingVertical: 4, alignItems: 'flex-start'},
-  item: {width: 84, minHeight: 124, alignItems: 'center', gap: 4},
+  /* 6dp above and below: the ScrollView clips, and the focus ring reaches 5dp outside an item. */
+  row: {gap: 12, paddingVertical: 6, alignItems: 'flex-start'},
+  item: {width: 84, minHeight: 124, paddingVertical: 4, alignItems: 'center', gap: 4},
   ring: {borderWidth: 2, borderRadius: 34, padding: 2},
   any: {width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center'},
   center: {textAlign: 'center'},

@@ -121,3 +121,13 @@ export const UnavailableChoice: Story = {
 export const StateLayers: Story = {
   play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /Bruno/}), {radius: 12, programmaticFocus: true}),
 };
+
+/** The row leaves room above and below for the focus ring, so it is drawn outside the item and replaces the browser outline. */
+export const FocusRingOutside: Story = {
+  play: async ({canvas}) => {
+    const item = canvas.getByRole('radio', {name: /Bruno/});
+    await userEvent.keyboard('{Shift}');
+    item.focus();
+    await waitFor(() => expect(item.querySelector('[data-focus-ring]')).toHaveAttribute('data-focus-ring', 'outer-visible'));
+  },
+};

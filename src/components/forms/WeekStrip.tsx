@@ -89,7 +89,8 @@ export function WeekStrip({days = [], selected, onSelect, locale, accessibilityL
 }
 
 const styles = StyleSheet.create({
-  row: {gap: 6, paddingVertical: 4},
+  /* 6dp above and below: the ScrollView clips, and the focus ring reaches 5dp outside a day. */
+  row: {gap: 6, paddingVertical: 6},
   day: {width: 56, paddingVertical: 10, alignItems: 'center', gap: 2},
   dot: {width: 6, height: 6, borderRadius: 3, marginTop: 4},
 });
