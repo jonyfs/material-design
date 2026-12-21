@@ -78,6 +78,14 @@ const ratioMatchesPaint: Story['play'] = async ({canvas}) => {
 
 export const Default: Story = {play: ratioMatchesPaint};
 export const Dark: Story = {tags: ['!autodocs'], globals: {mode: 'dark'}, play: ratioMatchesPaint};
+export const BrandTheme: Story = {
+  tags: ['!autodocs'],
+  globals: {theme: 'periwinkle'},
+  play: async (context) => {
+    await ratioMatchesPaint(context);
+    await expect(context.canvas.getByText(/active theme \(Periwinkle, light/)).toBeVisible();
+  },
+};
 export const HighContrast: Story = {
   tags: ['!autodocs'],
   globals: {contrast: 'high'},
