@@ -117,7 +117,8 @@ export function BottomSheet({
     </Animated.View>
   );
 
-  if (!modal) return <View style={styles.anchor}>{sheet}</View>;
+  /* Leaving, a standard sheet takes no press either, so its action cannot run twice. */
+  if (!modal) return <View style={styles.anchor} pointerEvents={open ? undefined : 'none'}>{sheet}</View>;
   /* Leaving, the whole overlay is inert and hidden from assistive tech: no second press reaches an action
      or the scrim during the exit, and the surface no longer claims to be modal. */
   return (

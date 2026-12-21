@@ -291,3 +291,41 @@ export const CornerFromTheme: Story = {
     await expect(getComputedStyle(surface).borderTopLeftRadius).toBe('12px');
   },
 };
+
+/** A standard sheet that is leaving takes no press either: its action cannot run twice during the exit. */
+function StandardExitDemo() {
+  const [open, setOpen] = React.useState(true);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <ThemedText>{'action calls: ' + calls}</ThemedText>
+      <SideSheet variant="standard" open={open}>
+        <Button onPress={() => { setCalls((c) => c + 1); setOpen(false); }}>Apply</Button>
+      </SideSheet>
+    </Stage>
+  );
+}
+export const StandardExitIsInert: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <StandardExitDemo />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const action = await canvas.findByRole('button', {name: 'Apply'});
+    const hit = () => { // where it is now: the leaving sheet is parked half way out
+      const r = action.getBoundingClientRect();
+      return document.elementFromPoint(r.left + 8, r.top + r.height / 2);
+    };
+    await expect(action.contains(hit())).toBe(true);
+    const hold = holdExit(Animated);
+    try {
+      action.click();
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(action).toBeInTheDocument();
+      await expect(action.contains(hit())).toBe(false);
+      hold.release();
+      await waitFor(() => expect(canvas.queryByRole('button', {name: 'Apply'})).toBeNull());
+    } finally {
+      hold.restore();
+    }
+  },
+};

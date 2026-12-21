@@ -125,7 +125,7 @@ export const ExitIsInert: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[aria-hidden="true"][role="dialog"]')).toBeNull());
   },
 };
-/** Reduced motion: no exit animation, the dialog is gone on the next frame. */
+/** Reduced motion: the dialog fades out in place, without the drop, and then leaves the tree. */
 export const ExitMotionReduced: Story = {
   globals: {motion: 'reduced'},
   render: (args) => <Demo {...args} initialOpen />,
@@ -580,5 +580,29 @@ export const CornerFromTheme: Story = {
   play: async ({canvasElement}) => {
     const surface = await within(canvasElement).findByRole('dialog');
     await expect(getComputedStyle(surface).borderTopLeftRadius).toBe('12px');
+  },
+};
+
+/** Back while the dialog is still leaving is not its press any more: it goes on to the app or the system. */
+export const HardwareBackIgnoresExit: Story = {
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'actions']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <KeyboardDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open dialog'}));
+    await canvas.findByRole('dialog');
+    const hold = holdExit(Animated);
+    try {
+      await expect(pressHardwareBack()).toBe(true);
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(canvas.getByRole('dialog', {hidden: true})).toBeInTheDocument();
+      await expect(pressHardwareBack()).toBe(false);
+      await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+      hold.release();
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    } finally {
+      hold.restore();
+    }
   },
 };
