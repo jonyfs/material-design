@@ -1,9 +1,12 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
-import {shape} from '../../theme/tokens.js';
+import {View, Text, Pressable, StyleSheet, Platform, Animated} from '../../rn';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {useAnnounce} from '../navigation/useAnnounce';
+import {textOf} from '../navigation/screenReader.js';
 
 /**
  * Snackbar — a brief message at the edge of the screen, optionally with one action.
@@ -26,6 +29,10 @@ import {Icon} from '../core/Icon';
  *
  * Timing is the caller's. No internal timer: an auto-dismiss that a screen reader cannot outrun is an
  * accessibility failure, and whether this message should persist is something only the caller knows.
+ *
+ * Android and the web announce the message through the live region. iOS has none, so the message is spoken there each
+ * time the bar opens, also when it mounts open. That works for text children (strings, numbers, `Text`); any other
+ * element inside them keeps the bar silent on iOS, because its text cannot be known.
  */
 export interface SnackbarProps {
   open?: boolean;
@@ -41,22 +48,28 @@ export interface SnackbarProps {
   style?: object;
 }
 
+/* Web only. A single-line bar is as tall as its 48dp buttons, so an outward focus ring would leave the bar above and below
+   and vanish against the page (1.07:1). Clipping makes the shared ring go inside the button, where it reads 3:1. Device
+   builds draw no ring, and there clipping would remove the iOS shadow. */
+const CLIP_WEB = Platform.OS === 'web' ? {overflow: 'hidden'} as const : null;
+
 const styles = StyleSheet.create({
   anchor: {position: 'absolute', left: 0, right: 0, bottom: 16, alignItems: 'center', paddingHorizontal: 16},
-  surface: {width: '100%', maxWidth: 600, minWidth: 288, borderRadius: shape.extraSmall, paddingStart: 16, paddingEnd: 8, flexDirection: 'row', alignItems: 'center', gap: 8},
+  surface: {width: '100%', maxWidth: 600, minWidth: 288, paddingStart: 16, paddingEnd: 8, flexDirection: 'row', alignItems: 'center', gap: 8},
   single: {minHeight: 48},
   multi: {minHeight: 68, flexDirection: 'column', alignItems: 'stretch', paddingTop: 14, paddingBottom: 10},
   text: {flex: 1, paddingVertical: 12},
   trailing: {flexDirection: 'row', alignItems: 'center', gap: 4},
   multiTrailing: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4},
-  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: shape.extraSmall, justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, justifyContent: 'center'},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function Snackbar({
   open = true, children: liveChildren, action: liveAction, showClose: liveShowClose = false, closeLabel = 'Close', onDismiss, multiline: liveMultiline = false, inline = false, style,
 }: SnackbarProps) {
-  const {colors, elevation, typescale} = useTheme();
+  const {colors, elevation, shape, typescale} = useTheme();
+  const corner = shape.extraSmall;
   /* Callers clear the message and the action in the same render that closes the bar (`toast?.msg ?? ''`,
      the host's `current?.message`). Leaving, the bar keeps what it last showed while open, so the exit
      fades the message out instead of fading out an empty bar. */
@@ -67,6 +80,7 @@ export function Snackbar({
      element that mounts already holding its message is not a change. Closed, the same node stays as an
      empty status region. */
   const {mounted, rise} = useOverlayMotion(open);
+  useAnnounce(open ? textOf(liveChildren, [Text]) : '', {onMount: true});
   if (!mounted) return <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="none" />;
 
   const trailing = (action || showClose) ? (
@@ -76,8 +90,11 @@ export function Snackbar({
           onPress={action.onPress}
           accessibilityRole="button"
           accessibilityLabel={action.label}
-          style={styles.actionHit}>
-          <Text style={[typescale.labelLarge, {color: colors.inversePrimary}]}>{action.label}</Text>
+          style={[styles.actionHit, {borderRadius: corner}]}>
+          {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.inversePrimary} radius={corner} pressed={pressed} hovered={hovered} focused={focused} />
+            <Text style={[typescale.labelLarge, {color: colors.inversePrimary}]}>{action.label}</Text>
+          </>)}
         </Pressable>
       ) : null}
       {showClose ? (
@@ -86,7 +103,10 @@ export function Snackbar({
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
           style={styles.closeHit}>
-          <Icon name="close" color={colors.inverseOnSurface} />
+          {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.inverseOnSurface} radius={24} pressed={pressed} hovered={hovered} focused={focused} />
+            <Icon name="close" color={colors.inverseOnSurface} />
+          </>)}
         </Pressable>
       ) : null}
     </View>
@@ -98,8 +118,9 @@ export function Snackbar({
         style={[
           styles.surface,
           multiline ? styles.multi : styles.single,
-          {backgroundColor: colors.inverseSurface},
+          {backgroundColor: colors.inverseSurface, borderRadius: corner},
           elevation.level3,
+          CLIP_WEB,
           rise(16),
           style,
         ]}>

@@ -1,10 +1,13 @@
 import React from 'react';
-import {View, Animated} from '../../rn';
+import {View, Text, Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Snackbar} from './Snackbar';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {asIOS} from '../../testing/asIOS';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Collections/Snackbar',
@@ -110,5 +113,63 @@ export const CloseIsMaterialSymbol: Story = {
     const close = within(canvasElement).getByRole('button', {name: 'Close'});
     await expect(close.textContent).not.toContain('×');
     await expect(close.textContent).toContain('close');
+  },
+};
+
+const noop = () => {};
+/** Web: the action and the close button show the shared StateLayer: hover 0.08, keyboard focus 0.10 with a ring that reads 3:1, pressed 0.10. */
+export const ButtonStateLayers: Story = {
+  args: {showClose: true, onDismiss: noop, action: {label: 'Undo', onPress: noop}},
+  decorators: [(Story) => <View style={{padding: 24}}><Story /></View>],
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await step('action', () => expectStateLayers(canvas.getByRole('button', {name: 'Undo'})));
+    await step('close', () => expectStateLayers(canvas.getByRole('button', {name: 'Close'})));
+  },
+};
+/** The same checks in dark mode, where the bar is light: the ring is read against the inverse surface. */
+export const ButtonStateLayersDark: Story = {...ButtonStateLayers, globals: {mode: 'dark'}};
+
+function RoundShape({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, shape: {...theme.shape, extraSmall: 12}}}>{children}</ThemeContext.Provider>;
+}
+/** The corners come from the theme's `shape.extraSmall` (12 here), not from the static tokens. */
+export const ThemeShape: Story = {
+  args: {action: {label: 'Undo', onPress: noop}},
+  decorators: [(Story) => <RoundShape><Story /></RoundShape>],
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expect(getComputedStyle(canvas.getByRole('status').firstElementChild!).borderTopLeftRadius).toBe('12px');
+    await expect(getComputedStyle(canvas.getByRole('button', {name: 'Undo'})).borderTopLeftRadius).toBe('12px');
+  },
+};
+
+function AnnounceDemo() {
+  const [shown, setShown] = React.useState(false);
+  const [open, setOpen] = React.useState(true);
+  return (
+    <View style={{gap: 16}}>
+      <Button onPress={() => setShown(true)}>Mount</Button>
+      <Button onPress={() => setOpen((o) => !o)}>Toggle</Button>
+      {shown ? <Snackbar inline open={open}><Text>Draft {'discarded'}</Text></Snackbar> : null}
+    </View>
+  );
+}
+/** iOS has no live regions, so the message is spoken there: when the bar mounts already open, and again each time it opens. Android and the web keep the live region only. */
+export const SpokenOnIOS: Story = {
+  tags: ['!autodocs'],
+  render: () => <AnnounceDemo />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const press = (name: string) => userEvent.click(canvas.getByRole('button', {name}));
+    await asIOS(async (said) => {
+      await press('Mount');
+      await waitFor(() => expect(said).toEqual(['Draft discarded']));
+      await press('Toggle');
+      await expect(said).toHaveLength(1);
+      await press('Toggle');
+      await waitFor(() => expect(said).toEqual(['Draft discarded', 'Draft discarded']));
+    });
   },
 };

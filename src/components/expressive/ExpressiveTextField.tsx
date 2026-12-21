@@ -2,7 +2,8 @@ import React from 'react';
 import {View, Text, TextInput, StyleSheet, Platform, useParentBackground} from '../../rn';
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeProvider';
-import {fieldTones, withAlpha} from '../forms/TextField';
+import {fieldLayout, fieldTones, metrics, withAlpha} from '../forms/TextField';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * Expressive text field — the rounded, tonal treatment (M3 Expressive's roundedShape + tonalColors),
@@ -45,8 +46,8 @@ const styles = StyleSheet.create({
   root: {alignSelf: 'stretch'},
   box: {flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, gap: 12, position: 'relative'},
   fill: {position: 'absolute', top: 0, bottom: 0, left: 0, right: 0},
-  input: {flex: 1, fontSize: 16, lineHeight: 24},
-  supporting: {marginTop: 4, marginHorizontal: 16, fontSize: 12, lineHeight: 16},
+  input: {flex: 1},
+  supporting: {marginTop: 4, marginHorizontal: 16},
 });
 
 export function ExpressiveTextField({
@@ -54,7 +55,9 @@ export function ExpressiveTextField({
   shape: shapeVariant = 'rounded', tone = 'tonal', labelPosition = 'inside',
   leading, trailing, onChangeText, accessibilityLabel, labelBackground, required = false, style,
 }: ExpressiveTextFieldProps) {
-  const {colors, shape, motion} = useTheme() as any;
+  const {colors, shape, motion, typescale} = useTheme() as any;
+  const bodyLarge = metrics(typescale.bodyLarge);
+  const bodySmall = metrics(typescale.bodySmall);
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const inputRef = React.useRef<any>(null);
@@ -64,7 +67,8 @@ export function ExpressiveTextField({
   const t = fieldTones(colors, {focused, hovered: hover, error, disabled, outlined: labelPosition === 'cutout'});
   const active = t.label;
   const cutout = labelPosition === 'cutout';
-  const inside = labelPosition === 'inside' && !!label;
+  const {padTop, padBottom, floatTop, notchTop, restTop} = fieldLayout(bodyLarge, bodySmall, {inside: labelPosition === 'inside' && !!label});
+  useAnnounce(error ? errorText || supporting || '' : '');
   const notchBg = useParentBackground(boxRef, cutout && labelBackground == null, colors.surface);
 
   const radius = shapeVariant === 'rounded' ? shape.large : shape.extraSmall;
@@ -90,7 +94,7 @@ export function ExpressiveTextField({
   return (
     <View style={[styles.root, style]} aria-disabled={disabled || undefined}>
       {labelPosition === 'above' && label ? (
-        <Text style={{marginBottom: 4, marginHorizontal: 4, fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.label}}>
+        <Text style={[typescale.labelLarge, {marginBottom: 4, marginHorizontal: 4, color: t.label}]}>
           {label}{required ? ' *' : ''}
         </Text>
       ) : null}
@@ -114,9 +118,9 @@ export function ExpressiveTextField({
               style={[{position: 'absolute', start: 0, end: 0, pointerEvents: 'none', zIndex: 1},
                 floating
                   ? cutout
-                    ? {top: -8, fontSize: 12, lineHeight: 16, color: active, start: -4, end: undefined, maxWidth: '100%', paddingHorizontal: 4, backgroundColor: labelBackground ?? notchBg}
-                    : {top: 8, fontSize: 12, lineHeight: 16, color: active}
-                  : {top: 16, fontSize: 16, lineHeight: 24, color: disabled ? t.label : error ? colors.error : colors.onSurfaceVariant},
+                    ? {...bodySmall, top: notchTop, color: active, start: -4, end: undefined, maxWidth: '100%', paddingHorizontal: 4, backgroundColor: labelBackground ?? notchBg}
+                    : {...bodySmall, top: floatTop, color: active}
+                  : {...bodyLarge, top: restTop, color: disabled ? t.label : error ? colors.error : colors.onSurfaceVariant},
                 motionStyle]}>
               {label}{required ? ' *' : ''}
             </Text>
@@ -140,18 +144,18 @@ export function ExpressiveTextField({
             onChangeText={onChangeText}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={[styles.input, {color: t.text, paddingTop: inside ? 24 : 16, paddingBottom: inside ? 8 : 16}, inputFocusReset(Platform.OS === 'web'), inputCaret(Platform.OS === 'web', t.caret)]}
+            style={[styles.input, bodyLarge, {color: t.text, paddingTop: padTop, paddingBottom: padBottom}, inputFocusReset(Platform.OS === 'web'), inputCaret(Platform.OS === 'web', t.caret)]}
           />
         </View>
         {trailing}
       </View>
       {/* The live region is mounted with the field and the text arrives later: a region that appears together with
-          its content is not announced by most screen readers. */}
+          its content is not announced by most screen readers. iOS has no live regions: useAnnounce speaks the error there. */}
       <View accessibilityLiveRegion="polite">
         {error && errorText ? (
-          <Text style={[styles.supporting, {color: t.supporting}]}>{errorText}</Text>
+          <Text style={[styles.supporting, bodySmall, {color: t.supporting}]}>{errorText}</Text>
         ) : supporting ? (
-          <Text style={[styles.supporting, {color: t.supporting}]}>{supporting}</Text>
+          <Text style={[styles.supporting, bodySmall, {color: t.supporting}]}>{supporting}</Text>
         ) : null}
       </View>
     </View>

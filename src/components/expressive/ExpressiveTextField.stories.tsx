@@ -1,5 +1,9 @@
 import React from 'react';
-import {expect, userEvent, within} from 'storybook/test';
+import {View} from '../../rn';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {asIOS} from '../../testing/asIOS';
+import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ExpressiveTextField} from './ExpressiveTextField';
 import {Icon} from '../core/Icon';
@@ -61,5 +65,59 @@ export const LiveRegionMounted: Story = {
     const region = canvasElement.querySelector('[aria-live="polite"]');
     await expect(region).not.toBeNull();
     await expect(region?.textContent ?? '').toBe('');
+  },
+};
+
+/* A theme whose type differs from the defaults in every role the field uses. */
+function BigType({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const {bodyLarge, bodySmall, labelLarge} = theme.typescale;
+  const typescale = {
+    ...theme.typescale,
+    bodyLarge: {...bodyLarge, fontSize: 20, lineHeight: 28},
+    bodySmall: {...bodySmall, fontSize: 14, lineHeight: 20},
+    labelLarge: {...labelLarge, fontSize: 18, lineHeight: 26, fontWeight: '700' as const},
+  };
+  return <ThemeContext.Provider value={{...theme, typescale}}>{children}</ThemeContext.Provider>;
+}
+/** The value, the supporting line and the label in every position take their size from the theme (bodyLarge, bodySmall, labelLarge above the box), and the label's place follows the line heights. */
+export const ThemeTypeScale: Story = {
+  render: () => (
+    <View style={{gap: 24}}>
+      <ExpressiveTextField label="Inside at rest" supporting="Supporting line" />
+      <ExpressiveTextField label="Cutout at rest" labelPosition="cutout" />
+      <ExpressiveTextField label="Inside floating" value="Jane" />
+      <ExpressiveTextField label="Cutout floating" value="Jane" labelPosition="cutout" />
+      <ExpressiveTextField label="Label above" value="Jane" labelPosition="above" />
+    </View>
+  ),
+  decorators: [(Story) => <BigType><Story /></BigType>],
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const above = getComputedStyle(canvas.getByText('Label above'));
+    await expect([above.fontSize, above.lineHeight, above.fontWeight]).toEqual(['18px', '26px', '700']);
+    const input = getComputedStyle(canvas.getByRole('textbox', {name: 'Label above'}));
+    await expect([input.fontSize, input.lineHeight]).toEqual(['20px', '28px']);
+    const supporting = getComputedStyle(canvas.getByText('Supporting line'));
+    await expect([supporting.fontSize, supporting.lineHeight]).toEqual(['14px', '20px']);
+    await expectLabelLayout(canvasElement, 'Inside at rest', 'rest', 20, 28);
+    await expectLabelLayout(canvasElement, 'Cutout at rest', 'rest', 20, 28);
+    await expectLabelLayout(canvasElement, 'Inside floating', 'inside', 14, 20);
+    await expectLabelLayout(canvasElement, 'Cutout floating', 'notch', 14, 20);
+  },
+};
+
+/** iOS has no live regions, so an error that appears is spoken there. */
+export const ErrorSpokenOnIOS: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    return <ExpressiveTextField label="Code" value={value} onChangeText={setValue} supporting="Six digits" error={value === 'x'} errorText="Use digits only" />;
+  },
+  play: async ({canvasElement}) => {
+    await asIOS(async (said) => {
+      await userEvent.type(within(canvasElement).getByRole('textbox'), 'x');
+      await waitFor(() => expect(said).toEqual(['Use digits only']));
+    });
   },
 };
