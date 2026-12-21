@@ -130,7 +130,8 @@ export function VerticalSlider({
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{min, max, now: value, text: valueText}}
-      style={[styles.root, {height}, style]}>
+      /* Raised while the label shows, or whatever sits beside the slider would paint over it. */
+      style={[styles.root, {height}, active && !disabled ? {zIndex: 1} : null, style]}>
       {/* Disabled is the M3 tone, not a faded root (#210): active track and handle on-surface at 38%, the inactive
           track on-surface at 12% on its own layer above the active part, so the tones never stack. */}
       <View style={[styles.track, {backgroundColor: disabled ? 'transparent' : colors.secondaryContainer}]} pointerEvents="none">

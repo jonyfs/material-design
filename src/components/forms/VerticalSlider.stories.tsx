@@ -41,6 +41,11 @@ function Live(args: React.ComponentProps<typeof VerticalSlider>) {
   );
 }
 
+function Neighbour() {
+  const {colors, typescale} = useTheme();
+  return <View style={{flex: 1, padding: 12, backgroundColor: colors.surfaceContainerHigh}}><Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>Applies to every speaker in the living room, and to the kitchen when both are grouped.</Text></View>;
+}
+
 export const Default: Story = {render: (args) => <Live {...args} />};
 export const Stepped: Story = {args: {step: 20, value: 60}, render: (args) => <Live {...args} />};
 
@@ -97,5 +102,26 @@ export const ValueLabelWhilePressed: Story = {
     await waitFor(() => expect(labelOf(slider)).toHaveTextContent(/^\d+%$/));
     await userEvent.pointer({keys: '[/MouseLeft]', target: slider, coords});
     await waitFor(() => expect(labelOf(slider)).toBeNull());
+  },
+};
+
+/** A card beside the slider never covers the label: the slider is raised while the label shows, and only then. */
+export const ValueLabelOverNeighbour: Story = {
+  args: {value: 40, valueText: '40 percent'},
+  render: (args) => <View style={{flexDirection: 'row', gap: 16, alignItems: 'center'}}><VerticalSlider {...args} /><Neighbour /></View>,
+  play: async ({canvas, userEvent}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    /* The label is click-through, so hit testing cannot see it: let it be hit for this check. */
+    const labelOnTop = () => {
+      const label = labelOf(slider)!;
+      for (let n: HTMLElement = label; n !== slider; n = n.parentElement!) n.style.pointerEvents = 'auto';
+      const r = label.getBoundingClientRect();
+      return label.contains(document.elementFromPoint(r.right - 20, r.top + r.height / 2));
+    };
+    await userEvent.tab();
+    await waitFor(() => expect(labelOf(slider)).toHaveTextContent('40 percent'));
+    await waitFor(() => expect(labelOnTop()).toBe(true));
+    slider.blur();
+    await waitFor(() => expect(getComputedStyle(slider).zIndex).toBe('0'));
   },
 };
