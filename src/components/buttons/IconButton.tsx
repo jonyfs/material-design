@@ -6,6 +6,7 @@ import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {outlineStyles} from '../outlineTone.js';
+import {iconButtonCap} from './buttonSizes';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -78,8 +79,8 @@ export function IconButton({
       : {container: 'transparent', content: colors.onSurfaceVariant, border: colors.outline},
   };
   const skin = skins[variant] || skins.standard;
-  /* 4dp each side horizontally at most: icon buttons sit 8dp apart, so each takes half the gap and none steals. */
-  const slop = useSlop(size, size, {x: 4});
+  /* 4dp each side horizontally from 40dp up: icon buttons sit 8dp apart, so each takes half the gap and none steals. */
+  const slop = useSlop(size, size, iconButtonCap(size));
   const hasContainer = skin.container !== 'transparent';
 
   const glyph = selected && selectedIcon ? selectedIcon : icon;
@@ -112,8 +113,9 @@ export function IconButton({
       /* react-native-web drops accessibilityState. A toggle (one with a selected icon, or on now) publishes aria-pressed. */
       {...webProps(webAria({pressed: selectedIcon || selected ? selected : undefined, disabled: disabled || undefined}))}
       {...rest}
-      /* 40dp visual, 48dp touch. RN does not pad the target for you. */
-      hitSlop={Math.max(0, Math.round((48 - size) / 2))}
+      /* 40dp visual, 48dp touch, more at large text. RN does not pad the target for you. The web `TouchTarget` below
+         draws the same slop. */
+      hitSlop={disabled ? undefined : slop}
       style={({pressed}) => [
         styles.root,
         {
