@@ -260,7 +260,7 @@ export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, chi
       motion: {...tokens.motion, reduced: reducedMotion},
       variant: variant || 'tonalSpot',
       themeSlug: theme || null,
-      themeName: theme && allThemes[theme] ? allThemes[theme].name : 'Material Design 3',
+      themeName: theme && allThemes[theme] ? themeMeta[theme]?.name || theme : 'Material Design 3',
     };
   }, [theme, scheme, resolved, level, variant, seed, reducedMotion, engineReady]);
 

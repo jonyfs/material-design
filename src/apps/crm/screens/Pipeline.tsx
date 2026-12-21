@@ -3,7 +3,7 @@ import {View} from '../../../rn';
 import {FunnelChart} from '../../../components/charts/FunnelChart';
 import {Tabs} from '../../../components/navigation/Tabs';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Stat, Txt} from '../kit';
 import {DealCard, MoveSnack} from '../parts';
 import {crm, money0, STAGE_LABEL, type CrmState, type Stage} from '../data';
@@ -19,7 +19,7 @@ export function Pipeline() {
       <ScreenScroll>
         <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented companies and amounts.</Txt>
         <Grid minItem={150}>
-          <Stat label="Open pipeline" value={money0(open.reduce((a, d) => a + d.amount, 0))} hint={crm.countLabel(open.length, 'open deal')} />
+          <Stat label="Open pipeline" value={money0(open.reduce((a, d) => a + d.amount, 0))} hint={countLabel(open.length, 'open deal')} />
           <Stat label="Weighted forecast" value={money0(crm.weighted(s.deals))} hint="Amount times stage probability" />
           <Stat label="Win rate" value={`${crm.winRate(s.deals)}%`} hint="Won of closed deals" />
         </Grid>

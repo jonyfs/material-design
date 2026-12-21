@@ -10,7 +10,7 @@ import {TextField} from '../../../components/forms/TextField';
 import {Chip} from '../../../components/collections/Chip';
 import {Banner} from '../../../components/collections/Banner';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppState, countLabel} from '../../_shared';
 import {TOPICS, me, dayLabel} from '../data';
 import {Deco, Toast, type PawState} from '../ui';
 
@@ -47,7 +47,7 @@ export function Community() {
           <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
             <IconButton icon={<Icon name="favorite" filled={p.liked} />} accessibilityLabel={p.liked ? `Unlike post by ${p.author}` : `Like post by ${p.author}`}
               onPress={() => set({posts: s.posts.map((x) => (x.id === p.id ? {...x, liked: !x.liked, likes: x.likes + (x.liked ? -1 : 1)} : x))})} />
-            <Text style={[typescale.labelLarge, {color: colors.onSurfaceVariant}]}>{p.likes} likes · {p.replies} replies</Text>
+            <Text style={[typescale.labelLarge, {color: colors.onSurfaceVariant}]}>{countLabel(p.likes, 'like')} · {p.replies} replies</Text>
           </View>
         </Card>
       )) : <EmptyState icon="forum" headline="No posts in this topic" body="Be the first to share something." />}

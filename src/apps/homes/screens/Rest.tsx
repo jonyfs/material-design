@@ -16,7 +16,7 @@ import {Banner} from '../../../components/collections/Banner';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {LineChart} from '../../../components/charts/LineChart';
 import {DonutChart} from '../../../components/charts/DonutChart';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, countLabel, type Route} from '../../_shared';
 import {Txt, Row, Stat, Toast} from '../kit';
 import {SaveButton, SaveToast} from '../parts';
 import {homes, listings, listingOf, dayLabel, type HomesState} from '../data';
@@ -30,7 +30,7 @@ export function Saved() {
     <View style={{flex: 1, minHeight: 0}}>
       <ScreenScroll maxWidth={800}>
         <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented homes and prices.</Txt>
-        <SectionTitle>{homes.plural(items.length, 'saved home')}</SectionTitle>
+        <SectionTitle>{countLabel(items.length, 'saved home')}</SectionTitle>
         {items.length === 0 ? <EmptyState compact variant="empty" icon="favorite" headline="Nothing saved yet" body="Tap the heart on a home to keep it here." action={{label: 'Search homes', onPress: () => nav.select('search')}} /> : items.map((l) => (
           <Card key={l.id} variant="outlined" style={{padding: 16, gap: 4}}>
             <Row gap={8}>

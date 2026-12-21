@@ -17,7 +17,7 @@ import {Timeline} from '../../../components/collections/Timeline';
 import {Accordion} from '../../../components/collections/Accordion';
 import {Banner} from '../../../components/collections/Banner';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState, fixtures as f, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState, countLabel, fixtures as f, type Route} from '../../_shared';
 import {Txt, Row} from '../kit';
 import {travel, dests, destOf, usd, total, TAX_BP, FEE, type TravelState} from '../data';
 
@@ -36,7 +36,7 @@ export function Explore() {
       ) : (
         <>
           <Carousel label="Featured places" variant="multi-browse" items={list.map((d) => ({key: d.id, label: `${d.name}, ${usd(d.nightly)} a night`, media: <Placeholder seed={d.id} height={140} />}))} onSelect={(it) => plan(String(it.key))} />
-          <SectionTitle>{`${travel.plural(list.length, 'place')} to explore`}</SectionTitle>
+          <SectionTitle>{`${countLabel(list.length, 'place')} to explore`}</SectionTitle>
           <Grid minItem={260}>
             {list.map((d) => (
               <Card key={d.id} variant="outlined" style={{padding: 16, gap: 4}}>
@@ -77,7 +77,7 @@ export function NewTrip({route}: {route: Route}) {
       const base = dest.nightly * n * rooms;
       const tax = Math.round((base * TAX_BP) / 10000);
       const parts = [base, tax, FEE * n * rooms];
-      const booking = {id: `b${st.seq.booking + 1}`, tripId: id, kind: 'Stay' as const, title: `${dest.name} stay, ${travel.plural(n, 'night')}`, parts, inDays: Math.max(0, travel.nights('2026-06-15', form.start)), status: 'confirmed' as const, refunded: 0};
+      const booking = {id: `b${st.seq.booking + 1}`, tripId: id, kind: 'Stay' as const, title: `${dest.name} stay, ${countLabel(n, 'night')}`, parts, inDays: Math.max(0, travel.nights('2026-06-15', form.start)), status: 'confirmed' as const, refunded: 0};
       return {
         trips: [...st.trips, {id, destId: dest.id, name: form.name.trim(), start: form.start, end: form.end, travellers: form.travellers}], bookings: [...st.bookings, booking],
         wallet: {...st.wallet, USD: st.wallet.USD - price}, tx: [{id: `x${st.seq.tx + 1}`, label: booking.title, cents: -price, cur: 'USD' as const}, ...st.tx],
@@ -101,14 +101,14 @@ export function NewTrip({route}: {route: Route}) {
         <>
           <DatePicker range locale="en-US" value={form.start || undefined} rangeEnd={form.end || undefined} month={5} year={2026} isDayDisabled={(d) => (d < '2026-06-15' ? 'Past date' : null)}
             onChange={(sel) => setForm({...form, start: sel.start ?? '', end: sel.end ?? ''})} />
-          <Txt c={tried && stepErr ? 'error' : 'onSurfaceVariant'}>{n ? `${travel.plural(n, 'night')}: ${form.start} to ${form.end}` : stepErr && tried ? stepErr : 'Pick a start and an end date.'}</Txt>
+          <Txt c={tried && stepErr ? 'error' : 'onSurfaceVariant'}>{n ? `${countLabel(n, 'night')}: ${form.start} to ${form.end}` : stepErr && tried ? stepErr : 'Pick a start and an end date.'}</Txt>
         </>
       ) : null}
       {step === 2 ? <NumberStepper label="Travellers" min={1} max={9} value={form.travellers} onChange={(v) => setForm({...form, travellers: v})} /> : null}
       {step === 3 ? (
         <>
           <Txt t="titleMedium">{form.name}</Txt>
-          <Txt>{`${dest?.name}, ${travel.plural(n, 'night')}, ${travel.plural(form.travellers, 'traveller')} in ${travel.plural(rooms, 'room')}`}</Txt>
+          <Txt>{`${dest?.name}, ${countLabel(n, 'night')}, ${countLabel(form.travellers, 'traveller')} in ${countLabel(rooms, 'room')}`}</Txt>
           <Txt c="onSurfaceVariant">{`Price ${usd(price)} including tax and fees. Wallet balance ${usd(s.wallet.USD)}. Demo data.`}</Txt>
           {short ? <Banner tone="error" title="Not enough balance">Top up your wallet to book this stay.</Banner> : null}
         </>
@@ -128,7 +128,7 @@ export function Trips() {
   return (
     <View style={{flex: 1, minHeight: 0}}>
       <ScreenScroll maxWidth={720}>
-        <SectionTitle>{travel.plural(s.trips.length, 'trip')}</SectionTitle>
+        <SectionTitle>{countLabel(s.trips.length, 'trip')}</SectionTitle>
         {s.trips.length === 0 ? <EmptyState compact variant="empty" headline="No trips yet" action={{label: 'Explore places', onPress: () => nav.select('explore')}} /> : s.trips.map((t) => {
           const d = destOf(t.destId);
           const nn = travel.nights(t.start, t.end);
@@ -138,7 +138,7 @@ export function Trips() {
                 <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><MaterialShape size={48} /></View>
                 <View style={{flex: 1, minWidth: 140}}>
                   <Txt t="titleMedium">{t.name}</Txt>
-                  <Txt c="onSurfaceVariant">{`${d?.name} · ${travel.plural(nn, 'night')} · ${travel.plural(t.travellers, 'traveller')}`}</Txt>
+                  <Txt c="onSurfaceVariant">{`${d?.name} · ${countLabel(nn, 'night')} · ${countLabel(t.travellers, 'traveller')}`}</Txt>
                   <Txt t="bodySmall" c="onSurfaceVariant">{`${t.start} to ${t.end}`}</Txt>
                 </View>
               </Row>
@@ -171,7 +171,7 @@ export function TripDetail({route}: {route: Route}) {
     <ScreenScroll maxWidth={640}>
       <Placeholder seed={t.destId} height={120} />
       <Txt t="headlineSmall" role="header">{t.name}</Txt>
-      <Txt c="onSurfaceVariant">{`${d?.name} · ${t.start} to ${t.end} · ${travel.plural(travel.nights(t.start, t.end), 'night')}`}</Txt>
+      <Txt c="onSurfaceVariant">{`${d?.name} · ${t.start} to ${t.end} · ${countLabel(travel.nights(t.start, t.end), 'night')}`}</Txt>
       <Txt>{`Booked so far: ${usd(spent)}`}</Txt>
       <Row><Button variant="filled" size="m" onPress={() => { set({itTrip: t.id}); nav.select('itinerary'); }}>Open itinerary</Button></Row>
       <Accordion multiple defaultOpen={['plan']} items={[
