@@ -110,7 +110,7 @@ export const CollapsesOnAnimatedScroll: Story = {
       await expect(renders).toBeGreaterThan(start);
     });
     await step('and after it the bar follows the scroll without rendering again', async () => {
-      await wait(100); // React may render one update more than once: let it settle before counting
+      await wait(100); // the swap has been seen to render the bar twice, for one stage change: count after it settles
       const settled = renders;
       for (const top of [66, 74, 82]) {
         region.scrollTop = top;

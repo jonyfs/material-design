@@ -15,7 +15,7 @@ import {
  * never disagree with the content.
  *
  * Pass an `Animated.Value` driven by `Animated.event` for content that scrolls: the height and the
- * cross-fade follow it without a render, and the bar renders only where a title or the tint changes over.
+ * cross-fade follow it without rendering this component, which renders only where a title or the tint changes over.
  * Use `useNativeDriver: false`: the height is layout, which the native driver cannot animate. A number
  * works too, and renders the bar each time it changes.
  *

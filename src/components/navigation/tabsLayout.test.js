@@ -16,7 +16,7 @@ test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and st
  * What guards the Tabs indicator, and what it cannot catch.
  *
  * The indicator's WHOLE style comes from `indicatorStyle` (pure). These tests pin its result: a logical `start`, never
- * `left`/`right`, mirrored in RTL. node:test cannot render Tabs (no react-test-renderer), so a regression that bypasses the
+ * `left`/`right`, mirrored in RTL. Tabs adds one transform to it, `indicatorTravel`, pinned here as the identity at rest. node:test cannot render Tabs (no react-test-renderer), so a regression that bypasses the
  * builder inside Tabs.tsx is caught only by (a) the last test, a token check that Tabs.tsx uses `indicatorStyle` outside
  * comments (aliasing and line breaks tolerated) and has no `left:` key, and (b) the web stories IndicatorUnderTab*, which
  * measure the real indicator in LTR and in an RTL frame. Limits, stated plainly: on web a physical `left` equals `start` in

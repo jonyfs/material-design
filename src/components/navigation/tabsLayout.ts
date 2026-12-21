@@ -36,7 +36,8 @@ export function indicatorPosition(o: {x: number; width: number; barWidth: number
 
 /**
  * The COMPLETE style of the active indicator: shape, logical `start` offset (never `left`/`right`) and colour. Tabs applies exactly
- * this object to the indicator and adds nothing positional, so the unit tests on its result are the guard.
+ * this object to the indicator, and the only thing it adds is the `indicatorTravel` transform, which is the identity at rest,
+ * so the unit tests on the two results are the guard.
  */
 export function indicatorStyle(o: {x: number; width: number; barWidth: number; variant: 'primary' | 'secondary'; rtl: boolean; color: string}) {
   return {
