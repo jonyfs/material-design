@@ -170,14 +170,10 @@ async function openAndWatch(canvas: any, userEvent: any) {
     window.setTimeout = real;
   }
 }
-const force = (reduced: boolean) => () => {
-  (globalThis as any).__mdReducedMotion = reduced;
-  return () => { delete (globalThis as any).__mdReducedMotion; };
-};
 
 /** The item nearest the FAB comes first, each next one 40ms later, fading and rising. */
 export const Staggered: Story = {
-  beforeEach: force(false),
+  globals: {motion: 'full'},
   render: (args) => <Live {...args} />,
   play: async ({canvas, userEvent}) => {
     const {delays, moved} = await openAndWatch(canvas, userEvent);
@@ -189,7 +185,7 @@ export const Staggered: Story = {
 
 /** Reduced motion: the same stagger, fading only. */
 export const StaggeredReducedMotion: Story = {
-  beforeEach: force(true),
+  globals: {motion: 'reduced'},
   render: (args) => <Live {...args} />,
   play: async ({canvas, userEvent}) => {
     const {delays, moved} = await openAndWatch(canvas, userEvent);

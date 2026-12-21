@@ -98,14 +98,10 @@ const token = (t: {damping: number; stiffness: number; mass: number}) => {
   const {stiffness, damping} = toRNSpring(t);
   return {stiffness, damping};
 };
-const force = (reduced: boolean) => () => {
-  (globalThis as any).__mdReducedMotion = reduced;
-  return () => { delete (globalThis as any).__mdReducedMotion; };
-};
 
 /** The shape and the colour each run on their theme spring, and the state layer keeps the container's radius. */
 export const MorphsOnTheThemeSprings: Story = {
-  beforeEach: force(false),
+  globals: {motion: 'full'},
   render: (args) => <Live {...args} />,
   play: async ({canvas, userEvent}) => {
     const host = canvas.getByRole('button', {name: 'Create'});
@@ -116,7 +112,7 @@ export const MorphsOnTheThemeSprings: Story = {
 
 /** Reduced motion: the shape and the glyph jump, the colour keeps its spring. */
 export const ReducedMotionKeepsTheColour: Story = {
-  beforeEach: force(true),
+  globals: {motion: 'reduced'},
   render: (args) => <Live {...args} />,
   play: async ({canvas, userEvent}) => {
     const host = canvas.getByRole('button', {name: 'Create'});
