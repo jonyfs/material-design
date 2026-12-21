@@ -1,7 +1,7 @@
 import React, {useLayoutEffect, useRef, useState} from 'react';
-import {View, StyleSheet, Platform} from '../rn';
+import {View, Animated, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
-import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, compositeOver, parseColor, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, pickRingColorAcross, ringBackdrops, cornerStyle, compositeOver, parseColor, ringFitsInClip, isTranslationOnly, clipRadii, clipsByMaskOrRect} from './stateLayer-core.js';
 
 /* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
    react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
@@ -28,6 +28,14 @@ const RING_EXTENT = RING_WIDTH + RING_OFFSET;
 /* When the focused day has a selected day directly above or below it, the ring hugs the day (offset 0) and a 1dp surface band follows it, so the
    ring never touches that day's fill: the gap is 4dp between day shapes, and 3dp of ring plus 1dp of band fill it exactly. */
 const GAP_WIDTH = 1;
+
+const radiiOf = (cs) => clipRadii([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]);
+
+/** `radius` plus `by`, for a number and for an Animated node alike. A percentage string cannot grow and stays as it is. */
+const plus = (by) => (r) => (typeof r === 'number' ? r + by : typeof r === 'object' ? Animated.add(r, by) : r);
+
+/** An Animated.View only when a radius is an Animated node: a number renders the plain View it always did. */
+const boxFor = (corners) => (Object.values(corners).some((r) => typeof r === 'object') ? Animated.View : View);
 
 /**
  * Conservative on purpose. The outward ring is trusted only when nothing between the host and the root could clip or distort it:
@@ -57,7 +65,7 @@ function isRisky(host) {
       const b = n.getBoundingClientRect();
       const pad = {left: b.left + n.clientLeft, top: b.top + n.clientTop, right: b.left + n.clientLeft + n.clientWidth, bottom: b.top + n.clientTop + n.clientHeight};
       /* A percentage or elliptical radius is not one number of pixels: risky, not guessed. */
-      const radius = clipRadius([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius]);
+      const radius = radiiOf(cs);
       if (radius === null || !ringFitsInClip(ring, pad, radius)) return true;
     }
   }
@@ -66,31 +74,46 @@ function isRisky(host) {
   return r.left - RING_EXTENT < 0 || r.top - RING_EXTENT < 0 || r.right + RING_EXTENT > window.innerWidth || r.bottom + RING_EXTENT > window.innerHeight;
 }
 
-/** What the ring is read against: outward it is the surface around the host, inset it is the host's own fill. `known` is false over an image or gradient. */
-function backdropOf(start) {
+/** What an inset ring is read against: the host's own fill, over its ancestors as far as the first opaque one. */
+function fillOf(host) {
   const chain = [];
-  let known = true;
-  for (let n = start; n; n = n.parentElement) {
-    const cs = getComputedStyle(n);
-    chain.push(cs.backgroundColor);
-    /* A background-image above the first opaque colour is a surface this cannot sample. */
-    if (cs.backgroundImage !== 'none') known = false;
-    if (parseColor(cs.backgroundColor)[3] === 1) break;
+  for (let n = host; n; n = n.parentElement) {
+    const {backgroundColor} = getComputedStyle(n);
+    chain.push(backgroundColor);
+    if (parseColor(backgroundColor)[3] === 1) break;
   }
-  return {color: chain.reduceRight((under, c) => compositeOver(c, under), [255, 255, 255, 1]), known};
+  return chain.reduceRight((under, c) => compositeOver(c, under), [255, 255, 255, 1]);
+}
+
+/** What the outward ring `el` around `host` is read against (see `ringBackdrops`). */
+function around(host, el) {
+  const layers = [];
+  for (let n = host.parentElement; n; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    const image = cs.backgroundImage !== 'none';
+    if (!image && parseColor(cs.backgroundColor)[3] === 0) continue;
+    /* The browser paints the background of <html> or <body> over the whole canvas, past the element's own box. */
+    const canvas = n === document.body || n === document.documentElement;
+    layers.push({box: canvas ? null : n.getBoundingClientRect(), radii: radiiOf(cs) ?? [0, 0, 0, 0], color: cs.backgroundColor, image});
+  }
+  const r = host.getBoundingClientRect();
+  const box = {left: r.left - RING_EXTENT, top: r.top - RING_EXTENT, right: r.right + RING_EXTENT, bottom: r.bottom + RING_EXTENT};
+  return ringBackdrops({box, radii: radiiOf(getComputedStyle(el)) ?? [0, 0, 0, 0]}, layers);
 }
 
 /**
  * The M3 keyboard focus ring: 3dp, `secondary`, drawn 2dp OUTSIDE the focused box (so its backdrop is the surrounding
- * surface, not the host's fill). It is decided each time it shows (this component mounts on each keyboard focus) and again on
- * window resize and on scroll of the window or of any scrollable ancestor while it is shown (passive listeners, removed on blur).
+ * surface, not the host's fill). It is decided each time it shows (this component mounts on each keyboard focus) and again, while it is
+ * shown, when the window resizes, when the window or a scrollable ancestor scrolls, and when the host or an ancestor is restyled (a sheet
+ * that slides in under the focused control). Everything it listens to goes on blur.
  * While shown the host carries an inline `z-index: 1` so a neighbour never paints over the ring. A consumer overlay that overlaps a
  * focused host and sits at `z-index: auto` is therefore covered by the host; give such an overlay a z-index of 1 or more.
  * Outward only where `isRisky` finds nothing that could clip or distort it; otherwise an inset ring on the host's own fill, with the
- * browser outline kept as well. The colour is `secondary` when that reaches 3:1 on the backdrop, else the first theme role that does.
+ * browser outline kept as well. The colour is `secondary` when that reaches 3:1 on everything the ring lies on, else the first theme role
+ * that does. Where no role does (the ring leaves a dark bar for a light page) the ring goes inset too, on the host's own fill.
  * The focused host is raised above its siblings so a neighbour never paints over the ring.
  */
-function FocusRing({colors, radius, gap = false}) {
+function FocusRing({colors, radius, corners, gap = false}) {
   const ref = useRef(null);
   const [look, setLook] = useState({mode: 'pending', color: colors.secondary, border: [0, 0, 0, 0], surface: colors.surface});
   useLayoutEffect(() => {
@@ -102,11 +125,12 @@ function FocusRing({colors, radius, gap = false}) {
     const measure = () => {
       const hs = getComputedStyle(host);
       const border = [hs.borderTopWidth, hs.borderRightWidth, hs.borderBottomWidth, hs.borderLeftWidth].map(parseFloat);
-      const risky = isRisky(host);
-      const back = backdropOf(risky ? host : host.parentElement);
-      const mode = risky ? 'inset' : back.known ? 'outer-visible' : 'unknown';
-      const color = pickRingColor(back.color, colors);
-      const surface = `rgb(${back.color[0]}, ${back.color[1]}, ${back.color[2]})`;
+      const backs = isRisky(host) ? null : around(host, el);
+      const across = backs && pickRingColorAcross(backs.map((b) => b.color), colors);
+      const mode = !across ? 'inset' : backs.every((b) => b.known) ? 'outer-visible' : 'unknown';
+      const fill = across ? backs[0].color : fillOf(host);
+      const color = across || pickRingColor(fill, colors);
+      const surface = `rgb(${fill[0]}, ${fill[1]}, ${fill[2]})`;
       setLook((l) => (l.mode === mode && l.color === color && l.surface === surface && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border, surface}));
     };
     measure();
@@ -114,16 +138,31 @@ function FocusRing({colors, radius, gap = false}) {
        edge of the container, which the browser outline then has to cover. The listeners live exactly as long as the ring (it mounts on keyboard
        focus and unmounts on blur), are passive, and are removed here. `scroll` does not bubble, so each scrollable ancestor gets its own. */
     const scrollers = [];
+    /* An entrance (a sheet sliding in) moves the host with a style on itself or an ancestor: `Animated` writes it inline on every frame, and a
+       CSS transition or animation reports its end. Observing costs nothing while nothing moves; one measure a frame while something does. */
+    let frame = 0;
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    };
+    const restyled = new MutationObserver(later);
+    const styles = {attributes: true, attributeFilter: ['style', 'class']};
+    restyled.observe(host, styles);
     for (let n = host.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+      restyled.observe(n, styles);
       const cs = getComputedStyle(n);
       if (/(auto|scroll|overlay)/.test(cs.overflowX + cs.overflowY)) scrollers.push(n);
     }
     scrollers.push(window);
     const opts = {passive: true};
     window.addEventListener('resize', measure);
+    const ends = ['transitionend', 'animationend'];
+    for (const t of ends) document.addEventListener(t, later, opts);
     for (const t of scrollers) t.addEventListener('scroll', measure, opts);
     return () => {
+      cancelAnimationFrame(frame);
+      restyled.disconnect();
       window.removeEventListener('resize', measure);
+      for (const t of ends) document.removeEventListener(t, later);
       for (const t of scrollers) t.removeEventListener('scroll', measure, opts);
       host.style.zIndex = prevZ;
     };
@@ -135,20 +174,24 @@ function FocusRing({colors, radius, gap = false}) {
   const band = gap && look.mode === 'outer-visible';
   const e = band ? RING_WIDTH : RING_EXTENT;
   const pos = (o) => inset ? {top: 0, right: 0, bottom: 0, left: 0} : {top: -(o + bt), right: -(o + br), bottom: -(o + bb), left: -(o + bl)};
+  const ringCorners = cornerStyle(radius, corners, inset ? undefined : plus(e));
+  const Ring = boxFor(ringCorners);
+  const bandCorners = cornerStyle(radius, corners, plus(e + GAP_WIDTH));
+  const Band = boxFor(bandCorners);
   return (
     <>
       {band ? (
-        <View
+        <Band
           pointerEvents="none"
           {...{dataSet: {focusGap: look.surface}}}
-          style={{position: 'absolute', ...pos(e + GAP_WIDTH), borderWidth: GAP_WIDTH, borderColor: look.surface, borderRadius: radius + e + GAP_WIDTH}}
+          style={{position: 'absolute', ...pos(e + GAP_WIDTH), borderWidth: GAP_WIDTH, borderColor: look.surface, ...bandCorners}}
         />
       ) : null}
-      <View
+      <Ring
         ref={ref}
         pointerEvents="none"
         {...{dataSet: {focusRing: look.mode}}}
-        style={{position: 'absolute', ...pos(e), borderWidth: RING_WIDTH, borderColor: look.color, borderRadius: inset ? radius : radius + e}}
+        style={{position: 'absolute', ...pos(e), borderWidth: RING_WIDTH, borderColor: look.color, ...ringCorners}}
       />
     </>
   );
@@ -166,30 +209,43 @@ function FocusRing({colors, radius, gap = false}) {
  * — which matters, because on iOS `overflow: 'hidden'` and `shadow*` on the same View cancel out and
  * the elevation disappears.
  *
+ * `radius` is a number, or an Animated value or interpolation when the host's own radius animates; the layer and the ring then follow it
+ * without a render. An animated radius runs on the JS driver: a layout style cannot be on the native one.
+ *
+ * `corners` is for a host whose corners are not all alike (a split button's halves, a sheet against the window edge): pass the style that
+ * sets them, for example `corners={{borderTopEndRadius: 8, borderBottomEndRadius: 8}}` or the host's whole `style`. Any corner radius in
+ * it wins over `radius`, as it does on the host, and everything else in it is ignored.
+ *
  * Not exported as a design-system component (it is machinery, not a primitive), just shared.
  *
  * Typed here, in JSDoc, so TypeScript callers see the real contract: every prop is optional — the
  * hosts pass no `style`, and `hovered`/`focused` are undefined off the web.
  *
- * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, radius?: number, ringGap?: boolean,
+ * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, ringGap?: boolean,
+ *   radius?: number | import('react-native').Animated.Value | import('react-native').Animated.AnimatedInterpolation<number>,
+ *   corners?: import('react-native').StyleProp<import('react-native').ViewStyle>,
  *   style?: import('react-native').StyleProp<import('react-native').ViewStyle>}} props
  */
-export function StateLayer({color, pressed, hovered, focused, radius = 0, style, ringGap = false}) {
+export function StateLayer({color, pressed, hovered, focused, radius = 0, corners, style, ringGap = false}) {
   const {colors, state} = useTheme();
   const mode = {isWeb: Platform.OS === 'web', keyboard: modality.keyboard};
   const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, mode);
   /* The 0.10 layer alone is about 1.1:1 against its surroundings: the keyboard cue is the ring (see FocusRing). */
   const ring = showsFocusRing({focused, pressed}, mode);
   if (!opacity && !ring) return null;
+  /* Corners in `style` shape the layer, so the ring follows them too. */
+  const uneven = corners || style ? StyleSheet.flatten([style, corners]) : undefined;
+  const shape = cornerStyle(radius, uneven);
+  const Layer = boxFor(shape);
   const layer = opacity ? (
-    <View
+    <Layer
       pointerEvents="none"
       style={[
         StyleSheet.absoluteFill,
         /* `radius`, not 'inherit'. React Native takes numbers for borderRadius and has no CSS
            keyword support — 'inherit' is silently ignored on device, which would leave a square
            overlay sitting on top of every rounded button. The caller passes its own radius. */
-        {backgroundColor: color || colors.onSurface, opacity, borderRadius: radius},
+        {backgroundColor: color || colors.onSurface, opacity, ...shape},
         style,
       ]}
     />
@@ -198,7 +254,7 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, style,
   return (
     <>
       {layer}
-      <FocusRing colors={colors} radius={radius} gap={ringGap} />
+      <FocusRing colors={colors} radius={radius} corners={uneven} gap={ringGap} />
     </>
   );
 }

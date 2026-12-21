@@ -1,7 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
-import {state} from '../../theme/tokens.js';
 import {Icon} from '../core/Icon';
 import {webProps} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
@@ -36,14 +35,15 @@ export interface ChipProps {
 }
 
 const styles = StyleSheet.create({
-  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: CHIP_HEIGHT, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '100%'},
+  chip: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: CHIP_HEIGHT, paddingHorizontal: 12, alignSelf: 'flex-start', maxWidth: '100%'},
   label: {flexShrink: 1},
   content: {flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0},
-  disabledSkin: {position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, borderRadius: 8},
+  disabledSkin: {position: 'absolute', top: 0, start: 0, end: 0, bottom: 0},
 });
 
 export function Chip({variant = 'assist', label, icon, selected = false, disabled = false, onPress, onClose, removeLabel, touchSlop = 4, style}: ChipProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, state, typescale} = useTheme();
+  const corner = {borderRadius: shape.small};
   /* Web target. `touchSlop` caps the vertical reach so wrapped rows never overlap (see `touchSlop` above). Width is
      already past the minimum. A 1dp border sits inside the absolute child's origin, so it passes `border` too. */
   const slop = useSlop(48, CHIP_HEIGHT, {y: touchSlop});
@@ -64,18 +64,18 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
     ? (filled ? null : {borderWidth: 1, borderColor: 'transparent'})
     : filled ? {backgroundColor: colors.secondaryContainer} : {borderWidth: 1, borderColor: colors.outline};
   const disabledSkin = disabled ? (
-    <View pointerEvents="none" style={[styles.disabledSkin, filled ? {backgroundColor: colors.onSurface} : {borderWidth: 1, borderColor: colors.onSurface}, {opacity: state.disabledContainer}]} />
+    <View pointerEvents="none" style={[styles.disabledSkin, corner, filled ? {backgroundColor: colors.onSurface} : {borderWidth: 1, borderColor: colors.onSurface}, {opacity: state.disabledContainer}]} />
   ) : null;
   const content = disabled ? {opacity: state.disabledContent} : null;
   if (variant === 'input' && onClose) {
     return (
-      <View style={[styles.chip, skin, style]}>
+      <View style={[styles.chip, corner, skin, style]}>
         {disabledSkin}
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} onLayout={(e) => setLabelW(e.nativeEvent.layout.width)}
           accessibilityState={sem.state} {...webProps({'aria-pressed': sem.pressed})}
-          hitSlop={labelSlop} style={[{flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, flexShrink: 1}, content]}>
+          hitSlop={labelSlop} style={[{flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1}, corner, content]}>
           {({pressed, hovered, focused}: PressState) => (<>
-          <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+          <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={shape.small} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
           {disabled ? null : <TouchTarget slop={labelSlop} />}
           {icon ? <Icon name={icon} size={18} color={filled ? colors.onSecondaryContainer : colors.primary} /> : null}
           <Text {...chipLabelProps()} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
@@ -103,11 +103,12 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       hitSlop={slop}
       style={[
         styles.chip,
+        corner,
         skin,
         style,
       ]}>
       {({pressed, hovered, focused}: PressState) => (<>
-      <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={8} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+      <StateLayer color={filled ? colors.onSecondaryContainer : colors.onSurface} radius={shape.small} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
       {disabledSkin}
       {disabled ? null : <TouchTarget slop={slop} border={filled ? 0 : 1} />}
       <View style={[styles.content, content]}>

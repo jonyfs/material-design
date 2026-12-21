@@ -47,34 +47,117 @@ export function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const RING_ROLES = ['secondary', 'onSurface', 'inverseOnSurface', 'surface', 'inverseSurface', 'primary'];
+const worstContrast = (color, backdrops) => Math.min(...backdrops.map((b) => contrastRatio(color, b)));
+
 /**
- * The colour of the keyboard focus ring for a given backdrop: M3's `secondary` where it reaches 3:1 (WCAG 1.4.11),
- * else the first theme role that does, else the best of them. `colors` is the theme's role map.
+ * The colour of the keyboard focus ring where it crosses several backdrops: M3's `secondary` where it reaches 3:1 (WCAG 1.4.11)
+ * on all of them, else the first theme role that does, else `null`. `colors` is the theme's role map.
  */
+export function pickRingColorAcross(backdrops, colors) {
+  return RING_ROLES.map((k) => colors[k]).find((c) => c && worstContrast(c, backdrops) >= 3) ?? null;
+}
+
+/** The same for one backdrop, but never `null`: when no role reaches 3:1 the best of them. */
 export function pickRingColor(backdrop, colors) {
-  const roles = ['secondary', 'onSurface', 'inverseOnSurface', 'surface', 'inverseSurface', 'primary'].map((k) => colors[k]).filter(Boolean);
-  const ok = roles.find((c) => contrastRatio(c, backdrop) >= 3);
-  return ok ?? roles.reduce((best, c) => (contrastRatio(c, backdrop) > contrastRatio(best, backdrop) ? c : best));
+  const ok = pickRingColorAcross([backdrop], colors);
+  if (ok) return ok;
+  return RING_ROLES.map((k) => colors[k]).filter(Boolean).reduce((best, c) => (contrastRatio(c, backdrop) > contrastRatio(best, backdrop) ? c : best));
+}
+
+/** Is a point inside a box with the given corner radii (top left, top right, bottom right, bottom left)? A `null` box is the page canvas. */
+function boxHolds({box, radii}, x, y) {
+  if (!box) return true;
+  if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false;
+  const most = Math.min(box.right - box.left, box.bottom - box.top) / 2;
+  const [tl, tr, br, bl] = radii.map((r) => Math.min(r, most));
+  const cut = (r, cx, cy, sx, sy) => (x - cx) * sx > 0 && (y - cy) * sy > 0 && (x - cx) ** 2 + (y - cy) ** 2 > r ** 2;
+  return !(cut(tl, box.left + tl, box.top + tl, -1, -1) || cut(tr, box.right - tr, box.top + tr, 1, -1)
+    || cut(br, box.right - br, box.bottom - br, 1, 1) || cut(bl, box.left + bl, box.bottom - bl, -1, 1));
+}
+
+/** The middle of each side and of each corner arc of a rounded box grown by `by`. */
+function edgePoints({box, radii}, by) {
+  const l = box.left - by;
+  const t = box.top - by;
+  const r = box.right + by;
+  const b = box.bottom + by;
+  const most = Math.min(r - l, b - t) / 2;
+  /* From the corner of a square to the middle of its arc, on each axis. */
+  const [tl, tr, br, bl] = radii.map((v) => Math.min(Math.max(0, v + by), most) * (1 - Math.SQRT1_2));
+  return [
+    [(l + r) / 2, t], [(l + r) / 2, b], [l, (t + b) / 2], [r, (t + b) / 2],
+    [l + tl, t + tl], [r - tr, t + tr], [r - br, b - br], [l + bl, b - bl],
+  ];
+}
+
+/* Just outside the ring's outer edge, and in the 2dp gap inside its 3dp stroke: what the ring is read against. */
+const RING_SAMPLES = [1.5, -4];
+
+/**
+ * What an outward ring is read against: the distinct colours behind the points around it, each with whether it is `known` (no image
+ * or gradient under that point). `ring` is the ring's outer box with its corner radii. `layers` are the host's ancestors, innermost
+ * first, as `{box, radii, color, image}`; a `null` box is the page canvas. An ancestor counts only at the points it really covers: the
+ * ring may leave it (a 48dp button in a 48dp bar), and then the ring is read against whatever lies further out. Only ancestors are
+ * seen: a surface under the ring that is not one of them (a sibling, a scrim) is not.
+ */
+export function ringBackdrops(ring, layers) {
+  const seen = new Map();
+  for (const [x, y] of RING_SAMPLES.flatMap((by) => edgePoints(ring, by))) {
+    const chain = [];
+    let known = true;
+    for (const layer of layers) {
+      if (!boxHolds(layer, x, y)) continue;
+      chain.push(layer.color);
+      /* A background-image above the first opaque colour is a surface this cannot sample. */
+      if (layer.image) known = false;
+      if (parseColor(layer.color)[3] === 1) break;
+    }
+    const color = chain.reduceRight((under, c) => compositeOver(c, under), [255, 255, 255, 1]);
+    seen.set(`${color} ${known}`, {color, known});
+  }
+  return [...seen.values()];
+}
+
+const LOGICAL = ['borderTopStartRadius', 'borderTopEndRadius', 'borderBottomStartRadius', 'borderBottomEndRadius'];
+const PHYSICAL = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'];
+
+/**
+ * The corner styles of the layer and the ring. `corners` is the host's own style (or part of it): any corner radius in it wins over
+ * `radius`, as it does on the host. `grow` maps each radius (the ring sits outside the host, so its corners are larger).
+ * With uneven corners all four are written out, in the same logical or physical keys the caller used: a `borderRadius` next to them
+ * is expanded by react-native-web, and an update of it alone (an animated radius) would then paint over the caller's corners.
+ */
+export function cornerStyle(radius, corners, grow = (v) => v) {
+  const base = corners?.borderRadius ?? radius;
+  const given = (keys) => keys.some((k) => corners?.[k] != null);
+  const families = [PHYSICAL, LOGICAL].filter(given);
+  if (!families.length) return {borderRadius: grow(base)};
+  const out = {};
+  families.forEach((keys, i) => {
+    /* Both families at once: the first writes all four corners, the second only its own. */
+    for (const k of keys) if (i === 0 || corners[k] != null) out[k] = grow(corners[k] ?? base);
+  });
+  return out;
 }
 
 /**
  * Does the ring's outer box survive a clipping ancestor? `clip` is the ancestor's PADDING box (overflow clips there, inside
- * its border), `radius` the largest corner radius of that clip (the padding box is rounded like the border box, so a corner
- * of the ring that lies outside the arc is cut). Boxes are {left, top, right, bottom}. Touching an edge is not cut.
+ * its border), `radius` its corner radius: one number, or four in CSS order (top left, top right, bottom right, bottom left). The
+ * padding box is rounded like the border box, so a corner of the ring that lies outside its arc is cut. Boxes are {left, top, right, bottom}. Touching an edge is not cut.
  */
 export function ringFitsInClip(ring, clip, radius) {
   const e = 0.5;
   if (ring.left < clip.left - e || ring.top < clip.top - e || ring.right > clip.right + e || ring.bottom > clip.bottom + e) return false;
-  if (!(radius > 0)) return true;
-  const r = radius;
-  /* [ring corner x, y, arc centre x, y, direction toward the clip corner on each axis] */
+  const [tl, tr, br, bl] = Array.isArray(radius) ? radius : [radius, radius, radius, radius];
+  /* [arc radius, ring corner x, y, arc centre x, y, direction toward the clip corner on each axis] */
   const corners = [
-    [ring.left, ring.top, clip.left + r, clip.top + r, -1, -1],
-    [ring.right, ring.top, clip.right - r, clip.top + r, 1, -1],
-    [ring.left, ring.bottom, clip.left + r, clip.bottom - r, -1, 1],
-    [ring.right, ring.bottom, clip.right - r, clip.bottom - r, 1, 1],
+    [tl, ring.left, ring.top, clip.left + tl, clip.top + tl, -1, -1],
+    [tr, ring.right, ring.top, clip.right - tr, clip.top + tr, 1, -1],
+    [br, ring.right, ring.bottom, clip.right - br, clip.bottom - br, 1, 1],
+    [bl, ring.left, ring.bottom, clip.left + bl, clip.bottom - bl, -1, 1],
   ];
-  return corners.every(([x, y, cx, cy, sx, sy]) => (x - cx) * sx <= 0 || (y - cy) * sy <= 0 || (x - cx) ** 2 + (y - cy) ** 2 <= (r + e) ** 2);
+  return corners.every(([r, x, y, cx, cy, sx, sy]) => !(r > 0) || (x - cx) * sx <= 0 || (y - cy) * sy <= 0 || (x - cx) ** 2 + (y - cy) ** 2 <= (r + e) ** 2);
 }
 
 /**
@@ -93,20 +176,19 @@ export function isTranslationOnly(transform) {
 }
 
 /**
- * One number for the four computed corner radii of a clip, or `null` when that is not honest: `parseFloat('50%')` reads a percentage as
- * pixels and takes the first value of an elliptical `10px 200px`. Only plain px values are trusted (the largest wins); anything else is
+ * The four computed corner radii of a box in px, in the order given, or `null` when that is not honest: `parseFloat('50%')` reads a
+ * percentage as pixels and takes the first value of an elliptical `10px 200px`. Only plain px values are trusted; anything else is
  * risky and the caller demotes the ring to inset.
  */
-export function clipRadius(values) {
-  let max = 0;
+export function clipRadii(values) {
+  const out = [];
   for (const v of values) {
     const s = (v ?? '').trim();
-    if (s === '') continue;
-    const m = /^(\d+(?:\.\d+)?)px$/.exec(s);
+    const m = /^(\d+(?:\.\d+)?)px$/.exec(s || '0px');
     if (!m) return null;
-    max = Math.max(max, parseFloat(m[1]));
+    out.push(parseFloat(m[1]));
   }
-  return max;
+  return out;
 }
 
 /** A mask (it hides paint without overflow) or the legacy `clip` (only applies to an absolutely positioned box) cuts the ring somewhere this cannot measure. `cs` is a computed style. */

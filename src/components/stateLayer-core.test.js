@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadius, clipsByMaskOrRect, parseColor} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadii, clipsByMaskOrRect, parseColor, cornerStyle, ringBackdrops, pickRingColorAcross} from './stateLayer-core.js';
 
-test('clipRadius: the largest px radius, or null when a corner is a percentage or elliptical (not safe to reduce to one number)', () => {
-  assert.equal(clipRadius(['0px', '0px', '0px', '0px']), 0);
-  assert.equal(clipRadius(['4px', '24px', '0px', '8.5px']), 24);
-  assert.equal(clipRadius(['', undefined, '0px', '0px']), 0, 'missing values read as no radius');
-  assert.equal(clipRadius(['50%', '50%', '50%', '50%']), null, 'a percentage is not pixels');
-  assert.equal(clipRadius(['10px 200px', '10px 200px', '10px 200px', '10px 200px']), null, 'elliptical: two values');
-  assert.equal(clipRadius(['10px', '10px', '10px', '5%']), null, 'one risky corner is enough');
-  assert.equal(clipRadius(['calc(10px + 5%)', '0px', '0px', '0px']), null);
+test('clipRadii: the px radius of each corner, or null when a corner is a percentage or elliptical (not safe to reduce to one number)', () => {
+  assert.deepEqual(clipRadii(['0px', '0px', '0px', '0px']), [0, 0, 0, 0]);
+  assert.deepEqual(clipRadii(['4px', '24px', '0px', '8.5px']), [4, 24, 0, 8.5]);
+  assert.deepEqual(clipRadii(['', undefined, '0px', '0px']), [0, 0, 0, 0], 'missing values read as no radius');
+  assert.equal(clipRadii(['50%', '50%', '50%', '50%']), null, 'a percentage is not pixels');
+  assert.equal(clipRadii(['10px 200px', '10px 200px', '10px 200px', '10px 200px']), null, 'elliptical: two values');
+  assert.equal(clipRadii(['10px', '10px', '10px', '5%']), null, 'one risky corner is enough');
+  assert.equal(clipRadii(['calc(10px + 5%)', '0px', '0px', '0px']), null);
 });
 
 test('clipsByMaskOrRect: a mask image or a legacy clip on an absolutely positioned box is a clip the ring cannot rely on', () => {
@@ -52,6 +52,68 @@ test('ringFitsInClip: a rounded clip cuts a ring whose corner lies outside the a
   assert.equal(ringFitsInClip(box(10, 10, 40, 30), clip, 24), true, 'corner point (10,10) is inside it');
   assert.equal(ringFitsInClip(box(60, 0, 120, 30), clip, 24), true, 'along the top edge, past the arc');
   assert.equal(ringFitsInClip(box(176, 76, 195, 95), clip, 24), false, 'bottom-right arc');
+});
+
+test('ringFitsInClip: each corner is judged by its own radius (a side sheet rounds only the two corners off the window edge)', () => {
+  /* top left, top right, bottom right, bottom left */
+  const sheet = [28, 0, 0, 28];
+  assert.equal(ringFitsInClip(box(160, 3, 197, 40), clip, sheet), true, 'next to the square top-right corner');
+  assert.equal(ringFitsInClip(box(3, 3, 40, 40), clip, sheet), false, 'inside the rounded top-left arc');
+  assert.equal(ringFitsInClip(box(160, 60, 197, 97), clip, sheet), true, 'square bottom right');
+  assert.equal(ringFitsInClip(box(3, 60, 40, 97), clip, sheet), false, 'rounded bottom left');
+});
+
+test('cornerStyle: one radius stays one borderRadius', () => {
+  assert.deepEqual(cornerStyle(16), {borderRadius: 16});
+  assert.deepEqual(cornerStyle(16, undefined, (v) => v + 5), {borderRadius: 21});
+  assert.deepEqual(cornerStyle(16, {backgroundColor: 'red', width: 4}), {borderRadius: 16}, 'other style keys are ignored');
+  assert.deepEqual(cornerStyle(16, {borderRadius: 4}), {borderRadius: 4});
+});
+
+test('cornerStyle: uneven corners fall back to the base radius, in the caller\'s own logical or physical keys, and grow one by one', () => {
+  assert.deepEqual(cornerStyle(28, {borderTopEndRadius: 8, borderBottomEndRadius: 8}),
+    {borderTopStartRadius: 28, borderTopEndRadius: 8, borderBottomStartRadius: 28, borderBottomEndRadius: 8});
+  assert.deepEqual(cornerStyle(0, {borderTopLeftRadius: 28, borderTopRightRadius: 28}, (v) => v + 5),
+    {borderTopLeftRadius: 33, borderTopRightRadius: 33, borderBottomLeftRadius: 5, borderBottomRightRadius: 5});
+  assert.deepEqual(cornerStyle(28, {borderTopEndRadius: undefined}), {borderRadius: 28}, 'an undefined corner is no corner');
+  assert.equal(cornerStyle(28, {borderTopLeftRadius: 0}).borderTopLeftRadius, 0, 'zero is a radius');
+});
+
+/* A 48 tall button (100..180 x 100..148) in a bar that ends with it above and below: the Snackbar's geometry. */
+const RING = {box: box(95, 95, 185, 153), radii: [9, 9, 9, 9]};
+const DARK = '#322f35';
+const PAGE = '#fef7ff';
+const page = {box: null, radii: [0, 0, 0, 0], color: PAGE, image: false};
+const colorsOf = (list) => list.map((b) => b.color.slice(0, 3).map(Math.round).join()).sort();
+
+test('ringBackdrops: an ancestor counts only where the ring lies over it', () => {
+  const bar = {box: box(20, 100, 300, 148), radii: [4, 4, 4, 4], color: DARK, image: false};
+  assert.deepEqual(colorsOf(ringBackdrops(RING, [bar, page])), ['254,247,255', '50,47,53'], 'the ring crosses out of the bar');
+  const big = {...bar, box: box(20, 20, 300, 248)};
+  assert.deepEqual(colorsOf(ringBackdrops(RING, [big, page])), ['50,47,53'], 'the ring stays inside');
+  const elsewhere = {...bar, box: box(400, 400, 500, 500)};
+  assert.deepEqual(colorsOf(ringBackdrops(RING, [elsewhere, page])), ['254,247,255'], 'an ancestor the host left is not behind the ring');
+});
+
+test('ringBackdrops: a rounded ancestor does not back the ring outside its arc', () => {
+  const round = {box: box(90, 90, 190, 158), radii: [34, 34, 34, 34], color: DARK, image: false};
+  assert.deepEqual(colorsOf(ringBackdrops({...RING, radii: [5, 5, 5, 5]}, [round, page])), ['254,247,255', '50,47,53']);
+});
+
+test('ringBackdrops: translucent layers composite, and an image under the ring is unknown unless something opaque covers it', () => {
+  const tint = {box: null, radii: [0, 0, 0, 0], color: 'rgba(0, 0, 0, 0.5)', image: false};
+  assert.deepEqual(colorsOf(ringBackdrops(RING, [tint, {...page, color: '#ffffff'}])), ['128,128,128']);
+  const photo = {...page, color: 'rgba(0, 0, 0, 0)', image: true};
+  assert.equal(ringBackdrops(RING, [photo, page]).some((b) => !b.known), true);
+  assert.equal(ringBackdrops(RING, [page, photo]).every((b) => b.known), true);
+});
+
+const LIGHT = {secondary: '#625b71', onSurface: '#1d1b20', inverseOnSurface: '#f5eff7', surface: '#fef7ff', inverseSurface: '#322f35', primary: '#6750a4'};
+
+test('pickRingColorAcross: one colour at 3:1 on every backdrop, or null when no role manages it', () => {
+  assert.equal(pickRingColorAcross([PAGE, '#e6e0e9'], LIGHT), '#625b71');
+  assert.equal(pickRingColorAcross([PAGE, DARK], LIGHT), null, 'a light page and an inverse bar together');
+  assert.equal(pickRingColorAcross([DARK], LIGHT), '#f5eff7');
 });
 
 const state = {hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16};

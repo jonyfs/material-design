@@ -1,5 +1,9 @@
+import React from 'react';
+import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, within, spyOn} from 'storybook/test';
+import {expect, userEvent, waitFor, within, spyOn} from 'storybook/test';
+import {asIOS} from '../../testing/asIOS';
+import {Button} from '../buttons/Button';
 import {Banner} from './Banner';
 
 const meta = {
@@ -46,5 +50,36 @@ export const DuplicateActionLabels: Story = {
     await expect(within(canvasElement).getAllByRole('button', {name: 'Open'})).toHaveLength(2);
     const keyWarnings = errors.mock.calls.filter((c: unknown[]) => String(c[0]).includes('same key'));
     await expect(keyWarnings).toHaveLength(0);
+  },
+};
+
+function AnnounceDemo() {
+  const [step, setStep] = React.useState(0);
+  return (
+    <View style={{gap: 16}}>
+      <Button onPress={() => setStep((n) => n + 1)}>Advance</Button>
+      {step > 0 ? <Banner tone="info" title="Sync paused">{step > 1 ? 'Changes stay on this device.' : 'Waiting for a connection.'}</Banner> : null}
+      {step > 2 ? <Banner tone="error" title="Payment failed">Check your card details.</Banner> : null}
+    </View>
+  );
+}
+/**
+ * iOS has no live regions, so the banner is spoken there: each time its text changes, and an `error` banner also when
+ * it appears, as its `alert` role is on the web. Any other tone that is new on the screen stays silent.
+ */
+export const SpokenOnIOS: Story = {
+  tags: ['!autodocs'],
+  render: () => <AnnounceDemo />,
+  play: async ({canvasElement}) => {
+    const advance = within(canvasElement).getByRole('button', {name: 'Advance'});
+    await asIOS(async (said) => {
+      await userEvent.click(advance);
+      await within(canvasElement).findByText('Waiting for a connection.');
+      await expect(said).toEqual([]);
+      await userEvent.click(advance);
+      await waitFor(() => expect(said).toEqual(['Sync paused. Changes stay on this device.']));
+      await userEvent.click(advance);
+      await waitFor(() => expect(said).toEqual(['Sync paused. Changes stay on this device.', 'Payment failed. Check your card details.']));
+    });
   },
 };
