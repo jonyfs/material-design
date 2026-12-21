@@ -3,7 +3,9 @@ import {View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {asIOS} from '../../testing/asIOS';
+import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {ToggleButton} from '../expressive/ToggleButton';
 import {TextScaleContext} from '../TouchTarget';
@@ -210,5 +212,62 @@ export const ThemeTypeScaleMultiline: Story = {
   play: async ({canvasElement}) => {
     const input = await within(canvasElement).findByRole('textbox');
     await expect(getComputedStyle(input).minHeight).toBe('84px');
+  },
+};
+
+/** The label takes bodyLarge at rest and bodySmall once it floats, and its place follows those line heights: centred on the value at rest, clear of it (filled) or centred on the outline (outlined) when floating. */
+export const ThemeTypeScaleLabel: Story = {
+  render: () => (
+    <View style={{gap: 24}}>
+      <TextField variant="filled" label="Filled at rest" />
+      <TextField variant="outlined" label="Outlined at rest" />
+      <TextField variant="filled" label="Filled floating" value="Jane" />
+      <TextField variant="outlined" label="Outlined floating" value="Jane" />
+    </View>
+  ),
+  decorators: [(Story) => <BigBodyType><Story /></BigBodyType>],
+  play: async ({canvasElement}) => {
+    await expectLabelLayout(canvasElement, 'Filled at rest', 'rest', 20, 28);
+    await expectLabelLayout(canvasElement, 'Outlined at rest', 'rest', 20, 28);
+    await expectLabelLayout(canvasElement, 'Filled floating', 'inside', 14, 20);
+    await expectLabelLayout(canvasElement, 'Outlined floating', 'notch', 14, 20);
+  },
+};
+
+/** The clear and error glyphs are drawn by `Icon`, which knows the native font name; a raw Text with the web family shows the word on device. */
+export const GlyphsUseIcon: Story = {
+  render: () => (
+    <View style={{gap: 24}}>
+      <TextField label="Clearable" value="Jane" clearable onChangeText={() => {}} />
+      <TextField label="Invalid" value="Jane" error errorText="Enter a full name" />
+      <Icon name="home" size={24} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    /* Compared with a real Icon: a raw Text differs in the box and alignment that only Icon sets. */
+    const look = (glyph: string) => {
+      const {display, textAlign, fontFamily, fontSize, width, height} = getComputedStyle(within(canvasElement).getByText(glyph));
+      return {display, textAlign, fontFamily, fontSize, width, height};
+    };
+    for (const glyph of ['cancel', 'error']) await expect(look(glyph)).toEqual(look('home'));
+  },
+};
+
+/** iOS has no live regions, so an error that appears is spoken there. One that is there from the start is not. */
+export const ErrorSpokenOnIOS: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    return <TextField label="Code" value={value} onChangeText={setValue} supporting="Six digits" error={value === 'x'} errorText="Use digits only" />;
+  },
+  play: async ({canvasElement}) => {
+    const input = within(canvasElement).getByRole('textbox');
+    await asIOS(async (said) => {
+      await userEvent.type(input, 'x');
+      await waitFor(() => expect(said).toEqual(['Use digits only']));
+      await userEvent.type(input, '1');
+      await userEvent.type(input, '{Backspace}');
+      await waitFor(() => expect(said).toEqual(['Use digits only', 'Use digits only']));
+    });
   },
 };
