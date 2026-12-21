@@ -5,7 +5,7 @@ import {Animated, View, Text, ScrollView} from '../../rn';
 import {Button} from '../buttons/Button';
 import {holdSprings} from '../../testing/holdSprings';
 import {webProps} from '../../webStyle';
-import {useTheme} from '../../theme/ThemeContext';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {FlexibleTopAppBar} from './FlexibleTopAppBar';
@@ -58,17 +58,21 @@ function Scrolling(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
 }
 export const CollapsesOnScroll: Story = {render: (args) => <Scrolling {...args} />};
 
-let commits = 0;
-/** `Animated.event` writes the offset straight into the value, so scrolling renders nothing except where a title or the tint changes over. */
+let renders = 0;
+/** Counts renders of the bar itself: in this tree only the bar reads the theme's `motion`. A Profiler cannot tell, since on the web an `Animated.View` commits for each new value. */
+function CountRenders({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const counting = React.useMemo(() => Object.defineProperty({...theme}, 'motion', {get: () => { renders += 1; return theme.motion; }}), [theme]);
+  return <ThemeContext.Provider value={counting}>{children}</ThemeContext.Provider>;
+}
+/** `Animated.event` writes the offset straight into the value, so scrolling does not render the bar except where a title or the tint changes over. */
 function AnimatedScrolling(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
   const {colors, typescale} = useTheme();
   const y = React.useRef(new Animated.Value(0)).current;
   const onScroll = React.useMemo(() => Animated.event([{nativeEvent: {contentOffset: {y}}}], {useNativeDriver: false}), [y]);
   return (
     <View style={{height: 480, backgroundColor: colors.surface}}>
-      <React.Profiler id="bar" onRender={() => { commits += 1; }}>
-        <FlexibleTopAppBar {...args} scrollOffset={y} />
-      </React.Profiler>
+      <CountRenders><FlexibleTopAppBar {...args} leading={null} trailing={null} scrollOffset={y} /></CountRenders>
       <ScrollView {...webProps({tabIndex: 0, role: 'region', 'aria-label': 'Messages'})} scrollEventThrottle={16} onScroll={onScroll}>
         {Array.from({length: 24}, (_, i) => (
           <Text key={i} style={[typescale.bodyLarge, {color: colors.onSurface, padding: 16}]}>{`Message ${i + 1}`}</Text>
@@ -88,20 +92,21 @@ export const CollapsesOnAnimatedScroll: Story = {
     const height = () => bar.getBoundingClientRect().height;
     await expect(height()).toBe(152);
     const big = exposedHeading(canvasElement);
-    const start = commits;
-    await step('before the midpoint the height follows the scroll and React renders nothing', async () => {
+    const start = renders;
+    await expect(start).toBeGreaterThan(0);
+    await step('before the midpoint the height follows the scroll and the bar does not render', async () => {
       for (const top of [10, 20, 30]) {
         region.scrollTop = top;
         await waitFor(() => expect(height()).toBe(152 - top));
       }
-      await expect(commits).toBe(start);
+      await expect(renders).toBe(start);
       await expect(exposedHeading(canvasElement)).toBe(big);
     });
     await step('past the midpoint the small title takes over', async () => {
       region.scrollTop = 60;
       await waitFor(() => expect(height()).toBe(92));
       await waitFor(() => expect(exposedHeading(canvasElement)).not.toBe(big));
-      await expect(commits).toBe(start + 1);
+      await expect(renders).toBe(start + 1);
     });
     await step('at the end the bar is 64dp and stays there', async () => {
       region.scrollTop = 300;
