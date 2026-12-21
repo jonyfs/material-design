@@ -1,6 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View, Text, ScrollView} from '../../rn';
+import {expect, waitFor, within} from 'storybook/test';
+import {Animated, View, Text, ScrollView} from '../../rn';
+import {Button} from '../buttons/Button';
+import {holdSprings} from '../../testing/holdSprings';
 import {webProps} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import {IconButton} from '../buttons/IconButton';
@@ -35,7 +38,7 @@ const longTitle = 'Quarterly planning notes for the whole product team';
 export const LongTitleNarrow: Story = {args: {title: longTitle}, decorators: [narrow]};
 export const LongTitleNarrowRtl: Story = {args: {title: longTitle}, decorators: [narrowRtl]};
 
-/** The real thing: a ScrollView whose `onScroll` feeds the bar. The offset control is ignored here because the scroll position owns it. */
+/** A ScrollView whose `onScroll` sets state: simple, but the bar renders on every scroll frame. See `CollapsesOnAnimatedScroll`. The offset control is ignored here because the scroll position owns it. */
 function Scrolling(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
   const {colors, typescale} = useTheme();
   const [offset, setOffset] = React.useState(0);
@@ -54,3 +57,96 @@ function Scrolling(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
   );
 }
 export const CollapsesOnScroll: Story = {render: (args) => <Scrolling {...args} />};
+
+let commits = 0;
+/** `Animated.event` writes the offset straight into the value, so scrolling renders nothing except where a title or the tint changes over. */
+function AnimatedScrolling(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
+  const {colors, typescale} = useTheme();
+  const y = React.useRef(new Animated.Value(0)).current;
+  const onScroll = React.useMemo(() => Animated.event([{nativeEvent: {contentOffset: {y}}}], {useNativeDriver: false}), [y]);
+  return (
+    <View style={{height: 480, backgroundColor: colors.surface}}>
+      <React.Profiler id="bar" onRender={() => { commits += 1; }}>
+        <FlexibleTopAppBar {...args} scrollOffset={y} />
+      </React.Profiler>
+      <ScrollView {...webProps({tabIndex: 0, role: 'region', 'aria-label': 'Messages'})} scrollEventThrottle={16} onScroll={onScroll}>
+        {Array.from({length: 24}, (_, i) => (
+          <Text key={i} style={[typescale.bodyLarge, {color: colors.onSurface, padding: 16}]}>{`Message ${i + 1}`}</Text>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+/** The heading assistive technology reads: exactly one. */
+const exposedHeading = (root: HTMLElement) => within(root).getByRole('heading');
+export const CollapsesOnAnimatedScroll: Story = {
+  argTypes: {scrollOffset: {control: false}},
+  render: (args) => <AnimatedScrolling {...args} />,
+  play: async ({canvasElement, step}) => {
+    const region = await within(canvasElement).findByRole('region', {name: 'Messages'});
+    const bar = region.previousElementSibling as HTMLElement;
+    const height = () => bar.getBoundingClientRect().height;
+    await expect(height()).toBe(152);
+    const big = exposedHeading(canvasElement);
+    const start = commits;
+    await step('before the midpoint the height follows the scroll and React renders nothing', async () => {
+      for (const top of [10, 20, 30]) {
+        region.scrollTop = top;
+        await waitFor(() => expect(height()).toBe(152 - top));
+      }
+      await expect(commits).toBe(start);
+      await expect(exposedHeading(canvasElement)).toBe(big);
+    });
+    await step('past the midpoint the small title takes over', async () => {
+      region.scrollTop = 60;
+      await waitFor(() => expect(height()).toBe(92));
+      await waitFor(() => expect(exposedHeading(canvasElement)).not.toBe(big));
+      await expect(commits).toBe(start + 1);
+    });
+    await step('at the end the bar is 64dp and stays there', async () => {
+      region.scrollTop = 300;
+      await waitFor(() => expect(height()).toBe(64));
+    });
+  },
+};
+/** A value that already holds an offset when the bar mounts: the bar mounts collapsed. */
+export const AnimatedOffsetAtMount: Story = {
+  argTypes: {scrollOffset: {control: false}},
+  render: function Render(args) {
+    const y = React.useRef(new Animated.Value(300)).current;
+    return <View testID="stage"><FlexibleTopAppBar {...args} scrollOffset={y} /></View>;
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const bar = (await canvas.findByTestId('stage')).firstElementChild as HTMLElement;
+    await expect(bar.getBoundingClientRect().height).toBe(64);
+    await expect(getComputedStyle(exposedHeading(canvasElement)).fontSize).toBe('22px');
+  },
+};
+
+function Jump(args: React.ComponentProps<typeof FlexibleTopAppBar>) {
+  const [offset, setOffset] = React.useState(0);
+  return <View testID="stage"><FlexibleTopAppBar {...args} scrollOffset={offset} /><Button onPress={() => setOffset(120)}>Collapse</Button></View>;
+}
+/** Fully collapsed, the bar fades to `surfaceContainer` as TopAppBar does, instead of flipping. */
+export const CollapsedTintFades: Story = {
+  argTypes: {scrollOffset: {control: false}},
+  render: (args) => <Jump {...args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const bar = (await canvas.findByTestId('stage')).firstElementChild as HTMLElement;
+    const bg = () => getComputedStyle(bar).backgroundColor;
+    const probe = holdSprings(0.5);
+    try {
+      const rest = bg();
+      canvas.getByRole('button', {name: 'Collapse'}).click();
+      await waitFor(() => expect(probe.springs).toHaveLength(1));
+      const half = bg();
+      probe.release();
+      await waitFor(() => expect(bg()).not.toBe(half));
+      await expect(new Set([rest, half, bg()]).size, 'rest, half way and collapsed are three colours').toBe(3);
+    } finally {
+      probe.restore();
+    }
+  },
+};

@@ -1,8 +1,8 @@
 export interface FlexibleTopAppBarProps {
   variant?: 'medium' | 'large';
   title: string;
-  /** Vertical scroll offset of the content under the bar, in dp. 0 is fully expanded. */
-  scrollOffset?: number;
+  /** Vertical scroll offset of the content under the bar, in dp. 0 is fully expanded. An `Animated.Value` (JS driver) follows the scroll without rendering the bar on every frame. */
+  scrollOffset?: number | import('react-native').Animated.Value;
   /** Usually a navigation IconButton. */
   leading?: React.ReactNode;
   /** Action IconButtons. */

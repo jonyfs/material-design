@@ -4,6 +4,9 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
 import {View, Text, Pressable, I18nManager} from '../../rn';
+import {Button} from '../buttons/Button';
+import {expectIconSize} from '../../testing/expectIconSize';
+import {holdSprings} from '../../testing/holdSprings';
 import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl, rtl} from './storyFrames';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
@@ -314,3 +317,124 @@ export const UnknownActiveKey: Story = {
     await expectOn(canvasElement, 'Activity', 1);
   },
 };
+
+const centreX = (n: Element) => { const r = n.getBoundingClientRect(); return (r.left + r.right) / 2; };
+const measured = async (root: HTMLElement) => {
+  const bar = await within(root).findByRole('tablist');
+  await waitFor(() => expect(bar.lastElementChild?.getAttribute('role')).not.toBe('tab'));
+  return bar.lastElementChild as HTMLElement;
+};
+let held: ReturnType<typeof holdSprings> | undefined;
+const heldSprings = () => { held = holdSprings(); return () => held?.restore(); };
+/** Choosing the last tab: the indicator starts under the first one, `width` wide, and lands under the chosen one. */
+const expectSlide = async (root: HTMLElement, width: 'pill' | 'tab') => {
+  const ind = await measured(root);
+  const [first, , last] = tabEls(root) as [HTMLElement, HTMLElement, HTMLElement];
+  const wide = (tab: HTMLElement) => (width === 'pill' ? 32 : tab.getBoundingClientRect().width);
+  await expect(held!.springs, 'it does not slide in when the tabs are first measured').toHaveLength(0);
+  await expect(Math.abs(centreX(ind) - centreX(first))).toBeLessThan(1);
+  last.click();
+  await waitFor(() => expect(held!.springs).toHaveLength(1));
+  await expect(last).toHaveAttribute('aria-selected', 'true');
+  await expect(Math.abs(centreX(ind) - centreX(first)), 'the slide starts where the indicator was').toBeLessThan(1);
+  await expect(Math.abs(ind.getBoundingClientRect().width - wide(first))).toBeLessThan(1);
+  held!.release();
+  await waitFor(() => expect(Math.abs(centreX(ind) - centreX(last))).toBeLessThan(1));
+  await expect(Math.abs(ind.getBoundingClientRect().width - wide(last))).toBeLessThan(1);
+};
+const unevenTabs = [{key: 'a', label: 'All'}, {key: 'b', label: 'Unread messages'}, {key: 'c', label: 'Archived conversations'}];
+/** The indicator slides from the old tab to the new one on `standardFastSpatial`. */
+export const IndicatorSlides: Story = {beforeEach: heldSprings, play: ({canvasElement}) => expectSlide(canvasElement, 'pill')};
+/** A secondary underline also grows to its new tab's width on the way. */
+export const SecondaryIndicatorSlides: Story = {
+  args: {variant: 'secondary', scrollable: true, tabs: unevenTabs, activeKey: 'a'},
+  beforeEach: heldSprings,
+  play: ({canvasElement}) => expectSlide(canvasElement, 'tab'),
+};
+export const IndicatorSlidesRtl: Story = {
+  args: {variant: 'secondary', scrollable: true, tabs: unevenTabs, activeKey: 'a'},
+  decorators: [narrowRtl],
+  beforeEach: heldSprings,
+  play: ({canvasElement}) => expectSlide(canvasElement, 'tab'),
+};
+/** Reduced motion: the indicator is under the new tab at once, with no spring. */
+export const IndicatorSnapsReduced: Story = {
+  globals: {motion: 'reduced'},
+  beforeEach: heldSprings,
+  play: async ({canvasElement}) => {
+    const ind = await measured(canvasElement);
+    const last = tabEls(canvasElement)[2]!;
+    last.click();
+    await waitFor(() => expect(Math.abs(centreX(ind) - centreX(last))).toBeLessThan(1));
+    await expect(held!.springs).toHaveLength(0);
+  },
+};
+
+/** An icon takes its label's colour (primary when selected, onSurfaceVariant when not) and is 24dp when it has no size. */
+export const IconsFollowSelection: Story = {
+  args: {tabs: [
+    {key: 'overview', label: 'Overview', icon: <Icon name="dashboard" />},
+    {key: 'activity', label: 'Activity', icon: <Icon name="bolt" />},
+  ]},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(tabEls(canvasElement)).toHaveLength(2));
+    const [a, b] = tabEls(canvasElement) as [HTMLElement, HTMLElement];
+    const ink = (tab: HTMLElement, text: string) => getComputedStyle(within(tab).getByText(text)).color;
+    const check = async () => {
+      await expect(ink(a, 'dashboard')).toBe(ink(a, 'Overview'));
+      await expect(ink(b, 'bolt')).toBe(ink(b, 'Activity'));
+      await expect(ink(a, 'dashboard')).not.toBe(ink(b, 'bolt'));
+    };
+    await check();
+    b.click();
+    await waitFor(() => expect(b).toHaveAttribute('aria-selected', 'true'));
+    await check();
+    await expectIconSize(canvasElement);
+  },
+};
+
+const inStrip = (tab: HTMLElement) => {
+  let strip: HTMLElement = tab;
+  while (strip.scrollWidth <= strip.clientWidth || getComputedStyle(strip).overflowX === 'visible') strip = strip.parentElement!;
+  const t = tab.getBoundingClientRect(), s = strip.getBoundingClientRect();
+  return t.left >= s.left - 1 && t.right <= s.right + 1;
+};
+const expectInStrip = (tab: HTMLElement) => waitFor(() => expect(inStrip(tab)).toBe(true), {timeout: 4000});
+/** A strip whose selection a button outside it changes, so no tab takes focus. */
+function Outside(args: React.ComponentProps<typeof Tabs>) {
+  const [key, setKey] = React.useState(args.activeKey);
+  React.useEffect(() => setKey(args.activeKey), [args.activeKey]);
+  return (
+    <>
+      <Tabs {...args} activeKey={key} onChange={setKey} />
+      <Button onPress={() => setKey('overview')}>First</Button>
+      <Button onPress={() => setKey('integrations')}>Integrations</Button>
+    </>
+  );
+}
+const revealPlay: Story['play'] = async ({canvasElement, step}) => {
+  const canvas = within(canvasElement);
+  const tab = (name: string) => canvas.getByRole('tab', {name});
+  await measured(canvasElement);
+  await step('a tab that starts selected off-screen is in view', async () => {
+    await expectInStrip(tab('Settings'));
+    await expect(inStrip(tab('Overview'))).toBe(false);
+  });
+  await step('selecting a tab from outside the strip brings it in, and focus stays put', async () => {
+    const first = canvas.getByRole('button', {name: 'First'});
+    first.focus();
+    first.click();
+    await expectInStrip(tab('Overview'));
+    await expect(first).toHaveFocus();
+    canvas.getByRole('button', {name: 'Integrations'}).click();
+    await expectInStrip(tab('Integrations'));
+  });
+};
+/** Scrollable: the selected tab is brought into view when it starts off-screen and when something other than the strip selects it. */
+export const RevealsActiveTab: Story = {
+  args: {...Scrollable.args, activeKey: 'settings'},
+  decorators: [narrow],
+  render: (args) => <Outside {...args} />,
+  play: revealPlay,
+};
+export const RevealsActiveTabRtl: Story = {...RevealsActiveTab, decorators: [narrowRtl]};

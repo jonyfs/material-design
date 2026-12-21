@@ -46,6 +46,44 @@ export function indicatorStyle(o: {x: number; width: number; barWidth: number; v
   };
 }
 
+export type TabBox = {x: number; width: number};
+
+/**
+ * How far the active indicator is from its resting place (`indicatorStyle`) while an animated tab index travels to
+ * `active`: `translateX` between tab centres and `scaleX` between tab widths, as `interpolate` ranges over the index.
+ * At `active` they are 0 and 1, so the resting place never depends on the animation, and a new measurement moves the
+ * indicator at once instead of sliding it. `x` from `onLayout` and `translateX` are both physical, so right to left
+ * needs no sign. Undefined while the active tab is not measured.
+ */
+export function indicatorTravel(tabs: Array<TabBox | undefined>, active: number, variant: 'primary' | 'secondary'): {inputRange: number[]; translateX: number[]; scaleX: number[]} | undefined {
+  const rest = tabs[active];
+  if (!rest) return undefined;
+  const inputRange: number[] = [], translateX: number[] = [], scaleX: number[] = [];
+  tabs.forEach((t, i) => {
+    if (!t) return;
+    inputRange.push(i);
+    translateX.push(t.x + t.width / 2 - (rest.x + rest.width / 2));
+    scaleX.push(variant === 'primary' || !(rest.width > 0) ? 1 : t.width / rest.width);
+  });
+  if (inputRange.length === 1) return {inputRange: [active, active + 1], translateX: [0, 0], scaleX: [1, 1]}; // a range needs two points
+  return {inputRange, translateX, scaleX};
+}
+
+/**
+ * Where to scroll a tab strip so a tab is in view, or undefined when it already is. All in dp from the physical left
+ * edge of the strip's content. The tab comes in by the shorter way, with up to `peek` of its neighbour showing, so the
+ * strip still looks scrollable. A tab wider than the strip shows its left end.
+ */
+export function revealOffset(o: {x: number; width: number; offset: number; viewport: number; content: number; peek: number}): number | undefined {
+  const max = o.content - o.viewport;
+  if (!(o.viewport > 0) || !(max > 0)) return undefined;
+  const end = o.x + o.width;
+  if (o.x >= o.offset && end <= o.offset + o.viewport) return undefined;
+  const peek = Math.max(0, Math.min(o.peek, (o.viewport - o.width) / 2));
+  const to = o.x < o.offset || o.width > o.viewport ? o.x - peek : end + peek - o.viewport;
+  return Math.max(0, Math.min(max, to));
+}
+
 /**
  * Whether the bar is laid out right to left, read from where the tabs actually landed: in a row, the
  * first tab sits left of the last in LTR and right of it in RTL. This is the direction the indicator

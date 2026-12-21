@@ -1,9 +1,11 @@
 import React from 'react';
-import {expect, waitFor} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {TopAppBar} from './TopAppBar';
+import {Button} from '../buttons/Button';
+import {holdSprings} from '../../testing/holdSprings';
 import {narrow, narrowRtl} from './storyFrames';
 
 const leading = <IconButton accessibilityLabel="Back" icon={<Icon name="arrow_back" />} onPress={() => {}} />;
@@ -91,3 +93,30 @@ export const LongTitleSmall: Story = {args: {title: longTitle}, decorators: [nar
 export const LongTitleCenter: Story = {args: {title: longTitle, variant: 'center'}, decorators: [narrow]};
 export const LongTitleMedium: Story = {args: {title: longTitle, variant: 'medium'}, decorators: [narrow]};
 export const LongTitleLargeRtl: Story = {args: {title: longTitle, variant: 'large'}, decorators: [narrowRtl]};
+
+function ScrollToggle(args: React.ComponentProps<typeof TopAppBar>) {
+  const [scrolled, setScrolled] = React.useState(!!args.scrolled);
+  React.useEffect(() => setScrolled(!!args.scrolled), [args.scrolled]);
+  return <><TopAppBar {...args} scrolled={scrolled} /><Button onPress={() => setScrolled((s) => !s)}>Scroll</Button></>;
+}
+const tintPlay: Story['play'] = async ({canvasElement}) => {
+  const canvas = within(canvasElement);
+  const bar = (await canvas.findByRole('heading')).parentElement!.parentElement!;
+  const bg = () => getComputedStyle(bar).backgroundColor;
+  const probe = holdSprings(0.5);
+  try {
+    const rest = bg();
+    (await canvas.findByRole('button', {name: 'Scroll'})).click();
+    await waitFor(() => expect(probe.springs).toHaveLength(1));
+    const half = bg();
+    probe.release();
+    await waitFor(() => expect(bg()).not.toBe(half));
+    await expect(new Set([rest, half, bg()]).size, 'rest, half way and scrolled are three colours').toBe(3);
+  } finally {
+    probe.restore();
+  }
+};
+/** The scrolled tint is a colour change over time (`standardDefaultEffects`), not a flip. */
+export const ScrolledTintFades: Story = {render: (args) => <ScrollToggle {...args} />, play: tintPlay};
+/** Colour travels no distance, so reduced motion keeps the fade. */
+export const ScrolledTintFadesReduced: Story = {...ScrolledTintFades, globals: {motion: 'reduced'}};

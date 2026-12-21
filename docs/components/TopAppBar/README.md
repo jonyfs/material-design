@@ -20,6 +20,7 @@ constraint: at 330px a centred title has no slack left to distribute and renders
 
 `scrolled` is the only state the bar has. M3 replaced the elevation shadow with a **tonal shift** —
 `surface` to `surfaceContainer` — so at rest the bar is indistinguishable from the page, by design.
+The shift fades, also under reduced motion.
 Wire it to your scroll offset or the bar never separates from content.
 
 The title keeps its `numberOfLines={1}` clamp, unlike most labels in this library: it shares a flex

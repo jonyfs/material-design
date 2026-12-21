@@ -24,11 +24,11 @@ export interface ExpressiveNavBarProps {
 const styles = StyleSheet.create({
   bar: {flexDirection: 'row', minHeight: 80, paddingTop: 12, paddingBottom: 16},
   item: {flex: 1, alignItems: 'center', gap: 4},
-  pill: {width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center'},
+  pill: {width: 64, height: 32, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function ExpressiveNavBar({destinations = [], activeKey, onChange, style}: ExpressiveNavBarProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const active = activeKey ?? destinations[0]?.key;
   return (
     <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
@@ -37,8 +37,8 @@ export function ExpressiveNavBar({destinations = [], activeKey, onChange, style}
         return (
           <Pressable key={d.key} onPress={() => onChange?.(d.key)} accessibilityRole="tab" accessibilityState={{selected: on}} {...webProps({role: 'button', ...webAria({current: on ? 'page' : undefined})})} accessibilityLabel={d.label} style={styles.item}>
             {({pressed, hovered, focused}: PressState) => (<>
-            <View style={[styles.pill, on ? {backgroundColor: colors.primary} : null]}>
-              <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={16} pressed={pressed} hovered={hovered} focused={focused} />
+            <View style={[styles.pill, {borderRadius: shape.full}, on ? {backgroundColor: colors.primary} : null]}>
+              <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
               {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onPrimary : colors.onSurfaceVariant, 24)}
             </View>
             <Text style={[typescale.labelMedium, {color: on ? colors.primary : colors.onSurfaceVariant}]}>{d.label}</Text>
