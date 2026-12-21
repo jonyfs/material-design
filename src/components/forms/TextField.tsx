@@ -8,6 +8,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 import {fieldName} from './fieldName';
+import {Icon} from '../core/Icon';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * Filled or outlined text field with a floating label.
@@ -27,7 +29,8 @@ import {fieldName} from './fieldName';
  * focus colours of a live one, and its outline dropped below anything the eye reads as a boundary.
  *
  * Supporting text is wired to the input with `aria-describedby` on the web, so it is read with the
- * field rather than only being visible; an error that appears while typing is announced politely.
+ * field rather than only being visible; an error that appears while typing is announced politely (spoken on iOS,
+ * which has no live regions).
  *
  * TextInput itself comes from the seam. In the browser preview the shim renders a DOM input so the
  * field is real and typeable; on device it is the platform TextInput.
@@ -90,7 +93,18 @@ export interface TextFieldProps {
 }
 
 const IS_WEB = Platform.OS === 'web';
-const metrics = (t: {fontSize: number; lineHeight: number; letterSpacing?: number}) => ({fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing});
+export const metrics = (t: {fontSize: number; lineHeight: number; letterSpacing?: number}) => ({fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing});
+
+/** Where a field's label and value sit, from the theme's line heights: the floating label is clear of the value, the resting
+ *  one is centred on it, and a notched one is centred on the outline. `inside` is a label that floats within the box.
+ *  With the default scale: 24/8 padding (16/16 when not inside), label at 16, floating at 8, notched at -8. */
+export function fieldLayout(bodyLarge: {lineHeight: number}, bodySmall: {lineHeight: number}, {inside, multiline = false}: {inside: boolean; multiline?: boolean | undefined}) {
+  const padTop = inside ? 8 + bodySmall.lineHeight : 16;
+  const padBottom = inside ? 8 : 16;
+  const content = padTop + bodyLarge.lineHeight + padBottom;
+  return {padTop, padBottom, floatTop: 8, notchTop: -bodySmall.lineHeight / 2,
+    restTop: ((multiline ? content : Math.max(56, content)) - bodyLarge.lineHeight) / 2};
+}
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const LABEL_MOTION = `top 150ms ${EASE}, font-size 150ms ${EASE}, line-height 150ms ${EASE}, color 150ms linear`;
 let fieldUid = 0;
@@ -194,12 +208,12 @@ export function TextField({
       {({pressed, hovered: h, focused: f}: PressState) => (<>
         <TouchTarget slop={clearSlop} />
         <StateLayer color={colors.onSurface} radius={20} pressed={pressed} hovered={h} focused={f} />
-        <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: tone.icon}}>cancel</Text>
+        <Icon name="cancel" size={24} color={tone.icon} />
       </>)}
     </Pressable>
   ) : null;
   const errorIcon = error && !disabled && !trailing && !showClear
-    ? <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, lineHeight: 24, color: colors.error}}>error</Text>
+    ? <Icon name="error" size={24} color={colors.error} />
     : null;
   const endAdornment = clearButton || errorIcon || trailing ? (
     <>{clearButton}{tint(trailing, tone.trailingIcon ?? tone.icon)}{errorIcon}</>
@@ -207,11 +221,11 @@ export function TextField({
 
   /* Vertical rhythm: filled keeps 24/8 under a floating label; outlined and label-less fields centre the
      value with 16/16, since an outlined label lives on the border, not inside the box. */
-  const padTop = filled && label ? 24 : 16;
-  const padBottom = filled && label ? 8 : 16;
+  const {padTop, padBottom, floatTop, notchTop, restTop} = fieldLayout(bodyLarge, bodySmall, {inside: filled && !!label, multiline});
   const showAffix = floating || !label;
   const affixStyle = [bodyLarge, face, {color: disabled ? tone.text : colors.onSurfaceVariant, paddingTop: padTop, paddingBottom: padBottom}];
   const footerText = error && errorText ? errorText : supporting || '';
+  useAnnounce(error ? footerText : '');
   const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
 
   const inputProps: Record<string, any> = {
@@ -252,16 +266,16 @@ export function TextField({
     Object.assign(inputProps, extra);
   }
 
-  /* Label geometry. Resting: centred on the first line (top 16). Floating: filled sits at top 8 inside
-     the container; outlined sits ON the outline (top -8, a 16px line centred on the edge) over a patch
+  /* Label geometry. Resting: centred on the first line. Floating: filled sits at the top inside
+     the container; outlined sits ON the outline (its line centred on the edge) over a patch
      of the parent's colour that cuts the notch. With a leading icon the notch moves to the container's
      leading edge (16dp), as M3 draws it. */
   const labelStyle = floating
     ? outlined
-      ? {top: -8, fontSize: 12, lineHeight: 16, color: tone.label, end: undefined, start: leading ? -40 : -4, paddingHorizontal: 4,
+      ? {...bodySmall, top: notchTop, color: tone.label, end: undefined, start: leading ? -40 : -4, paddingHorizontal: 4,
          maxWidth: '100%', backgroundColor: labelBackground ?? notchBg}
-      : {top: 8, fontSize: 12, lineHeight: 16, color: tone.label}
-    : {top: 16, fontSize: 16, lineHeight: 24, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant};
+      : {...bodySmall, top: floatTop, color: tone.label}
+    : {...bodyLarge, top: restTop, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant};
 
   const corner = shape.extraSmall;
   const containerSkin = filled
