@@ -17,7 +17,7 @@ import {Menu} from '../../../components/navigation/Menu';
 import {ButtonGroup} from '../../../components/expressive/ButtonGroup';
 import {DockedToolbar} from '../../../components/expressive/DockedToolbar';
 import {SplitButton} from '../../../components/expressive/SplitButton';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, countLabel, type Route} from '../../_shared';
 import {Txt, Row, Stat, Toast} from '../kit';
 import {pos, tables, itemOf, money, orderTotals, tableOf, type Order, type PosState} from '../data';
 
@@ -48,7 +48,7 @@ export function Floor() {
               <Txt t="titleMedium">{t.name}</Txt>
               <Txt c="onSurfaceVariant">{`${t.seats} seats`}</Txt>
               <Txt t="labelLarge" c={st === 'ready' ? 'primary' : 'onSurface'}>{STATE_LABEL[st]}</Txt>
-              {o ? <Txt t="bodySmall" c="onSurfaceVariant">{`${money(orderTotals(o).total)} · ${pos.plural(o.guests, 'guest')}`}</Txt> : null}
+              {o ? <Txt t="bodySmall" c="onSurfaceVariant">{`${money(orderTotals(o).total)} · ${countLabel(o.guests, 'guest')}`}</Txt> : null}
             </Card>
           ))}
         </Grid>
@@ -99,8 +99,8 @@ export function Orders() {
         {key: 'open', label: `Open ${s.orders.filter((o) => o.status === 'open').length}`}, {key: 'closed', label: `Closed ${s.orders.filter((o) => o.status !== 'open').length}`}]} />
       {list.length === 0 ? <EmptyState compact variant="empty" headline={s.orderTab === 'open' ? 'No open orders' : 'No closed orders yet'} body="Seat a party from the floor to start one." action={{label: 'Go to floor', onPress: () => nav.select('floor')}} /> : list.map((o) => (
         <Card key={o.id} variant="outlined" onPress={() => nav.push({screen: 'order', params: {id: o.id}, title: `${tableOf(o.tableId).name} order`})} style={{padding: 16, gap: 2}}>
-          <Txt t="titleMedium">{`${tableOf(o.tableId).name} · ${pos.plural(o.guests, 'guest')}`}</Txt>
-          <Txt c="onSurfaceVariant">{`${pos.plural(o.lines.reduce((a, l) => a + l.qty, 0), 'item')} · ${o.status === 'open' ? STATE_LABEL[pos.tableState(o)] : o.status === 'paid' ? 'Paid' : 'Voided'}`}</Txt>
+          <Txt t="titleMedium">{`${tableOf(o.tableId).name} · ${countLabel(o.guests, 'guest')}`}</Txt>
+          <Txt c="onSurfaceVariant">{`${countLabel(o.lines.reduce((a, l) => a + l.qty, 0), 'item')} · ${o.status === 'open' ? STATE_LABEL[pos.tableState(o)] : o.status === 'paid' ? 'Paid' : 'Voided'}`}</Txt>
           <Txt t="titleSmall" c="primary">{money(o.status === 'paid' ? o.paid : orderTotals(o).total)}</Txt>
         </Card>
       ))}

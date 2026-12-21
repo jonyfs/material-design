@@ -1,5 +1,7 @@
 /* Pure CRM logic for "Deal Desk": stage moves, forecast, funnel, filters, pagination and form validation. */
 
+const {countLabel} = require('../_shared/count-core');
+
 const OPEN = ['lead', 'qualified', 'proposal', 'negotiation'];
 const STAGES = [...OPEN, 'won', 'lost'];
 const LABEL = {lead: 'Lead', qualified: 'Qualified', proposal: 'Proposal', negotiation: 'Negotiation', won: 'Won', lost: 'Lost'};
@@ -77,8 +79,6 @@ function sortDeals(deals, key, dir = 'asc') {
     .map(([d]) => d);
 }
 
-function countLabel(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
-
 /** Hand-offs between teams: deals whose source team differs from the owning team. */
 function teamFlows(deals) {
   const map = new Map();
@@ -123,4 +123,4 @@ function validateDeal({name, company, amount}) {
   return e;
 }
 
-module.exports = {OPEN, STAGES, LABEL, PROB, advance, retreat, moveStage, weighted, funnel, winRate, paginate, filterDeals, sortDeals, countLabel, teamFlows, packByCompany, taskDue, parseAmount, validateDeal};
+module.exports = {OPEN, STAGES, LABEL, PROB, advance, retreat, moveStage, weighted, funnel, winRate, paginate, filterDeals, sortDeals, teamFlows, packByCompany, taskDue, parseAmount, validateDeal};

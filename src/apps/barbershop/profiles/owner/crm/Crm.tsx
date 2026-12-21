@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../../rn';
+import {countLabel} from '../../../../_shared';
 import {useTheme} from '../../../../../theme/ThemeContext';
 import {useSuite} from '../../../features/suite/suite';
 import {dayOf, money} from '../../../features/ui/fmt';
@@ -39,7 +40,7 @@ export function Crm() {
       <Text accessibilityRole="header" style={[typescale.displaySmall, {color: colors.onSurface}]}>Clients</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Segment" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
         {ownerModel.SEGMENTS.map((k) => (
-          <Tap key={k} role="radio" checked={seg === k} label={`${LABEL[k]}, ${counts[k]} clients`} onPress={() => setSeg(k)} radius={shape.full}
+          <Tap key={k} role="radio" checked={seg === k} label={`${LABEL[k]}, ${countLabel(counts[k], 'client')}`} onPress={() => setSeg(k)} radius={shape.full}
             style={{minHeight: 48, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: seg === k ? colors.secondaryContainer : colors.surfaceContainerHigh}}>
             <Text style={[typescale.labelLarge, {color: seg === k ? colors.onSecondaryContainer : colors.onSurface}]}>{`${LABEL[k]} (${counts[k]})`}</Text>
           </Tap>
@@ -51,7 +52,7 @@ export function Crm() {
         {rows.map((r) => (
           <Tonal key={r.id} level="surfaceContainer" style={{gap: 2}}>
             <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{r.name}</Text>
-            <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${r.visits} done visits, lifetime ${money(r.lifetimeCents, s.currency)}${r.lastMs ? `, last ${dayOf(r.lastMs, s.tz)}` : ''}`}</Text>
+            <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${countLabel(r.visits, 'done visit')}, lifetime ${money(r.lifetimeCents, s.currency)}${r.lastMs ? `, last ${dayOf(r.lastMs, s.tz)}` : ''}`}</Text>
           </Tonal>
         ))}
       </Block>

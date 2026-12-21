@@ -18,7 +18,7 @@ import {LinearProgress} from '../../../components/collections/LinearProgress';
 import {Skeleton, SkeletonGroup} from '../../../components/collections/Skeleton';
 import {List, ListItem} from '../../../components/collections/List';
 import {AppBarWithSearch} from '../../../components/navigation/AppBarWithSearch';
-import {Grid} from '../../_shared';
+import {Grid, countLabel} from '../../_shared';
 import {sim, useCtl, useL, useSim} from '../store';
 import {Page, HubTabs, useTab, Kpi, Section, Muted} from '../ui';
 import {kpis, lowStock, orderCounts, windowLabels, dayLabels} from '../selectors';
@@ -63,9 +63,9 @@ function Overview() {
         {k.overdue > 0 ? <Banner tone="warning" title={`${usd(k.overdue)} is overdue`} actions={[{label: 'Receivables', onPress: () => open('finance', 'receivables')}]}>Follow up with the customers in the ageing report.</Banner> : null}
       </View>
       <Grid minItem={320}>
-        <Section title="Order value per 15 minutes" action={<Muted>{`Last ${s.series.revenue.length} steps`}</Muted>}>
-          <LineChart series={[{label: 'Order value', data: s.series.revenue.map((v) => v / 100)}]} labels={labels} height={180} area unit=" USD" title="Order value" accessibilityLabel={`Order value in the last ${s.series.revenue.length} steps, total ${usd(k.revenueWindow)}`} />
-          <Muted>{`Total in window ${usd(k.revenueWindow)} from ${k.ordersWindow} orders.`}</Muted>
+        <Section title="Order value per 15 minutes" action={<Muted>{`Last ${countLabel(s.series.revenue.length, 'step')}`}</Muted>}>
+          <LineChart series={[{label: 'Order value', data: s.series.revenue.map((v) => v / 100)}]} labels={labels} height={180} area unit=" USD" title="Order value" accessibilityLabel={`Order value in the last ${countLabel(s.series.revenue.length, 'step')}, total ${usd(k.revenueWindow)}`} />
+          <Muted>{`Total in window ${usd(k.revenueWindow)} from ${countLabel(k.ordersWindow, 'order')}.`}</Muted>
         </Section>
         <Section title="Daily revenue and cost">
           <BarChart series={[{label: 'Orders', data: s.daily.map((d) => d.revenue / 100)}, {label: 'Cost of goods', data: s.daily.map((d) => d.cogs / 100)}]} labels={dayLabels(s)} height={180} unit=" USD" title="Daily revenue and cost" accessibilityLabel="Daily order value and cost of goods" />
@@ -112,7 +112,7 @@ function Tasks() {
     {key: 'drafts', label: `Approve ${k.drafts} draft invoice${k.drafts === 1 ? '' : 's'}`, auto: k.drafts === 0},
     {key: 'bank', label: `Reconcile ${k.unmatched} bank transaction${k.unmatched === 1 ? '' : 's'}`, auto: k.unmatched === 0},
     {key: 'low', label: `Review ${lowStock(s).length} low-stock product${lowStock(s).length === 1 ? '' : 's'}`, auto: lowStock(s).length === 0},
-    {key: 'po', label: `Receive ${s.purchaseOrders.filter((p) => p.status === 'sent' || p.status === 'partial').length} open purchase orders`, auto: false},
+    {key: 'po', label: `Receive ${countLabel(s.purchaseOrders.filter((p) => p.status === 'sent' || p.status === 'partial').length, 'open purchase order')}`, auto: false},
     {key: 'close', label: 'Close the month', auto: false},
   ];
   const days = Array.from({length: 7}, (_, i) => ({date: isoDay(s.clock + i * 1440), availability: (i % 3 === 0 ? 'few' : 'open') as 'few' | 'open'}));
@@ -132,7 +132,7 @@ function Tasks() {
       </Section>
       <Section title="Calendar glance">
         <WeekStrip days={days} selected={sel} onSelect={setSel} locale="en-US" />
-        <Muted>{`Selected day ${sel}. ${s.salesOrders.filter((o) => isoDay(o.created) === sel).length} orders were created that day.`}</Muted>
+        <Muted>{`Selected day ${sel}. ${countLabel(s.salesOrders.filter((o) => isoDay(o.created) === sel).length, 'order was', 'orders were')} created that day.`}</Muted>
         {deliveries.length === 0 ? <Muted>No deliveries in progress.</Muted> : deliveries.map((o) => (
           <AppointmentCard key={o.id} start={isoTime(o.created)} minutes={60} client={{name: sim.customerName(s, o.customer)}} services={[`Order ${o.id}`]} staff="Dock crew" status={o.status === 'shipped' ? 'inService' : 'scheduled'} price={o.net / 100} currency="USD" timeZone="UTC" locale="en-US"
             onPress={() => ctl.nav.current?.push({screen: 'order', params: {id: o.id}, title: o.id})} />
