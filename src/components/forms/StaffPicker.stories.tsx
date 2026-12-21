@@ -86,7 +86,8 @@ const stopsIn = (radios: HTMLElement[]) => radios.filter((r) => r.getAttribute('
 /** When the choice changes while focus is elsewhere, Tab comes back to the new choice, not to the person last focused. */
 export const TabReturnsToTheChoice: Story = {
   render: (args) => {
-    const [sel, setSel] = React.useState<string | null>(null);
+    const [sel, setSel] = React.useState<string | null>(args.selected ?? null);
+    React.useEffect(() => setSel(args.selected ?? null), [args.selected]);
     return <View style={{gap: 16}}><StaffPicker {...args} selected={sel} onSelect={setSel} /><Button onPress={() => setSel('diego')}>Pick Diego</Button></View>;
   },
   play: async ({canvas}) => {
