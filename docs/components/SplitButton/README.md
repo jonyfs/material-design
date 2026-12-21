@@ -1,7 +1,9 @@
 One immediate action plus a menu of related ones, split across two targets.
 
 ```tsx
-<SplitButton label="Save" icon={<Icon name="save" />} options={['Save as draft', 'Save and publish']} onPress={save} onSelect={handle} />
+<SplitButton label="Save" icon={<Icon name="save" />} open={open} onPress={save} onToggle={() => setOpen(!open)} moreLabel="Save options" />
 ```
 
-Use it when there is a clear default and two or three variants of it. If there is no obvious default, use a plain Button plus a Menu instead. The chevron rotates 180° while the menu is open.
+Use it when there is a clear default and two or three variants of it. If there is no obvious default, use a plain Button plus a Menu instead. The menu is yours to render below it; the chevron points up while `open`.
+
+`size` takes the Button sizes and applies to both halves, which share one height, fill, outline and shadow.

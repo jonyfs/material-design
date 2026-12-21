@@ -19,6 +19,9 @@ is primary.
 does, so anything that only appears on hover is invisible to a phone user. Emphasis has to survive on
 the pressed state alone.
 
+Labels take a whole type-scale role from the theme: `labelLarge` for xs and s, `titleMedium` for m,
+`headlineSmall` for l and `headlineLarge` for xl. A label that does not fit wraps and the button grows.
+
 Sizes `l` and `xl` are for one hero control on a focused screen — a record button, a single primary
 action. In a row they read as a rendering error.
 
