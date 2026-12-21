@@ -129,6 +129,8 @@ export const ButtonStateLayers: Story = {
 };
 /** The same checks in dark mode, where the bar is light: the ring is read against the inverse surface. */
 export const ButtonStateLayersDark: Story = {...ButtonStateLayers, globals: {mode: 'dark'}};
+/** Multiline: the buttons sit on their own row inside the bar's padding. */
+export const ButtonStateLayersMultiline: Story = {...ButtonStateLayers, args: {...ButtonStateLayers.args, multiline: true}};
 
 function RoundShape({children}: {children: React.ReactNode}) {
   const theme = useTheme();
