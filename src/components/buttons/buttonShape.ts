@@ -1,4 +1,4 @@
-import type {ButtonSizeSpec} from './buttonSizes.ts';
+import type {ButtonSizeSpec} from './buttonSizes';
 
 /**
  * The shapes a button moves between, as positions on one axis. A spring runs along the axis and `radiusAt` turns its
