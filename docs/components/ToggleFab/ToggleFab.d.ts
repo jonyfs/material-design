@@ -10,6 +10,8 @@ export interface ToggleFabProps {
   size?: 'medium' | 'large';
   /** Set when the button controls a menu, so assistive technology announces the popup. */
   controlsMenu?: boolean;
+  /** The pressable element, for example to give focus back to it when the menu closes. */
+  ref?: React.Ref<any>;
   style?: object;
 }
 
