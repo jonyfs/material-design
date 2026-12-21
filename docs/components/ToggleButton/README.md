@@ -9,5 +9,5 @@
 The selected state changes SHAPE as well as colour — full radius off, medium radius on — so the
 state survives greyscale and colour-blindness. That is the reason to use this over a styled button.
 
-Sizes xs/s/m/l/xl. The large sizes are for a single hero control (a record button, a primary
+Sizes xs/s/m/l/xl, from the same table as Button (height, padding, gap, icon and label role). The large sizes are for a single hero control (a record button, a primary
 action on a focused screen), not for rows of buttons.

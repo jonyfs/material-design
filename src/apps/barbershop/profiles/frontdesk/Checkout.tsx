@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../rn';
+import {countLabel} from '../../../_shared';
 import {useTheme} from '../../../../theme/ThemeContext';
 import {Button} from '../../../../components/buttons/Button';
 import {EmptyState} from '../../../../components/collections/EmptyState';
@@ -43,7 +44,7 @@ export function Checkout({visits, state, tz, currency, onPay}: Props) {
     <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 960, alignSelf: 'center'}}>
       <View style={{gap: 4}}>
         <Text accessibilityRole="header" style={[typescale.headlineSmall, {color: colors.onSurface}]}>Checkout</Text>
-        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${candidates.length} visits in the chair or done today`}</Text>
+        <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${countLabel(candidates.length, 'visit')} in the chair or done today`}</Text>
       </View>
 
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 16}}>

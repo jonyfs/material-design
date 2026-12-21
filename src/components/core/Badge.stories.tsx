@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, within} from 'storybook/test';
 import {Badge} from './Badge';
+import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 
 const meta = {
   title: 'Core/Badge',
@@ -42,5 +43,18 @@ export const CustomAnnouncement: Story = {
     const badge = within(canvasElement).getByRole('img', {name: 'Unread: 3'});
     /* `accessible` is for iOS; on the web it must not make the badge a tab stop. */
     await expect(badge.hasAttribute('tabindex')).toBe(false);
+  },
+};
+
+/** The count takes its metrics from the theme's labelSmall, not from literals (#354). */
+export const LabelFollowsTypeScale: Story = {
+  decorators: [(Story) => (
+    <ThemeContext.Provider value={{...FALLBACK_THEME, typescale: {...FALLBACK_THEME.typescale, labelSmall: {fontSize: 13, lineHeight: 18, fontWeight: '700', letterSpacing: 1}}} as any}>
+      <Story />
+    </ThemeContext.Provider>
+  )],
+  play: async ({canvasElement}) => {
+    const s = getComputedStyle(within(canvasElement).getByText('3'));
+    await expect([s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing]).toEqual(['13px', '18px', '700', '1px']);
   },
 };

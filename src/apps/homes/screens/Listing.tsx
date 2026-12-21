@@ -11,7 +11,7 @@ import {EmptyState} from '../../../components/collections/EmptyState';
 import {Rating} from '../../../components/forms/Rating';
 import {Select} from '../../../components/forms/Select';
 import {Carousel} from '../../../components/expressive/Carousel';
-import {ScreenScroll, Placeholder, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, Placeholder, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt, Row} from '../kit';
 import {SaveButton, SaveToast} from '../parts';
 import {homes, listings, listingOf, type HomesState} from '../data';
@@ -41,7 +41,7 @@ export function ListingScreen() {
           <SaveButton id={l.id} scope="listing" />
         </Row>
         <Txt t="displaySmall" c="primary">{homes.formatMoney(l.price)}</Txt>
-        <Txt>{`${l.beds} bedrooms · ${l.baths} bathrooms · ${l.sqft.toLocaleString('en-US')} sq ft · built ${l.year}`}</Txt>
+        <Txt>{`${countLabel(l.beds, 'bedroom')} · ${countLabel(l.baths, 'bathroom')} · ${l.sqft.toLocaleString('en-US')} sq ft · built ${l.year}`}</Txt>
         <Row gap={4}>
           <Txt c="onSurfaceVariant">{`${homes.formatMoney(homes.pricePerSqft(l.price, l.sqft) * 100)} per sq ft`}</Txt>
           <IconButton icon={<Icon name="info" />} accessibilityLabel="What is price per sq ft?" onPress={() => set({tip: !s.tip})} />

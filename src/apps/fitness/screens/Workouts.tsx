@@ -12,7 +12,7 @@ import {LineChart} from '../../../components/charts/LineChart';
 import {Slider} from '../../../components/forms/Slider';
 import {ButtonGroup} from '../../../components/expressive/ButtonGroup';
 import {FabMenu} from '../../../components/expressive/FabMenu';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState, fixtures as f, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel, fixtures as f, type Route} from '../../_shared';
 import {TYPES, ICON, INTENSITY, avgHr, hrSeries, logic, type WType} from '../data';
 import {logWorkout, undoLog} from '../actions';
 import type {FitState} from '../state';
@@ -37,7 +37,7 @@ export function Workouts() {
             <Button variant={s.sort === 'long' ? 'filled' : 'tonal'} size="m" onPress={() => set({sort: 'long'})}>Longest</Button>
           </ButtonGroup>
         </View>
-        <SectionTitle>{`${list.length} workouts`}</SectionTitle>
+        <SectionTitle>{countLabel(list.length, 'workout')}</SectionTitle>
         {list.length === 0 ? <Muted>No workouts of this type yet. Use the add button to log one.</Muted> : (
           <Card variant="outlined">
             <List>

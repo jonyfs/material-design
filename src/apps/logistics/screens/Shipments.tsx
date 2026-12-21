@@ -14,7 +14,7 @@ import {LinearProgress} from '../../../components/collections/LinearProgress';
 import {Timeline} from '../../../components/collections/Timeline';
 import {TimelineChart} from '../../../components/charts/TimelineChart';
 import {Snackbar} from '../../../components/collections/Snackbar';
-import {Grid, ScreenScroll, useAppNav, useAppState, type Route} from '../../_shared';
+import {Grid, ScreenScroll, useAppNav, useAppState, countLabel, type Route} from '../../_shared';
 import {DataReadout} from '../../../components/futurist/DataReadout';
 import {L, PAGE_SIZE, hubName, effStatus, mins, type S, type Shipment} from '../data';
 
@@ -31,7 +31,7 @@ export function Shipments() {
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
         {['All', ...L.STATUSES].map((st) => <Chip key={st} variant="filter" label={st} selected={s.status === st} onPress={() => set({status: st, page: 1})} />)}
       </View>
-      <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${list.length} shipments`}</Text>
+      <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{countLabel(list.length, 'shipment')}</Text>
       {pg.rows.length === 0 ? (
         <EmptyState variant="noResults" headline="No shipments found" body="Clear the search or pick another status." action={{label: 'Clear filters', onPress: () => set({query: '', status: 'All', page: 1})}} />
       ) : (

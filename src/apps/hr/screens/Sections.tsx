@@ -17,7 +17,7 @@ import {ViolinChart} from '../../../components/charts/ViolinChart';
 import {BarChart} from '../../../components/charts/BarChart';
 import {RadarChart} from '../../../components/charts/RadarChart';
 import {TimelineChart} from '../../../components/charts/TimelineChart';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt, Face, Stat, Toast} from '../kit';
 import {hr, JOBS, DEPTS, STAFF, HISTORY, STAGE_LABEL, money0, dayLabel, jobOf, type HrState, type Stage} from '../data';
 
@@ -31,8 +31,8 @@ export function Jobs() {
     <ScreenScroll maxWidth={800}>
       <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented roles and salary ranges.</Txt>
       <RangeSlider min={40000} max={130000} step={5000} minGap={5000} value={pay} onChange={setPay} format={(n) => money0(n)} labels={['Lowest pay', 'Highest pay']} />
-      <SectionTitle>{`${hr.countLabel(shown.length, 'open role')} in ${money0(pay[0])} to ${money0(pay[1])}`}</SectionTitle>
-      {stale.length ? <Banner tone="warning" title={`${hr.countLabel(stale.length, 'role')} open for over 30 days`}>Review the pipeline or adjust the range.</Banner> : null}
+      <SectionTitle>{`${countLabel(shown.length, 'open role')} in ${money0(pay[0])} to ${money0(pay[1])}`}</SectionTitle>
+      {stale.length ? <Banner tone="warning" title={`${countLabel(stale.length, 'role')} open for over 30 days`}>Review the pipeline or adjust the range.</Banner> : null}
       {shown.length === 0 ? <EmptyState compact variant="noResults" headline="No roles in this range" body="Widen the pay range." action={{label: 'Reset range', onPress: () => setPay([40000, 130000])}} /> : (
         <Accordion variant="separated" defaultOpen={[shown[0].id]} items={shown.map((j) => {
           const mine = s.candidates.filter((c) => c.jobId === j.id);
@@ -41,7 +41,7 @@ export function Jobs() {
             key: j.id, title: j.title, supporting: `${j.dept} · ${money0(j.range[0])} to ${money0(j.range[1])} · open ${-j.opened} days`,
             content: (
               <View style={{gap: 8, paddingBottom: 8}}>
-                <Txt>{`${hr.countLabel(mine.length, 'candidate')}: ${(hr.PATH as Stage[]).map((p) => `${counts[p]} ${STAGE_LABEL[p].toLowerCase()}`).join(', ')}, ${counts.rejected} rejected`}</Txt>
+                <Txt>{`${countLabel(mine.length, 'candidate')}: ${(hr.PATH as Stage[]).map((p) => `${counts[p]} ${STAGE_LABEL[p].toLowerCase()}`).join(', ')}, ${counts.rejected} rejected`}</Txt>
                 <View style={{flexDirection: 'row'}}><Button variant="tonal" size="m" onPress={() => { set({fJob: j.id}); nav.select('candidates'); }}>{`View ${j.title} candidates`}</Button></View>
               </View>
             ),
@@ -137,7 +137,7 @@ export function People() {
   return (
     <ScreenScroll maxWidth={720}>
       <Select label="Team" value={s.peopleDept} placeholder="Everyone" options={[{label: 'Everyone', value: ''}, ...DEPTS.map((d) => ({label: d, value: d}))]} onChange={(v) => set({peopleDept: v})} />
-      <SectionTitle>{hr.countLabel(list.length, 'person').replace('persons', 'people')}</SectionTitle>
+      <SectionTitle>{countLabel(list.length, 'person', 'people')}</SectionTitle>
       <Card variant="outlined"><List>{list.map((p) => <ListItem key={p.id} headline={p.name} supporting={`${p.role} · ${p.dept}`} leading={<Face name={p.name} />} trailing={<Txt t="labelMedium" c={p.status === 'Invited' ? 'tertiary' : 'onSurfaceVariant'}>{p.status}</Txt>} />)}</List></Card>
       <Card variant="outlined" style={{padding: 16, gap: 12}}>
         <Txt t="titleMedium" role="header">Invite a teammate</Txt>
@@ -171,7 +171,7 @@ export function Analytics() {
     <ScreenScroll maxWidth={800}>
       <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented history.</Txt>
       <Grid minItem={150}>
-        <Stat label="In process" value={String(active.length)} hint={hr.countLabel(JOBS.length, 'open role')} />
+        <Stat label="In process" value={String(active.length)} hint={countLabel(JOBS.length, 'open role')} />
         <Stat label="Median time to hire" value={`${hr.median(all)} days`} />
         <Stat label="Offers accepted" value={`${hr.offerRate(counts.hired, counts.hired + counts.offer)}%`} hint={`${counts.hired} of ${counts.hired + counts.offer}`} />
       </Grid>

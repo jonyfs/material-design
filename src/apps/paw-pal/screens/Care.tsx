@@ -11,7 +11,7 @@ import {EmptyState} from '../../../components/collections/EmptyState';
 import {Timeline} from '../../../components/collections/Timeline';
 import {Select} from '../../../components/forms/Select';
 import {TextField} from '../../../components/forms/TextField';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel} from '../../_shared';
 import {tasksOn, toggleDone, dayLabel} from '../data';
 import {Choice, Toast, type PawState} from '../ui';
 
@@ -32,7 +32,7 @@ export function Care() {
       <Tabs tabs={DAYS} activeKey={s.careDay} onChange={(k) => set({careDay: k})} />
       <Select label="Pet" value={s.carePet} options={[{label: 'All pets', value: 'all'}, ...s.pets.map((p) => ({label: p.name, value: p.id}))]} onChange={(v) => set({carePet: v})} />
       <Card variant="filled" style={{flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16}}>
-        <CircularProgress value={list.length ? doneCount / list.length : 0} size={56} accessibilityLabel={`${doneCount} of ${list.length} tasks done`} />
+        <CircularProgress value={list.length ? doneCount / list.length : 0} size={56} accessibilityLabel={`${doneCount} of ${countLabel(list.length, 'task')} done`} />
         <View style={{flex: 1}}>
           <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{doneCount} of {list.length} done</Text>
           <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{dayLabel(day)}</Text>

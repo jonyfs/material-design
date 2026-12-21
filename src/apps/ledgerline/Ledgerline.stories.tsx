@@ -87,6 +87,26 @@ export const ShelfLabelSwatches: Story = {
   },
 };
 
+/** Operations, product detail: a stock change of one reads "1 unit" in the stepper too. */
+export const AdjustStockByOne: Story = {
+  args: {device: 'desktop'},
+  render: ShelfLabelSwatches.render,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click((await c.findAllByText('Operations'))[0]!);
+    const sku = sim.createState(SEED).products[0]!.sku;
+    await userEvent.click((await c.findAllByText(sku, {}, {timeout: 5000}))[0]!);
+    await userEvent.click(await c.findByRole('button', {name: 'Adjust stock'}));
+    const stepper = within(await within(document.body).findByRole('group', {name: 'Change in units'}));
+    const change = stepper.getByRole('spinbutton');
+    await expect(stepper.getByText('units')).toBeInTheDocument();
+    await userEvent.clear(change);
+    await userEvent.type(change, '1{Enter}');
+    await expect(change).toHaveValue('1');
+    await expect(stepper.getByText('unit')).toBeInTheDocument();
+  },
+};
+
 /* A theme where two roles resolve to one colour (here tertiary is primary; the monochrome and fidelity variants do
    this at some contrast levels). The picker must still have exactly one checked swatch, and the stored role must not
    jump to the other role of the same colour. */

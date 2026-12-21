@@ -20,7 +20,28 @@ La accesibilidad forma parte de la definición de terminado de cada componente.
 
 ## Comprobar en Storybook
 
-El addon de accesibilidad se ejecuta en cada story. Cambia los elementos **Contrast** y **Mode** de la
-barra de herramientas para revisar cada combinación.
+El addon de accesibilidad se ejecuta en cada story y muestra el resultado en el panel Accessibility. Solo ve
+la combinación que está en pantalla, así que recorre la barra de herramientas y comprueba:
+
+- **Theme**: los textos y los iconos se leen bien en las paletas de marca que uses, no solo en la baseline.
+- **Mode**: nada desaparece en modo oscuro. Fíjate en los bordes, los estados deshabilitados y las sombras,
+  que ahí apenas se ven.
+- **Contrast**: medium y high refuerzan textos y contornos, mientras que los contenedores conservan su color. Si
+  un texto cuesta leer y nunca cambia, es probable que tenga el color fijo en el código.
+- **Variant**: la selección, los errores y los avisos de estado se siguen distinguiendo cuando cambia la paleta. En
+  Monochrome, busca el icono, el texto o la forma que transmite el significado sin depender del color.
+- **Direction**: de derecha a izquierda, el diseño se refleja, los iconos que apuntan hacia un lado se
+  invierten y las flechas del teclado siguen lo que se ve en pantalla.
+- **Text scale**: a 1.5x y 2x ningún texto se corta ni se superpone, y los controles crecen con él. Esta opción
+  amplía toda la pantalla, así que solo se aproxima al tamaño de texto del sistema: pruébalo también en un
+  dispositivo.
+- **Motion**: con movimiento reducido, nada se desliza ni cambia de escala. Los fundidos y los cambios de color
+  pueden seguir, y cada acción muestra igualmente su resultado.
+- **Viewport**: con 320px de ancho, la página nunca se desplaza hacia los lados y ningún control se sale de la
+  pantalla.
+
+Recorre también cada story con el teclado: se llega a todos los controles, en el orden de lectura y con un
+anillo de foco visible. El addon no puede evaluarlo. `Theme/Color roles` muestra la relación de contraste de
+cada par de roles de color para el tema, el modo, el contraste y la variante que hayas elegido.
 
 <LanguageSwitcher locale="es" page="accessibility" />
