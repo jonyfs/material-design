@@ -6,6 +6,8 @@ export interface ButtonProps {
   variant?: 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
   /** M3 Expressive sizes. 'm' is the 56dp expressive height; 's' is the 40dp baseline. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner at rest: a pill (default) or the M3 square corner of the size. Both tighten while pressed. */
+  shape?: 'round' | 'square';
   /** Content alignment. `start` is for full-width rows whose marks must form a column — an OAuth
    *  stack, a settings row. Centre is the default: a button sized to its content has nothing to
    *  align against. */
@@ -1453,7 +1455,10 @@ export declare function Icon(props: IconProps): import('react').JSX.Element;
 
 // ---- ButtonGroup.d.ts
 export interface ButtonGroupProps {
+  /** One control: a 2dp gap, full outer corners and small inner ones. */
   connected?: boolean;
+  /** For every Button and ToggleButton in the group that names no `size` of its own. */
+  size?: 'xs' | 's' | 'm' | 'l' | 'xl';
   children?: React.ReactNode;
   style?: object;
 }
@@ -1755,6 +1760,8 @@ export interface ToggleButtonProps {
   selected?: boolean;
   variant?: 'filled' | 'elevated' | 'tonal' | 'outlined';
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner while unselected, 'round' by default; selected takes the other one. */
+  shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
   accessibilityLabel?: string;

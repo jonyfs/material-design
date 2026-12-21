@@ -1,9 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from 'react-native';
+import {Animated, View} from '../../rn';
 import {ToggleButton, ElevatedToggleButton, TonalToggleButton, OutlinedToggleButton} from './ToggleButton';
 import {Icon} from '../core/Icon';
-import {expect, within, waitFor, spyOn} from 'storybook/test';
+import {expect, userEvent, within, waitFor, spyOn} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
@@ -11,6 +11,8 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {expectDisabledTones, expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
+import {countAnimated} from '../../testing/motionProbe';
+import {holdSprings, radiiOf, whilePressed} from '../../testing/buttonShape';
 
 const meta = {
   title: 'Expressive/ToggleButton',
@@ -20,6 +22,7 @@ const meta = {
   argTypes: {
     variant: {control: 'select', options: ['filled', 'elevated', 'tonal', 'outlined']},
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},
+    shape: {control: 'select', options: ['round', 'square']},
     selected: {control: 'boolean'},
     disabled: {control: 'boolean'},
     onChange: {action: 'change'},
@@ -254,5 +257,79 @@ export const ElevatedShadow: Story = {
   args: {variant: 'elevated'},
   play: async ({canvasElement}) => {
     await expect(getComputedStyle(await within(canvasElement).findByRole('button', {name: 'Favorite'})).boxShadow).not.toBe('none');
+  },
+};
+
+const all = (r: number) => [r, r, r, r];
+
+/** Selected takes the other corner: the M3 square one of the size from round, a pill from square. A press tightens both (#354). */
+export const Shapes: Story = {
+  argTypes: {size: {control: false}, shape: {control: false}, selected: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12}}>
+      {SIZES.map((size) => (
+        <View key={size} style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
+          {(['round', 'square'] as const).flatMap((shape) => [false, true].map((selected) => (
+            <ToggleButton key={`${shape} ${selected}`} {...args} size={size} shape={shape} selected={selected}>{`${shape} ${selected ? 'on' : 'off'} ${size}`}</ToggleButton>
+          )))}
+        </View>
+      ))}
+    </View>
+  ),
+  play: async ({canvas}) => {
+    const square = {xs: 12, s: 12, m: 16, l: 28, xl: 28};
+    const pressed = {xs: 8, s: 8, m: 12, l: 16, xl: 16};
+    for (const size of SIZES) {
+      for (const [name, radius] of [['round off', 9999], ['round on', square[size]], ['square off', square[size]], ['square on', 9999]] as const) {
+        const button = await canvas.findByRole('button', {name: `${name} ${size}`});
+        await expect(radiiOf(button), `${name} ${size}`).toEqual(all(radius));
+        await whilePressed(button, async () => { await waitFor(() => expect(radiiOf(button), `${name} ${size} pressed`).toEqual(all(pressed[size]))); });
+      }
+    }
+  },
+};
+
+const held: Story['render'] = (args) => {
+  const [on, setOn] = React.useState(false);
+  return (
+    <View style={{gap: 12, alignItems: 'flex-start'}}>
+      <ToggleButton {...args} selected={on} onChange={setOn}>Follow</ToggleButton>
+      <ToggleButton {...args} selected={on} disabled>Mirror</ToggleButton>
+    </View>
+  );
+};
+
+/** Selecting springs the corner on `standardFastSpatial`, and the fill of a disabled toggle follows its root. */
+export const MorphsOnSelect: Story = {
+  argTypes: {selected: {control: false}, disabled: {control: false}},
+  render: held!,
+  play: async ({canvas}) => {
+    const mirror = await canvas.findByRole('button', {name: 'Mirror'});
+    const springs = holdSprings(0.5);
+    try {
+      await userEvent.click(canvas.getByRole('button', {name: 'Follow'}));
+      await waitFor(() => expect(radiiOf(mirror), 'half way from a 20dp pill to 12dp').toEqual(all(16)));
+      await expect(radiiOf(mirror.firstElementChild as HTMLElement)).toEqual(all(16));
+      await expect(springs.springs[0]).toMatchObject({stiffness: FALLBACK_THEME.motion.spring.standardFastSpatial.stiffness});
+    } finally {
+      springs.restore();
+    }
+  },
+};
+
+/** Under reduced motion the corner jumps to the selected one. */
+export const MorphReducedMotion: Story = {
+  argTypes: {selected: {control: false}, disabled: {control: false}},
+  render: held!,
+  globals: {motion: 'reduced'},
+  play: async ({canvas}) => {
+    const probe = countAnimated(Animated);
+    try {
+      await userEvent.click(await canvas.findByRole('button', {name: 'Follow'}));
+      for (const name of ['Follow', 'Mirror']) await waitFor(() => expect(radiiOf(canvas.getByRole('button', {name}))).toEqual(all(12)));
+      await expect(probe.calls.spring).toBe(0);
+    } finally {
+      probe.restore();
+    }
   },
 };

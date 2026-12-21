@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View, Text, ScrollView} from '../../rn';
+import {Animated, View, Text, ScrollView} from '../../rn';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
@@ -12,6 +12,9 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
+import {countAnimated} from '../../testing/motionProbe';
+import {holdSprings, radiiOf, whilePressed} from '../../testing/buttonShape';
+import {findStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Buttons/Button',
@@ -21,6 +24,7 @@ const meta = {
   argTypes: {
     variant: {control: 'select', options: ['filled', 'tonal', 'elevated', 'outlined', 'text']},
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},
+    shape: {control: 'select', options: ['round', 'square']},
     align: {control: 'select', options: ['center', 'start']},
     disabled: {control: 'boolean'},
     minTarget: {control: 'number'},
@@ -528,5 +532,120 @@ export const GrowsWithText: Story = {
       await expect(button.getBoundingClientRect().width, `${size} stays in its container`).toBeLessThanOrEqual(300.5);
       await expectGrowsWithText(button, c.getByText(name), heights[size]);
     }
+  },
+};
+
+const all = (r: number) => [r, r, r, r];
+const SHAPE_SIZES = ['xs', 's', 'm', 'l', 'xl'] as const;
+/** M3 `ContainerShapeSquare` and `PressedContainerShape`. */
+const SQUARE = {xs: 12, s: 12, m: 16, l: 28, xl: 28};
+const PRESSED = {xs: 8, s: 8, m: 12, l: 16, xl: 16};
+
+/** At every size both shapes rest on their own corner and tighten to the same M3 one while pressed, with the press layer
+ *  following (#354). Press a button to see it. */
+export const Shapes: Story = {
+  argTypes: {size: {control: false}, shape: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12}}>
+      {SHAPE_SIZES.map((size) => (
+        <View key={size} style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
+          {(['round', 'square'] as const).map((shape) => <Button key={shape} {...args} size={size} shape={shape}>{`${shape} ${size}`}</Button>)}
+        </View>
+      ))}
+    </View>
+  ),
+  play: async ({canvas}) => {
+    for (const size of SHAPE_SIZES) {
+      for (const shape of ['round', 'square'] as const) {
+        const button = await canvas.findByRole('button', {name: `${shape} ${size}`});
+        const rest = all(shape === 'round' ? 9999 : SQUARE[size]);
+        await expect(radiiOf(button), `${shape} ${size} at rest`).toEqual(rest);
+        await whilePressed(button, async () => {
+          await waitFor(() => expect(radiiOf(button), `${shape} ${size} pressed`).toEqual(all(PRESSED[size])));
+          await expect(radiiOf(findStateLayers(button)[0]!), `${shape} ${size} press layer`).toEqual(all(PRESSED[size]));
+        });
+        await waitFor(() => expect(radiiOf(button), `${shape} ${size} released`).toEqual(rest));
+      }
+    }
+  },
+};
+
+/** The press moves on `standardFastSpatial`, and from the real half height: a quarter of the way in, a button made taller by
+ *  its wrapped label is between that and its square corner, not near 9999. */
+export const PressStartsFromHalfHeight: Story = {
+  args: {children: 'Continue with your organisation account'},
+  render: (args) => <View style={{width: 180}}><Button {...args} /></View>,
+  play: async ({canvas}) => {
+    const button = await canvas.findByRole('button');
+    const height = button.offsetHeight;
+    await expect(height).toBeGreaterThan(44);
+    const held = holdSprings(0.25);
+    try {
+      await whilePressed(button, async () => {
+        await waitFor(() => expect(radiiOf(button)[0]).toBeCloseTo((12 + height / 2) / 2, 1));
+        await expect(held.springs[0]).toMatchObject({stiffness: FALLBACK_THEME.motion.spring.standardFastSpatial.stiffness, useNativeDriver: false});
+      });
+    } finally {
+      held.restore();
+    }
+  },
+};
+
+/** Under reduced motion the corner jumps: the radii are the same and no spring runs. */
+export const ReducedMotion: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvas}) => {
+    const button = await canvas.findByRole('button', {name: 'Save changes'});
+    const probe = countAnimated(Animated);
+    try {
+      await whilePressed(button, async () => { await waitFor(() => expect(radiiOf(button)).toEqual(all(8))); });
+      await waitFor(() => expect(radiiOf(button)).toEqual(all(9999)));
+      await expect(probe.calls.spring).toBe(0);
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
+/** A corner set in `style` stays put through the press while the others move, and a caller that sets the radius keeps it. */
+export const StyleCornersWin: Story = {
+  render: (args) => (
+    <View style={{gap: 12}}>
+      <Button {...args} style={{borderTopEndRadius: 4}}>One corner</Button>
+      <Button {...args} style={{borderRadius: 6}}>Every corner</Button>
+    </View>
+  ),
+  play: async ({canvas}) => {
+    for (const [name, radii] of [['One corner', [8, 4, 8, 8]], ['Every corner', all(6)]] as const) {
+      const button = await canvas.findByRole('button', {name});
+      await whilePressed(button, async () => {
+        await waitFor(() => expect(findStateLayers(button).length).toBeGreaterThan(0));
+        await waitFor(() => expect(radiiOf(button), name).toEqual(radii));
+        await expect(radiiOf(findStateLayers(button)[0]!), `${name}, press layer`).toEqual(radii);
+      });
+    }
+  },
+};
+
+/** The disabled fill, the disabled outline and the focus ring take the square corner too. */
+export const SquareLayers: Story = {
+  args: {shape: 'square', size: 'm'},
+  argTypes: {disabled: {control: false}, variant: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12, padding: 16}}>
+      <Button {...args}>Enabled</Button>
+      <Button {...args} disabled>Filled</Button>
+      <Button {...args} disabled variant="outlined">Outlined</Button>
+    </View>
+  ),
+  play: async ({canvas}) => {
+    for (const name of ['Filled', 'Outlined']) {
+      const layer = (await canvas.findByRole('button', {name})).firstElementChild as HTMLElement;
+      await expect(radiiOf(layer), name).toEqual(all(16));
+    }
+    await userEvent.tab();
+    const button = canvas.getByRole('button', {name: 'Enabled'});
+    await expect(button).toHaveFocus();
+    await waitFor(() => expect(radiiOf(button.querySelector<HTMLElement>('[data-focus-ring]')!)).toEqual(all(21)));
   },
 };
