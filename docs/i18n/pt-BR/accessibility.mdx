@@ -20,7 +20,27 @@ A acessibilidade faz parte da definição de pronto de todo componente.
 
 ## Verificando no Storybook
 
-O addon de acessibilidade roda em toda story. Troque os itens **Contrast** e **Mode** da barra de
-ferramentas para verificar cada combinação.
+O addon de acessibilidade roda em toda story e mostra o resultado no painel Accessibility. Ele só enxerga a
+combinação que está na tela, então percorra a barra de ferramentas e verifique:
+
+- **Theme**: textos e ícones continuam legíveis nas paletas de marca que você usa, não só na baseline.
+- **Mode**: nada some no modo escuro. Repare nas bordas, nos estados desabilitados e nas sombras, que ali
+  quase não aparecem.
+- **Contrast**: medium e high reforçam textos e contornos, enquanto os containers mantêm a cor. Um texto difícil
+  de ler que nunca muda provavelmente tem a cor fixa no código.
+- **Variant**: os estados de seleção, erro e status continuam distinguíveis quando a paleta muda. Em
+  Monochrome, procure o ícone, o texto ou a forma que transmite o significado sem depender da cor.
+- **Direction**: da direita para a esquerda, o layout fica espelhado, os ícones que apontam para um lado se
+  invertem e as setas do teclado acompanham o que está na tela.
+- **Text scale**: em 1.5x e 2x nenhum texto é cortado ou sobreposto, e os controles crescem junto. O recurso
+  amplia a tela inteira, então é só uma aproximação do tamanho de texto do sistema: teste também em um
+  dispositivo.
+- **Motion**: com movimento reduzido, nada desliza nem muda de escala. Transições de opacidade e de cor podem
+  continuar, e toda ação ainda mostra seu resultado.
+- **Viewport**: com 320px de largura, a página nunca rola para os lados e nenhum controle sai da tela.
+
+Percorra também cada story pelo teclado: todo controle pode ser alcançado, na ordem de leitura e com um anel
+de foco visível. O addon não consegue avaliar isso. `Theme/Color roles` lista a taxa de contraste de cada par
+de papéis de cor para o tema, o modo, o contraste e a variante selecionados.
 
 <LanguageSwitcher locale="pt-BR" page="accessibility" />
