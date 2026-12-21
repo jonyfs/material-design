@@ -143,7 +143,7 @@ export function Autocomplete({
           errorText={errorText}
           disabled={disabled}
           onChangeText={(t) => { onChangeText?.(t); setOpen(true); setByKey(true); }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => { clearTimeout(blurTimer.current); setOpen(true); }}
           /* Deferred so a tap on an option lands before the list unmounts. */
           onBlur={() => { clearTimeout(blurTimer.current); blurTimer.current = setTimeout(() => setOpen(false), 120); }}
           trailing={value && !disabled ? (
@@ -171,7 +171,9 @@ export function Autocomplete({
           }}
         />
         {mounted ? (
-          <Animated.View {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
+          /* Web: a press on the list leaves the focus in the field, as the pattern asks. Without this a press longer than the
+             blur delay lost its list, and a choice left the focus on the page body. */
+          <Animated.View {...webProps({onMouseDown: (e: {preventDefault: () => void}) => e.preventDefault()})} {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
             <ScrollView style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox'})} aria-label={label}>
               {shown.results.length ? shown.results.map((o, i) => {
                 const on = i === shown.hi;
@@ -183,7 +185,7 @@ export function Autocomplete({
                     aria-selected={on}
                     /* Focus stays in the input (aria-activedescendant); options must not be tab stops. */
                     tabIndex={-1}
-                    onPress={() => commit(o)}
+                    onPress={showList ? () => commit(o) : undefined}
                     onHoverIn={() => { setByKey(false); setHi(i); }}
                     style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                     {({pressed, hovered}: PressState) => (<>
@@ -194,7 +196,8 @@ export function Autocomplete({
                   </Pressable>
                 );
               }) : (
-                <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, styles.empty, {color: colors.onSurfaceVariant}]}>{emptyText}</Text>
+                /* Not a live region: the one below says it. */
+                <Text style={[typescale.bodyMedium, styles.empty, {color: colors.onSurfaceVariant}]}>{emptyText}</Text>
               )}
             </ScrollView>
           </Animated.View>

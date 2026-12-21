@@ -307,6 +307,8 @@ export const ExitMotion: Story = {
         await expect(canvas.queryByRole('listbox')).toBeNull();
         await expect(getComputedStyle(list).pointerEvents).toBe('none');
         for (const option of within(list).getAllByRole('option', {hidden: true})) await expect(option).toHaveAttribute('tabindex', '-1');
+        within(list).getByText('Coloring').click();
+        await expect(trigger).toHaveAccessibleName('Service, Manicure');
       });
       await step('opened again mid-exit it is live, with focus on the chosen option', async () => {
         await userEvent.click(trigger);

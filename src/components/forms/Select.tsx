@@ -205,7 +205,7 @@ export function Select({
                   /* The leaving list is still there, right after the trigger: Tab must not land in it. */
                   tabIndex={open ? move.tabIndex : -1}
                   onKeyDown={typeahead}
-                  onPress={() => { onChange?.(o.value); setOpen(false); }}
+                  onPress={open ? () => { onChange?.(o.value); setOpen(false); } : undefined}
                   accessibilityRole={'option' as any}
                   accessibilityState={{selected: on}}
                   /* react-native-web 0.21 does not map accessibilityState, so the web gets aria-selected itself. */

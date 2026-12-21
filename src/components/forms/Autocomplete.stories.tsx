@@ -235,3 +235,88 @@ export const HardwareBackInDialog: Story = {
     await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
   },
 };
+
+/** A field that counts the picks in its name. */
+function Counted() {
+  const [text, setText] = React.useState('');
+  const [picks, setPicks] = React.useState(0);
+  return <Autocomplete label={`Fruit, ${picks} picked`} options={options} value={text} onChangeText={setText} onSelect={() => setPicks((n) => n + 1)} />;
+}
+const underPointer = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)!;
+};
+
+/** A press on an option leaves the focus in the field, so a slow one is not lost to the blur that closes the list, and typing goes on after the choice. */
+export const SlowPressChooses: Story = {
+  tags: ['!autodocs'],
+  render: () => <Counted />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'ap');
+    const option = await canvas.findByRole('option', {name: /Apricot/});
+    const user = userEvent.setup();
+    await user.pointer({keys: '[MouseLeft>]', target: option});
+    await new Promise((r) => setTimeout(r, 250)); // longer than the blur delay
+    await user.pointer({keys: '[/MouseLeft]', target: underPointer(option)});
+    await waitFor(() => expect(canvas.getByRole('combobox', {name: 'Fruit, 1 picked'})).toHaveFocus());
+    await expect(input).toHaveValue('Apricot');
+  },
+};
+
+/** An option of the leaving list chooses nothing, however it is activated. */
+export const LeavingListIsInert: Story = {
+  tags: ['!autodocs'],
+  render: () => <Counted />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole('combobox'), 'ap');
+    const option = await canvas.findByRole('option', {name: /Apricot/});
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(option.contains(underPointer(option))).toBe(false);
+      option.click();
+      await new Promise((r) => setTimeout(r, 50)); // time for a choice to be drawn
+      await expect(canvas.getByRole('combobox', {name: 'Fruit, 0 picked'})).toHaveValue('ap');
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+  },
+};
+
+/** Focus that comes back to the field while the list leaves opens it for good, with the rows of the new text and no old highlight. */
+export const TypedAgainWhileLeaving: Story = {
+  tags: ['!autodocs'],
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'ap{ArrowDown}');
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await userEvent.type(input, 'b');
+      await new Promise((r) => setTimeout(r, 200)); // past the delayed blur
+      await expect(canvas.getByRole('listbox')).toHaveAttribute('id', input.getAttribute('aria-controls')!);
+      await expect(optionLabels(canvas)).toEqual(['Banana', 'Blueberry']);
+      await expect(input).not.toHaveAttribute('aria-activedescendant');
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+  },
+};
+
+/** "No matches" is shown in the list and announced by one live region, not two. */
+export const NoMatchesAnnouncedOnce: Story = {
+  tags: ['!autodocs'],
+  play: async ({canvasElement}) => {
+    await userEvent.type(within(canvasElement).getByRole('combobox'), 'zzz');
+    const spoken = () => [...canvasElement.querySelectorAll('[aria-live="polite"]')].filter((el) => el.textContent === 'No matches');
+    await waitFor(() => expect(spoken()).toHaveLength(1));
+  },
+};
