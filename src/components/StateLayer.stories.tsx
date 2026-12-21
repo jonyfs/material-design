@@ -4,6 +4,7 @@ import {expect, userEvent, waitFor} from 'storybook/test';
 import {Animated, Pressable, StyleSheet, Text, View} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
 import {expectFocusRing, expectStateLayers, findStateLayers} from '../testing/expectStateLayer';
+import {SplitButton} from './expressive/SplitButton';
 import type {PressState} from './pressState';
 import {StateLayer} from './StateLayer';
 
@@ -90,6 +91,20 @@ export const UnevenCorners: Story = {
       await focusByKeyboard(host);
       await expect(cornersOf(findStateLayers(host)[0]!)).toEqual(cornersOf(host));
       await waitFor(() => expect(ringOf(host).dataset.focusRing).toBe('outer-visible'));
+      await expect(cornersOf(ringOf(host))).toEqual(cornersOf(host).map((r) => r + 5));
+    }
+  },
+};
+
+/** Corners passed in the layer's own `style`, as Button does for the halves of a SplitButton, shape the ring as well. */
+export const CornersInStyle: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <SplitButton label="Reply" />,
+  play: async ({canvas}) => {
+    for (const host of canvas.getAllByRole('button')) {
+      await focusByKeyboard(host);
+      await waitFor(() => expect(ringOf(host).dataset.focusRing).toBe('outer-visible'));
+      await expect(new Set(cornersOf(host)).size).toBe(2);
       await expect(cornersOf(ringOf(host))).toEqual(cornersOf(host).map((r) => r + 5));
     }
   },

@@ -233,7 +233,8 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, corner
   /* The 0.10 layer alone is about 1.1:1 against its surroundings: the keyboard cue is the ring (see FocusRing). */
   const ring = showsFocusRing({focused, pressed}, mode);
   if (!opacity && !ring) return null;
-  const uneven = corners ? StyleSheet.flatten(corners) : undefined;
+  /* Corners in `style` shape the layer, so the ring follows them too. */
+  const uneven = corners || style ? StyleSheet.flatten([style, corners]) : undefined;
   const shape = cornerStyle(radius, uneven);
   const Layer = boxFor(shape);
   const layer = opacity ? (
