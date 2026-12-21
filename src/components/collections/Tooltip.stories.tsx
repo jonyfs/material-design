@@ -4,6 +4,7 @@ import {holdExit} from '../../testing/holdExit';
 import {expectTabOrder, expectVisibleFocus} from '../../testing/expectKeyboardFocus';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {Button} from '../buttons/Button';
 import {Tooltip, useTooltipTrigger} from './Tooltip';
 import {ThemedText} from './StoryText';
@@ -279,5 +280,27 @@ export const UnmountUnderFocusCloses: Story = {
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(c.queryByRole('dialog', {name: 'Favorites'})).toBeNull());
     await waitFor(() => expect(c.getByText('tooltip open: no')).toBeInTheDocument());
+  },
+};
+
+function OddShape({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, shape: {...theme.shape, extraSmall: 7, medium: 17}}}>{children}</ThemeContext.Provider>;
+}
+/** The corners come from the theme's `shape` (`extraSmall` plain and actions, `medium` rich), not from the static tokens. */
+export const ThemeShape: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <OddShape>
+      <Tooltip id="tip-plain">Add to favorites</Tooltip>
+      <Tooltip id="tip-rich" variant="rich" subhead="Favorites" actions={[{label: 'Learn more'}]}>Saved items appear in your library.</Tooltip>
+    </OddShape>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const radius = (el: Element) => getComputedStyle(el).borderTopLeftRadius;
+    await expect(radius(c.getByRole('tooltip').firstElementChild!)).toBe('7px');
+    await expect(radius(c.getByRole('dialog').firstElementChild!)).toBe('17px');
+    await expect(radius(c.getByRole('button', {name: 'Learn more'}))).toBe('7px');
   },
 };

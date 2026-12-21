@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, Platform, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Platform, Animated, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
@@ -7,8 +7,12 @@ import type {PressState} from '../pressState';
 import {fieldTones} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
+import {leavingProps} from './leavingList';
 import {optionKeys, selectedIndex, duplicateValues} from './selectKeys';
 import {isDev} from '../../isDev.js';
+import {useOverlayMotion} from '../useOverlayMotion';
+import {useDismissOnBack} from '../useDismissOnBack';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * A menu-backed select — the field looks like a TextField, and tapping it opens a menu of options.
@@ -19,6 +23,10 @@ import {isDev} from '../../isDev.js';
  * the whole page jump — a menu is an overlay in every design system, M3 included. RN supports absolute
  * positioning and `zIndex` on both platforms, so no portal is needed for this; a Modal is only needed
  * to escape an `overflow: hidden` ancestor, which is a different problem and stays the caller's.
+ *
+ * The menu fades and drops from the field, and leaves the same way (`useOverlayMotion`, the short `hint` times). While
+ * it leaves it is drawn only: no press, no focus, hidden from assistive technology. Android's hardware back closes an
+ * open menu before the Dialog or sheet around it.
  */
 export interface SelectOption { label: string; value: string; }
 export interface SelectProps {
@@ -90,7 +98,9 @@ export function Select({
   /* Was a button opening `menuitem`s with no menu: no arrows, no Escape, no outside close, focus left
      behind. Now the WAI listbox pattern: focus moves to the selected option, ↑/↓/Home/End move, Enter
      or Space picks, Escape or Tab closes, focus returns to the field. */
-  useModalFocus(open, {ref: list, onDismiss: () => setOpen(false), trap: false});
+  const {mounted, rise} = useOverlayMotion(open, 'hint');
+  useModalFocus(open, {ref: list, onDismiss: () => setOpen(false), trap: false, mounted});
+  useDismissOnBack(open, () => setOpen(false));
   const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
@@ -105,7 +115,14 @@ export function Select({
       }, 0);
     };
     /* Focus goes back to the trigger first, so the Tab that is already under way moves on from the field, not from a menu that is about to unmount (which left focus on the page body). */
-    const tab = (e: any) => { if (e.key === 'Tab') { trigger.current?.focus?.({preventScroll: true}); setOpen(false); } };
+    /* The options leave the Tab order here, not in the next render: the list stays mounted while it leaves, right after
+       the trigger, and the browser moves the focus before React may have rendered again. */
+    const tab = (e: any) => {
+      if (e.key !== 'Tab') return;
+      list.current?.querySelectorAll?.('[role="option"]').forEach((o: HTMLElement) => { o.tabIndex = -1; });
+      trigger.current?.focus?.({preventScroll: true});
+      setOpen(false);
+    };
     document.addEventListener('pointerdown', off, true);
     document.addEventListener('keydown', tab, true);
     return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', tab, true); };
@@ -114,9 +131,11 @@ export function Select({
      read when the field takes focus. */
   const footerText = error && errorText ? errorText : supporting || '';
   const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
+  /* iOS has no live regions: the error is spoken there when it appears. */
+  useAnnounce(error ? footerText : '');
 
   return (
-    <View ref={root} aria-disabled={disabled || undefined} style={[{alignSelf: 'stretch'}, open ? {zIndex: 20} : null, style]}>
+    <View ref={root} aria-disabled={disabled || undefined} style={[{alignSelf: 'stretch'}, mounted ? {zIndex: 20} : null, style]}>
       {/* The field and its menu share a box so `top: '100%'` lands under the FIELD rather than under
           the supporting text below it. */}
       <View ref={fieldBox}>
@@ -168,8 +187,9 @@ export function Select({
         </View>
         <Icon name={open ? 'arrow_drop_up' : 'arrow_drop_down'} size={24} color={disabled ? tone.icon : error ? colors.error : colors.onSurfaceVariant} />
       </Pressable>
-      {open ? (
-        <View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, corner, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
+      {mounted ? (
+        <Animated.View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} {...leavingProps(!open)}
+          style={[styles.menu, corner, {backgroundColor: colors.surfaceContainer}, elevation.level2, rise(-8)]}>
           <ScrollView style={{maxHeight: 240}}>
             {options.map((o, i) => {
               const on = i === selIdx;
@@ -191,6 +211,7 @@ export function Select({
                      collided. Not the index: a row keeps its identity, and its focus, when options are inserted. */
                   key={keys[i]}
                   {...move}
+                  tabIndex={open ? move.tabIndex : -1}
                   onKeyDown={typeahead}
                   onPress={() => { onChange?.(o.value); setOpen(false); }}
                   accessibilityRole={'option' as any}
@@ -208,7 +229,7 @@ export function Select({
               );
             })}
           </ScrollView>
-        </View>
+        </Animated.View>
       ) : null}
       </View>
       {/* The live region is mounted with the field and the text arrives later: a region that appears together with

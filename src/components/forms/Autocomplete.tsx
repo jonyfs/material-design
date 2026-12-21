@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated} from '../../rn';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps, type KeyEvent} from '../../webStyle';
@@ -7,6 +7,9 @@ import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {TextField} from './TextField';
+import {useOverlayMotion} from '../useOverlayMotion';
+import {useDismissOnBack} from '../useDismissOnBack';
+import {leavingProps} from './leavingList';
 
 /**
  * A text field that suggests as you type — the WAI-ARIA combobox pattern on top of `TextField`.
@@ -19,6 +22,10 @@ import {TextField} from './TextField';
  * list and keeps what was typed, Tab leaves. Focus never moves into the list — the highlight is tracked
  * with `aria-activedescendant` so typing keeps working while an option is highlighted, which is the
  * single behaviour that separates a combobox from a text field with a menu stuck under it.
+ *
+ * The list fades and drops from the field, and leaves the same way. While it leaves it keeps the rows it last showed and
+ * is drawn only: no press, hidden from assistive technology. Android's hardware back closes a shown list before the Dialog
+ * or sheet around it.
  *
  * Matching is case- and accent-insensitive ("sao" finds "São Paulo") and the matched run is drawn in the
  * label's emphasized weight, so the user can see WHY each row is there.
@@ -81,6 +88,14 @@ export function Autocomplete({
   const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
   const showList = open && value.length >= minChars;
 
+  const {mounted, rise} = useOverlayMotion(showList, 'hint');
+  useDismissOnBack(showList, () => { setOpen(false); setHi(-1); });
+  /* Choosing or clearing changes the text in the render that closes the list, and with it the results: leaving, the list
+     keeps what it last showed instead of losing its rows on the way out. */
+  const last = React.useRef({results, query: value, hi});
+  if (showList) last.current = {results, query: value, hi};
+  const shown = last.current;
+
   React.useEffect(() => { setHi(-1); }, [value]);
   const blurTimer = React.useRef<any>(null);
   React.useEffect(() => () => clearTimeout(blurTimer.current), []);
@@ -89,6 +104,7 @@ export function Autocomplete({
     onChangeText?.(o.label);
     onSelect?.(o);
     setOpen(false);
+    setHi(-1); // the text may be the same as before, and then the effect on `value` does not run
   };
 
   const onKeyPress = (e: KeyEvent) => {
@@ -105,7 +121,7 @@ export function Autocomplete({
   /* Bold the matched run. Matching runs on the folded string, but the slice is taken from the ORIGINAL
      label — `fold` preserves length for precomposed characters, so indices line up. */
   const highlight = (labelText: string) => {
-    const f = fold(value.trim());
+    const f = fold(shown.query.trim());
     const i = f ? fold(labelText).indexOf(f) : -1;
     if (i < 0) return labelText;
     return [
@@ -116,7 +132,7 @@ export function Autocomplete({
   };
 
   return (
-    <View style={[{alignSelf: 'stretch'}, showList ? {zIndex: 20} : null, style]}>
+    <View style={[{alignSelf: 'stretch'}, mounted ? {zIndex: 20} : null, style]}>
       <View>
         <TextField
           variant={variant}
@@ -149,16 +165,16 @@ export function Autocomplete({
             role: 'combobox',
             'aria-autocomplete': 'list',
             'aria-expanded': showList,
-            'aria-controls': id + '-list',
-            'aria-activedescendant': hi >= 0 ? id + '-' + hi : undefined,
+            'aria-controls': showList ? id + '-list' : undefined,
+            'aria-activedescendant': showList && hi >= 0 ? id + '-' + hi : undefined,
             autoComplete: 'off',
           }}
         />
-        {showList ? (
-          <View style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2]}>
+        {mounted ? (
+          <Animated.View {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
             <ScrollView style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox'})} aria-label={label}>
-              {results.length ? results.map((o, i) => {
-                const on = i === hi;
+              {shown.results.length ? shown.results.map((o, i) => {
+                const on = i === shown.hi;
                 return (
                   <Pressable
                     key={o.value}
@@ -181,7 +197,7 @@ export function Autocomplete({
                 <Text accessibilityLiveRegion="polite" style={[typescale.bodyMedium, styles.empty, {color: colors.onSurfaceVariant}]}>{emptyText}</Text>
               )}
             </ScrollView>
-          </View>
+          </Animated.View>
         ) : null}
       </View>
       {/* The result count is announced politely, because a sighted user sees the list grow and shrink

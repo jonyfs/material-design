@@ -3,6 +3,7 @@ import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {OTPInput} from './OTPInput';
+import {asIOS} from '../../testing/asIOS';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
@@ -126,5 +127,29 @@ export const SingleField2x: Story = {
   play: async ({canvasElement}) => {
     const field = within(canvasElement).getByRole('textbox');
     await expectGrowsWithText(field, field, 56);
+  },
+};
+
+/** iOS has no live regions, so an error that appears is spoken there, once, in both variants. */
+export const ErrorSpokenOnIOS: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [cells, setCells] = React.useState('');
+    const [single, setSingle] = React.useState('');
+    return (
+      <View style={{gap: 16}}>
+        <OTPInput length={4} label="Cells" value={cells} onChangeText={setCells} error={cells === '1'} errorText="Cells code is wrong" />
+        <OTPInput length={4} variant="single" label="Single" value={single} onChangeText={setSingle} error={single === '1'} errorText="Single code is wrong" />
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await asIOS(async (said) => {
+      await userEvent.type(canvas.getByRole('textbox', {name: /^Cells/}), '1');
+      await waitFor(() => expect(said).toEqual(['Cells code is wrong']));
+      await userEvent.type(canvas.getByRole('textbox', {name: /^Single/}), '1');
+      await waitFor(() => expect(said).toEqual(['Cells code is wrong', 'Single code is wrong']));
+    });
   },
 };

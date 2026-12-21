@@ -1,11 +1,14 @@
 import React from 'react';
-import {View} from '../../rn';
+import {Animated, View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete, type AutocompleteOption} from './Autocomplete';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {holdExit} from '../../testing/holdExit';
+import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {Dialog} from '../collections/Dialog';
 
 const options = [
   {label: 'Apple', value: 'apple', supporting: 'Fruit'},
@@ -126,5 +129,109 @@ export const FilterRunsOncePerQuery: Story = {
     const before = filterCalls;
     for (const o of opts) { await userEvent.hover(o); await userEvent.unhover(o); }
     await expect(filterCalls).toBe(before);
+  },
+};
+
+const optionLabels = (canvas: ReturnType<typeof within>) => canvas.getAllByRole('option', {hidden: true}).map((o: HTMLElement) => o.querySelector('[dir="auto"]')?.textContent);
+
+/**
+ * Choosing a suggestion fades the list out for the short2 hint exit (held half way here, see `holdExit`). It keeps the
+ * rows it had, although the text now matches one of them only, and it is hidden from assistive technology and from the
+ * pointer; the field already reports a closed list and no active option.
+ */
+export const ExitMotion: Story = {
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'ap');
+    const list = await canvas.findByRole('listbox');
+    await expect(input).toHaveAttribute('aria-controls', list.id);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Enter}');
+      await expect(input).toHaveValue('Apricot');
+      await step('the list is still drawn with its rows, on its way out', async () => {
+        await waitFor(() => expect(hold.exits).toEqual([{duration: 100}]));
+        await expect(optionLabels(canvas)).toEqual(['Apple', 'Apricot']);
+      });
+      await step('it is closed for assistive technology, and takes no press', async () => {
+        await expect(input).toHaveAttribute('aria-expanded', 'false');
+        await expect(input).not.toHaveAttribute('aria-controls');
+        await expect(input).not.toHaveAttribute('aria-activedescendant');
+        await expect(canvas.queryByRole('listbox')).toBeNull();
+        await expect(getComputedStyle(list).pointerEvents).toBe('none');
+      });
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
+  },
+};
+
+/** Clearing the text drops the query below `minChars`: the rows stay while the list leaves, instead of turning into "No matches". */
+export const ExitKeepsRowsWhenCleared: Story = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole('combobox'), 'b');
+    await waitFor(() => expect(optionLabels(canvas)).toEqual(['Banana', 'Blueberry']));
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(optionLabels(canvas)).toEqual(['Banana', 'Blueberry']);
+      await expect(canvas.queryByText('No matches')).toBeNull();
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+  },
+};
+
+/** Enter on a closed list does not choose the last highlighted row again. */
+export const EnterAfterChoosing: Story = {
+  render: () => {
+    const [text, setText] = React.useState('');
+    const [picks, setPicks] = React.useState(0);
+    return <Autocomplete label={`Fruit, ${picks} picked`} options={options} value={text} onChangeText={setText} onSelect={() => setPicks((n) => n + 1)} />;
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole('combobox'), 'Apple');
+    await canvas.findByRole('listbox');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(canvas.getByRole('combobox', {name: 'Fruit, 1 picked'})).toBeInTheDocument());
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('combobox', {name: 'Fruit, 1 picked'})).toBeInTheDocument();
+  },
+};
+
+function InDialog(args: React.ComponentProps<typeof Autocomplete>) {
+  const [open, setOpen] = React.useState(true);
+  const [text, setText] = React.useState('');
+  return (
+    <View style={{height: 520}}>
+      <Dialog open={open} headline="Add fruit" onDismiss={() => setOpen(false)}>
+        <View style={{height: 300}}><Autocomplete {...args} value={text} onChangeText={setText} /></View>
+      </Dialog>
+    </View>
+  );
+}
+/** Android's hardware back inside a Dialog closes the shown list first. With no list on screen the press is the Dialog's, although the field has focus. */
+export const HardwareBackInDialog: Story = {
+  tags: ['!autodocs'],
+  beforeEach: withHardwareBack,
+  render: (args) => <InDialog {...args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole('combobox'), 'ap');
+    await canvas.findByRole('listbox');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
+    await expect(canvas.getByRole('dialog', {name: 'Add fruit'})).toBeInTheDocument();
+    await expect(canvas.getByRole('combobox')).toHaveValue('ap');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
   },
 };

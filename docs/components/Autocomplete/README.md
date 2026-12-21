@@ -25,3 +25,6 @@ and return the server's results; keep `minChars` at 2 or more so you don't query
 
 The result count is announced politely as it changes. Without it, a screen-reader user typing gets no
 signal that anything happened.
+
+Android's hardware back closes a shown list first, then the Dialog or sheet around the field. While the list
+fades out it keeps the rows it last showed, takes no press and is hidden from assistive technology.
