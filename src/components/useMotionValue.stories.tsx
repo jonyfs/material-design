@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor, within} from 'storybook/test';
 import {Animated, View} from '../rn';
 import {motion} from '../theme/tokens.js';
+import {REDUCED_QUERY} from '../reducedMotion';
 import {toRNSpring} from '../theme/spring.js';
 import {useTheme} from '../theme/ThemeContext';
 import {Button} from './buttons/Button';
@@ -154,6 +155,51 @@ export const RerenderDoesNotRestart: Story = {
       await canvas.findByText('Renders 1');
       await expect(probe.log).toEqual([]);
       await expect(boxX(canvas.getByTestId('motion-box'))).toBe(24);
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
+function FlightDemo() {
+  const {motion: tokens} = useTheme();
+  const [on, setOn] = React.useState(false);
+  const x = useMotionValue(on ? 160 : 0, {spring: tokens.spring.expressiveDefaultSpatial, kind: 'spatial'});
+  return (
+    <View style={{alignItems: 'flex-start', gap: 16}}>
+      <Button onPress={() => setOn(true)}>Move</Button>
+      <Animated.View testID="motion-box" style={{width: 24, height: 24, transform: [{translateX: x}]}} />
+    </View>
+  );
+}
+let turnOnReduced = () => {};
+/** The preference turned on while the box travels: it goes straight to where it was heading, on no new spring. */
+export const ReducedMidFlight: Story = {
+  ...ignored,
+  tags: ['!autodocs'],
+  render: () => <FlightDemo />,
+  beforeEach: () => {
+    const real = window.matchMedia;
+    const listeners = new Set<() => void>();
+    const reduce = {
+      matches: false,
+      addEventListener: (_: string, f: () => void) => { listeners.add(f); },
+      removeEventListener: (_: string, f: () => void) => { listeners.delete(f); },
+    };
+    window.matchMedia = ((q: string) => (q === REDUCED_QUERY ? reduce : real.call(window, q))) as typeof window.matchMedia;
+    turnOnReduced = () => { reduce.matches = true; listeners.forEach((f) => f()); };
+    return () => { window.matchMedia = real; };
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const probe = holdSprings();
+    try {
+      (await canvas.findByText('Move')).click();
+      const box = canvas.getByTestId('motion-box');
+      await waitFor(() => expect(boxX(box)).toBe(80));
+      turnOnReduced();
+      await waitFor(() => expect(boxX(box)).toBe(160));
+      await expect(probe.springs).toHaveLength(1);
     } finally {
       probe.restore();
     }
