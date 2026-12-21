@@ -18,7 +18,8 @@ detail its own pane at a wider window class, not by widening a sheet. If you are
 you want a different layout.
 
 Same standard/modal split as `BottomSheet`: standard leaves the page usable, modal scrims it and
-takes dialog semantics.
+takes dialog semantics. A modal sheet's `onDismiss` answers the close button, the scrim, Escape on the web,
+Android's hardware back and VoiceOver's escape gesture.
 
 `actions` pins to the bottom of the sheet rather than scrolling with the content, so a long filter
 list never pushes Apply out of reach. Put exactly the committing action there; secondary choices

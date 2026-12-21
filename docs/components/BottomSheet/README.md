@@ -12,7 +12,8 @@
 
 `standard` coexists with the page — no scrim, content behind stays reachable, and it is the right
 choice when the sheet is a persistent surface rather than an interruption. `modal` blocks: it lays a
-scrim, takes dialog semantics, and needs `onDismiss`.
+scrim, takes dialog semantics, and needs `onDismiss`, which also answers Escape on the web, Android's
+hardware back and VoiceOver's escape gesture.
 
 **The drag handle only appears when `onHeightChange` is wired.** A handle on a fixed sheet is a
 control that does nothing, which is worse than no handle — it advertises a gesture the sheet will not

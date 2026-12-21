@@ -9,6 +9,6 @@
 
 For desktop and tablet apps with more destinations than a rail holds. On a phone, use `SearchBar`.
 
-Open it on ⌘K / Ctrl+K — the app owns the global shortcut; the palette owns everything after.
+Open it on ⌘K / Ctrl+K — the app owns the global shortcut; the palette owns everything after. `onClose` answers Escape on the web and Android's hardware back.
 
 Add `keywords` for synonyms people type ("booking" for "appointment"). Show `shortcut` wherever one exists: the palette should teach the keyboard, not replace it.

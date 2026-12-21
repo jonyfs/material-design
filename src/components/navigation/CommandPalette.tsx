@@ -5,6 +5,7 @@ import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
+import {useDismissOnBack} from '../useDismissOnBack';
 import {useAnnounce} from './useAnnounce';
 
 /**
@@ -95,6 +96,7 @@ export function CommandPalette({open, onClose, commands = [], labels, placeholde
   const scrollY = React.useRef(0);
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   useModalFocus(open, {ref: panelRef, initialFocusRef: inputRef, onDismiss: onClose});
+  useDismissOnBack(open, onClose);
   const f = fold(q.trim());
   const list = f ? commands.filter((c) => fold(c.label + ' ' + (c.keywords || '')).includes(f)) : commands;
   /* The live region's text follows the query only once typing pauses; cleared at once when the query is. */
