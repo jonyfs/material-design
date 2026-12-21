@@ -3,6 +3,8 @@ import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Avatar} from '../core/Avatar';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {formatTime, formatMoney} from './appointment-format.js';
 
 /**
@@ -70,9 +72,8 @@ export function AppointmentCard({
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, style]}>
       {onPress ? (
         <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={StyleSheet.absoluteFill}>
-          {({pressed}: {pressed: boolean}) => (
-            /* Material state layer: the card tints on press, the same feedback the card had before the overlay. */
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, {borderRadius: shape.large, backgroundColor: colors.onSurface, opacity: pressed ? 0.12 : 0}]} />
+          {({pressed, hovered, focused}: PressState) => (
+            <StateLayer color={live ? colors.onPrimaryContainer : colors.onSurface} radius={shape.large} pressed={pressed} hovered={hovered} focused={focused} />
           )}
         </Pressable>
       ) : null}
@@ -115,6 +116,7 @@ const styles = StyleSheet.create({
   rule: {width: 3, alignSelf: 'stretch', borderRadius: 2},
   text: {flex: 1, minWidth: 0, gap: 2},
   meta: {flexDirection: 'row', alignItems: 'center', gap: 4},
-  end: {alignItems: 'flex-end', gap: 6, flexShrink: 0, maxWidth: '32%'},
+  /* zIndex: the focus ring raises the tap target to 1, which would otherwise cover the trailing slot's own controls. */
+  end: {zIndex: 1, alignItems: 'flex-end', gap: 6, flexShrink: 0, maxWidth: '32%'},
   chip: {paddingHorizontal: 8, paddingVertical: 3},
 });

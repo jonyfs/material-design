@@ -3,6 +3,7 @@ import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {WeekStrip, type WeekStripDay} from './WeekStrip';
 
 const days: WeekStripDay[] = [
@@ -105,4 +106,14 @@ export const Named: Story = {
   play: async ({canvasElement}) => {
     await expect(await within(canvasElement).findByRole('radiogroup', {name: 'Appointment day'})).toBeTruthy();
   },
+};
+
+/** Web: a day shows the shared hover, focus and pressed layer. */
+export const StateLayers: Story = {
+  play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /15 January/}), {programmaticFocus: true}),
+};
+/** The chosen day shows it in the on-colour of its fill. */
+export const StateLayersSelected: Story = {
+  args: {selected: '2030-01-17'},
+  play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /17 January/}), {programmaticFocus: true}),
 };

@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {TimePicker} from './TimePicker';
 
 /* Declared gap (issue #160), not tested here: AM and PM are 52x40dp inside the period container, which clips
@@ -170,4 +171,27 @@ export const KeyboardHourZero: Story = {
     await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
     await expect(args.onConfirm).toHaveBeenCalledWith({hour: 12, minute: 15, period: 'AM'});
   },
+};
+
+/* A theme whose corners differ from the defaults, so a component that reads the static tokens shows up. */
+function OddShapes({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, shape: {...theme.shape, small: 5, largeIncreased: 11, extraLarge: 7}}}>{children}</ThemeContext.Provider>;
+}
+const cornerOf = (n: Element) => getComputedStyle(n).borderTopLeftRadius;
+/** The card, the unit chips, the AM/PM toggle and the dial numbers take their corners from the theme. */
+export const ThemeShapes: Story = {
+  decorators: [(Story) => <OddShapes><Story /></OddShapes>],
+  play: async ({canvas}) => {
+    await expect(cornerOf(canvas.getByRole('group', {name: 'Choose a time'}))).toBe('7px');
+    await expect(cornerOf(canvas.getByRole('button', {name: /Select hour/}))).toBe('5px');
+    await expect(cornerOf(canvas.getByRole('button', {name: 'AM'}).parentElement!)).toBe('5px');
+    await expect(cornerOf(canvas.getByRole('button', {name: 'Hour 03'}))).toBe('11px');
+  },
+};
+/** The typed fields take theirs from the theme too. */
+export const ThemeShapesInput: Story = {
+  args: {mode: 'input'},
+  decorators: [(Story) => <OddShapes><Story /></OddShapes>],
+  play: async ({canvas}) => { await expect(cornerOf(canvas.getByRole('textbox', {name: 'Hour'}))).toBe('5px'); },
 };

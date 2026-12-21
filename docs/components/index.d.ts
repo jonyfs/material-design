@@ -2161,7 +2161,8 @@ export interface TimeSlotPickerProps {
   /** IANA zone of the SHOP, not the device. */
   timeZone?: string;
   locale?: string;
-  labels?: {morning?: string; afternoon?: string; evening?: string; none?: string};
+  /** `group` names the whole picker ("Start time"); `taken` is added to the name of a taken time. */
+  labels?: {group?: string; morning?: string; afternoon?: string; evening?: string; none?: string; taken?: string};
   style?: object;
 }
 /** Start times grouped by part of day; taken slots stay visible and disabled. */

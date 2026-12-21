@@ -3,6 +3,8 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet, useRovingFocus} from '../../rn';
 import {spaceKeyHandler} from './space-key.js';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -71,11 +73,14 @@ export function WeekStrip({days = [], selected, onSelect, locale, accessibilityL
               onKeyDown: (e: any) => { if (closed) return; spaceKeyHandler(() => onSelect?.(d.date))(e); rv.onKeyDown(e); }} as object)}
             accessibilityLabel={`${wd.format(dt).replace('.', '')} ${dt.getDate()} ${monthLong.format(dt)}${NOTE[d.availability || 'open']}`}
             style={[styles.day, {borderRadius: shape.large}, sel ? {backgroundColor: colors.primary} : null]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            {closed ? null : <StateLayer color={sel ? colors.onPrimary : colors.onSurface} radius={shape.large} pressed={pressed} hovered={hovered} focused={focused} />}
             <Text style={[typescale.labelMedium, {color: sel ? colors.onPrimary : closed ? colors.onSurface : colors.onSurfaceVariant, textTransform: 'capitalize'}, fade]}>
               {wd.format(dt).replace('.', '') + ' '}
             </Text>
             <Text style={[typescale.titleLarge, {color: sel ? colors.onPrimary : closed ? colors.onSurface : off ? colors.onSurfaceVariant : colors.onSurface}, fade]}>{dt.getDate()}</Text>
             <View style={[styles.dot, {backgroundColor: sel ? colors.onPrimary : DOT[d.availability || 'open']}]} />
+            </>)}
           </Pressable>
         );
       })}

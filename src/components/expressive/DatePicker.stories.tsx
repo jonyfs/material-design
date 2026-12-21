@@ -5,6 +5,7 @@ import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Rtl} from '../collections/StoryText';
 import {Button} from '../buttons/Button';
 import {View} from '../../rn';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
@@ -406,5 +407,35 @@ export const ControlledRangeAcrossMonths: Story = {
     await waitFor(() => expect(dayNamed(canvasElement, 'Friday, July 3')).toHaveAttribute('aria-pressed', 'true'));
     await expect(c.getByText('July 2026')).toBeInTheDocument();
     await expect(dayNamed(canvasElement, 'Friday, July 3')).toHaveFocus();
+  },
+};
+
+/* A theme whose corners differ from the defaults, so a component that reads the static tokens shows up. */
+function OddShapes({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, shape: {...theme.shape, small: 5, largeIncreased: 11, extraLarge: 7}}}>{children}</ThemeContext.Provider>;
+}
+const cornerOf = (n: Element) => getComputedStyle(n).borderTopLeftRadius;
+/** The card and the day shapes take their corners from the theme. */
+export const ThemeShapes: Story = {
+  decorators: [(Story) => <OddShapes><Story /></OddShapes>],
+  play: async ({canvas, canvasElement}) => {
+    await expect(cornerOf(canvas.getByRole('group', {name: 'Choose a date'}))).toBe('7px');
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(30));
+    await expect(cornerOf(dayNamed(canvasElement, 'Tuesday, June 2').firstElementChild!)).toBe('11px');
+  },
+};
+
+/** Web: the month arrows and the entry toggle draw their glyphs with `Icon` (hidden from assistive tech, and the right font name on device), not a raw text node. */
+export const Icons: Story = {
+  play: async ({canvas}) => {
+    for (const [name, glyph] of [['Previous month', 'chevron_left'], ['Next month', 'chevron_right'], ['Switch to keyboard entry', 'keyboard']] as const) {
+      /* Icon's own hidden glyph in the icon font, or its dashed box where that font did not load (as in TimePicker's EntryToggleIcon). */
+      const icons = [...canvas.getByRole('button', {name}).querySelectorAll<HTMLElement>('[aria-hidden="true"]')].filter((n) => {
+        const cs = getComputedStyle(n);
+        return (cs.fontFamily.includes('Material Symbols') && n.textContent === glyph) || (cs.borderStyle === 'dashed' && n.textContent === '');
+      });
+      await expect(icons).toHaveLength(1);
+    }
   },
 };
