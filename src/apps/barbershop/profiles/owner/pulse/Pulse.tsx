@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../../rn';
+import {countLabel} from '../../../../_shared';
 import {useTheme} from '../../../../../theme/ThemeContext';
 import {Button} from '../../../../../components/buttons/Button';
 import {BarChart} from '../../../../../components/charts/BarChart';
@@ -56,7 +57,7 @@ export function Pulse() {
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{summary}</Text>
       </Block>
       <Block title="Club and past due">
-        <Text style={[typescale.bodyLarge, {color: colors.onSurface}]}>{`${data.pastDue.clubMembers} club members, ${data.pastDue.clubSuspended} suspended. Subscription: ${data.pastDue.subscription.status.replace('_', ' ')}.`}</Text>
+        <Text style={[typescale.bodyLarge, {color: colors.onSurface}]}>{`${countLabel(data.pastDue.clubMembers, 'club member')}, ${data.pastDue.clubSuspended} suspended. Subscription: ${data.pastDue.subscription.status.replace('_', ' ')}.`}</Text>
       </Block>
       <QuickActions onCalendar={() => nav.select('calendar')} onMoney={() => nav.select('money')} onReviews={() => nav.push({screen: 'reviews', title: 'Reviews'})} />
     </ScrollView>

@@ -12,7 +12,7 @@ import {Carousel} from '../../../components/expressive/Carousel';
 import {ShortNavigationBar} from '../../../components/expressive/ShortNavigationBar';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {ScatterChart} from '../../../components/charts/ScatterChart';
-import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt, Row} from '../kit';
 import {SaveButton, SaveToast} from '../parts';
 import {homes, listings, TYPES, ALL_FEATURES, PRICE_MIN, PRICE_MAX, type HomesState} from '../data';
@@ -38,7 +38,7 @@ export function Search() {
           </View>
         </Row>
         <ShortNavigationBar activeKey={s.view} onChange={(k) => set({view: k})} items={[{key: 'list', label: 'List', icon: <Icon name="view_list" />}, {key: 'chart', label: 'Price chart', icon: <Icon name="scatter_plot" />}]} />
-        <SectionTitle>{`${homes.plural(shown.length, 'home')} found`}</SectionTitle>
+        <SectionTitle>{`${countLabel(shown.length, 'home')} found`}</SectionTitle>
         {shown.length === 0 ? (
           <EmptyState compact variant="noResults" headline="No homes match" body="Widen the price range or remove a feature." action={{label: 'Reset filters', onPress: reset}} />
         ) : s.view === 'chart' ? (
@@ -70,7 +70,7 @@ export function Search() {
       </ScreenScroll>
       <SaveToast scope="search" />
       <SideSheet open={s.sheet} variant="modal" headline="Filters" onDismiss={() => set({sheet: false})}
-        actions={<><Button variant="text" size="m" onPress={reset}>Clear all</Button><Button variant="filled" size="m" onPress={() => set({sheet: false})}>{`Show ${homes.plural(shown.length, 'home')}`}</Button></>}>
+        actions={<><Button variant="text" size="m" onPress={reset}>Clear all</Button><Button variant="filled" size="m" onPress={() => set({sheet: false})}>{`Show ${countLabel(shown.length, 'home')}`}</Button></>}>
         <View style={{gap: 16, padding: 4}}>
           <Select label="Home type" value={s.type} placeholder="Any type" options={[{label: 'Any type', value: ''}, ...TYPES.map((t) => ({label: t, value: t}))]} onChange={(v) => set({type: v})} />
           <RangeSlider min={PRICE_MIN} max={PRICE_MAX} step={25000} minGap={25000} value={s.price} format={fmt} labels={['Lowest price', 'Highest price']} onChange={(v) => set({price: v})} />

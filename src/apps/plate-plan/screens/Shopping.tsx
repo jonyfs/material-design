@@ -8,7 +8,7 @@ import {TextField} from '../../../components/forms/TextField';
 import {Dialog} from '../../../components/collections/Dialog';
 import {EmptyState} from '../../../components/collections/EmptyState';
 import {LinearProgress} from '../../../components/collections/LinearProgress';
-import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppNav, useAppState, countLabel} from '../../_shared';
 import {recipes, shoppingList, parseQty, addPantryItem, fmtQty, type ListItem, type PantryItem} from '../data';
 import {Choice, Toast, type PpState} from '../ui';
 
@@ -47,7 +47,7 @@ export function Shopping() {
       <ScreenScroll maxWidth={640}>
         <Card variant="filled" style={{padding: 16, gap: 8}}>
           <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{done.length} of {items.length} picked up</Text>
-          <LinearProgress value={items.length ? done.length / items.length : 0} accessibilityLabel={`${done.length} of ${items.length} items picked up`} />
+          <LinearProgress value={items.length ? done.length / items.length : 0} accessibilityLabel={`${done.length} of ${countLabel(items.length, 'item')} picked up`} />
         </Card>
         {items.length ? (
           <Card variant="outlined" style={{paddingHorizontal: 8}}>

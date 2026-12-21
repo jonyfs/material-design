@@ -1,6 +1,6 @@
 import React from 'react';
 import {Pressable, Text, View, StyleSheet} from '../../rn';
-import type {TextStyle} from '../../rn';
+import type {TextStyle, ViewStyle} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {isDev} from '../../isDev.js';
 import {textFace} from '../../theme/typeface.js';
@@ -11,6 +11,7 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {outlineStyles} from '../outlineTone.js';
 import {missingName} from './accessibleName.js';
+import {BUTTON_SIZES} from './buttonSizes';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -58,14 +59,6 @@ export interface ButtonProps {
   children?: React.ReactNode;
 }
 
-const SIZES = {
-  xs: {height: 32, paddingHorizontal: 12, fontSize: 14, gap: 4, icon: 16},
-  s: {height: 40, paddingHorizontal: 16, fontSize: 14, gap: 8, icon: 18},
-  m: {height: 56, paddingHorizontal: 24, fontSize: 16, gap: 8, icon: 20},
-  l: {height: 96, paddingHorizontal: 48, fontSize: 24, gap: 12, icon: 32},
-  xl: {height: 136, paddingHorizontal: 64, fontSize: 32, gap: 16, icon: 40},
-};
-
 /* Vertical slop to reach the 48dp touch minimum. M3 draws xs at 32dp and s at 40dp — both are correct
    as VISUAL sizes and both are under the minimum as TARGETS, which is the pairing the spec expects a
    component to resolve with an extended target rather than by growing the button. Chip and
@@ -88,8 +81,19 @@ const styles = StyleSheet.create({
   content: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0},
   /* Cast because `whiteSpace` is CSS, not an RN style key, so `TextStyle` rejects it. It stays: RN
      ignores it and the web shim needs it (see the note on the label below). */
-  label: {fontWeight: '500', textAlign: 'center', flexShrink: 1, minWidth: 0} as TextStyle,
+  label: {textAlign: 'center', flexShrink: 1, minWidth: 0} as TextStyle,
 });
+
+const CORNERS = [
+  'borderRadius', 'borderTopStartRadius', 'borderTopEndRadius', 'borderBottomStartRadius', 'borderBottomEndRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius',
+] as const;
+/* A caller may square some corners through `style` (SplitButton does). The layers drawn over the container carry their
+   own radius, so they take the same overrides, or a rounded tint would sit on a squared corner. */
+function cornersOf(style: object | undefined): ViewStyle {
+  const flat = (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(CORNERS.filter((k) => flat[k] !== undefined).map((k) => [k, flat[k]])) as ViewStyle;
+}
 
 export function Button({
   variant = 'filled', size = 's', align = 'center', disabled = false, icon, trailingIcon,
@@ -107,8 +111,9 @@ export function Button({
     warned.current = true;
     console.warn('Button: pass accessibilityLabel (or children); an icon-only button has no accessible name.');
   }, [unnamed]);
-  const s = SIZES[size] || SIZES.s;
+  const s = BUTTON_SIZES[size] || BUTTON_SIZES.s;
   const radius = shape.full;
+  const corners = cornersOf(style);
   const minT = useMinTarget(minTarget);
   const slop = capSlop(slopFor(s.height, minT), maxSlop ?? {});
 
@@ -197,13 +202,14 @@ export function Button({
               style={[
                 StyleSheet.absoluteFill,
                 {backgroundColor: colors.onSurface, opacity: state.disabledContainer, borderRadius: radius},
+                corners,
               ]}
             />
           ) : null}
-          {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
+          {outline?.layer ? <View pointerEvents="none" style={[outline.layer, corners]} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
-            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
+            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} style={corners} />
           ) : null}
           <View style={[styles.content, {gap: s.gap, opacity: disabled ? state.disabledContent : 1}]}>
             {tint(icon)}
@@ -230,7 +236,7 @@ export function Button({
                  shrinks when the container is genuinely narrower than the text; then it wraps
                  inside the pill and the pill grows (`minHeight`, not `height`). Nothing is cut. */
               <Text
-                style={[styles.label, textFace(theme), {fontSize: s.fontSize, lineHeight: s.fontSize * 1.45, color: disabled ? colors.onSurface : skin.content}]}>
+                style={[styles.label, textFace(theme), theme.typescale[s.label], {color: disabled ? colors.onSurface : skin.content}]}>
                 {children}
               </Text>
             ) : null}

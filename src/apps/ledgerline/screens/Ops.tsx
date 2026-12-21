@@ -38,7 +38,7 @@ import {BottomSheet} from '../../../components/sheets/BottomSheet';
 import {SideSheet} from '../../../components/sheets/SideSheet';
 import {GroupedMenu} from '../../../components/navigation/GroupedMenu';
 import {VerticalSlider} from '../../../components/forms/VerticalSlider';
-import {Grid, useAppNav, Deco} from '../../_shared';
+import {Grid, useAppNav, Deco, countLabel} from '../../_shared';
 import {sim, useSimView, useCtl, useSim, useL, deepEqual} from '../store';
 import {CopyableText} from '../../../components/core/CopyableText';
 import {FittedText} from '../../../components/core/FittedText';
@@ -101,7 +101,7 @@ function Stock() {
           <GroupedMenu open={sortMenu} onDismiss={() => setSortMenu(false)} groups={[{key: 'sort', label: 'Sort by', selectionMode: 'single', selected: [sortBy], items: [{key: 'name', label: 'Name'}, {key: 'value', label: 'Value'}, {key: 'free', label: 'Lowest free stock'}]}]} onSelectionChange={(_, sel) => { if (sel[0]) setSortBy(sel[0]); setSortMenu(false); }} /></View>
       </View>
       <Filters label="Category" value={cat} onChange={setCat} options={[{key: 'all', label: 'All'}, ...cats.map((c) => ({key: c, label: c}))]} />
-      <DataTable title={`Stock (${rows.length} products)`} height={380} onRow={(r) => nav.push({screen: 'product', params: {id: r.sku}, title: String(r.name)})}
+      <DataTable title={`Stock (${countLabel(rows.length, 'product')})`} height={380} onRow={(r) => nav.push({screen: 'product', params: {id: r.sku}, title: String(r.name)})}
         columns={[{key: 'sku', label: 'SKU', width: 90}, {key: 'name', label: 'Product', width: 190}, {key: 'total', label: 'On hand', render: 'bar', width: 120}, {key: 'free', label: 'Free', render: 'number', width: 70}, {key: 'reorder', label: 'Reorder at', render: 'number', width: 90}, {key: 'value', label: 'Value', render: 'number', currency: 'USD', width: 110}]}
         rows={rows} />
       <StockCharts all={all} cats={cats} treemap={treemap} />
@@ -187,7 +187,7 @@ function Purchasing() {
       <Section title="Purchase orders">
         <List>
           {s.purchaseOrders.slice(0, 10).map((po) => (
-            <ListItem key={po.id} headline={`${po.id} ${(s.suppliers.find((x) => x.id === po.supplier) ?? {name: po.supplier}).name}`} supporting={`${po.lines.reduce((a, l) => a + l.qty, 0)} units, received ${po.lines.reduce((a, l) => a + l.received, 0)}`} trailing={<StatusChip status={po.status} />} onPress={() => nav.push({screen: 'po', params: {id: po.id}, title: po.id})} />
+            <ListItem key={po.id} headline={`${po.id} ${(s.suppliers.find((x) => x.id === po.supplier) ?? {name: po.supplier}).name}`} supporting={`${countLabel(po.lines.reduce((a, l) => a + l.qty, 0), 'unit')}, received ${po.lines.reduce((a, l) => a + l.received, 0)}`} trailing={<StatusChip status={po.status} />} onPress={() => nav.push({screen: 'po', params: {id: po.id}, title: po.id})} />
           ))}
         </List>
         {s.purchaseOrders.length === 0 ? <EmptyState variant="empty" headline="No purchase orders yet" body="They are raised when stock drops below the reorder point." compact /> : null}
@@ -261,8 +261,8 @@ export function ProductDetail({route}: {route?: unknown}) {
       <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} header={<Heading>Adjust stock</Heading>}>
         <View style={{padding: 16, gap: 12}}>
           <Select label="Warehouse" value={wh} onChange={setWh} options={sim.WAREHOUSES.map((w) => ({label: w.name, value: w.id}))} />
-          <NumberStepper label="Change in units" value={delta} min={-500} max={500} step={5} onChange={setDelta} suffix="units" />
-          <Slider value={delta} min={-100} max={100} step={1} onValueChange={setDelta} valueText={`${delta} units`} />
+          <NumberStepper label="Change in units" value={delta} min={-500} max={500} step={5} onChange={setDelta} suffix={delta === 1 ? 'unit' : 'units'} />
+          <Slider value={delta} min={-100} max={100} step={1} onValueChange={setDelta} valueText={countLabel(delta, 'unit')} />
           <TextField variant="outlined" label="Reason" value={reason} onChangeText={setReason} />
           <Button variant="filled" size="m" disabled={delta === 0} onPress={adjust}>Apply adjustment</Button>
         </View>
@@ -278,7 +278,7 @@ export function ProductDetail({route}: {route?: unknown}) {
       </Section>
       <Section title="Price history (illustrative sample)"><LineChart labels={history.map((_, i) => `W${i + 1}`)} series={[{label: 'Price', data: history}]} height={150} unit=" USD" title="Price" accessibilityLabel="Price over twelve weeks" /></Section>
       <Section title="Stock by lot">
-        {lots.map((l) => <Muted key={l.id}>{`${l.id} at ${l.wh}: ${l.qty} units at ${usd(l.cost)}`}</Muted>)}
+        {lots.map((l) => <Muted key={l.id}>{`${l.id} at ${l.wh}: ${countLabel(l.qty, 'unit')} at ${usd(l.cost)}`}</Muted>)}
       </Section>
     </Page>
   );
@@ -391,7 +391,7 @@ export function WarehouseDetail({route}: {route?: unknown}) {
     <Page screen="warehouse" live={false}>
       <Breadcrumbs items={[{label: 'Operations', onPress: nav.back}, {label: 'Sites', onPress: nav.back}, {label: w.name}]} />
       <Section title={w.name}>
-        <Body>{`${lots.length} lots, ${lots.reduce((a, l) => a + l.qty, 0)} units, value ${usd(lots.reduce((a, l) => a + l.qty * l.cost, 0))}.`}</Body>
+        <Body>{`${countLabel(lots.length, 'lot')}, ${countLabel(lots.reduce((a, l) => a + l.qty, 0), 'unit')}, value ${usd(lots.reduce((a, l) => a + l.qty * l.cost, 0))}.`}</Body>
       </Section>
       <Section title="Opening hours"><BusinessHoursEditor value={hours} onChange={setHours} weekdays={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} /></Section>
       <Accordion items={[{key: 'lots', title: 'Lots', supporting: `${lots.length}`, content: <View>{lots.slice(0, 12).map((l) => <Muted key={l.id}>{`${l.sku}: ${l.qty} at ${usd(l.cost)}`}</Muted>)}</View>}]} />

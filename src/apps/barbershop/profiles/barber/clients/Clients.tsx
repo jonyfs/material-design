@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView, FlatList} from '../../../../../rn';
+import {countLabel} from '../../../../_shared';
 import {useTheme} from '../../../../../theme/ThemeContext';
 import {EmptyState} from '../../../../../components/collections/EmptyState';
 import {Button} from '../../../../../components/buttons/Button';
@@ -44,7 +45,7 @@ export function Clients({membershipId, tz}: {membershipId: string; tz: string}) 
           initialNumToRender={12}
           windowSize={7}
           renderItem={({item}) => {
-            const line = `${item.name}, ${visitsWord(item.visits)}, last ${dayOf(item.lastMs, tz)}`;
+            const line = `${item.name}, ${countLabel(item.visits, 'visit')}, last ${dayOf(item.lastMs, tz)}`;
             return (
               <Tap label={line} onPress={() => setOpenId(item.id)} radius={16}
                 style={{minHeight: 56, padding: 12, marginBottom: 8, backgroundColor: colors.surfaceContainerLow, justifyContent: 'center'}}>
@@ -57,9 +58,6 @@ export function Clients({membershipId, tz}: {membershipId: string; tz: string}) 
     </View>
   );
 }
-
-/** "1 visit" or "3 visits". */
-const visitsWord = (n: number) => `${n} ${n === 1 ? 'visit' : 'visits'}`;
 
 function nameOf(ds: Dataset, id: string): string {
   const c = queries.table(ds, 'customers').get(id);

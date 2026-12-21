@@ -15,7 +15,7 @@ import {ChipInput} from '../../../components/forms/ChipInput';
 import {Select} from '../../../components/forms/Select';
 import {Menu} from '../../../components/navigation/Menu';
 import {SideSheet} from '../../../components/sheets/SideSheet';
-import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Deco, WithOverlay} from '../../_shared';
 import {L, ASSIGNEES, member, TODAY_DAY, type S, type Task} from '../data';
 
@@ -61,7 +61,7 @@ export function Backlog() {
         <Menu open={s.menu === 'bulk'} accessibilityLabel="Selection menu" onDismiss={() => set({menu: null})}
           options={[{key: 'all', label: 'Select all shown'}, {key: 'none', label: 'Clear selection', disabled: s.picked.length === 0}, {key: 'new', label: 'Create a task', divider: true}]}
           onSelect={(k) => { set({menu: null, ...(k === 'all' ? {picked: list.map((t) => t.id)} : k === 'none' ? {picked: []} : {})}); if (k === 'new') nav.push({screen: 'new-task', title: 'New task'}); }} />
-        <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${list.length} tasks, ${total} points. Use the arrows to change the rank.`}</Text>
+        <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${countLabel(list.length, 'task')}, ${countLabel(total, 'point')}. Use the arrows to change the rank.`}</Text>
         {list.length === 0 ? <EmptyState compact variant="noResults" headline="The backlog is empty" body="Nothing matches the filters." action={{label: 'Reset filters', onPress: () => set({assignee: 'all', labels: []})}} /> : (
           <Card variant="outlined">
             {list.map((t, i) => {

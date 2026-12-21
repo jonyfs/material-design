@@ -9,7 +9,7 @@ import {RangeSlider} from '../../../components/forms/RangeSlider';
 import {ScatterChart} from '../../../components/charts/ScatterChart';
 import {Grade} from '../../../components/charts/Grade';
 import {CommandPalette} from '../../../components/navigation/CommandPalette';
-import {ScreenScroll, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Panel, WithOverlay} from '../../_shared';
 import {L, DEMO_NOTE, ret90, volatility, type S} from '../data';
 
@@ -44,9 +44,9 @@ export function Markets() {
         {['All', ...L.SECTORS].map((x) => <Chip key={x} variant="filter" label={x} selected={s.sector === x} onPress={() => set({sector: x})} />)}
       </View>
       <RangeSlider value={s.priceBand} min={0} max={220} step={5} format={(n) => `$${n}`} labels={['Lowest price', 'Highest price']} onChange={(v) => set({priceBand: v})} />
-      <Panel title="Risk and return" summary={`${rows.length} instruments. Across: daily volatility. Up: 90 day return.`}>
+      <Panel title="Risk and return" summary={`${countLabel(rows.length, 'instrument')}. Across: daily volatility. Up: 90 day return.`}>
         <ScatterChart series={[{label: 'Instruments', points: rows.map((r) => ({x: r.vol, y: r.ret, label: r.code}))}]} height={200} title="Volatility versus 90 day return"
-          accessibilityLabel={`Volatility versus return for ${rows.length} simulated instruments`} />
+          accessibilityLabel={`Volatility versus return for ${countLabel(rows.length, 'simulated instrument')}`} />
       </Panel>
       <Panel title="Instruments" summary="Sort by a column, press a row to open it.">
         <Grade locale="en-US" title="Instruments" sortKey={s.mKey} sortDir={s.mDir} onSort={(k, d) => set({mKey: k, mDir: d})}
