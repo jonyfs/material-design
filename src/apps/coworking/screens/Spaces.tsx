@@ -11,7 +11,7 @@ import {EmptyState} from '../../../components/collections/EmptyState';
 import {Select} from '../../../components/forms/Select';
 import {Switch} from '../../../components/forms/Switch';
 import {SideSheet} from '../../../components/sheets/SideSheet';
-import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState, fixtures as f, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, Placeholder, useAppNav, useAppState, countLabel, fixtures as f, type Route} from '../../_shared';
 import {TYPES, dayKey, fmtH, logic, spaceById} from '../data';
 import type {DeskState} from '../state';
 import {KV, Muted} from '../ui';
@@ -35,7 +35,7 @@ export function Spaces() {
           {s.quietOnly ? <Chip variant="input" label="Quiet only" onClose={() => set({quietOnly: false})} /> : null}
           {s.filterType !== 'all' ? <Chip variant="input" label={s.filterType} onClose={() => set({filterType: 'all'})} /> : null}
         </View>
-        <SectionTitle>{`${list.length} spaces`}</SectionTitle>
+        <SectionTitle>{countLabel(list.length, 'space')}</SectionTitle>
         {list.length === 0 ? (
           <EmptyState variant="noResults" headline="No spaces match" body="Clear a filter to see more spaces." action={{label: 'Clear filters', onPress: () => set({filterType: 'all', quietOnly: false})}} />
         ) : (

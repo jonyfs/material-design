@@ -8,6 +8,9 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
+import {expectDisabledTones, expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
+import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 
 const meta = {
   title: 'Expressive/ToggleButton',
@@ -155,5 +158,101 @@ export const NoWarningWhenNamed: Story = {
     await within(canvasElement).findByRole('button', {name: 'Favorite'});
     const calls = (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('ToggleButton:'));
     await expect(calls).toHaveLength(0);
+  },
+};
+
+const SIZES = ['xs', 's', 'm', 'l', 'xl'] as const;
+
+/** Each size takes the whole type-scale role: xs and s labelLarge, m titleMedium, l headlineSmall, xl headlineLarge (#354). */
+export const LabelTypeScale: Story = {
+  argTypes: {size: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12}}>
+      {SIZES.map((size) => <ToggleButton key={size} {...args} size={size}>{`Label ${size}`}</ToggleButton>)}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const {labelLarge, titleMedium, headlineSmall, headlineLarge} = FALLBACK_THEME.typescale;
+    const roles = {xs: labelLarge, s: labelLarge, m: titleMedium, l: headlineSmall, xl: headlineLarge};
+    for (const size of SIZES) {
+      const s = getComputedStyle(within(canvasElement).getByText(`Label ${size}`));
+      const role = roles[size] as {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing?: number};
+      await expect([s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing], size)
+        .toEqual([`${role.fontSize}px`, `${role.lineHeight}px`, role.fontWeight, role.letterSpacing ? `${role.letterSpacing}px` : 'normal']);
+    }
+  },
+};
+
+/** At every size a label that does not fit wraps inside the button, and larger text makes the button taller instead of
+ *  spilling out of it. The minimum heights stay the M3 ones. */
+export const GrowsWithText: Story = {
+  argTypes: {size: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12, width: 300}}>
+      {SIZES.map((size) => <ToggleButton key={size} {...args} size={size}>{`Save every change now ${size}`}</ToggleButton>)}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const heights = {xs: 32, s: 40, m: 56, l: 96, xl: 136};
+    for (const size of SIZES) {
+      const name = `Save every change now ${size}`;
+      const button = await c.findByRole('button', {name});
+      await expect(button.getBoundingClientRect().width, `${size} stays in its container`).toBeLessThanOrEqual(300.5);
+      await expectGrowsWithText(button, c.getByText(name), heights[size]);
+    }
+  },
+};
+
+/** Disabled follows the M3 tones (#210): the container is on-surface at 12% and the content on-surface at 38%, each
+ *  faded once, on and off. The root keeps full opacity (#353). */
+export const DisabledTones: Story = {
+  args: {disabled: true, icon: <Icon name="favorite" />},
+  argTypes: {disabled: {control: false}, variant: {control: false}, selected: {control: false}},
+  decorators: [withToneProbes],
+  render: (args) => (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
+      {(['filled', 'elevated', 'tonal', 'outlined'] as const).map((variant) => [false, true].map((selected) => {
+        if (variant === 'outlined' && !selected) return null; // no container: see OutlinedDisabled
+        const name = `${variant} ${selected ? 'on' : 'off'}`;
+        return <ToggleButton key={name} {...args} variant={variant} selected={selected}>{name}</ToggleButton>;
+      }))}
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const onSurface = toneOf(canvasElement, 'onSurface');
+    const buttons = await c.findAllByRole('button');
+    await expect(buttons).toHaveLength(7);
+    for (const button of buttons) {
+      const t = await expectDisabledTones(button, {content: 1, container: 1});
+      await expect(getComputedStyle(t.container[0]!).backgroundColor).toBe(onSurface);
+      await expect(getComputedStyle(within(button).getByText('favorite')).color).toBe(onSurface);
+      await expect(getComputedStyle(button).boxShadow).toBe('none');
+    }
+  },
+};
+
+/** A disabled outlined toggle draws its outline in on-surface at 12% over exactly its border box, also with a thicker
+ *  border from `style` (#353). */
+export const OutlinedDisabled: Story = {
+  args: {variant: 'outlined', disabled: true},
+  argTypes: {disabled: {control: false}, variant: {control: false}},
+  render: (args) => (
+    <View style={{gap: 12}}>
+      <ToggleButton {...args}>Thin</ToggleButton>
+      <ToggleButton {...args} style={{borderWidth: 3}}>Thick</ToggleButton>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    for (const name of ['Thin', 'Thick']) await expectOutlinedDisabledTones(await within(canvasElement).findByRole('button', {name}));
+  },
+};
+
+/** The elevated toggle rests at level 1, as the elevated Button does (#354). */
+export const ElevatedShadow: Story = {
+  args: {variant: 'elevated'},
+  play: async ({canvasElement}) => {
+    await expect(getComputedStyle(await within(canvasElement).findByRole('button', {name: 'Favorite'})).boxShadow).not.toBe('none');
   },
 };
