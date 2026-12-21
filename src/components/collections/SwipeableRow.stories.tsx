@@ -104,13 +104,22 @@ export const MoreLabelOverride: Story = {
   },
 };
 
-/** A mouse drag through `dxs` (offsets from the start), one step every `gap` ms; `release` lifts it. */
-async function drag(target: HTMLElement, dxs: number[], gap = 16) {
+/**
+ * A mouse drag through `dxs` (offsets from the start); `release` lifts it. The events carry their own clock, 16ms a
+ * step, so the release speed does not depend on how busy the machine is.
+ */
+let clock = 1000;
+function drag(target: HTMLElement, dxs: number[]) {
   const r = target.getBoundingClientRect();
   const x0 = r.left + r.width / 2, clientY = r.top + r.height / 2;
-  const fire = (type: string, dx: number) => target.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, button: 0, buttons: type === 'mouseup' ? 0 : 1, clientX: x0 + dx, clientY}));
+  const fire = (type: string, dx: number) => {
+    const event = new MouseEvent(type, {bubbles: true, cancelable: true, button: 0, buttons: type === 'mouseup' ? 0 : 1, clientX: x0 + dx, clientY});
+    clock += 16;
+    Object.defineProperty(event, 'timeStamp', {value: clock});
+    target.dispatchEvent(event);
+  };
   fire('mousedown', 0);
-  for (const dx of dxs) { await wait(gap); fire('mousemove', dx); }
+  for (const dx of dxs) fire('mousemove', dx);
   return {release: () => fire('mouseup', dxs[dxs.length - 1]!)};
 }
 /* Two flicks of 30dp, short of half the 72dp reveal: distance alone would send the row back both times. */
@@ -120,14 +129,14 @@ const flickOpenAndShut = (sign: 1 | -1) => async ({canvasElement}: {canvasElemen
   const rest = rowLeft(c);
   const probe = recordSprings({land: true});
   try {
-    (await drag(text, [10, 20, 30].map((d) => d * sign))).release();
+    drag(text, [10, 20, 30].map((d) => d * sign)).release();
     await waitFor(() => expect(rowLeft(c) - rest).toBe(72 * sign));
     const opening = probe.configs[0]!;
     await expect(opening).toMatchObject({toValue: 72 * sign, ...toRNSpring(motion.spring.standardDefaultSpatial)});
-    await expect(opening.velocity * sign).toBeGreaterThan(110); // px per second, toward the actions
-    (await drag(text, [10, 20, 30].map((d) => d * -sign))).release();
+    await expect(opening.velocity * sign).toBeCloseTo(625); // 10px in 16ms, as px per second
+    drag(text, [10, 20, 30].map((d) => d * -sign)).release();
     await waitFor(() => expect(rowLeft(c)).toBe(rest));
-    await expect(probe.configs[1]!.velocity * sign).toBeLessThan(-110);
+    await expect(probe.configs[1]!.velocity * sign).toBeCloseTo(-625);
   } finally {
     probe.restore();
   }
@@ -148,7 +157,7 @@ export const StretchesPastTheActions: Story = {
     const c = within(canvasElement);
     const text = await c.findByText('Swipe this row to reveal actions');
     const rest = rowLeft(c);
-    const {release} = await drag(text, [-40, -80, -120, -160]);
+    const {release} = drag(text, [-40, -80, -120, -160]);
     await waitFor(() => expect(rest - rowLeft(c)).toBeGreaterThan(73));
     await expect(rest - rowLeft(c)).toBeLessThan(72 + 48);
     release();
@@ -164,7 +173,7 @@ export const FlickUnderReducedMotion: Story = {
     const c = within(canvasElement);
     const text = await c.findByText('Swipe this row to reveal actions');
     const rest = rowLeft(c);
-    (await drag(text, [-10, -20, -30])).release();
+    drag(text, [-10, -20, -30]).release();
     await waitFor(() => expect(rest - rowLeft(c)).toBe(72));
     await expect(spy.calls.spring).toBe(0);
   },
