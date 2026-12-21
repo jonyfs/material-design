@@ -203,6 +203,8 @@ export function Tooltip({
     );
   }
 
+  /* Leaving, the content is inert: no second press reaches an action. The wrapper still feels the pointer, so one that
+     crosses the gap from the trigger while the tooltip leaves opens it again (WCAG 1.4.13 hoverable). */
   return (
     <Animated.View
       accessibilityRole="dialog"
@@ -214,7 +216,7 @@ export function Tooltip({
         onBlur: (e?: unknown) => { focusInside.current = false; onFocusOut?.(e); },
       })}
       style={[offset, fade, style]}>
-      <View style={[styles.rich, {backgroundColor: colors.surfaceContainer, borderRadius: shape.medium}, elevation.level2]}>
+      <View pointerEvents={open ? undefined : 'none'} style={[styles.rich, {backgroundColor: colors.surfaceContainer, borderRadius: shape.medium}, elevation.level2]}>
       {subhead ? (
         <Text style={[typescale.titleSmall, styles.subhead, {color: colors.onSurfaceVariant}]}>{subhead}</Text>
       ) : null}
@@ -226,7 +228,8 @@ export function Tooltip({
           {actions.slice(0, 2).map((a) => (
             <Pressable
               key={a.label}
-              onPress={a.onPress || onDismiss}
+              onPress={open ? a.onPress || onDismiss : undefined}
+              tabIndex={open ? 0 : -1}
               accessibilityRole="button"
               accessibilityLabel={a.label}
               style={[styles.actionHit, {borderRadius: shape.extraSmall}]}>

@@ -304,3 +304,61 @@ export const ThemeShape: Story = {
     await expect(radius(c.getByRole('button', {name: 'Learn more'}))).toBe('7px');
   },
 };
+
+function LeavingDemo() {
+  const {open, tooltipId, triggerProps, contentProps} = useTooltipTrigger();
+  const [saved, setSaved] = React.useState(0);
+  return (
+    <View style={{alignItems: 'flex-start', gap: 8, padding: 48}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Favorite" style={{padding: 12}} {...triggerProps}>
+        <ThemedText>Favorite</ThemedText>
+      </Pressable>
+      <Tooltip variant="rich" subhead="Favorites" placement="bottom" open={open} id={tooltipId} {...contentProps} actions={[{label: 'Save', onPress: () => setSaved((n) => n + 1)}]}>
+        Saved items appear in your library.
+      </Tooltip>
+      <ThemedText>{`saved: ${saved}`}</ThemedText>
+    </View>
+  );
+}
+/**
+ * A rich tooltip on its way out (held half way, see `holdExit`) runs no action, by pointer or keyboard. It still feels
+ * the pointer: one that crosses the gap from the trigger and arrives while the tooltip leaves opens it again, and then
+ * its action works.
+ */
+export const LeavingIsInert: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LeavingDemo />,
+  play: async ({canvasElement, step}) => {
+    const c = within(canvasElement);
+    const trigger = c.getByRole('button', {name: 'Favorite'});
+    await userEvent.hover(trigger);
+    const action = await c.findByRole('button', {name: 'Save'});
+    const hit = () => {
+      const r = action.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)!;
+    };
+    await expect(action.contains(hit())).toBe(true);
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.unhover(trigger);
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await step('leaving, the action is out of reach and does nothing', async () => {
+        await expect(action).toBeInTheDocument();
+        await waitFor(() => expect(action.contains(hit())).toBe(false));
+        action.click();
+        await expect(c.getByText('saved: 0')).toBeInTheDocument();
+        await expect(action).toHaveAttribute('tabindex', '-1');
+      });
+      await step('the pointer that arrives now opens it again', async () => {
+        const under = hit(); // what the browser reports the pointer over
+        await expect(c.getByRole('dialog', {name: 'Favorites'}).contains(under)).toBe(true);
+        await userEvent.hover(under);
+        await waitFor(() => expect(action.contains(hit())).toBe(true));
+        await userEvent.click(action);
+        await waitFor(() => expect(c.getByText('saved: 1')).toBeInTheDocument());
+      });
+    } finally {
+      hold.restore();
+    }
+  },
+};

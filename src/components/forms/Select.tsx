@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
-import {fieldTones} from './TextField';
+import {fieldTones, metrics} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
 import {leavingProps} from './leavingList';
@@ -59,8 +59,6 @@ const styles = StyleSheet.create({
 
 let selectUid = 0;
 const IS_WEB = Platform.OS === 'web';
-/* The size metrics of a type role, not its weight or family: the field keeps its own face. */
-const metrics = (t: {fontSize?: number; lineHeight?: number; letterSpacing?: number}) => ({fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing});
 
 export function Select({
   label, value, options = [], supporting, error = false, errorText,
@@ -115,14 +113,7 @@ export function Select({
       }, 0);
     };
     /* Focus goes back to the trigger first, so the Tab that is already under way moves on from the field, not from a menu that is about to unmount (which left focus on the page body). */
-    /* The options leave the Tab order here, not in the next render: the list stays mounted while it leaves, right after
-       the trigger, and the browser moves the focus before React may have rendered again. */
-    const tab = (e: any) => {
-      if (e.key !== 'Tab') return;
-      list.current?.querySelectorAll?.('[role="option"]').forEach((o: HTMLElement) => { o.tabIndex = -1; });
-      trigger.current?.focus?.({preventScroll: true});
-      setOpen(false);
-    };
+    const tab = (e: any) => { if (e.key === 'Tab') { trigger.current?.focus?.({preventScroll: true}); setOpen(false); } };
     document.addEventListener('pointerdown', off, true);
     document.addEventListener('keydown', tab, true);
     return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', tab, true); };
@@ -171,9 +162,9 @@ export function Select({
             importantForAccessibility="no-hide-descendants"
             style={[{position: 'absolute', zIndex: 1, pointerEvents: 'none'},
               selected || placeholder || open
-                ? {top: -8, start: 12, maxWidth: '85%', paddingHorizontal: 4, ...bodySmall,
+                ? {top: -bodySmall.lineHeight / 2, start: 12, maxWidth: '85%', paddingHorizontal: 4, ...bodySmall,
                    backgroundColor: labelBackground ?? notchBg, color: tone.label}
-                : {top: 16, start: 16, end: 48, ...bodyLarge, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
+                : {top: (56 - bodyLarge.lineHeight) / 2, start: 16, end: 48, ...bodyLarge, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
             {/* The trailing space is the word break between the label and the value: they are sibling blocks,
                 and without it the button's visible text reads "ServiceManicure", which the accessible
                 name "Service, Manicure" does not contain (axe label-content-name-mismatch, WCAG 2.5.3). */}
@@ -211,6 +202,7 @@ export function Select({
                      collided. Not the index: a row keeps its identity, and its focus, when options are inserted. */
                   key={keys[i]}
                   {...move}
+                  /* The leaving list is still there, right after the trigger: Tab must not land in it. */
                   tabIndex={open ? move.tabIndex : -1}
                   onKeyDown={typeahead}
                   onPress={() => { onChange?.(o.value); setOpen(false); }}

@@ -389,3 +389,25 @@ export const ErrorSpokenOnIOS: Story = {
     });
   },
 };
+
+/** The label's place follows the theme's line heights: centred on the outline when it notches it, and on the value's line when it rests in an empty field. */
+export const ThemeTypeScaleLabel: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <OddTokens>
+      <View style={{gap: 24}}>
+        <Select label="Notched" options={options} />
+        <Select label="Resting" placeholder="" options={options} />
+      </View>
+    </OddTokens>
+  ),
+  play: async ({canvas}) => {
+    const gap = (name: string, at: (field: DOMRect) => number) => {
+      const field = canvas.getByRole('button', {name: new RegExp(`^${name}`)});
+      const label = within(field).getByText(new RegExp(`^${name}`)).getBoundingClientRect();
+      return Math.abs((label.top + label.bottom) / 2 - at(field.getBoundingClientRect()));
+    };
+    await expect(gap('Notched', (field) => field.top)).toBeLessThanOrEqual(0.5);
+    await expect(gap('Resting', (field) => (field.top + field.bottom) / 2)).toBeLessThanOrEqual(0.5);
+  },
+};
