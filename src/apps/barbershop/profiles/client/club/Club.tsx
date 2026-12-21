@@ -8,7 +8,7 @@ import {Timeline} from '../../../../../components/collections/Timeline';
 import {CircularProgress} from '../../../../../components/collections/CircularProgress';
 import {EmptyState} from '../../../../../components/collections/EmptyState';
 import {Snackbar} from '../../../../../components/collections/Snackbar';
-import {ScreenScroll, useAppState, Deco} from '../../../../_shared';
+import {ScreenScroll, useAppState, Deco, countLabel} from '../../../../_shared';
 import {queries, model} from '../../../features/engine/engine';
 import {money, dateOf, timeOf, dayOf} from '../../../features/ui/fmt';
 import {useSuite, useGap} from '../../../features/suite/suite';
@@ -49,7 +49,7 @@ export function Club() {
         {plan && (member || joined) ? (
           <>
             <Tonal level="surfaceContainer" style={{gap: 16, alignItems: 'center', padding: 24}}>
-              <View accessible accessibilityRole="image" accessibilityLabel={left === null ? 'Unlimited visits this month' : `${left} of ${quota} covered visits left this month`} style={{width: 160, height: 160, alignItems: 'center', justifyContent: 'center'}}>
+              <View accessible accessibilityRole="image" accessibilityLabel={left === null ? 'Unlimited visits this month' : `${left} of ${countLabel(quota ?? 0, 'covered visit')} left this month`} style={{width: 160, height: 160, alignItems: 'center', justifyContent: 'center'}}>
                 <CircularProgress size={160} strokeWidth={14} value={quota === null || left === null ? 1 : left / quota} accessibilityLabel={left === null ? 'Unlimited covered visits this month' : 'Covered visits left this month'} />
                 <View style={{position: 'absolute', alignItems: 'center'}}>
                   <Num style={[typescale.displaySmall, {color: colors.onSurface}]}>{left === null ? 'All' : String(left)}</Num>

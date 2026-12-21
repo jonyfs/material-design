@@ -9,7 +9,7 @@ import {Autocomplete} from '../../../components/forms/Autocomplete';
 import {NumberStepper} from '../../../components/forms/NumberStepper';
 import {Accordion} from '../../../components/collections/Accordion';
 import {EmptyState} from '../../../components/collections/EmptyState';
-import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppState, countLabel} from '../../_shared';
 import {ALL_INGREDIENTS, PANTRY_GROUPS, addPantryItem, setPantryQty, removePantryRow, stepperMax, display, fmtQty} from '../data';
 import {Toast, type PpState} from '../ui';
 
@@ -37,7 +37,7 @@ export function Pantry() {
       <SectionTitle>{`In your pantry (${s.pantry.length})`}</SectionTitle>
       {groups.length ? (
         <Accordion multiple defaultOpen={[groups[0]]} items={groups.map((g) => ({
-          key: g, title: g, supporting: `${s.pantry.filter((p) => p.group === g).length} items`,
+          key: g, title: g, supporting: countLabel(s.pantry.filter((p) => p.group === g).length, 'item'),
           content: (
             <View style={{gap: 8}}>
               {s.pantry.filter((p) => p.group === g).map((p) => (

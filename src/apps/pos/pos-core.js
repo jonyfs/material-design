@@ -67,7 +67,6 @@ function weeklyHours(days) {
 
 /** Hourly series cut at the demo hour: nothing after "now" is reported. */
 function cutAtHour(series, hour) { return series.slice(0, Math.max(0, hour + 1)); }
-function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 
 /** Put a removed line back at its old position; null when the item was added again meanwhile (Undo must not duplicate or overwrite). */
 function restoreLine(lines, {line, index}) {
@@ -87,4 +86,4 @@ function reopenVoid(orders, id) {
 /** One toast slot per screen: the newest action replaces the older toast, and with it its Undo. */
 function replaceToast(_old, next) { return next; }
 
-module.exports = {restoreLine, reopenVoid, replaceToast, formatCents, parseCents, setQty, subtotal, discountCents, taxCents, tipCents, totals, splitBill, tableState, weeklyHours, cutAtHour, plural};
+module.exports = {restoreLine, reopenVoid, replaceToast, formatCents, parseCents, setQty, subtotal, discountCents, taxCents, tipCents, totals, splitBill, tableState, weeklyHours, cutAtHour};

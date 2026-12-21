@@ -8,7 +8,7 @@ import {Card} from '../../../components/core/Card';
 import {Select} from '../../../components/forms/Select';
 import {TextField} from '../../../components/forms/TextField';
 import {DatePicker} from '../../../components/expressive/DatePicker';
-import {ScreenScroll, useAppState, fixtures as f} from '../../_shared';
+import {ScreenScroll, useAppState, countLabel, fixtures as f} from '../../_shared';
 import {L, useEnergy, type S} from '../data';
 import {Panel} from '../../_shared';
 
@@ -40,7 +40,7 @@ export function Costs() {
           </List>
         </Card>
       </Panel>
-      <Panel title="Billing date" summary={`${f.formatDay(new Date(`${s.billDate}T09:00:00Z`))}, ${left} days from today`}>
+      <Panel title="Billing date" summary={`${f.formatDay(new Date(`${s.billDate}T09:00:00Z`))}, ${countLabel(left, 'day')} from today`}>
         <DatePicker value={s.billDate} month={5} year={2026} locale="en-US" firstDayOfWeek={1} onChange={(sel) => sel.start && set({billDate: sel.start})}
           isDayDisabled={(d) => (d < '2026-06-15' ? 'Date has passed' : null)} />
       </Panel>

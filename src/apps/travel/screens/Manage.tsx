@@ -15,7 +15,7 @@ import {TextField} from '../../../components/forms/TextField';
 import {MaskedField} from '../../../components/forms/MaskedField';
 import {SegmentedButton} from '../../../components/navigation/SegmentedButton';
 import {MaterialShape} from '../../../components/expressive/MaterialShape';
-import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, Grid, useAppNav, useAppState, countLabel} from '../../_shared';
 import {Txt, Row, Stat, Toast, ProgressRing} from '../kit';
 import {travel, destOf, usd, cur, total, SLOT_TIMES, RATE_USD_EUR, RATE_EUR_USD, type TravelState, type Booking} from '../data';
 
@@ -50,7 +50,7 @@ export function Itinerary() {
     <View style={{flex: 1, minHeight: 0}}>
       <ScreenScroll maxWidth={720}>
         <Select label="Trip" value={trip.id} options={s.trips.map((t) => ({label: t.name, value: t.id}))} onChange={(v) => { set({itTrip: v}); setDay('1'); }} />
-        <SectionTitle>{`Plan: ${travel.plural(days, 'day')}`}</SectionTitle>
+        <SectionTitle>{`Plan: ${countLabel(days, 'day')}`}</SectionTitle>
         {acts.length === 0 ? <EmptyState compact variant="empty" headline="Nothing planned" body="Add the first activity below." /> : (
           <>
             <Timeline events={acts.map((a) => ({key: a.id, title: a.title, time: `Day ${a.day}, ${travel.formatMinutes(a.time)}`, status: 'upcoming' as const}))} />
@@ -102,7 +102,7 @@ export function Bookings() {
   const row = (x: Booking) => (
     <Card key={x.id} variant="outlined" style={{padding: 16, gap: 4}}>
       <Txt t="titleMedium">{x.title}</Txt>
-      <Txt c="onSurfaceVariant">{`${x.kind} · ${destOf(s.trips.find((t) => t.id === x.tripId)?.destId ?? '')?.name ?? ''} · ${x.inDays === 0 ? 'today' : `in ${travel.plural(x.inDays, 'day')}`}`}</Txt>
+      <Txt c="onSurfaceVariant">{`${x.kind} · ${destOf(s.trips.find((t) => t.id === x.tripId)?.destId ?? '')?.name ?? ''} · ${x.inDays === 0 ? 'today' : `in ${countLabel(x.inDays, 'day')}`}`}</Txt>
       <Txt>{x.status === 'cancelled' ? `Cancelled, refunded ${usd(x.refunded)}` : `Paid ${usd(total(x))}`}</Txt>
       {x.status === 'confirmed' ? <Row><Button variant="text" size="m" onPress={() => setTarget(x.id)}>{`Cancel ${x.title}`}</Button></Row> : null}
     </Card>
@@ -132,7 +132,7 @@ export function Bookings() {
         onUndo={canUndo ? undo : undefined} onDismiss={() => set({cancelUndo: null})} />
       <Dialog open={!!b} headline="Cancel this booking?" onDismiss={() => setTarget(null)}
         actions={<><Button variant="text" size="m" onPress={() => setTarget(null)}>Keep booking</Button><Button variant="filled" size="m" onPress={cancel}>Cancel booking</Button></>}>
-        {b ? `${b.title} is ${b.inDays === 0 ? 'today' : `in ${travel.plural(b.inDays, 'day')}`}, so ${pct}% is refunded: ${usd(refund)} of ${usd(total(b))} goes back to your wallet.` : ''}
+        {b ? `${b.title} is ${b.inDays === 0 ? 'today' : `in ${countLabel(b.inDays, 'day')}`}, so ${pct}% is refunded: ${usd(refund)} of ${usd(total(b))} goes back to your wallet.` : ''}
       </Dialog>
     </View>
   );

@@ -15,7 +15,7 @@ import {Tabs} from '../../components/navigation/Tabs';
 import {Grade} from '../../components/charts/Grade';
 import {BigNumberChart} from '../../components/charts/TimelineChart';
 import {ColorSwatchPicker} from '../../components/forms/ColorSwatchPicker';
-import {ScreenScroll, useAppNav, WithOverlay} from '../_shared';
+import {ScreenScroll, useAppNav, WithOverlay, countLabel} from '../_shared';
 import {useCtl, useL, useToast, useSim, sim, deepEqual} from './store';
 import {stamp} from './fmt';
 
@@ -45,7 +45,7 @@ export function LiveBar() {
       <SegmentedButton accessibilityLabel="Simulation speed" segments={[{key: '1', label: '1x'}, {key: '2', label: '2x'}, {key: '4', label: '4x'}]} selected={[String(speed)]}
         onChange={(k) => k[0] && ctl.set({speed: Number(k[0]) as 1 | 2 | 4})} />
       <Button variant="outlined" size="m" icon={<Icon name="bolt" />} onPress={() => ctl.advance(24)}>{compact ? 'Burst' : 'Simulate burst'}</Button>
-      <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, flexShrink: 1}]}>{`${stamp(clock)} · ${open} open orders`}</Text>
+      <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant, flexShrink: 1}]}>{`${stamp(clock)} · ${countLabel(open, 'open order')}`}</Text>
     </View>
   );
 }

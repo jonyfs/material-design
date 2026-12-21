@@ -45,7 +45,6 @@ function median(xs) {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 }
 
-function countLabel(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 function offerRate(accepted, offered) { return offered === 0 ? 0 : Math.round((accepted / offered) * 100); }
 
 /** A finite whole-dollar salary between 1 and 10 million; anything else is NaN. */
@@ -76,4 +75,4 @@ function stageCounts(cands) {
   return out;
 }
 
-module.exports = {PATH, LABEL, advance, retreat, score, salaryFit, overlaps, hasConflict, formatMinutes, median, countLabel, offerRate, parseSalary, validateCandidate, passwordRules, stageCounts};
+module.exports = {PATH, LABEL, advance, retreat, score, salaryFit, overlaps, hasConflict, formatMinutes, median, offerRate, parseSalary, validateCandidate, passwordRules, stageCounts};

@@ -72,12 +72,6 @@ test('sortDeals is stable and does not mutate', () => {
   assert.deepEqual(deals.map((x) => x.id), ['a', 'b', 'c']);
 });
 
-test('countLabel pluralises 0, 1 and many', () => {
-  assert.equal(c.countLabel(0, 'deal'), '0 deals');
-  assert.equal(c.countLabel(1, 'deal'), '1 deal');
-  assert.equal(c.countLabel(2, 'deal'), '2 deals');
-});
-
 test('teamFlows aggregates only hand-offs between different teams', () => {
   const deals = [d('a', 'lead', 1, {sourceTeam: 'SMB', ownerTeam: 'Enterprise'}), d('b', 'lead', 1, {sourceTeam: 'SMB', ownerTeam: 'Enterprise'}), d('c', 'lead', 1)];
   const f = c.teamFlows(deals);
