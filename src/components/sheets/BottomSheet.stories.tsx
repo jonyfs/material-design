@@ -1,12 +1,16 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
-import {View, Pressable} from '../../rn';
+import {View, Pressable, Animated} from '../../rn';
 import {ThemedText} from '../collections/StoryText';
+import {useTheme, ThemeContext, type Theme} from '../../theme/ThemeContext';
+import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {expectSurfaceFocusRing} from '../../testing/expectSurfaceFocusRing';
 import {Button} from '../buttons/Button';
 import {BottomSheet} from './BottomSheet';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectStateLayers, expectOutlineKept} from '../../testing/expectStateLayer';
+import {holdExit} from '../../testing/holdExit';
 import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 
 /** The sheet is absolutely positioned, so the stage gives it a bounded frame. */
@@ -280,5 +284,101 @@ export const HeaderIsHeading: Story = {
   render: (args) => (<Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>),
   play: async () => {
     await expect(await within(document.body).findByRole('heading', {name: 'Share album', level: 2})).toBeInTheDocument();
+  },
+};
+
+/** Android's hardware back dismisses a modal sheet, once. */
+export const HardwareBackDismisses: Story = {
+  args: {variant: 'modal', accessibilityLabel: 'Sheet'},
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'variant']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Share album'}));
+    await canvas.findByRole('dialog');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+    await expect(pressHardwareBack()).toBe(false);
+  },
+};
+
+/** #338: a sheet without controls, opened from the keyboard, takes focus itself and draws the theme's focus ring. */
+export const NoControlsFocusRing: Story = {
+  args: {variant: 'modal', accessibilityLabel: 'Sheet'},
+  parameters: {controls: {exclude: ['open', 'onDismiss', 'variant']}},
+  render: (args) => <ExitDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Share album'})).focus();
+    await userEvent.keyboard('{Enter}');
+    await expectSurfaceFocusRing(await canvas.findByRole('dialog'));
+  },
+};
+
+/** The drag handle shows the shared state layer and focus ring on a pill around the bar, not on the whole row. */
+export const HandleStateLayers: Story = {
+  args: {open: true, variant: 'modal', onHeightChange: () => {}, header: 'Share album'},
+  render: (args) => <Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>,
+  play: async ({canvasElement}) => {
+    const handle = await within(canvasElement).findByRole('button', {name: 'Adjust sheet height'});
+    (document.activeElement as HTMLElement | null)?.blur(); // the modal focused it on open
+    await expectStateLayers(handle, {radius: 12});
+  },
+};
+
+/** The corner radius comes from the theme: a provider with its own `shape` changes it. */
+export const CornerFromTheme: Story = {
+  args: {open: true, variant: 'modal', header: 'Share album'},
+  render: (args) => {
+    const theme = useTheme();
+    return (
+      <ThemeContext.Provider value={{...theme, shape: {...theme.shape, extraLarge: 12}} as unknown as Theme}>
+        <Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const surface = await within(canvasElement).findByRole('dialog');
+    await expect(getComputedStyle(surface).borderTopLeftRadius).toBe('12px');
+  },
+};
+
+/** A standard sheet that is leaving takes no press either: its action cannot run twice during the exit. */
+function StandardExitDemo() {
+  const [open, setOpen] = React.useState(true);
+  const [calls, setCalls] = React.useState(0);
+  return (
+    <Stage>
+      <ThemedText>{'action calls: ' + calls}</ThemedText>
+      <BottomSheet variant="standard" open={open}>
+        <Button onPress={() => { setCalls((c) => c + 1); setOpen(false); }}>Apply</Button>
+      </BottomSheet>
+    </Stage>
+  );
+}
+export const StandardExitIsInert: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <StandardExitDemo />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const action = await canvas.findByRole('button', {name: 'Apply'});
+    const hit = () => { // where it is now: the leaving sheet is parked half way out
+      const r = action.getBoundingClientRect();
+      return document.elementFromPoint(r.left + 8, r.top + r.height / 2);
+    };
+    await expect(action.contains(hit())).toBe(true);
+    const hold = holdExit(Animated);
+    try {
+      action.click();
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await expect(action).toBeInTheDocument();
+      await expect(action.contains(hit())).toBe(false);
+      hold.release();
+      await waitFor(() => expect(canvas.queryByRole('button', {name: 'Apply'})).toBeNull());
+    } finally {
+      hold.restore();
+    }
   },
 };

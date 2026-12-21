@@ -1,7 +1,11 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {View, Text, Pressable, ScrollView, StyleSheet, Animated, I18nManager, useModalFocus} from '../../rn';
-import {shape} from '../../theme/tokens.js';
+import {Icon} from '../core/Icon';
+import {ModalFocusRing} from '../ModalFocusRing';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
+import {useDismissOnBack} from '../useDismissOnBack';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useScrollableBody} from '../useScrollableBody';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -49,7 +53,7 @@ const styles = StyleSheet.create({
      clamped to 400. The clamp was computed right and then overridden by the layout on one path only.
      Stretch fills the cross axis on both axes without touching the main one, so `width` stays
      authoritative either way. */
-  surface: {alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge, overflow: 'hidden'},
+  surface: {alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, overflow: 'hidden'},
   header: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 24, paddingEnd: 8, minHeight: 72},
   headline: {flex: 1},
   closeHit: {width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center'},
@@ -60,11 +64,12 @@ const styles = StyleSheet.create({
 export function SideSheet({
   open = false, variant = 'modal', width = 320, headline, children, actions, onDismiss, closeLabel = 'Close panel', style,
 }: SideSheetProps) {
-  const {colors, elevation, typescale} = useTheme();
+  const {colors, elevation, shape, typescale} = useTheme();
   const surface = React.useRef(null);
   const modal = variant === 'modal';
   const {mounted, fade, slideX} = useOverlayMotion(open);
   useModalFocus(open && modal, {ref: surface, onDismiss, mounted});
+  useDismissOnBack(open && modal, onDismiss);
   const bodyProps = useScrollableBody(headline ?? 'Side sheet content');
   /* The sheet is anchored to the inline end, so it slides in from there: right in LTR, left in RTL. On the
      web the direction is read from the laid-out surface (a `direction: rtl` frame does not touch
@@ -87,7 +92,7 @@ export function SideSheet({
       onAccessibilityEscape={modal && open ? onDismiss : undefined}
       style={[
         styles.surface,
-        {backgroundColor: colors.surfaceContainerLow, width: w},
+        {backgroundColor: colors.surfaceContainerLow, width: w, borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge},
         modal ? elevation.level1 : null,
         slideX(rtl ? -w : w),
         style,
@@ -98,7 +103,12 @@ export function SideSheet({
           <Text accessibilityRole={headline ? 'header' : undefined} {...webProps(headline ? {'aria-level': 2} : {})} style={[typescale.titleLarge, styles.headline, {color: colors.onSurface}]}>{headline}</Text>
           {modal ? (
             <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={closeLabel} style={styles.closeHit}>
-              <Text aria-hidden style={{fontFamily: 'Material Symbols Outlined', color: colors.onSurfaceVariant, fontSize: 24, lineHeight: 24}}>close</Text>
+              {({pressed, hovered, focused}: PressState) => (
+                <>
+                  <StateLayer color={colors.onSurfaceVariant} radius={24} pressed={pressed} hovered={hovered} focused={focused} />
+                  <Icon name="close" size={24} color={colors.onSurfaceVariant} />
+                </>
+              )}
             </Pressable>
           ) : null}
         </View>
@@ -107,10 +117,12 @@ export function SideSheet({
       {actions ? (
         <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{actions}</View>
       ) : null}
+      {modal ? <ModalFocusRing radius={shape.extraLarge} /> : null}
     </Animated.View>
   );
 
-  if (!modal) return <View style={styles.anchor}>{sheet}</View>;
+  /* Leaving, a standard sheet takes no press either, so its action cannot run twice. */
+  if (!modal) return <View style={styles.anchor} pointerEvents={open ? undefined : 'none'}>{sheet}</View>;
   /* Leaving, the whole overlay is inert and hidden from assistive tech: no second press reaches an action
      or the scrim during the exit, and the surface no longer claims to be modal. */
   return (

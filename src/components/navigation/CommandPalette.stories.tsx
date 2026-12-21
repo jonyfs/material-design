@@ -5,6 +5,7 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {CommandPalette, type Command} from './CommandPalette';
 import {narrow, narrowRtl} from './storyFrames';
+import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 
 const commands: Command[] = [
@@ -231,5 +232,29 @@ export const ResultCountTranslated: Story = {
     const panel = await within(canvasElement).findByRole('dialog');
     await userEvent.type(within(panel).getByRole('combobox'), 'invite');
     await waitFor(() => expect(panel.querySelector('[aria-live="polite"]')!.textContent).toBe('1 result found'));
+  },
+};
+
+function BackDemo(args: React.ComponentProps<typeof CommandPalette>) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Open palette</Button>
+      <CommandPalette {...args} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+/** Android's hardware back closes the palette; closed, the press is left to the app. */
+export const HardwareBackCloses: Story = {
+  parameters: {controls: {exclude: ['open', 'onClose']}},
+  beforeEach: withHardwareBack,
+  render: (args) => <BackDemo {...args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open palette'}));
+    await canvas.findByRole('dialog');
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await expect(pressHardwareBack()).toBe(false);
   },
 };
