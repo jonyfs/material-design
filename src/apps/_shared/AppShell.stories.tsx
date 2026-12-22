@@ -526,6 +526,7 @@ export const SectionSwitchThenBackFocusesHeading: Story = {
 
 /** A detail with its own state, in a shell whose width changes while the detail is open, as when a tablet is turned. */
 function DraftDetail() {
+  const nav = useAppNav();
   const {colors, typescale} = useTheme();
   const [count, setCount] = React.useState(0);
   const [note, setNote] = React.useState('');
@@ -533,6 +534,7 @@ function DraftDetail() {
     <ScrollView testID="draft-scroll" style={{flex: 1}}>
       <TextField label="Note" value={note} onChangeText={setNote} />
       <Button onPress={() => setCount((n) => n + 1)}>Count</Button>
+      <Button onPress={() => nav.push({screen: 'draft', title: 'Second draft'})}>Open second draft</Button>
       <Text style={[typescale.bodyLarge, {color: colors.onSurface, height: 2000}]}>{`Counted ${count}`}</Text>
     </ScrollView>
   );
@@ -597,5 +599,22 @@ export const DetailKeepsFocusOnTurn: Story = {
     await waitFor(() => expect(c.getByRole('region', {name: 'Draft'})).toHaveFocus());
     c.getByText('Turn').click();
     await waitFor(() => expect(c.getByRole('heading', {name: 'Draft'})).toHaveFocus());
+  },
+};
+
+/** A second record opened over the first starts with its own state, in the pane and on a phone after a turn. */
+export const NextDetailStartsFresh: Story = {
+  render: () => <TurningShell from={1000} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await press(await c.findByRole('button', {name: 'Open draft'}));
+    await userEvent.type(await c.findByRole('textbox', {name: 'Note'}), 'Call Ana');
+    await press(c.getByRole('button', {name: 'Open second draft'}));
+    await waitFor(() => expect(c.getByRole('heading', {name: 'Second draft'})).toHaveFocus());
+    await expect(c.getByRole('textbox', {name: 'Note'})).toHaveValue('');
+    c.getByText('Turn').click();
+    await waitFor(() => expect(c.getByRole('region', {name: 'Second draft'})).toBeVisible());
+    await expect(c.getByRole('textbox', {name: 'Note'})).toHaveValue('');
   },
 };

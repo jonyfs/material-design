@@ -60,11 +60,15 @@ test('a change of layout with a detail open is the same visit, at rest, in both 
   assert.equal(phone.leaving, null);
   assert.deepEqual(nextScene(phone, at('inbox', 0)).leaving, {id: phone.id, route: A});
 });
-test('the pane is one place: moves inside it keep its id, and the next push outside it gets a new one', () => {
+test('a push or a pop inside the pane is another visit, at rest, so no state of one detail shows under the next', () => {
   const one = nextScene(firstScene(at('inbox', 0, null, false)), at('inbox', 1, A, false));
   const two = nextScene(one, at('inbox', 2, B, false));
-  assert.equal(two.id, one.id);
+  const back = nextScene(two, at('inbox', 1, A, false));
+  assert.equal(new Set([one.id, two.id, back.id]).size, 3);
+  assert.equal(two.leaving, null);
+  assert.equal(back.leaving, null);
   const phone = nextScene(two, at('inbox', 2, B));
+  assert.equal(phone.id, two.id);
   assert.notEqual(nextScene(phone, at('inbox', 3, A)).id, phone.id);
 });
 test('settling ends only its own transition', () => {
