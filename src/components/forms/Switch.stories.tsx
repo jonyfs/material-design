@@ -4,7 +4,10 @@ import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {Platform, View} from '../../rn';
+import {Animated, Platform, View} from '../../rn';
+import {holdSprings} from '../../testing/holdSprings';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {toRNSpring} from '../../theme/spring.js';
 import {Switch} from './Switch';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -27,10 +30,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const On: Story = {args: {value: true}};
+/** `icons` shows a check when on and a close glyph when off. */
 export const WithIcons: Story = {args: {icons: true, value: true}};
 /* Disabled follows the M3 tones with no root opacity (#210). Off: the track (surfaceContainerHighest fill,
    on-surface outline) is one 12% layer and the on-surface thumb is 38%. On: the on-surface track is 12% and
-   the surface thumb stays opaque, so only the check icon (when shown) is 38%. */
+   the surface thumb stays opaque, so only the check icon (when shown) is 38%. Off with icons, the close icon
+   sits inside the faded thumb, so it takes that one 38% and none of its own. */
 export const DisabledOff: Story = {
   args: {disabled: true}, decorators: [withToneProbes],
   play: async ({canvasElement}) => {
@@ -58,6 +63,16 @@ export const DisabledOnWithIcons: Story = {
   play: async ({canvasElement}) => {
     const sw = await within(canvasElement).findByRole('switch');
     await expectDisabledTones(sw, {content: 1, container: 1});
+  },
+};
+
+export const DisabledOffWithIcons: Story = {
+  args: {disabled: true, icons: true}, decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch');
+    const {content} = await expectDisabledTones(sw, {content: 1, container: 1});
+    await expect(content[0].getAttribute('data-testid')).toBe('switch-thumb');
+    await expect(getComputedStyle(within(content[0]).getByText('close')).color).toBe(toneOf(canvasElement, 'surfaceContainerHighest'));
   },
 };
 
@@ -172,12 +187,7 @@ export const MotionIsMonotonic: Story = {
 /** Under reduced motion the thumb jumps in one step: no intermediate positions. */
 export const ReducedMotionIsInstant: Story = {
   args: {accessibilityLabel: 'Notifications', value: false},
-  beforeEach: () => {
-    (globalThis as any).__mdReducedMotion = true;
-    return () => {
-      delete (globalThis as any).__mdReducedMotion;
-    };
-  },
+  globals: {motion: 'reduced'},
   play: async ({canvasElement}) => {
     const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
     await wait(300);
@@ -220,17 +230,14 @@ async function pressedWidths(canvasElement: HTMLElement) {
   return {rest, pressed};
 }
 
-const instantMotion = () => {
-  (globalThis as any).__mdReducedMotion = true; // no spring in flight, so the size is read exactly
-  return () => {
-    delete (globalThis as any).__mdReducedMotion;
-  };
-};
+/* The toolbar global, not a flag set in `beforeEach`: the preview decorator resets that flag on every render.
+   Reduced motion leaves no spatial spring in flight, so sizes and positions are read exactly. */
+const instantMotion = {motion: 'reduced'};
 
 /** M3: while pressed the thumb is 28dp. From the off end that is a growth from 16, not 16 + 4. */
 export const PressedThumbFromOffIs28: Story = {
   args: {accessibilityLabel: 'Notifications', value: false},
-  beforeEach: instantMotion,
+  globals: instantMotion,
   play: async ({canvasElement}) => {
     const {rest, pressed} = await pressedWidths(canvasElement);
     await expect(rest).toBe(16);
@@ -241,11 +248,102 @@ export const PressedThumbFromOffIs28: Story = {
 /** From the on end the thumb also reaches 28dp while pressed. */
 export const PressedThumbFromOnIs28: Story = {
   args: {accessibilityLabel: 'Notifications', value: true},
-  beforeEach: instantMotion,
+  globals: instantMotion,
   play: async ({canvasElement}) => {
     const {rest, pressed} = await pressedWidths(canvasElement);
     await expect(rest).toBe(24);
     await expect(pressed).toBe(28);
+  },
+};
+
+/** Off with icons the thumb rests at 24dp, not 16, and still reaches 28dp while pressed. */
+export const PressedThumbFromOffWithIconsIs28: Story = {
+  args: {accessibilityLabel: 'Notifications', value: false, icons: true},
+  globals: instantMotion,
+  play: async ({canvasElement}) => {
+    const {rest, pressed} = await pressedWidths(canvasElement);
+    await expect(rest).toBe(24);
+    await expect(pressed).toBe(28);
+  },
+};
+
+/** M3 icons on both states: close (surfaceContainerHighest) off, check on, on a 24dp thumb that starts 4dp from the off end of the track. */
+const iconsOnBothStates = async (canvasElement: HTMLElement, rtl: boolean) => {
+  const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
+  const thumb = thumbOf(sw);
+  const start = () => {
+    const a = trackOf(sw).getBoundingClientRect(), b = thumb.getBoundingClientRect();
+    return Math.round(rtl ? a.right - b.right : b.left - a.left);
+  };
+  const glyph = within(thumb).getByText('close');
+  await expect(getComputedStyle(glyph).color).toBe(toneOf(canvasElement, 'surfaceContainerHighest'));
+  await expect(Math.round(glyph.getBoundingClientRect().height)).toBe(16);
+  await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(24);
+  await expect(start()).toBe(4);
+  await userEvent.click(sw);
+  await waitFor(() => expect(start()).toBe(ON_X));
+  await expect(Math.round(thumb.getBoundingClientRect().width)).toBe(24);
+  await expect(within(thumb).getByText('check')).toBeTruthy();
+  await expect(within(thumb).queryByText('close')).toBeNull();
+};
+export const IconsOnBothStates: Story = {
+  args: {accessibilityLabel: 'Notifications', value: false, icons: true}, decorators: [withToneProbes],
+  globals: instantMotion,
+  play: async ({canvasElement}) => iconsOnBothStates(canvasElement, false),
+};
+export const IconsOnBothStatesRtl: Story = {
+  args: {accessibilityLabel: 'Notifications', value: false, icons: true, rtl: true}, decorators: [withToneProbes],
+  globals: instantMotion,
+  play: async ({canvasElement}) => iconsOnBothStates(canvasElement, true),
+};
+
+/** Reduced motion: the thumb is at its end with no spring, and the one spring that runs carries the colours. */
+export const ReducedMotionKeepsColour: Story = {
+  args: {accessibilityLabel: 'Notifications', value: false},
+  globals: instantMotion,
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
+    const paint = () => [getComputedStyle(trackOf(sw)).backgroundColor, getComputedStyle(trackOf(sw)).borderTopColor, getComputedStyle(thumbOf(sw)).backgroundColor];
+    const left = () => thumbOf(sw).getBoundingClientRect().left - trackOf(sw).getBoundingClientRect().left;
+    const before = paint();
+    const probe = holdSprings(Animated);
+    try {
+      sw.click();
+      await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'));
+      await waitFor(() => expect(Math.abs(left() - ON_X)).toBeLessThan(0.05));
+      await expect(probe.configs).toHaveLength(1);
+      await expect(probe.configs[0].toValue).toBe(1);
+      await expect(paint()).toEqual(before); // parked at the start: the colours follow the spring, they do not jump
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
+const slowSpring = {damping: 1, stiffness: 100, mass: 1};
+const slowEffects = {damping: 1, stiffness: 50, mass: 1};
+/** A consumer's own theme: springs come from `useTheme().motion`, converted for React Native. */
+export const SpringsFromTheTheme: Story = {
+  args: {accessibilityLabel: 'Notifications', value: false},
+  tags: ['!autodocs'],
+  globals: {motion: 'full'},
+  decorators: [(Story) => {
+    const theme = useTheme();
+    const spring = {...theme.motion.spring, standardFastSpatial: slowSpring, standardDefaultEffects: slowEffects};
+    return <ThemeContext.Provider value={{...theme, motion: {...theme.motion, spring}}}><Story /></ThemeContext.Provider>;
+  }],
+  play: async ({canvasElement}) => {
+    const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
+    const probe = holdSprings(Animated);
+    try {
+      sw.click();
+      await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'));
+      await waitFor(() => expect(probe.configs).toHaveLength(2));
+      await expect(probe.configs.map((c) => c.stiffness)).toEqual([100, 50]);
+      await expect(probe.configs[0]).toEqual({toValue: 1, ...toRNSpring(slowSpring), useNativeDriver: false});
+    } finally {
+      probe.restore();
+    }
   },
 };
 

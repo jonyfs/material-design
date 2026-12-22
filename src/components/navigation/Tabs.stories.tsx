@@ -3,7 +3,7 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
-import {View, Text, Pressable, I18nManager} from '../../rn';
+import {Animated, View, Text, Pressable, I18nManager} from '../../rn';
 import {Button} from '../buttons/Button';
 import {expectIconSize} from '../../testing/expectIconSize';
 import {holdSprings} from '../../testing/holdSprings';
@@ -325,16 +325,16 @@ const measured = async (root: HTMLElement) => {
   return bar.lastElementChild as HTMLElement;
 };
 let held: ReturnType<typeof holdSprings> | undefined;
-const heldSprings = () => { held = holdSprings(); return () => held?.restore(); };
+const heldSprings = () => { held = holdSprings(Animated); return () => held?.restore(); };
 /** Choosing the last tab: the indicator starts under the first one, `width` wide, and lands under the chosen one. */
 const expectSlide = async (root: HTMLElement, width: 'pill' | 'tab') => {
   const ind = await measured(root);
   const [first, , last] = tabEls(root) as [HTMLElement, HTMLElement, HTMLElement];
   const wide = (tab: HTMLElement) => (width === 'pill' ? 32 : tab.getBoundingClientRect().width);
-  await expect(held!.springs, 'it does not slide in when the tabs are first measured').toHaveLength(0);
+  await expect(held!.configs, 'it does not slide in when the tabs are first measured').toHaveLength(0);
   await expect(Math.abs(centreX(ind) - centreX(first))).toBeLessThan(1);
   last.click();
-  await waitFor(() => expect(held!.springs).toHaveLength(1));
+  await waitFor(() => expect(held!.configs).toHaveLength(1));
   await expect(last).toHaveAttribute('aria-selected', 'true');
   await expect(Math.abs(centreX(ind) - centreX(first)), 'the slide starts where the indicator was').toBeLessThan(1);
   await expect(Math.abs(ind.getBoundingClientRect().width - wide(first))).toBeLessThan(1);
@@ -366,7 +366,7 @@ export const IndicatorSnapsReduced: Story = {
     const last = tabEls(canvasElement)[2]!;
     last.click();
     await waitFor(() => expect(Math.abs(centreX(ind) - centreX(last))).toBeLessThan(1));
-    await expect(held!.springs).toHaveLength(0);
+    await expect(held!.configs).toHaveLength(0);
   },
 };
 

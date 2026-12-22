@@ -25,6 +25,10 @@ export async function expectSurfaceFocusRing(surface: HTMLElement) {
   const s = surface.getBoundingClientRect();
   const r = ring.getBoundingClientRect();
   for (const side of ['left', 'top', 'right', 'bottom'] as const) expect(Math.abs(r[side] - s[side])).toBeLessThanOrEqual(1);
+  /* A sheet against the window edge has square corners there, and so has its ring. */
+  for (const corner of ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'] as const) {
+    expect(css[corner], corner).toBe(getComputedStyle(surface)[corner]);
+  }
   /* A press on the surface keeps focus there, but the last input is a pointer now. */
   await userEvent.click(surface);
   await expect(surface).toHaveFocus();

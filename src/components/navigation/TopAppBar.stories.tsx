@@ -5,6 +5,7 @@ import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {TopAppBar} from './TopAppBar';
 import {Button} from '../buttons/Button';
+import {Animated} from '../../rn';
 import {holdSprings} from '../../testing/holdSprings';
 import {narrow, narrowRtl} from './storyFrames';
 
@@ -103,11 +104,11 @@ const tintPlay: Story['play'] = async ({canvasElement}) => {
   const canvas = within(canvasElement);
   const bar = (await canvas.findByRole('heading')).parentElement!.parentElement!;
   const bg = () => getComputedStyle(bar).backgroundColor;
-  const probe = holdSprings(0.5);
+  const probe = holdSprings(Animated, 0.5);
   try {
     const rest = bg();
     (await canvas.findByRole('button', {name: 'Scroll'})).click();
-    await waitFor(() => expect(probe.springs).toHaveLength(1));
+    await waitFor(() => expect(probe.configs).toHaveLength(1));
     const half = bg();
     probe.release();
     await waitFor(() => expect(bg()).not.toBe(half));

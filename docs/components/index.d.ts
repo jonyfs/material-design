@@ -1576,9 +1576,16 @@ export interface FabMenuItem { key: string; label: string; icon: React.ReactNode
 export interface FabMenuProps {
   items?: FabMenuItem[];
   open?: boolean;
+  /** Glyph of the trigger while closed. Defaults to `add`. */
   icon?: React.ReactNode;
+  /** Glyph while open. Defaults to `icon` turned 45 degrees. */
   closeIcon?: React.ReactNode;
+  /** The trigger, Escape or Android's back asked for the other state. */
   onToggle?: () => void;
+  /** Accessible name of the trigger and of the menu, the same open and closed. */
+  openLabel?: string;
+  /** @deprecated No effect. The trigger keeps `openLabel` and announces its expanded state. */
+  closeLabel?: string;
   style?: object;
 }
 
@@ -2082,7 +2089,7 @@ export declare function StaffPicker(props: StaffPickerProps): import('react').JS
 export interface SwitchProps {
   value?: boolean;
   disabled?: boolean;
-  /** Show a check glyph in the thumb when on. */
+  /** Show an icon in the thumb on both states: close when off, check when on. The off thumb is then 24dp, not 16. */
   icons?: boolean;
   onValueChange?: (value: boolean) => void;
   accessibilityLabel?: string;
@@ -2091,7 +2098,7 @@ export interface SwitchProps {
   style?: object;
 }
 
-/** M3 switch — thumb grows 16→24dp between off and on (28dp while pressed), driven by a spring. */
+/** M3 switch — thumb grows 16→24dp between off and on (24dp on both with `icons`, 28dp while pressed), driven by a spring. */
 export declare function Switch(props: SwitchProps): import('react').JSX.Element;
 
 // ---- TextField.d.ts
@@ -2788,6 +2795,8 @@ export interface ToggleFabProps {
   size?: 'medium' | 'large';
   /** Set when the button controls a menu, so assistive technology announces the popup. */
   controlsMenu?: boolean;
+  /** The pressable element, for example to give focus back to it when the menu closes. */
+  ref?: React.Ref<any>;
   style?: object;
 }
 

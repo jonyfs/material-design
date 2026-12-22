@@ -110,7 +110,7 @@ export const CollapsesOnAnimatedScroll: Story = {
       await expect(renders).toBeGreaterThan(start);
     });
     await step('and after it the bar follows the scroll without rendering again', async () => {
-      await wait(100); // the swap has been seen to render the bar twice, for one stage change: count after it settles
+      await wait(100); // React may render the bar once more for the one stage change and discard it, with no commit: count after that
       const settled = renders;
       for (const top of [66, 74, 82]) {
         region.scrollTop = top;
@@ -152,11 +152,11 @@ export const CollapsedTintFades: Story = {
     const canvas = within(canvasElement);
     const bar = (await canvas.findByTestId('stage')).firstElementChild as HTMLElement;
     const bg = () => getComputedStyle(bar).backgroundColor;
-    const probe = holdSprings(0.5);
+    const probe = holdSprings(Animated, 0.5);
     try {
       const rest = bg();
       canvas.getByRole('button', {name: 'Collapse'}).click();
-      await waitFor(() => expect(probe.springs).toHaveLength(1));
+      await waitFor(() => expect(probe.configs).toHaveLength(1));
       const half = bg();
       probe.release();
       await waitFor(() => expect(bg()).not.toBe(half));
