@@ -6,8 +6,9 @@
 <TextField label="Password" secureTextEntry error errorText="Too short" />
 ```
 
-The label floats when the field is focused OR has a value — the M3 rule — and it is a plain
-conditional here because RN has no cascade to key off `:focus-within` and no `transition` property.
+The label floats when the field is focused OR has a value — the M3 rule. It travels on a short spring, on
+every platform; a field that mounts with a value has its label up from the start. With reduced motion the
+label crossfades between its two places instead of travelling, and its colour still fades.
 
 `TextInput` comes from the seam: a real DOM input in the browser preview, the platform TextInput on
 device. Pass `keyboardType` and `secureTextEntry` through; they are no-ops on the web but real on the

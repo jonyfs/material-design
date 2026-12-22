@@ -33,6 +33,8 @@ import {textOf} from '../navigation/screenReader.js';
  * Android and the web announce the message through the live region. iOS has none, so the message is spoken there each
  * time the bar opens, also when it mounts open. That works for text children (strings, numbers, `Text`); any other
  * element inside them keeps the bar silent on iOS, because its text cannot be known.
+ * Keep the component mounted and toggle `open` (or use `SnackbarHost`): on Android and the web a bar that mounts already open
+ * brings its live region and its text together, which many screen readers do not announce.
  */
 export interface SnackbarProps {
   open?: boolean;

@@ -8,6 +8,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {textFace} from '../../theme/typeface.js';
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 import {fieldName} from './fieldName';
+import {FieldLabel} from './FieldLabel';
 import {Icon} from '../core/Icon';
 import {useAnnounce} from '../navigation/useAnnounce';
 
@@ -17,7 +18,7 @@ import {useAnnounce} from '../navigation/useAnnounce';
  * The label floats whenever the field is focused OR has a value — the M3 rule. Filled fields float it
  * inside the container; outlined fields notch it into the outline, which is what tells the two variants
  * apart at a glance (floating it inside an outlined box made it read as a filled field with a border).
- * On the web the move is a 150ms transition on the M3 standard curve, off under reduced motion.
+ * The move is a short spring on every platform; reduced motion crossfades the label instead (see `FieldLabel`).
  *
  * The outline and the active indicator are drawn by an overlay, not by the container's border, so the
  * 1dp → 3dp focus change does not push the value and the label by 2px every time the field is entered.
@@ -105,8 +106,6 @@ export function fieldLayout(bodyLarge: {lineHeight: number}, bodySmall: {lineHei
   return {padTop, padBottom, floatTop: 8, notchTop: -bodySmall.lineHeight / 2,
     restTop: ((multiline ? content : Math.max(56, content)) - bodyLarge.lineHeight) / 2};
 }
-const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
-const LABEL_MOTION = `top 150ms ${EASE}, font-size 150ms ${EASE}, line-height 150ms ${EASE}, color 150ms linear`;
 let fieldUid = 0;
 
 /** `#rrggbb` + opacity → `#rrggbbaa` (or rgba() for rgb input). Shared by the field family for the M3
@@ -159,10 +158,6 @@ const styles = StyleSheet.create({
   input: {flex: 1},
   icon: {alignItems: 'center', justifyContent: 'center', minWidth: 24},
   clear: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginHorizontal: -8},
-  /* `start`/`end`, not left/right, so the label sits on the reading edge in RTL too. `end: 0` on the
-     resting/filled label keeps an absolutely positioned Text from shrink-wrapping and wrapping onto the
-     value in a narrow column. */
-  label: {position: 'absolute', start: 0, end: 0},
   footer: {flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16},
   supporting: {flex: 1},
   counter: {fontVariant: ['tabular-nums']},
@@ -177,7 +172,7 @@ export function TextField({
   onSubmitEditing, onKeyPress,
 }: TextFieldProps) {
   const theme = useTheme() as any;
-  const {colors, shape, motion} = theme;
+  const {colors, shape} = theme;
   const face = textFace(theme);
   /* Size from the theme's type scale (value bodyLarge, supporting bodySmall), not literals, so a theme type change
      reaches every field (#234). Only the metrics: the family and weight come from `face`. */
@@ -270,12 +265,7 @@ export function TextField({
      the container; outlined sits ON the outline (its line centred on the edge) over a patch
      of the parent's colour that cuts the notch. With a leading icon the notch moves to the container's
      leading edge (16dp), as M3 draws it. */
-  const labelStyle = floating
-    ? outlined
-      ? {...bodySmall, top: notchTop, color: tone.label, end: undefined, start: leading ? -40 : -4, paddingHorizontal: 4,
-         maxWidth: '100%', backgroundColor: labelBackground ?? notchBg}
-      : {...bodySmall, top: floatTop, color: tone.label}
-    : {...bodyLarge, top: restTop, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant};
+  const notch = outlined ? {background: labelBackground ?? notchBg, start: leading ? -40 : -4} : undefined;
 
   const corner = shape.extraSmall;
   const containerSkin = filled
@@ -312,15 +302,10 @@ export function TextField({
         {leading ? <View style={[styles.icon, multiline ? {marginTop: 16} : null]}>{tint(leading, tone.icon)}</View> : null}
         <View style={[styles.inner, multiline ? {justifyContent: 'flex-start'} : null]}>
           {label ? (
-            <Text
-              style={[styles.label, face, labelStyle, {pointerEvents: 'none', zIndex: 1},
-                IS_WEB && !motion?.reduced ? ({transition: LABEL_MOTION} as any) : null]}
-              /* The input already carries the label as its accessible name; hidden so it is not read twice. */
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              numberOfLines={1}>
+            <FieldLabel floating={floating} bodyLarge={bodyLarge} bodySmall={bodySmall} restTop={restTop} floatTop={outlined ? notchTop : floatTop}
+              notch={notch} color={tone.label} face={face}>
               {label}{required ? ' *' : ''}
-            </Text>
+            </FieldLabel>
           ) : null}
           <View style={styles.row}>
             {prefix && showAffix ? <Text style={[affixStyle, {marginEnd: 2}]}>{prefix}</Text> : null}
@@ -330,21 +315,19 @@ export function TextField({
         </View>
         {endAdornment ? <View style={[styles.icon, {flexDirection: 'row', gap: 8}, multiline ? {marginTop: 16} : null]}>{endAdornment}</View> : null}
       </View>
-      {footerText || maxLength != null ? (
-        <View style={styles.footer}>
-          <Text
-            nativeID={uid + '-sup'}
-            accessibilityLiveRegion={error ? 'polite' : undefined}
-            style={[styles.supporting, bodySmall, face, {color: tone.supporting}]}>
-            {footerText}
-          </Text>
-          {maxLength != null ? (
-            <Text aria-hidden accessibilityElementsHidden style={[styles.counter, bodySmall, face, {color: tone.supporting}]}>
-              {value.length}/{maxLength}
-            </Text>
-          ) : null}
+      {/* The live region is mounted with the field and the text arrives later: a region that appears together with its
+          content is not announced by most screen readers. It has no height while empty. The counter stays out of it, or
+          every keystroke would be announced. */}
+      <View style={footerText || maxLength != null ? styles.footer : null}>
+        <View accessibilityLiveRegion="polite" style={styles.supporting}>
+          {footerText ? <Text nativeID={uid + '-sup'} style={[bodySmall, face, {color: tone.supporting}]}>{footerText}</Text> : null}
         </View>
-      ) : null}
+        {maxLength != null ? (
+          <Text aria-hidden accessibilityElementsHidden style={[styles.counter, bodySmall, face, {color: tone.supporting}]}>
+            {value.length}/{maxLength}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }

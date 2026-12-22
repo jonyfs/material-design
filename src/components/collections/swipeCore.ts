@@ -10,33 +10,89 @@ export function swipeOffset(dx: number, open: boolean, reveal: number, rtl: bool
   return rtl ? 0 - p : p;
 }
 
-/** translateX the row settles at on release: fully revealed past half the reveal width, else closed. */
-export function swipeSettle(dx: number, open: boolean, reveal: number, rtl: boolean): number {
+/** How far past the actions the row can ever be pulled, in dp, and how much of the first pull it follows. */
+const STRETCH = 48;
+const GIVE = 0.55;
+
+/**
+ * translateX while the finger is down. Like `swipeOffset`, but past the actions the row stretches: it follows the
+ * finger less and less and never passes `STRETCH`. The closed edge stays a wall, because there is nothing on that
+ * side and a stretch would hint at actions.
+ */
+export function swipeDrag(dx: number, open: boolean, reveal: number, rtl: boolean): number {
+  if (reveal <= 0) return 0;
+  const at = swipeOffset(dx, open, reveal, rtl);
+  const over = (rtl ? dx : -dx) + (open ? reveal : 0) - reveal;
+  if (over <= 0) return at;
+  const stretch = (over * GIVE * STRETCH) / (STRETCH + over * GIVE);
+  return at + (rtl ? stretch : -stretch);
+}
+
+/** Release speed, in px/ms, from which a gesture is a flick and its direction decides, not its distance. */
+const FLICK = 0.11;
+
+/**
+ * translateX the row settles at on release. A flick (`vx` in px/ms, from the gesture) goes the way it points;
+ * a slower release is fully revealed past half the reveal width, else closed.
+ */
+export function swipeSettle(dx: number, open: boolean, reveal: number, rtl: boolean, vx = 0): number {
+  if (reveal <= 0) return 0;
+  if (Math.abs(vx) > FLICK) {
+    if (rtl) return vx > 0 ? reveal : 0;
+    return vx < 0 ? -reveal : 0;
+  }
   const p = Math.abs(swipeOffset(dx, open, reveal, rtl));
   return p > reveal / 2 ? (rtl ? reveal : -reveal) : 0;
 }
 
-type Gesture = {dx: number; dy?: number};
+/** Fastest spring start, in px/s: a harder flick would throw the row far past the actions. */
+const MAX_VELOCITY = 2000;
+
+/** Gesture speed (px/ms) as the `velocity` of `Animated.spring`, which integrates in seconds. */
+export function springVelocity(vx: number): number {
+  return clamp(vx * 1000, -MAX_VELOCITY, MAX_VELOCITY);
+}
+
+/** A finger that rested this long (ms) before lifting has no speed left, though the gesture still reports the last one. */
+const REST = 100;
+
+type Gesture = {dx: number; dy?: number; vx?: number};
+type TouchEventLike = {nativeEvent?: {timestamp?: number}} | null | undefined;
+const timeOf = (e: TouchEventLike) => e?.nativeEvent?.timestamp;
 export interface SwipeResponderOptions {
   open: boolean;
   reveal: number;
   rtl: boolean;
   setValue: (x: number) => void;
-  snap: (to: number) => void;
+  /** `velocity` is the release speed in px/s, for the spring. */
+  snap: (to: number, velocity: number) => void;
 }
 
 /**
  * The PanResponder config for a row. A claimed horizontal swipe is kept (a parent ScrollView asking for it
- * mid-swipe is refused), and if the system takes it anyway the row settles by the same threshold as a release,
+ * mid-swipe is refused), and if the system takes it anyway the row settles by distance, since the user did not let go,
  * so it is never left at a partial offset with `open` out of sync.
  */
 export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeResponderOptions) {
-  const settle = (_: unknown, g: Gesture) => snap(swipeSettle(g.dx, open, reveal, rtl));
+  let movedAt: number | undefined;
+  const settle = (g: Gesture, vx: number) => {
+    const to = swipeSettle(g.dx, open, reveal, rtl, vx);
+    // A spring from the closed edge to the closed edge is not held by `overshootClamping`, so it must have no speed.
+    const atWall = to === 0 && swipeDrag(g.dx, open, reveal, rtl) === 0;
+    snap(to, atWall ? 0 : springVelocity(vx));
+  };
   return {
     onMoveShouldSetPanResponder: (_: unknown, g: Gesture) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy ?? 0),
-    onPanResponderMove: (_: unknown, g: Gesture) => setValue(swipeOffset(g.dx, open, reveal, rtl)),
+    onPanResponderMove: (e: TouchEventLike, g: Gesture) => {
+      movedAt = timeOf(e);
+      setValue(swipeDrag(g.dx, open, reveal, rtl));
+    },
     onPanResponderTerminationRequest: () => false,
-    onPanResponderRelease: settle,
-    onPanResponderTerminate: settle,
+    onPanResponderRelease: (e: TouchEventLike, g: Gesture) => {
+      const now = timeOf(e);
+      const rested = now !== undefined && movedAt !== undefined && now - movedAt > REST;
+      settle(g, rested ? 0 : g.vx ?? 0);
+    },
+    onPanResponderTerminate: (_: unknown, g: Gesture) => settle(g, 0),
   };
 }

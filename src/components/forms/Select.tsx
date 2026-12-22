@@ -1,14 +1,18 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, Platform, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Platform, Animated, useModalFocus, useRovingFocus, useParentBackground} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
-import {fieldTones} from './TextField';
+import {fieldTones, metrics} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
+import {leavingProps} from './leavingList';
 import {optionKeys, selectedIndex, duplicateValues} from './selectKeys';
 import {isDev} from '../../isDev.js';
+import {useOverlayMotion} from '../useOverlayMotion';
+import {useDismissOnBack} from '../useDismissOnBack';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * A menu-backed select — the field looks like a TextField, and tapping it opens a menu of options.
@@ -19,6 +23,10 @@ import {isDev} from '../../isDev.js';
  * the whole page jump — a menu is an overlay in every design system, M3 included. RN supports absolute
  * positioning and `zIndex` on both platforms, so no portal is needed for this; a Modal is only needed
  * to escape an `overflow: hidden` ancestor, which is a different problem and stays the caller's.
+ *
+ * The menu fades and drops from the field, and leaves the same way (`useOverlayMotion`, the short `hint` times). While
+ * it leaves it is drawn only: no press, no focus, hidden from assistive technology. Android's hardware back closes an
+ * open menu before the Dialog or sheet around it.
  */
 export interface SelectOption { label: string; value: string; }
 export interface SelectProps {
@@ -51,8 +59,6 @@ const styles = StyleSheet.create({
 
 let selectUid = 0;
 const IS_WEB = Platform.OS === 'web';
-/* The size metrics of a type role, not its weight or family: the field keeps its own face. */
-const metrics = (t: {fontSize?: number; lineHeight?: number; letterSpacing?: number}) => ({fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing});
 
 export function Select({
   label, value, options = [], supporting, error = false, errorText,
@@ -90,7 +96,9 @@ export function Select({
   /* Was a button opening `menuitem`s with no menu: no arrows, no Escape, no outside close, focus left
      behind. Now the WAI listbox pattern: focus moves to the selected option, ↑/↓/Home/End move, Enter
      or Space picks, Escape or Tab closes, focus returns to the field. */
-  useModalFocus(open, {ref: list, onDismiss: () => setOpen(false), trap: false});
+  const {mounted, rise} = useOverlayMotion(open, 'hint');
+  useModalFocus(open, {ref: list, onDismiss: () => setOpen(false), trap: false, mounted});
+  useDismissOnBack(open, () => setOpen(false));
   const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
@@ -114,9 +122,11 @@ export function Select({
      read when the field takes focus. */
   const footerText = error && errorText ? errorText : supporting || '';
   const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
+  /* iOS has no live regions: the error is spoken there when it appears. */
+  useAnnounce(error ? footerText : '');
 
   return (
-    <View ref={root} aria-disabled={disabled || undefined} style={[{alignSelf: 'stretch'}, open ? {zIndex: 20} : null, style]}>
+    <View ref={root} aria-disabled={disabled || undefined} style={[{alignSelf: 'stretch'}, mounted ? {zIndex: 20} : null, style]}>
       {/* The field and its menu share a box so `top: '100%'` lands under the FIELD rather than under
           the supporting text below it. */}
       <View ref={fieldBox}>
@@ -152,9 +162,9 @@ export function Select({
             importantForAccessibility="no-hide-descendants"
             style={[{position: 'absolute', zIndex: 1, pointerEvents: 'none'},
               selected || placeholder || open
-                ? {top: -8, start: 12, maxWidth: '85%', paddingHorizontal: 4, ...bodySmall,
+                ? {top: -bodySmall.lineHeight / 2, start: 12, maxWidth: '85%', paddingHorizontal: 4, ...bodySmall,
                    backgroundColor: labelBackground ?? notchBg, color: tone.label}
-                : {top: 16, start: 16, end: 48, ...bodyLarge, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
+                : {top: (56 - bodyLarge.lineHeight) / 2, start: 16, end: 48, ...bodyLarge, color: disabled ? tone.label : error ? colors.error : colors.onSurfaceVariant}]}>
             {/* The trailing space is the word break between the label and the value: they are sibling blocks,
                 and without it the button's visible text reads "ServiceManicure", which the accessible
                 name "Service, Manicure" does not contain (axe label-content-name-mismatch, WCAG 2.5.3). */}
@@ -168,8 +178,9 @@ export function Select({
         </View>
         <Icon name={open ? 'arrow_drop_up' : 'arrow_drop_down'} size={24} color={disabled ? tone.icon : error ? colors.error : colors.onSurfaceVariant} />
       </Pressable>
-      {open ? (
-        <View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} style={[styles.menu, corner, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
+      {mounted ? (
+        <Animated.View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} {...leavingProps(!open)}
+          style={[styles.menu, corner, {backgroundColor: colors.surfaceContainer}, elevation.level2, rise(-8)]}>
           <ScrollView style={{maxHeight: 240}}>
             {options.map((o, i) => {
               const on = i === selIdx;
@@ -191,8 +202,10 @@ export function Select({
                      collided. Not the index: a row keeps its identity, and its focus, when options are inserted. */
                   key={keys[i]}
                   {...move}
+                  /* The leaving list is still there, right after the trigger: Tab must not land in it. */
+                  tabIndex={open ? move.tabIndex : -1}
                   onKeyDown={typeahead}
-                  onPress={() => { onChange?.(o.value); setOpen(false); }}
+                  onPress={open ? () => { onChange?.(o.value); setOpen(false); } : undefined}
                   accessibilityRole={'option' as any}
                   accessibilityState={{selected: on}}
                   /* react-native-web 0.21 does not map accessibilityState, so the web gets aria-selected itself. */
@@ -208,7 +221,7 @@ export function Select({
               );
             })}
           </ScrollView>
-        </View>
+        </Animated.View>
       ) : null}
       </View>
       {/* The live region is mounted with the field and the text arrives later: a region that appears together with
