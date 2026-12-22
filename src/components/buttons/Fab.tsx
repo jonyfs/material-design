@@ -1,10 +1,11 @@
 import React from 'react';
-import {Pressable, Text, View, StyleSheet} from '../../rn';
+import {Animated, I18nManager, Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {isDev} from '../../isDev.js';
 import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
+import {useOverlayMotion} from '../useOverlayMotion';
 
 /**
  * Floating action button — the one most important action on a screen.
@@ -16,12 +17,18 @@ import {TouchTarget, useSlop} from '../TouchTarget';
  *
  * No `overflow: 'hidden'` — the FAB is the component that most depends on its shadow, and on iOS
  * `overflow: 'hidden'` on the same View cancels `shadow*` outright.
+ *
+ * `expanded={false}` collapses an extended FAB to its icon, for example while the content scrolls. The width changes in one
+ * step, never frame by frame: the label fades out first and fades in after, sliding a little from the icon. Reduced motion
+ * keeps the fade and drops the slide. The accessible name is the same in both states.
  */
 export interface FabProps {
   variant?: 'surface' | 'primary' | 'secondary' | 'tertiary';
   size?: 'small' | 'medium' | 'large';
   icon?: React.ReactNode;
   label?: string;
+  /** Whether an extended FAB shows its label. It needs both `label` and `icon` to collapse. Defaults to true. */
+  expanded?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
   /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
@@ -33,6 +40,8 @@ export interface FabProps {
 
 const SIZES = {small: 40, medium: 56, large: 96};
 const RADII: Record<NonNullable<FabProps['size']>, 'medium' | 'large' | 'extraLarge'> = {small: 'medium', medium: 'large', large: 'extraLarge'};
+/** How far the label slides from the icon as it fades. */
+const LABEL_TRAVEL = 8;
 const GLYPH = {small: 24, medium: 24, large: 36};
 
 /* react-native-web adds `hovered` and `focused` to Pressable's render state; RN's own type declares
@@ -43,11 +52,11 @@ type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
-  label: {flexShrink: 1, minWidth: 0},
+  labelBox: {flexShrink: 1, minWidth: 0},
 });
 
 export function Fab({
-  variant = 'primary', size = 'medium', icon, label, onPress, accessibilityLabel, style, ...rest
+  variant = 'primary', size = 'medium', icon, label, expanded = true, onPress, accessibilityLabel, style, ...rest
 }: FabProps) {
   const theme = useTheme();
   const {colors, shape, elevation} = theme;
@@ -62,6 +71,9 @@ export function Fab({
   const radius = shape[RADII[size] || 'large'];
   /* Extend to the minimum target (48dp, more at large text), 4dp a side at most, without changing layout. */
   const slop = useSlop(dim, dim, {x: 4, y: 4});
+
+  const {mounted, slideX} = useOverlayMotion(expanded || !icon, 'hint');
+  const extended = !!label && mounted;
 
   const skins = {
     surface: {container: colors.surfaceContainerHigh, content: colors.primary},
@@ -91,8 +103,8 @@ export function Fab({
         {
           minHeight: dim,
           minWidth: dim,
-          paddingHorizontal: label ? 20 : 0,
-          paddingVertical: label ? 8 : 0,
+          paddingHorizontal: extended ? 20 : 0,
+          paddingVertical: extended ? 8 : 0,
           borderRadius: radius,
           backgroundColor: skin.container,
         },
@@ -105,13 +117,17 @@ export function Fab({
         <>
           <TouchTarget slop={slop} />
           <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: label ? 12 : 0, flexShrink: 1, minWidth: 0}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: extended ? 12 : 0, flexShrink: 1, minWidth: 0}}>
             {tinted}
             {/* No clamp: the extended FAB's label is content-sized like Chip's and Button's, so the
                 ellipsis can only fire spuriously. `Button` was fixed and `Fab` was missed in the same
                 pass, which is why the sweep now classifies by whether the BOX can compress rather
                 than by which file the label lives in. */}
-            {label ? <Text style={[styles.label, textFace(theme), theme.typescale.labelLarge, {color: skin.content}]}>{label}</Text> : null}
+            {extended ? (
+              <Animated.View style={[styles.labelBox, slideX(I18nManager.isRTL ? LABEL_TRAVEL : -LABEL_TRAVEL)]}>
+                <Text style={[textFace(theme), theme.typescale.labelLarge, {color: skin.content}]}>{label}</Text>
+              </Animated.View>
+            ) : null}
           </View>
         </>
       )}
