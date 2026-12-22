@@ -4,3 +4,7 @@ export function barHeight(variant: 'medium' | 'large', fraction: number): number
 export function expandedTitleOpacity(fraction: number): number;
 export function exposedTitle(fraction: number): 'expanded' | 'collapsed';
 export function collapsedTitleOpacity(fraction: number): number;
+export type CollapseStage = 'expanded' | 'collapsing' | 'collapsed';
+export function collapseStage(fraction: number): CollapseStage;
+export type CollapseTrack = {inputRange: number[]; outputRange: number[]; extrapolate: 'clamp'};
+export function collapseTracks(variant: 'medium' | 'large'): {height: CollapseTrack; expandedOpacity: CollapseTrack; collapsedOpacity: CollapseTrack};

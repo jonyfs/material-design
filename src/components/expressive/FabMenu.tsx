@@ -90,7 +90,7 @@ export function FabMenu({items = [], open = false, icon = <Icon name="add" />, c
     onToggle();
   };
   return (
-    <View style={[styles.wrap, style]} {...webProps({onKeyDown})}>
+    <View onAccessibilityEscape={open ? onToggle : undefined} style={[styles.wrap, style]} {...webProps({onKeyDown})}>
       {mounted && items.length ? (
         /* Leaving, the items take no press and are hidden from assistive tech, so an action cannot run twice. */
         <Animated.View ref={menu} accessibilityRole={'menu' as any} accessibilityLabel={openLabel} pointerEvents={open ? 'box-none' : 'none'}
