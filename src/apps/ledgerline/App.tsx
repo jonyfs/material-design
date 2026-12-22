@@ -57,25 +57,24 @@ function Overlays() {
       {overlay === 'palette' ? <PaletteLayer onClose={close} /> : null}
       {overlay === 'notifs' ? <NotifSheet onClose={close} /> : null}
       {overlay === 'profile' ? (
-        <>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close account menu" onPress={close} style={{position: 'absolute', top: 0, bottom: 0, start: 0, end: 0}} />
-          <View style={{position: 'absolute', top: 64, end: 8, minWidth: 240}}>
-            <Menu open accessibilityLabel="Account" onDismiss={close}
-              options={[
-                {key: 'preferences', label: 'Preferences', icon: <Icon name="tune" />},
-                {key: 'tour', label: 'Help and tour', icon: <Icon name="help" />},
-                {key: 'activity', label: 'Activity log', icon: <Icon name="history" />, divider: true},
-                {key: 'reset', label: 'Reset demo data', icon: <Icon name="restart_alt" />},
-                {key: 'logout', label: 'Sign out', icon: <Icon name="logout" />},
-              ]}
-              onSelect={(k) => {
-                if (k === 'reset') ctl.set({overlay: 'reset'});
-                else if (k === 'logout') ctl.set({overlay: 'logout'});
-                else { close(); ctl.nav.current?.push({screen: k, title: k === 'preferences' ? 'Preferences' : k === 'tour' ? 'Help and tour' : 'Activity log'}); }
-              }} />
-          </View>
-        </>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close account menu" onPress={close} style={{position: 'absolute', top: 0, bottom: 0, start: 0, end: 0}} />
       ) : null}
+      {/* Always rendered, so the menu can fade out; it draws nothing while closed. */}
+      <View pointerEvents="box-none" style={{position: 'absolute', top: 64, end: 8, minWidth: 240}}>
+        <Menu open={overlay === 'profile'} accessibilityLabel="Account" onDismiss={close}
+          options={[
+            {key: 'preferences', label: 'Preferences', icon: <Icon name="tune" />},
+            {key: 'tour', label: 'Help and tour', icon: <Icon name="help" />},
+            {key: 'activity', label: 'Activity log', icon: <Icon name="history" />, divider: true},
+            {key: 'reset', label: 'Reset demo data', icon: <Icon name="restart_alt" />},
+            {key: 'logout', label: 'Sign out', icon: <Icon name="logout" />},
+          ]}
+          onSelect={(k) => {
+            if (k === 'reset') ctl.set({overlay: 'reset'});
+            else if (k === 'logout') ctl.set({overlay: 'logout'});
+            else { close(); ctl.nav.current?.push({screen: k, title: k === 'preferences' ? 'Preferences' : k === 'tour' ? 'Help and tour' : 'Activity log'}); }
+          }} />
+      </View>
       <Dialog open={overlay === 'reset'} icon={<Icon name="restart_alt" />} headline="Reset demo data?" onDismiss={close}
         actions={<><Button variant="text" size="m" onPress={close}>Cancel</Button><Button variant="filled" size="m" onPress={() => ctl.reset()}>Reset</Button></>}>
         All orders, invoices, stock and journal entries return to the starting point. Live updates pause.

@@ -8,7 +8,8 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {ThemeProvider} from '../../theme/ThemeProvider';
 import {palette} from '../../theme/tokens';
 import {RoleSwatchPicker} from './ui';
-import {Text} from '../../rn';
+import {Animated, Text} from '../../rn';
+import {holdExit} from '../../testing/holdExit';
 import {useTheme} from '../../theme/ThemeContext';
 
 const meta = {
@@ -142,5 +143,29 @@ export const RoleSwatchesSharedColour: Story = {
     await userEvent.click(within(picker).getByRole('radio', {name: 'Grey'}));
     await waitFor(() => expect(c.getByTestId('stored-role')).toHaveTextContent('secondary'));
     await expect(checked()).toHaveLength(1);
+  },
+};
+
+/** The account menu stays mounted, so it can fade out, and Escape gives focus back to its button. */
+export const AccountMenu: Story = {
+  ...Live,
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Account menu'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const menu = await canvas.findByRole('menu', {name: 'Account'});
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(hold.exits.length).toBeGreaterThan(0));
+      await expect(menu.isConnected).toBe(true);
+      hold.release();
+      await waitFor(() => expect(menu.isConnected).toBe(false));
+    } finally {
+      hold.restore();
+    }
+    await expect(trigger).toHaveFocus();
   },
 };

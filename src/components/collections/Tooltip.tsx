@@ -1,6 +1,5 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
-import {shape} from '../../theme/tokens.js';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
@@ -158,17 +157,17 @@ export function useTooltipTrigger() {
 const OFFSET = {top: {paddingBottom: 8}, bottom: {paddingTop: 8}, left: {paddingRight: 8}, right: {paddingLeft: 8}};
 
 const styles = StyleSheet.create({
-  plain: {minHeight: 24, maxWidth: 200, borderRadius: shape.extraSmall, paddingHorizontal: 8, justifyContent: 'center'},
-  rich: {maxWidth: 320, minWidth: 200, borderRadius: shape.medium, padding: 16},
+  plain: {minHeight: 24, maxWidth: 200, paddingHorizontal: 8, justifyContent: 'center'},
+  rich: {maxWidth: 320, minWidth: 200, padding: 16},
   subhead: {marginBottom: 4},
   actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginStart: -12},
-  actionHit: {minHeight: 48, paddingHorizontal: 12, borderRadius: shape.extraSmall, justifyContent: 'center'},
+  actionHit: {minHeight: 48, paddingHorizontal: 12, justifyContent: 'center'},
 });
 
 export function Tooltip({
   open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, onHoverIn, onHoverOut, onFocusIn, onFocusOut, style,
 }: TooltipProps) {
-  const {colors, elevation, typescale} = useTheme();
+  const {colors, elevation, shape, typescale} = useTheme();
   const {mounted, fade} = useOverlayMotion(open, 'hint');
   /* Removing a focused element fires no blur. If the rich content leaves the tree (the caller unmounts it, or it
      stops rendering) while one of its actions has focus, report the focus as gone, or the trigger hook keeps
@@ -192,7 +191,7 @@ export function Tooltip({
         {...webProps({id})}
         {...hover}
         style={[offset, fade, style]}>
-        <View style={[styles.plain, {backgroundColor: colors.inverseSurface}]}>
+        <View style={[styles.plain, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
         {/* No clamp: a plain tooltip is content-sized, so the ellipsis could only fire on text that
             fits. M3 caps plain tooltips at a short phrase by contract — if the string is long enough
             to need truncating, the right component is the rich variant. */}
@@ -204,6 +203,8 @@ export function Tooltip({
     );
   }
 
+  /* Leaving, the content is inert: no second press reaches an action. The wrapper still feels the pointer, so one that
+     crosses the gap from the trigger while the tooltip leaves opens it again (WCAG 1.4.13 hoverable). */
   return (
     <Animated.View
       accessibilityRole="dialog"
@@ -215,7 +216,7 @@ export function Tooltip({
         onBlur: (e?: unknown) => { focusInside.current = false; onFocusOut?.(e); },
       })}
       style={[offset, fade, style]}>
-      <View style={[styles.rich, {backgroundColor: colors.surfaceContainer}, elevation.level2]}>
+      <View pointerEvents={open ? undefined : 'none'} style={[styles.rich, {backgroundColor: colors.surfaceContainer, borderRadius: shape.medium}, elevation.level2]}>
       {subhead ? (
         <Text style={[typescale.titleSmall, styles.subhead, {color: colors.onSurfaceVariant}]}>{subhead}</Text>
       ) : null}
@@ -227,10 +228,11 @@ export function Tooltip({
           {actions.slice(0, 2).map((a) => (
             <Pressable
               key={a.label}
-              onPress={a.onPress || onDismiss}
+              onPress={open ? a.onPress || onDismiss : undefined}
+              tabIndex={open ? 0 : -1}
               accessibilityRole="button"
               accessibilityLabel={a.label}
-              style={styles.actionHit}>
+              style={[styles.actionHit, {borderRadius: shape.extraSmall}]}>
               <Text style={[typescale.labelLarge, {color: colors.primary}]}>{a.label}</Text>
             </Pressable>
           ))}
