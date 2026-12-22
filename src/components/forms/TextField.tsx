@@ -231,7 +231,10 @@ export function TextField({
       inputRef.current = node;
       if (typeof extraRef === 'function') {
         /* As React does: a ref that returned a cleanup gets that, and not a call with null. */
-        if (node === null && cleanup) { cleanup(); cleanup = null; } else cleanup = extraRef(node) || null;
+        if (node === null && cleanup) { cleanup(); cleanup = null; } else {
+          const result: unknown = extraRef(node);
+          cleanup = typeof result === 'function' ? (result as () => void) : null; // an arrow function may return the node
+        }
       } else if (extraRef) (extraRef as {current: any}).current = node;
     };
   }, [extraRef]);
