@@ -10,6 +10,7 @@ import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectDeviceSlopMatchesWeb} from '../../testing/expectDeviceSlop';
+import {holdSprings} from '../../testing/holdSprings';
 import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 
 const meta = {
@@ -224,6 +225,19 @@ export const LabelFollowsTypeScale: Story = {
   },
 };
 
+const PINS = {start: {start: 16}, end: {end: 16}, centre: {alignSelf: 'center', position: 'relative'}} as const;
+const Pinned: NonNullable<Story['render']> = ({label = 'Compose', ...args}) => {
+  const [expanded, setExpanded] = React.useState(true);
+  return (
+    <View style={{width: 360, gap: 8}}>
+      {Object.entries(PINS).map(([pin, style]) => (
+        <View key={pin} style={{height: 64}}><Fab {...args} label={label} accessibilityLabel={pin} expanded={expanded} style={{position: 'absolute', ...style}} /></View>
+      ))}
+      <Pressable accessibilityRole="button" accessibilityLabel="Scroll" onPress={() => setExpanded((e) => !e)}><Icon name="swap_vert" /></Pressable>
+    </View>
+  );
+};
+
 const Collapsible: NonNullable<Story['render']> = ({label = 'Compose', ...args}) => {
   const [expanded, setExpanded] = React.useState(true);
   return (
@@ -287,4 +301,95 @@ export const CollapseKeepsWidthWhileFading: Story = {
 export const NoIconStaysExtended: Story = {
   args: {label: 'Compose', icon: undefined, accessibilityLabel: undefined, expanded: false},
   play: async ({canvas}) => { await expect(await canvas.findByText('Compose')).toBeVisible(); },
+};
+
+const iconX = (fab: HTMLElement) => within(fab).getByText('edit').getBoundingClientRect().left;
+
+/** The icon travels to where it will be before the width changes, and back after it grows, so no frame moves it at once. The
+ *  way is measured: it differs with the edge the FAB is pinned to, and the direction of the page (#354). */
+export const IconTravels: Story = {
+  args: {label: 'Compose', icon: <Icon name="edit" />},
+  argTypes: {expanded: {control: false}, accessibilityLabel: {control: false}},
+  render: Pinned,
+  play: async ({canvas, userEvent: user}) => {
+    const pins = Object.keys(PINS);
+    const fabs = await Promise.all(pins.map((name) => canvas.findByRole('button', {name})));
+    const toggle = canvas.getByRole('button', {name: 'Scroll'});
+    const xs = () => fabs.map(iconX);
+    const close = (a: number[], b: number[], what: string) => a.forEach((x, i) => expect(Math.abs(x - b[i]!), `${what}, ${pins[i]}: ${x} and ${b[i]}`).toBeLessThan(1));
+    const landed = (width: 'narrow' | 'wide') => waitFor(() => fabs.forEach((f) => width === 'narrow' ? expect(f.offsetWidth).toBe(56) : expect(f.offsetWidth).toBeGreaterThan(100)));
+    const wide = xs();
+    await user.click(toggle);
+    await landed('narrow');
+    const narrow = xs();
+    await expect(Math.abs(narrow[1]! - wide[1]!)).toBeGreaterThan(50);
+    await user.click(toggle);
+    await landed('wide');
+    await waitFor(() => close(xs(), wide, 'back at rest'));
+
+    const labels = () => canvas.getAllByText('Compose');
+    const before = labels();
+    const hold = holdSprings(Animated, 0);
+    try {
+      for (const [from, to, what] of [[wide, narrow, 'collapse'], [narrow, wide, 'expand']] as const) {
+        hold.at(0);
+        await user.click(toggle);
+        await landed('wide');
+        await waitFor(() => close(xs(), from, `${what} starts where it was`));
+        /* Measuring must not remount the label: that detaches its fade, which then never ends, and the FAB stays wide. */
+        if (what === 'collapse') labels().forEach((l, i) => expect(l).toBe(before[i]));
+        hold.at(0.5);
+        await waitFor(() => close(xs(), from.map((x, i) => (x + to[i]!) / 2), `${what} half way`));
+        hold.at(1);
+        await waitFor(() => close(xs(), to, `${what} arrives`));
+        await expect(fabs[1]!.offsetWidth, 'still wide when it arrives').toBeGreaterThan(100);
+        hold.release();
+        if (what === 'collapse') await landed('narrow');
+        close(xs(), to, `${what} done`);
+      }
+    } finally {
+      hold.restore();
+    }
+  },
+};
+export const IconTravelsRtl: Story = {
+  ...IconTravels,
+  decorators: [(Story) => <View {...({dir: 'rtl'} as object)}><Story /></View>],
+};
+
+/** Under reduced motion nothing travels: the width and the icon change together. */
+export const CollapseReducedMotion: Story = {
+  ...IconTravels,
+  globals: {motion: 'reduced'},
+  play: async ({canvas, userEvent: user}) => {
+    const fab = await canvas.findByRole('button', {name: 'end'});
+    const springs = holdSprings(Animated);
+    try {
+      for (const width of [56, fab.offsetWidth]) {
+        await user.click(canvas.getByRole('button', {name: 'Scroll'}));
+        await waitFor(() => expect(fab.offsetWidth).toBe(width));
+      }
+      await expect(springs.configs).toHaveLength(0);
+    } finally {
+      springs.restore();
+    }
+  },
+};
+
+/** The label slides out towards the icon also where the page is right to left only through `dir`. */
+export const CollapseSlideRtl: Story = {
+  ...Collapses,
+  decorators: [(Story) => <View {...({dir: 'rtl'} as object)}><Story /></View>],
+  play: async ({canvas, userEvent: user}) => {
+    await canvas.findByRole('button', {name: 'Compose'});
+    const animated = Animated as any;
+    const timing = animated.timing;
+    animated.timing = (value: any) => ({start: () => value.setValue(0.5)});
+    try {
+      await user.click(canvas.getByRole('button', {name: 'Scroll'}));
+      await waitFor(() => expect(getComputedStyle(canvas.getByText('Compose').parentElement!).transform).toBe('matrix(1, 0, 0, 1, 4, 0)'));
+    } finally {
+      animated.timing = timing;
+    }
+  },
 };
