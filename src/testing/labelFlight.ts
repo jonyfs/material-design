@@ -128,7 +128,7 @@ export async function expectLabelCrossfade(root: HTMLElement, name: string) {
     const leaving = within(root).getAllByText(name).find((el) => el !== shown)!;
     await waitFor(() => expect(getComputedStyle(shown).opacity).toBe('0.5'));
     await expect(getComputedStyle(leaving).opacity).toBe('0.5');
-    await expect(getComputedStyle(shown.parentElement!).transform).toBe('none');
+    await expect(getComputedStyle(shown.closest('[dir]')!.parentElement!).transform).toBe('none');
     await expectSpot(() => drawn(leaving), before, 'the outgoing label');
     await expect(drawn(shown).middle).toBeLessThan(before.middle - 4);
     const half = getComputedStyle(shown).color;

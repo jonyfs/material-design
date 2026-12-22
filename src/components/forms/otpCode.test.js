@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanCode} from './otpCode.js';
+import {cleanCode, isInsertion} from './otpCode.js';
 
 test('digits: spaces, dashes and letters are dropped, then the code is cut to length', () => {
   assert.equal(cleanCode('123 456', 6, false), '123456');
@@ -31,4 +31,9 @@ test('the caret is 24dp at normal size, grows with the font scale and stops at t
   assert.equal(caretHeight(2), 48);
   assert.equal(caretHeight(3.5), 48);
   assert.equal(caretHeight(NaN), 24);
+});
+
+test('an insertion adds to the code at any place and takes nothing out', () => {
+  for (const text of ['9123456', '1239456', '1234569', '99123456', '1234456']) assert.equal(isInsertion(text, '123456'), true, text);
+  for (const text of ['123456', '12345', '654 321', '1234567890'.slice(1), '923456', '']) assert.equal(isInsertion(text, '123456'), false, text);
 });
