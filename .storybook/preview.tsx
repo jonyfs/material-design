@@ -2,6 +2,8 @@ import React from 'react';
 import './fonts.css';
 import type {Preview} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import a11yGate from './a11y-gate.json';
+import {resolveA11y, type Gate} from './a11y-gate';
 import {forceReduced} from '../src/reducedMotion';
 import {TextScaleContext} from '../src/components/TouchTarget';
 import {ThemeProvider} from '../src/theme/ThemeProvider';
@@ -37,6 +39,15 @@ function Environment({dir, scale, reduced, children}: {dir: string; scale: numbe
   );
 }
 
+/**
+ * Lets layout-driven state land before axe reads the page: `onLayout` reports after a frame, and only then does, for
+ * example, a sheet whose body overflows make it focusable. Capped, because a page that does not paint runs no frames.
+ */
+const settle = () => Promise.race([
+  new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)))),
+  new Promise<void>((resolve) => setTimeout(resolve, 500)),
+]);
+
 /** Paints the active theme's surface behind the story so contrast is judged on the real background. */
 function Surface({children, viewMode}: {children: React.ReactNode; viewMode?: string}) {
   const t: any = useTheme();
@@ -51,7 +62,7 @@ const preview: Preview = {
     layout: 'fullscreen',
     controls: {expanded: true, sort: 'requiredFirst', matchers: {color: /(background|color)$/i, date: /Date$/i}},
     docs: {toc: true},
-    // 'todo' shows axe violations in the panel only; a story or file that is clean sets 'error' to gate on them. See docs/testing.md.
+    // Only a starting value: the `afterEach` below raises it to 'error' for every story that a11y-gate.json does not list.
     a11y: {test: 'todo'},
     // Order of the sidebar roots, then alphabetical inside each. Docs lists the English tree first.
     options: {
@@ -103,6 +114,14 @@ const preview: Preview = {
       description: 'Motion preference',
       toolbar: {title: 'Motion', icon: 'play', items: [{value: 'full', title: 'Full motion'}, {value: 'reduced', title: 'Reduced motion'}], dynamicTitle: true},
     },
+  },
+  // Sets each story's accessibility level from a11y-gate.json. It is an afterEach because a project's afterEach runs after
+  // those of the file and the story, and right before the one of addon-a11y, which runs axe.
+  afterEach: async (ctx) => {
+    if (ctx.reporting.reports.some((r) => r.type === 'a11y')) throw new Error('axe ran before the accessibility gate set its level: see .storybook/a11y-gate.ts');
+    const story = {id: ctx.id, title: ctx.title, manual: ctx.storyGlobals?.a11y?.manual === true, ghostStories: !!ctx.storyGlobals?.ghostStories};
+    ctx.parameters.a11y = resolveA11y(a11yGate as Gate, story, ctx.parameters.a11y, import.meta.env.STORYBOOK_A11Y_ALL === '1');
+    await settle();
   },
   // axe tells an icon ligature ("visibility") from real text only once the icon font is loaded. Without
   // this wait the a11y test races the font and reports a false label-content-name-mismatch.

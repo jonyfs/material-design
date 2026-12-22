@@ -55,12 +55,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/* #209, WCAG 2.5.3 Label in Name: an event's accessible name starts with the words it shows. These stories gate on
-   axe's label-content-name-mismatch alone (it is experimental, so it is enabled here); other rules stay 'todo'. */
-const nameInLabel = {a11y: {test: 'error', config: {rules: [{id: 'label-content-name-mismatch', enabled: true}]}, options: {runOnly: {type: 'rule', values: ['label-content-name-mismatch']}}}};
-
 /** English by default; pass `locale="pt-BR"` for the Portuguese strings. */
-export const Default: Story = {parameters: nameInLabel};
+export const Default: Story = {};
 
 /** An event time is short and fixed: it must never be ellipsized (the title yields instead). */
 export const EventTimeNotClipped: Story = {
@@ -73,12 +69,12 @@ export const EventTimeNotClipped: Story = {
   },
 };
 export const Week: Story = {};
-export const Day: Story = {args: {defaultView: 'day'}, parameters: nameInLabel};
+export const Day: Story = {args: {defaultView: 'day'}};
 export const WorkWeek: Story = {args: {defaultView: 'workweek'}};
 export const Month: Story = {args: {defaultView: 'month'}};
 export const Year: Story = {args: {defaultView: 'year'}};
-export const List: Story = {args: {defaultView: 'list'}, parameters: nameInLabel};
-export const Compact: Story = {args: {density: 'compact', hour12: true}, parameters: nameInLabel};
+export const List: Story = {args: {defaultView: 'list'}};
+export const Compact: Story = {args: {density: 'compact', hour12: true}};
 export const ReadOnly: Story = {args: {readOnly: true, fab: false}};
 export const WithSidebarAndWeekNumbers: Story = {args: {defaultView: 'month', sidebar: true, showWeekNumbers: true, weekStart: 1}};
 export const Resources: Story = {
@@ -108,7 +104,7 @@ export const PhoneCompact: Story = {args: {height: '100%', defaultView: 'week'},
 /** Compact month: dots instead of clipped titles; tap a day to open it. */
 export const PhoneMonth: Story = {args: {height: '100%', defaultView: 'month'}, decorators: [fill], ...viewport('phone')};
 /** Compact agenda: the list view is the natural phone layout. */
-export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], parameters: nameInLabel, ...viewport('phone')};
+export const PhoneAgenda: Story = {args: {height: '100%', defaultView: 'list'}, decorators: [fill], ...viewport('phone')};
 /** Medium (600 to 839 dp): full week, zoom controls, no sidebar. */
 export const TabletMedium: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('tablet')};
 /** Expanded (>= 840 dp): mini month and calendar list in a side panel beside the grid. */
@@ -132,7 +128,7 @@ const narrow = (Story: React.ComponentType) => (
 );
 
 /** Long titles wrap inside their block and the toolbar title keeps its own space. */
-export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], parameters: nameInLabel, ...viewport('phone')};
+export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('phone')};
 /** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
 export const ManyEvents: Story = {args: {height: '100%', events: manyEvents, defaultView: 'month'}, decorators: [fill], ...viewport('phone')};
 /** 320 dp wide: toolbar, view picker and grid stay inside the container. */
@@ -272,7 +268,6 @@ const textLeaves = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>
 /** A 15-minute event is tall enough for its title line: the text is not cut off at the bottom. */
 export const ShortEventNotClipped: Story = {
   args: {height: 640, events: longEvents, defaultView: 'day', defaultDate: '2026-11-12'},
-  parameters: nameInLabel,
   play: async ({canvasElement}) => {
     const ev = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Standup')));
     const title = textLeaves(ev).find((n) => n.textContent === 'Standup');
@@ -536,7 +531,6 @@ const longLocationEvents: CalendarEvent[] = [
 export const LongLocations: Story = {
   args: {height: 640, events: longLocationEvents, defaultView: 'list', defaultDate: '2026-11-12'},
   decorators: [narrow],
-  parameters: nameInLabel,
   play: async ({canvasElement}) => {
     await waitFor(() => {
       const rows = eventsNamed(canvasElement, 'Building 2').concat(eventsNamed(canvasElement, 'maps.example.com'));
