@@ -15,7 +15,7 @@ import {webProps} from '../../webStyle';
  * the text of its entry in the overflow menu, so an action reads the same wherever it lands. How many
  * fit is measured from the row's own width (`actionFit.js`, unit tested), and the overflow button takes
  * one slot only when something overflows. The menu's open state is local and closes on selection,
- * Escape, or when the row grows enough to show everything again.
+ * Escape, Android's back, or when the row grows enough to show everything again.
  *
  * Meant for the `trailing` slot of a top app bar; give it `flex: 1` and end alignment there.
  */
@@ -67,15 +67,15 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
           />
         </View>
       ) : null}
-      {overflowing && open ? (
-        <Menu
-          style={styles.menu}
-          accessibilityLabel={l.overflow}
-          options={hidden.map((a) => ({key: a.key, label: a.label, icon: a.icon, ...(a.disabled !== undefined ? {disabled: a.disabled} : {})}))}
-          onSelect={(k) => { actions.find((a) => a.key === k)?.onPress?.(); setOpen(false); }}
-          onDismiss={() => setOpen(false)}
-        />
-      ) : null}
+      {/* Always rendered, so the menu can fade out; it draws nothing while closed. */}
+      <Menu
+        open={overflowing && open}
+        style={styles.menu}
+        accessibilityLabel={l.overflow}
+        options={hidden.map((a) => ({key: a.key, label: a.label, icon: a.icon, ...(a.disabled !== undefined ? {disabled: a.disabled} : {})}))}
+        onSelect={(k) => { actions.find((a) => a.key === k)?.onPress?.(); setOpen(false); }}
+        onDismiss={() => setOpen(false)}
+      />
     </View>
   );
 }

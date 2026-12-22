@@ -92,6 +92,7 @@ export function BottomSheet({
   const bodyProps = useScrollableBody(typeof header === 'string' ? header : 'Bottom sheet content');
   if (!mounted) return null;
 
+  const corners = {borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge};
   const sheet = (
     <Animated.View
       ref={surface}
@@ -103,7 +104,7 @@ export function BottomSheet({
       onLayout={(e) => travel.setValue(e.nativeEvent.layout.height)}
       style={[
         styles.surface,
-        {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%', borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge},
+        {backgroundColor: colors.surfaceContainerLow, height, maxHeight: '92%', ...corners},
         elevation.level1,
         fade,
         {transform: [{translateY: Animated.multiply(away, travel)}]},
@@ -136,7 +137,7 @@ export function BottomSheet({
         </View>
       ) : null}
       <ScrollView contentContainerStyle={[styles.body, {paddingBottom: 24 + bottomInset}]} {...bodyProps}>{children}</ScrollView>
-      {modal ? <ModalFocusRing radius={shape.extraLarge} /> : null}
+      {modal ? <ModalFocusRing radius={0} corners={[corners, style]} /> : null}
     </Animated.View>
   );
 

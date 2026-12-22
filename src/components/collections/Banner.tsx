@@ -4,6 +4,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Button} from '../buttons/Button';
 import {IconButton} from '../buttons/IconButton';
+import {useAnnounce} from '../navigation/useAnnounce';
+import {textOf} from '../navigation/screenReader.js';
 
 /**
  * A persistent, inline message about the state of a surface — M3's banner.
@@ -18,6 +20,8 @@ import {IconButton} from '../buttons/IconButton';
  *
  * Tone picks the container role, and only `error` is announced assertively. A banner rendered on first
  * paint is not news; making every tone an alert would interrupt the screen reader on every page load.
+ * iOS has no live regions, so there the title and the text children are spoken: each time they change, and for
+ * `error` also when the banner appears.
  */
 export interface BannerProps {
   tone?: 'info' | 'success' | 'warning' | 'error';
@@ -50,6 +54,7 @@ export function Banner({tone = 'info', icon, title, children, actions = [], onDi
   const [bg, fg, ic] = SKIN[tone];
   const glyph = icon === null ? null : icon || ICON[tone];
   const shown = actions.slice(0, 2);
+  useAnnounce([title, textOf(children, [Text])].filter(Boolean).join('. '), {onMount: tone === 'error'});
   return (
     <View
       /* `status`, not `summary`: react-native-web renders `summary` as `<section role="region">`, which axe rejects
