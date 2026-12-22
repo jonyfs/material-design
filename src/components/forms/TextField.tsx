@@ -58,7 +58,7 @@ export interface TextFieldProps {
   accessibilityLabel?: string | undefined;
   /** Passed to the underlying input: what end-to-end tests and the host app address the field by. */
   testID?: string | undefined;
-  /** Extra props for the underlying TextInput — keyboard handlers, ARIA state, autofill hints. Cannot
+  /** Extra props for the underlying TextInput — keyboard handlers, ARIA state, autofill hints, a `ref`. Cannot
    *  override `value`, the accessible name or the focus handlers, which the field owns. */
   inputProps?: Record<string, unknown> | undefined;
   /** Focusable and selectable, but not editable. */
@@ -223,8 +223,16 @@ export function TextField({
   useAnnounce(error ? footerText : '');
   const describedBy = footerText && IS_WEB ? uid + '-sup' : undefined;
 
+  const extraRef = extraInputProps?.ref as React.Ref<any> | undefined;
+  /* The field needs the input itself (clear, a press beside the text), so a caller's `ref` is set as well, not instead. */
+  const setInput = React.useCallback((node: any) => {
+    inputRef.current = node;
+    if (typeof extraRef === 'function') extraRef(node);
+    else if (extraRef) (extraRef as {current: any}).current = node;
+  }, [extraRef]);
+
   const inputProps: Record<string, any> = {
-    ref: inputRef,
+    ref: setInput,
     value,
     placeholder: floating || !label ? placeholder : undefined,
     placeholderTextColor: tone.placeholder,
@@ -257,7 +265,7 @@ export function TextField({
       inputFocusReset(IS_WEB), inputCaret(IS_WEB, tone.caret)],
   };
   if (extraInputProps) {
-    const {value: _v, accessibilityLabel: _n, onFocus: _f, onBlur: _b, ...extra} = extraInputProps as Record<string, any>;
+    const {value: _v, accessibilityLabel: _n, onFocus: _f, onBlur: _b, ref: _r, ...extra} = extraInputProps as Record<string, any>;
     Object.assign(inputProps, extra);
   }
 

@@ -15,7 +15,8 @@ fixed options use `Select`, which shows them all at once. Under ~4, a `Segmented
 
 **Keyboard:** ↓/↑ move the highlight, Enter commits, Escape closes and keeps the text, Tab leaves. Focus
 stays in the field the whole time — the highlight travels via `aria-activedescendant` — so typing keeps
-working while an option is highlighted.
+working while an option is highlighted. A choice, Escape and the clear button leave it there too, and a click on the
+field opens a closed list again.
 
 Matching ignores case and accents ("sao" finds "São Paulo"), ranks prefix matches above substring
 matches, and bolds the matched run so the user can see why each row is there.

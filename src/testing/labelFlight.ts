@@ -64,6 +64,50 @@ export async function expectLabelFlight(root: HTMLElement, name: string, twin: s
   }
 }
 
+/** What shows of `el` sideways: its box, cut by every ancestor that clips. */
+function visibleSpan(el: HTMLElement) {
+  let {left, right} = el.getBoundingClientRect();
+  for (let up = el.parentElement; up; up = up.parentElement) {
+    if (getComputedStyle(up).overflowX === 'visible') continue;
+    const clip = up.getBoundingClientRect();
+    left = Math.max(left, clip.left);
+    right = Math.min(right, clip.right);
+  }
+  return {left, right};
+}
+
+/**
+ * The label of the field named `name`, longer than the field, never shows outside the column that holds the field while it
+ * travels up and back. The springs are held at the start, on the way and a little past the end, where a spring overshoots.
+ */
+export async function expectLabelInsideField(root: HTMLElement, name: string, column: HTMLElement) {
+  const input = within(root).getByRole('textbox', {name});
+  const edge = column.getBoundingClientRect();
+  const inside = async (what: string) => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // react-native-web draws a held value a moment later
+    const {left, right} = visibleSpan(fieldLabel(root, name));
+    await expect(left, `${what}: left edge`).toBeGreaterThanOrEqual(edge.left - 0.5);
+    await expect(right, `${what}: right edge`).toBeLessThanOrEqual(edge.right + 0.5);
+    await expect(right - left, `${what}: still drawn`).toBeGreaterThan(edge.width / 3);
+  };
+  const hold = holdSprings(Animated);
+  try {
+    for (const [way, move, target] of [['floating', () => userEvent.click(input), 1], ['settling', async () => input.blur(), 0]] as const) {
+      hold.at(0);
+      await move();
+      await waitFor(() => expect(hold.targets).toContain(target));
+      for (const point of [0, 0.25, 0.5, 0.75, 1.02]) {
+        hold.at(point);
+        await inside(`${way} at ${point}`);
+      }
+      hold.release();
+      await inside(`${way}, end`);
+    }
+  } finally {
+    hold.restore();
+  }
+}
+
 /** Reduced motion: both places at once, each at half strength at half time, and nothing is transformed. */
 export async function expectLabelCrossfade(root: HTMLElement, name: string) {
   const input = within(root).getByRole('textbox', {name});

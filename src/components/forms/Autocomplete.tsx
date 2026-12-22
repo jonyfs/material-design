@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet, Animated} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, Animated, Platform} from '../../rn';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps, type KeyEvent} from '../../webStyle';
@@ -86,7 +86,8 @@ export function Autocomplete({
   const [byKey, setByKey] = React.useState(true);
   /* Memoised: hovering an option sets state, and a long option list (cities, SKUs) was refiltered on every hover (#234). */
   const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
-  const showList = open && value.length >= minChars;
+  /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer anything. */
+  const showList = open && !disabled && value.length >= minChars;
 
   const {mounted, rise} = useOverlayMotion(showList, 'hint');
   useDismissOnBack(showList, () => { setOpen(false); setHi(-1); });
@@ -100,7 +101,11 @@ export function Autocomplete({
   const blurTimer = React.useRef<any>(null);
   React.useEffect(() => () => clearTimeout(blurTimer.current), []);
 
+  const input = React.useRef<{focus?: () => void} | null>(null);
   const commit = (o: AutocompleteOption) => {
+    /* Web: an assistive technology can focus the option it presses, and that option is about to go. First, because focus
+       opens the list, and because `onSelect` may move the focus on. */
+    if (Platform.OS === 'web') input.current?.focus?.();
     onChangeText?.(o.label);
     onSelect?.(o);
     setOpen(false);
@@ -117,6 +122,9 @@ export function Autocomplete({
       else if (freeSolo) setOpen(false);
     }
   };
+
+  /* A choice and Escape close the list and leave the focus in the field, so a press there is no new focus: open it here. */
+  const reopen = disabled ? undefined : () => setOpen(true);
 
   /* Bold the matched run. Matching runs on the folded string, but the slice is taken from the ORIGINAL
      label — `fold` preserves length for precomposed characters, so indices line up. */
@@ -148,7 +156,8 @@ export function Autocomplete({
           onBlur={() => { clearTimeout(blurTimer.current); blurTimer.current = setTimeout(() => setOpen(false), 120); }}
           trailing={value && !disabled ? (
             <Pressable
-              onPress={() => { onChangeText?.(''); setOpen(true); }}
+              /* The button goes with the text: hand the focus back, or it is lost. */
+              onPress={() => { onChangeText?.(''); setOpen(true); input.current?.focus?.(); }}
               accessibilityRole="button"
               accessibilityLabel={clearLabel}
               hitSlop={12}
@@ -161,7 +170,10 @@ export function Autocomplete({
             </Pressable>
           ) : null}
           inputProps={{
+            ref: input,
             onKeyPress,
+            onPress: reopen, // device
+            ...webProps({onClick: reopen}),
             role: 'combobox',
             'aria-autocomplete': 'list',
             'aria-expanded': showList,
@@ -174,7 +186,9 @@ export function Autocomplete({
           /* Web: a press on the list leaves the focus in the field, as the pattern asks. Without this a press longer than the
              blur delay lost its list, and a choice left the focus on the page body. */
           <Animated.View {...webProps({onMouseDown: (e: {preventDefault: () => void}) => e.preventDefault()})} {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
-            <ScrollView style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox'})} aria-label={label}>
+            {/* Device: by default a scroll view takes the first tap to dismiss the keyboard, and an option never got it.
+               Web: a browser makes a scrolling list a tab stop, and the focus was lost when the list left. */}
+            <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox', tabIndex: -1})} aria-label={label}>
               {shown.results.length ? shown.results.map((o, i) => {
                 const on = i === shown.hi;
                 return (
