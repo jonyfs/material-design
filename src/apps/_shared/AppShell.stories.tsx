@@ -5,6 +5,7 @@ import {Animated, ScrollView, Text, View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Button} from '../../components/buttons/Button';
 import {Dialog} from '../../components/collections/Dialog';
+import {TextField} from '../../components/forms/TextField';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {AppShell, useAppNav, type AppSection} from './AppShell';
 import {useAppState} from './useAppState';
@@ -521,4 +522,80 @@ export const SectionSwitchThenBackFocusesHeading: Story = {
     await press(c.getByRole('button', {name: 'Tasks'}));
     await press(await c.findByRole('button', backButton));
   }),
+};
+
+/** A detail with its own state, in a shell whose width changes while the detail is open, as when a tablet is turned. */
+function DraftDetail() {
+  const {colors, typescale} = useTheme();
+  const [count, setCount] = React.useState(0);
+  const [note, setNote] = React.useState('');
+  return (
+    <ScrollView testID="draft-scroll" style={{flex: 1}}>
+      <TextField label="Note" value={note} onChangeText={setNote} />
+      <Button onPress={() => setCount((n) => n + 1)}>Count</Button>
+      <Text style={[typescale.bodyLarge, {color: colors.onSurface, height: 2000}]}>{`Counted ${count}`}</Text>
+    </ScrollView>
+  );
+}
+const draftSections: AppSection[] = [{id: 'inbox', label: 'Inbox', icon: 'inbox', screen: DraftInbox}, ...sections.slice(1)];
+function DraftInbox() {
+  const nav = useAppNav();
+  return <Button onPress={() => nav.push({screen: 'draft', title: 'Draft'})}>Open draft</Button>;
+}
+function TurningShell({from}: {from: number}) {
+  const [width, setWidth] = React.useState(from);
+  return (
+    <View style={{height: 700, width: 1000}}>
+      <Button variant="text" onPress={() => setWidth((w) => (w === 1000 ? 390 : 1000))}>Turn</Button>
+      <View style={{flex: 1, width}}>
+        <AppShell name="Drafts" sections={draftSections} screens={{draft: DraftDetail}} />
+      </View>
+    </View>
+  );
+}
+const keepsState: Story['play'] = async ({canvasElement, step}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await press(await c.findByRole('button', {name: 'Open draft'}));
+  await userEvent.click(await c.findByRole('button', {name: 'Count'}));
+  const note = c.getByRole('textbox', {name: 'Note'});
+  await userEvent.type(note, 'Call Ana');
+  const scroller = c.getByTestId('draft-scroll');
+  scroller.scrollTop = 40;
+  const paneNow = () => !!c.queryByRole('button', {name: 'Close detail'});
+  for (const turn of ['first', 'second']) {
+    await step(`the ${turn} turn keeps the text, the count, the focus and the scroll position`, async () => {
+      const pane = paneNow();
+      c.getByText('Turn').click(); // no pointer events: focus stays in the field, as when a device is turned
+      await waitFor(() => expect(paneNow()).toBe(!pane));
+      await expect(c.getByRole('textbox', {name: 'Note'})).toBe(note);
+      await expect(note).toHaveValue('Call Ana');
+      await expect(note).toHaveFocus();
+      await expect(c.getByText('Counted 1')).toBeVisible();
+      await expect(scroller.scrollTop).toBe(40);
+      await expect(canvasElement.querySelector('[inert]')).toBeNull(); // the change of layout is instant
+    });
+  }
+  await step('Back still returns focus to the opener', async () => {
+    await press(c.getByRole('button', backButton));
+    await waitFor(() => expect(c.getByRole('button', {name: 'Open draft'})).toHaveFocus());
+  });
+};
+/** Turned from the pushed layout to the pane and back: an open detail keeps what was typed, its focus and its scroll position. */
+export const DetailKeepsStateFromPush: Story = {render: () => <TurningShell from={390} />, play: keepsState};
+export const DetailKeepsStateFromPane: Story = {render: () => <TurningShell from={1000} />, play: keepsState};
+
+/** Focus that is on the detail as a whole moves to what stands for it in the other layout, not to the page. */
+export const DetailKeepsFocusOnTurn: Story = {
+  render: () => <TurningShell from={1000} />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await press(await c.findByRole('button', {name: 'Open draft'}));
+    await waitFor(() => expect(c.getByRole('heading', {name: 'Draft'})).toHaveFocus());
+    c.getByText('Turn').click();
+    await waitFor(() => expect(c.getByRole('region', {name: 'Draft'})).toHaveFocus());
+    c.getByText('Turn').click();
+    await waitFor(() => expect(c.getByRole('heading', {name: 'Draft'})).toHaveFocus());
+  },
 };
