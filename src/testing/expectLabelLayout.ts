@@ -16,8 +16,8 @@ export async function expectLabelLayout(root: HTMLElement, name: string, place: 
   const valueTop = i.top + parseFloat(pad.paddingTop);
   const valueBottom = i.bottom - parseFloat(pad.paddingBottom);
   const middle = (l.top + l.bottom) / 2;
-  /* The label's offset parent fills the container's height, so its top is the container's top edge. */
-  const box = label.parentElement!.getBoundingClientRect();
+  /* The layer around the label's line (the element with `dir`) fills the container's height, so its top is the container's top edge. */
+  const box = label.closest('[dir]')!.parentElement!.getBoundingClientRect();
   if (place === 'rest') await expect(Math.abs(middle - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(0.5);
   if (place === 'inside') await expect(l.bottom).toBeLessThanOrEqual(valueTop + 0.5);
   if (place === 'notch') await expect(Math.abs(middle - box.top)).toBeLessThanOrEqual(0.5);
