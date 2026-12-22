@@ -184,3 +184,22 @@ export const NavigatesAgainAfterBack: Story = {
     }
   },
 };
+
+/** "Reset demo data" opens its dialog from the account menu; Escape there gives focus back to the account button. */
+export const AccountMenuDialogReturnsFocus: Story = {
+  ...Live,
+  args: {device: 'desktop'},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Account menu'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    (await canvas.findByRole('menuitem', {name: 'Reset demo data'})).focus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = await canvas.findByRole('dialog', {name: 'Reset demo data?'});
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(dialog.isConnected).toBe(false));
+    await expect(trigger).toHaveFocus();
+  },
+};
