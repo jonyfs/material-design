@@ -3,11 +3,11 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {SplitButton} from './SplitButton';
 import {Icon} from '../core/Icon';
-import {View} from '../../rn';
+import {Animated, View} from '../../rn';
 import {expectAllTargets} from '../../testing/expectHitTarget';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {findStateLayers} from '../../testing/expectStateLayer';
-import {recordSprings} from '../../testing/recordSprings';
+import {holdSprings} from '../../testing/holdSprings';
 import {motion} from '../../theme/tokens.js';
 
 const meta = {
@@ -214,7 +214,7 @@ export const ChevronTurns: Story = {
     await expect(chevronAngle(more)).toBe(0);
     await expect(deviceState(more)).toEqual({expanded: false, disabled: false});
     await expect(getComputedStyle(within(more).getByText('arrow_drop_down')).color).toBe(getComputedStyle(canvas.getByText('Send')).color);
-    const springs = recordSprings({land: true});
+    const springs = holdSprings(Animated, 1);
     try {
       await user.click(more);
       await waitFor(() => expect(chevronAngle(more)).toBe(180));
@@ -232,7 +232,7 @@ export const ChevronReducedMotion: Story = {
   globals: {motion: 'reduced'},
   play: async ({canvas, userEvent: user}) => {
     const more = await canvas.findByRole('button', {name: 'More actions'});
-    const springs = recordSprings();
+    const springs = holdSprings(Animated);
     try {
       await user.click(more);
       await waitFor(() => expect(chevronAngle(more)).toBe(180));
