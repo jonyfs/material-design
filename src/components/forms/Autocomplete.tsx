@@ -106,10 +106,11 @@ export function Autocomplete({
   const active = React.useRef<React.ComponentRef<typeof View>>(null);
   /* The focus stays in the field, so the browser does not scroll the list to the highlighted option. Not for the pointer: the option is under it. */
   React.useLayoutEffect(() => { if (showList && byKey && hi >= 0) showRow(scroller.current, active.current); }, [showList, byKey, hi]);
-  /* Where the pointer last chose the highlight. An option that the scrolling list brings under a pointer at rest is hovered too. */
+  /* Where the pointer last was over the list. An option that the scrolling list brings under a pointer at rest is hovered too. */
   const pointer = React.useRef('');
+  const placeOf = (e?: {screenX?: number; screenY?: number}) => `${e?.screenX},${e?.screenY}`;
   const hover = (i: number, e?: {screenX?: number; screenY?: number}) => {
-    const at = `${e?.screenX},${e?.screenY}`;
+    const at = placeOf(e);
     if (byKey && at === pointer.current) return;
     pointer.current = at;
     setByKey(false);
@@ -201,7 +202,10 @@ export function Autocomplete({
         {mounted ? (
           /* Web: a press on the list leaves the focus in the field, as the pattern asks. Without this a press longer than the
              blur delay lost its list, and a choice left the focus on the page body. */
-          <Animated.View {...webProps({onMouseDown: (e: {preventDefault: () => void}) => e.preventDefault()})} {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
+          <Animated.View {...webProps({
+            onMouseDown: (e: {preventDefault: () => void}) => e.preventDefault(),
+            onMouseMove: (e: {screenX: number; screenY: number}) => { pointer.current = placeOf(e); }, // also within one option, which is no new hover
+          })} {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
             {/* Device: by default a scroll view takes the first tap to dismiss the keyboard, and an option never got it.
                Web: a browser makes a scrolling list a tab stop, and the focus was lost when the list left. */}
             <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox', tabIndex: -1})} aria-label={label}>

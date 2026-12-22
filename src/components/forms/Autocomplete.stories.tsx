@@ -532,8 +532,10 @@ export const PointerAtRestKeepsHighlight: Story = {
     const enter = (label: string, at: number) => canvas.getByRole('option', {name: label}).dispatchEvent(
       new PointerEvent('pointerenter', {pointerType: 'mouse', clientX: at, clientY: at, screenX: at, screenY: at}));
     const highlighted = (label: string) => waitFor(() => expect(canvas.getByRole('option', {selected: true})).toHaveTextContent(new RegExp(`^${label}$`)));
-    enter('Apple 5', 50);
+    enter('Apple 5', 40);
     await highlighted('Apple 5');
+    /* It moves on inside the same option, which is no new hover, and comes to rest. */
+    canvas.getByRole('option', {name: 'Apple 5'}).dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 50, clientY: 50, screenX: 50, screenY: 50}));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     enter('Apple 6', 50);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
