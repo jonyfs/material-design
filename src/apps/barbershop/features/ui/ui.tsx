@@ -73,16 +73,21 @@ export function Num({children, style, numberOfLines}: {children: React.ReactNode
 }
 
 /** Engine status to a pill with words and an icon, so status never relies on colour alone. */
+const VISIT_STATUS: Record<string, {tone: 'neutral' | 'success' | 'warning' | 'error' | 'info'; label: string; icon: string}> = {
+  proposed: {tone: 'warning', label: 'Waiting for your OK', icon: 'hourglass_top'},
+  confirmed: {tone: 'info', label: 'Confirmed', icon: 'event_available'},
+  in_service: {tone: 'info', label: 'In the chair', icon: 'content_cut'},
+  done: {tone: 'success', label: 'Done', icon: 'check_circle'},
+  no_show: {tone: 'error', label: 'Missed', icon: 'event_busy'},
+  cancelled: {tone: 'neutral', label: 'Cancelled', icon: 'cancel'},
+};
+const visitStatus = (status: string) => VISIT_STATUS[status] ?? VISIT_STATUS.confirmed!;
+
+/** The words `VisitStatus` shows, for the name of a row that contains it. */
+export const visitStatusLabel = (status: string) => visitStatus(status).label;
+
 export function VisitStatus({status}: {status: string}) {
-  const map: Record<string, {tone: 'neutral' | 'success' | 'warning' | 'error' | 'info'; label: string; icon: string}> = {
-    proposed: {tone: 'warning', label: 'Waiting for your OK', icon: 'hourglass_top'},
-    confirmed: {tone: 'info', label: 'Confirmed', icon: 'event_available'},
-    in_service: {tone: 'info', label: 'In the chair', icon: 'content_cut'},
-    done: {tone: 'success', label: 'Done', icon: 'check_circle'},
-    no_show: {tone: 'error', label: 'Missed', icon: 'event_busy'},
-    cancelled: {tone: 'neutral', label: 'Cancelled', icon: 'cancel'},
-  };
-  const s = map[status] ?? map.confirmed;
+  const s = visitStatus(status);
   return <StatusPill tone={s.tone} label={s.label} icon={s.icon} />;
 }
 

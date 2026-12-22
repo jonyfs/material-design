@@ -14,6 +14,7 @@ import {TextField} from '../components/forms/TextField';
 import {PasswordField} from '../components/forms/PasswordField';
 import {Slider} from '../components/forms/Slider';
 import {Switch} from '../components/forms/Switch';
+import {useScrollableBody} from '../components/useScrollableBody';
 import {TopAppBar} from '../components/navigation/TopAppBar';
 import {Glyph, ScreenFrame, ScreenNav, SectionLabel, Stat, row, useScreenLayout, type ScreenProps} from './ScreenFrame';
 
@@ -44,6 +45,7 @@ export function AuthLoginScreen({device}: ScreenProps) {
 
 export function WeatherNowScreen({device}: ScreenProps) {
   const {colors, typescale} = useT();
+  const hourly = useScrollableBody('Hourly forecast', true);
   const hours: [string, string, string][] = [['Now', 'cloud', '23'], ['3 PM', 'wb_sunny', '25'], ['4 PM', 'wb_sunny', '26'], ['5 PM', 'cloud', '24'], ['6 PM', 'rainy', '21'], ['7 PM', 'rainy', '19']];
   const days = [['Tomorrow', 'wb_sunny', '27 / 18'], ['Wednesday', 'cloud', '24 / 17'], ['Thursday', 'rainy', '20 / 15'], ['Friday', 'wb_sunny', '25 / 16']];
   return (
@@ -55,7 +57,7 @@ export function WeatherNowScreen({device}: ScreenProps) {
         <Text style={[typescale.bodyLarge, {color: colors.onSurfaceVariant}]}>Partly cloudy · High 26° Low 18°</Text>
       </View>
       <SectionLabel>Hourly forecast</SectionLabel>
-      <ScrollView horizontal style={{flexGrow: 0}} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 20, gap: 20}}>
+      <ScrollView horizontal {...hourly} style={{flexGrow: 0}} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 20, gap: 20}}>
         {hours.map(([t, i, d]) => (
           <View key={t} style={{alignItems: 'center', gap: 6, minWidth: 48}}>
             <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{t}</Text>
