@@ -29,8 +29,10 @@ const AnimatedText = Animated.createAnimatedComponent(Text);
 const NOTCH_PAD = 4;
 
 const styles = StyleSheet.create({
+  /* Cuts what a long label, drawn larger than it is laid out, would show past the end of the field while it travels. */
+  clip: {position: 'absolute', bottom: 0, end: 0, overflow: 'hidden', zIndex: 1, pointerEvents: 'none'},
   /* The size of the box the label is placed in, so `top`, `start` and `maxWidth` mean what they mean in the field. */
-  layer: {position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, zIndex: 1, pointerEvents: 'none'},
+  layer: {position: 'absolute', bottom: 0, end: 0, pointerEvents: 'none'},
   /* `start`/`end`, not left/right, so the label sits on the reading edge in RTL too. `end: 0` keeps an absolutely
      positioned Text from shrink-wrapping and wrapping onto the value in a narrow column. */
   label: {position: 'absolute', start: 0, end: 0, pointerEvents: 'none'},
@@ -53,7 +55,7 @@ function useColorFade(color: string) {
 /**
  * The floating label of TextField and ExpressiveTextField. It is laid out at its final place and size, and one spatial
  * spring takes it there from where it was, with a transform only (see `labelTravel`), on every platform. A field that
- * mounts with a value has its label up from the first frame.
+ * mounts with a value has its label up from the first frame. A label too long for the field is cut at its end on the way.
  *
  * Reduced motion: nothing travels. The label crossfades between its two places, and its colour still fades.
  *
@@ -100,10 +102,15 @@ export function FieldLabel({children, floating, bodyLarge, bodySmall, restTop, f
       {children}
     </AnimatedText>
   );
+  /* The clip reaches as far as a notched label does: above the box, and before its start. It ends with the box. */
+  const above = bodySmall.lineHeight;
+  const before = Math.max(0, -(notch?.start ?? 0));
   return (
-    <Animated.View ref={layer} style={[styles.layer, {transformOrigin: rtl ? 'right top' : 'left top'}, reduced ? null : {transform}]}>
-      {label(floating)}
-      {reduced ? label(!floating) : null}
-    </Animated.View>
+    <View style={[styles.clip, {top: -above, start: -before}]}>
+      <Animated.View ref={layer} style={[styles.layer, {top: above, start: before, transformOrigin: rtl ? 'right top' : 'left top'}, reduced ? null : {transform}]}>
+        {label(floating)}
+        {reduced ? label(!floating) : null}
+      </Animated.View>
+    </View>
   );
 }

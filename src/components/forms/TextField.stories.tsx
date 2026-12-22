@@ -3,13 +3,13 @@ import {Animated, View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {asIOS} from '../../testing/asIOS';
 import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
 import {ToggleButton} from '../expressive/ToggleButton';
 import {TextScaleContext} from '../TouchTarget';
-import {expectLabelCrossfade, expectLabelFlight, fieldLabel} from '../../testing/labelFlight';
+import {expectLabelCrossfade, expectLabelFlight, expectLabelInsideField, fieldLabel} from '../../testing/labelFlight';
 import {holdSprings} from '../../testing/holdSprings';
 import {rtlDirAndFlag, rtlDirOnly} from '../../testing/rtlFrames';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -334,6 +334,30 @@ export const LabelTravelsTextScale2x: Story = {...LabelTravels, globals: {textSc
 /** A theme with its own body type: the scale follows the ratio of the two sizes. */
 export const LabelTravelsThemeType: Story = {...LabelTravels, tags: ['!autodocs'], decorators: [(Story) => <BigBodyType><Story /></BigBodyType>]};
 
+/* The fields of `FLIGHTS` in a column that their label does not fit, each beside its twin. */
+const longFlights = (prefix: string): Pick<Story, 'render' | 'play'> => ({
+  render: () => (
+    <View style={{gap: 24, width: 220}}>
+      {Object.entries(FLIGHTS).map(([name, props]) => (
+        <View key={name} testID={name} style={{gap: 24}}>
+          <TextField {...props} label={`${prefix}${name}, ${LONG}`} />
+          <TextField {...props} label={`${prefix}${name} twin, ${LONG}`} value="Jane" />
+        </View>
+      ))}
+    </View>
+  ),
+  play: async ({canvasElement, step}) => {
+    for (const name of Object.keys(FLIGHTS)) {
+      const [label, twin] = [`${prefix}${name}, ${LONG}`, `${prefix}${name} twin, ${LONG}`];
+      await step(`${name}: inside its field`, () => expectLabelInsideField(canvasElement, label, within(canvasElement).getByTestId(name)));
+      await step(`${name}: ends where it did`, () => expectLabelFlight(canvasElement, label, twin));
+    }
+  },
+});
+/** A label longer than its field is drawn larger than it is laid out on its way up: what would pass the end of the field is cut, and it ends truncated in place. */
+export const LongLabelTravels: Story = {...LabelTravels, ...longFlights('')};
+export const LongLabelTravelsRtl: Story = {...LongLabelTravels, ...longFlights(RLM), tags: ['!autodocs'], decorators: [rtlDirOnly]};
+
 /** Reduced motion: the label does not travel, it crossfades between its two places while its colour fades. */
 export const LabelReducedMotion: Story = {
   globals: {motion: 'reduced'},
@@ -395,5 +419,81 @@ export const LiveRegionMounted: Story = {
     await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(code);
     await expect(within(canvasElement).getByText('1/20')).toBeInTheDocument();
     await expect(bio!.textContent).toBe('');
+  },
+};
+
+/** A `ref` in `inputProps` gets the input, and the field keeps its own: its clear button still gives the focus back. */
+export const InputRef: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const input = React.useRef<{focus: () => void} | null>(null);
+    const [value, setValue] = React.useState('Jane');
+    return (
+      <View style={{gap: 16}}>
+        <TextField label="Name" value={value} onChangeText={setValue} clearable inputProps={{ref: input}} />
+        <button type="button" onClick={() => input.current?.focus()}>Focus the field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: 'Focus the field'}));
+    await expect(canvas.getByRole('textbox')).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
+    await expect(canvas.getByRole('textbox')).toHaveValue('');
+    await expect(canvas.getByRole('textbox')).toHaveFocus();
+  },
+};
+
+const [attached, cleaned] = [fn(), fn()];
+/** A callback `ref` in `inputProps` is attached once, not on every render, and the cleanup it returns runs when the field goes (never a call with `null`). */
+export const InputCallbackRef: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    const [shown, setShown] = React.useState(true);
+    const input = React.useCallback((node: unknown) => {
+      attached(node && 'input');
+      return () => { cleaned(); };
+    }, []);
+    return (
+      <View style={{gap: 16}}>
+        {shown ? <TextField label="Name" value={value} onChangeText={setValue} inputProps={{ref: input}} /> : null}
+        <button type="button" onClick={() => setShown(false)}>Remove the field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const before = [attached.mock.calls.length, cleaned.mock.calls.length];
+    await userEvent.type(canvas.getByRole('textbox'), 'Jane');
+    await expect([attached.mock.calls.length, cleaned.mock.calls.length]).toEqual(before);
+    await userEvent.click(canvas.getByRole('button', {name: 'Remove the field'}));
+    await expect(cleaned).toHaveBeenCalledTimes(attached.mock.calls.length);
+    await expect(attached).not.toHaveBeenCalledWith(null);
+  },
+};
+
+/** A callback `ref` may return something that is no cleanup, such as the node of an arrow function without braces: it is not called. */
+export const InputRefReturnsNode: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    const [shown, setShown] = React.useState(true);
+    const input = React.useRef<unknown>(null);
+    return (
+      <View style={{gap: 16}}>
+        {shown ? <TextField label="Name" value={value} onChangeText={setValue} inputProps={{ref: (node: unknown) => (input.current = node)}} /> : null}
+        <button type="button" onClick={() => setShown(false)}>Remove the field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole('textbox'), 'Jane');
+    await expect(canvas.getByRole('textbox')).toHaveValue('Jane');
+    await userEvent.click(canvas.getByRole('button', {name: 'Remove the field'}));
+    await expect(canvas.queryByRole('textbox')).toBeNull();
+    await expect(canvas.getByRole('button', {name: 'Remove the field'})).toBeVisible();
   },
 };

@@ -64,6 +64,57 @@ export async function expectLabelFlight(root: HTMLElement, name: string, twin: s
   }
 }
 
+/** What shows of `el`: its box, cut by every ancestor that clips. */
+function visibleBox(el: HTMLElement) {
+  let {left, right, top, bottom} = el.getBoundingClientRect();
+  for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+    if (getComputedStyle(up).overflowX === 'visible') continue;
+    const clip = up.getBoundingClientRect();
+    left = Math.max(left, clip.left);
+    right = Math.min(right, clip.right);
+    top = Math.max(top, clip.top);
+    bottom = Math.min(bottom, clip.bottom);
+  }
+  return {left, right, top, bottom};
+}
+
+/**
+ * The label of the field named `name`, longer than the field, never shows outside the column that holds the field while it
+ * travels up and back, and shows whole where it ends. The springs are held at the start, on the way and a little past the end, where a spring overshoots.
+ */
+export async function expectLabelInsideField(root: HTMLElement, name: string, column: HTMLElement) {
+  const input = within(root).getByRole('textbox', {name});
+  const edge = column.getBoundingClientRect();
+  const inside = async (what: string) => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // react-native-web draws a held value a moment later
+    const {left, right} = visibleBox(fieldLabel(root, name));
+    await expect(left, `${what}: left edge`).toBeGreaterThanOrEqual(edge.left - 0.5);
+    await expect(right, `${what}: right edge`).toBeLessThanOrEqual(edge.right + 0.5);
+    await expect(right - left, `${what}: still drawn`).toBeGreaterThan(edge.width / 3);
+  };
+  const hold = holdSprings(Animated);
+  try {
+    for (const [way, move, target] of [['floating', () => userEvent.click(input), 1], ['settling', async () => input.blur(), 0]] as const) {
+      hold.at(0);
+      await move();
+      await waitFor(() => expect(hold.targets).toContain(target));
+      for (const point of [0, 0.25, 0.5, 0.75, 1.02]) {
+        hold.at(point);
+        await inside(`${way} at ${point}`);
+      }
+      hold.release();
+      await inside(`${way}, end`);
+      const label = fieldLabel(root, name);
+      const [shown, whole] = [visibleBox(label), label.getBoundingClientRect()];
+      for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+        await expect(Math.abs(shown[side] - whole[side]), `${way}, end: nothing cut at the ${side}`).toBeLessThanOrEqual(0.5);
+      }
+    }
+  } finally {
+    hold.restore();
+  }
+}
+
 /** Reduced motion: both places at once, each at half strength at half time, and nothing is transformed. */
 export async function expectLabelCrossfade(root: HTMLElement, name: string) {
   const input = within(root).getByRole('textbox', {name});
