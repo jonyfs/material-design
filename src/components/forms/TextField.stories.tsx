@@ -473,3 +473,27 @@ export const InputCallbackRef: Story = {
     await expect(attached).not.toHaveBeenCalledWith(null);
   },
 };
+
+/** A callback `ref` may return something that is no cleanup, such as the node of an arrow function without braces: it is not called. */
+export const InputRefReturnsNode: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    const [shown, setShown] = React.useState(true);
+    const input = React.useRef<unknown>(null);
+    return (
+      <View style={{gap: 16}}>
+        {shown ? <TextField label="Name" value={value} onChangeText={setValue} inputProps={{ref: (node: unknown) => (input.current = node)}} /> : null}
+        <button type="button" onClick={() => setShown(false)}>Remove the field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole('textbox'), 'Jane');
+    await expect(canvas.getByRole('textbox')).toHaveValue('Jane');
+    await userEvent.click(canvas.getByRole('button', {name: 'Remove the field'}));
+    await expect(canvas.queryByRole('textbox')).toBeNull();
+    await expect(canvas.getByRole('button', {name: 'Remove the field'})).toBeVisible();
+  },
+};
