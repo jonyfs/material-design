@@ -22,6 +22,17 @@ the pressed state alone.
 Labels take a whole type-scale role from the theme: `labelLarge` for xs and s, `titleMedium` for m,
 `headlineSmall` for l and `headlineLarge` for xl. A label that does not fit wraps and the button grows.
 
+**Shape.** `shape="square"` swaps the pill for the M3 square corner. Either one tightens on a fast spring while
+the button is pressed, and jumps there under reduced motion.
+
+| Size | Square | Pressed |
+| --- | --- | --- |
+| xs, s | 12dp | 8dp |
+| m | 16dp | 12dp |
+| l, xl | 28dp | 16dp |
+
+A corner radius in `style` wins and does not move; with all four set there is no morph.
+
 Sizes `l` and `xl` are for one hero control on a focused screen — a record button, a single primary
 action. In a row they read as a rendering error.
 

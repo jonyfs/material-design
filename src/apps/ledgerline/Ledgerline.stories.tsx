@@ -169,3 +169,18 @@ export const AccountMenu: Story = {
     await expect(trigger).toHaveFocus();
   },
 };
+
+/** The app's own menus navigate through the screen on show. A detail that has left must not take that navigation with it. */
+export const NavigatesAgainAfterBack: Story = {
+  args: {device: 'phone'},
+  render: (args: {device: Device}) => <AppFrame device={args.device}><LedgerlineApp start={{phase: 'app', workspace: 'Harbor & Pine Supply Co.', tourDone: false}} /></AppFrame>,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    for (let i = 0; i < 2; i++) {
+      await userEvent.click(await canvas.findByRole('button', {name: 'Take the tour'}));
+      await userEvent.click((await canvas.findAllByRole('button', {name: 'Back'}))[0]!); // the top bar's; the tour has its own
+      await waitFor(() => expect(canvas.getByRole('button', {name: 'Take the tour'})).toBeVisible());
+      await waitFor(() => expect(canvas.queryByRole('region', {name: 'Help and tour', hidden: true})).toBeNull());
+    }
+  },
+};
