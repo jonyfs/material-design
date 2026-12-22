@@ -17,7 +17,7 @@ export interface ExpandedFullScreenSearchBarProps {
   placeholder?: string;
   onQueryChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
-  /** Back button, or Escape. */
+  /** Back button, Escape, or Android's hardware back. */
   onClose?: () => void;
   /** Search results or suggestions. */
   children?: React.ReactNode;

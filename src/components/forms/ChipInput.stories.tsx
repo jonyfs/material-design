@@ -6,6 +6,7 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {asIOS} from '../../testing/asIOS';
 
 const meta = {
   title: 'Forms/ChipInput',
@@ -108,5 +109,24 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget((await within(canvasElement).findByRole('button', {name: /remove design/i})), {height: 38, width: 28});
+  },
+};
+
+/** An entry that fails `validate` is announced. The live region (Android, web) is there, empty and with no height, before the text; iOS has no live regions and speaks the text once. */
+export const InvalidEntryAnnounced: Story = {
+  tags: ['!autodocs'],
+  args: {value: [], validate: (t: string) => t.includes('@'), invalidText: 'Fix the email addresses'},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const region = canvasElement.querySelector('[aria-live="polite"]') as HTMLElement;
+    await expect(region).not.toBeNull();
+    await expect(region.textContent).toBe('');
+    await expect(region.parentElement!.getBoundingClientRect().height).toBe(0);
+    await asIOS(async (said) => {
+      await userEvent.type(canvas.getByRole('textbox'), 'jane{Enter}');
+      await waitFor(() => expect(said).toEqual(['Fix the email addresses']));
+    });
+    await expect(region.textContent).toBe('Fix the email addresses');
+    await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(region);
   },
 };
