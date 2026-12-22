@@ -15,7 +15,7 @@ import {WideNavigationRail} from '../../components/expressive/WideNavigationRail
 import {overlayTravel} from '../../components/overlayDurations.js';
 import {useDismissOnBack} from '../../components/useDismissOnBack';
 import {layout, nav, keys, validate, type AppLayout, type KeyLike, type NavAction, type NavState, type Route} from './core';
-import {activeNode, focusNode} from './focus';
+import {activeNode, focusHeading, focusIsLost, focusNode} from './focus';
 import {AppStateProvider, LeavingContext} from './useAppState';
 import TransitionModule from './AppShell.transition';
 
@@ -77,6 +77,9 @@ export function useAppNav(): AppNav {
 export function webStyle(style: object): ViewStyle {
   return Platform.OS === 'web' ? (style as unknown as ViewStyle) : {};
 }
+
+/** Stands for the shell's FAB among the openers: a detail unmounts it, so on back it is another element. */
+const FAB = Symbol('fab');
 
 const DRAWER_W = 280;
 const PANE_W = 400;
@@ -196,6 +199,9 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   live.current = {state, screens};
   const invokers = React.useRef(new Map<string, unknown>());
   const detailRef = React.useRef<unknown>(null);
+  const sectionRef = React.useRef<unknown>(null);
+  const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const fabNode = React.useRef<unknown>(null); // the FAB last on screen; kept when it unmounts
   const depth = state.stacks[state.section].length;
 
   const api = React.useMemo<AppNav>(() => ({
@@ -220,14 +226,17 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
     if (depth > p.depth) {
       // Pushed from a menu or palette that closed in the same press: its item goes away, so remember what opened it.
       const key = `${state.section}:${p.depth}`;
-      invokers.current.set(key, returnTarget(invokers.current.get(key) as HTMLElement | null));
+      const opener = returnTarget(invokers.current.get(key) as HTMLElement | null);
+      invokers.current.set(key, opener && opener === fabNode.current ? FAB : opener);
       focusNode(detailRef.current);
-    }
-    else if (depth < p.depth) {
+    } else if (depth < p.depth) {
       const key = `${state.section}:${depth}`;
       // Back to a detail: its controls are new, so the one that pushed is gone. The screen itself takes focus.
-      if (!focusNode(invokers.current.get(key))) focusNode(detailRef.current);
+      const opener = invokers.current.get(key);
+      const back = focusNode(opener === FAB ? fabNode.current : opener) || focusNode(detailRef.current);
       invokers.current.delete(key);
+      // Back to a section whose opener is gone (its record deleted, or the section mounted again): the section's title.
+      if (!back && focusIsLost() && !focusHeading(barRef.current)) focusNode(sectionRef.current);
     }
   }, [state.section, depth]);
 
@@ -257,7 +266,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   const title = pushed ? (route!.title ?? active.label) : (active.title ?? active.label);
   const actions = active.actions ?? [];
   const topBar = (
-    <TopAppBar
+    <View ref={barRef}><TopAppBar
       variant="small"
       title={title}
       leading={pushed ? <IconButton icon={<Icon name="arrow_back" />} accessibilityLabel="Back" onPress={api.back} /> : undefined}
@@ -265,12 +274,12 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
       trailing={<View style={pushed ? styles.hidden : styles.actions}>{actions.map((a) => (
         <IconButton key={a.icon} icon={<Icon name={a.icon} />} accessibilityLabel={a.label} onPress={a.onPress ? () => a.onPress!(api) : undefined} />
       ))}</View>}
-    />
+    /></View>
   );
 
   const fab = active.fab && !route ? active.fab : undefined;
   const fabButton = fab ? (
-    <Fab variant="primary" icon={<Icon name={fab.icon} />} label={lay.nav === 'bar' ? undefined : fab.label} accessibilityLabel={fab.label} onPress={() => fab.onPress(api)} />
+    <Fab ref={(n) => { if (n) fabNode.current = n; }} variant="primary" icon={<Icon name={fab.icon} />} label={lay.nav === 'bar' ? undefined : fab.label} accessibilityLabel={fab.label} onPress={() => fab.onPress(api)} />
   ) : null;
 
   // One stable tree for every state: the section stays mounted (hidden while a detail is pushed), so its
@@ -282,7 +291,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   if (pushed) details.push({id: scene.id, route: route!, leaving: false});
   const content = (
     <View ref={contentRef} style={[styles.row, scene.leaving ? styles.clip : null]}>
-      <Layer leaving={sectionLeaves} style={[
+      <Layer leaving={sectionLeaves} target={sectionRef} style={[
         paneMode ? [styles.pane, {width: PANE_W, borderEndColor: colors.outlineVariant}] : styles.flex,
         sectionLeaves ? [styles.over, axis.leaving] : pushed ? styles.hidden : axis.entering,
       ]}>

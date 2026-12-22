@@ -30,6 +30,8 @@ export declare function Button(props: ButtonProps): import('react').JSX.Element;
 
 // ---- Fab.d.ts
 export interface FabProps {
+  /** The pressable element, for example to give it focus. */
+  ref?: React.Ref<any>;
   variant?: 'surface' | 'primary' | 'secondary' | 'tertiary';
   size?: 'small' | 'medium' | 'large';
   icon?: React.ReactNode;

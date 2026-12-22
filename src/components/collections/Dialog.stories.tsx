@@ -9,6 +9,7 @@ import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectSurfaceFocusRing, surfaceRing} from '../../testing/expectSurfaceFocusRing';
 import {accessibilityEscape} from '../../testing/accessibilityEscape';
 import {Button} from '../buttons/Button';
+import {TextField} from '../forms/TextField';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
@@ -257,13 +258,13 @@ export const FocusHandBack: Story = {
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
     const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
-    const leaveAnd = async (duringExit: () => void | Promise<void>) => {
+    const leaveAnd = async (duringExit: () => void | Promise<void>, close: () => Promise<unknown> = () => userEvent.keyboard('{Escape}')) => {
       const hold = holdExit(Animated);
       try {
         trigger.focus();
         await userEvent.keyboard('{Enter}');
         await canvas.findByRole('dialog');
-        await userEvent.keyboard('{Escape}');
+        await close();
         await waitFor(() => expect(hold.exits).toHaveLength(1));
         await expect(canvas.getByRole('dialog', {hidden: true})).toBeInTheDocument(); // still leaving
         await duringExit();
@@ -275,6 +276,14 @@ export const FocusHandBack: Story = {
     };
     await step('focus that lands back inside the leaving surface is handed to the trigger when it unmounts', async () => {
       await leaveAnd(() => canvas.getByRole('button', {name: 'Discard draft', hidden: true}).focus());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('a press on the scrim closes the dialog, and focus does not stay on the scrim or fall to the page', async () => {
+      await leaveAnd(() => {}, async () => {
+        const scrim = canvas.getByRole('dialog').previousElementSibling!.firstElementChild as HTMLElement;
+        await userEvent.click(scrim);
+        scrim.focus(); // a browser's own press focuses it, and React puts focus back there after the closing commit
+      });
       await expect(trigger).toHaveFocus();
     });
     await step('a control the user focuses during the exit keeps focus', async () => {
@@ -703,7 +712,7 @@ export const FullscreenScrollsWithInsets: Story = {
     const surface = await openFullscreen(canvasElement);
     const box = surface.getBoundingClientRect();
     const close = canvas.getByRole('button', {name: 'Close dialog'});
-    const body = await canvas.findByRole('region', {name: 'New event'});
+    const body = await canvas.findByRole('group', {name: 'New event'});
     await step('the bar starts below the top inset, the body ends at the edge', async () => {
       await expect(close.getBoundingClientRect().top - box.top).toBeGreaterThanOrEqual(47);
       await expect(close.getBoundingClientRect().left - box.left).toBeGreaterThanOrEqual(12);
@@ -717,6 +726,76 @@ export const FullscreenScrollsWithInsets: Story = {
       await expect(text.height).toBeGreaterThan(box.height);
       await expect(close.getBoundingClientRect().top).toBe(top);
     });
+  },
+};
+
+function TwoDialogs() {
+  const [open, setOpen] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(1)}>Open settings</Button>
+      <Dialog open={open > 0} headline="Settings" onDismiss={() => setOpen(0)}><Button onPress={() => setOpen(2)}>Reset all</Button></Dialog>
+      <Dialog open={open > 1} headline="Reset?" onDismiss={() => setOpen(1)} actions={<Button variant="text" onPress={() => setOpen(0)}>Reset and close</Button>}>It cannot be undone.</Dialog>
+    </Stage>
+  );
+}
+/** A dialog over a dialog, and one press closes both: focus returns to the control that opened the first. */
+export const ClosingBothReturnsFocus: Story = {
+  render: () => <TwoDialogs />,
+  play: async ({canvas}) => {
+    const opener = await canvas.findByRole('button', {name: 'Open settings'});
+    opener.focus();
+    await userEvent.keyboard('{Enter}');
+    const reset = await canvas.findByRole('button', {name: 'Reset all'});
+    await waitFor(() => expect(reset).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    const both = await canvas.findByRole('button', {name: 'Reset and close'});
+    await waitFor(() => expect(both).toHaveFocus());
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(hold.exits).toHaveLength(2));
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(opener).toHaveFocus();
+  },
+};
+
+function NoteField() {
+  const [note, setNote] = React.useState('');
+  return <TextField label="Note" value={note} onChangeText={setNote} />;
+}
+function GrowingDialog(args: React.ComponentProps<typeof Dialog>) {
+  const [lines, setLines] = React.useState(1);
+  return (
+    <Stage>
+      <Dialog {...args} open actions={<Button variant="text" onPress={() => setLines(lines === 1 ? 80 : 1)}>{lines === 1 ? 'Show details' : 'Hide details'}</Button>}>
+        <NoteField />
+        {Array.from({length: lines}, (_, i) => <ThemedText key={i}>{`Line ${i + 1}`}</ThemedText>)}
+      </Dialog>
+    </Stage>
+  );
+}
+
+/** The body becomes a tab stop while it overflows and stops being one when it fits again; what was typed in it stays. */
+export const BodyOverflowKeepsInput: Story = {
+  args: {headline: 'New note'},
+  render: (args) => <GrowingDialog {...args} />,
+  play: async ({canvas}) => {
+    const field = await canvas.findByRole('textbox', {name: 'Note'});
+    await userEvent.type(field, 'Buy milk');
+    await expect(canvas.queryByRole('group', {name: 'New note'})).toBeNull();
+    await userEvent.click(canvas.getByRole('button', {name: 'Show details'}));
+    await waitFor(() => expect(canvas.getByRole('textbox', {name: 'Note'}).closest('[tabindex="0"][aria-label="New note"]')).not.toBeNull());
+    await expect(canvas.getByRole('textbox', {name: 'Note'})).toHaveValue('Buy milk');
+    await expect(canvas.getByRole('textbox', {name: 'Note'})).toBe(field);
+    await expect(canvas.getByRole('group', {name: 'New note'})).toHaveAttribute('tabindex', '0');
+    await userEvent.click(canvas.getByRole('button', {name: 'Hide details'}));
+    await waitFor(() => expect(canvas.queryByRole('group', {name: 'New note'})).toBeNull());
+    await expect(field.closest('[aria-label="New note"]')).toBeNull();
   },
 };
 

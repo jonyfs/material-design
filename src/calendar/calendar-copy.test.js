@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, moreLabel} = require('./calendar-copy');
+const {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, moreLabel, monthDayName} = require('./calendar-copy');
 
 test('mergeLabels: later sources win, null and wrong types are ignored', () => {
   const base = {save: 'Save', more: (n) => `+${n} more`};
@@ -65,6 +65,24 @@ test('the empty-state hint only shows when a control to create an event exists',
   assert.strictEqual(showEmptyHint({fab: true, readOnly: false}), true);
   assert.strictEqual(showEmptyHint({fab: false, readOnly: false}), false);
   assert.strictEqual(showEmptyHint({fab: true, readOnly: true}), false);
+});
+
+const day = {num: '2', full: 'Monday, November 2, 2026', events: '5 events', more: (n) => `+${n} more`};
+test('monthDayName: a cell that shows only its number is named by date, count and holiday', () => {
+  assert.strictEqual(monthDayName(day), 'Monday, November 2, 2026, 5 events');
+  assert.strictEqual(monthDayName({...day, holiday: 'All Souls'}), 'Monday, November 2, 2026, 5 events, All Souls');
+});
+
+test('monthDayName: what the cell shows comes first, in the order it shows it (WCAG 2.5.3)', () => {
+  assert.strictEqual(monthDayName({...day, hidden: 3, shownMore: '+3 more'}), '2, +3 more, Monday, November 2, 2026, 5 events');
+  assert.strictEqual(monthDayName({...day, hidden: 3, shownMore: '+3 more', holiday: 'All Souls', holidayShown: true}), '2, All Souls, +3 more, Monday, November 2, 2026, 5 events');
+  assert.strictEqual(monthDayName({...day, holiday: 'All Souls', holidayShown: true}), '2, All Souls, Monday, November 2, 2026, 5 events');
+  assert.strictEqual(monthDayName({...day, hidden: 3, shownMore: '+3 more', holiday: 'All Souls'}), '2, +3 more, Monday, November 2, 2026, 5 events, All Souls');
+});
+
+test('monthDayName: a bare "+3" is spoken in full, unless the translation does not start with it', () => {
+  assert.strictEqual(monthDayName({...day, hidden: 3, shownMore: '+3'}), '2, +3 more, Monday, November 2, 2026, 5 events');
+  assert.strictEqual(monthDayName({...day, hidden: 3, shownMore: '+3', more: (n) => `他${n}件`}), '2, +3, Monday, November 2, 2026, 5 events');
 });
 
 test('moreLabel: a chip under 72dp shows the bare count, a wider one the full label', () => {

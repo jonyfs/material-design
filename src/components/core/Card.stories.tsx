@@ -37,13 +37,14 @@ export const Default: Story = {};
 export const Elevated: Story = {};
 export const Filled: Story = {args: {variant: 'filled'}};
 export const Outlined: Story = {args: {variant: 'outlined'}};
-export const Pressable: Story = {args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}}};
+/** Without `accessibilityLabel` the card is named by the text it shows; a label must contain that text (WCAG 2.5.3). */
+export const Pressable: Story = {args: {onPress: () => {}}};
 
 /** M3: a pressable elevated card stays at level 1 while pressed; the state layer carries the press (#230). */
 export const PressKeepsElevation: Story = {
-  args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}},
+  args: {onPress: () => {}},
   play: async ({canvasElement}) => {
-    await expectPressKeepsElevation(await within(canvasElement).findByRole('button', {name: 'Open weekly summary'}));
+    await expectPressKeepsElevation(await within(canvasElement).findByRole('button', {name: /^Weekly summary/}));
   },
 };
 /** The hint is spoken after the name; it reaches the pressable and, without `onPress`, the static view. */
@@ -89,7 +90,7 @@ export const Rtl: Story = {args: {style: {width: '100%', maxWidth: 320, directio
 
 /** Web: keyboard focus draws the themed focus ring, readable against the surface around the card. */
 export const StateLayers: Story = {
-  args: {accessibilityLabel: 'Open weekly summary', onPress: () => {}}, play: async ({canvasElement}) => {
+  args: {onPress: () => {}}, play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelector('[role="button"]')).not.toBeNull());
     await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="button"]')!);
   },
@@ -118,6 +119,7 @@ function Media() {
 export const MediaEdgeToEdge: Story = {
   args: {media: <Media />, accessibilityLabel: 'Weekly summary card'},
   play: async ({canvasElement, args}) => {
+    await expect(within(canvasElement).getByRole('group', {name: 'Weekly summary card'})).toBeInTheDocument();
     /* The border sits outside the clip, so the media starts one border width in (1dp on outlined, more if `style` sets it). */
     const c = within(canvasElement);
     const b = parseFloat(getComputedStyle(c.getByLabelText('Weekly summary card')).borderTopWidth) || 0;
@@ -197,10 +199,10 @@ export const MediaOnly: Story = {
 
 /** Web: hovering the media of a pressable card shows the state layer over it, not hidden beneath the image. */
 export const PressableMediaHover: Story = {
-  args: {media: <Media />, accessibilityLabel: 'Open weekly summary', onPress: () => {}},
+  args: {media: <Media />, onPress: () => {}},
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
-    const card = c.getByRole('button', {name: 'Open weekly summary'});
+    const card = c.getByRole('button', {name: /^Weekly summary/});
     const media = c.getByTestId('card-media');
     await userEvent.hover(media);
     await waitFor(() => expect(findStateLayers(card).length).toBeGreaterThan(0));
@@ -216,14 +218,14 @@ export const HoverLift: Story = {
   render: () => (
     <View style={{gap: 16}}>
       {(['elevated', 'filled', 'outlined'] as const).map((v) => (
-        <Card key={v} variant={v} onPress={() => {}} accessibilityLabel={`Hover ${v}`} style={{width: 240}}><Body /></Card>
+        <Card key={v} variant={v} onPress={() => {}} style={{width: 240}}><Body title={`Hover ${v}`} /></Card>
       ))}
     </View>
   ),
   play: async ({canvasElement}) => {
     const c = within(canvasElement);
     for (const v of ['elevated', 'filled', 'outlined']) {
-      const card = c.getByRole('button', {name: `Hover ${v}`});
+      const card = c.getByRole('button', {name: new RegExp(`^Hover ${v}`)});
       const rest = getComputedStyle(card).boxShadow;
       if (v === 'elevated') await expect(rest).not.toBe('none');
       else await expect(rest).toBe('none');
@@ -251,10 +253,10 @@ export const StaticNoHoverLift: Story = {
 /** Web: M3 keeps the resting elevation while pressed, so a press under the pointer drops the hover lift (#300). */
 export const PressDropsHoverLift: Story = {
   render: () => (
-    <Card variant="elevated" onPress={() => {}} accessibilityLabel="Press elevated" style={{width: 240}}><Body /></Card>
+    <Card variant="elevated" onPress={() => {}} style={{width: 240}}><Body title="Press elevated" /></Card>
   ),
   play: async ({canvasElement}) => {
-    const card = within(canvasElement).getByRole('button', {name: 'Press elevated'});
+    const card = within(canvasElement).getByRole('button', {name: /^Press elevated/});
     const rest = getComputedStyle(card).boxShadow;
     await userEvent.hover(card);
     await waitFor(() => expect(getComputedStyle(card).boxShadow).not.toBe(rest));

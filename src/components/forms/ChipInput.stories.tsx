@@ -31,7 +31,12 @@ export const MaxTags: Story = {args: {max: 3, value: ['a', 'b', 'c'], supporting
 export const EmailValidation: Story = {
   args: {label: 'Recipients', value: ['ana@example.com'], placeholder: 'Add an email', validate: (t: string) => /^\S+@\S+\.\S+$/.test(t), supporting: 'Invalid emails are rejected'},
 };
-export const Disabled: Story = {args: {disabled: true}};
+export const Disabled: Story = {
+  args: {disabled: true},
+  play: async ({canvas, args}) => {
+    await expect(await canvas.findByRole('group', {name: args.label ?? 'Tags'})).toHaveAttribute('aria-disabled', 'true');
+  },
+};
 
 export const InvalidEntries: Story = {
   args: {label: 'Recipients', value: ['ana@example.com', 'not-an-email'], validate: (t: string) => /^\S+@\S+\.\S+$/.test(t)},

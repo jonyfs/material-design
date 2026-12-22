@@ -25,7 +25,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const AuthLogin: Story = {};
-export const WeatherNow: Story = {render: (args) => <WeatherNowScreen {...args} />};
+/** Web: the hourly forecast overflows a phone, so it takes keyboard focus and says what it is. */
+export const WeatherNow: Story = {
+  args: {device: 'compact'},
+  render: (args) => <WeatherNowScreen {...args} />,
+  play: async ({canvas}) => { await expect(await canvas.findByRole('group', {name: 'Hourly forecast'})).toHaveAttribute('tabindex', '0'); },
+};
 /** Web: the play button's glyph keeps the filled variant's tint, readable (3:1) on its container. */
 export const MusicPlayer: Story = {
   render: (args) => <MusicPlayerScreen {...args} />,

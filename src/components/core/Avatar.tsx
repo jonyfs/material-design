@@ -125,12 +125,13 @@ export function AvatarGroup({people = [], max = 4, size = 's', accessibilityLabe
       accessibilityLabel={accessibilityLabel || peopleLabel(people.length)}
       style={[styles.group, style]}>
       {shown.map((p, i) => (
-        <View key={p.id ?? (p.name || '') + i} style={[ring, i ? {marginStart: -Math.round(d * 0.28)} : null]}>
+        <View key={p.id ?? (p.name || '') + i} role="listitem" style={[ring, i ? {marginStart: -Math.round(d * 0.28)} : null]}>
           <Avatar name={p.name} src={p.src} size={size} />
         </View>
       ))}
       {rest > 0 ? (
         <View
+          role="listitem"
           accessible
           accessibilityLabel={overflowLabel(rest)}
           style={[ring, styles.face, {marginStart: -Math.round(d * 0.28), minWidth: d + 4, height: d + 4, paddingHorizontal: 4, backgroundColor: colors.surfaceContainerHighest}]}>

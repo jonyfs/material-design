@@ -148,13 +148,14 @@ export const ThemeShape: Story = {
 };
 
 function AnnounceDemo() {
+  const {colors} = useTheme();
   const [shown, setShown] = React.useState(false);
   const [open, setOpen] = React.useState(true);
   return (
     <View style={{gap: 16}}>
       <Button onPress={() => setShown(true)}>Mount</Button>
       <Button onPress={() => setOpen((o) => !o)}>Toggle</Button>
-      {shown ? <Snackbar inline open={open}><Text>Draft {'discarded'}</Text></Snackbar> : null}
+      {shown ? <Snackbar inline open={open}><Text style={{color: colors.inverseOnSurface}}>Draft {'discarded'}</Text></Snackbar> : null}
     </View>
   );
 }

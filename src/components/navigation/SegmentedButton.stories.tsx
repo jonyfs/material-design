@@ -157,12 +157,12 @@ export const WarnsForUnnamedIconSegment: Story = {
     return (
       <View>
         <SegmentedButton {...args} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text style={{color: colors.onSurface}}>{`Rerender ${n}`}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setN(n + 1)}><Text style={{color: colors.onSurface}}>{`Rerender ${n}`}</Text></Pressable>
       </View>
     );
   },
   play: async ({canvasElement}) => {
-    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    const rerender = within(canvasElement).getByRole('button', {name: /^Rerender/});
     await userEvent.click(rerender);
     await userEvent.click(rerender);
     const calls = warnCalls();

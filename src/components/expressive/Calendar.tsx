@@ -21,8 +21,9 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
   eventName(shown: string[], parts: string[], time?: string): string;
   moreLabel(width: number, n: number, more: (n: number) => string, fontScale?: number): string;
+  monthDayName(o: {num: string; full: string; events: string; holiday?: string | undefined; holidayShown?: boolean; hidden?: number; shownMore?: string; more: (n: number) => string}): string;
 };
-const {mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
+const {monthDayName, mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
 
 /**
  * Calendar — React Native.
@@ -1287,9 +1288,12 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                     const isToday = k === today;
                     const n = (idx.byDay.get(k) || []).filter(visible).length;
                     const hol = holidayMap?.get(k);
+                    const holidayShown = Boolean(hol) && width >= 600;
+                    const hidden = hiddenPer[c] ?? 0;
+                    const shownMore = hidden ? moreLabel(cellW, hidden, S.more, fontScale) : '';
                     return (
                       <Pressable key={k} ref={(nd: unknown) => { refs.current[k] = nd as Focusable; }} onPress={() => { setFocusKey(k); openDay(k); }}
-                        accessibilityRole="button" accessibilityLabel={`${fmt.full(k)}, ${S.events(n)}${hol ? `, ${hol.name}` : ''}`}
+                        accessibilityRole="button" accessibilityLabel={monthDayName({num: fmt.dnum(k), full: fmt.full(k), events: S.events(n), holiday: hol?.name, holidayShown, hidden, shownMore, more: S.more})}
                         {...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: onKey(k), 'aria-current': isToday ? 'date' : undefined})}
                         style={({pressed}: PressState) => [styles.cell, {width: cellW, height: cellH, borderStartColor: colors.outlineVariant, borderStartWidth: c ? StyleSheet.hairlineWidth : 0,
                           backgroundColor: out ? colors.surfaceContainerLowest : 'transparent'}]}>
@@ -1299,11 +1303,12 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                           <View style={[styles.cellNum, {backgroundColor: isToday ? colors.primary : 'transparent'}]}>
                             <Text style={[typescale.labelMedium, {color: isToday ? colors.onPrimary : out ? colors.onSurfaceVariant : colors.onSurface}]}>{fmt.dnum(k)}</Text>
                           </View>
-                          {hol && width >= 600 ? <Text numberOfLines={1} style={[typescale.labelSmall, {flex: 1, color: colors.tertiary}]}>{hol.name}</Text> : null}
+                          {hol && holidayShown ? <><WordGap /><Text numberOfLines={1} style={[typescale.labelSmall, {flex: 1, color: colors.tertiary}]}>{hol.name}</Text></> : null}
                         </View>
-                        {hiddenPer[c] ? (
-                          <Text numberOfLines={1} style={[typescale.labelSmall, styles.cellMore, {color: colors.onSurfaceVariant}]}>{moreLabel(cellW, hiddenPer[c], S.more, fontScale)}</Text>
-                        ) : null}
+                        {shownMore ? (<>
+                          <WordGap />
+                          <Text numberOfLines={1} style={[typescale.labelSmall, styles.cellMore, {color: colors.onSurfaceVariant}]}>{shownMore}</Text>
+                        </>) : null}
                         </>)}
                       </Pressable>
                     );
@@ -1618,7 +1623,9 @@ const styles = StyleSheet.create({
   hourLabel: {position: 'absolute', end: 6, textAlign: 'right'},
   event: {position: 'absolute', paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden'},
   eventRow: {flexDirection: 'row', alignItems: 'center'},
-  wordGap: {position: 'absolute'},
+  /* As tall as its container: a one-line space at the top scrolled out of view while the lines it separates were still
+     partly visible, and their text ran together again. */
+  wordGap: {position: 'absolute', top: 0, bottom: 0},
   bar: {position: 'absolute', paddingHorizontal: 6, justifyContent: 'center', overflow: 'hidden'},
   more: {position: 'absolute', height: 20, alignItems: 'center', justifyContent: 'center'},
   now: {position: 'absolute', left: 0, right: 0, height: 2},
