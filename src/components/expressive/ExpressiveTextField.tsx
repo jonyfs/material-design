@@ -3,6 +3,7 @@ import {View, Text, TextInput, StyleSheet, Platform, useParentBackground} from '
 import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeProvider';
 import {fieldLayout, fieldTones, metrics, withAlpha} from '../forms/TextField';
+import {FieldLabel} from '../forms/FieldLabel';
 import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
@@ -39,8 +40,6 @@ export interface ExpressiveTextFieldProps {
 }
 
 const IS_WEB = Platform.OS === 'web';
-const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
-const LABEL_MOTION = `top 150ms ${EASE}, font-size 150ms ${EASE}, line-height 150ms ${EASE}, color 150ms linear`;
 
 const styles = StyleSheet.create({
   root: {alignSelf: 'stretch'},
@@ -55,7 +54,7 @@ export function ExpressiveTextField({
   shape: shapeVariant = 'rounded', tone = 'tonal', labelPosition = 'inside',
   leading, trailing, onChangeText, accessibilityLabel, labelBackground, required = false, style,
 }: ExpressiveTextFieldProps) {
-  const {colors, shape, motion, typescale} = useTheme() as any;
+  const {colors, shape, typescale} = useTheme() as any;
   const bodyLarge = metrics(typescale.bodyLarge);
   const bodySmall = metrics(typescale.bodySmall);
   const [focused, setFocused] = React.useState(false);
@@ -65,7 +64,6 @@ export function ExpressiveTextField({
   const floating = focused || value !== '' || labelPosition === 'above';
   const hover = hovered && !disabled && !focused;
   const t = fieldTones(colors, {focused, hovered: hover, error, disabled, outlined: labelPosition === 'cutout'});
-  const active = t.label;
   const cutout = labelPosition === 'cutout';
   const {padTop, padBottom, floatTop, notchTop, restTop} = fieldLayout(bodyLarge, bodySmall, {inside: labelPosition === 'inside' && !!label});
   useAnnounce(error ? errorText || supporting || '' : '');
@@ -89,7 +87,6 @@ export function ExpressiveTextField({
     : (focused || error) && !disabled
     ? {borderWidth: 2, borderColor: error ? colors.error : colors.primary}
     : null;
-  const motionStyle = IS_WEB && !motion?.reduced ? ({transition: LABEL_MOTION} as any) : null;
 
   return (
     <View style={[styles.root, style]} aria-disabled={disabled || undefined}>
@@ -111,19 +108,10 @@ export function ExpressiveTextField({
           {labelPosition !== 'above' && label ? (
             /* Always absolute: in flow, a floating label pushed the value down 18px the moment the field
                was entered. Cutout notches into the outline like the outlined TextField. */
-            <Text
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              numberOfLines={1}
-              style={[{position: 'absolute', start: 0, end: 0, pointerEvents: 'none', zIndex: 1},
-                floating
-                  ? cutout
-                    ? {...bodySmall, top: notchTop, color: active, start: -4, end: undefined, maxWidth: '100%', paddingHorizontal: 4, backgroundColor: labelBackground ?? notchBg}
-                    : {...bodySmall, top: floatTop, color: active}
-                  : {...bodyLarge, top: restTop, color: disabled ? t.label : error ? colors.error : colors.onSurfaceVariant},
-                motionStyle]}>
+            <FieldLabel floating={floating} bodyLarge={bodyLarge} bodySmall={bodySmall} restTop={restTop} floatTop={cutout ? notchTop : floatTop}
+              notch={cutout ? {background: labelBackground ?? notchBg, start: -4} : undefined} color={t.label}>
               {label}{required ? ' *' : ''}
-            </Text>
+            </FieldLabel>
           ) : null}
           <TextInput
             ref={inputRef}

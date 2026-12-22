@@ -7,4 +7,4 @@ A search app bar with a contained search pill, and the full-screen view it expan
 </ExpandedFullScreenSearchBar>
 ```
 
-The pill is one button whose visible text (placeholder or current query) is its accessible name. The expanded view is a modal dialog filling its container: focus moves to the field, Tab stays inside, Escape or the back button calls `onClose`, and focus returns to the pill. Place it in a screen-filling container, outside any ScrollView. Both are controlled, so `open` and `query` always agree. `labels` (`search`, `back`, `clear`) default to English.
+The pill is one button whose visible text (placeholder or current query) is its accessible name. The expanded view is a modal dialog filling its container: focus moves to the field, Tab stays inside, Escape, the back button or Android's hardware back calls `onClose`, and focus returns to the pill. Place it in a screen-filling container, outside any ScrollView. Both are controlled, so `open` and `query` always agree. `labels` (`search`, `back`, `clear`) default to English.

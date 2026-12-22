@@ -4,6 +4,9 @@ import {View, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {VerticalDragHandle} from './VerticalDragHandle';
 import {rtl} from './storyFrames';
+import {expect, within} from 'storybook/test';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 
 const meta = {
   title: 'Navigation/VerticalDragHandle',
@@ -42,5 +45,14 @@ function Panes(args: React.ComponentProps<typeof VerticalDragHandle>) {
 }
 
 export const Default: Story = {render: (args) => <Panes {...args} />};
-export const Disabled: Story = {args: {disabled: true}, render: (args) => <Panes {...args} />};
+/** Disabled (#210): the bar is onSurface at 38% and the target around it is not faded. */
+export const Disabled: Story = {
+  args: {disabled: true},
+  decorators: [withToneProbes],
+  render: (args) => <Panes {...args} />,
+  play: async ({canvasElement}) => {
+    const {content} = await expectDisabledTones(await within(canvasElement).findByRole('separator'), {content: 1});
+    await expect(getComputedStyle(content[0]!).backgroundColor).toBe(toneOf(canvasElement, 'onSurface'));
+  },
+};
 export const Rtl: Story = {decorators: [rtl], render: (args) => <Panes {...args} />};

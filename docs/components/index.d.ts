@@ -1581,9 +1581,16 @@ export interface FabMenuItem { key: string; label: string; icon: React.ReactNode
 export interface FabMenuProps {
   items?: FabMenuItem[];
   open?: boolean;
+  /** Glyph of the trigger while closed. Defaults to `add`. */
   icon?: React.ReactNode;
+  /** Glyph while open. Defaults to `icon` turned 45 degrees. */
   closeIcon?: React.ReactNode;
+  /** The trigger, Escape or Android's back asked for the other state. */
   onToggle?: () => void;
+  /** Accessible name of the trigger and of the menu, the same open and closed. */
+  openLabel?: string;
+  /** @deprecated No effect. The trigger keeps `openLabel` and announces its expanded state. */
+  closeLabel?: string;
   style?: object;
 }
 
@@ -2772,7 +2779,7 @@ export interface ExpandedFullScreenSearchBarProps {
   placeholder?: string;
   onQueryChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
-  /** Back button, or Escape. */
+  /** Back button, Escape, or Android's hardware back. */
   onClose?: () => void;
   /** Search results or suggestions. */
   children?: React.ReactNode;
@@ -2795,6 +2802,8 @@ export interface ToggleFabProps {
   size?: 'medium' | 'large';
   /** Set when the button controls a menu, so assistive technology announces the popup. */
   controlsMenu?: boolean;
+  /** The pressable element, for example to give focus back to it when the menu closes. */
+  ref?: React.Ref<any>;
   style?: object;
 }
 

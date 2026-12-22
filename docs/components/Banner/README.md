@@ -18,7 +18,9 @@ Place it at the top of the content, below the app bar. It pushes content down; i
 **At most two actions.** A third decision is a dialog.
 
 Only `error` is announced assertively. A banner on first paint isn't news, and making every tone an
-alert would interrupt a screen reader on every page load.
+alert would interrupt a screen reader on every page load. iOS has no live regions, so the title and text are
+spoken there each time they change, and for `error` also when the banner appears. That needs text children (a
+string, numbers, `Text`); with any other element inside only the title is spoken.
 
 Omit `onDismiss` for conditions the user has to resolve rather than ignore.
 
