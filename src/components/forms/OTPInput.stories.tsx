@@ -153,3 +153,41 @@ export const ErrorSpokenOnIOS: Story = {
     });
   },
 };
+
+/**
+ * `secure` hides the code from assistive technology too, in both variants: the input is a password field, and no text, name
+ * or live region holds the digits. It is still a numeric one-time code field for the keyboard and for SMS autofill.
+ */
+export const SecureIsNotSpoken: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn()},
+  render: ({onComplete}) => {
+    const [cells, setCells] = React.useState('');
+    const [single, setSingle] = React.useState('');
+    return (
+      <View style={{gap: 16}}>
+        <OTPInput secure label="Cells" value={cells} onChangeText={setCells} onComplete={onComplete} error={cells.length === 6} errorText="The code is incorrect" />
+        <OTPInput secure variant="single" label="Single" value={single} onChangeText={setSingle} onComplete={onComplete} error={single.length === 6} errorText="The code is incorrect" />
+      </View>
+    );
+  },
+  play: async ({canvasElement, args, step}) => {
+    const canvas = within(canvasElement);
+    for (const name of ['Cells', 'Single']) {
+      await step(name, async () => {
+        const input = canvas.getByLabelText(new RegExp(`^${name}, 6 digits`));
+        await userEvent.type(input, '482915');
+        await expect(input).toHaveValue('482915');
+        await expect(args.onComplete).toHaveBeenLastCalledWith('482915');
+        await expect(input).toHaveAttribute('type', 'password');
+        await expect(input).toHaveAttribute('inputmode', 'numeric');
+        await expect(input).toHaveAttribute('autocomplete', 'one-time-code');
+      });
+    }
+    /* The label says "6 digits", so look for the digits that are only in the code. */
+    const spoken = [canvasElement.textContent, ...[...canvasElement.querySelectorAll('*')].flatMap((el) => [...el.attributes])
+      .filter((a) => /^(aria-|title$|alt$|placeholder$)/.test(a.name)).map((a) => a.value)].join(' ');
+    await expect(spoken).toContain('The code is incorrect');
+    await expect(spoken).not.toMatch(/[482915]/);
+  },
+};
