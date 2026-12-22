@@ -1,5 +1,5 @@
 import React from 'react';
-import {Animated, Easing, I18nManager, View, Text, ScrollView, StyleSheet, Platform, useReducedMotion, useWindowDimensions, type ViewStyle} from '../../rn';
+import {Animated, Easing, I18nManager, View, Text, ScrollView, StyleSheet, Platform, returnTarget, useReducedMotion, useWindowDimensions, type ViewStyle} from '../../rn';
 import {isRtlElement} from '../../rtl';
 import {easing} from '../../theme/easing.js';
 import {webProps} from '../../webStyle';
@@ -217,7 +217,12 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
     const p = seen.current;
     seen.current = {section: state.section, depth};
     if (p.section !== state.section) return;
-    if (depth > p.depth) focusNode(detailRef.current);
+    if (depth > p.depth) {
+      // Pushed from a menu or palette that closed in the same press: its item goes away, so remember what opened it.
+      const key = `${state.section}:${p.depth}`;
+      invokers.current.set(key, returnTarget(invokers.current.get(key) as HTMLElement | null));
+      focusNode(detailRef.current);
+    }
     else if (depth < p.depth) {
       const key = `${state.section}:${depth}`;
       // Back to a detail: its controls are new, so the one that pushed is gone. The screen itself takes focus.
@@ -250,15 +255,16 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   const contentRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const axis = useSharedAxis(scene, contentRef, (id) => setScene((s) => settle(s, id)));
   const title = pushed ? (route!.title ?? active.label) : (active.title ?? active.label);
-  const actions = pushed ? [] : (active.actions ?? []);
+  const actions = active.actions ?? [];
   const topBar = (
     <TopAppBar
       variant="small"
       title={title}
       leading={pushed ? <IconButton icon={<Icon name="arrow_back" />} accessibilityLabel="Back" onPress={api.back} /> : undefined}
-      trailing={<>{actions.map((a) => (
+      /* Hidden under a pushed detail, like the section, and not unmounted: focus returns to the action that opened it. */
+      trailing={<View style={pushed ? styles.hidden : styles.actions}>{actions.map((a) => (
         <IconButton key={a.icon} icon={<Icon name={a.icon} />} accessibilityLabel={a.label} onPress={a.onPress ? () => a.onPress!(api) : undefined} />
-      ))}</>}
+      ))}</View>}
     />
   );
 
@@ -360,6 +366,7 @@ const styles = StyleSheet.create({
   drawerFab: {paddingHorizontal: 28, paddingBottom: 16},
   fab: {position: 'absolute', end: 16, bottom: 16},
   hidden: {display: 'none'},
+  actions: {flexDirection: 'row', alignItems: 'center', gap: 4},
   /* A leaving screen lies over the one that replaces it, at the same size. */
   over: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
   /* Only while it moves: at rest a focus ring may reach past the content's edge. */

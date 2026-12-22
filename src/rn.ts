@@ -13,6 +13,7 @@ export * from 'react-native';
 export {Text, TextInput} from './rnText';
 export {
   prefersReducedMotion,
+  returnTarget,
   useReducedMotion,
   useModalFocus,
   useParentBackground,
