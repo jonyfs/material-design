@@ -828,3 +828,31 @@ function Draft() {
   const [n, setN] = React.useState(0);
   return <Button variant="text" onPress={() => setN((v) => v + 1)}>{'Guests: ' + n}</Button>;
 }
+
+/** Text at twice its size, as the system setting does on a device: only the type grows, not the layout. */
+function DoubleText({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const typescale = Object.fromEntries(Object.entries(theme.typescale).map(([k, v]: [string, any]) => [k, {...v, fontSize: v.fontSize * 2, lineHeight: v.lineHeight * 2}]));
+  return <ThemeContext.Provider value={{...theme, typescale: typescale as typeof theme.typescale}}>{children}</ThemeContext.Provider>;
+}
+/** A long title at 320dp and 200% text leaves the body room to scroll, and assistive technology hears all of it. */
+export const FullscreenLongTitleLargeText: Story = {
+  args: {...fullscreenArgs, headline: 'New event for the entire regional leadership team'},
+  parameters: fullscreenControls,
+  render: (args) => (
+    <View style={{width: 320, height: 560}}>
+      <DoubleText><Dialog {...args} open onDismiss={() => {}} actions={<Button variant="text">Save</Button>}>Invite people and choose a time.</Dialog></DoubleText>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const dialog = await canvas.findByRole('dialog', {name: 'New event for the entire regional leadership team'});
+    const box = dialog.getBoundingClientRect();
+    const title = canvas.getByRole('heading').getBoundingClientRect();
+    const body = document.getElementById(dialog.getAttribute('aria-describedby')!)!.getBoundingClientRect();
+    await expect(title.bottom).toBeLessThanOrEqual(body.top + 1);
+    await expect(body.bottom).toBeLessThanOrEqual(box.bottom + 1);
+    await expect(body.height).toBeGreaterThanOrEqual(200);
+    await expect(canvas.getByRole('button', {name: 'Save'}).getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+  },
+};

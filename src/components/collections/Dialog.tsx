@@ -108,7 +108,8 @@ export function Dialog({open = false, variant = 'basic', closeLabel = 'Close dia
         </Pressable>
       ) : null}
       {/* Level 2, as in the sheets: without one react-native-web renders an h1 (#338). */}
-      <Text nativeID={hid} accessibilityRole={headline ? 'header' : undefined} {...webProps(headline ? {'aria-level': 2} : {})}
+      {/* Four lines at most: at a large text size a long title would push the body out of the surface. */}
+      <Text nativeID={hid} numberOfLines={4} accessibilityRole={headline ? 'header' : undefined} {...webProps(headline ? {'aria-level': 2} : {})}
         style={[typescale.titleLarge, styles.title, {color: colors.onSurface}, onDismiss ? null : {paddingStart: 12}]}>{headline}</Text>
       {actions ? <View style={styles.confirm}>{actions}</View> : null}
     </View>

@@ -543,3 +543,26 @@ export const BottomInset: Story = {
     await expect(surface.bottom - text.bottom).toBeCloseTo(24 + (args.bottomInset ?? 0), 0);
   },
 };
+
+/** Content that arrives half way through the enter: the sheet is still half of its new height away, and lands on its edge. */
+export const ContentGrowsWhileEntering: Story = {
+  args: {variant: 'modal', header: 'Share album'}, parameters: travelControls, beforeEach: fullMotionOnly,
+  render: (args) => <TravelDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hold = holdEnter(0.5);
+    try {
+      (await canvas.findByText('Share album')).click();
+      await waitFor(() => expect(hold.held).toHaveLength(1));
+      const surface = surfaceOf(canvasElement);
+      const before = surface.offsetHeight;
+      canvas.getByRole('button', {name: 'Show more'}).click();
+      await waitFor(() => expect(surface.offsetHeight).toBeGreaterThan(before + 40));
+      await waitFor(() => expect(translateY(surface)).toBeCloseTo(surface.offsetHeight / 2, 0));
+      hold.release();
+      await waitFor(() => expect(translateY(surface)).toBe(0));
+    } finally {
+      hold.restore();
+    }
+  },
+};

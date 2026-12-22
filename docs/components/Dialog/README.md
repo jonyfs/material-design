@@ -42,6 +42,7 @@ holds a close button (it calls `onDismiss`, and is left out without one), the he
 scrolls under it. `insets` keeps the bar and the end of the content clear of the system bars; the surface colour still
 reaches the edges. `icon`, `stackedActions` and `dismissLabel` belong to the basic dialog and do nothing here. The
 component does not look at the window: pass `variant` from your own breakpoint, also while the dialog is open.
+The headline takes at most four lines, so at a large text size the body keeps its room; a screen reader still reads all of it.
 
 ## Localisation
 
