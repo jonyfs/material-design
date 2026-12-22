@@ -3,7 +3,7 @@ import {Animated, View, Text} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {TextField} from './TextField';
 import {Icon} from '../core/Icon';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {asIOS} from '../../testing/asIOS';
 import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import {ThemeContext, FALLBACK_THEME, useTheme} from '../../theme/ThemeContext';
@@ -442,5 +442,34 @@ export const InputRef: Story = {
     await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
     await expect(canvas.getByRole('textbox')).toHaveValue('');
     await expect(canvas.getByRole('textbox')).toHaveFocus();
+  },
+};
+
+const [attached, cleaned] = [fn(), fn()];
+/** A callback `ref` in `inputProps` is attached once, not on every render, and the cleanup it returns runs when the field goes (never a call with `null`). */
+export const InputCallbackRef: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const [value, setValue] = React.useState('');
+    const [shown, setShown] = React.useState(true);
+    const input = React.useCallback((node: unknown) => {
+      attached(node && 'input');
+      return () => { cleaned(); };
+    }, []);
+    return (
+      <View style={{gap: 16}}>
+        {shown ? <TextField label="Name" value={value} onChangeText={setValue} inputProps={{ref: input}} /> : null}
+        <button type="button" onClick={() => setShown(false)}>Remove the field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const before = [attached.mock.calls.length, cleaned.mock.calls.length];
+    await userEvent.type(canvas.getByRole('textbox'), 'Jane');
+    await expect([attached.mock.calls.length, cleaned.mock.calls.length]).toEqual(before);
+    await userEvent.click(canvas.getByRole('button', {name: 'Remove the field'}));
+    await expect(cleaned).toHaveBeenCalledTimes(attached.mock.calls.length);
+    await expect(attached).not.toHaveBeenCalledWith(null);
   },
 };

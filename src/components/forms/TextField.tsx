@@ -225,10 +225,15 @@ export function TextField({
 
   const extraRef = extraInputProps?.ref as React.Ref<any> | undefined;
   /* The field needs the input itself (clear, a press beside the text), so a caller's `ref` is set as well, not instead. */
-  const setInput = React.useCallback((node: any) => {
-    inputRef.current = node;
-    if (typeof extraRef === 'function') extraRef(node);
-    else if (extraRef) (extraRef as {current: any}).current = node;
+  const setInput = React.useMemo(() => {
+    let cleanup: (() => void) | null = null;
+    return (node: any) => {
+      inputRef.current = node;
+      if (typeof extraRef === 'function') {
+        /* As React does: a ref that returned a cleanup gets that, and not a call with null. */
+        if (node === null && cleanup) { cleanup(); cleanup = null; } else cleanup = extraRef(node) || null;
+      } else if (extraRef) (extraRef as {current: any}).current = node;
+    };
   }, [extraRef]);
 
   const inputProps: Record<string, any> = {
