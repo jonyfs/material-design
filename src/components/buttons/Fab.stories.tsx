@@ -40,7 +40,7 @@ export const Extended: Story = {args: {label: 'Compose', icon: <Icon name="edit"
 
 /** A long extended label wraps inside the FAB instead of overflowing its container. */
 export const LongLabelNarrow: Story = {
-  args: {label: 'Compose a new message to your whole team', icon: <Icon name="edit" />},
+  args: {label: 'Compose a new message to your whole team', icon: <Icon name="edit" />, accessibilityLabel: undefined},
   render: (args) => (
     <View style={{width: 220}}>
       <Fab {...args} />
@@ -49,7 +49,7 @@ export const LongLabelNarrow: Story = {
 };
 
 export const Rtl: Story = {
-  args: {label: 'Compose', icon: <Icon name="edit" />},
+  args: {label: 'Compose', icon: <Icon name="edit" />, accessibilityLabel: undefined},
   render: (args) => (
     <View style={{direction: 'rtl', width: 240} as object}>
       <Fab {...args} />
@@ -71,12 +71,12 @@ export const WarnsOncePerMount: Story = {
     return (
       <View>
         <Fab {...args} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
       </View>
     );
   },
   play: async ({canvasElement}) => {
-    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    const rerender = within(canvasElement).getByRole('button', {name: /^Rerender/});
     /* #225: both stops take Tab in order with a visible indicator, and a rerender from the keyboard keeps focus. */
     await expectTabOrder(canvasElement, [canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]!, rerender]);
     await expectFocusKeptOnEnter(rerender);
@@ -104,13 +104,13 @@ export const WarnsOnceUnderStrictMode: Story = {
       <React.StrictMode>
         <View>
           <Fab {...args} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Rerender" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setN(n + 1)}><Text>{`Rerender ${n}`}</Text></Pressable>
         </View>
       </React.StrictMode>
     );
   },
   play: async ({canvasElement}) => {
-    const rerender = within(canvasElement).getByRole('button', {name: 'Rerender'});
+    const rerender = within(canvasElement).getByRole('button', {name: /^Rerender/});
     /* #225: under StrictMode too, both stops take Tab in order with a visible indicator, and focus survives a rerender. */
     await expectTabOrder(canvasElement, [canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0]!, rerender]);
     await expectFocusKeptOnEnter(rerender);
@@ -231,7 +231,7 @@ const Pinned: NonNullable<Story['render']> = ({label = 'Compose', ...args}) => {
   return (
     <View style={{width: 360, gap: 8}}>
       {Object.entries(PINS).map(([pin, style]) => (
-        <View key={pin} style={{height: 64}}><Fab {...args} label={label} accessibilityLabel={pin} expanded={expanded} style={{position: 'absolute', ...style}} /></View>
+        <View key={pin} style={{height: 64}}><Fab {...args} label={label} accessibilityLabel={`${label}, ${pin}`} expanded={expanded} style={{position: 'absolute', ...style}} /></View>
       ))}
       <Pressable accessibilityRole="button" accessibilityLabel="Scroll" onPress={() => setExpanded((e) => !e)}><Icon name="swap_vert" /></Pressable>
     </View>
@@ -313,7 +313,7 @@ export const IconTravels: Story = {
   render: Pinned,
   play: async ({canvas, userEvent: user}) => {
     const pins = Object.keys(PINS);
-    const fabs = await Promise.all(pins.map((name) => canvas.findByRole('button', {name})));
+    const fabs = await Promise.all(pins.map((name) => canvas.findByRole('button', {name: `Compose, ${name}`})));
     const toggle = canvas.getByRole('button', {name: 'Scroll'});
     const xs = () => fabs.map(iconX);
     const close = (a: number[], b: number[], what: string) => a.forEach((x, i) => expect(Math.abs(x - b[i]!), `${what}, ${pins[i]}: ${x} and ${b[i]}`).toBeLessThan(1));
@@ -362,7 +362,7 @@ export const CollapseReducedMotion: Story = {
   ...IconTravels,
   globals: {motion: 'reduced'},
   play: async ({canvas, userEvent: user}) => {
-    const fab = await canvas.findByRole('button', {name: 'end'});
+    const fab = await canvas.findByRole('button', {name: 'Compose, end'});
     const springs = holdSprings(Animated);
     try {
       for (const width of [56, fab.offsetWidth]) {
@@ -384,10 +384,18 @@ export const CollapseSlideRtl: Story = {
     await canvas.findByRole('button', {name: 'Compose'});
     const animated = Animated as any;
     const timing = animated.timing;
-    animated.timing = (value: any) => ({start: () => value.setValue(0.5)});
+    let finish = () => {};
+    animated.timing = (value: any, config: any) => ({
+      start: (done: (r: {finished: boolean}) => void) => {
+        value.setValue(0.5);
+        finish = () => { value.setValue(config.toValue); done({finished: true}); };
+      },
+    });
     try {
       await user.click(canvas.getByRole('button', {name: 'Scroll'}));
       await waitFor(() => expect(getComputedStyle(canvas.getByText('Compose').parentElement!).transform).toBe('matrix(1, 0, 0, 1, 4, 0)'));
+      finish(); // the accessibility check runs on what is left on screen, and a label is not read half faded
+      await waitFor(() => expect(canvas.queryByText('Compose')).toBeNull());
     } finally {
       animated.timing = timing;
     }

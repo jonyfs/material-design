@@ -3,6 +3,7 @@ import {View, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import {hintProps, useHintRef} from '../a11yProps';
+import {webProps} from '../../webStyle';
 
 /**
  * Surface container for related content. Three variants, as M3 defines them: `elevated` (shadow, low
@@ -106,8 +107,11 @@ export function Card({variant = 'elevated', onPress, clip = false, media, access
   );
 
   if (!onPress) {
+    /* A name needs a role: on the web a plain div cannot carry `aria-label`, so screen readers skipped it. Not `accessible`:
+       on iOS that would make the card one element and hide the controls inside it. */
+    const named = accessibilityLabel || rest['aria-label'];
     return (
-      <View ref={hintRef} accessibilityLabel={accessibilityLabel} {...hint} {...rest} style={box}>
+      <View ref={hintRef} {...(named ? webProps({role: 'group'}) : null)} accessibilityLabel={accessibilityLabel} {...hint} {...rest} style={box}>
         {body}
       </View>
     );

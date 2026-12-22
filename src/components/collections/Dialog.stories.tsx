@@ -9,6 +9,7 @@ import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectSurfaceFocusRing, surfaceRing} from '../../testing/expectSurfaceFocusRing';
 import {accessibilityEscape} from '../../testing/accessibilityEscape';
 import {Button} from '../buttons/Button';
+import {TextField} from '../forms/TextField';
 import {Dialog} from './Dialog';
 import {ThemedText, Rtl, LONG} from './StoryText';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
@@ -703,7 +704,7 @@ export const FullscreenScrollsWithInsets: Story = {
     const surface = await openFullscreen(canvasElement);
     const box = surface.getBoundingClientRect();
     const close = canvas.getByRole('button', {name: 'Close dialog'});
-    const body = await canvas.findByRole('region', {name: 'New event'});
+    const body = await canvas.findByRole('group', {name: 'New event'});
     await step('the bar starts below the top inset, the body ends at the edge', async () => {
       await expect(close.getBoundingClientRect().top - box.top).toBeGreaterThanOrEqual(47);
       await expect(close.getBoundingClientRect().left - box.left).toBeGreaterThanOrEqual(12);
@@ -717,6 +718,41 @@ export const FullscreenScrollsWithInsets: Story = {
       await expect(text.height).toBeGreaterThan(box.height);
       await expect(close.getBoundingClientRect().top).toBe(top);
     });
+  },
+};
+
+function NoteField() {
+  const [note, setNote] = React.useState('');
+  return <TextField label="Note" value={note} onChangeText={setNote} />;
+}
+function GrowingDialog(args: React.ComponentProps<typeof Dialog>) {
+  const [lines, setLines] = React.useState(1);
+  return (
+    <Stage>
+      <Dialog {...args} open actions={<Button variant="text" onPress={() => setLines(lines === 1 ? 80 : 1)}>{lines === 1 ? 'Show details' : 'Hide details'}</Button>}>
+        <NoteField />
+        {Array.from({length: lines}, (_, i) => <ThemedText key={i}>{`Line ${i + 1}`}</ThemedText>)}
+      </Dialog>
+    </Stage>
+  );
+}
+
+/** The body becomes a tab stop while it overflows and stops being one when it fits again; what was typed in it stays. */
+export const BodyOverflowKeepsInput: Story = {
+  args: {headline: 'New note'},
+  render: (args) => <GrowingDialog {...args} />,
+  play: async ({canvas}) => {
+    const field = await canvas.findByRole('textbox', {name: 'Note'});
+    await userEvent.type(field, 'Buy milk');
+    await expect(canvas.queryByRole('group', {name: 'New note'})).toBeNull();
+    await userEvent.click(canvas.getByRole('button', {name: 'Show details'}));
+    await waitFor(() => expect(canvas.getByRole('textbox', {name: 'Note'}).closest('[tabindex="0"][aria-label="New note"]')).not.toBeNull());
+    await expect(canvas.getByRole('textbox', {name: 'Note'})).toHaveValue('Buy milk');
+    await expect(canvas.getByRole('textbox', {name: 'Note'})).toBe(field);
+    await expect(canvas.getByRole('group', {name: 'New note'})).toHaveAttribute('tabindex', '0');
+    await userEvent.click(canvas.getByRole('button', {name: 'Hide details'}));
+    await waitFor(() => expect(canvas.queryByRole('group', {name: 'New note'})).toBeNull());
+    await expect(field.closest('[aria-label="New note"]')).toBeNull();
   },
 };
 

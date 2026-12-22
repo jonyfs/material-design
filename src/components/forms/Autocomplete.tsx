@@ -90,6 +90,8 @@ export function Autocomplete({
   /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer or choose anything. */
   const showList = open && !disabled && value.length >= minChars;
 
+  /* No match shows a line of text, which is no listbox: the field then says it is collapsed and controls nothing. */
+  const hasOptions = showList && results.length > 0;
   const {mounted, rise} = useOverlayMotion(showList, 'hint');
   useDismissOnBack(showList, () => { setOpen(false); setHi(-1); });
   /* Choosing or clearing changes the text in the render that closes the list, and with it the results: leaving, the list
@@ -195,8 +197,8 @@ export function Autocomplete({
             ...webProps({onClick: reopen}),
             role: 'combobox',
             'aria-autocomplete': 'list',
-            'aria-expanded': showList,
-            'aria-controls': showList ? id + '-list' : undefined,
+            'aria-expanded': hasOptions,
+            'aria-controls': hasOptions ? id + '-list' : undefined,
             'aria-activedescendant': showList && hi >= 0 ? id + '-' + hi : undefined,
             autoComplete: 'off',
           }}
@@ -210,7 +212,8 @@ export function Autocomplete({
           })} {...leavingProps(!showList)} style={[styles.menu, {backgroundColor: colors.surfaceContainer, borderRadius: shape.extraSmall}, elevation.level2, rise(-8)]}>
             {/* Device: by default a scroll view takes the first tap to dismiss the keyboard, and an option never got it.
                Web: a browser makes a scrolling list a tab stop, and the focus was lost when the list left. */}
-            <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={{maxHeight: 280}} nativeID={id + '-list'} accessibilityRole="list" {...webProps({role: 'listbox', tabIndex: -1})} aria-label={label}>
+            <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={{maxHeight: 280}} nativeID={id + '-list'} {...webProps({tabIndex: -1})}
+              {...(shown.results.length ? {accessibilityRole: 'list' as const, 'aria-label': label, ...webProps({role: 'listbox'})} : null)}>
               {shown.results.length ? shown.results.map((o, i) => {
                 const on = i === shown.hi;
                 return (

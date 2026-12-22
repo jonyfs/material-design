@@ -119,6 +119,7 @@ function Media() {
 export const MediaEdgeToEdge: Story = {
   args: {media: <Media />, accessibilityLabel: 'Weekly summary card'},
   play: async ({canvasElement, args}) => {
+    await expect(within(canvasElement).getByRole('group', {name: 'Weekly summary card'})).toBeInTheDocument();
     /* The border sits outside the clip, so the media starts one border width in (1dp on outlined, more if `style` sets it). */
     const c = within(canvasElement);
     const b = parseFloat(getComputedStyle(c.getByLabelText('Weekly summary card')).borderTopWidth) || 0;

@@ -13,7 +13,7 @@ import {useAppNav, useAppState, WithOverlay} from '../../../../_shared';
 import {queries, ui, model} from '../../../features/engine/engine';
 import {money, timeOf, weekdayOf, dayOf, dateOf, personName} from '../../../features/ui/fmt';
 import {useSuite, useGap} from '../../../features/suite/suite';
-import {Tonal, Tap, VisitStatus} from '../../../features/ui/ui';
+import {Tonal, Tap, VisitStatus, visitStatusLabel} from '../../../features/ui/ui';
 import {useVisits, liveStatus, type Visit, holdsOf} from './visitList';
 import type {ClientState, SessionBooking} from '../state';
 import {useToast} from '../state';
@@ -35,18 +35,27 @@ function VisitCard({v, names}: {v: Visit; names: Map<string, string[]>}) {
   const barberName = barber ? personName(s.ds, barber.personId) : undefined;
   const status = liveStatus(v, s.nowMs, cancelled.includes(v.id));
   const services = v.session ? v.session.items.map((i) => i.name) : names.get(v.id) ?? [];
+  /* The compact row's lines. Its name is the same strings in the same order, so what is seen is what is said (WCAG 2.5.3);
+     the empty absolute Texts between them keep the visible text from running together ("9:00 AMConfirmed"). */
+  const when = `${dayOf(v.startMs, s.tz)}, ${timeOf(v.startMs, s.tz)}`;
+  const what = services.join(' and ');
+  const facts = `${barberName ?? 'Your barber'}, ${Math.round((v.endMs - v.startMs) / 60000)} min, ${money(v.totalCents, s.currency)}`;
+  const gap = <Text style={{position: 'absolute'}}>{' '}</Text>;
   const open = () => nav.push({screen: 'visit', params: {id: v.id}, title: 'Your visit'});
   return (
     <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
       {w > 0 && w < 480 ? (
-        <Tap label={`${weekdayOf(v.startMs, s.tz)} ${timeOf(v.startMs, s.tz)}, ${services.join(' and ')}, with ${barberName ?? 'your barber'}`} onPress={open}
+        <Tap label={[when, visitStatusLabel(status), what, facts].filter(Boolean).join(', ')} onPress={open}
           style={{backgroundColor: colors.surfaceContainerLow, padding: 12, gap: 6}}>
           <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8}}>
-            <Text style={[typescale.titleMedium, {color: colors.onSurface, flexShrink: 1}]}>{`${dayOf(v.startMs, s.tz)}, ${timeOf(v.startMs, s.tz)}`}</Text>
+            <Text style={[typescale.titleMedium, {color: colors.onSurface, flexShrink: 1}]}>{when}</Text>
+            {gap}
             <VisitStatus status={status} />
           </View>
-          <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{services.join(' and ')}</Text>
-          <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{`${barberName ?? 'Your barber'}, ${Math.round((v.endMs - v.startMs) / 60000)} min, ${money(v.totalCents, s.currency)}`}</Text>
+          {gap}
+          <Text style={[typescale.bodyMedium, {color: colors.onSurface}]}>{what}</Text>
+          {gap}
+          <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{facts}</Text>
         </Tap>
       ) : (
         <AppointmentCard

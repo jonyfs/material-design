@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
-import type {KeyEvent} from '../../webStyle';
+import {webProps, type KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {withAlpha} from './TextField';
 import {TouchTarget, useSlop} from '../TouchTarget';
@@ -82,15 +82,17 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
     else if (k === 'Backspace' && !text && value.length) { if (armed) { remove(value.length - 1); setArmed(false); } else setArmed(true); }
     else setArmed(false);
   };
+  /* Disabled, no control is left inside (no input, no remove buttons), so the whole field says it: one element on a device,
+     a named disabled group on the web. The state used to sit on the box alone, away from the label and supporting line. */
+  const off = !disabled ? null : IS_WEB ? webProps({role: 'group', 'aria-labelledby': uid + '-label', 'aria-disabled': true}) : {accessible: true, accessibilityState: {disabled: true}};
   return (
-    <View style={style}>
-      <Text style={[typescale.bodySmall, {color: disabled ? dim : invalid ? colors.error : focused ? colors.primary : colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
+    <View {...off} style={style}>
+      <Text nativeID={uid + '-label'} style={[typescale.bodySmall, {color: disabled ? dim : invalid ? colors.error : focused ? colors.primary : colors.onSurfaceVariant, marginBottom: 6}]}>{label}</Text>
       {/* Border grows 1→3dp on focus; padding shrinks by the same 2dp so the chips do not jump. */}
       {/* react-native-web drops onHoverIn/onHoverOut on a plain View, so the web listens to the mouse directly,
           as TextField does. */}
       <View
         {...(IS_WEB ? {onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false)} as object : null)}
-        aria-disabled={disabled || undefined}
         onClick={(e: any) => { if (!disabled && e?.target?.tagName !== 'INPUT') inputRef.current?.focus?.(); }}
         style={[styles.box, {borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : invalid ? colors.error : focused ? colors.primary : hovered ? colors.onSurface : colors.outline,
           borderWidth: focused ? 3 : 1, padding: focused ? 6 : 8, borderRadius: shape.extraSmall}]}>

@@ -81,6 +81,9 @@ export function FileUpload({
         {outline.layer ? <View pointerEvents="none" style={[outline.layer, {borderStyle: 'dashed'}]} /> : null}
         <View style={fade}><Icon name="upload_file" size={32} color={disabled ? colors.onSurface : colors.primary} /></View>
         <Text style={[typescale.titleSmall, {color: colors.onSurface}, fade]}>{label}</Text>
+        {/* An empty absolute Text keeps a space between the two lines, so the visible text reads "Attach files PDF" and the
+            accessible name contains it (WCAG 2.5.3), as NavigationBar does. */}
+        {limits ? <Text style={styles.wordGap}>{' '}</Text> : null}
         {limits ? <Text style={[typescale.bodySmall, {color: disabled ? colors.onSurface : colors.onSurfaceVariant, textAlign: 'center'}, fade]}>{limits}</Text> : null}
       </Pressable>
 
@@ -122,6 +125,7 @@ export function FileUpload({
 const styles = StyleSheet.create({
   root: {gap: 12, alignSelf: 'stretch'},
   zone: {borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 24, paddingHorizontal: 16, minHeight: 120},
+  wordGap: {position: 'absolute'},
   list: {gap: 8},
   file: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 4, paddingVertical: 8, minHeight: 56},
   fileText: {flex: 1, minWidth: 0},

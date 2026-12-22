@@ -258,11 +258,11 @@ export function ProductDetail({route}: {route?: unknown}) {
   const history = Array.from({length: 12}, (_, i) => Math.round(p.price * (0.96 + ((i * 7 + p.sku.length) % 9) / 100)) / 100);
   return (
     <Page screen={screen} live={false} overlay={
-      <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} header={<Heading>Adjust stock</Heading>}>
+      <BottomSheet open={sheet} variant="modal" onDismiss={() => setSheet(false)} accessibilityLabel="Adjust stock" header={<Heading>Adjust stock</Heading>}>
         <View style={{padding: 16, gap: 12}}>
           <Select label="Warehouse" value={wh} onChange={setWh} options={sim.WAREHOUSES.map((w) => ({label: w.name, value: w.id}))} />
           <NumberStepper label="Change in units" value={delta} min={-500} max={500} step={5} onChange={setDelta} suffix={delta === 1 ? 'unit' : 'units'} />
-          <Slider value={delta} min={-100} max={100} step={1} onValueChange={setDelta} valueText={countLabel(delta, 'unit')} />
+          <Slider accessibilityLabel="Change in units" value={delta} min={-100} max={100} step={1} onValueChange={setDelta} valueText={countLabel(delta, 'unit')} />
           <TextField variant="outlined" label="Reason" value={reason} onChangeText={setReason} />
           <Button variant="filled" size="m" disabled={delta === 0} onPress={adjust}>Apply adjustment</Button>
         </View>
