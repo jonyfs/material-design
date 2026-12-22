@@ -91,7 +91,7 @@ export function useModalFocus(
   const dismiss = React.useRef(onDismiss);
   dismiss.current = onDismiss;
   const session = React.useRef(0);
-  const pending = React.useRef<{prev: HTMLElement; node: HTMLElement; mine: number} | null>(null);
+  const pending = React.useRef<{prev: HTMLElement; node: HTMLElement; mine: number; movedOn: boolean} | null>(null);
   React.useLayoutEffect(() => {
     const mine = ++session.current; // a later open or close makes an earlier hand-back stale
     if (!open || typeof document === 'undefined') return undefined;
@@ -160,7 +160,17 @@ export function useModalFocus(
            body. So remember where focus belongs: the effects below hand it back once after the close commit
            and once when the surface is gone (`mounted` false), and only while focus is lost (body) or still
            inside the leaving node: never taken from a control the user moved to. No timer. */
-        pending.current = {prev, node, mine};
+        const p = {prev, node, mine, movedOn: false};
+        pending.current = p;
+        /* Focus that has gone anywhere else (a dialog that the menu's item opened) is not ours to give back any more.
+           `activeElement` cannot tell at the end: it is the body for a moment while the browser moves focus for a Tab. */
+        const onFocusIn = (e: FocusEvent) => {
+          const at = e.target as Node;
+          if (pending.current === p && (at === prev || node.contains(at))) return;
+          p.movedOn = true;
+          document.removeEventListener('focusin', onFocusIn, true);
+        };
+        document.addEventListener('focusin', onFocusIn, true);
         if (!node.contains(prev)) leavingSurfaces.set(node, prev);
       }
       /* After the hand-back: removing the attribute from a focused node would drop focus to the body. */
@@ -175,6 +185,7 @@ export function useModalFocus(
       pending.current = null;
       return;
     }
+    if (p.movedOn) return;
     const a = document.activeElement;
     if (!a || a === document.body || p.node.contains(a)) p.prev.focus({preventScroll: true});
   };

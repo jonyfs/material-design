@@ -332,3 +332,32 @@ const itemOpensDialog = (dialogFirst: boolean): Story => ({
 export const ItemOpensDialog = itemOpensDialog(false);
 /** The same with the dialog rendered before the menu, so it opens before the menu has let go of focus. */
 export const ItemOpensDialogRenderedFirst = itemOpensDialog(true);
+
+/**
+ * While the browser moves focus for a Tab, nothing has it for a moment. A leaving menu that unmounts just then must not
+ * give focus to its trigger, behind the dialog that its item opened.
+ */
+export const UnmountKeepsFocusInDialog: Story = {
+  ...itemOpensDialog(false),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', {name: /Edit/})).toHaveFocus());
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Enter}');
+      const cancel = await canvas.findByRole('button', {name: 'Cancel'});
+      await waitFor(() => expect(cancel).toHaveFocus());
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      cancel.blur();
+      hold.release();
+      await waitFor(() => expect(canvas.queryByRole('menu', {hidden: true})).toBeNull());
+      await expect(trigger).not.toHaveFocus();
+      cancel.focus();
+    } finally {
+      hold.restore();
+    }
+  },
+};

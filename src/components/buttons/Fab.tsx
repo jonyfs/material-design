@@ -25,6 +25,8 @@ import {useFabTravel} from './useFabTravel';
  * movements. The accessible name is the same in both states.
  */
 export interface FabProps {
+  /** The pressable element, for example to give it focus. */
+  ref?: React.Ref<React.ComponentRef<typeof View>>;
   variant?: 'surface' | 'primary' | 'secondary' | 'tertiary';
   size?: 'small' | 'medium' | 'large';
   icon?: React.ReactNode;
