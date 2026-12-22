@@ -21,3 +21,10 @@ answer. If you want the affordance, own the height.
 
 `height` is the resting height, not a maximum. Content taller than it scrolls inside; the sheet does
 not grow to fit, because a sheet that sizes to its content stops being a predictable surface.
+
+The sheet slides in from the edge by its own laid-out height, and out the same way, also after its content has
+changed height. Reduced motion keeps the fade and drops the slide. Both variants fill and clip to their container, so
+give a `standard` sheet a parent as tall as the screen, not one as tall as its content: the sheet takes at most 92% of it.
+
+`bottomInset` is what the home indicator or the navigation bar covers, for example `useSafeAreaInsets().bottom`. It
+adds that much room below the content; the surface still reaches the edge.
