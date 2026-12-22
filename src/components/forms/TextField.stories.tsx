@@ -327,7 +327,7 @@ export const LabelTravelsEnglishInRtl: Story = {
   tags: ['!autodocs'],
   decorators: [rtlDirOnly],
   play: async ({canvasElement, step}) => {
-    for (const name of ['Filled', 'Filled icon', 'Filled lines']) await step(name, () => expectLabelFlight(canvasElement, name, `${name} twin`));
+    for (const name of Object.keys(FLIGHTS)) await step(name, () => expectLabelFlight(canvasElement, name, `${name} twin`));
   },
 };
 export const LabelTravelsTextScale2x: Story = {...LabelTravels, globals: {textScale: '2'}};
@@ -495,5 +495,51 @@ export const InputRefReturnsNode: Story = {
     await userEvent.click(canvas.getByRole('button', {name: 'Remove the field'}));
     await expect(canvas.queryByRole('textbox')).toBeNull();
     await expect(canvas.getByRole('button', {name: 'Remove the field'})).toBeVisible();
+  },
+};
+
+const NOTCHES = (['ltr', 'rtl'] as const).flatMap((page) => ['', RLM].flatMap((script) => [false, true].map((icon) => (
+  {page, script, icon, name: `${script}Label${icon ? ' with icon' : ''} in ${page}`}))));
+/**
+ * The label of an outlined field cuts the outline behind its text and 4dp a side, no more, at rest, floating, with an icon,
+ * and when its script runs against the page (web). It stays on the side where its script starts, at rest and floating.
+ */
+export const NotchFitsLabel: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <View style={{gap: 24, width: 320}}>
+      {NOTCHES.map(({page, icon, name}) => (
+        <View key={name} {...({dir: page} as object)} style={{gap: 24}}>
+          <TextField variant="outlined" label={name} leading={icon ? <Icon name="search" /> : undefined} />
+          <TextField variant="outlined" label={`${name}, up`} value="Jane" leading={icon ? <Icon name="search" /> : undefined} />
+        </View>
+      ))}
+    </View>
+  ),
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    /* From the edge where the script starts: the text, and the box of the input that it is placed in. */
+    const inset = (name: string, rtl: boolean) => {
+      const range = document.createRange();
+      range.selectNodeContents(fieldLabel(canvasElement, name));
+      const [text, box] = [range, canvas.getByRole('textbox', {name}).parentElement!].map((x) => x.getBoundingClientRect());
+      return rtl ? box!.right - text!.right : text!.left - box!.left;
+    };
+    for (const {page, script, icon, name} of NOTCHES) {
+      await step(name, async () => {
+        const rtl = script === RLM;
+        await expect(Math.abs(inset(name, rtl)), 'the resting label is at the start of its script').toBeLessThanOrEqual(0.6);
+        const label = fieldLabel(canvasElement, `${name}, up`);
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const [text, patch] = [range.getBoundingClientRect(), label.getBoundingClientRect()];
+        await expect(getComputedStyle(label).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+        await expect(Math.abs(text.left - 4 - patch.left), 'patch, left').toBeLessThanOrEqual(0.6);
+        await expect(Math.abs(patch.right - text.right - 4), 'patch, right').toBeLessThanOrEqual(0.6);
+        /* With the page the label moves out over the icon; against it there is no icon on that side, only the 4dp of the patch. */
+        const at = rtl === (page === 'rtl') ? (icon ? -36 : 0) : 4;
+        await expect(Math.abs(inset(`${name}, up`, rtl) - at), 'the floating label keeps its side').toBeLessThanOrEqual(0.6);
+      });
+    }
   },
 };

@@ -8,6 +8,7 @@ import {fieldTones, metrics} from './TextField';
 import {webProps} from '../../webStyle';
 import {selectName, typeaheadStep} from './selectA11y';
 import {leavingProps} from './leavingList';
+import {showRow} from './showRow';
 import {optionKeys, selectedIndex, duplicateValues} from './selectKeys';
 import {isDev} from '../../isDev.js';
 import {useOverlayMotion} from '../useOverlayMotion';
@@ -91,6 +92,8 @@ export function Select({
   }
   const root = React.useRef<any>(null);
   const list = React.useRef<any>(null);
+  const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const chosen = React.useRef<React.ComponentRef<typeof View>>(null);
   const uid = React.useRef('md-select-' + ++selectUid).current;
   const typed = React.useRef({text: '', at: 0});
   /* Was a button opening `menuitem`s with no menu: no arrows, no Escape, no outside close, focus left
@@ -99,6 +102,8 @@ export function Select({
   const {mounted, rise} = useOverlayMotion(open, 'hint');
   useModalFocus(open, {ref: list, onDismiss: () => setOpen(false), trap: false, mounted});
   useDismissOnBack(open, () => setOpen(false));
+  /* `useModalFocus` focuses the chosen option without scrolling, so one far down the menu had the focus out of sight. */
+  React.useLayoutEffect(() => { if (open) showRow(scroller.current, chosen.current); }, [open]);
   const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
@@ -181,7 +186,8 @@ export function Select({
       {mounted ? (
         <Animated.View ref={list} nativeID={uid} accessibilityRole={'listbox' as any} accessibilityLabel={label} {...leavingProps(!open)}
           style={[styles.menu, corner, {backgroundColor: colors.surfaceContainer}, elevation.level2, rise(-8)]}>
-          <ScrollView style={{maxHeight: 240}}>
+          {/* Device: with another field's keyboard still up, the default gives the first tap to the scroll view, not to the option. */}
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={{maxHeight: 240}}>
             {options.map((o, i) => {
               const on = i === selIdx;
               const move = roving(i);
@@ -202,6 +208,7 @@ export function Select({
                      collided. Not the index: a row keeps its identity, and its focus, when options are inserted. */
                   key={keys[i]}
                   {...move}
+                  ref={(el: any) => { move.ref(el); if (on) chosen.current = el; }}
                   /* The leaving list is still there, right after the trigger: Tab must not land in it. */
                   tabIndex={open ? move.tabIndex : -1}
                   onKeyDown={typeahead}
