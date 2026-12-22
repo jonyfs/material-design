@@ -110,7 +110,7 @@ export function Autocomplete({
   React.useLayoutEffect(() => { if (showList && byKey && hi >= 0) showRow(scroller.current, active.current); }, [showList, byKey, hi]);
   /* Where the pointer last was over the list. An option that the scrolling list brings under a pointer at rest is hovered too. */
   const pointer = React.useRef('');
-  const placeOf = (e?: {screenX?: number; screenY?: number}) => `${e?.screenX},${e?.screenY}`;
+  const placeOf = (e?: {screenX?: number; screenY?: number}) => `${Math.floor(e?.screenX ?? NaN)},${Math.floor(e?.screenY ?? NaN)}`;
   const hover = (i: number, e?: {screenX?: number; screenY?: number}) => {
     const at = placeOf(e);
     if (byKey && at === pointer.current) return;

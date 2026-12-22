@@ -552,7 +552,7 @@ export const PointerAtRestKeepsHighlight: Story = {
     /* It moves on inside the same option, which is no new hover, and comes to rest. */
     canvas.getByRole('option', {name: 'Apple 5'}).dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 50, clientY: 50, screenX: 50, screenY: 50}));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-    enter('Apple 6', 50);
+    enter('Apple 6', 50.7); // the same place: a pointer event has the fraction that a mouse event drops
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await highlighted('Apple 7');
     enter('Apple 6', 51); // the pointer moved
