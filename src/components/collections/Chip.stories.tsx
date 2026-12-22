@@ -5,6 +5,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Chip, ChipSet} from './Chip';
 import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
@@ -128,5 +129,33 @@ export const TextScale2x: Story = {
     const c = within(canvasElement);
     const chip = c.getByRole('button', {name: 'Add reminder'});
     await expectGrowsWithText(chip, c.getByText('Add reminder'), 32);
+  },
+};
+
+function OddTheme({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, shape: {...theme.shape, small: 13}, state: {...theme.state, disabledContainer: 0.2, disabledContent: 0.5}}}>{children}</ThemeContext.Provider>;
+}
+/** The corners come from the theme's `shape.small` and the disabled opacities from its `state`, not from the static tokens. */
+export const ThemeShapeAndState: Story = {
+  render: () => (
+    <OddTheme>
+      <ChipSet>
+        <Chip label="Nearby" />
+        <Chip variant="input" label="Jane" onClose={() => {}} />
+        <Chip label="Closed" disabled />
+      </ChipSet>
+    </OddTheme>
+  ),
+  play: async ({canvas}) => {
+    const radius = (el: Element) => getComputedStyle(el).borderTopLeftRadius;
+    const jane = canvas.getByRole('button', {name: 'Jane'});
+    const closed = canvas.getByRole('button', {name: 'Closed'});
+    await expect(radius(canvas.getByRole('button', {name: 'Nearby'}))).toBe('13px');
+    await expect(radius(jane)).toBe('13px');
+    await expect(radius(jane.parentElement!)).toBe('13px');
+    const layers = [...closed.querySelectorAll('div')].map((n) => getComputedStyle(n));
+    await expect(layers.find((cs) => cs.opacity === '0.2')?.borderTopLeftRadius).toBe('13px');
+    await expect(layers.some((cs) => cs.opacity === '0.5')).toBe(true);
   },
 };

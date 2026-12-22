@@ -7,6 +7,7 @@ import {Icon} from '../core/Icon';
 import {withAlpha} from './TextField';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {removeName} from '../collections/chipA11y';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * Free-form tags typed into a field — skills, ingredients, email recipients.
@@ -61,6 +62,8 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
      line and aria-invalid say so, as in TextField; disabled shows no error. */
   const invalid = !disabled && (error || anyBad);
   const footer = !disabled && error && errorText ? errorText : anyBad && !disabled ? invalidText : supporting || '';
+  /* iOS has no live regions: the error is spoken there when it appears. */
+  useAnnounce(invalid ? footer : '');
   const uid = React.useMemo(() => 'chipinput-' + ++uidSeq, []);
   /* Web: the supporting line is linked to the input so it is read on focus. RN has no describedby. */
   const describedBy = footer && IS_WEB ? uid + '-sup' : undefined;
@@ -125,12 +128,14 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
           />
         ) : null}
       </View>
-      {footer || max != null ? (
-        <View style={{flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16}}>
-          <Text nativeID={uid + '-sup'} accessibilityLiveRegion={invalid ? 'polite' : undefined} style={[typescale.bodySmall, {flex: 1, color: disabled ? dim : invalid ? colors.error : colors.onSurfaceVariant}]}>{footer}</Text>
-          {max != null ? <Text aria-hidden style={[typescale.bodySmall, {color: disabled ? dim : colors.onSurfaceVariant, fontVariant: ['tabular-nums']}]}>{value.length}/{max}</Text> : null}
+      {/* The live region is mounted with the field and the text arrives later: a region that appears together with its
+          content is not announced by most screen readers. The counter stays out of it. */}
+      <View style={footer || max != null ? {flexDirection: 'row', gap: 16, marginTop: 4, marginHorizontal: 16} : null}>
+        <View accessibilityLiveRegion="polite" style={{flex: 1}}>
+          {footer ? <Text nativeID={uid + '-sup'} style={[typescale.bodySmall, {color: disabled ? dim : invalid ? colors.error : colors.onSurfaceVariant}]}>{footer}</Text> : null}
         </View>
-      ) : null}
+        {max != null ? <Text aria-hidden style={[typescale.bodySmall, {color: disabled ? dim : colors.onSurfaceVariant, fontVariant: ['tabular-nums']}]}>{value.length}/{max}</Text> : null}
+      </View>
     </View>
   );
 }
