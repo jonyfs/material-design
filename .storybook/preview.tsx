@@ -109,6 +109,7 @@ const preview: Preview = {
   // Sets each story's accessibility level from a11y-gate.json. It is an afterEach because a project's afterEach runs after
   // those of the file and the story, and right before the one of addon-a11y, which runs axe.
   afterEach: (ctx) => {
+    if (ctx.reporting.reports.some((r) => r.type === 'a11y')) throw new Error('axe ran before the accessibility gate set its level: see .storybook/a11y-gate.ts');
     const story = {id: ctx.id, title: ctx.title, manual: ctx.storyGlobals?.a11y?.manual === true};
     ctx.parameters.a11y = resolveA11y(a11yGate as Gate, story, ctx.parameters.a11y, import.meta.env.STORYBOOK_A11Y_ALL === '1');
   },
