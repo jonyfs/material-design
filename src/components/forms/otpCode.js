@@ -10,6 +10,13 @@ export function cleanCode(text, length, alphanumeric = false) {
   return (alphanumeric ? raw.replace(/[^0-9a-z]/gi, '').toUpperCase() : raw.replace(/\D/g, '')).slice(0, length);
 }
 
+/** Whether `text` is `code` with something put in, at any place, and nothing taken out: what typing or pasting without a selection gives. */
+export function isInsertion(text, code) {
+  if (text.length <= code.length) return false;
+  for (let i = 0; i <= code.length; i++) if (text.startsWith(code.slice(0, i)) && text.endsWith(code.slice(i))) return true;
+  return false;
+}
+
 /**
  * Height of the caret in the active empty cell: 24dp at the default font size, growing with the system font
  * scale up to the dense cap of 2x (the digit does the same), never below 24dp.

@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet, Animated} from '../../rn';
+import {outsideGroup} from '../buttons/groupItem';
 import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
@@ -222,7 +223,7 @@ export function Tooltip({
       ) : null}
       {typeof children === 'string' ? (
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
-      ) : children}
+      ) : outsideGroup(children)}
       {actions && actions.length ? (
         <View style={styles.actions}>
           {actions.slice(0, 2).map((a) => (

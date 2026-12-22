@@ -4,7 +4,7 @@ import {View, Text, TextInput, Pressable, StyleSheet, useWindowDimensions} from 
 import {useTheme} from '../../theme/ThemeContext';
 import {withAlpha} from './TextField';
 import {useAnnounce} from '../navigation/useAnnounce';
-import {cleanCode, caretHeight as caretHeightFor} from './otpCode.js';
+import {cleanCode, isInsertion, caretHeight as caretHeightFor} from './otpCode.js';
 
 /**
  * A one-time code — the 4–8 digits sent by SMS or email to confirm a sign-in.
@@ -29,7 +29,7 @@ export interface OTPInputProps {
   onComplete?: (code: string) => void;
   /** Accept letters too. Most codes are digits; some email codes are alphanumeric. */
   alphanumeric?: boolean;
-  /** Draw a dot instead of each character, for codes shown over someone's shoulder. */
+  /** Draw a dot instead of each character, for codes shown over someone's shoulder. A screen reader does not read them either. */
   secure?: boolean;
   error?: boolean;
   errorText?: string;
@@ -59,6 +59,9 @@ export function OTPInput({
   const clean = (t: string) => cleanCode(t, length, alphanumeric);
   const onText = (t: string) => {
     const c = clean(t);
+    /* A full code takes no more characters. The caret is not drawn in the cells, so one typed away from the end would push the
+       others along and send another code. */
+    if (c === value || (value.length === length && isInsertion(t, value))) return;
     onChangeText?.(c);
     if (c.length === length && fired.current !== c) { fired.current = c; onComplete?.(c); }
     if (c.length < length) fired.current = '';
@@ -145,12 +148,15 @@ export function OTPInput({
         onChangeText={onText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        maxLength={length}
+        /* No native maxLength, as in the single field: it would cut a pasted "123 456" before cleanCode removes the space. */
         keyboardType={alphanumeric ? 'default' : 'number-pad'}
         inputMode={alphanumeric ? 'text' : 'numeric'}
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         autoCapitalize={alphanumeric ? 'characters' : 'none'}
+        /* The dots are only drawn: without this a screen reader reads the code from the input. The keyboard and the
+           one-time-code hints above stay, and both are valid on a password field. */
+        secureTextEntry={secure}
         autoFocus={autoFocus}
         editable={!disabled}
         caretHidden

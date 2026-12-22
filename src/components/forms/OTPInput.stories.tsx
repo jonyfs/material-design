@@ -83,6 +83,43 @@ export const SingleFieldPaste: Story = {
   },
 };
 
+/** The cells take a pasted code the same way: the browser must not cut it to 6 characters before the space or dash is dropped. */
+export const CellsPaste: Story = {...SingleFieldPaste, args: {onComplete: fn()}};
+/** A digit typed after the last one changes nothing and does not complete the code again. */
+export const CellsFull: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn()},
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByLabelText(/Verification code, 6 digits/);
+    await userEvent.type(input, '1234567');
+    await expect(input).toHaveValue('123456');
+    await expect(args.onComplete).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** The caret is not drawn, so a digit typed into a full code away from its end must not push the others along and send another code. A new code over a selection still replaces it. */
+export const FullCodeStays: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn(), onChangeText: fn()},
+  render: ({onComplete, onChangeText}) => {
+    const [code, setCode] = React.useState('123456');
+    return <OTPInput value={code} onChangeText={(c) => { onChangeText?.(c); setCode(c); }} onComplete={onComplete} />;
+  },
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByLabelText<HTMLInputElement>(/Verification code, 6 digits/);
+    for (const at of [0, 3, 6]) {
+      await userEvent.type(input, '9', {initialSelectionStart: at, initialSelectionEnd: at});
+      await expect(input).toHaveValue('123456');
+    }
+    await expect(args.onChangeText).not.toHaveBeenCalled();
+    await expect(args.onComplete).not.toHaveBeenCalled();
+    input.setSelectionRange(0, 6);
+    await userEvent.paste('654 321');
+    await expect(input).toHaveValue('654321');
+    await expect(args.onComplete).toHaveBeenCalledTimes(1);
+  },
+};
+
 /** Web: the live region is in the DOM, empty, before any error text arrives; the text then arrives in that SAME node, so it is announced. */
 export const LiveRegionMounted: Story = {
   args: {error: false, errorText: 'The code is incorrect'},
@@ -151,5 +188,43 @@ export const ErrorSpokenOnIOS: Story = {
       await userEvent.type(canvas.getByRole('textbox', {name: /^Single/}), '1');
       await waitFor(() => expect(said).toEqual(['Cells code is wrong', 'Single code is wrong']));
     });
+  },
+};
+
+/**
+ * `secure` hides the code from assistive technology too, in both variants: the input is a password field, and no text, name
+ * or live region holds the digits. It is still a numeric one-time code field for the keyboard and for SMS autofill.
+ */
+export const SecureIsNotSpoken: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn()},
+  render: ({onComplete}) => {
+    const [cells, setCells] = React.useState('');
+    const [single, setSingle] = React.useState('');
+    return (
+      <View style={{gap: 16}}>
+        <OTPInput secure label="Cells" value={cells} onChangeText={setCells} onComplete={onComplete} error={cells.length === 6} errorText="The code is incorrect" />
+        <OTPInput secure variant="single" label="Single" value={single} onChangeText={setSingle} onComplete={onComplete} error={single.length === 6} errorText="The code is incorrect" />
+      </View>
+    );
+  },
+  play: async ({canvasElement, args, step}) => {
+    const canvas = within(canvasElement);
+    for (const name of ['Cells', 'Single']) {
+      await step(name, async () => {
+        const input = canvas.getByLabelText(new RegExp(`^${name}, 6 digits`));
+        await userEvent.type(input, '482915');
+        await expect(input).toHaveValue('482915');
+        await expect(args.onComplete).toHaveBeenLastCalledWith('482915');
+        await expect(input).toHaveAttribute('type', 'password');
+        await expect(input).toHaveAttribute('inputmode', 'numeric');
+        await expect(input).toHaveAttribute('autocomplete', 'one-time-code');
+      });
+    }
+    /* The label says "6 digits", so look for the digits that are only in the code. */
+    const spoken = [canvasElement.textContent, ...[...canvasElement.querySelectorAll('*')].flatMap((el) => [...el.attributes])
+      .filter((a) => /^(aria-|title$|alt$|placeholder$)/.test(a.name)).map((a) => a.value)].join(' ');
+    await expect(spoken).toContain('The code is incorrect');
+    await expect(spoken).not.toMatch(/[482915]/);
   },
 };

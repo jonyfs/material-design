@@ -12,3 +12,9 @@ export type GroupItem = {
 };
 
 export const GroupItemContext = React.createContext<GroupItem | null>(null);
+
+/** For what a surface (a dialog, a sheet, a rich tooltip) is given to show: opened from inside a group item it is not part of the
+ * row, so its buttons must not take the group's size and corners. */
+export function outsideGroup(node: React.ReactNode): React.ReactNode {
+  return node && typeof node === 'object' ? React.createElement(GroupItemContext.Provider, {value: null}, node) : node;
+}

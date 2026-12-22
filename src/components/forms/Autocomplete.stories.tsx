@@ -8,6 +8,7 @@ import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {holdExit} from '../../testing/holdExit';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {expectRowInView} from '../../testing/expectRowInView';
 import {Dialog} from '../collections/Dialog';
 
 const options = [
@@ -90,7 +91,7 @@ export const ClearButtonStateLayers: Story = {
   render: (args) => <Autocomplete {...args} onChangeText={() => {}} />,
   args: {value: 'Apple'},
   play: async ({canvasElement}) => {
-    await expectStateLayers(within(canvasElement).getByRole('button', {name: 'Clear'}), {radius: 12});
+    await expectStateLayers(within(canvasElement).getByRole('button', {name: 'Clear'}), {radius: 12, focusAfterClick: false}); // a click hands the focus to the field
   },
 };
 
@@ -288,6 +289,33 @@ export const LeavingListIsInert: Story = {
   },
 };
 
+/**
+ * Holds the timer of the delayed blur, the one timer the component sets for 120 ms, so a story does not race it. `elapse()`
+ * runs what is still waiting, as if the time had passed, and tells how many were set since the last call.
+ */
+function holdBlurTimer() {
+  const {setTimeout: set, clearTimeout: clear} = window;
+  const waiting = new Map<number, () => void>();
+  let id = -1;
+  let started = 0;
+  window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+    if (ms !== 120) return set(run, ms, ...rest);
+    started += 1;
+    waiting.set(--id, run);
+    return id;
+  }) as typeof window.setTimeout;
+  window.clearTimeout = ((t?: number) => { if (t === undefined || !waiting.delete(t)) clear(t); }) as typeof window.clearTimeout;
+  return {
+    elapse: () => {
+      const count = started;
+      started = 0;
+      for (const [key, run] of [...waiting]) { waiting.delete(key); run(); }
+      return count;
+    },
+    restore: () => { window.setTimeout = set; window.clearTimeout = clear; },
+  };
+}
+
 /** Focus that comes back to the field while the list leaves opens it for good, with the rows of the new text and no old highlight. */
 export const TypedAgainWhileLeaving: Story = {
   tags: ['!autodocs'],
@@ -296,15 +324,18 @@ export const TypedAgainWhileLeaving: Story = {
     const input = canvas.getByRole('combobox');
     await userEvent.type(input, 'ap{ArrowDown}');
     const hold = holdExit(Animated);
+    const blur = holdBlurTimer();
     try {
       await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
       await waitFor(() => expect(hold.exits).toHaveLength(1));
       await userEvent.type(input, 'b');
-      await new Promise((r) => setTimeout(r, 200)); // past the delayed blur
+      await expect(blur.elapse()).toBeGreaterThan(0); // the press on Clear did blur the field
+      await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
       await expect(canvas.getByRole('listbox')).toHaveAttribute('id', input.getAttribute('aria-controls')!);
       await expect(optionLabels(canvas)).toEqual(['Banana', 'Blueberry']);
       await expect(input).not.toHaveAttribute('aria-activedescendant');
     } finally {
+      blur.restore();
       hold.release();
       hold.restore();
     }
@@ -318,5 +349,213 @@ export const NoMatchesAnnouncedOnce: Story = {
     await userEvent.type(within(canvasElement).getByRole('combobox'), 'zzz');
     const spoken = () => [...canvasElement.querySelectorAll('[aria-live="polite"]')].filter((el) => el.textContent === 'No matches');
     await waitFor(() => expect(spoken()).toHaveLength(1));
+  },
+};
+
+/** Clear removes itself, so it gives the focus back to the field. With `minChars` 0 the whole list then shows, and stays. */
+export const ClearKeepsFocus: Story = {
+  tags: ['!autodocs'],
+  args: {minChars: 0},
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    for (const [name, press] of [
+      ['pointer', async () => { await userEvent.click(canvas.getByRole('button', {name: 'Clear'})); }],
+      ['keyboard', async () => { await userEvent.tab(); await expect(canvas.getByRole('button', {name: 'Clear'})).toHaveFocus(); await userEvent.keyboard('{Enter}'); }],
+    ] as const) {
+      await step(name, async () => {
+        await userEvent.type(input, 'ap');
+        const blur = holdBlurTimer();
+        try {
+          await press();
+          await expect(input).toHaveValue('');
+          await expect(input).toHaveFocus();
+          await expect(blur.elapse()).toBeGreaterThan(0);
+          await waitFor(() => expect(optionLabels(canvas)).toHaveLength(options.length));
+          await expect(input).toHaveAttribute('aria-expanded', 'true');
+        } finally {
+          blur.restore();
+        }
+      });
+    }
+  },
+};
+
+/** A choice and Escape close the list and leave the focus in the field, so a click there, which is no new focus, opens it again. */
+export const ClickOpensAgain: Story = {
+  tags: ['!autodocs'],
+  args: {minChars: 0},
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    const closed = async () => { await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false')); await expect(input).toHaveFocus(); };
+    await userEvent.click(input);
+    await step('after a choice', async () => {
+      await userEvent.click(await canvas.findByRole('option', {name: /Apricot/}));
+      await closed();
+      await userEvent.click(input);
+      await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
+    });
+    await step('after Escape', async () => {
+      await userEvent.keyboard('{Escape}');
+      await closed();
+      await userEvent.click(input);
+      await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
+    });
+  },
+};
+
+/** An assistive technology may focus an option before it presses it. The choice still ends with the focus in the field and the list closed. */
+export const FocusedOptionChooses: Story = {
+  tags: ['!autodocs'],
+  render: () => <Counted />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'ap');
+    const option = await canvas.findByRole('option', {name: /Apricot/});
+    option.focus();
+    option.click();
+    await waitFor(() => expect(canvas.getByRole('combobox', {name: 'Fruit, 1 picked'})).toHaveFocus());
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+  },
+};
+
+/** `onSelect` may move the focus on, for example to the next field of a form: the field does not take it back. */
+export const SelectMayMoveFocus: Story = {
+  tags: ['!autodocs'],
+  render: () => {
+    const next = React.useRef<HTMLButtonElement>(null);
+    const [text, setText] = React.useState('');
+    return (
+      <View>
+        <Autocomplete label="Fruit" options={options} value={text} onChangeText={setText} onSelect={() => next.current?.focus()} />
+        <button type="button" ref={next}>Next</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'ap');
+    await userEvent.click(await canvas.findByRole('option', {name: /Apricot/}));
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+    await expect(input).toHaveValue('Apricot');
+    await expect(canvas.getByRole('button', {name: 'Next'})).toHaveFocus();
+  },
+};
+
+/** Tab leaves the field for the next control. A list long enough to scroll is not a stop on the way: it goes away, and the focus was lost with it. */
+export const TabSkipsScrollingList: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <View>
+      <Autocomplete label="Fruit" minChars={0} maxResults={12} options={Array.from({length: 12}, (_, i) => ({label: `Apple ${i}`, value: `a${i}`}))} />
+      <button type="button">After</button>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('combobox'));
+    const list = await canvas.findByRole('listbox');
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    /* A browser makes a scroller with no other stop inside a tab stop by itself; user-event does not, so read the attribute that opts out. */
+    await expect(list).toHaveAttribute('tabindex', '-1');
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', {name: 'After'})).toHaveFocus();
+  },
+};
+
+/** A disabled field can still take focus, clicks and keys on the web: it offers nothing and chooses nothing. */
+export const DisabledOffersNothing: Story = {
+  tags: ['!autodocs'],
+  args: {disabled: true, value: 'ap'},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    input.focus();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await expect(input).toHaveValue('ap');
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+  },
+};
+
+const many: AutocompleteOption[] = Array.from({length: 12}, (_, i) => ({label: `Apple ${i + 1}`, value: `a${i + 1}`}));
+/** A field at the foot of the window, so its list hangs below the fold and there is page left to scroll. */
+const atTheFold = (Story: React.ComponentType) => <View style={{height: window.innerHeight * 2, paddingTop: window.innerHeight - 160}}><Story /></View>;
+
+/**
+ * The arrow keys keep the highlighted option in view, down to the last one and back up. Only the list scrolls, never the
+ * page. The highlight stops at the last option; from the first, Up goes back to the text.
+ */
+export const ArrowsScrollTheList: Story = {
+  tags: ['!autodocs'],
+  args: {minChars: 0, maxResults: 12, options: many},
+  decorators: [atTheFold],
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await canvas.findByRole('listbox');
+    const page = window.scrollY;
+    const press = async (key: string, label: string) => {
+      await userEvent.keyboard(key);
+      const row = canvas.getByRole('option', {selected: true});
+      await expect(row).toHaveTextContent(new RegExp(`^${label}$`));
+      await expect(input).toHaveAttribute('aria-activedescendant', row.id);
+      await expectRowInView(row, page);
+    };
+    await step('down, and once more at the last option', async () => {
+      for (const o of many) await press('{ArrowDown}', o.label);
+      await press('{ArrowDown}', 'Apple 12');
+    });
+    await step('up, and back to the text', async () => {
+      for (const o of [...many].reverse().slice(1)) await press('{ArrowUp}', o.label);
+      await userEvent.keyboard('{ArrowUp}');
+      await expect(input).not.toHaveAttribute('aria-activedescendant');
+    });
+  },
+};
+
+/** New text brings new matches, the best ones first: a list that the arrows had scrolled down starts at the top again. */
+export const TypingShowsFirstMatches: Story = {
+  tags: ['!autodocs'],
+  args: {maxResults: 12, options: many},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'a{ArrowDown>10/}');
+    const list = canvas.getByRole('listbox');
+    await waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+    await userEvent.type(input, 'p');
+    await waitFor(() => expect(list.scrollTop).toBe(0));
+  },
+};
+
+/** The list that scrolls under a pointer at rest puts another option under it, and the browser reports a hover: that must not take the highlight. */
+export const PointerAtRestKeepsHighlight: Story = {
+  tags: ['!autodocs'],
+  args: {minChars: 0, maxResults: 12, options: many},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await canvas.findByRole('listbox');
+    const enter = (label: string, at: number) => canvas.getByRole('option', {name: label}).dispatchEvent(
+      new PointerEvent('pointerenter', {pointerType: 'mouse', clientX: at, clientY: at, screenX: at, screenY: at}));
+    const highlighted = (label: string) => waitFor(() => expect(canvas.getByRole('option', {selected: true})).toHaveTextContent(new RegExp(`^${label}$`)));
+    enter('Apple 5', 40);
+    await highlighted('Apple 5');
+    /* It moves on inside the same option, which is no new hover, and comes to rest. */
+    canvas.getByRole('option', {name: 'Apple 5'}).dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 50, clientY: 50, screenX: 50, screenY: 50}));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    enter('Apple 6', 50.7); // the same place: a pointer event has the fraction that a mouse event drops
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await highlighted('Apple 7');
+    enter('Apple 6', 51); // the pointer moved
+    await highlighted('Apple 6');
   },
 };

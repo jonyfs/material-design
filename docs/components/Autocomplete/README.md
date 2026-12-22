@@ -15,7 +15,8 @@ fixed options use `Select`, which shows them all at once. Under ~4, a `Segmented
 
 **Keyboard:** ↓/↑ move the highlight, Enter commits, Escape closes and keeps the text, Tab leaves. Focus
 stays in the field the whole time — the highlight travels via `aria-activedescendant` — so typing keeps
-working while an option is highlighted.
+working while an option is highlighted. A choice, Escape and the clear button leave it there too, and a click on the
+field opens a closed list again.
 
 Matching ignores case and accents ("sao" finds "São Paulo"), ranks prefix matches above substring
 matches, and bolds the matched run so the user can see why each row is there.
@@ -25,6 +26,9 @@ and return the server's results; keep `minChars` at 2 or more so you don't query
 
 The result count is announced politely as it changes. Without it, a screen-reader user typing gets no
 signal that anything happened.
+
+On a device, give a `ScrollView` around the field `keyboardShouldPersistTaps="handled"`. With the default, that
+scroll view takes the first tap on an option to dismiss the keyboard, and nothing is chosen.
 
 Android's hardware back closes a shown list first, then the Dialog or sheet around the field. While the list
 fades out it keeps the rows it last showed, takes no press and is hidden from assistive technology.

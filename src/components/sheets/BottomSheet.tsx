@@ -2,6 +2,7 @@ import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, ScrollView, StyleSheet, Animated, useModalFocus, useReducedMotion, useWindowDimensions} from '../../rn';
+import {outsideGroup} from '../buttons/groupItem';
 import {ModalFocusRing} from '../ModalFocusRing';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
@@ -133,10 +134,10 @@ export function BottomSheet({
           {typeof header === 'string'
             /* Level 2: without one react-native-web renders an h1, a second top-level heading inside the page (#338). */
             ? <Text accessibilityRole="header" {...webProps({'aria-level': 2})} style={[typescale.titleLarge, {color: colors.onSurface}]}>{header}</Text>
-            : header}
+            : outsideGroup(header)}
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={[styles.body, {paddingBottom: 24 + bottomInset}]} {...bodyProps}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={[styles.body, {paddingBottom: 24 + bottomInset}]} {...bodyProps}>{outsideGroup(children)}</ScrollView>
       {modal ? <ModalFocusRing radius={0} corners={[corners, style]} /> : null}
     </Animated.View>
   );
