@@ -12,6 +12,8 @@ import {webAria} from '../webAria';
 import {outlineStyles} from '../outlineTone.js';
 import {missingName} from './accessibleName.js';
 import {BUTTON_SIZES} from './buttonSizes';
+import {GroupItemContext} from './groupItem';
+import {useButtonShape} from './useButtonShape';
 
 /**
  * Common button, in ascending emphasis: text, outlined, elevated, tonal, filled.
@@ -32,10 +34,15 @@ import {BUTTON_SIZES} from './buttonSizes';
  *
  * The M3 Expressive sizes are here (xs/s/m/l/xl). `s` is the 40dp baseline; `l` and `xl` are for a
  * single hero control, not for rows of buttons.
+ *
+ * The corner tightens on a spring while the button is pressed (`useButtonShape`); reduced motion makes it jump.
  */
 export interface ButtonProps {
   variant?: 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
+  /** `s` by default, or the size of the ButtonGroup around it. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner at rest: a pill, or the M3 square corner of the size. Both tighten while pressed. */
+  shape?: 'round' | 'square';
   /** Content alignment. `start` is for full-width rows where marks must form a column — an OAuth
    *  stack, a settings row. Centre is the default because a button sized to its content has nothing
    *  to align against. */
@@ -84,23 +91,12 @@ const styles = StyleSheet.create({
   label: {textAlign: 'center', flexShrink: 1, minWidth: 0} as TextStyle,
 });
 
-const CORNERS = [
-  'borderRadius', 'borderTopStartRadius', 'borderTopEndRadius', 'borderBottomStartRadius', 'borderBottomEndRadius',
-  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius',
-] as const;
-/* A caller may square some corners through `style` (SplitButton does). The layers drawn over the container carry their
-   own radius, so they take the same overrides, or a rounded tint would sit on a squared corner. */
-function cornersOf(style: object | undefined): ViewStyle {
-  const flat = (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
-  return Object.fromEntries(CORNERS.filter((k) => flat[k] !== undefined).map((k) => [k, flat[k]])) as ViewStyle;
-}
-
 export function Button({
-  variant = 'filled', size = 's', align = 'center', disabled = false, icon, trailingIcon,
+  variant = 'filled', size, shape = 'round', align = 'center', disabled = false, icon, trailingIcon,
   onPress, accessibilityLabel, minTarget, maxSlop, style, children, ...rest
 }: ButtonProps) {
   const theme = useTheme();
-  const {colors, shape, elevation, state} = theme;
+  const {colors, elevation, state} = theme;
   /* An icon-only button with no name is an unlabelled button. Types cannot require it (a migrating call site may
      pass `aria-label`), so say so in development, once per mount. From an effect, not the render body: a render
      React discards, or StrictMode's second one, must not print. An empty-string child is no name either. */
@@ -111,9 +107,9 @@ export function Button({
     warned.current = true;
     console.warn('Button: pass accessibilityLabel (or children); an icon-only button has no accessible name.');
   }, [unnamed]);
-  const s = BUTTON_SIZES[size] || BUTTON_SIZES.s;
-  const radius = shape.full;
-  const corners = cornersOf(style);
+  const groupSize = React.useContext(GroupItemContext)?.size;
+  const s = BUTTON_SIZES[size ?? groupSize ?? 's'] || BUTTON_SIZES.s;
+  const {radius, corners, box, handlers} = useButtonShape({spec: s, shape, disabled, style, handlers: rest as object});
   const minT = useMinTarget(minTarget);
   const slop = capSlop(slopFor(s.height, minT), maxSlop ?? {});
 
@@ -170,15 +166,16 @@ export function Button({
       {...webProps(webAria({disabled: disabled || undefined}))}
       hitSlop={disabled ? undefined : slop}
       {...rest}
+      {...handlers}
       style={({hovered, pressed}: PressState) => [
         styles.root,
         {
           minHeight: s.height,
           paddingHorizontal: s.paddingHorizontal,
           paddingVertical: 4, // breathing room once a long label wraps to a second line
-          borderRadius: radius,
           backgroundColor: disabled ? 'transparent' : skin.container,
         },
+        box,
         outline ? outline.root : null,
         /* M3 keeps the resting elevation while pressed; the state layer carries the press. */
         skin.shadow && !disabled ? skin.shadow : null,
@@ -209,7 +206,7 @@ export function Button({
           {outline?.layer ? <View pointerEvents="none" style={[outline.layer, corners]} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
-            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} style={corners} />
+            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} corners={corners} />
           ) : null}
           <View style={[styles.content, {gap: s.gap, opacity: disabled ? state.disabledContent : 1}]}>
             {tint(icon)}
