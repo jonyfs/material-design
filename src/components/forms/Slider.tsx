@@ -3,6 +3,9 @@ import {View, StyleSheet, PanResponder, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {isRtlElement} from '../../rtl';
+import {StateLayer} from '../StateLayer';
+import {nudgeValue, sliderActions, valueLabelText} from './sliderValue.js';
+import {HANDLE_WIDTH, HANDLE_WIDTH_ACTIVE, SliderValueLabel, useSliderStates} from './SliderHandle';
 
 /**
  * Continuous slider — active track, inactive track, and a handle you can drag.
@@ -20,7 +23,10 @@ import {isRtlElement} from '../../rtl';
  * Keyboard: arrows step, Home/End jump, PageUp/PageDown take ten steps. `role="slider"` without
  * keyboard operation is a control only a mouse can use.
  *
- * The M3 Expressive handle is a tall thin bar (4×44), not the old circular knob.
+ * The M3 Expressive handle is a tall thin bar (4×44), not the old circular knob. While pressed or keyboard-focused it
+ * narrows to 2dp and a label above it shows the value; keyboard focus also draws the theme's focus ring around it.
+ *
+ * Screen readers: the swipe up and down (increment and decrement) takes the same one-step path as the arrow keys.
  */
 export interface SliderProps {
   value?: number;
@@ -34,24 +40,28 @@ export interface SliderProps {
   accessibilityLabel?: string;
   /** Spoken value when the number alone is not enough, e.g. "40 percent" or "3 of 5 stars". */
   valueText?: string;
+  /** Text of the value label shown while the handle is pressed or focused, e.g. `(s) => formatTime(s)`. Defaults to `valueText`, else the number. */
+  formatValue?: (value: number) => string;
   style?: object;
 }
 
 const styles = StyleSheet.create({
   root: {height: 44, justifyContent: 'center', alignSelf: 'stretch'},
   track: {height: 16, borderRadius: 8, overflow: 'hidden', flexDirection: 'row', alignItems: 'center'},
-  handle: {position: 'absolute', width: 4, height: 44, borderRadius: 2},
+  handle: {position: 'absolute', height: 44, borderRadius: 2},
 });
 
 export function Slider({
   value = 0, min = 0, max = 100, step, disabled = false,
-  onValueChange, onSlidingStart, onSlidingComplete, accessibilityLabel, valueText, style,
+  onValueChange, onSlidingStart, onSlidingComplete, accessibilityLabel, valueText, formatValue, style,
 }: SliderProps) {
   const {colors, state} = useTheme();
   /* The root is 44dp: 2dp above and below reach 48dp. The press still lands on this View, so the pan handlers see it. */
   const slop = useSlop(48, 44, {y: 2});
   const [width, setWidth] = React.useState(0);
   const spoken = valueText;
+  const {pressed, focused, active, pressStart, pressEnd, keyUsed, onFocus, onBlur} = useSliderStates();
+  const handleWidth = active && !disabled ? HANDLE_WIDTH_ACTIVE : HANDLE_WIDTH;
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
 
   /* Every value the gesture needs, in a ref: PanResponder is created once, so anything it closes over
@@ -89,6 +99,7 @@ export function Slider({
       onMoveShouldSetPanResponder: () => !live.current.disabled,
       onPanResponderGrant: (e: any, g: any) => {
         gestureRtl.current = isRtlElement(e.nativeEvent?.target ?? e.currentTarget, I18nManager.isRTL);
+        pressStart();
         startX = e.nativeEvent.locationX;
         startPage = g.x0;
         last = live.current.value;
@@ -96,22 +107,22 @@ export function Slider({
         seek(startX);
       },
       onPanResponderMove: (_e: any, g: any) => seek(startX + (g.moveX - startPage)),
-      onPanResponderRelease: () => live.current.onSlidingComplete?.(last),
-      onPanResponderTerminate: () => live.current.onSlidingComplete?.(last),
+      onPanResponderRelease: () => { pressEnd(); live.current.onSlidingComplete?.(last); },
+      onPanResponderTerminate: () => { pressEnd(); live.current.onSlidingComplete?.(last); },
     });
   }, []);
 
   const nudge = (delta: number) => {
     const s = live.current;
     if (s.disabled) return;
-    const unit = s.step || (s.max - s.min) / 100;
-    const next = Math.max(s.min, Math.min(s.max, s.value + delta * unit));
+    const next = nudgeValue(s.value, delta, s.min, s.max, s.step);
     if (next !== s.value) { s.onValueChange?.(next); s.onSlidingComplete?.(next); }
   };
 
   /* `onKeyDown`/`tabIndex` are web-only and ignored on device; `focusable` is the RN half of the same
      intent. Both are passed so neither runtime is the one without keyboard access. */
   const onKeyDown = (e: any) => {
+    keyUsed();
     /* WAI-ARIA slider pattern: in RTL, Right decreases and Left increases, because "increase" means
        toward the end of the track and the end is on the left. Up/Down/Page keep their meaning. */
     const rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
@@ -129,6 +140,9 @@ export function Slider({
       /* Spread through `object` because RN's `ViewProps` does not declare the web-only `onKeyDown`
          (see above); the prop and its value reach the View exactly as before. */
       {...({onKeyDown: disabled ? undefined : onKeyDown} as object)}
+      {...sliderActions(disabled, nudge)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       tabIndex={disabled ? undefined : 0}
       focusable={!disabled}
       accessibilityRole="adjustable"
@@ -152,7 +166,13 @@ export function Slider({
         {disabled ? <View style={{position: 'absolute', top: 0, bottom: 0, start: width * pct, end: 0, backgroundColor: colors.onSurface, opacity: state.disabledContainer}} /> : null}
         <View style={{width: width * pct, height: '100%', backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}} />
       </View>
-      <View style={[styles.handle, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: Math.max(0, width * pct - 2)}]} pointerEvents="none" />
+      {disabled ? null : (
+        <SliderValueLabel show={active} center={width * pct} trackLength={width}
+          text={valueLabelText({value, min, max, step, valueText, formatValue})} />
+      )}
+      <View style={[styles.handle, {width: handleWidth, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: Math.max(0, width * pct - handleWidth / 2)}]} pointerEvents="none">
+        {disabled ? null : <StateLayer color={colors.primary} radius={2} pressed={pressed} focused={focused} />}
+      </View>
     </View>
   );
 }

@@ -29,7 +29,7 @@ export function Player() {
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{ep.show}</Text>
       </View>
       <View>
-        <Slider value={s.position} min={0} max={ep.seconds} step={1} accessibilityLabel="Playback position" onValueChange={(v) => set({position: v})} />
+        <Slider value={s.position} min={0} max={ep.seconds} step={1} accessibilityLabel="Playback position" valueText={formatTime(s.position)} onValueChange={(v) => set({position: v})} />
         <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4}}>
           <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>{formatTime(s.position)}</Text>
           <Text style={[typescale.labelMedium, {color: colors.onSurfaceVariant}]}>-{formatTime(ep.seconds - s.position)}</Text>
