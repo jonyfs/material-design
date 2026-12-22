@@ -11,6 +11,7 @@ import {Tabs, tabPanelProps} from './Tabs';
 import {narrow, narrowRtl, rtl} from './storyFrames';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
 import {palette} from '../../theme/tokens';
+import {useTheme} from '../../theme/ThemeContext';
 
 const tabs = [
   {key: 'overview', label: 'Overview'},
@@ -81,9 +82,20 @@ const longTabs = [
 export const LongLabelsNarrow: Story = {args: {tabs: longTabs}, decorators: [narrow]};
 export const LongLabelsNarrowRtl: Story = {args: {tabs: longTabs}, decorators: [narrowRtl]};
 
+function PanelText() {
+  const {colors} = useTheme();
+  return <Text style={{color: colors.onSurface}}>Panel</Text>;
+}
+
 /** Web: the selected tab publishes aria-selected, the others publish false, and each tab names its panel. */
 export const AriaSelected: Story = {
   args: {idPrefix: 'demo'},
+  render: (args) => (
+    <>
+      <Tabs {...args} />
+      <View {...(tabPanelProps('demo', 'overview') as object)}><PanelText /></View>
+    </>
+  ),
   play: async ({canvasElement}) => {
     const tabs = await within(canvasElement).findAllByRole('tab');
     await expect(tabs[0]).toHaveAttribute('aria-selected', 'true');

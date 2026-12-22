@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Text, View} from 'react-native';
 import {useTheme} from '../../theme/ThemeProvider';
 import {expect, within} from 'storybook/test';
+import {Icon} from '../core/Icon';
 import {NeonCard} from './NeonCard';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
@@ -62,6 +63,7 @@ export const OutsideFuturistTheme: Story = {
 /** An interactive card takes an explicit accessible name and a disabled state, so an icon-only card is not an unnamed button. */
 export const InteractiveNameAndDisabled: Story = {
   args: {interactive: true, onPress: () => {}, accessibilityLabel: 'Open reactor status', disabled: true},
+  render: (args) => <NeonCard {...args} style={{maxWidth: 360}}><Icon name="bolt" /></NeonCard>,
   play: async ({canvasElement}) => {
     const card = await within(canvasElement).findByRole('button', {name: 'Open reactor status'});
     await expect(card).toHaveAttribute('aria-disabled', 'true');

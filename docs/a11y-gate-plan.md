@@ -1,43 +1,67 @@
-# Accessibility gate plan
+# Accessibility gate
 
-Status: `parameters.a11y.test` is `todo` globally in `.storybook/preview.tsx`, so axe violations show in the panel but never fail CI. The project notes record 132 known failures, so flipping the global default to `error` would turn the run red. This plan raises the gate one folder at a time with a tracked allowlist, and never lowers a story to get green.
+Every story is checked with axe, and a violation fails the story test (`pnpm test-storybook`, required in CI). The
+stories that fail today are named in one list, `.storybook/a11y-gate.json`. That list may only get shorter.
 
 ## Mechanism
 
-1. Keep the global default at `todo`.
-2. A folder is "gated" when every story file in it sets `parameters: {a11y: {test: 'error'}}` in its meta, except the files on that folder's allowlist below.
-3. Each allowlisted file keeps `test: 'todo'` with a comment naming the axe rule it fails, so the debt is visible in the diff.
-4. When the last allowlisted file in a folder is fixed, delete its row. When every folder is gated, flip the global default to `error` and delete the per-file parameters.
-5. A script that lists story files per folder without `test: 'error'` (the allowlist) can be added to `scripts/check-stories.mjs` once the first folder is gated. It is not part of this change.
+- `.storybook/a11y-gate.json` has two parts:
+  - `pending`: story file, then story id, then the axe rules it fails. These stories stay on `todo`: the panel shows the
+    violations and the run stays green.
+  - `exceptions`: stories that switch off a rule or run a single rule, each for a reason written next to the story.
+- `.storybook/a11y-gate.ts` reads the list in an `afterEach` of `.storybook/preview.tsx`, just before axe runs. A story
+  that is not in `pending` runs at `error`, so **a new file or a new story is gated with no edit**, also in a file that
+  still has pending stories.
+- A story cannot relax itself. `test: 'todo'` on a gated story has no effect, and `test: 'off'`, `disable`, `context`,
+  `runOnly`, a manual check or a disabled rule that is not in `exceptions` fails the story test.
+- `scripts/a11y-gate.test.mjs` runs in `pnpm test`, so in CI. It fails when an entry names a story that does not exist,
+  and when either part has an entry that the base commit does not have. The base is the first parent of the checked-out
+  commit in CI (fetched when the checkout is shallow) and the merge base with `origin/main` on a laptop. Moving the list
+  to another path would skip that comparison, so review such a change by hand.
 
-## Order and starting point
+## Removing a pending entry
 
-Run `pnpm test-storybook` with the default flipped locally (never committed) and record the failing story ids per folder in the table. Fix in this order, smallest and most reused first:
+1. See everything a file still fails: `STORYBOOK_A11Y_ALL=1 pnpm test-storybook core/Avatar`. This gates the pending
+   stories too.
+2. Fix the violation in the component, or in the story when the story is wrong. Do not disable the rule.
+3. Delete the story's line from `.storybook/a11y-gate.json`, and the file's block when it is empty.
 
-| Order | Folder | Story files | Already `error` | Notes |
-| --- | --- | --- | --- | --- |
-| 1 | `core` | 9 | none | Base primitives, every other folder depends on them. |
-| 2 | `buttons` | 4 | none | Name and touch target rules. |
-| 3 | `forms` | 23 | PasswordField, TextField, Select | Label and name rules dominate. |
-| 4 | `navigation` | 17 | none | Landmarks, tab/tablist roles, contrast of selected states. |
-| 5 | `collections` | 17 | Banner | List roles, progress names. |
-| 6 | `sheets` | 2 | none | Dialog focus and names. |
-| 7 | `expressive` | 20 | none | Several components are being reworked elsewhere, schedule after them. |
-| 8 | `futurist` | 6 | none | Decorative contrast: expect real colour fixes. |
-| 9 | `charts` | 18 | none | Needs a text alternative per chart. |
-| 10 | `apps`, `screens`, `theme` | rest | Neobank | Gate last: they compose everything above. |
+An entry animation can cause a `color-contrast` or `aria-hidden-focus` failure that is gone a moment later. Run the
+story again before you call it a violation, and make the story wait for the animation to end.
 
-## Per-folder checklist
+A pending story cannot be renamed, because its new id is a new entry. Fix it in the same change.
 
-1. Flip the folder locally, run its stories, list failures by rule.
-2. Fix real violations in the component, not in the story.
-3. For a false positive, disable that single rule on that story with a written reason; do not set `test: 'off'`.
-4. Add `parameters: {a11y: {test: 'error'}}` to each clean file and commit one folder per pull request.
-5. Record any file left on `todo` in this document with its failing rule and an owner.
+## State on 2026-12-21
 
-## Allowlist (files still on `todo`)
+| Folder under `src` | Story files | Fully gated | Pending stories |
+| --- | --- | --- | --- |
+| `components/core` | 9 | 7 | 5 |
+| `components/buttons` | 5 | 4 | 4 |
+| `components/forms` | 23 | 20 | 8 |
+| `components/navigation` | 17 | 17 | 0 |
+| `components/collections` | 17 | 17 | 0 |
+| `components/sheets` | 2 | 2 | 0 |
+| `components/expressive` | 20 | 19 | 25 |
+| `components/futurist` | 6 | 6 | 0 |
+| `components/charts` | 18 | 18 | 0 |
+| `components (root)` | 3 | 3 | 0 |
+| `theme` | 6 | 6 | 0 |
+| `apps` | 26 | 23 | 11 |
+| `screens` | 2 | 1 | 1 |
+| Total | 154 | 143 | 54 |
 
-Filled in as each folder is gated. Empty until the first folder lands.
+## Why the pending stories fail
 
-| File | Failing rule | Owner |
+| Cause | Rule | Stories |
 | --- | --- | --- |
+| `Calendar`: a month day that shows "+N more" is named with "N events", so the shown text is not in the name | `label-content-name-mismatch` | 25 in `Calendar` |
+| `FileUpload`: the drop zone joins its label and limits with ". ", so the name is not the text it shows | `label-content-name-mismatch` | 6 in `FileUpload` |
+| `AvatarGroup`: the children of the `list` are not list items | `aria-required-children` | 3 in `Avatar`, 3 in `Ledgerline` |
+| `Card`: a static card with `accessibilityLabel` is a `div` with a label and no role | `aria-prohibited-attr` | 2 in `Card` |
+| `Autocomplete`: the `listbox` stays when there are no matches | `aria-required-children` | 1 in `Autocomplete` |
+| `ChipInput`: disabled text is at 38% and axe cannot tell it belongs to a disabled control | `color-contrast` | 1 in `ChipInput` |
+| Two navigation landmarks on a page, and at least one from a navigation component has no name | `landmark-unique` | 2 in `Homes`, 1 in `Ledgerline` |
+| `Ledgerline`: the adjust stock `BottomSheet` and its input have no name | `aria-dialog-name`, `aria-input-field-name` | 1 in `Ledgerline` |
+| `Screens`: the hourly forecast scrolls sideways and cannot take focus | `scrollable-region-focusable` | 1 in `Screens` |
+| Barber Suite: the visit rows are named with a sentence that does not contain the text they show | `label-content-name-mismatch` | 4 in `BarberSuite` |
+| `Fab` stories: the label passed by the story is not the visible text | `label-content-name-mismatch` | 4 in `Fab` |
