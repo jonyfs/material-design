@@ -3,12 +3,12 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Checkbox} from './Checkbox';
 import {expect, waitFor, within} from 'storybook/test';
-import {recordSprings} from '../../testing/recordSprings';
+import {holdSprings} from '../../testing/holdSprings';
 import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
-import {View} from '../../rn';
+import {Animated, View} from '../../rn';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 
@@ -96,7 +96,7 @@ export const MarkAppears: Story = {
   globals: {motion: 'full'},
   play: async ({canvasElement, step}) => {
     const control = await within(canvasElement).findByRole('checkbox');
-    const probe = recordSprings();
+    const probe = holdSprings(Animated);
     try {
       control.click();
       await waitFor(() => expect(probe.configs).toHaveLength(2));
@@ -124,7 +124,7 @@ export const ReducedMotionOnlyFades: Story = {
   globals: {motion: 'reduced'},
   play: async ({canvasElement}) => {
     const control = await within(canvasElement).findByRole('checkbox');
-    const probe = recordSprings();
+    const probe = holdSprings(Animated);
     try {
       control.click();
       await waitFor(() => expect(probe.configs).toHaveLength(1));
@@ -137,13 +137,13 @@ export const ReducedMotionOnlyFades: Story = {
   },
 };
 
-let mountProbe: ReturnType<typeof recordSprings>;
+let mountProbe: ReturnType<typeof holdSprings>;
 /** A control that is already on when it mounts shows its mark at rest: a list of them does not flicker in. */
 export const NoMotionOnMount: Story = {
   args: {checked: true},
   globals: {motion: 'full'},
   beforeEach: () => {
-    mountProbe = recordSprings();
+    mountProbe = holdSprings(Animated);
     return mountProbe.restore;
   },
   play: async ({canvasElement}) => {

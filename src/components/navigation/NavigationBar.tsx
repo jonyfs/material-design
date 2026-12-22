@@ -34,11 +34,11 @@ const styles = StyleSheet.create({
      its flex basis, and 4dp of inset so a long label ends at a gap instead of against its neighbour.
      Stacked labels have the full item width, so this is headroom rather than a rescue. */
   item: {flex: 1, minWidth: 0, flexDirection: 'column-reverse', justifyContent: 'flex-end', alignItems: 'center', gap: 4, paddingHorizontal: 4},
-  pill: {width: 64, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center'},
+  pill: {width: 64, height: 32, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function NavigationBar({destinations = [], activeKey, onChange, style}: NavigationBarProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const active = activeKey ?? destinations[0]?.key;
   /* Roving focus: one Tab stop for the bar, Left and Right (mirrored in RTL) move between destinations, Home and
      End jump to the ends. Focus only moves; Enter (Pressable) and Space (below) activate. */
@@ -83,8 +83,8 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
                 "Home, 3 new" does not contain it. This absolute, empty Text puts the space back ("Home 3"); it takes no room and is not
                 announced. Measured with axe 4.14: removing it brings the violation back. */}
             {d.badge ? <Text style={{position: 'absolute'}}>{' '}</Text> : null}
-            <View style={[styles.pill, on ? {backgroundColor: colors.secondaryContainer} : null]}>
-              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={16} pressed={pressed} hovered={hovered} focused={focused} />
+            <View style={[styles.pill, {borderRadius: shape.full}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
+              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
               {tintIcon(on && d.activeIcon ? d.activeIcon : d.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant, 24)}
               {d.badge ? <View style={{position: 'absolute', top: 2, end: 12}}>{d.badge}</View> : null}
             </View>
