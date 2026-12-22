@@ -86,7 +86,7 @@ export function Autocomplete({
   const [byKey, setByKey] = React.useState(true);
   /* Memoised: hovering an option sets state, and a long option list (cities, SKUs) was refiltered on every hover (#234). */
   const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
-  /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer anything. */
+  /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer or choose anything. */
   const showList = open && !disabled && value.length >= minChars;
 
   const {mounted, rise} = useOverlayMotion(showList, 'hint');
@@ -113,6 +113,7 @@ export function Autocomplete({
   };
 
   const onKeyPress = (e: KeyEvent) => {
+    if (disabled) return;
     const k = e.nativeEvent.key;
     if (k === 'ArrowDown') { e.preventDefault?.(); setOpen(true); setByKey(true); setHi((h) => Math.min(results.length - 1, h + 1)); }
     else if (k === 'ArrowUp') { e.preventDefault?.(); setByKey(true); setHi((h) => Math.max(-1, h - 1)); }

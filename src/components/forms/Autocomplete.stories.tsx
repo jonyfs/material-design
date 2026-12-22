@@ -465,7 +465,7 @@ export const TabSkipsScrollingList: Story = {
   },
 };
 
-/** A disabled field can still take focus and clicks on the web, and offers nothing. */
+/** A disabled field can still take focus, clicks and keys on the web: it offers nothing and chooses nothing. */
 export const DisabledOffersNothing: Story = {
   tags: ['!autodocs'],
   args: {disabled: true, value: 'ap'},
@@ -474,8 +474,9 @@ export const DisabledOffersNothing: Story = {
     const input = canvas.getByRole('combobox');
     await userEvent.click(input);
     input.focus();
-    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await expect(input).toHaveValue('ap');
     await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(canvas.queryByRole('listbox')).toBeNull();
   },
