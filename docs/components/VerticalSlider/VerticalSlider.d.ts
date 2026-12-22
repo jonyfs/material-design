@@ -12,6 +12,8 @@ export interface VerticalSliderProps {
   accessibilityLabel: string;
   /** Spoken value when the number alone is not enough, e.g. "40 percent". */
   valueText?: string;
+  /** Text of the value label shown while the handle is pressed or focused. Defaults to `valueText`, else the number. */
+  formatValue?: (value: number) => string;
   style?: object;
 }
 

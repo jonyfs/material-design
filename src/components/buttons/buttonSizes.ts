@@ -5,17 +5,21 @@
  * `height` is a minimum: a label that wraps, or a large system text size, grows the button. `label` names the
  * type-scale role, so a theme's own `typescale` reaches every button; the size, line height, weight and letter
  * spacing all come from it.
+ *
+ * `square` is the corner of the square shape and `pressed` the one either shape tightens to under a press, from the
+ * M3 button tokens (`ContainerShapeSquare`, `PressedContainerShape`).
  */
 export type ButtonSize = 'xs' | 's' | 'm' | 'l' | 'xl';
 type LabelRole = 'labelLarge' | 'titleMedium' | 'headlineSmall' | 'headlineLarge';
-export type ButtonSizeSpec = {height: number; paddingHorizontal: number; gap: number; icon: number; label: LabelRole};
+type CornerRole = 'small' | 'medium' | 'large' | 'extraLarge';
+export type ButtonSizeSpec = {height: number; paddingHorizontal: number; gap: number; icon: number; label: LabelRole; square: CornerRole; pressed: CornerRole};
 
 export const BUTTON_SIZES: Record<ButtonSize, ButtonSizeSpec> = {
-  xs: {height: 32, paddingHorizontal: 12, gap: 4, icon: 16, label: 'labelLarge'},
-  s: {height: 40, paddingHorizontal: 16, gap: 8, icon: 18, label: 'labelLarge'},
-  m: {height: 56, paddingHorizontal: 24, gap: 8, icon: 20, label: 'titleMedium'},
-  l: {height: 96, paddingHorizontal: 48, gap: 12, icon: 32, label: 'headlineSmall'},
-  xl: {height: 136, paddingHorizontal: 64, gap: 16, icon: 40, label: 'headlineLarge'},
+  xs: {height: 32, paddingHorizontal: 12, gap: 4, icon: 16, label: 'labelLarge', square: 'medium', pressed: 'small'},
+  s: {height: 40, paddingHorizontal: 16, gap: 8, icon: 18, label: 'labelLarge', square: 'medium', pressed: 'small'},
+  m: {height: 56, paddingHorizontal: 24, gap: 8, icon: 20, label: 'titleMedium', square: 'large', pressed: 'medium'},
+  l: {height: 96, paddingHorizontal: 48, gap: 12, icon: 32, label: 'headlineSmall', square: 'extraLarge', pressed: 'large'},
+  xl: {height: 136, paddingHorizontal: 64, gap: 16, icon: 40, label: 'headlineLarge', square: 'extraLarge', pressed: 'large'},
 };
 
 /** The chevron and side padding of SplitButton's trailing half, from the M3 split button tokens. The height is not

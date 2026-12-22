@@ -329,3 +329,34 @@ export const StandardExitIsInert: Story = {
     }
   },
 };
+
+/** In a container that does not clip, flush with the window's end edge: half way out the sheet does not make the page scroll sideways. */
+const exitKeepsPageWidth: Story['play'] = async ({canvasElement}) => {
+  const canvas = within(canvasElement);
+  const page = document.scrollingElement!;
+  const hold = holdExit(Animated);
+  try {
+    await userEvent.click(await canvas.findByRole('button', {name: 'Toggle filters'}));
+    await canvas.findByText('Content');
+    const before = page.scrollWidth;
+    canvas.getByRole('button', {name: 'Toggle filters', hidden: true}).click();
+    await waitFor(() => expect(hold.exits).toHaveLength(1));
+    await waitFor(() => expect(canvas.getByText('Content').getBoundingClientRect().right).toBeGreaterThan(page.clientWidth));
+    await expect(page.scrollWidth).toBe(before);
+  } finally {
+    hold.release();
+    hold.restore();
+  }
+};
+function Unclipped({args}: {args: React.ComponentProps<typeof SideSheet>}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <View style={{height: 480, position: 'relative', marginHorizontal: -24}}>
+      <View style={{alignItems: 'flex-start'}}><Button onPress={() => setOpen((o) => !o)}>Toggle filters</Button></View>
+      <SideSheet {...args} open={open} onDismiss={() => setOpen(false)}><ThemedText>Content</ThemedText></SideSheet>
+    </View>
+  );
+}
+const unclippedControls = {controls: {exclude: ['open', 'onDismiss', 'variant']}};
+export const ExitKeepsPageWidth: Story = {args: {variant: 'modal'}, parameters: unclippedControls, render: (args) => <Unclipped args={args} />, play: exitKeepsPageWidth};
+export const StandardExitKeepsPageWidth: Story = {...ExitKeepsPageWidth, args: {variant: 'standard'}};

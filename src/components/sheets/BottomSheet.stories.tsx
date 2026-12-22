@@ -27,6 +27,7 @@ const meta = {
     variant: {control: 'select', options: ['standard', 'modal']},
     open: {control: 'boolean'},
     height: {control: 'number'},
+    bottomInset: {control: 'number'},
   },
 } satisfies Meta<typeof BottomSheet>;
 
@@ -377,6 +378,189 @@ export const StandardExitIsInert: Story = {
       await expect(action.contains(hit())).toBe(false);
       hold.release();
       await waitFor(() => expect(canvas.queryByRole('button', {name: 'Apply'})).toBeNull());
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+const fullMotionOnly = () => {
+  (globalThis as any).__mdReducedMotion = false;
+  return () => { delete (globalThis as any).__mdReducedMotion; };
+};
+
+/** Parks every enter at `at` (0 is its first frame), the mirror of `holdExit`: under Vitest an enter otherwise jumps to its end. */
+function holdEnter(at: number) {
+  const animated = Animated as any;
+  const original = animated.timing;
+  const held: (() => void)[] = [];
+  animated.timing = (value: any, config: any) => {
+    if (config.toValue !== 1) return original(value, config);
+    return {
+      start: (done?: (r: {finished: boolean}) => void) => {
+        value.setValue(at);
+        held.push(() => { value.setValue(1); done?.({finished: true}); });
+      },
+      stop: () => {},
+      reset: () => {},
+    };
+  };
+  return {held, release: () => { for (const f of held.splice(0)) f(); }, restore: () => { animated.timing = original; }};
+}
+const translateY = (el: HTMLElement) => new DOMMatrix(getComputedStyle(el).transform).m42;
+
+const contacts = (n: number) => Array.from({length: n}, (_, i) => <ThemedText key={i}>Contact {i + 1} can view and comment on this album.</ThemedText>);
+
+/** A sheet whose content can grow while it is open. */
+function TravelDemo({args, rows = 2}: {args: React.ComponentProps<typeof BottomSheet>; rows?: number}) {
+  const [open, setOpen] = React.useState(false);
+  const [count, setCount] = React.useState(rows);
+  return (
+    <View testID="stage" style={{height: 480, position: 'relative', overflow: 'hidden'}}>
+      <Button onPress={() => setOpen((o) => !o)}>Share album</Button>
+      <BottomSheet {...args} open={open} onDismiss={() => setOpen(false)}>
+        {contacts(count)}
+        <Button variant="text" onPress={() => setCount((c) => c + 4)}>Show more</Button>
+      </BottomSheet>
+    </View>
+  );
+}
+const travelControls = {controls: {exclude: ['open', 'onDismiss']}};
+/** The animated surface: the direct parent of the scroll view that holds the content. */
+const surfaceOf = (canvasElement: HTMLElement) => {
+  let el: HTMLElement | null = within(canvasElement).getByText(/^Contact 1 can/);
+  while (el && getComputedStyle(el).borderTopLeftRadius === '0px') el = el.parentElement;
+  return el!;
+};
+
+const entersFrom = (at: number): Story['play'] => async ({canvasElement}) => {
+  const canvas = within(canvasElement);
+  const hold = holdEnter(at);
+  try {
+    (await canvas.findByText('Share album')).click();
+    await waitFor(() => expect(hold.held).toHaveLength(1));
+    const surface = surfaceOf(canvasElement);
+    await expect(surface.offsetHeight).toBeGreaterThan(100);
+    await expect(translateY(surface)).toBeCloseTo(surface.offsetHeight * (1 - at), 0);
+    if (at === 0) { // nothing of the sheet shows on the first frame
+      const stage = canvas.getByTestId('stage').getBoundingClientRect();
+      await expect(surface.getBoundingClientRect().top).toBeGreaterThanOrEqual(stage.bottom - 1);
+    }
+    hold.release();
+    await waitFor(() => expect(translateY(surface)).toBe(0));
+  } finally {
+    hold.restore();
+  }
+};
+
+/** The first frame of the enter: the sheet is exactly its own height below the edge, so nothing of it flashes. */
+export const EntersFromEdge: Story = {
+  args: {variant: 'modal', header: 'Share album'}, parameters: travelControls, beforeEach: fullMotionOnly,
+  render: (args) => <TravelDemo args={args} />, play: entersFrom(0),
+};
+/** A tall sheet travels its laid-out height, not the `height` it asked for. */
+export const TallSheetTravel: Story = {
+  args: {variant: 'modal', header: 'Share album', height: 900}, parameters: travelControls, beforeEach: fullMotionOnly,
+  render: (args) => <TravelDemo args={args} rows={14} />, play: entersFrom(0.5),
+};
+/** A standard sheet slides from the edge too, without a scrim: the page beside it still answers. */
+export const NonModalSheet: Story = {
+  args: {variant: 'standard', header: 'Share album'}, parameters: travelControls, beforeEach: fullMotionOnly,
+  render: (args) => <TravelDemo args={args} />,
+  play: async (ctx) => {
+    await entersFrom(0)!(ctx);
+    const canvas = within(ctx.canvasElement);
+    const trigger = canvas.getByRole('button', {name: 'Share album'});
+    const r = trigger.getBoundingClientRect();
+    await expect(trigger.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBe(true);
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.queryByText(/^Contact 1 can/)).toBeNull());
+  },
+};
+/** A tall standard sheet stops at 92% of its container and scrolls, as the modal one does. */
+export const TallNonModalSheet: Story = {
+  args: {variant: 'standard', header: 'Share album'}, parameters: travelControls,
+  render: (args) => <TravelDemo args={args} rows={40} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Share album'}));
+    await canvas.findByText(/^Contact 1 can/);
+    await expect(surfaceOf(canvasElement).offsetHeight).toBeLessThanOrEqual(Math.ceil(480 * 0.92));
+  },
+};
+/** Content that grows while the sheet is open does not move it off its edge, and the exit travels the new height. */
+export const ContentHeightChange: Story = {
+  args: {variant: 'modal', header: 'Share album'}, parameters: travelControls, beforeEach: fullMotionOnly,
+  render: (args) => <TravelDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByText('Share album')).click();
+    const more = await canvas.findByRole('button', {name: 'Show more'});
+    const surface = surfaceOf(canvasElement);
+    const before = surface.offsetHeight;
+    await userEvent.click(more);
+    await waitFor(() => expect(surface.offsetHeight).toBeGreaterThan(before + 40));
+    await expect(translateY(surface)).toBe(0);
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(hold.exits).toHaveLength(1));
+      await waitFor(() => expect(translateY(surface)).toBeCloseTo(surface.offsetHeight / 2, 0));
+      hold.release();
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    } finally {
+      hold.restore();
+    }
+  },
+};
+/** Reduced motion: the sheet fades in where it rests and does not travel. */
+export const ReducedMotionFades: Story = {
+  args: {variant: 'modal', header: 'Share album'}, parameters: travelControls, globals: {motion: 'reduced'},
+  render: (args) => <TravelDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hold = holdEnter(0.5);
+    try {
+      (await canvas.findByText('Share album')).click();
+      await waitFor(() => expect(hold.held).toHaveLength(1));
+      const surface = surfaceOf(canvasElement);
+      await expect(translateY(surface)).toBe(0);
+      await expect(getComputedStyle(surface).opacity).toBe('0.5');
+      hold.release();
+    } finally {
+      hold.restore();
+    }
+  },
+};
+/** `bottomInset` keeps the end of the content above a home indicator; the surface still reaches the edge. */
+export const BottomInset: Story = {
+  args: {open: true, variant: 'modal', header: 'Share album', bottomInset: 34},
+  render: (args) => (<Stage><BottomSheet {...args}><Content /></BottomSheet></Stage>),
+  play: async ({canvasElement, args}) => {
+    const canvas = within(canvasElement);
+    const surface = (await canvas.findByRole('dialog')).getBoundingClientRect();
+    const text = canvas.getByText(/^Choose how you want/).getBoundingClientRect();
+    await expect(surface.bottom - text.bottom).toBeCloseTo(24 + (args.bottomInset ?? 0), 0);
+  },
+};
+
+/** Content that arrives half way through the enter: the sheet is still half of its new height away, and lands on its edge. */
+export const ContentGrowsWhileEntering: Story = {
+  args: {variant: 'modal', header: 'Share album'}, parameters: travelControls, beforeEach: fullMotionOnly,
+  render: (args) => <TravelDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hold = holdEnter(0.5);
+    try {
+      (await canvas.findByText('Share album')).click();
+      await waitFor(() => expect(hold.held).toHaveLength(1));
+      const surface = surfaceOf(canvasElement);
+      const before = surface.offsetHeight;
+      canvas.getByRole('button', {name: 'Show more'}).click();
+      await waitFor(() => expect(surface.offsetHeight).toBeGreaterThan(before + 40));
+      await waitFor(() => expect(translateY(surface)).toBeCloseTo(surface.offsetHeight / 2, 0));
+      hold.release();
+      await waitFor(() => expect(translateY(surface)).toBe(0));
     } finally {
       hold.restore();
     }

@@ -3,7 +3,7 @@ import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated} from 'react-native';
 import {expect, waitFor, within} from 'storybook/test';
-import {recordSprings} from '../../testing/recordSprings';
+import {holdSprings} from '../../testing/holdSprings';
 import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
 import {countAnimated, wait} from '../../testing/motionProbe';
@@ -127,7 +127,7 @@ const flickOpenAndShut = (sign: 1 | -1) => async ({canvasElement}: {canvasElemen
   const c = within(canvasElement);
   const text = await c.findByText('Swipe this row to reveal actions');
   const rest = rowLeft(c);
-  const probe = recordSprings({land: true});
+  const probe = holdSprings(Animated, 1);
   try {
     drag(text, [10, 20, 30].map((d) => d * sign)).release();
     await waitFor(() => expect(rowLeft(c) - rest).toBe(72 * sign));
