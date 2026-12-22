@@ -4,6 +4,8 @@ export interface ToggleButtonProps {
   selected?: boolean;
   variant?: 'filled' | 'elevated' | 'tonal' | 'outlined';
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner while unselected, 'round' by default; selected takes the other one. */
+  shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
   accessibilityLabel?: string;

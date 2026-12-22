@@ -1,8 +1,13 @@
-A row of connected buttons that reads as one control — use instead of loose checkboxes or radios when the options are short and mutually comparable.
+A row of buttons that belong together: 8dp apart, or with `connected` one control with a 2dp gap.
 
 ```tsx
-<ButtonGroup items={['Day', 'Week', 'Month']} selected={[1]} onChange={setSel} />
-<ButtonGroup multiselect connected items={[{label: 'Bold', icon: <Icon name="format_bold" />}]} selected={sel} onChange={setSel} />
+<ButtonGroup connected size="m">
+  {SORTS.map((s) => <Button key={s} variant={s === sort ? 'filled' : 'tonal'} onPress={() => setSort(s)}>{s}</Button>)}
+</ButtonGroup>
 ```
 
-40dp tall. Outer corners take the full radius, inner corners the small radius; pressing an item squares it off on a fast spatial spring. Selected items fill with primary at the medium radius — that shape change is the selection cue, not just the color.
+Connected, the outer corners take the full radius and the inner ones the small radius. A press tightens the inner corners to 4dp, and a selected `ToggleButton` is full on every side. The corners follow the reading direction. A row that does not fit wraps, and each line gets its own full ends.
+
+`size` reaches every `Button` and `ToggleButton` that names none. Null children, arrays and fragments are fine. Any other child, an `IconButton` for example, keeps its own size and corners.
+
+The group holds no selection: set `variant` or `selected` on the buttons yourself.
