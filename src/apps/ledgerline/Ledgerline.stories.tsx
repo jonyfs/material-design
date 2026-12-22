@@ -203,3 +203,25 @@ export const AccountMenuDialogReturnsFocus: Story = {
     await expect(trigger).toHaveFocus();
   },
 };
+
+/** "Preferences" pushes a screen from the account menu; going back gives focus to the account button, not to the page. */
+const menuPushReturnsFocus = (device: Device, back: string): Story => ({
+  ...Live,
+  args: {device},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'Account menu'})).focus();
+    await userEvent.keyboard('{Enter}');
+    (await canvas.findByRole('menuitem', {name: 'Preferences'})).focus();
+    await userEvent.keyboard('{Enter}');
+    const close = await canvas.findByRole('button', {name: back});
+    await waitFor(() => expect(canvas.queryByRole('menu', {hidden: true})).toBeNull());
+    await userEvent.click(close);
+    await waitFor(() => expect(canvas.queryByRole('button', {name: back})).toBeNull());
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Account menu'})).toHaveFocus());
+  },
+});
+/** Compact: the detail covers the section, whose app-bar actions are hidden meanwhile. */
+export const MenuPushReturnsFocusPhone = menuPushReturnsFocus('phone', 'Back');
+/** Expanded: the detail opens in the pane, beside the section. */
+export const MenuPushReturnsFocusPane = menuPushReturnsFocus('desktop', 'Close detail');
