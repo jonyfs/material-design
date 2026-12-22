@@ -1,11 +1,11 @@
 /* The icon font has another name on a device than on the web (see core/Icon.tsx). A Text that names the web one shows the
    word "chevron_left" on a phone and looks right in Storybook, so no story catches it: only `Icon` may name the font (#353). */
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {globSync, readFileSync} = require('node:fs');
-const path = require('node:path');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {globSync, readFileSync} from 'node:fs';
+import path from 'node:path';
 
-const SRC = path.join(__dirname, '..');
+const SRC = path.join(import.meta.dirname, '..');
 const OWNER = 'components/core/Icon.tsx';
 /** A string that starts with the font's name, quoted again inside it or not. Comments may talk about the font. */
 const namesIconFont = (source) => /['"`]\s*['"]?Material Symbols/.test(source.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ''));
