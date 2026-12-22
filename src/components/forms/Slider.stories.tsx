@@ -2,7 +2,7 @@ import React from 'react';
 import {expectSliderTones} from '../../testing/expectDisabledTones';
 import {withToneProbes} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Slider} from './Slider';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -227,5 +227,45 @@ export const ValueLabelAtTheEnd: Story = {
     await user.tab();
     await waitFor(() => expect(labelOf(slider)).toHaveTextContent('Maximum volume'));
     await waitFor(() => expect(Math.abs(labelOf(slider)!.getBoundingClientRect().right - slider.getBoundingClientRect().right)).toBeLessThanOrEqual(1));
+  },
+};
+
+/** At both ends, right to left and at 200% text the label is whole: inside the track, on the page, and not cut. */
+const expectWholeLabel: Story['play'] = async ({canvas, userEvent: user}) => {
+  const slider = await canvas.findByRole('slider', {name: 'Volume'});
+  await pause(100);
+  await user.tab();
+  for (const [key, text] of [['{Home}', '0 minutes'], ['{End}', '100 minutes']] as const) {
+    await user.keyboard(key);
+    await waitFor(() => expect(labelOf(slider)).toHaveTextContent(text));
+    await waitFor(() => {
+      const label = labelOf(slider)!, words = label.firstElementChild!;
+      const [l, s] = [label.getBoundingClientRect(), slider.getBoundingClientRect()];
+      expect(l.left).toBeGreaterThanOrEqual(s.left - 1);
+      expect(l.right).toBeLessThanOrEqual(s.right + 1);
+      expect(l.top).toBeGreaterThanOrEqual(0);
+      expect(words.scrollWidth, 'the text is not cut').toBeLessThanOrEqual(words.clientWidth);
+    });
+  }
+};
+const minutes = {value: 40, formatValue: (n: number) => `${n} minutes`};
+export const ValueLabelWhole: Story = {args: minutes, decorators: [padded], play: expectWholeLabel};
+export const ValueLabelWholeRtl: Story = {args: minutes, decorators: [padded], globals: {direction: 'rtl'}, play: expectWholeLabel};
+export const ValueLabelWholeLargeText: Story = {args: minutes, decorators: [padded], globals: {textScale: '2'}, play: expectWholeLabel};
+
+const drawn = fn((n: number) => `${n}`);
+/** A drag renders the slider once for each new value, and once each for the press and the release: the label adds none. */
+export const DragRendersOncePerValue: Story = {
+  args: {value: 40, formatValue: drawn},
+  play: async ({canvas}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    await thumbSettled(slider, false);
+    drawn.mockClear();
+    await dragAcross(slider, 0.1, 0.9);
+    await waitFor(() => expect(labelOf(slider)).toBeNull());
+    await expect(slider).toHaveAttribute('aria-valuenow', '90');
+    const values = new Set(drawn.mock.calls.map(([n]) => n)).size;
+    await expect(values).toBeGreaterThanOrEqual(3);
+    await expect(drawn.mock.calls.length).toBeLessThanOrEqual(values + 2);
   },
 };

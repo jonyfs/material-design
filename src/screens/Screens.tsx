@@ -95,7 +95,7 @@ export function MusicPlayerScreen({device}: ScreenProps) {
           <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>Harbor Quartet</Text>
         </View>
         <View style={{alignSelf: 'stretch'}}>
-          <Slider value={pos} min={0} max={238} onValueChange={setPos} accessibilityLabel="Seek" />
+          <Slider value={pos} min={0} max={238} step={1} onValueChange={setPos} accessibilityLabel="Seek" valueText={fmt(pos)} />
           <View style={[row.r, {justifyContent: 'space-between'}]}>
             <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{fmt(pos)}</Text>
             <Text style={[typescale.labelSmall, {color: colors.onSurfaceVariant}]}>{fmt(238)}</Text>
