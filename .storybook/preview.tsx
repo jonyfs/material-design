@@ -39,6 +39,15 @@ function Environment({dir, scale, reduced, children}: {dir: string; scale: numbe
   );
 }
 
+/**
+ * Lets layout-driven state land before axe reads the page: `onLayout` reports after a frame, and only then does, for
+ * example, a sheet whose body overflows make it focusable. Capped, because a page that does not paint runs no frames.
+ */
+const settle = () => Promise.race([
+  new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)))),
+  new Promise<void>((resolve) => setTimeout(resolve, 500)),
+]);
+
 /** Paints the active theme's surface behind the story so contrast is judged on the real background. */
 function Surface({children, viewMode}: {children: React.ReactNode; viewMode?: string}) {
   const t: any = useTheme();
@@ -108,10 +117,11 @@ const preview: Preview = {
   },
   // Sets each story's accessibility level from a11y-gate.json. It is an afterEach because a project's afterEach runs after
   // those of the file and the story, and right before the one of addon-a11y, which runs axe.
-  afterEach: (ctx) => {
+  afterEach: async (ctx) => {
     if (ctx.reporting.reports.some((r) => r.type === 'a11y')) throw new Error('axe ran before the accessibility gate set its level: see .storybook/a11y-gate.ts');
     const story = {id: ctx.id, title: ctx.title, manual: ctx.storyGlobals?.a11y?.manual === true};
     ctx.parameters.a11y = resolveA11y(a11yGate as Gate, story, ctx.parameters.a11y, import.meta.env.STORYBOOK_A11Y_ALL === '1');
+    await settle();
   },
   // axe tells an icon ligature ("visibility") from real text only once the icon font is loaded. Without
   // this wait the a11y test races the font and reports a false label-content-name-mismatch.

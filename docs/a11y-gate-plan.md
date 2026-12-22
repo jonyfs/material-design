@@ -27,7 +27,8 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
 2. Fix the violation in the component, or in the story when the story is wrong. Do not disable the rule.
 3. Delete the story's line from `.storybook/a11y-gate.json`, and the file's block when it is empty.
 
-An entry animation can cause a `color-contrast` or `aria-hidden-focus` failure that is gone a moment later. Run the
+The preview waits two frames before axe, so that state set from `onLayout` (a sheet body that becomes focusable when it
+overflows) is in the page. An entry animation can still cause a `color-contrast` or `aria-hidden-focus` failure that is gone a moment later. Run the
 story again before you call it a violation, and make the story wait for the animation to end.
 
 A pending story cannot be renamed, because its new id is a new entry. Fix it in the same change.
