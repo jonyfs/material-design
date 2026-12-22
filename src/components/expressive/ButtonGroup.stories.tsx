@@ -194,7 +194,7 @@ const SURFACES = {
 /** A surface rendered next to its trigger inside the group is not part of the row: its buttons keep their own size and corners. */
 export const SurfaceInsideAnItem: Story = {
   args: {connected: true, size: 'l'},
-  parameters: {a11y: {test: 'off'}}, // four open surfaces at once are only for this check
+  parameters: {a11y: {config: {rules: [{id: 'aria-dialog-name', enabled: false}]}}}, // the surfaces are only here for the shape of their buttons
   render: (args) => (
     <View style={{gap: 16}}>
       {Object.entries(SURFACES).map(([name, surface]) => (
