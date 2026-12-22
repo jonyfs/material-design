@@ -48,6 +48,27 @@ export function useReducedMotion(): boolean {
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+/* Surfaces that have closed but still animate out, and where their focus went back to. */
+const leavingSurfaces = new WeakMap<HTMLElement, HTMLElement>();
+
+/**
+ * Where focus belongs when a surface opens with `el` focused. A menu item that closes its menu and opens a dialog in one
+ * press is still focused then (React puts focus back on it after the commit), but it goes away with its menu, so the
+ * dialog must hand focus to the control that opened the menu.
+ */
+function returnTarget(el: HTMLElement | null): HTMLElement | null {
+  const seen = new Set<HTMLElement>(); // two surfaces can each have opened from the other
+  let target = el;
+  let n = el;
+  while (n) {
+    const prev = seen.has(n) ? undefined : leavingSurfaces.get(n);
+    seen.add(n);
+    if (prev) target = prev;
+    n = prev ?? n.parentElement;
+  }
+  return target;
+}
+
 type ModalFocusOptions = {
   ref?: AnyRef;
   onDismiss?: (() => void) | undefined;
@@ -76,7 +97,8 @@ export function useModalFocus(
     if (!open || typeof document === 'undefined') return undefined;
     const node: HTMLElement | null | undefined = ref && ref.current;
     if (!node || typeof node.querySelectorAll !== 'function') return undefined;
-    const prev = document.activeElement as HTMLElement | null;
+    leavingSurfaces.delete(node); // opened again while it was leaving
+    const prev = returnTarget(document.activeElement as HTMLElement | null);
     /* A trapping surface is a programmatic focus target: a click on its own text then focuses the surface instead
        of dropping focus to the page body, where Tab would leave the modal and Escape would reach nobody (#227). */
     /* Only an attribute this effect added is removed in its cleanup: a caller's own tabindex stays (#338). */
@@ -139,6 +161,7 @@ export function useModalFocus(
            and once when the surface is gone (`mounted` false), and only while focus is lost (body) or still
            inside the leaving node: never taken from a control the user moved to. No timer. */
         pending.current = {prev, node, mine};
+        if (!node.contains(prev)) leavingSurfaces.set(node, prev);
       }
       /* After the hand-back: removing the attribute from a focused node would drop focus to the body. */
       if (addedTabIndex) node.removeAttribute('tabindex');
@@ -155,6 +178,11 @@ export function useModalFocus(
     const a = document.activeElement;
     if (!a || a === document.body || p.node.contains(a)) p.prev.focus({preventScroll: true});
   };
+  // In the close commit, before a surface that opens in it (rendered later) looks where focus was.
+  React.useLayoutEffect(() => {
+    if (!open && typeof document !== 'undefined') giveBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   // After the close commit: the exiting surface may have taken focus back.
   React.useEffect(() => {
     if (!open && typeof document !== 'undefined') giveBack();
@@ -163,7 +191,9 @@ export function useModalFocus(
   // The surface is gone: focus that fell to the body returns to the trigger, then the hand-back is done.
   React.useLayoutEffect(() => {
     if (!open && !mounted && typeof document !== 'undefined') {
+      const node = pending.current?.node;
       giveBack();
+      if (node) leavingSurfaces.delete(node);
       pending.current = null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

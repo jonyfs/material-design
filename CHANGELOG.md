@@ -20,6 +20,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Fixed
+- Menu, FabMenu (#353): a menu item that opens a dialog no longer loses keyboard focus to the page when that dialog closes; focus goes to the control that opened the menu.
 - NumberStepper (#353): on the web the field exposes `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext`, so a screen reader says the value with its unit ("4 pax").
 - SideSheet (#356): sliding in or out no longer makes the page scroll sideways in a container that does not clip.
 - Slider, VerticalSlider, RangeSlider: VoiceOver and TalkBack can adjust them (`increment` and `decrement` actions on one accessible element per handle, through the same step path as the arrow keys), and keyboard focus draws the theme's focus ring around the handle. Slider and VerticalSlider also show the value in a label while the handle is pressed or keyboard-focused (new `formatValue` prop; default `valueText`, else the number) and narrow the handle to the M3 2dp in those states. Not device-verified. (#353, #355)

@@ -6,6 +6,8 @@ const Ctx = React.createContext<Store<any> | null>(null);
 /**
  * True below a screen that is leaving. Its `useAppState` keeps the value it last showed, so a detail that deletes its
  * record and goes back in one press does not fade out as something else. Writing still reaches the live store.
+ * What a closure captured is as old as what is shown: a cleanup or timer that builds on state must use an updater,
+ * `set((s) => ...)`, or it undoes writes made since the screen began to leave.
  */
 export const LeavingContext = React.createContext(false);
 
