@@ -145,7 +145,7 @@ export function OTPInput({
         onChangeText={onText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        maxLength={length}
+        /* No native maxLength, as in the single field: it would cut a pasted "123 456" before cleanCode removes the space. */
         keyboardType={alphanumeric ? 'default' : 'number-pad'}
         inputMode={alphanumeric ? 'text' : 'numeric'}
         textContentType="oneTimeCode"

@@ -83,6 +83,20 @@ export const SingleFieldPaste: Story = {
   },
 };
 
+/** The cells take a pasted code the same way: the browser must not cut it to 6 characters before the space or dash is dropped. */
+export const CellsPaste: Story = {...SingleFieldPaste, args: {onComplete: fn()}};
+/** A digit typed after the last one changes nothing and does not complete the code again. */
+export const CellsFull: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn()},
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByLabelText(/Verification code, 6 digits/);
+    await userEvent.type(input, '1234567');
+    await expect(input).toHaveValue('123456');
+    await expect(args.onComplete).toHaveBeenCalledTimes(1);
+  },
+};
+
 /** Web: the live region is in the DOM, empty, before any error text arrives; the text then arrives in that SAME node, so it is announced. */
 export const LiveRegionMounted: Story = {
   args: {error: false, errorText: 'The code is incorrect'},

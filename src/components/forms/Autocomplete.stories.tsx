@@ -8,6 +8,7 @@ import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {holdExit} from '../../testing/holdExit';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {expectRowInView} from '../../testing/expectRowInView';
 import {Dialog} from '../collections/Dialog';
 
 const options = [
@@ -479,5 +480,65 @@ export const DisabledOffersNothing: Story = {
     await expect(input).toHaveValue('ap');
     await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(canvas.queryByRole('listbox')).toBeNull();
+  },
+};
+
+const many: AutocompleteOption[] = Array.from({length: 12}, (_, i) => ({label: `Apple ${i + 1}`, value: `a${i + 1}`}));
+/** A field at the foot of the window, so its list hangs below the fold and there is page left to scroll. */
+const atTheFold = (Story: React.ComponentType) => <View style={{height: window.innerHeight * 2, paddingTop: window.innerHeight - 160}}><Story /></View>;
+
+/**
+ * The arrow keys keep the highlighted option in view, down to the last one and back up. Only the list scrolls, never the
+ * page. The highlight stops at the last option; from the first, Up goes back to the text.
+ */
+export const ArrowsScrollTheList: Story = {
+  tags: ['!autodocs'],
+  args: {minChars: 0, maxResults: 12, options: many},
+  decorators: [atTheFold],
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await canvas.findByRole('listbox');
+    const page = window.scrollY;
+    const press = async (key: string, label: string) => {
+      await userEvent.keyboard(key);
+      const row = canvas.getByRole('option', {selected: true});
+      await expect(row).toHaveTextContent(new RegExp(`^${label}$`));
+      await expect(input).toHaveAttribute('aria-activedescendant', row.id);
+      await expectRowInView(row, page);
+    };
+    await step('down, and once more at the last option', async () => {
+      for (const o of many) await press('{ArrowDown}', o.label);
+      await press('{ArrowDown}', 'Apple 12');
+    });
+    await step('up, and back to the text', async () => {
+      for (const o of [...many].reverse().slice(1)) await press('{ArrowUp}', o.label);
+      await userEvent.keyboard('{ArrowUp}');
+      await expect(input).not.toHaveAttribute('aria-activedescendant');
+    });
+  },
+};
+
+/** The list that scrolls under a pointer at rest puts another option under it, and the browser reports a hover: that must not take the highlight. */
+export const PointerAtRestKeepsHighlight: Story = {
+  tags: ['!autodocs'],
+  args: {minChars: 0, maxResults: 12, options: many},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await canvas.findByRole('listbox');
+    const enter = (label: string, at: number) => canvas.getByRole('option', {name: label}).dispatchEvent(
+      new PointerEvent('pointerenter', {pointerType: 'mouse', clientX: at, clientY: at, screenX: at, screenY: at}));
+    const highlighted = (label: string) => waitFor(() => expect(canvas.getByRole('option', {selected: true})).toHaveTextContent(new RegExp(`^${label}$`)));
+    enter('Apple 5', 50);
+    await highlighted('Apple 5');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    enter('Apple 6', 50);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await highlighted('Apple 7');
+    enter('Apple 6', 51); // the pointer moved
+    await highlighted('Apple 6');
   },
 };
