@@ -258,13 +258,13 @@ export const FocusHandBack: Story = {
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
     const trigger = await canvas.findByRole('button', {name: 'Open dialog'});
-    const leaveAnd = async (duringExit: () => void | Promise<void>) => {
+    const leaveAnd = async (duringExit: () => void | Promise<void>, close: () => Promise<unknown> = () => userEvent.keyboard('{Escape}')) => {
       const hold = holdExit(Animated);
       try {
         trigger.focus();
         await userEvent.keyboard('{Enter}');
         await canvas.findByRole('dialog');
-        await userEvent.keyboard('{Escape}');
+        await close();
         await waitFor(() => expect(hold.exits).toHaveLength(1));
         await expect(canvas.getByRole('dialog', {hidden: true})).toBeInTheDocument(); // still leaving
         await duringExit();
@@ -276,6 +276,14 @@ export const FocusHandBack: Story = {
     };
     await step('focus that lands back inside the leaving surface is handed to the trigger when it unmounts', async () => {
       await leaveAnd(() => canvas.getByRole('button', {name: 'Discard draft', hidden: true}).focus());
+      await expect(trigger).toHaveFocus();
+    });
+    await step('a press on the scrim closes the dialog, and focus does not stay on the scrim or fall to the page', async () => {
+      await leaveAnd(() => {}, async () => {
+        const scrim = canvas.getByRole('dialog').previousElementSibling!.firstElementChild as HTMLElement;
+        await userEvent.click(scrim);
+        scrim.focus(); // a browser's own press focuses it, and React puts focus back there after the closing commit
+      });
       await expect(trigger).toHaveFocus();
     });
     await step('a control the user focuses during the exit keeps focus', async () => {
@@ -718,6 +726,41 @@ export const FullscreenScrollsWithInsets: Story = {
       await expect(text.height).toBeGreaterThan(box.height);
       await expect(close.getBoundingClientRect().top).toBe(top);
     });
+  },
+};
+
+function TwoDialogs() {
+  const [open, setOpen] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(1)}>Open settings</Button>
+      <Dialog open={open > 0} headline="Settings" onDismiss={() => setOpen(0)}><Button onPress={() => setOpen(2)}>Reset all</Button></Dialog>
+      <Dialog open={open > 1} headline="Reset?" onDismiss={() => setOpen(1)} actions={<Button variant="text" onPress={() => setOpen(0)}>Reset and close</Button>}>It cannot be undone.</Dialog>
+    </Stage>
+  );
+}
+/** A dialog over a dialog, and one press closes both: focus returns to the control that opened the first. */
+export const ClosingBothReturnsFocus: Story = {
+  render: () => <TwoDialogs />,
+  play: async ({canvas}) => {
+    const opener = await canvas.findByRole('button', {name: 'Open settings'});
+    opener.focus();
+    await userEvent.keyboard('{Enter}');
+    const reset = await canvas.findByRole('button', {name: 'Reset all'});
+    await waitFor(() => expect(reset).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    const both = await canvas.findByRole('button', {name: 'Reset and close'});
+    await waitFor(() => expect(both).toHaveFocus());
+    const hold = holdExit(Animated);
+    try {
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(hold.exits).toHaveLength(2));
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(opener).toHaveFocus();
   },
 };
 
