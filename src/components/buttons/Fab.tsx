@@ -1,11 +1,12 @@
 import React from 'react';
-import {Animated, I18nManager, Pressable, Text, View, StyleSheet} from '../../rn';
+import {Animated, Pressable, Text, View, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {isDev} from '../../isDev.js';
 import {textFace} from '../../theme/typeface.js';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {useOverlayMotion} from '../useOverlayMotion';
+import {useFabTravel} from './useFabTravel';
 
 /**
  * Floating action button — the one most important action on a screen.
@@ -19,8 +20,9 @@ import {useOverlayMotion} from '../useOverlayMotion';
  * `overflow: 'hidden'` on the same View cancels `shadow*` outright.
  *
  * `expanded={false}` collapses an extended FAB to its icon, for example while the content scrolls. The width changes in one
- * step, never frame by frame: the label fades out first and fades in after, sliding a little from the icon. Reduced motion
- * keeps the fade and drops the slide. The accessible name is the same in both states.
+ * step, never frame by frame: the label fades out first and fades in after, sliding a little from the icon, and the icon
+ * travels to its new place meanwhile, whichever edge the FAB is pinned to. Reduced motion keeps the fade and drops both
+ * movements. The accessible name is the same in both states.
  */
 export interface FabProps {
   variant?: 'surface' | 'primary' | 'secondary' | 'tertiary';
@@ -53,6 +55,7 @@ type IconElement = React.ReactElement<{color?: string; size?: number}>;
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
   labelBox: {flexShrink: 1, minWidth: 0},
+  probing: {display: 'none'},
 });
 
 export function Fab({
@@ -73,7 +76,8 @@ export function Fab({
   const slop = useSlop(dim, dim, {x: 4, y: 4});
 
   const {mounted, slideX} = useOverlayMotion(expanded || !icon, 'hint');
-  const extended = !!label && mounted;
+  const {slot, rtl, probing, moving, travel} = useFabTravel(expanded, !!label && !!icon);
+  const extended = !!label && !probing && (mounted || moving);
 
   const skins = {
     surface: {container: colors.surfaceContainerHigh, content: colors.primary},
@@ -118,13 +122,14 @@ export function Fab({
           <TouchTarget slop={slop} />
           <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
           <View style={{flexDirection: 'row', alignItems: 'center', gap: extended ? 12 : 0, flexShrink: 1, minWidth: 0}}>
-            {tinted}
+            {label ? <View ref={slot}><Animated.View style={extended ? travel : null}>{tinted}</Animated.View></View> : tinted}
             {/* No clamp: the extended FAB's label is content-sized like Chip's and Button's, so the
                 ellipsis can only fire spuriously. `Button` was fixed and `Fab` was missed in the same
                 pass, which is why the sweep now classifies by whether the BOX can compress rather
                 than by which file the label lives in. */}
-            {extended ? (
-              <Animated.View style={[styles.labelBox, slideX(I18nManager.isRTL ? LABEL_TRAVEL : -LABEL_TRAVEL)]}>
+            {/* Out of the layout, not unmounted, while the narrow width is measured: unmounting would cancel its fade. */}
+            {label && (extended || probing) ? (
+              <Animated.View style={[styles.labelBox, probing ? styles.probing : null, slideX(rtl ? LABEL_TRAVEL : -LABEL_TRAVEL)]}>
                 <Text style={[textFace(theme), theme.typescale.labelLarge, {color: skin.content}]}>{label}</Text>
               </Animated.View>
             ) : null}

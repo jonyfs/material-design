@@ -4,6 +4,7 @@ import {useOverlayMotion} from '../useOverlayMotion';
 import {useDismissOnBack} from '../useDismissOnBack';
 import {ModalFocusRing} from '../ModalFocusRing';
 import {useTheme} from '../../theme/ThemeContext';
+import {outsideGroup} from '../buttons/groupItem';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
@@ -111,7 +112,7 @@ export function Dialog({open = false, variant = 'basic', closeLabel = 'Close dia
       {/* Four lines at most: at a large text size a long title would push the body out of the surface. */}
       <Text nativeID={hid} numberOfLines={4} accessibilityRole={headline ? 'header' : undefined} {...webProps(headline ? {'aria-level': 2} : {})}
         style={[typescale.titleLarge, styles.title, {color: colors.onSurface}, onDismiss ? null : {paddingStart: 12}]}>{headline}</Text>
-      {actions ? <View style={styles.confirm}>{actions}</View> : null}
+      {actions ? <View style={styles.confirm}>{outsideGroup(actions)}</View> : null}
     </View>
   );
   /* One tree for both variants, so a window that crosses a breakpoint with the dialog open keeps the surface, its focus
@@ -158,11 +159,11 @@ export function Dialog({open = false, variant = 'basic', closeLabel = 'Close dia
         <ScrollView nativeID={bid} style={full ? styles.fullBody : styles.body} contentContainerStyle={full ? pad.body : undefined} {...bodyProps}>
           {typeof children === 'string'
             ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{children}</Text>
-            : children}
+            : outsideGroup(children)}
         </ScrollView>
         {actions && !full ? (
           <View style={[styles.actions, stackedActions ? {flexDirection: 'column', alignItems: 'stretch'} : null]}>
-            {actions}
+            {outsideGroup(actions)}
           </View>
         ) : null}
         <ModalFocusRing radius={full ? shape.none : shape.extraLarge} />
