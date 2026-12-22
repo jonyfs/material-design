@@ -399,11 +399,14 @@ function TaskList() {
   const [tasks] = useAppState<{tasks: {id: number; name: string}[]}>();
   return <>{tasks.tasks.map((t) => <Button key={t.id} onPress={() => nav.push({screen: 'task', title: t.name, params: {id: t.id}})}>{`Open ${t.name}`}</Button>)}<Screen label="Tasks" /></>;
 }
+type Tasks = {tasks: {id: number; name: string}[]};
+let leavingReads: (string | undefined)[] = [];
 /** Reads its record without a guard, as a detail may: it used to be gone before the record was. */
 function TaskDetail({route}: {route: {params?: Record<string, unknown>}}) {
   const nav = useAppNav();
-  const [s, set] = useAppState<{tasks: {id: number; name: string}[]}>();
+  const [s, set] = useAppState<Tasks>();
   const task = s.tasks.find((t) => t.id === route.params?.id)!;
+  leavingReads.push(task?.name);
   return (
     <>
       <Screen label={task.name} />
@@ -411,27 +414,53 @@ function TaskDetail({route}: {route: {params?: Record<string, unknown>}}) {
     </>
   );
 }
+/** Reads the store itself while it renders, so nothing keeps the record for it. */
+function DirectTaskDetail({route}: {route: {params?: Record<string, unknown>}}) {
+  const nav = useAppNav();
+  const [, set, live] = useAppState<Tasks>();
+  const task = live.getState().tasks.find((t) => t.id === route.params?.id)!;
+  return (
+    <>
+      <Screen label={task.name} />
+      <Button onPress={() => { set({tasks: []}); nav.back(); }}>Delete task</Button>
+    </>
+  );
+}
 const taskSections: AppSection[] = [{id: 'tasks', label: 'Tasks', icon: 'task', screen: TaskList}, ...sections.slice(1)];
-/** A detail that deletes its own record and goes back cannot render while it leaves: it is dropped, and the app stands. */
+const deleteTask = (check: (c: ReturnType<typeof within>) => Promise<void>): Story['play'] => async ({canvasElement}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await userEvent.click(await c.findByRole('button', {name: 'Open Water plants'}));
+  leavingReads = [];
+  const hold = holdTransition(0.9);
+  try {
+    await userEvent.click(c.getByRole('button', {name: 'Delete task'}));
+    await expect(c.getByText('Tasks screen')).toBeVisible();
+    await expect(c.queryByRole('button', {name: 'Open Water plants'})).toBeNull();
+    await check(c);
+    hold.release();
+    await waitFor(() => expect(c.queryByText('Water plants screen')).toBeNull());
+  } finally {
+    hold.restore();
+  }
+};
+const taskRender = (Detail: typeof TaskDetail) => (args: {device: Device}) => (
+  <AppFrame device={args.device}>
+    <AppShell name="Tasks" sections={taskSections} screens={{task: Detail}} initialState={{tasks: [{id: 1, name: 'Water plants'}]}} />
+  </AppFrame>
+);
+/** A detail that deletes its own record and goes back keeps showing the record while it leaves; the list below is already without it. */
 export const DeletedRecordWhileLeaving: Story = {
   args: {device: 'phone'},
-  render: (args) => (
-    <AppFrame device={args.device}>
-      <AppShell name="Tasks" sections={taskSections} screens={{task: TaskDetail}} initialState={{tasks: [{id: 1, name: 'Water plants'}]}} />
-    </AppFrame>
-  ),
-  play: async ({canvasElement}) => {
-    const c = within(canvasElement);
-    await settleLayout();
-    await userEvent.click(await c.findByRole('button', {name: 'Open Water plants'}));
-    const hold = holdTransition(0.5);
-    try {
-      await userEvent.click(c.getByRole('button', {name: 'Delete task'}));
-      await expect(c.getByText('Tasks screen')).toBeVisible();
-      await expect(c.queryByText('Water plants screen')).toBeNull();
-      hold.release();
-    } finally {
-      hold.restore();
-    }
-  },
+  render: taskRender(TaskDetail),
+  play: deleteTask(async (c) => {
+    await expect(look(layerOf(c.getByText('Water plants screen')))).toMatchObject({inert: true});
+    await expect(leavingReads).not.toContain(undefined);
+  }),
+};
+/** A leaving detail that cannot render is dropped, and the app stands. */
+export const LeavingErrorIsDropped: Story = {
+  args: {device: 'phone'},
+  render: taskRender(DirectTaskDetail),
+  play: deleteTask(async (c) => { await expect(c.queryByText('Water plants screen')).toBeNull(); }),
 };

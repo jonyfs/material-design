@@ -16,7 +16,7 @@ import {overlayTravel} from '../../components/overlayDurations.js';
 import {useDismissOnBack} from '../../components/useDismissOnBack';
 import {layout, nav, keys, validate, type AppLayout, type KeyLike, type NavAction, type NavState, type Route} from './core';
 import {activeNode, focusNode} from './focus';
-import {AppStateProvider} from './useAppState';
+import {AppStateProvider, LeavingContext} from './useAppState';
 import TransitionModule from './AppShell.transition';
 
 /* Same CommonJS interop as `core.ts`. */
@@ -151,8 +151,9 @@ function Layer({leaving = false, target, label, style, children}: {
 }
 
 /**
- * A leaving detail still renders, and the record it shows may be gone (delete, then `back()` in one press). An error
- * there drops the screen, which was on its way out; an error of the shown detail goes on to the app's own boundary.
+ * A leaving detail still renders. `useAppState` keeps what it last showed (`LeavingContext`), but a screen may read a record
+ * that is gone from somewhere else. An error there drops the screen, which was on its way out; an error of the shown
+ * detail goes on to the app's own boundary.
  */
 class LeavingGuard extends React.Component<{leaving: boolean; children: React.ReactNode}, {failed: {error: unknown} | null}> {
   override state = {failed: null as {error: unknown} | null};
@@ -297,7 +298,9 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
             style={d.leaving ? [styles.over, axis.leaving] : [styles.flex, axis.entering]}>
             {/* A leaving detail keeps seeing its own route, not the one it left for. */}
             <NavCtx.Provider value={d.leaving ? {...api, route: d.route, canGoBack: true} : api}>
-              <LeavingGuard leaving={d.leaving}><Shown route={d.route} /></LeavingGuard>
+              <LeavingContext.Provider value={d.leaving}>
+                <LeavingGuard leaving={d.leaving}><Shown route={d.route} /></LeavingGuard>
+              </LeavingContext.Provider>
             </NavCtx.Provider>
           </Layer>
         ) : null;
