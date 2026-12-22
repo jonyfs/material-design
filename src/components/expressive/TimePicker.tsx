@@ -7,7 +7,6 @@ import {dialTickAt} from './dialHit.js';
 import {normalizeTime, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
-import {shape as shapeTokens} from '../../theme/tokens.js';
 import {StateLayer} from '../StateLayer';
 import {Icon} from '../core/Icon';
 import {TouchTarget, useSlop} from '../TouchTarget';
@@ -23,7 +22,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * clamped when the field is left.
  */
 function UnitInput({value, min, max, label, onCommit}: {value: number; min: number; max: number; label: string; onCommit: (n: number) => void}) {
-  const {colors, typescale} = useTheme();
+  const {colors, typescale, shape} = useTheme();
   const [draft, setDraft] = React.useState<string | null>(null);
   const [focused, setFocused] = React.useState(false);
   const commit = () => {
@@ -43,7 +42,7 @@ function UnitInput({value, min, max, label, onCommit}: {value: number; min: numb
         focusRing={false}
         cursorColor={colors.primary}
         accessibilityLabel={label}
-        style={[{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: shapeTokens.small, fontVariant: ['tabular-nums'],
+        style={[{width: '100%', height: 72, textAlign: 'center', fontSize: 45, lineHeight: 52, borderRadius: shape.small, fontVariant: ['tabular-nums'],
           borderWidth: focused ? 2 : 0, borderColor: colors.primary,
           backgroundColor: focused ? colors.primaryContainer : colors.surfaceContainerHighest,
           color: focused ? colors.onPrimaryContainer : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]} />
@@ -86,20 +85,20 @@ export interface TimePickerProps {
 }
 
 const styles = StyleSheet.create({
-  card: {width: '100%', maxWidth: 328, padding: 24, borderRadius: shapeTokens.extraLarge, gap: 20},
+  card: {width: '100%', maxWidth: 328, padding: 24, gap: 20},
   readout: {flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch'},
-  unit: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 96, height: 80, borderRadius: shapeTokens.small, alignItems: 'center', justifyContent: 'center'},
+  unit: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 96, height: 80, alignItems: 'center', justifyContent: 'center'},
   colon: {fontSize: 56, lineHeight: 64, flexShrink: 0},
-  period: {flexShrink: 0, borderRadius: shapeTokens.small, overflow: 'hidden', borderWidth: 1},
+  period: {flexShrink: 0, overflow: 'hidden', borderWidth: 1},
   periodBtn: {width: 52, height: 48, alignItems: 'center', justifyContent: 'center'},
   /* Width follows the card (up to 256) and the ticks are placed in percent, so the dial never forces a sideways scroll on a narrow screen. */
   dial: {width: '100%', maxWidth: 256, aspectRatio: 1, borderRadius: 128, alignSelf: 'center'},
   surface: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
-  tick: {position: 'absolute', width: 40, height: 40, borderRadius: shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center'},
+  tick: {position: 'absolute', width: 40, height: 40, alignItems: 'center', justifyContent: 'center'},
 });
 
 export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period = 'AM', mode = 'dial', onChange, onCancel, onConfirm, style}: TimePickerProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, typescale, shape} = useTheme();
   const [unit, setUnit] = React.useState('hour');
   const [entry, setEntry] = React.useState(mode);
   /* Cancel and OK are 40dp text buttons, at least 48dp wide: reach 48dp tall with 4dp above and below, never sideways
@@ -131,9 +130,9 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
   const unitChip = (u: string, val: number, label: string) => (
     <Pressable onPress={() => setUnit(u)} accessibilityRole="button" accessibilityState={{selected: unit === u}} {...webProps(webAria({pressed: unit === u}))}
       accessibilityLabel={label + ', currently ' + pad(val)}
-      style={[styles.unit, {backgroundColor: unit === u ? colors.primaryContainer : colors.surfaceContainerHighest}]}>
+      style={[styles.unit, {borderRadius: shape.small, backgroundColor: unit === u ? colors.primaryContainer : colors.surfaceContainerHighest}]}>
       {({pressed, hovered, focused}: PressState) => (<>
-        <StateLayer color={unit === u ? colors.onPrimaryContainer : colors.onSurface} radius={shapeTokens.small} pressed={pressed} hovered={hovered} focused={focused} />
+        <StateLayer color={unit === u ? colors.onPrimaryContainer : colors.onSurface} radius={shape.small} pressed={pressed} hovered={hovered} focused={focused} />
         <Text style={{fontSize: 40, lineHeight: 48, color: unit === u ? colors.onPrimaryContainer : colors.onSurface}}>{pad(val)}</Text>
       </>)}
     </Pressable>
@@ -143,7 +142,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
      the accessible name is discarded and the control ends up with no name at all. `group` is a real
      role that takes one. */
   return (
-    <View style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]}
+    <View style={[styles.card, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, style]}
       /* Cast through `Role`: 'group' is in RN's `Role` union and react-native-web renders it, but not
          in the `AccessibilityRole` union this prop is typed with. The value is unchanged. */
       accessibilityRole={'group' as Role as AccessibilityRole} accessibilityLabel="Choose a time">
@@ -162,7 +161,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
             <UnitInput value={st.minute} min={0} max={59} label="Minute" onCommit={(n) => set({minute: n})} />
           </>
         )}
-        <View style={[styles.period, {borderColor: colors.outline}]}>
+        <View style={[styles.period, {borderRadius: shape.small, borderColor: colors.outline}]}>
           {['AM', 'PM'].map((p) => (
             <Pressable key={p} onPress={() => set({period: p})} accessibilityRole="button" accessibilityState={{selected: st.period === p}} {...webProps(webAria({pressed: st.period === p}))}
               style={[styles.periodBtn, st.period === p ? {backgroundColor: colors.tertiaryContainer} : null]}>
@@ -185,9 +184,9 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
             return (
               <Pressable key={v} onPress={() => set(unit === 'hour' ? {hour: v} : {minute: v})}
                 accessibilityRole="button" accessibilityState={{selected: pressedNow}} {...webProps({...webAria({pressed: pressedNow}), dataSet: {mdDialTick: '', ...(on ? {mdDialMark: ''} : {})}})} accessibilityLabel={(unit === 'hour' ? 'Hour ' : 'Minute ') + pad(v)}
-                style={[styles.tick, {left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
+                style={[styles.tick, {borderRadius: shape.largeIncreased, left: `${50 + Math.cos(a) * 39.0625}%`, top: `${50 + Math.sin(a) * 39.0625}%`, marginLeft: -20, marginTop: -20, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 {({pressed, hovered, focused}: PressState) => (<>
-                  <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shapeTokens.largeIncreased} pressed={pressed} hovered={hovered} focused={focused} />
+                  <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shape.largeIncreased} pressed={pressed} hovered={hovered} focused={focused} />
                   <Text style={{fontSize: 16, color: on ? colors.onPrimary : colors.onSurface}}>{pad(v)}</Text>
                 </>)}
               </Pressable>
