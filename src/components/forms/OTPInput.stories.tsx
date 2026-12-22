@@ -83,6 +83,43 @@ export const SingleFieldPaste: Story = {
   },
 };
 
+/** The cells take a pasted code the same way: the browser must not cut it to 6 characters before the space or dash is dropped. */
+export const CellsPaste: Story = {...SingleFieldPaste, args: {onComplete: fn()}};
+/** A digit typed after the last one changes nothing and does not complete the code again. */
+export const CellsFull: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn()},
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByLabelText(/Verification code, 6 digits/);
+    await userEvent.type(input, '1234567');
+    await expect(input).toHaveValue('123456');
+    await expect(args.onComplete).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** The caret is not drawn, so a digit typed into a full code away from its end must not push the others along and send another code. A new code over a selection still replaces it. */
+export const FullCodeStays: Story = {
+  tags: ['!autodocs'],
+  args: {onComplete: fn(), onChangeText: fn()},
+  render: ({onComplete, onChangeText}) => {
+    const [code, setCode] = React.useState('123456');
+    return <OTPInput value={code} onChangeText={(c) => { onChangeText?.(c); setCode(c); }} onComplete={onComplete} />;
+  },
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByLabelText<HTMLInputElement>(/Verification code, 6 digits/);
+    for (const at of [0, 3, 6]) {
+      await userEvent.type(input, '9', {initialSelectionStart: at, initialSelectionEnd: at});
+      await expect(input).toHaveValue('123456');
+    }
+    await expect(args.onChangeText).not.toHaveBeenCalled();
+    await expect(args.onComplete).not.toHaveBeenCalled();
+    input.setSelectionRange(0, 6);
+    await userEvent.paste('654 321');
+    await expect(input).toHaveValue('654321');
+    await expect(args.onComplete).toHaveBeenCalledTimes(1);
+  },
+};
+
 /** Web: the live region is in the DOM, empty, before any error text arrives; the text then arrives in that SAME node, so it is announced. */
 export const LiveRegionMounted: Story = {
   args: {error: false, errorText: 'The code is incorrect'},

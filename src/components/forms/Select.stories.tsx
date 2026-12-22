@@ -7,6 +7,7 @@ import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {asIOS} from '../../testing/asIOS';
 import {holdExit} from '../../testing/holdExit';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
+import {expectRowInView} from '../../testing/expectRowInView';
 import {Button} from '../buttons/Button';
 import {Dialog} from '../collections/Dialog';
 import {expectKeyboardFocusLayer, expectPointerLayers} from '../../testing/expectStateLayer';
@@ -411,5 +412,39 @@ export const ThemeTypeScaleLabel: Story = {
     };
     await expect(gap('Notched', (field) => field.top)).toBeLessThanOrEqual(0.5);
     await expect(gap('Resting', (field) => (field.top + field.bottom) / 2)).toBeLessThanOrEqual(0.5);
+  },
+};
+
+/** The menu opens with the chosen option in view, however far down it is, and the keys keep the focused one in view. */
+export const OpensOnChosenOption: Story = {
+  tags: ['!autodocs'],
+  args: {value: 's12', options: Array.from({length: 12}, (_, i) => ({label: `Service ${i + 1}`, value: `s${i + 1}`}))},
+  decorators: [(Story) => <View style={{height: 700}}><Story /></View>],
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const page = window.scrollY;
+    const focused = async (name: RegExp) => {
+      const row = canvas.getByRole('option', {name});
+      await waitFor(() => expect(row).toHaveFocus());
+      await expectRowInView(row, page);
+    };
+    await step('opened by pointer', async () => {
+      await userEvent.click(canvas.getByRole('button'));
+      await focused(/^Service 12/);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.queryByRole('listbox', {hidden: true})).toBeNull());
+    });
+    await step('opened by key, then moved', async () => {
+      await userEvent.keyboard('{ArrowDown}');
+      await focused(/^Service 12/);
+      await userEvent.keyboard('{Home}');
+      await focused(/^Service 1$/);
+      for (let i = 2; i <= 12; i++) {
+        await userEvent.keyboard('{ArrowDown}');
+        await focused(new RegExp(`^Service ${i}\\b`));
+      }
+      await userEvent.keyboard('{Home}{End}');
+      await focused(/^Service 12/);
+    });
   },
 };
