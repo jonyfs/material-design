@@ -49,7 +49,7 @@ function lockSelection(on: boolean) {
 export function VerticalDragHandle({
   value, min = 0, max = 1000, step = 16, length = 48, disabled = false, onValueChange, onDragEnd, accessibilityLabel, style,
 }: VerticalDragHandleProps) {
-  const {colors} = useTheme();
+  const {colors, state} = useTheme();
   const [pressed, setPressed] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
   const live = React.useRef({value, min, max, step, disabled, onValueChange, onDragEnd});
@@ -99,9 +99,13 @@ export function VerticalDragHandle({
       })}
       focusable={!disabled}
       accessibilityLabel={accessibilityLabel}
-      style={[styles.root, {height: Math.max(48, length)}, webStyle({cursor: disabled ? 'default' : 'col-resize', touchAction: 'none'}), disabled ? {opacity: 0.38} : null, style]}>
+      style={[styles.root, {height: Math.max(48, length)}, webStyle({cursor: disabled ? 'default' : 'col-resize', touchAction: 'none'}), style]}>
       {focused ? <View pointerEvents="none" style={[styles.ring, {borderColor: colors.secondary}]} /> : null}
-      <View style={{width: thick ? 12 : 4, height: length, borderRadius: 6, backgroundColor: pressed ? colors.primary : colors.outline}} />
+      {/* Disabled is the M3 content tone on the bar alone (#210), not a fade of the whole target. */}
+      <View style={[
+        {width: thick ? 12 : 4, height: length, borderRadius: 6, backgroundColor: pressed ? colors.primary : colors.outline},
+        disabled ? {backgroundColor: colors.onSurface, opacity: state.disabledContent} : null,
+      ]} />
     </View>
   );
 }

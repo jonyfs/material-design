@@ -5,6 +5,7 @@ import {Animated, View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {expectPointerLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {countAnimated} from '../../testing/motionProbe';
+import {accessibilityEscape} from '../../testing/accessibilityEscape';
 import {FabMenu} from './FabMenu';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {Icon} from '../core/Icon';
@@ -198,4 +199,20 @@ export const StaggeredReducedMotion: Story = {
 export const DefaultIcon: Story = {
   args: {icon: undefined, closeIcon: undefined},
   play: async ({canvas}) => { await expect(canvas.getByRole('button').textContent).toBe('add'); },
+};
+
+/** VoiceOver's escape gesture closes the open menu, as Escape does, and does nothing while it is closed. */
+export const EscapeGesture: Story = {
+  args: {onToggle: fn()},
+  render: (args) => <Live {...args} />,
+  play: async ({canvas, userEvent, args}) => {
+    const trigger = canvas.getByRole('button', {name: 'Open menu'});
+    const wrap = trigger.parentElement!;
+    await expect(accessibilityEscape(wrap)).toBe(false);
+    await userEvent.click(trigger);
+    await canvas.findByRole('menu');
+    await expect(accessibilityEscape(wrap)).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
+    await expect(args.onToggle).toHaveBeenCalledTimes(2);
+  },
 };
