@@ -1,5 +1,5 @@
 import React from 'react';
-import {Animated, View, Text, Pressable, ScrollView, StyleSheet, I18nManager, useReducedMotion} from '../../rn';
+import {Animated, View, Text, Pressable, ScrollView, StyleSheet, I18nManager, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import {tintIcon} from '../tintIcon';
@@ -79,11 +79,28 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
   const active = activeKey ?? tabs[0]?.key;
   /* The tab stop: the selected tab, or the first one when activeKey matches none. The arrows step from the focused tab (see onKeyDown). */
   const idx = tabStopIndex(tabs.map((t) => t.key), active);
-  const lay = active === undefined ? undefined : layouts[active];
+  /* No indicator when activeKey matches no tab, also when that tab was here and its measurement still is. */
+  const lay = active !== undefined && tabs[idx]?.key === active ? layouts[active] : undefined;
   const [barWidth, setBarWidth] = React.useState(0);
   const rtl = inferRtl(tabs.map((t) => layouts[t.key]?.x), I18nManager.isRTL);
   const nodes = React.useRef<Record<string, any>>({});
   const travel = lay ? indicatorTravel(tabs.map((t) => layouts[t.key]), idx, variant) : undefined;
+
+  /* On the web `onLayout` runs when a view changes size, not when it only moves: a longer label or a removed tab shifts
+     the others without a word. So when anything about the strip changes, read the measured tabs again. */
+  React.useLayoutEffect(() => {
+    if (Platform.OS !== 'web') return;
+    setLayouts((m) => {
+      let next = m;
+      for (const {key} of tabs) {
+        const node = nodes.current[key], old = m[key];
+        if (!old || typeof node?.offsetLeft !== 'number') continue;
+        const x = node.offsetLeft, width = node.offsetWidth;
+        if (x !== old.x || width !== old.width) next = {...next, [key]: {x, width}};
+      }
+      return next;
+    });
+  }, [tabs, layouts, barWidth]);
 
   const reduced = useReducedMotion();
   const scroller = React.useRef<any>(null);

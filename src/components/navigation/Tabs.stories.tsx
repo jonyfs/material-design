@@ -438,3 +438,50 @@ export const RevealsActiveTab: Story = {
   play: revealPlay,
 };
 export const RevealsActiveTabRtl: Story = {...RevealsActiveTab, decorators: [narrowRtl]};
+
+/** The strip's tabs change while it is shown: a label grows, a tab before the selected one goes, the selected one goes. */
+function Changing(args: React.ComponentProps<typeof Tabs>) {
+  const [tabs, setTabs] = React.useState(unevenTabs);
+  return (
+    <>
+      <Tabs {...args} tabs={tabs} />
+      <Button onPress={() => setTabs((t) => t.map((x) => (x.key === 'a' ? {...x, label: 'All of the conversations'} : x)))}>Longer first label</Button>
+      <Button onPress={() => setTabs((t) => t.filter((x) => x.key !== 'a'))}>Remove first</Button>
+      <Button onPress={() => setTabs((t) => t.filter((x) => x.key !== 'c'))}>Remove selected</Button>
+    </>
+  );
+}
+const followsChanges: Story['play'] = async ({canvasElement, step}) => {
+  const canvas = within(canvasElement);
+  await measured(canvasElement);
+  const under = async (name: string) => waitFor(() => {
+    const ind = canvas.getByRole('tablist').lastElementChild!, tab = canvas.getByRole('tab', {name});
+    expect(ind.getAttribute('role')).not.toBe('tab');
+    expect(Math.abs(centreX(ind) - centreX(tab))).toBeLessThan(1);
+    expect(Math.abs(ind.getBoundingClientRect().width - tab.getBoundingClientRect().width)).toBeLessThan(1);
+  });
+  await under('Archived conversations');
+  await step('a longer label before it', async () => {
+    canvas.getByRole('button', {name: 'Longer first label'}).click();
+    await canvas.findByRole('tab', {name: 'All of the conversations'});
+    await under('Archived conversations');
+  });
+  await step('a tab before it is removed', async () => {
+    canvas.getByRole('button', {name: 'Remove first'}).click();
+    await waitFor(() => expect(tabEls(canvasElement)).toHaveLength(2));
+    await under('Archived conversations');
+  });
+  await step('the selected tab is removed: no indicator, and one tab stop', async () => {
+    canvas.getByRole('button', {name: 'Remove selected'}).click();
+    await waitFor(() => expect(tabEls(canvasElement)).toHaveLength(1));
+    await expect(canvas.getByRole('tablist').lastElementChild).toHaveAttribute('role', 'tab');
+    await expect(tabEls(canvasElement)[0]).toHaveAttribute('tabindex', '0');
+  });
+};
+/** The indicator stays under its tab when the tabs around it change. */
+export const FollowsChangingTabs: Story = {
+  args: {variant: 'secondary', scrollable: true, activeKey: 'c'},
+  render: (args) => <Changing {...args} />,
+  play: followsChanges,
+};
+export const FollowsChangingTabsRtl: Story = {...FollowsChangingTabs, decorators: [narrowRtl]};
