@@ -1,5 +1,8 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect} from 'storybook/test';
+import {expect, fn, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {Icon} from '../core/Icon';
+import {IconButton} from '../buttons/IconButton';
 import {AppointmentCard} from './AppointmentCard';
 
 const meta = {
@@ -53,4 +56,23 @@ export const TwelveHourTimeFits: Story = {
 export const TwentyFourHourTimeFits: Story = {
   args: {locale: 'pt-BR'},
   play: async ({canvasElement}) => { await oneLine(canvasElement, '15:30'); },
+};
+
+/** Web: a pressable card shows the shared hover, focus and pressed layer, at the theme's opacities. */
+export const StateLayers: Story = {
+  args: {onPress: () => {}},
+  play: async ({canvas}) => expectStateLayers(canvas.getByRole('button', {name: /Maria Lopez/}), {radius: 16}),
+};
+/** The focused card is raised for its ring; a control in the trailing slot stays on top of it and still takes the press. */
+export const TrailingWhileFocused: Story = {
+  args: {onPress: fn(), trailing: <IconButton icon={<Icon name="more_vert" />} accessibilityLabel="More" onPress={() => {}} />},
+  play: async ({args, canvas, userEvent}) => {
+    const more = canvas.getByRole('button', {name: 'More'});
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', {name: /Maria Lopez/})).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('button', {name: /Maria Lopez/}).querySelector('[data-focus-ring]')).not.toBeNull());
+    const r = more.getBoundingClientRect();
+    await expect(more.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBe(true);
+    await expect(args.onPress).not.toHaveBeenCalled();
+  },
 };
