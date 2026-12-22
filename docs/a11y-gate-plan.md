@@ -8,7 +8,7 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
 - `.storybook/a11y-gate.json` has two parts:
   - `pending`: story file, then story id, then the axe rules it fails. These stories stay on `todo`: the panel shows the
     violations and the run stays green.
-  - `exceptions`: stories that switch off a rule or run a single rule, each for a reason written next to the story.
+  - `exceptions`: stories that switch off the check or a rule, or run a single rule, each for a reason written next to the story.
 - `.storybook/a11y-gate.ts` reads the list in an `afterEach` of `.storybook/preview.tsx`, just before axe runs. A story
   that is not in `pending` runs at `error`, so **a new file or a new story is gated with no edit**, also in a file that
   still has pending stories.
@@ -37,7 +37,7 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | Folder under `src` | Story files | Fully gated | Pending stories |
 | --- | --- | --- | --- |
 | `components/core` | 9 | 7 | 5 |
-| `components/buttons` | 5 | 4 | 4 |
+| `components/buttons` | 5 | 4 | 8 |
 | `components/forms` | 23 | 20 | 8 |
 | `components/navigation` | 17 | 17 | 0 |
 | `components/collections` | 17 | 17 | 0 |
@@ -49,7 +49,7 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | `theme` | 6 | 6 | 0 |
 | `apps` | 26 | 23 | 11 |
 | `screens` | 2 | 1 | 1 |
-| Total | 154 | 143 | 54 |
+| Total | 154 | 143 | 58 |
 
 ## Why the pending stories fail
 
@@ -65,4 +65,8 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | `Ledgerline`: the adjust stock `BottomSheet` and its input have no name | `aria-dialog-name`, `aria-input-field-name` | 1 in `Ledgerline` |
 | `Screens`: the hourly forecast scrolls sideways and cannot take focus | `scrollable-region-focusable` | 1 in `Screens` |
 | Barber Suite: the visit rows are named with a sentence that does not contain the text they show | `label-content-name-mismatch` | 4 in `BarberSuite` |
-| `Fab` stories: the label passed by the story is not the visible text | `label-content-name-mismatch` | 4 in `Fab` |
+| `Fab` stories: the label passed by the story is not the visible text | `label-content-name-mismatch` | 7 in `Fab` |
+| `Fab` story that freezes the collapse with the label at half opacity | `color-contrast` | 1 in `Fab` |
+
+`SurfaceInsideAnItem` in `ButtonGroup` has the check switched off, because it opens four surfaces at once. It is an
+exception, not a passing story: split it so that each surface can be checked.

@@ -21,7 +21,11 @@
       "buttons-fab--long-label-narrow": ["label-content-name-mismatch"],
       "buttons-fab--rtl": ["label-content-name-mismatch"],
       "buttons-fab--warns-once-per-mount": ["label-content-name-mismatch"],
-      "buttons-fab--warns-once-under-strict-mode": ["label-content-name-mismatch"]
+      "buttons-fab--warns-once-under-strict-mode": ["label-content-name-mismatch"],
+      "buttons-fab--icon-travels": ["label-content-name-mismatch"],
+      "buttons-fab--icon-travels-rtl": ["label-content-name-mismatch"],
+      "buttons-fab--collapse-reduced-motion": ["label-content-name-mismatch"],
+      "buttons-fab--collapse-slide-rtl": ["color-contrast"]
     },
     "src/components/core/Avatar.stories.tsx": {
       "core-avatar--group-overflow-rtl": ["aria-required-children"],
@@ -92,6 +96,9 @@
     },
     "buttons-fab--warns-once-under-strict-mode": {
       "rulesOff": ["button-name"]
+    },
+    "expressive-buttongroup--surface-inside-an-item": {
+      "off": true
     },
     "expressive-togglebutton--warns-once-under-strict-mode": {
       "rulesOff": ["button-name"]

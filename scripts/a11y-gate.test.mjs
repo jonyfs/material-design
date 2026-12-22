@@ -12,7 +12,7 @@ const gate = JSON.parse(readFileSync(LIST, 'utf8'));
 
 const sample = {
   pending: {'src/A.stories.tsx': {'a--bad': ['list']}},
-  exceptions: {'a--no-name': {rulesOff: ['button-name']}, 'a--one-rule': {runOnly: ['list']}},
+  exceptions: {'a--no-name': {rulesOff: ['button-name']}, 'a--one-rule': {runOnly: ['list']}, 'a--off': {off: true}},
 };
 const resolve = (id, a11y = {test: 'todo'}, more = {}) => resolveA11y(sample, {id, title: 'A', ...more}, a11y);
 
@@ -30,6 +30,8 @@ test('STORYBOOK_A11Y_ALL gates pending stories too', () => {
 test('a listed exception keeps its parameters', () => {
   const config = {rules: [{id: 'button-name', enabled: false}]};
   assert.deepEqual(resolve('a--no-name', {test: 'todo', config}), {test: 'error', config});
+  assert.equal(resolve('a--off', {test: 'off'}).test, 'off');
+  assert.equal(resolve('a--off').test, 'error', 'the exception does nothing once the story drops its own off');
   assert.equal(resolve('a--one-rule', {test: 'error', options: {runOnly: {type: 'rule', values: ['list']}}}).test, 'error');
 });
 test('a story cannot narrow its own check outside the exceptions list', () => {
@@ -55,6 +57,7 @@ test('weakened reports every way the lists can grow, and nothing when they shrin
   assert.equal(change((g) => { g.exceptions['a--good'] = {rulesOff: ['list']}; }), 1);
   assert.equal(change((g) => { g.exceptions['a--no-name'].rulesOff.push('list'); }), 1);
   assert.equal(change((g) => { g.exceptions['a--one-rule'].runOnly = ['region']; }), 1);
+  assert.equal(change((g) => { g.exceptions['a--one-rule'].off = true; }), 1);
 });
 
 test('every entry names an existing story, and a pending story names its rules', () => {
