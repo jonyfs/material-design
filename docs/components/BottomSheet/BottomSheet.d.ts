@@ -8,6 +8,8 @@ export interface BottomSheetProps {
   /** Optional sticky header row above the scrolling content. */
   header?: React.ReactNode;
   height?: number | string;
+  /** Space the home indicator or navigation bar covers, in dp: added below the content. */
+  bottomInset?: number;
   onDismiss?: () => void;
   style?: object;
 }

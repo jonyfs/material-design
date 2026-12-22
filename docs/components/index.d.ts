@@ -1222,12 +1222,20 @@ export declare function ElapsedTimer(props: ElapsedTimerProps): import('react').
 // ---- Dialog.d.ts
 export interface DialogProps {
   open?: boolean;
+  /** `fullscreen` fills its container, with a top bar of close, headline and `actions`. Default `basic`. */
+  variant?: 'basic' | 'fullscreen';
+  /** Basic only. */
   icon?: React.ReactNode;
   headline?: string;
   children?: React.ReactNode;
+  /** The action row; in a full-screen dialog the confirm at the end of the top bar. */
   actions?: React.ReactNode;
-  /** Stack the action row vertically when two labels would collide — a call-site decision. */
+  /** Basic only. Stack the action row vertically when two labels would collide — a call-site decision. */
   stackedActions?: boolean;
+  /** Full-screen only: accessible name of the close button, which shows when there is an `onDismiss`. Default `Close dialog`. */
+  closeLabel?: string;
+  /** Full-screen only: what the system bars cover, in dp. */
+  insets?: {top?: number; right?: number; bottom?: number; left?: number};
   onDismiss?: () => void;
   style?: object;
 }
@@ -1263,10 +1271,16 @@ export declare function LinearProgress(props: LinearProgressProps): import('reac
 export interface ListProps { children?: React.ReactNode; style?: object; }
 export interface ListItemProps {
   headline: string;
+  /** Short text above the headline, for a category or a status. */
+  overline?: string;
   supporting?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  /** Fades the content and turns `onPress` off. */
+  disabled?: boolean;
+  /** The chosen row. Announced as pressed on a pressable row, current on a static one, selected with a `role` that takes it. */
+  selected?: boolean;
   style?: object;
 }
 
@@ -2469,6 +2483,8 @@ export interface BottomSheetProps {
   /** Optional sticky header row above the scrolling content. */
   header?: React.ReactNode;
   height?: number | string;
+  /** Space the home indicator or navigation bar covers, in dp: added below the content. */
+  bottomInset?: number;
   onDismiss?: () => void;
   style?: object;
 }

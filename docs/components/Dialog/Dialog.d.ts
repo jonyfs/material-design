@@ -1,15 +1,23 @@
 export interface DialogProps {
   open?: boolean;
+  /** `fullscreen` fills its container, with a top bar of close, headline and `actions`. Default `basic`. */
+  variant?: 'basic' | 'fullscreen';
+  /** Basic only. */
   icon?: React.ReactNode;
   headline?: string;
   children?: React.ReactNode;
+  /** The action row; in a full-screen dialog the confirm at the end of the top bar. */
   actions?: React.ReactNode;
-  /** Stack the action row vertically when two labels would collide — a call-site decision. */
+  /** Basic only. Stack the action row vertically when two labels would collide — a call-site decision. */
   stackedActions?: boolean;
+  /** Full-screen only: accessible name of the close button, which shows when there is an `onDismiss`. Default `Close dialog`. */
+  closeLabel?: string;
+  /** Full-screen only: what the system bars cover, in dp. */
+  insets?: {top?: number; right?: number; bottom?: number; left?: number};
   onDismiss?: () => void;
   /** `alertdialog` for a destructive or urgent confirmation that needs an answer; `dialog` (default) otherwise. */
   role?: 'dialog' | 'alertdialog';
-  /** Names the scrim as a dismiss button for assistive technology. Without it the scrim stays hidden from it. */
+  /** Basic only. Names the scrim as a dismiss button for assistive technology. Without it the scrim stays hidden from it. */
   dismissLabel?: string;
   /** The control that receives focus on open, for example the safest action. Defaults to the first focusable element. */
   initialFocusRef?: {current: any};

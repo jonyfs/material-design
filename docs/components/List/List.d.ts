@@ -2,10 +2,16 @@
 export interface ListProps { children?: React.ReactNode; style?: object; testID?: string; accessibilityLabel?: string; }
 export interface ListItemProps {
   headline: string;
+  /** Short text above the headline, for a category or a status. */
+  overline?: string;
   supporting?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  /** Fades the content and turns `onPress` off. */
+  disabled?: boolean;
+  /** The chosen row. Announced as pressed on a pressable row, current on a static one, selected with a `role` that takes it. */
+  selected?: boolean;
   /** Accessible name. Defaults to the row's content. */
   accessibilityLabel?: string;
   /** Web alias for `accessibilityLabel`. */
