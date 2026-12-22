@@ -33,45 +33,8 @@ name, not by class. Press keys with `userEvent.keyboard('{ArrowRight}')`; react-
 real pointer and keyboard events. Check that a new assertion can fail: change the expected value once and watch
 the story go red.
 
-## Proposed CI job (not enabled)
+## CI
 
-CI files are changed by a person. Proposal for `.github/workflows/ci.yml`, next to the existing `check` job, which
-keeps its name. The job is not required at first (`continue-on-error`), so a flaky run cannot block merges.
-
-```yaml
-  storybook-tests:
-    name: storybook-tests (${{ matrix.shard }}/2)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Install the Chromium headless shell
-        run: pnpm exec playwright install --with-deps chromium --only-shell
-      - run: pnpm test-storybook --shard=${{ matrix.shard }}/2
-```
-
-The action pins above are copied from `ci.yml`. `--only-shell` skips the full Chromium build, which
-headless runs do not need. Two shards run in parallel on two runners, so each handles about half the stories (measured locally: one shard of
-about 400 stories took about 40 s, the whole suite about 50 s; browser start-up is a fixed cost, and CI runners differ).
-
-The browser download is not cached here, because `ci.yml` uses no `actions/cache` step today. Adding one (key it on the
-Playwright version, path `~/.cache/ms-playwright`) is a decision for a person, and the action must be pinned the same
-way as the others.
-
-## Making it required
-
-1. Merge the job as non-required and watch it for about two weeks of green runs on `main` and on pull requests.
-2. If it stays green, drop `continue-on-error`.
-3. A repository admin adds the new check names (`storybook-tests (1/2)`, `storybook-tests (2/2)`) to the `main`
-   ruleset, see `docs/maintainers.md`. Branch protection is not changed by any automation.
+The `storybook-tests` job in `.github/workflows/ci.yml` runs the whole suite in two shards on every pull request, and
+both shards are required on `main` (#229), so a failing story test or an accessibility violation blocks the merge.
+CI files are changed by a person.

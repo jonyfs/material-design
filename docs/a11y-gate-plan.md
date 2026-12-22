@@ -18,6 +18,7 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
   and when either part has an entry that the base commit does not have. The base is the first parent of the checked-out
   commit in CI (fetched when the checkout is shallow) and the merge base with `origin/main` on a laptop. Moving the list
   to another path would skip that comparison, so review such a change by hand.
+- Story ids come from the title, so the same test needs a literal `title` in every story file, used by that file only.
 
 ## Removing a pending entry
 
