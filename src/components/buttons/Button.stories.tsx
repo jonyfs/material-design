@@ -13,7 +13,9 @@ import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {expectOutlinedDisabledTones} from '../../testing/expectDisabledTones';
 import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 import {countAnimated} from '../../testing/motionProbe';
-import {holdSprings, radiiOf, whilePressed} from '../../testing/buttonShape';
+import {holdSprings} from '../../testing/holdSprings';
+import {recordSprings} from '../../testing/recordSprings';
+import {radiiOf, whilePressed} from '../../testing/buttonShape';
 import {findStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
@@ -579,14 +581,16 @@ export const PressStartsFromHalfHeight: Story = {
     const button = await canvas.findByRole('button');
     const height = button.offsetHeight;
     await expect(height).toBeGreaterThan(44);
-    const held = holdSprings(0.25);
+    const hold = holdSprings(Animated, 0.25);
+    const springs = recordSprings({land: true}); // over the hold: it reads the config and lets the hold place the value
     try {
       await whilePressed(button, async () => {
         await waitFor(() => expect(radiiOf(button)[0]).toBeCloseTo((12 + height / 2) / 2, 1));
-        await expect(held.springs[0]).toMatchObject({stiffness: FALLBACK_THEME.motion.spring.standardFastSpatial.stiffness, useNativeDriver: false});
+        await expect(springs.configs[0]).toMatchObject({stiffness: FALLBACK_THEME.motion.spring.standardFastSpatial.stiffness, useNativeDriver: false});
       });
     } finally {
-      held.restore();
+      springs.restore();
+      hold.restore();
     }
   },
 };
