@@ -124,3 +124,35 @@ export const StateLayersSelected: Story = {
   args: {selected: slots[2]!.start},
   play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: '10:00'}), {programmaticFocus: true}),
 };
+/** First and last times taken: Home, End and the arrows stay on the free ones. */
+export const TakenAtTheEdges: Story = {
+  args: {slots: slots.map((s, i) => ({...s, available: i > 0 && i < slots.length - 1 && i % 4 !== 3}))},
+  play: async ({canvas, userEvent}) => {
+    const time = (t: string) => canvas.getByRole('radio', {name: t});
+    await userEvent.tab();
+    await expect(time('09:30')).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(time('18:00')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(time('09:30')).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(time('18:00')).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect(time('09:30')).toHaveFocus();
+    await expect(time('09:30')).toHaveAttribute('aria-checked', 'true');
+  },
+};
+/** One free time: every arrow keeps focus there and selects it, never a taken one. */
+export const OneFreeTime: Story = {
+  args: {slots: slots.map((s, i) => ({...s, available: i === 5})), onSelect: fn()},
+  render: (args) => <TimeSlotPicker {...args} />,
+  play: async ({args, canvas, userEvent}) => {
+    const free = canvas.getByRole('radio', {name: '13:00'});
+    await userEvent.tab();
+    for (const key of ['{ArrowRight}', '{ArrowLeft}', '{ArrowDown}', '{ArrowUp}', '{Home}', '{End}']) {
+      await userEvent.keyboard(key);
+      await expect(free).toHaveFocus();
+    }
+    await expect(new Set((args.onSelect as ReturnType<typeof fn>).mock.calls.flat())).toEqual(new Set([slots[5]!.start]));
+  },
+};
