@@ -2,7 +2,7 @@ import React from 'react';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Animated, Text, Pressable} from '../../rn';
+import {Animated, Text, Pressable, View} from '../../rn';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Menu, type MenuOption} from './Menu';
@@ -297,3 +297,38 @@ export const ReopenedWhileLeaving: Story = {
     await expect(trigger).toHaveFocus();
   },
 };
+
+/** An item that closes the menu and opens a dialog in one press: when the dialog closes, focus goes to the menu's trigger, not to the page. */
+const itemOpensDialog = (dialogFirst: boolean): Story => ({
+  parameters: {controls: {exclude: ['open']}},
+  render: function Render(args) {
+    const [shown, setShown] = React.useState<'none' | 'menu' | 'dialog'>('none');
+    const close = () => setShown('none');
+    const dialog = <Dialog open={shown === 'dialog'} headline="Copy to" onDismiss={close} actions={<Button variant="text" onPress={close}>Cancel</Button>}>Choose a folder.</Dialog>;
+    return (
+      <View style={{height: 360}}>
+        {dialogFirst ? dialog : null}
+        <Button onPress={() => setShown('menu')}>Open</Button>
+        <Menu {...args} open={shown === 'menu'} onDismiss={close} onSelect={() => setShown('dialog')} />
+        {dialogFirst ? null : dialog}
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', {name: 'Open'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('menuitem', {name: /Edit/})).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    const dialog = await canvas.findByRole('dialog', {name: 'Copy to'});
+    await waitFor(() => expect(within(dialog).getByRole('button', {name: 'Cancel'})).toHaveFocus());
+    await waitFor(() => expect(canvas.queryByRole('menu', {hidden: true})).toBeNull());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(dialog.isConnected).toBe(false));
+    await expect(trigger).toHaveFocus();
+  },
+});
+export const ItemOpensDialog = itemOpensDialog(false);
+/** The same with the dialog rendered before the menu, so it opens before the menu has let go of focus. */
+export const ItemOpensDialogRenderedFirst = itemOpensDialog(true);
