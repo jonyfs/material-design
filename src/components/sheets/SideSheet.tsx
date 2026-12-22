@@ -1,6 +1,7 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {View, Text, Pressable, ScrollView, StyleSheet, Animated, I18nManager, useModalFocus} from '../../rn';
+import {outsideGroup} from '../buttons/groupItem';
 import {Icon} from '../core/Icon';
 import {ModalFocusRing} from '../ModalFocusRing';
 import {StateLayer} from '../StateLayer';
@@ -115,9 +116,9 @@ export function SideSheet({
           ) : null}
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={styles.body} {...bodyProps}>{outsideGroup(children)}</ScrollView>
       {actions ? (
-        <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{actions}</View>
+        <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{outsideGroup(actions)}</View>
       ) : null}
       {modal ? <ModalFocusRing radius={0} corners={[corners, style]} /> : null}
     </Animated.View>

@@ -7,6 +7,10 @@ import {ButtonGroup} from './ButtonGroup';
 import {ToggleButton} from './ToggleButton';
 import {Button} from '../buttons/Button';
 import {IconButton} from '../buttons/IconButton';
+import {Dialog} from '../collections/Dialog';
+import {Tooltip} from '../collections/Tooltip';
+import {BottomSheet} from '../sheets/BottomSheet';
+import {SideSheet} from '../sheets/SideSheet';
 import {Icon} from '../core/Icon';
 
 const meta = {
@@ -177,5 +181,38 @@ export const OtherChildren: Story = {
   play: async ({canvas}) => {
     await expectCorners(canvas, {Wrapped: [28, 8, 8, 28], 'Own corners': [2, 2, 2, 2]});
     await expect(canvas.getByRole('button', {name: 'More'}).offsetWidth).toBe(40);
+  },
+};
+
+const SURFACES = {
+  dialog: (content: React.ReactNode) => <Dialog open headline="Delete?" actions={content}>It cannot be undone.</Dialog>,
+  'side sheet': (content: React.ReactNode) => <SideSheet open headline="Filters" actions={content} />,
+  'bottom sheet': (content: React.ReactNode) => <BottomSheet open accessibilityLabel="Options">{content}</BottomSheet>,
+  tooltip: (content: React.ReactNode) => <Tooltip open variant="rich">{content}</Tooltip>,
+};
+
+/** A surface rendered next to its trigger inside the group is not part of the row: its buttons keep their own size and corners. */
+export const SurfaceInsideAnItem: Story = {
+  args: {connected: true, size: 'l'},
+  parameters: {a11y: {test: 'off'}}, // four open surfaces at once are only for this check
+  render: (args) => (
+    <View style={{gap: 16}}>
+      {Object.entries(SURFACES).map(([name, surface]) => (
+        <View key={name} style={{height: 320, width: 480}}>
+          <ButtonGroup {...args}>
+            <View><Button variant="tonal">{`Open ${name}`}</Button>{surface(<Button variant="text">{`In ${name}`}</Button>)}</View>
+            <Button variant="tonal">Next</Button>
+          </ButtonGroup>
+        </View>
+      ))}
+    </View>
+  ),
+  play: async ({canvas}) => {
+    const found: Record<string, unknown> = {};
+    for (const name of Object.keys(SURFACES)) {
+      const label = await canvas.findByText(`In ${name}`);
+      found[name] = [getComputedStyle(label).fontSize, ...radiiOf(label.closest('[role="button"]')!)];
+    }
+    await expect(found).toEqual(Object.fromEntries(Object.keys(SURFACES).map((name) => [name, ['14px', 9999, 9999, 9999, 9999]])));
   },
 };
