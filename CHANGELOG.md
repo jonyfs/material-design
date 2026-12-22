@@ -21,6 +21,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Fixed
+- AppShell, Menu (#358): going back from a detail that the FAB opened returns keyboard focus to the FAB; when the opener is gone (its record deleted, or the section switched meanwhile), the section's title takes focus instead of the page. A Tab pressed just as a leaving menu unmounts no longer moves focus out of the dialog its item opened. `Fab` types its `ref`.
 - AppShell (#358): going back from a detail that was opened from an app-bar menu or the command palette returns keyboard focus to the app-bar button, not to the page.
 - Menu, FabMenu (#353): a menu item that opens a dialog no longer loses keyboard focus to the page when that dialog closes; focus goes to the control that opened the menu.
 - Button follow-ups (#354): the icon of a collapsing `Fab` travels to its new place instead of jumping when the width changes, and the label slides the right way on a page that is right to left only through `dir`. Buttons in a dialog, sheet or rich tooltip opened from inside a `ButtonGroup` item no longer take the group's size and corners.

@@ -69,6 +69,9 @@ export function returnTarget(el: HTMLElement | null): HTMLElement | null {
   return target;
 }
 
+/** Still on screen, and not in a surface or screen on its way out. */
+const canHoldFocus = (el: HTMLElement) => el.isConnected && el.getClientRects().length > 0 && !el.closest('[inert],[aria-hidden="true"]');
+
 type ModalFocusOptions = {
   ref?: AnyRef;
   onDismiss?: (() => void) | undefined;
@@ -91,7 +94,7 @@ export function useModalFocus(
   const dismiss = React.useRef(onDismiss);
   dismiss.current = onDismiss;
   const session = React.useRef(0);
-  const pending = React.useRef<{prev: HTMLElement; node: HTMLElement; mine: number} | null>(null);
+  const pending = React.useRef<{prev: HTMLElement; node: HTMLElement; mine: number; at: HTMLElement | null} | null>(null);
   React.useLayoutEffect(() => {
     const mine = ++session.current; // a later open or close makes an earlier hand-back stale
     if (!open || typeof document === 'undefined') return undefined;
@@ -160,7 +163,15 @@ export function useModalFocus(
            body. So remember where focus belongs: the effects below hand it back once after the close commit
            and once when the surface is gone (`mounted` false), and only while focus is lost (body) or still
            inside the leaving node: never taken from a control the user moved to. No timer. */
-        pending.current = {prev, node, mine};
+        const p = {prev, node, mine, at: null as HTMLElement | null};
+        pending.current = p;
+        /* Where focus went last. `activeElement` cannot tell at the end: it is the body for a moment while the browser
+           moves focus for a Tab, and also when the element that had focus is gone. */
+        const onFocusIn = (e: FocusEvent) => {
+          if (pending.current === p) p.at = e.target as HTMLElement;
+          else document.removeEventListener('focusin', onFocusIn, true);
+        };
+        document.addEventListener('focusin', onFocusIn, true);
         if (!node.contains(prev)) leavingSurfaces.set(node, prev);
       }
       /* After the hand-back: removing the attribute from a focused node would drop focus to the body. */
@@ -168,6 +179,8 @@ export function useModalFocus(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  // Unmounted while it was leaving: the focus listener above ends with it.
+  React.useLayoutEffect(() => () => { pending.current = null; }, []);
   const giveBack = () => {
     const p = pending.current;
     if (!p) return;
@@ -176,7 +189,11 @@ export function useModalFocus(
       return;
     }
     const a = document.activeElement;
-    if (!a || a === document.body || p.node.contains(a)) p.prev.focus({preventScroll: true});
+    if (a && a !== document.body && !p.node.contains(a)) return;
+    /* On the body between two controls of a dialog that the menu's item opened: not ours to give back any more. A scrim,
+       or a surface below that closed in the same press, had focus only until it left. */
+    if ((!a || a === document.body) && p.at && p.at !== p.prev && !p.node.contains(p.at) && canHoldFocus(p.at)) return;
+    p.prev.focus({preventScroll: true});
   };
   // In the close commit, before a surface that opens in it (rendered later) looks where focus was.
   React.useLayoutEffect(() => {

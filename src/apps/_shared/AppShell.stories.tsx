@@ -464,3 +464,61 @@ export const LeavingErrorIsDropped: Story = {
   render: taskRender(DirectTaskDetail),
   play: deleteTask(async (c) => { await expect(c.queryByText('Water plants screen')).toBeNull(); }),
 };
+
+/** Keyboard focus after Back, when a detail was pushed by the shell's own FAB or its opener is gone. */
+function FocusList() {
+  const nav = useAppNav();
+  const [s] = useAppState<Tasks>();
+  return <>{s.tasks.map((t) => <Button key={t.id} onPress={() => nav.push({screen: 'task', title: t.name, params: {id: t.id}})}>{`Open ${t.name}`}</Button>)}</>;
+}
+const focusSections: AppSection[] = [
+  {id: 'tasks', label: 'Tasks', icon: 'task', screen: FocusList, fab: {icon: 'add', label: 'New task', onPress: (nav) => nav.push({screen: 'task', title: 'Water plants', params: {id: 1}})}},
+  ...sections.slice(1),
+];
+const focusRender = (args: {device: Device}) => (
+  <AppFrame device={args.device}>
+    <AppShell name="Tasks" sections={focusSections} screens={{task: TaskDetail}} initialState={{tasks: [{id: 1, name: 'Water plants'}]}} />
+  </AppFrame>
+);
+const backButton = {name: /^(Back|Close detail)$/};
+const press = async (el: HTMLElement) => { el.focus(); await userEvent.keyboard('{Enter}'); };
+
+const fabGetsFocusBack: Story['play'] = async ({canvasElement}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await press(await c.findByRole('button', {name: 'New task'}));
+  await press(await c.findByRole('button', backButton));
+  await waitFor(() => expect(c.queryByRole('button', backButton)).toBeNull());
+  await waitFor(() => expect(c.getByRole('button', {name: 'New task'})).toHaveFocus());
+};
+/** Back from a detail that the FAB pushed: the FAB has focus again, in the bar, rail and drawer layouts. */
+export const FabGetsFocusBackPhone: Story = {args: {device: 'phone'}, render: focusRender, play: fabGetsFocusBack};
+export const FabGetsFocusBackTablet: Story = {args: {device: 'tablet'}, render: focusRender, play: fabGetsFocusBack};
+export const FabGetsFocusBackDesktop: Story = {args: {device: 'desktop'}, render: focusRender, play: fabGetsFocusBack};
+
+const headingTakesFocus = (leave: (c: ReturnType<typeof within>) => Promise<void>): Story['play'] => async ({canvasElement}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await press(await c.findByRole('button', {name: 'Open Water plants'}));
+  await c.findByRole('button', backButton);
+  await leave(c);
+  await waitFor(() => expect(c.queryByRole('button', backButton)).toBeNull());
+  const heading = c.getByRole('heading', {name: 'Tasks'});
+  await waitFor(() => expect(heading).toHaveFocus());
+  await expect(heading).toHaveAttribute('tabindex', '-1');
+};
+const deleteOpener = headingTakesFocus(async (c) => press(c.getByRole('button', {name: 'Delete task'})));
+/** The record that opened the detail is deleted there: its button is gone, so the section's heading takes focus. */
+export const DeletedOpenerFocusesHeading: Story = {args: {device: 'phone'}, render: focusRender, play: deleteOpener};
+export const DeletedOpenerFocusesHeadingPane: Story = {args: {device: 'desktop'}, render: focusRender, play: deleteOpener};
+/** The section is mounted again after a switch, so its button is a new one: Back gives focus to the section's heading. */
+export const SectionSwitchThenBackFocusesHeading: Story = {
+  args: {device: 'phone'},
+  render: focusRender,
+  play: headingTakesFocus(async (c) => {
+    await press(c.getByRole('button', {name: 'Sent'}));
+    await c.findByText('Sent screen');
+    await press(c.getByRole('button', {name: 'Tasks'}));
+    await press(await c.findByRole('button', backButton));
+  }),
+};
