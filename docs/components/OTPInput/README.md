@@ -24,3 +24,5 @@ screen. It's spacing, not a hyphen, so nothing extra lands in `value`.
 Clear `error` when the user starts typing again. The cells stop shouting on the next keystroke.
 
 Use `alphanumeric` for email codes with letters; `secure` when the code is shown over someone's shoulder.
+The field is then a password field too, so a screen reader does not read the code aloud; the numeric keyboard and the
+one-time-code autofill hints stay.

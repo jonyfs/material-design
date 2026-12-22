@@ -3,7 +3,7 @@ import {View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {asIOS} from '../../testing/asIOS';
-import {expectLabelCrossfade, expectLabelFlight} from '../../testing/labelFlight';
+import {expectLabelCrossfade, expectLabelFlight, expectLabelInsideField} from '../../testing/labelFlight';
 import {rtlDirOnly} from '../../testing/rtlFrames';
 import {expectLabelLayout} from '../../testing/expectLabelLayout';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
@@ -150,6 +150,22 @@ export const LabelTravels: Story = {parameters: {controls: {disable: true}}, ...
 /** Right to left. The labels begin with an invisible right-to-left mark, so the browser reads the English text as right-to-left. */
 export const LabelTravelsRtl: Story = {...LabelTravels, ...flights('\u200F'), decorators: [rtlDirOnly]};
 export const LabelTravelsTextScale2x: Story = {...LabelTravels, globals: {textScale: '2'}};
+/** A label longer than its field: on its way up, what would pass the end of the field is cut. */
+export const LongLabelTravels: Story = {
+  ...LabelTravels,
+  render: () => (
+    <View style={{gap: 24, width: 220}}>
+      {Object.entries(FLIGHTS).map(([name, props]) => (
+        <View key={name} testID={name}><ExpressiveTextField {...props} label={`${name}, as it appears on your government-issued document`} /></View>
+      ))}
+    </View>
+  ),
+  play: async ({canvasElement, step}) => {
+    for (const name of Object.keys(FLIGHTS)) {
+      await step(name, () => expectLabelInsideField(canvasElement, `${name}, as it appears on your government-issued document`, within(canvasElement).getByTestId(name)));
+    }
+  },
+};
 /** Reduced motion: the label does not travel, it crossfades between its two places while its colour fades. */
 export const LabelReducedMotion: Story = {
   globals: {motion: 'reduced'},
