@@ -349,6 +349,10 @@ export const NoMatchesAnnouncedOnce: Story = {
     await userEvent.type(within(canvasElement).getByRole('combobox'), 'zzz');
     const spoken = () => [...canvasElement.querySelectorAll('[aria-live="polite"]')].filter((el) => el.textContent === 'No matches');
     await waitFor(() => expect(spoken()).toHaveLength(1));
+    /* No options, so no listbox: the field says it is collapsed and points at nothing. */
+    await expect(within(canvasElement).queryByRole('listbox')).toBeNull();
+    await expect(within(canvasElement).getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+    await expect(within(canvasElement).getByRole('combobox')).not.toHaveAttribute('aria-controls');
   },
 };
 

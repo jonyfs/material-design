@@ -65,6 +65,12 @@ export const Group: Story = {
       people={[{name: 'Ada Lovelace'}, {name: 'Grace Hopper'}, {name: 'Alan Turing'}, {name: 'Linus Torvalds'}, {name: 'Margaret Hamilton'}]}
     />
   ),
+  /* Three avatars and the "+2" are items of one list, and each keeps its own name. */
+  play: async ({canvas}) => {
+    await expect(within(await canvas.findByRole('list', {name: '5 people'})).getAllByRole('listitem')).toHaveLength(4);
+    await expect(canvas.getByRole('img', {name: 'Ada Lovelace'})).toBeInTheDocument();
+    await expect(canvas.getByLabelText('and 2 more')).toBeInTheDocument();
+  },
 };
 
 /* Never loads: a data URL that is not an image, so `onError` fires without a network request. */

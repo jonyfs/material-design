@@ -244,7 +244,7 @@ export const StateLayersTodayButton: Story = {play: layersPlay(today)};
 export const StateLayersTodayIcon: Story = {decorators: [compactFrame], play: layersPlay(today)};
 /* `view` is controlled in the cell stories that click: a click opens the day, which would otherwise swap the view and unmount the cell under test. */
 /** A month grid day cell: a square layer over the whole cell. */
-export const StateLayersMonthDay: Story = {args: {height: 640, view: 'month', sidebar: false, defaultDate: '2026-11-12'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Thursday, November 12')), true, true)};
+export const StateLayersMonthDay: Story = {args: {height: 640, view: 'month', sidebar: false, defaultDate: '2026-11-12'}, play: layersPlay((r) => buttonLabelled(r, (l) => /^(12, .*)?Thursday, November 12/.test(l)), true, true)};
 /** A week column header (weekday and number). */
 export const StateLayersDayHeader: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'), true, true)};
 /** A year view month title. */
