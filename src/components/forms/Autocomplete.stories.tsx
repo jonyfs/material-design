@@ -520,6 +520,21 @@ export const ArrowsScrollTheList: Story = {
   },
 };
 
+/** New text brings new matches, the best ones first: a list that the arrows had scrolled down starts at the top again. */
+export const TypingShowsFirstMatches: Story = {
+  tags: ['!autodocs'],
+  args: {maxResults: 12, options: many},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.type(input, 'a{ArrowDown>10/}');
+    const list = canvas.getByRole('listbox');
+    await waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+    await userEvent.type(input, 'p');
+    await waitFor(() => expect(list.scrollTop).toBe(0));
+  },
+};
+
 /** The list that scrolls under a pointer at rest puts another option under it, and the browser reports a hover: that must not take the highlight. */
 export const PointerAtRestKeepsHighlight: Story = {
   tags: ['!autodocs'],
