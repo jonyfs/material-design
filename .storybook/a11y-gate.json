@@ -32,33 +32,6 @@
     },
     "navigation-segmentedbutton--warns-for-unnamed-icon-segment": {
       "rulesOff": ["aria-toggle-field-name"]
-    },
-    "Expressive/TimePicker": {
-      "rulesOff": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--compact": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--day": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--default": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--list": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--long-locations": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--long-titles": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--phone-agenda": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--short-event-not-clipped": {
-      "runOnly": ["label-content-name-mismatch"]
     }
   }
 }

@@ -119,7 +119,7 @@ const preview: Preview = {
   // those of the file and the story, and right before the one of addon-a11y, which runs axe.
   afterEach: async (ctx) => {
     if (ctx.reporting.reports.some((r) => r.type === 'a11y')) throw new Error('axe ran before the accessibility gate set its level: see .storybook/a11y-gate.ts');
-    const story = {id: ctx.id, title: ctx.title, manual: ctx.storyGlobals?.a11y?.manual === true};
+    const story = {id: ctx.id, title: ctx.title, manual: ctx.storyGlobals?.a11y?.manual === true, ghostStories: !!ctx.storyGlobals?.ghostStories};
     ctx.parameters.a11y = resolveA11y(a11yGate as Gate, story, ctx.parameters.a11y, import.meta.env.STORYBOOK_A11Y_ALL === '1');
     await settle();
   },

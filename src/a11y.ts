@@ -54,9 +54,9 @@ const leavingSurfaces = new WeakMap<HTMLElement, HTMLElement>();
 /**
  * Where focus belongs when a surface opens with `el` focused. A menu item that closes its menu and opens a dialog in one
  * press is still focused then (React puts focus back on it after the commit), but it goes away with its menu, so the
- * dialog must hand focus to the control that opened the menu.
+ * dialog must hand focus to the control that opened the menu. AppShell asks the same for a detail pushed from a menu.
  */
-function returnTarget(el: HTMLElement | null): HTMLElement | null {
+export function returnTarget(el: HTMLElement | null): HTMLElement | null {
   const seen = new Set<HTMLElement>(); // two surfaces can each have opened from the other
   let target = el;
   let n = el;

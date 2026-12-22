@@ -12,10 +12,12 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
 - `.storybook/a11y-gate.ts` reads the list in an `afterEach` of `.storybook/preview.tsx`, just before axe runs. A story
   that is not in `pending` runs at `error`, so **a new file or a new story is gated with no edit**, also in a file that
   still has pending stories.
-- A story cannot relax itself. `test: 'todo'` on a gated story has no effect, and `test: 'off'`, `disable`, `context`,
-  `runOnly`, a manual check or a disabled rule that is not in `exceptions` fails the story test.
+- A story cannot relax itself. `test: 'todo'` on a gated story has no effect, and `test: 'off'`, `runOnly` or a disabled rule
+  that is not in `exceptions` fails the story test. So does any other axe option (`disable`, `context`, `checks`, a rule's
+  `selector` or `reviewOnFail`, ...) and a global that makes the addon skip axe (`a11y.manual`, `ghostStories`).
 - `scripts/a11y-gate.test.mjs` runs in `pnpm test`, so in CI. It fails when an entry names a story that does not exist,
-  and when either part has an entry that the base commit does not have. The base is the first parent of the checked-out
+  when a story file has the `!test` tag, which would take its stories out of the run, and when either part has an entry, or a
+  pending story a rule, that the base commit does not have. The base is the first parent of the checked-out
   commit in CI (fetched when the checkout is shallow) and the merge base with `origin/main` on a laptop. Moving the list
   to another path would skip that comparison, so review such a change by hand.
 - Story ids come from the title, so the same test needs a literal `title` in every story file, used by that file only.
@@ -60,3 +62,7 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 
 Both apps draw the `AppShell` navigation and a second bar inside the screen. `NavigationBar`, `WideNavigationRail`,
 `ShortNavigationBar` and `ExpressiveNavBar` take no accessible name, so naming the second bar needs a new prop.
+
+A pending story stays green when it breaks a rule that its entry does not name. `STORYBOOK_A11Y_ALL=1` shows such a rule.
+
+The eight exceptions are stories about a missing name.
