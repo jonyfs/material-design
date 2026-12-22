@@ -327,6 +327,8 @@ export const IconTravels: Story = {
     await landed('wide');
     await waitFor(() => close(xs(), wide, 'back at rest'));
 
+    const labels = () => canvas.getAllByText('Compose');
+    const before = labels();
     const hold = holdSprings(Animated, 0);
     try {
       for (const [from, to, what] of [[wide, narrow, 'collapse'], [narrow, wide, 'expand']] as const) {
@@ -334,6 +336,8 @@ export const IconTravels: Story = {
         await user.click(toggle);
         await landed('wide');
         await waitFor(() => close(xs(), from, `${what} starts where it was`));
+        /* Measuring must not remount the label: that detaches its fade, which then never ends, and the FAB stays wide. */
+        if (what === 'collapse') labels().forEach((l, i) => expect(l).toBe(before[i]));
         hold.at(0.5);
         await waitFor(() => close(xs(), from.map((x, i) => (x + to[i]!) / 2), `${what} half way`));
         hold.at(1);

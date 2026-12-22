@@ -55,6 +55,7 @@ type IconElement = React.ReactElement<{color?: string; size?: number}>;
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center', flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%'},
   labelBox: {flexShrink: 1, minWidth: 0},
+  probing: {display: 'none'},
 });
 
 export function Fab({
@@ -126,8 +127,9 @@ export function Fab({
                 ellipsis can only fire spuriously. `Button` was fixed and `Fab` was missed in the same
                 pass, which is why the sweep now classifies by whether the BOX can compress rather
                 than by which file the label lives in. */}
-            {extended ? (
-              <Animated.View style={[styles.labelBox, slideX(rtl ? LABEL_TRAVEL : -LABEL_TRAVEL)]}>
+            {/* Out of the layout, not unmounted, while the narrow width is measured: unmounting would cancel its fade. */}
+            {label && (extended || probing) ? (
+              <Animated.View style={[styles.labelBox, probing ? styles.probing : null, slideX(rtl ? LABEL_TRAVEL : -LABEL_TRAVEL)]}>
                 <Text style={[textFace(theme), theme.typescale.labelLarge, {color: skin.content}]}>{label}</Text>
               </Animated.View>
             ) : null}
