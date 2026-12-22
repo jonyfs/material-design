@@ -12,10 +12,12 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
 - `.storybook/a11y-gate.ts` reads the list in an `afterEach` of `.storybook/preview.tsx`, just before axe runs. A story
   that is not in `pending` runs at `error`, so **a new file or a new story is gated with no edit**, also in a file that
   still has pending stories.
-- A story cannot relax itself. `test: 'todo'` on a gated story has no effect, and `test: 'off'`, `disable`, `context`,
-  `runOnly`, a manual check or a disabled rule that is not in `exceptions` fails the story test.
+- A story cannot relax itself. `test: 'todo'` on a gated story has no effect, and `test: 'off'`, `runOnly` or a disabled rule
+  that is not in `exceptions` fails the story test. So does any other axe option (`disable`, `context`, `checks`, a rule's
+  `selector` or `reviewOnFail`, ...) and a global that makes the addon skip axe (`a11y.manual`, `ghostStories`).
 - `scripts/a11y-gate.test.mjs` runs in `pnpm test`, so in CI. It fails when an entry names a story that does not exist,
-  and when either part has an entry that the base commit does not have. The base is the first parent of the checked-out
+  when a story file has the `!test` tag, which would take its stories out of the run, and when either part has an entry, or a
+  pending story a rule, that the base commit does not have. The base is the first parent of the checked-out
   commit in CI (fetched when the checkout is shallow) and the merge base with `origin/main` on a laptop. Moving the list
   to another path would skip that comparison, so review such a change by hand.
 - Story ids come from the title, so the same test needs a literal `title` in every story file, used by that file only.
@@ -33,7 +35,7 @@ story again before you call it a violation, and make the story wait for the anim
 
 A pending story cannot be renamed, because its new id is a new entry. Fix it in the same change.
 
-## State on 2026-12-21
+## State on 2026-12-22
 
 | Folder under `src` | Story files | Fully gated | Pending stories |
 | --- | --- | --- | --- |
@@ -48,9 +50,9 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | `components/charts` | 18 | 18 | 0 |
 | `components (root)` | 3 | 3 | 0 |
 | `theme` | 6 | 6 | 0 |
-| `apps` | 26 | 23 | 11 |
+| `apps` | 26 | 23 | 12 |
 | `screens` | 2 | 1 | 1 |
-| Total | 154 | 143 | 58 |
+| Total | 154 | 143 | 59 |
 
 ## Why the pending stories fail
 
@@ -58,7 +60,7 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | --- | --- | --- |
 | `Calendar`: a month day that shows "+N more" is named with "N events", so the shown text is not in the name | `label-content-name-mismatch` | 25 in `Calendar` |
 | `FileUpload`: the drop zone joins its label and limits with ". ", so the name is not the text it shows | `label-content-name-mismatch` | 6 in `FileUpload` |
-| `AvatarGroup`: the children of the `list` are not list items | `aria-required-children` | 3 in `Avatar`, 3 in `Ledgerline` |
+| `AvatarGroup`: the children of the `list` are not list items | `aria-required-children` | 3 in `Avatar`, 4 in `Ledgerline` |
 | `Card`: a static card with `accessibilityLabel` is a `div` with a label and no role | `aria-prohibited-attr` | 2 in `Card` |
 | `Autocomplete`: the `listbox` stays when there are no matches | `aria-required-children` | 1 in `Autocomplete` |
 | `ChipInput`: disabled text is at 38% and axe cannot tell it belongs to a disabled control | `color-contrast` | 1 in `ChipInput` |
@@ -69,5 +71,7 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | `Fab` stories: the label passed by the story is not the visible text | `label-content-name-mismatch` | 7 in `Fab` |
 | `Fab` story that freezes the collapse with the label at half opacity | `color-contrast` | 1 in `Fab` |
 
-`SurfaceInsideAnItem` in `ButtonGroup` has the check switched off, because it opens four surfaces at once. It is an
-exception, not a passing story: split it so that each surface can be checked.
+A pending story stays green when it breaks a rule that its entry does not name. `STORYBOOK_A11Y_ALL=1` shows such a rule.
+
+`SurfaceInsideAnItem` in `ButtonGroup` has `aria-dialog-name` switched off, because one of the four surfaces it opens is a
+dialog without a name. It is an exception, not a passing story. The other eight exceptions are stories about a missing name.

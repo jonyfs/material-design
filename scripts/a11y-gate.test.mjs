@@ -44,15 +44,21 @@ test('a story cannot narrow its own check outside the exceptions list', () => {
     runOnly: {options: {runOnly: ['list']}},
     runOnlyTag: {options: {runOnly: 'wcag2a'}},
     context: {context: {exclude: ['.x']}},
+    ruleSelector: {config: {rules: [{id: 'button-name', selector: '.nothing'}]}},
+    ruleReviewOnFail: {config: {rules: [{id: 'button-name', reviewOnFail: true}]}},
+    ruleChecks: {config: {rules: [{id: 'button-name', any: [], all: [], none: []}]}},
+    checks: {config: {checks: [{id: 'aria-label', evaluate: 'function () { return true; }'}]}},
   })) for (const id of ['a--good', 'a--bad']) assert.throws(() => resolve(id, a11y), /narrows its accessibility check/, `${id} ${name}`);
   assert.throws(() => resolve('a--no-name', {config: {rules: [...off.rules, {id: 'list', enabled: false}]}}), /rule list off/);
   assert.throws(() => resolve('a--good', {test: 'todo'}, {manual: true}), /manual/);
+  assert.throws(() => resolve('a--good', {test: 'todo'}, {ghostStories: true}), /ghostStories/);
 });
 test('weakened reports every way the lists can grow, and nothing when they shrink', () => {
   const change = (fn) => { const next = structuredClone(sample); fn(next); return weakened(sample, next).length; };
   assert.equal(change(() => {}), 0);
   assert.equal(change((g) => { g.pending = {}; g.exceptions = {}; }), 0);
   assert.equal(change((g) => { g.pending['src/A.stories.tsx']['a--good'] = ['list']; }), 1);
+  assert.equal(change((g) => { g.pending['src/A.stories.tsx']['a--bad'].push('button-name'); }), 1, 'a pending story that fails one more rule');
   assert.equal(change((g) => { g.pending['src/B.stories.tsx'] = {'b--default': ['list']}; }), 1);
   assert.equal(change((g) => { g.exceptions['a--good'] = {rulesOff: ['list']}; }), 1);
   assert.equal(change((g) => { g.exceptions['a--no-name'].rulesOff.push('list'); }), 1);
@@ -80,6 +86,13 @@ test('every entry names an existing story, and a pending story names its rules',
     }
   }
   for (const key of Object.keys(gate.exceptions)) assert.ok(titles.has(key) || ids.has(key), `${key}: no such story, remove it`);
+});
+
+test('no story is left out of the test run', () => {
+  /* Vitest runs the stories that have the `test` tag, which every story inherits. Without it nothing runs, so nothing would fail. */
+  for (const file of [...globSync('src/**/*.{ts,tsx}'), '.storybook/preview.tsx']) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /(['"`])!test\1/, `${file}: the !test tag takes stories out of the accessibility check`);
+  }
 });
 
 const git = (...args) => execFileSync('git', args, {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});

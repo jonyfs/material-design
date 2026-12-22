@@ -15,7 +15,8 @@
       "apps-ledgerline-erp--brand-colour-swatches": ["landmark-unique"],
       "apps-ledgerline-erp--adjust-stock-by-one": ["aria-dialog-name", "aria-input-field-name"],
       "apps-ledgerline-erp--account-menu": ["aria-required-children"],
-      "apps-ledgerline-erp--navigates-again-after-back": ["aria-required-children"]
+      "apps-ledgerline-erp--navigates-again-after-back": ["aria-required-children"],
+      "apps-ledgerline-erp--account-menu-dialog-returns-focus": ["aria-required-children"]
     },
     "src/components/buttons/Fab.stories.tsx": {
       "buttons-fab--long-label-narrow": ["label-content-name-mismatch"],
@@ -98,7 +99,7 @@
       "rulesOff": ["button-name"]
     },
     "expressive-buttongroup--surface-inside-an-item": {
-      "off": true
+      "rulesOff": ["aria-dialog-name"]
     },
     "expressive-togglebutton--warns-once-under-strict-mode": {
       "rulesOff": ["button-name"]
@@ -108,33 +109,6 @@
     },
     "navigation-segmentedbutton--warns-for-unnamed-icon-segment": {
       "rulesOff": ["aria-toggle-field-name"]
-    },
-    "Expressive/TimePicker": {
-      "rulesOff": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--compact": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--day": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--default": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--list": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--long-locations": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--long-titles": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--phone-agenda": {
-      "runOnly": ["label-content-name-mismatch"]
-    },
-    "expressive-calendar--short-event-not-clipped": {
-      "runOnly": ["label-content-name-mismatch"]
     }
   }
 }
