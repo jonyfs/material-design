@@ -29,7 +29,7 @@ export interface OTPInputProps {
   onComplete?: (code: string) => void;
   /** Accept letters too. Most codes are digits; some email codes are alphanumeric. */
   alphanumeric?: boolean;
-  /** Draw a dot instead of each character, for codes shown over someone's shoulder. */
+  /** Draw a dot instead of each character, for codes shown over someone's shoulder. A screen reader does not read them either. */
   secure?: boolean;
   error?: boolean;
   errorText?: string;
@@ -151,6 +151,9 @@ export function OTPInput({
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         autoCapitalize={alphanumeric ? 'characters' : 'none'}
+        /* The dots are only drawn: without this a screen reader reads the code from the input. The keyboard and the
+           one-time-code hints above stay, and both are valid on a password field. */
+        secureTextEntry={secure}
         autoFocus={autoFocus}
         editable={!disabled}
         caretHidden
