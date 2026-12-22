@@ -43,8 +43,9 @@ export interface SideSheetProps {
 }
 
 const styles = StyleSheet.create({
-  scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', justifyContent: 'flex-end'},
-  anchor: {position: 'absolute', end: 0, top: 0, bottom: 0},
+  /* Both clip: the surface slides past the edge, which would otherwise make the page scroll sideways. */
+  scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', justifyContent: 'flex-end', overflow: 'hidden'},
+  anchor: {position: 'absolute', end: 0, top: 0, bottom: 0, overflow: 'hidden'},
   /* `alignSelf: 'stretch'` and NOT `flex: 1`. The surface is placed in two containers with different
      main axes: modal makes it a child of `scrim` (flexDirection: 'row'), standard a child of `anchor`
      (default column). Under `flex: 1` the modal branch read that as grow-along-X, grow beat the
