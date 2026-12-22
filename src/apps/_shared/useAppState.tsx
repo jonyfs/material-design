@@ -3,6 +3,12 @@ import {store, select, type Store} from './core';
 
 const Ctx = React.createContext<Store<any> | null>(null);
 
+/**
+ * True below a screen that is leaving. Its `useAppState` keeps the value it last showed, so a detail that deletes its
+ * record and goes back in one press does not fade out as something else. Writing still reaches the live store.
+ */
+export const LeavingContext = React.createContext(false);
+
 /** Gives every screen of one app a shared, tiny store. One provider per app instance (AppShell adds it). */
 export function AppStateProvider<S extends object>({initial, children}: {initial: S; children: React.ReactNode}) {
   const ref = React.useRef<Store<S> | null>(null);
@@ -25,6 +31,10 @@ export function useAppState<S extends object, R = S>(selector: (s: S) => R = (s)
     () => select.makeSnapshotGetter(st, (s: S) => latest.current.selector(s), (a, b) => (latest.current.isEqual ?? select.shallowEqual)(a, b)),
     [st],
   );
-  const value = React.useSyncExternalStore(st.subscribe, getSnapshot);
+  const live = React.useSyncExternalStore(st.subscribe, getSnapshot);
+  const leaving = React.useContext(LeavingContext);
+  const shown = React.useRef(live);
+  const value = leaving ? shown.current : live;
+  React.useLayoutEffect(() => { shown.current = value; });
   return [value, st.setState, st] as const;
 }

@@ -8,12 +8,12 @@
 export function holdExit(animated: any) {
   const original = animated.timing;
   const exits: {duration: number}[] = [];
-  const held: {value: any; done: (r: {finished: boolean}) => void}[] = [];
+  const held: {value: any; done: ((r: {finished: boolean}) => void) | undefined}[] = [];
   animated.timing = (value: any, config: any) => {
     if (config.toValue !== 0) return original(value, config);
     exits.push({duration: config.duration});
     return {
-      start: (done: (r: {finished: boolean}) => void) => {
+      start: (done?: (r: {finished: boolean}) => void) => {
         value.setValue(0.5);
         held.push({value, done});
       },
@@ -26,7 +26,7 @@ export function holdExit(animated: any) {
     release: () => {
       for (const h of held.splice(0)) {
         h.value.setValue(0);
-        h.done({finished: true});
+        h.done?.({finished: true});
       }
     },
     restore: () => {

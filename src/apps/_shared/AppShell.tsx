@@ -1,5 +1,8 @@
 import React from 'react';
-import {View, Text, ScrollView, StyleSheet, Platform, useWindowDimensions, type ViewStyle} from '../../rn';
+import {Animated, Easing, I18nManager, View, Text, ScrollView, StyleSheet, Platform, useReducedMotion, useWindowDimensions, type ViewStyle} from '../../rn';
+import {isRtlElement} from '../../rtl';
+import {easing} from '../../theme/easing.js';
+import {webProps} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../../components/core/Icon';
 import {Badge} from '../../components/core/Badge';
@@ -9,10 +12,15 @@ import {TopAppBar} from '../../components/navigation/TopAppBar';
 import {NavigationBar} from '../../components/navigation/NavigationBar';
 import {NavigationDrawer} from '../../components/navigation/NavigationDrawer';
 import {WideNavigationRail} from '../../components/expressive/WideNavigationRail';
+import {overlayTravel} from '../../components/overlayDurations.js';
 import {useDismissOnBack} from '../../components/useDismissOnBack';
 import {layout, nav, keys, validate, type AppLayout, type KeyLike, type NavAction, type NavState, type Route} from './core';
 import {activeNode, focusNode} from './focus';
-import {AppStateProvider} from './useAppState';
+import {AppStateProvider, LeavingContext} from './useAppState';
+import TransitionModule from './AppShell.transition';
+
+/* Same CommonJS interop as `core.ts`. */
+const {firstScene, nextScene, settle} = ((TransitionModule as {default?: unknown}).default ?? TransitionModule) as typeof TransitionModule;
 
 export interface AppSection {
   id: string;
@@ -73,6 +81,92 @@ export function webStyle(style: object): ViewStyle {
 const DRAWER_W = 280;
 const PANE_W = 400;
 
+/* M3 shared-axis X: how far a screen travels while it fades. */
+const AXIS_TRAVEL = 30;
+const ENTER = easing('emphasizedDecelerate', Easing);
+const native = Platform.OS !== 'web';
+
+/** The two values of a push or pop. Both run from 1 (nothing has moved) to 0 (at rest) and drive the two screens together. */
+function useSharedAxis(scene: {id: number; dir: 1 | -1; leaving: unknown}, container: {current: unknown}, onEnd: (id: number) => void) {
+  const {motion} = useTheme();
+  const reduced = useReducedMotion();
+  const {id, dir} = scene;
+  const moving = !!scene.leaving;
+  /* New values for each move, made while rendering: the first frame is already in place, with no jump back from the last move. */
+  const {travel, fade, sign} = React.useMemo(() => ({
+    travel: new Animated.Value(moving ? 1 : 0),
+    fade: new Animated.Value(moving ? 1 : 0),
+    sign: (isRtlElement(container.current, I18nManager.isRTL) ? -1 : 1) * dir,
+  }), [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const duration = motion.duration.medium2;
+  React.useLayoutEffect(() => {
+    if (!moving) return undefined;
+    Animated.timing(travel, {toValue: 0, duration, easing: ENTER, useNativeDriver: native}).start();
+    Animated.timing(fade, {toValue: 0, duration, easing: Easing.linear, useNativeDriver: native}).start(({finished}: {finished: boolean}) => {
+      if (finished) onEnd(id);
+    });
+    return () => {
+      travel.stopAnimation();
+      fade.stopAnimation();
+    };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!moving) return {entering: null, leaving: null};
+  const px = overlayTravel(AXIS_TRAVEL, reduced) * sign;
+  /* The old screen is gone in the first 30%. The new one fades in from the start, not after it: the travel decelerates, so
+     most of it is over by then and a later fade would show a screen that no longer moves. */
+  return {
+    entering: {
+      opacity: fade.interpolate({inputRange: [0, 0.4, 1], outputRange: [1, 1, 0]}),
+      transform: [{translateX: travel.interpolate({inputRange: [0, 1], outputRange: [0, px]})}],
+    },
+    leaving: {
+      opacity: fade.interpolate({inputRange: [0, 0.7, 1], outputRange: [0, 0, 1]}),
+      transform: [{translateX: travel.interpolate({inputRange: [0, 1], outputRange: [-px, 0]})}],
+    },
+  };
+}
+
+/** One screen of the content area. While it leaves it takes no press, focus or Tab stop and is hidden from assistive technology. */
+function Layer({leaving = false, target, label, style, children}: {
+  leaving?: boolean; target?: {current: unknown} | undefined; label?: string; style: object; children: React.ReactNode;
+}) {
+  const node = React.useRef<any>(null);
+  /* `inert` by hand: react-native-web does not pass the prop on, and `aria-hidden` alone leaves the Tab stops. */
+  React.useLayoutEffect(() => {
+    node.current?.toggleAttribute?.('inert', leaving);
+  }, [leaving]);
+  return (
+    <Animated.View
+      ref={(n: unknown) => { node.current = n; if (target) target.current = n; }}
+      testID="shell-layer"
+      {...(label === undefined ? null : {accessibilityLabel: label, role: 'region' as const})}
+      pointerEvents={leaving ? 'none' : undefined}
+      accessibilityElementsHidden={leaving}
+      importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
+      {...webProps(leaving ? {'aria-hidden': true} : {})}
+      style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * A leaving detail still renders. `useAppState` keeps what it last showed (`LeavingContext`), but a screen may read a record
+ * that is gone from somewhere else. An error there drops the screen, which was on its way out; an error of the shown
+ * detail goes on to the app's own boundary.
+ */
+class LeavingGuard extends React.Component<{leaving: boolean; children: React.ReactNode}, {failed: {error: unknown} | null}> {
+  override state = {failed: null as {error: unknown} | null};
+  static getDerivedStateFromError(error: unknown) {
+    return {failed: {error}};
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    if (!this.props.leaving) throw this.state.failed.error;
+    return null;
+  }
+}
+
 function badgeNode(b: AppSection['badge'], label: string) {
   if (b === undefined || b === false) return undefined;
   return <Badge count={b === true ? undefined : b} label={b === true ? `New in ${label}` : `in ${label}`} />;
@@ -126,7 +220,8 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
     if (depth > p.depth) focusNode(detailRef.current);
     else if (depth < p.depth) {
       const key = `${state.section}:${depth}`;
-      focusNode(invokers.current.get(key));
+      // Back to a detail: its controls are new, so the one that pushed is gone. The screen itself takes focus.
+      if (!focusNode(invokers.current.get(key))) focusNode(detailRef.current);
       invokers.current.delete(key);
     }
   }, [state.section, depth]);
@@ -147,6 +242,13 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   const webKeys = Platform.OS === 'web' ? {onKeyDown} : undefined;
 
   const pushed = showDetail && lay.detail === 'push';
+  // Derived while rendering, so the first frame of a push or pop already shows both screens in place.
+  const place = {section: state.section, depth, route, push: lay.detail === 'push'};
+  const [shown, setScene] = React.useState(() => firstScene(place));
+  const scene = nextScene(shown, place);
+  if (scene !== shown) setScene(scene);
+  const contentRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const axis = useSharedAxis(scene, contentRef, (id) => setScene((s) => settle(s, id)));
   const title = pushed ? (route!.title ?? active.label) : (active.title ?? active.label);
   const actions = pushed ? [] : (active.actions ?? []);
   const topBar = (
@@ -168,11 +270,18 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   // One stable tree for every state: the section stays mounted (hidden while a detail is pushed), so its
   // scroll position and state survive opening and closing a detail.
   const paneMode = showDetail && lay.detail === 'pane';
+  const sectionLeaves = scene.leaving === 'section';
+  const details: {id: number; route: Route; leaving: boolean}[] = [];
+  if (scene.leaving && scene.leaving !== 'section') details.push({...scene.leaving, leaving: true});
+  if (pushed) details.push({id: scene.id, route: route!, leaving: false});
   const content = (
-    <View style={styles.row}>
-      <View style={[paneMode ? [styles.pane, {width: PANE_W, borderEndColor: colors.outlineVariant}] : styles.flex, pushed ? styles.hidden : null]}>
+    <View ref={contentRef} style={[styles.row, scene.leaving ? styles.clip : null]}>
+      <Layer leaving={sectionLeaves} style={[
+        paneMode ? [styles.pane, {width: PANE_W, borderEndColor: colors.outlineVariant}] : styles.flex,
+        sectionLeaves ? [styles.over, axis.leaving] : pushed ? styles.hidden : axis.entering,
+      ]}>
         <Section />
-      </View>
+      </Layer>
       {showDetail && paneMode ? (
         <View style={styles.flex}>
           <View style={[styles.paneHeader, {borderBottomColor: colors.outlineVariant}]}>
@@ -182,11 +291,20 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
           <Detail route={route!} />
         </View>
       ) : null}
-      {pushed ? (
-        <View ref={detailRef as never} accessibilityLabel={title} role="region" style={styles.flex}>
-          <Detail route={route!} />
-        </View>
-      ) : null}
+      {details.map((d) => {
+        const Shown = screens[d.route.screen];
+        return Shown ? (
+          <Layer key={d.id} leaving={d.leaving} target={d.leaving ? undefined : detailRef} label={d.route.title ?? active.label}
+            style={d.leaving ? [styles.over, axis.leaving] : [styles.flex, axis.entering]}>
+            {/* A leaving detail keeps seeing its own route, not the one it left for. */}
+            <NavCtx.Provider value={d.leaving ? {...api, route: d.route, canGoBack: true} : api}>
+              <LeavingContext.Provider value={d.leaving}>
+                <LeavingGuard leaving={d.leaving}><Shown route={d.route} /></LeavingGuard>
+              </LeavingContext.Provider>
+            </NavCtx.Provider>
+          </Layer>
+        ) : null;
+      })}
     </View>
   );
 
@@ -242,6 +360,10 @@ const styles = StyleSheet.create({
   drawerFab: {paddingHorizontal: 28, paddingBottom: 16},
   fab: {position: 'absolute', end: 16, bottom: 16},
   hidden: {display: 'none'},
+  /* A leaving screen lies over the one that replaces it, at the same size. */
+  over: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
+  /* Only while it moves: at rest a focus ring may reach past the content's edge. */
+  clip: {overflow: 'hidden'},
 });
 
 // Notches and home indicators: CSS env() exists on the web only. On native, wrap the app in a SafeAreaView of your choice.
