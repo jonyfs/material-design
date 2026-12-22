@@ -2,7 +2,10 @@ import React from 'react';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
+import {Button} from '../buttons/Button';
+import {View} from '../../rn';
 import {StaffPicker} from './StaffPicker';
 
 const staff = [
@@ -76,5 +79,56 @@ export const RovingFocusInteraction: Story = {
       await expect(radios[1]).toHaveAttribute('aria-checked', 'true');
       await expect(radios[0]).toHaveAttribute('aria-checked', 'false');
     });
+  },
+};
+
+const stopsIn = (radios: HTMLElement[]) => radios.filter((r) => r.getAttribute('tabindex') === '0');
+/** When the choice changes while focus is elsewhere, Tab comes back to the new choice, not to the person last focused. */
+export const TabReturnsToTheChoice: Story = {
+  render: (args) => {
+    const [sel, setSel] = React.useState<string | null>(args.selected ?? null);
+    React.useEffect(() => setSel(args.selected ?? null), [args.selected]);
+    return <View style={{gap: 16}}><StaffPicker {...args} selected={sel} onSelect={setSel} /><Button onPress={() => setSel('diego')}>Pick Diego</Button></View>;
+  },
+  play: async ({canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radios[1]).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', {name: 'Pick Diego'}));
+    await waitFor(() => expect(radios[4]).toHaveAttribute('aria-checked', 'true'));
+    await expect(stopsIn(radios)).toEqual([radios[4]]);
+  },
+};
+/** Focus landing on an unavailable professional does not take the group's tab stop away. */
+export const UnavailableFocus: Story = {
+  play: async ({canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    radios[3]!.focus();
+    /* Let the focus handler's state update render before reading the tab stops. */
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(stopsIn(radios)).toEqual([radios[0]]);
+  },
+};
+/** A chosen professional who became unavailable cannot be the tab stop: Tab enters on the first choice instead. */
+export const UnavailableChoice: Story = {
+  args: {selected: 'carla'},
+  play: async ({canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    await expect(stopsIn(radios)).toEqual([radios[0]]);
+  },
+};
+/** Web: each person shows the shared hover, focus and pressed layer. */
+export const StateLayers: Story = {
+  play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /Bruno/}), {radius: 12, programmaticFocus: true}),
+};
+
+/** The row leaves room above and below for the focus ring, so it is drawn outside the item and replaces the browser outline. */
+export const FocusRingOutside: Story = {
+  play: async ({canvas}) => {
+    const item = canvas.getByRole('radio', {name: /Bruno/});
+    await userEvent.keyboard('{Shift}');
+    item.focus();
+    await waitFor(() => expect(item.querySelector('[data-focus-ring]')).toHaveAttribute('data-focus-ring', 'outer-visible'));
   },
 };

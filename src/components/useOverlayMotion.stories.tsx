@@ -87,7 +87,7 @@ async function halfWayOut(canvasElement: HTMLElement) {
     await waitFor(() => expect(hold.exits).toHaveLength(1));
     const surface = animatedSurface(content);
     await expect(surface).not.toBeNull();
-    const read = {duration: hold.exits[0]!.duration, travel: offset(surface!)};
+    const read = {duration: hold.exits[0]!.duration, travel: offset(surface!), height: surface!.offsetHeight};
     hold.release();
     await waitFor(() => expect(canvas.queryByText('Overlay content')).toBeNull());
     return read;
@@ -97,8 +97,10 @@ async function halfWayOut(canvasElement: HTMLElement) {
   }
 }
 
-/** Half of each overlay's travel, which is where the held exit parks it. */
-const HALF_TRAVEL: Record<OverlayName, number> = {Dialog: 12, BottomSheet: 24, SideSheet: 160, Snackbar: 8, Tooltip: 0};
+/** Half of each overlay's travel, which is where the held exit parks it. A BottomSheet travels its own height. */
+const HALF_TRAVEL: Record<OverlayName, (height: number) => number> = {
+  Dialog: () => 12, BottomSheet: (height) => height / 2, SideSheet: () => 160, Snackbar: () => 8, Tooltip: () => 0,
+};
 
 const fullMotion = (overlay: OverlayName): Story => ({
   args: {overlay},
@@ -107,9 +109,9 @@ const fullMotion = (overlay: OverlayName): Story => ({
     return () => { delete (globalThis as any).__mdReducedMotion; };
   },
   play: async ({canvasElement}) => {
-    const {duration, travel} = await halfWayOut(canvasElement);
+    const {duration, travel, height} = await halfWayOut(canvasElement);
     await expect(duration).toBe(overlay === 'Tooltip' ? 100 : 200);
-    await expect(travel).toBe(HALF_TRAVEL[overlay]);
+    await expect(travel).toBeCloseTo(HALF_TRAVEL[overlay](height), 1);
   },
 });
 const reducedMotion = (overlay: OverlayName): Story => ({

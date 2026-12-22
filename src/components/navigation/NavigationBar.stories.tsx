@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Badge} from '../core/Badge';
 import {Icon} from '../core/Icon';
+import {shape} from '../../theme/tokens.js';
 import {NavigationBar, type NavDestination} from './NavigationBar';
 import {narrow, narrowRtl} from './storyFrames';
 import {expectIconOnPill} from '../../testing/expectIconOnPill';
@@ -65,9 +66,9 @@ export const AriaCurrent: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
-    /* The layer sits on the 64x32 pill (radius 16), not on the whole item. */
+    /* The layer sits on the 64x32 pill (a full pill, `shape.full`), not on the whole item. */
     /* A roving-tabindex group: only the active destination is a Tab stop, so the focus layer is checked on a programmatic focus. */
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: 16, programmaticFocus: true});
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: shape.full, programmaticFocus: true});
   },
 };
 

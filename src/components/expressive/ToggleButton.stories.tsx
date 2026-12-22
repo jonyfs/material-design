@@ -13,7 +13,6 @@ import {expectDisabledTones, expectOutlinedDisabledTones} from '../../testing/ex
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 import {countAnimated} from '../../testing/motionProbe';
 import {holdSprings} from '../../testing/holdSprings';
-import {recordSprings} from '../../testing/recordSprings';
 import {radiiOf, whilePressed} from '../../testing/buttonShape';
 
 const meta = {
@@ -308,14 +307,12 @@ export const MorphsOnSelect: Story = {
   play: async ({canvas}) => {
     const mirror = await canvas.findByRole('button', {name: 'Mirror'});
     const hold = holdSprings(Animated, 0.5);
-    const springs = recordSprings({land: true}); // over the hold: it reads the config and lets the hold place the value
     try {
       await userEvent.click(canvas.getByRole('button', {name: 'Follow'}));
       await waitFor(() => expect(radiiOf(mirror), 'half way from a 20dp pill to 12dp').toEqual(all(16)));
       await expect(radiiOf(mirror.firstElementChild as HTMLElement)).toEqual(all(16));
-      await expect(springs.configs[0]).toMatchObject({stiffness: FALLBACK_THEME.motion.spring.standardFastSpatial.stiffness});
+      await expect(hold.configs[0]).toMatchObject({stiffness: FALLBACK_THEME.motion.spring.standardFastSpatial.stiffness});
     } finally {
-      springs.restore();
       hold.restore();
     }
   },

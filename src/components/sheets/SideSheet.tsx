@@ -43,8 +43,9 @@ export interface SideSheetProps {
 }
 
 const styles = StyleSheet.create({
-  scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', justifyContent: 'flex-end'},
-  anchor: {position: 'absolute', end: 0, top: 0, bottom: 0},
+  /* Both clip: the surface slides past the edge, which would otherwise make the page scroll sideways. */
+  scrim: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', justifyContent: 'flex-end', overflow: 'hidden'},
+  anchor: {position: 'absolute', end: 0, top: 0, bottom: 0, overflow: 'hidden'},
   /* `alignSelf: 'stretch'` and NOT `flex: 1`. The surface is placed in two containers with different
      main axes: modal makes it a child of `scrim` (flexDirection: 'row'), standard a child of `anchor`
      (default column). Under `flex: 1` the modal branch read that as grow-along-X, grow beat the
@@ -82,6 +83,7 @@ export function SideSheet({
   if (!mounted) return null;
   const w = Math.max(256, Math.min(400, width));
 
+  const corners = {borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge};
   const sheet = (
     <Animated.View
       ref={surface}
@@ -92,7 +94,7 @@ export function SideSheet({
       onAccessibilityEscape={modal && open ? onDismiss : undefined}
       style={[
         styles.surface,
-        {backgroundColor: colors.surfaceContainerLow, width: w, borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge},
+        {backgroundColor: colors.surfaceContainerLow, width: w, ...corners},
         modal ? elevation.level1 : null,
         slideX(rtl ? -w : w),
         style,
@@ -117,7 +119,7 @@ export function SideSheet({
       {actions ? (
         <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{actions}</View>
       ) : null}
-      {modal ? <ModalFocusRing radius={shape.extraLarge} /> : null}
+      {modal ? <ModalFocusRing radius={0} corners={[corners, style]} /> : null}
     </Animated.View>
   );
 

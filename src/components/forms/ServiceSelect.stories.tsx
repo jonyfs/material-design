@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor} from 'storybook/test';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ServiceSelect} from './ServiceSelect';
 
 const services = [
@@ -50,4 +51,17 @@ export const SpaceTogglesRow: Story = {
     await userEvent.keyboard(' ');
     await expect(nails).toHaveAttribute('aria-checked', 'false');
   },
+};
+
+/** Web: rows show the shared hover, focus and pressed layer, chosen or not. */
+export const StateLayers: Story = {
+  play: async ({canvas}) => {
+    await expectStateLayers(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await expectStateLayers(canvas.getByRole('checkbox', {name: /Haircut/}));
+  },
+};
+/** The same for a single choice, where the rows are radios. */
+export const StateLayersSingleChoice: Story = {
+  args: {multiple: false},
+  play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /Manicure/})),
 };

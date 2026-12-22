@@ -5,6 +5,8 @@ import {spaceKeyHandler} from './space-key.js';
 import type {RovingKeyEvent} from '../../a11y';
 import {Avatar} from '../core/Avatar';
 import {Icon} from '../core/Icon';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Choose who does it — a professional, or "Anyone available".
@@ -32,10 +34,12 @@ export interface StaffPickerProps {
 
 export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId, anyLabel = 'Anyone', labels = {}, style}: StaffPickerProps) {
   const L = {firstFree: 'First free', yourLast: 'Your last', ...labels};
-  const {colors, typescale, state} = useTheme();
+  const {colors, typescale, shape, state} = useTheme();
   const ids = [null, ...staff.map((p) => p.id)];
-  /* ARIA radio group: one tab stop (the selected radio), arrows move focus and select. */
-  const roving = useRovingFocus(ids.length, {active: Math.max(0, ids.indexOf(selected)), isDisabled: (i) => i > 0 && !!staff[i - 1]?.unavailable, onMove: (i) => onSelect?.(ids[i] ?? null)});
+  const isOff = (i: number) => i > 0 && !!staff[i - 1]?.unavailable;
+  const chosen = ids.indexOf(selected);
+  /* ARIA radio group: one tab stop (the selected radio, or "anyone" when that person is off), arrows move focus and select. */
+  const roving = useRovingFocus(ids.length, {active: chosen < 0 || isOff(chosen) ? 0 : chosen, isDisabled: isOff, onMove: (i) => onSelect?.(ids[i] ?? null)});
   const item = (id: string | null, name: string, node: React.ReactNode, sub: string | undefined, disabled: boolean) => {
     const on = selected === id;
     const idx = ids.indexOf(id);
@@ -46,7 +50,9 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
         key={id ?? 'any'}
         disabled={disabled}
         onPress={() => onSelect?.(id)}
-        {...({ref: rv.ref, tabIndex: disabled ? -1 : rv.tabIndex, onFocus: rv.onFocus,
+        {...({ref: rv.ref, tabIndex: disabled ? -1 : rv.tabIndex,
+          /* A person who is off never takes the roving index: a pointer focus on them would leave the group with no tab stop. */
+          onFocus: disabled ? undefined : rv.onFocus, onBlur: rv.onBlur,
           onKeyDown: (e: RovingKeyEvent) => { if (disabled) return; spaceKeyHandler(() => onSelect?.(id))(e); rv.onKeyDown(e); }} as object)}
         accessibilityRole="radio"
         role="radio"
@@ -54,12 +60,15 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
         aria-disabled={disabled || undefined}
         accessibilityState={{checked: on, disabled}}
         accessibilityLabel={name + (sub ? ', ' + sub : '')}
-        style={styles.item}>
+        style={[styles.item, {borderRadius: shape.medium}]}>
+        {({pressed, hovered, focused}: PressState) => (<>
+        {disabled ? null : <StateLayer color={on ? colors.primary : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={focused} />}
         {/* Disabled is the M3 tone, not a faded root (#210): avatar, name and reason are on-surface content at 38%,
             each faded once, so the focus ring on the item stays at full strength. */}
         <View style={[styles.ring, {borderColor: on && !disabled ? colors.primary : 'transparent'}, fade]}>{node}</View>
         <Text style={[typescale.labelLarge, styles.center, {color: disabled ? colors.onSurface : on ? colors.primary : colors.onSurface}, fade]}>{name}</Text>
         {sub ? <Text style={[typescale.labelSmall, styles.center, {color: disabled ? colors.onSurface : colors.onSurfaceVariant}, fade]}>{sub}</Text> : null}
+        </>)}
       </Pressable>
     );
   };
@@ -78,8 +87,9 @@ const styles = StyleSheet.create({
   /* Room for a two-line caption under every avatar. The captions fit on one line in the live DOM and
      wrap in the raster, and the horizontal ScrollView is `overflow-y: hidden` sized to one line, so
      the second line was cut ("First / f…"). Width 84 makes one line likely; minHeight makes two safe. */
-  row: {gap: 12, paddingVertical: 4, alignItems: 'flex-start'},
-  item: {width: 84, minHeight: 124, alignItems: 'center', gap: 4},
+  /* 6dp above and below: the ScrollView clips, and the focus ring reaches 5dp outside an item. */
+  row: {gap: 12, paddingVertical: 6, alignItems: 'flex-start'},
+  item: {width: 84, minHeight: 132, paddingVertical: 4, alignItems: 'center', gap: 4},
   ring: {borderWidth: 2, borderRadius: 34, padding: 2},
   any: {width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center'},
   center: {textAlign: 'center'},

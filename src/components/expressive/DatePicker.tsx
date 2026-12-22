@@ -1,9 +1,9 @@
 import React from 'react';
 import {View, Text, Pressable, TextInput, StyleSheet, I18nManager} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
-import {shape as shapeTokens} from '../../theme/tokens.js';
 import {TextField} from '../forms/TextField';
 import {isRtlElement} from '../../rtl';
+import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
@@ -106,7 +106,7 @@ function civil(v: string | Date | undefined): Civil | null {
 const keyOf = (c: Civil | null) => (c ? iso(c.y, c.m, c.d) : null);
 
 const styles = StyleSheet.create({
-  card: {width: '100%', maxWidth: 360, padding: 12, borderRadius: shapeTokens.extraLarge, gap: 8},
+  card: {width: '100%', maxWidth: 360, padding: 12, gap: 8},
   head: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8},
   /* 8dp between the chevrons: each 40dp button reaches 4dp past every edge to a 48dp target, and the two reaches meet without overlapping. */
   nav: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8},
@@ -238,7 +238,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const cardRef = React.useCallback((node: unknown) => { if (node) setMirrored(isRtlElement(node, I18nManager.isRTL)); }, []);
 
   return (
-    <View ref={cardRef} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
+    <View ref={cardRef} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
       <View style={styles.head}>
         <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
           {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}
@@ -248,7 +248,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
           {({pressed, hovered, focused}: PressState) => (<>
             <TouchTarget slop={iconSlop} />
             <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
-            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{entry === 'calendar' ? 'keyboard' : 'calendar_month'}</Text>
+            <Icon name={entry === 'calendar' ? 'keyboard' : 'calendar_month'} size={24} color={colors.onSurfaceVariant} />
           </>)}
         </Pressable>
       </View>
@@ -260,14 +260,14 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
               {({pressed, hovered, focused}: PressState) => (<>
             <TouchTarget slop={iconSlop} />
             <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
-            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_right' : 'chevron_left'}</Text>
+            <Icon name={mirrored ? 'chevron_right' : 'chevron_left'} size={24} color={colors.onSurfaceVariant} />
           </>)}
             </Pressable>
             <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={L.nextMonth} hitSlop={iconSlop} style={styles.icon}>
               {({pressed, hovered, focused}: PressState) => (<>
             <TouchTarget slop={iconSlop} />
             <StateLayer color={colors.onSurfaceVariant} radius={20} pressed={pressed} hovered={hovered} focused={focused} />
-            <Text style={{fontFamily: 'Material Symbols Outlined', fontSize: 24, color: colors.onSurfaceVariant}}>{mirrored ? 'chevron_left' : 'chevron_right'}</Text>
+            <Icon name={mirrored ? 'chevron_left' : 'chevron_right'} size={24} color={colors.onSurfaceVariant} />
           </>)}
             </Pressable>
           </View>
@@ -301,11 +301,11 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   onKeyDown={onGridKey(day)}
                   style={[styles.cell, {width: cellW}]}>
                   {({pressed, hovered, focused}: PressState) => (
-                  <View style={{width: 40, height: 40, borderRadius: on ? shape.medium : shapeTokens.largeIncreased, alignItems: 'center', justifyContent: 'center',
+                  <View style={{width: 40, height: 40, borderRadius: on ? shape.medium : shape.largeIncreased, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? colors.primary : mid ? colors.secondaryContainer : 'transparent',
                     borderWidth: s === 'today' ? 1 : 0, borderColor: colors.primary}}>
                     {/* The layer sits on the 40dp day shape, not the 44dp-high cell, and a disabled day shows none. */}
-                    <StateLayer color={on ? colors.onPrimary : mid ? colors.onSecondaryContainer : colors.onSurface} radius={on ? shape.medium : shapeTokens.largeIncreased} ringGap={ringGap}
+                    <StateLayer color={on ? colors.onPrimary : mid ? colors.onSecondaryContainer : colors.onSurface} radius={on ? shape.medium : shape.largeIncreased} ringGap={ringGap}
                       pressed={!disabled && pressed} hovered={!disabled && hovered} focused={!disabled && focused} />
                     <Text style={{fontSize: 14, opacity: disabled && !on ? 0.38 : 1,
                       color: on ? colors.onPrimary : mid ? colors.onSecondaryContainer : s === 'today' ? colors.primary : colors.onSurface}}>{day}</Text>

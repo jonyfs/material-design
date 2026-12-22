@@ -1,5 +1,7 @@
 /** Pure maths for the vertical slider, free of React so it can be unit tested. */
 
+import {nudgeValue} from './sliderValue.js';
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** Position of `value` along the range, 0 to 1. */
@@ -21,18 +23,17 @@ export function valueFromY(y, height, min, max, step) {
 
 /** Next value for a key, or null when the key is not a slider key. */
 export function keyToValue(key, value, min, max, step) {
-  const unit = step || (max - min) / 100;
   switch (key) {
     case 'ArrowUp':
     case 'ArrowRight':
-      return clamp(value + unit, min, max);
+      return nudgeValue(value, 1, min, max, step);
     case 'ArrowDown':
     case 'ArrowLeft':
-      return clamp(value - unit, min, max);
+      return nudgeValue(value, -1, min, max, step);
     case 'PageUp':
-      return clamp(value + unit * 10, min, max);
+      return nudgeValue(value, 10, min, max, step);
     case 'PageDown':
-      return clamp(value - unit * 10, min, max);
+      return nudgeValue(value, -10, min, max, step);
     case 'Home':
       return min;
     case 'End':

@@ -21,10 +21,33 @@ To escape a clipping parent, wrap the tree in `<Modal transparent>` and pass the
 Actions are right-aligned and horizontal. Pass `stackedActions` when two labels would collide — RN
 cannot query whether the text fits the way a container query could, so it is your call.
 
+## Full screen
+
+```tsx
+const insets = useSafeAreaInsets(); // your safe-area library, or fixed numbers
+
+<Dialog
+  variant="fullscreen"
+  open={creating}
+  headline="New event"
+  insets={insets}
+  actions={<Button variant="text" onPress={save}>Save</Button>}
+  onDismiss={cancel}>
+  <EventForm />
+</Dialog>
+```
+
+For a task that needs the whole of a compact window. The surface goes edge to edge with square corners. The top bar
+holds a close button (it calls `onDismiss`, and is left out without one), the headline and `actions`, and the body
+scrolls under it. `insets` keeps the bar and the end of the content clear of the system bars; the surface colour still
+reaches the edges. `icon`, `stackedActions` and `dismissLabel` belong to the basic dialog and do nothing here. The
+component does not look at the window: pass `variant` from your own breakpoint, also while the dialog is open.
+The headline takes at most four lines, so at a large text size the body keeps its room; a screen reader still reads all of it.
+
 ## Localisation
 
-The only built-in phrase is the accessible name of an overflowing body: `bodyLabel`, then the
-`headline`, then `Dialog content`. Pass `bodyLabel` (and `dismissLabel` to expose the scrim as a named
+Two built-in phrases: the accessible name of an overflowing body (`bodyLabel`, then the `headline`, then
+`Dialog content`) and the close button of a full-screen dialog (`closeLabel`, `Close dialog`). Pass `bodyLabel` (and `dismissLabel` to expose the scrim as a named
 dismiss button) in your language.
 
 ## Accessibility on the web

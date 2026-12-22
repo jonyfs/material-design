@@ -4,6 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor, within} from 'storybook/test';
 import {ExpressiveNavBar} from './ExpressiveNavBar';
 import {Icon} from '../core/Icon';
+import {shape} from '../../theme/tokens.js';
 import {expectIconOnPill} from '../../testing/expectIconOnPill';
 
 const destinations = [
@@ -52,7 +53,7 @@ export const AriaCurrent: Story = {
 export const StateLayers: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: 16});
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {radius: shape.full});
   },
 };
 
@@ -69,6 +70,6 @@ export const ActiveIconDark: Story = {
 export const StateLayersSelectedPill: Story = {
   play: async ({canvasElement}) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('[role="button"]').length).toBeGreaterThan(1));
-    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0], {radius: 16});
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[0], {radius: shape.full});
   },
 };

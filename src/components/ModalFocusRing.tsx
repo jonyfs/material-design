@@ -1,5 +1,6 @@
 import React from 'react';
 import {View, StyleSheet, Platform} from '../rn';
+import type {StyleProp, ViewStyle} from 'react-native';
 import {webProps} from '../webStyle';
 import {StateLayer} from './StateLayer';
 
@@ -11,9 +12,9 @@ import {StateLayer} from './StateLayer';
  * The ring is `StateLayer`'s, with a transparent layer: the surface is not a control, so it takes no focus tint. The
  * clipping box makes `StateLayer` choose its inset ring, whose colour is checked against the surface's own fill.
  * Outside the edge the backdrop is the page under a translucent scrim, which `StateLayer` cannot see, and the sheets
- * touch the window edge.
+ * touch the window edge. `corners` is for a sheet whose corners there are square (see `StateLayer`).
  */
-export function ModalFocusRing({radius}: {radius: number}) {
+export function ModalFocusRing({radius, corners}: {radius: number; corners?: StyleProp<ViewStyle>}) {
   const box = React.useRef<any>(null);
   const [focused, setFocused] = React.useState(false);
   const [, inputChanged] = React.useReducer((n: number) => n + 1, 0);
@@ -54,7 +55,7 @@ export function ModalFocusRing({radius}: {radius: number}) {
   if (Platform.OS !== 'web') return null;
   return (
     <View ref={box} pointerEvents="none" {...webProps({dataSet: {surfaceRing: 'true'}})} style={[StyleSheet.absoluteFill, styles.box]}>
-      <StateLayer color="transparent" focused={focused} radius={radius} />
+      <StateLayer color="transparent" focused={focused} radius={radius} corners={corners} />
     </View>
   );
 }
