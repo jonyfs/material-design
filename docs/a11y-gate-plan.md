@@ -33,41 +33,30 @@ story again before you call it a violation, and make the story wait for the anim
 
 A pending story cannot be renamed, because its new id is a new entry. Fix it in the same change.
 
-## State on 2026-12-21
+## State on 2026-12-22
 
 | Folder under `src` | Story files | Fully gated | Pending stories |
 | --- | --- | --- | --- |
-| `components/core` | 9 | 7 | 5 |
-| `components/buttons` | 5 | 4 | 8 |
-| `components/forms` | 23 | 20 | 8 |
+| `components/core` | 9 | 9 | 0 |
+| `components/buttons` | 5 | 5 | 0 |
+| `components/forms` | 23 | 23 | 0 |
 | `components/navigation` | 17 | 17 | 0 |
 | `components/collections` | 17 | 17 | 0 |
 | `components/sheets` | 2 | 2 | 0 |
-| `components/expressive` | 20 | 19 | 25 |
+| `components/expressive` | 20 | 20 | 0 |
 | `components/futurist` | 6 | 6 | 0 |
 | `components/charts` | 18 | 18 | 0 |
 | `components (root)` | 3 | 3 | 0 |
 | `theme` | 6 | 6 | 0 |
-| `apps` | 26 | 23 | 11 |
-| `screens` | 2 | 1 | 1 |
-| Total | 154 | 143 | 58 |
+| `apps` | 26 | 24 | 3 |
+| `screens` | 2 | 2 | 0 |
+| Total | 154 | 152 | 3 |
 
 ## Why the pending stories fail
 
 | Cause | Rule | Stories |
 | --- | --- | --- |
-| `Calendar`: a month day that shows "+N more" is named with "N events", so the shown text is not in the name | `label-content-name-mismatch` | 25 in `Calendar` |
-| `FileUpload`: the drop zone joins its label and limits with ". ", so the name is not the text it shows | `label-content-name-mismatch` | 6 in `FileUpload` |
-| `AvatarGroup`: the children of the `list` are not list items | `aria-required-children` | 3 in `Avatar`, 3 in `Ledgerline` |
-| `Card`: a static card with `accessibilityLabel` is a `div` with a label and no role | `aria-prohibited-attr` | 2 in `Card` |
-| `Autocomplete`: the `listbox` stays when there are no matches | `aria-required-children` | 1 in `Autocomplete` |
-| `ChipInput`: disabled text is at 38% and axe cannot tell it belongs to a disabled control | `color-contrast` | 1 in `ChipInput` |
 | Two navigation landmarks on a page, and at least one from a navigation component has no name | `landmark-unique` | 2 in `Homes`, 1 in `Ledgerline` |
-| `Ledgerline`: the adjust stock `BottomSheet` and its input have no name | `aria-dialog-name`, `aria-input-field-name` | 1 in `Ledgerline` |
-| `Screens`: the hourly forecast scrolls sideways and cannot take focus | `scrollable-region-focusable` | 1 in `Screens` |
-| Barber Suite: the visit rows are named with a sentence that does not contain the text they show | `label-content-name-mismatch` | 4 in `BarberSuite` |
-| `Fab` stories: the label passed by the story is not the visible text | `label-content-name-mismatch` | 7 in `Fab` |
-| `Fab` story that freezes the collapse with the label at half opacity | `color-contrast` | 1 in `Fab` |
 
-`SurfaceInsideAnItem` in `ButtonGroup` has the check switched off, because it opens four surfaces at once. It is an
-exception, not a passing story: split it so that each surface can be checked.
+Both apps draw the `AppShell` navigation and a second bar inside the screen. `NavigationBar`, `WideNavigationRail`,
+`ShortNavigationBar` and `ExpressiveNavBar` take no accessible name, so naming the second bar needs a new prop.

@@ -1,84 +1,11 @@
 {
   "pending": {
-    "src/apps/barbershop/BarberSuite.stories.tsx": {
-      "apps-barber-suite--slot-conflict-then-waitlist": ["label-content-name-mismatch"],
-      "apps-barber-suite--offer-taken-before-accept": ["label-content-name-mismatch"],
-      "apps-barber-suite--offer-next-free-time": ["label-content-name-mismatch"],
-      "apps-barber-suite--double-confirm-books-once": ["label-content-name-mismatch"]
-    },
     "src/apps/homes/Homes.stories.tsx": {
       "apps-real-estate--phone": ["landmark-unique"],
       "apps-real-estate--tablet": ["landmark-unique"]
     },
     "src/apps/ledgerline/Ledgerline.stories.tsx": {
-      "apps-ledgerline-erp--live": ["aria-required-children"],
-      "apps-ledgerline-erp--brand-colour-swatches": ["landmark-unique"],
-      "apps-ledgerline-erp--adjust-stock-by-one": ["aria-dialog-name", "aria-input-field-name"],
-      "apps-ledgerline-erp--account-menu": ["aria-required-children"],
-      "apps-ledgerline-erp--navigates-again-after-back": ["aria-required-children"]
-    },
-    "src/components/buttons/Fab.stories.tsx": {
-      "buttons-fab--long-label-narrow": ["label-content-name-mismatch"],
-      "buttons-fab--rtl": ["label-content-name-mismatch"],
-      "buttons-fab--warns-once-per-mount": ["label-content-name-mismatch"],
-      "buttons-fab--warns-once-under-strict-mode": ["label-content-name-mismatch"],
-      "buttons-fab--icon-travels": ["label-content-name-mismatch"],
-      "buttons-fab--icon-travels-rtl": ["label-content-name-mismatch"],
-      "buttons-fab--collapse-reduced-motion": ["label-content-name-mismatch"],
-      "buttons-fab--collapse-slide-rtl": ["color-contrast"]
-    },
-    "src/components/core/Avatar.stories.tsx": {
-      "core-avatar--group-overflow-rtl": ["aria-required-children"],
-      "core-avatar--group": ["aria-required-children"],
-      "core-avatar--custom-labels": ["aria-required-children"]
-    },
-    "src/components/core/Card.stories.tsx": {
-      "core-card--clipped-layout-style": ["aria-prohibited-attr"],
-      "core-card--media-only": ["aria-prohibited-attr"]
-    },
-    "src/components/expressive/Calendar.stories.tsx": {
-      "expressive-calendar--month": ["label-content-name-mismatch"],
-      "expressive-calendar--with-sidebar-and-week-numbers": ["label-content-name-mismatch"],
-      "expressive-calendar--phone-month": ["label-content-name-mismatch"],
-      "expressive-calendar--many-events": ["label-content-name-mismatch"],
-      "expressive-calendar--month-fab-clearance": ["label-content-name-mismatch"],
-      "expressive-calendar--fab-state-layers": ["label-content-name-mismatch"],
-      "expressive-calendar--chevrons-ltr": ["label-content-name-mismatch"],
-      "expressive-calendar--chevrons-rtl-dir-only": ["label-content-name-mismatch"],
-      "expressive-calendar--chevrons-rtl-dir-and-flag": ["label-content-name-mismatch"],
-      "expressive-calendar--chevrons-rtl-prop-only": ["label-content-name-mismatch"],
-      "expressive-calendar--chevrons-prop-false-in-rtl-page": ["label-content-name-mismatch"],
-      "expressive-calendar--keys-ltr": ["label-content-name-mismatch"],
-      "expressive-calendar--keys-rtl-dir-only": ["label-content-name-mismatch"],
-      "expressive-calendar--keys-rtl-dir-and-flag": ["label-content-name-mismatch"],
-      "expressive-calendar--keys-rtl-prop-only": ["label-content-name-mismatch"],
-      "expressive-calendar--keys-prop-false-in-rtl-page": ["label-content-name-mismatch"],
-      "expressive-calendar--swipe-ltr": ["label-content-name-mismatch"],
-      "expressive-calendar--swipe-rtl-dir-only": ["label-content-name-mismatch"],
-      "expressive-calendar--swipe-rtl-dir-and-flag": ["label-content-name-mismatch"],
-      "expressive-calendar--swipe-rtl-prop-only": ["label-content-name-mismatch"],
-      "expressive-calendar--swipe-prop-false-in-rtl-page": ["label-content-name-mismatch"],
-      "expressive-calendar--state-layers-month-day": ["label-content-name-mismatch"],
-      "expressive-calendar--state-layers-view-option": ["label-content-name-mismatch"],
-      "expressive-calendar--many-events-week": ["label-content-name-mismatch"],
-      "expressive-calendar--many-events-month": ["label-content-name-mismatch"]
-    },
-    "src/components/forms/Autocomplete.stories.tsx": {
-      "forms-autocomplete--no-matches-announced-once": ["aria-required-children"]
-    },
-    "src/components/forms/ChipInput.stories.tsx": {
-      "forms-chipinput--disabled": ["color-contrast"]
-    },
-    "src/components/forms/FileUpload.stories.tsx": {
-      "forms-fileupload--default": ["label-content-name-mismatch"],
-      "forms-fileupload--with-files": ["label-content-name-mismatch"],
-      "forms-fileupload--single-file": ["label-content-name-mismatch"],
-      "forms-fileupload--disabled": ["label-content-name-mismatch"],
-      "forms-fileupload--disabled-with-files": ["label-content-name-mismatch"],
-      "forms-fileupload--long-file-name-narrow": ["label-content-name-mismatch"]
-    },
-    "src/screens/Screens.stories.tsx": {
-      "screens-gallery--weather-now": ["scrollable-region-focusable"]
+      "apps-ledgerline-erp--brand-colour-swatches": ["landmark-unique"]
     }
   },
   "exceptions": {
@@ -96,9 +23,6 @@
     },
     "buttons-fab--warns-once-under-strict-mode": {
       "rulesOff": ["button-name"]
-    },
-    "expressive-buttongroup--surface-inside-an-item": {
-      "off": true
     },
     "expressive-togglebutton--warns-once-under-strict-mode": {
       "rulesOff": ["button-name"]
