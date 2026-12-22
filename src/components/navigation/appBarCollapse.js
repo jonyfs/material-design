@@ -31,3 +31,24 @@ export function exposedTitle(fraction) {
 export function collapsedTitleOpacity(fraction) {
   return fraction <= 0.5 ? 0 : (fraction - 0.5) * 2;
 }
+
+/**
+ * The steps the bar renders for. Between two of them only the height and the opacities change, and those follow the
+ * scroll without a render. `expanded` and `collapsing` split at the title swap; `collapsed` takes the scrolled tint.
+ */
+export function collapseStage(fraction) {
+  if (fraction >= 1) return 'collapsed';
+  return exposedTitle(fraction) === 'expanded' ? 'expanded' : 'collapsing';
+}
+
+/** The functions above as `Animated` interpolations over the scroll offset in dp, all clamped. */
+export function collapseTracks(variant) {
+  const {expanded, collapsed} = FLEXIBLE_HEIGHTS[variant] || FLEXIBLE_HEIGHTS.large;
+  const range = expanded - collapsed;
+  const track = (inputRange, outputRange) => ({inputRange, outputRange, extrapolate: 'clamp'});
+  return {
+    height: track([0, range], [expanded, collapsed]),
+    expandedOpacity: track([0, range / 2], [1, 0]),
+    collapsedOpacity: track([range / 2, range], [0, 1]),
+  };
+}

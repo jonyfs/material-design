@@ -82,6 +82,7 @@ export function SideSheet({
   if (!mounted) return null;
   const w = Math.max(256, Math.min(400, width));
 
+  const corners = {borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge};
   const sheet = (
     <Animated.View
       ref={surface}
@@ -92,7 +93,7 @@ export function SideSheet({
       onAccessibilityEscape={modal && open ? onDismiss : undefined}
       style={[
         styles.surface,
-        {backgroundColor: colors.surfaceContainerLow, width: w, borderTopStartRadius: shape.extraLarge, borderBottomStartRadius: shape.extraLarge},
+        {backgroundColor: colors.surfaceContainerLow, width: w, ...corners},
         modal ? elevation.level1 : null,
         slideX(rtl ? -w : w),
         style,
@@ -117,7 +118,7 @@ export function SideSheet({
       {actions ? (
         <View style={[styles.footer, {borderTopColor: colors.outlineVariant}]}>{actions}</View>
       ) : null}
-      {modal ? <ModalFocusRing radius={shape.extraLarge} /> : null}
+      {modal ? <ModalFocusRing radius={0} corners={[corners, style]} /> : null}
     </Animated.View>
   );
 

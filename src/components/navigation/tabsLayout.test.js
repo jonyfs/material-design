@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tabDomId, tabPanelAttrs, indicatorStyle, tabArrowStep, tabStopIndex} from './tabsLayout.ts';
+import {tabDomId, tabPanelAttrs, indicatorStyle, indicatorTravel, revealOffset, tabArrowStep, tabStopIndex} from './tabsLayout.ts';
 
 test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and stays distinct', () => {
   const id = tabDomId('my demo/1', 'tab', 'one');
@@ -16,7 +16,7 @@ test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and st
  * What guards the Tabs indicator, and what it cannot catch.
  *
  * The indicator's WHOLE style comes from `indicatorStyle` (pure). These tests pin its result: a logical `start`, never
- * `left`/`right`, mirrored in RTL. node:test cannot render Tabs (no react-test-renderer), so a regression that bypasses the
+ * `left`/`right`, mirrored in RTL. Tabs adds one transform to it, `indicatorTravel`, pinned here as the identity at rest. node:test cannot render Tabs (no react-test-renderer), so a regression that bypasses the
  * builder inside Tabs.tsx is caught only by (a) the last test, a token check that Tabs.tsx uses `indicatorStyle` outside
  * comments (aliasing and line breaks tolerated) and has no `left:` key, and (b) the web stories IndicatorUnderTab*, which
  * measure the real indicator in LTR and in an RTL frame. Limits, stated plainly: on web a physical `left` equals `start` in
@@ -117,4 +117,76 @@ test('tabStopIndex: the selected tab is the tab stop; an activeKey that matches 
 test('tabStopIndex: duplicate keys take the first match, so there is still exactly one tab stop', () => {
   assert.equal(tabStopIndex(['a', 'a'], 'a'), 0);
   assert.equal(tabStopIndex(['x', 'a', 'a'], 'a'), 1);
+});
+
+const three = [{x: 0, width: 100}, {x: 100, width: 60}, {x: 160, width: 140}];
+/** Piecewise linear, as `Animated` interpolates. */
+const at = (t, out, v) => {
+  const i = Math.min(t.inputRange.length - 2, Math.max(0, t.inputRange.findLastIndex((r) => r <= v)));
+  const [a, b] = [t.inputRange[i], t.inputRange[i + 1]];
+  return out[i] + ((out[i + 1] - out[i]) * (v - a)) / (b - a);
+};
+
+test('indicatorTravel: at rest on the active tab nothing is moved or scaled, so indicatorStyle alone places it', () => {
+  for (const variant of ['primary', 'secondary']) {
+    for (const i of [0, 1, 2]) {
+      const t = indicatorTravel(three, i, variant);
+      assert.equal(at(t, t.translateX, i), 0);
+      assert.equal(at(t, t.scaleX, i), 1);
+    }
+  }
+});
+
+test('indicatorTravel: at another index the indicator covers that tab, whatever tab is active', () => {
+  for (const active of [0, 1, 2]) {
+    const t = indicatorTravel(three, active, 'secondary');
+    const base = three[active];
+    three.forEach((tab, i) => {
+      assert.equal(base.x + base.width / 2 + at(t, t.translateX, i), tab.x + tab.width / 2);
+      assert.ok(Math.abs(base.width * at(t, t.scaleX, i) - tab.width) < 1e-9);
+    });
+  }
+});
+
+test('indicatorTravel: the primary pill keeps its width while it slides', () => {
+  assert.deepEqual(indicatorTravel(three, 2, 'primary').scaleX, [1, 1, 1]);
+});
+
+test('indicatorTravel: x is physical, so right to left (first tab at the right) moves the other way with no sign to flip', () => {
+  const t = indicatorTravel([{x: 200, width: 100}, {x: 100, width: 100}, {x: 0, width: 100}], 0, 'primary');
+  assert.deepEqual(t.translateX, [0, -100, -200]);
+});
+
+test('indicatorTravel: unmeasured tabs are left out, a single tab still gives a valid range, and an unmeasured active tab gives none', () => {
+  const t = indicatorTravel([three[0], undefined, three[2]], 2, 'primary');
+  assert.deepEqual(t.inputRange, [0, 2]);
+  const one = indicatorTravel([three[0]], 0, 'secondary');
+  assert.equal(one.inputRange.length, 2);
+  assert.deepEqual([one.translateX, one.scaleX], [[0, 0], [1, 1]]);
+  assert.equal(indicatorTravel([three[0], undefined], 1, 'primary'), undefined);
+  assert.equal(indicatorTravel([], 0, 'primary'), undefined);
+});
+
+const strip = {viewport: 300, content: 900, peek: 48};
+test('revealOffset: a tab already in view does not move the strip', () => {
+  assert.equal(revealOffset({...strip, x: 100, width: 90, offset: 0}), undefined);
+  assert.equal(revealOffset({...strip, x: 210, width: 90, offset: 0}), undefined, 'flush with the edge is in view');
+});
+test('revealOffset: a tab past an edge comes in with part of its neighbour', () => {
+  assert.equal(revealOffset({...strip, x: 400, width: 100, offset: 0}), 400 + 100 + 48 - 300);
+  assert.equal(revealOffset({...strip, x: 250, width: 100, offset: 0}), 250 + 100 + 48 - 300, 'cut by the end edge');
+  assert.equal(revealOffset({...strip, x: 200, width: 100, offset: 400}), 200 - 48);
+});
+test('revealOffset: the first and last tabs stop at the ends of the strip', () => {
+  assert.equal(revealOffset({...strip, x: 0, width: 100, offset: 400}), 0);
+  assert.equal(revealOffset({...strip, x: 800, width: 100, offset: 0}), 600);
+});
+test('revealOffset: the tab wins over the peek in a narrow strip, and a tab wider than the strip shows its beginning', () => {
+  const o = revealOffset({viewport: 120, content: 900, peek: 48, x: 400, width: 100, offset: 0});
+  assert.ok(o <= 400 && o + 120 >= 500);
+  assert.equal(revealOffset({viewport: 80, content: 900, peek: 48, x: 400, width: 100, offset: 0}), 400);
+});
+test('revealOffset: nothing to do when everything fits or nothing is measured', () => {
+  assert.equal(revealOffset({viewport: 300, content: 280, peek: 48, x: 190, width: 90, offset: 0}), undefined);
+  assert.equal(revealOffset({viewport: 0, content: 900, peek: 48, x: 400, width: 90, offset: 0}), undefined);
 });

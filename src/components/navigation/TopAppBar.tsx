@@ -1,6 +1,7 @@
 import React from 'react';
-import {View, Text, StyleSheet} from '../../rn';
+import {Animated, View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {useMotionValue} from '../useMotionValue';
 
 /**
  * Top app bar — small, center-aligned, medium and large.
@@ -15,7 +16,8 @@ import {useTheme} from '../../theme/ThemeContext';
  * shadow with a tonal shift: at rest the bar sits on `surface` and is indistinguishable from the page,
  * and only once content has moved under it does it take `surfaceContainer` to separate. Wiring it to a
  * scroll offset is the caller's job; defaulting it to `true` produces a bar that always looks scrolled,
- * which is the tonal equivalent of a permanent drop shadow.
+ * which is the tonal equivalent of a permanent drop shadow. The shift fades (`standardDefaultEffects`), also
+ * under reduced motion: a colour travels no distance.
  *
  * `role="header"` maps to `heading` in the web shim, so the title is a landmark rather than a styled
  * string, and the leading/trailing slots take nodes so the caller supplies real IconButtons with their
@@ -49,9 +51,10 @@ const styles = StyleSheet.create({
 export function TopAppBar({
   variant = 'small', title, leading, trailing, scrolled = false, style,
 }: TopAppBarProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, motion, typescale} = useTheme();
   const stacked = variant === 'medium' || variant === 'large';
-  const bg = scrolled ? colors.surfaceContainer : colors.surface;
+  const tint = useMotionValue(scrolled ? 1 : 0, {spring: motion.spring.standardDefaultEffects, kind: 'effects'});
+  const bg = tint.interpolate({inputRange: [0, 1], outputRange: [colors.surface, colors.surfaceContainer], extrapolate: 'clamp'});
   /* Center variant: the title is centred on the BAR, not between the slots. The slots are content-sized, so one
      leading icon and two trailing ones would push a flex-centred title half the difference off centre. Both slots
      take the width of the wider one, measured on their contents (not on the slot itself, which would then never
@@ -65,7 +68,7 @@ export function TopAppBar({
     (e: {nativeEvent: {layout: {width: number}}}) => set(Math.ceil(e.nativeEvent.layout.width));
 
   return (
-    <View style={[styles.bar, {minHeight: HEIGHT[variant], backgroundColor: bg}, style]}>
+    <Animated.View style={[styles.bar, {minHeight: HEIGHT[variant], backgroundColor: bg}, style]}>
       <View style={styles.row}>
         <View style={[styles.slot, side]}><View onLayout={width(setLead)} style={styles.slotInner}>{leading}</View></View>
         {!stacked && title ? (
@@ -96,6 +99,6 @@ export function TopAppBar({
           {title}
         </Text>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
