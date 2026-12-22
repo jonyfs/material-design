@@ -3,6 +3,8 @@ export interface ButtonProps {
   variant?: 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
   /** M3 Expressive sizes. 'm' is the 56dp expressive height; 's' is the 40dp baseline. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner at rest: a pill (default) or the M3 square corner of the size. Both tighten while pressed. */
+  shape?: 'round' | 'square';
   /** Content alignment. `start` is for full-width rows whose marks must form a column — an OAuth
    *  stack, a settings row. Centre is the default: a button sized to its content has nothing to
    *  align against. */

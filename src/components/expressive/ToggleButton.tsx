@@ -10,14 +10,17 @@ import {isDev} from '../../isDev.js';
 import {outlineStyles} from '../outlineTone.js';
 import {missingName} from '../buttons/accessibleName.js';
 import {BUTTON_SIZES} from '../buttons/buttonSizes';
+import {GroupItemContext} from '../buttons/groupItem';
+import {useButtonShape} from '../buttons/useButtonShape';
 
 /**
  * Toggle button — selection carried by SHAPE as much as by colour (M3 Expressive): unselected it
- * wears the full radius, selected it morphs to the medium radius. The shape change is the point —
+ * wears the full radius, selected it morphs to the square corner of its size (12dp for xs and s, 16dp for
+ * m, 28dp for l and xl), and `shape="square"` swaps the two. The shape change is the point —
  * it is legible without relying on colour, which is why it survives greyscale and colour-blindness.
  *
- * The radius change animates through a spring on device; here it is applied directly, and the value
- * is a real number (RN needs numeric radii). Variants mirror Button and the sizes are Button's own table.
+ * The change runs on Button's spring, and so does the press (`useButtonShape`); reduced motion makes both jump.
+ * Variants mirror Button and the sizes are Button's own table.
  *
  * Disabled follows Button too: a 12% container layer and 38% content as siblings, never a faded root (#210).
  */
@@ -26,7 +29,10 @@ export interface ToggleButtonProps {
   icon?: React.ReactNode;
   selected?: boolean;
   variant?: 'filled' | 'elevated' | 'tonal' | 'outlined';
+  /** `m` by default, or the size of the ButtonGroup around it. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner while unselected; selected takes the other one. */
+  shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
   accessibilityLabel?: string;
@@ -41,14 +47,14 @@ const styles = StyleSheet.create({
 });
 
 export function ToggleButton({
-  children, icon, selected = false, variant = 'filled', size = 'm', disabled = false,
+  children, icon, selected = false, variant = 'filled', size, shape = 'round', disabled = false,
   onChange, accessibilityLabel, style,
 }: ToggleButtonProps) {
   const theme = useTheme();
-  const {colors, shape, elevation, state} = theme;
-  const s = BUTTON_SIZES[size] || BUTTON_SIZES.m;
-  // full radius off, medium on — the shape-as-state signal
-  const radius = selected ? shape.medium : shape.full;
+  const {colors, elevation, state} = theme;
+  const groupSize = React.useContext(GroupItemContext)?.size;
+  const s = BUTTON_SIZES[size ?? groupSize ?? 'm'] || BUTTON_SIZES.m;
+  const {radius, corners, box: shapeBox, handlers} = useButtonShape({spec: s, shape, selected, disabled, style});
   /* xs 32dp and s 40dp are visual sizes: reach 48dp vertically, as Button does; horizontal reach would steal a neighbour in a row. */
   const slop = useSlop(48, s.height);
 
@@ -95,8 +101,9 @@ export function ToggleButton({
     {
       minHeight: s.height, paddingHorizontal: s.paddingHorizontal,
       paddingVertical: 4, // breathing room once a long label wraps to a second line, as in Button
-      borderRadius: radius, backgroundColor: disabled ? 'transparent' : skin.c,
+      backgroundColor: disabled ? 'transparent' : skin.c,
     },
+    shapeBox,
     outline ? outline.root : null,
     variant === 'elevated' && !disabled ? elevation.level1 : null,
     style,
@@ -114,6 +121,7 @@ export function ToggleButton({
       {...webProps(webAria({pressed: selected, disabled: disabled || undefined}))}
       accessibilityLabel={accessibilityLabel}
       hitSlop={disabled ? undefined : slop}
+      {...handlers}
       style={box}>
       {({pressed, hovered, focused}: {pressed: boolean; hovered?: boolean; focused?: boolean}) => (
         <>
@@ -121,11 +129,11 @@ export function ToggleButton({
           {disabled && skin.c !== 'transparent' ? (
             <View
               pointerEvents="none"
-              style={[StyleSheet.absoluteFill, {backgroundColor: colors.onSurface, opacity: state.disabledContainer, borderRadius: radius}]}
+              style={[StyleSheet.absoluteFill, {backgroundColor: colors.onSurface, opacity: state.disabledContainer, borderRadius: radius}, corners]}
             />
           ) : null}
-          {outline?.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
-          {!disabled ? <StateLayer color={skin.t} radius={radius} pressed={pressed} hovered={hovered} focused={focused} /> : null}
+          {outline?.layer ? <View pointerEvents="none" style={[outline.layer, corners]} /> : null}
+          {!disabled ? <StateLayer color={skin.t} radius={radius} pressed={pressed} hovered={hovered} focused={focused} corners={corners} /> : null}
           <View style={[styles.content, {gap: s.gap, opacity: disabled ? state.disabledContent : 1}]}>
             {tintedIcon}
             {children ? (

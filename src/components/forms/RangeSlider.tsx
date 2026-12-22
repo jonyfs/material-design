@@ -5,7 +5,9 @@ import {TouchTarget, useSlop} from '../TouchTarget';
 import {isRtlElement} from '../../rtl';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
+import {StateLayer} from '../StateLayer';
 import {thumbBounds} from './rangeSliderBounds';
+import {nudgeValue, sliderActions} from './sliderValue.js';
 
 /**
  * Two thumbs on one track — a price range, an age range, opening hours.
@@ -15,8 +17,9 @@ import {thumbBounds} from './rangeSliderBounds';
  * other end of the range and is impossible to recover from by feel.
  *
  * Each thumb is its own `slider` with its own label ("Minimum price", "Maximum price") and arrow-key
- * steps, so assistive tech drives them independently. The readout above the track uses `format`, so a
- * currency range shows money, not bare numbers.
+ * steps, so assistive tech drives them independently: the screen-reader swipe up and down takes the same path as the
+ * arrows. The readout above the track uses `format`, so a currency range shows money, not bare numbers. It always shows
+ * both values, so the thumbs carry no value label of their own as Slider's handle does.
  */
 export interface RangeSliderProps {
   value: [number, number];
@@ -78,11 +81,19 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     onPanResponderMove: (e) => handlers.current.move(e),
   }), []);
   const bounds = (i: 0 | 1) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
+  /** One step of thumb `i`, shared by the arrow keys and the screen-reader actions. Stops at the other thumb. */
+  const nudge = (i: 0 | 1, direction: number) => {
+    const {value: v, min, max, step, minGap} = ref.current;
+    const b = thumbBounds(i, v, min, max, minGap);
+    const next = nudgeValue(v[i], direction, b.min, b.max, step);
+    if (next !== v[i]) set(i, next);
+  };
+  const [focusedThumb, setFocusedThumb] = React.useState<0 | 1 | null>(null);
   const pct = (n: number) => ((n - min) / (max - min)) * 100;
   const keys = (i: 0 | 1) => (e: KeyEvt) => {
     const k = e.key || e.nativeEvent?.key, rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
-    const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? step : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -step : 0;
-    if (d) { e.preventDefault?.(); set(i, ref.current.value[i] + d); }
+    const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 1 : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -1 : 0;
+    if (d) { e.preventDefault?.(); nudge(i, d); }
   };
   return (
     <View style={style}>
@@ -103,14 +114,19 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
             focusable={!disabled}
             tabIndex={disabled ? -1 : 0}
             onKeyDown={keys(i)}
+            onFocus={() => setFocusedThumb(i)}
+            onBlur={() => setFocusedThumb((t) => (t === i ? null : t))}
+            {...sliderActions(disabled, (d) => nudge(i, d))}
             accessibilityRole="adjustable"
             accessibilityLabel={labels[i]}
             accessibilityValue={{min: bounds(i).min, max: bounds(i).max, now: value[i], text: format(value[i])}}
             accessibilityState={{disabled}}
             /* react-native-web drops accessibilityValue and accessibilityState, so the web gets slider semantics from aria-*. */
             {...webProps({role: 'slider', 'aria-valuemin': bounds(i).min, 'aria-valuemax': bounds(i).max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
-            style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: disabled ? colors.onSurface : colors.primary, borderColor: colors.surface}, disabled ? {opacity: state.disabledContent} : null]}
-          />
+            style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: disabled ? colors.onSurface : colors.primary, borderColor: colors.surface}, disabled ? {opacity: state.disabledContent} : null]}>
+            {/* StateLayer shows the ring after keyboard input only, so a mouse press on a thumb draws none. */}
+            {disabled ? null : <StateLayer color={colors.primary} radius={10} focused={focusedThumb === i} />}
+          </View>
         ))}
       </View>
     </View>

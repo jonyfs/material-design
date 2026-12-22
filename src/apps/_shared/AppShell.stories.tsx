@@ -1,12 +1,13 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
-import {Text} from '../../rn';
+import {Animated, ScrollView, Text, View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Button} from '../../components/buttons/Button';
 import {Dialog} from '../../components/collections/Dialog';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {AppShell, useAppNav, type AppSection} from './AppShell';
+import {useAppState} from './useAppState';
 import {AppFrame, appArgs, appArgTypes, appParameters} from './AppStory';
 import type {Device} from './core';
 
@@ -150,4 +151,316 @@ export const HardwareBackPane: Story = {
   beforeEach: withHardwareBack,
   render: backRender,
   play: backPlay('Open message', true, true),
+};
+
+/**
+ * Parks the push and pop transition at `at` (1 is its first frame, 0 its end) until `release()`: under Vitest it would
+ * otherwise jump to the end.
+ */
+function holdTransition(at: number) {
+  const animated = Animated as any;
+  const original = animated.timing;
+  const held: (() => void)[] = [];
+  const durations: number[] = [];
+  animated.timing = (value: any, config: any) => {
+    durations.push(config.duration);
+    return {
+      start: (done?: (r: {finished: boolean}) => void) => {
+        value.setValue(at);
+        held.push(() => { value.setValue(config.toValue); done?.({finished: true}); });
+      },
+      stop: () => {},
+      reset: () => {},
+    };
+  };
+  return {durations, release: () => { for (const f of held.splice(0)) f(); }, restore: () => { animated.timing = original; }};
+}
+
+function MailList() {
+  const nav = useAppNav();
+  return (
+    <ScrollView testID="mail-list" style={{flex: 1}}>
+      {Array.from({length: 30}, (_, i) => (
+        <Button key={i} variant="text" onPress={() => nav.push({screen: 'mail', title: `Mail ${i + 1}`, params: {n: i + 1}})}>{`Open mail ${i + 1}`}</Button>
+      ))}
+    </ScrollView>
+  );
+}
+function MailDetail({route}: {route: {params?: Record<string, unknown>}}) {
+  const nav = useAppNav();
+  const [starred, setStarred] = React.useState(false);
+  const n = route.params?.n as number;
+  return (
+    <View>
+      <Screen label={`Mail ${n}`} />
+      <Button variant="text" onPress={() => setStarred(true)}>{starred ? 'Starred' : 'Star'}</Button>
+      <Button variant="text" onPress={() => nav.push({screen: 'mail', title: `Mail ${n + 1}`, params: {n: n + 1}})}>Next mail</Button>
+    </View>
+  );
+}
+const mailSections: AppSection[] = [{id: 'inbox', label: 'Inbox', icon: 'inbox', screen: MailList}, ...sections.slice(1)];
+const mailRender = (args: {device: Device}) => (
+  <AppFrame device={args.device}><AppShell name="Mail" sections={mailSections} screens={{mail: MailDetail}} /></AppFrame>
+);
+const fullMotion = () => {
+  (globalThis as any).__mdReducedMotion = false;
+  return () => { delete (globalThis as any).__mdReducedMotion; };
+};
+
+/** The screen a text belongs to: the nearest ancestor that the transition moves or fades. */
+const layerOf = (el: HTMLElement) => {
+  let n: HTMLElement | null = el;
+  while (n && n.dataset.testid !== 'shell-layer') n = n.parentElement;
+  return n!;
+};
+const look = (el: HTMLElement) => {
+  const cs = getComputedStyle(el);
+  return {x: cs.transform === 'none' ? 0 : new DOMMatrix(cs.transform).m41, opacity: Number(cs.opacity), inert: el.hasAttribute('inert'), shown: cs.display !== 'none'};
+};
+const listLayer = (root: HTMLElement) => layerOf(within(root).getByTestId('mail-list'));
+
+/** `sign` is 1 left to right, -1 right to left; `travel` is 0 under reduced motion. */
+const pushAndPop = (sign: number, travel = 30): Story['play'] => async ({canvasElement, step}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  const invoker = await c.findByRole('button', {name: 'Open mail 2'});
+  const list = listLayer(canvasElement);
+  let hold = holdTransition(1);
+  try {
+    await step('push, first frame: the detail waits at the end side, the list has not moved and is inert', async () => {
+      await userEvent.click(invoker);
+      const detail = layerOf(c.getByText('Mail 2 screen'));
+      await expect(hold.durations).toEqual([300, 300]);
+      await expect(look(detail)).toEqual({x: travel * sign, opacity: 0, inert: false, shown: true});
+      await expect({...look(list), x: Math.abs(look(list).x)}).toEqual({x: 0, opacity: 1, inert: true, shown: true});
+      await expect(detail).toHaveFocus();
+    });
+    await step('the list cannot be reached with Tab, by a press or by assistive technology', async () => {
+      for (let i = 0; i < 6; i++) {
+        await userEvent.tab();
+        await expect(list.contains(document.activeElement)).toBe(false);
+      }
+      const r = invoker.getBoundingClientRect();
+      await expect(list.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBe(false);
+      await expect(c.queryByRole('button', {name: 'Open mail 2'})).toBeNull();
+    });
+    await step('at the end the detail is in place and the list is hidden', async () => {
+      hold.release();
+      await waitFor(() => expect(look(list).shown).toBe(false));
+      await expect(look(layerOf(c.getByText('Mail 2 screen')))).toEqual({x: 0, opacity: 1, inert: false, shown: true});
+    });
+    hold.restore();
+    hold = holdTransition(0.7);
+    await step('pop, under way: mirrored, the list comes from the start side, and focus is back on the control that pushed', async () => {
+      const detail = layerOf(c.getByText('Mail 2 screen'));
+      await userEvent.click(c.getByRole('button', {name: 'Back'}));
+      await expect(detail).toBeInTheDocument();
+      await expect(look(detail)).toMatchObject({inert: true, opacity: 0});
+      await expect(look(detail).x).toBeCloseTo(travel * 0.3 * sign, 1);
+      await expect(look(list)).toMatchObject({inert: false, shown: true});
+      await expect(look(list).x).toBeCloseTo(-travel * 0.7 * sign, 1);
+      await expect(look(list).opacity, 'visible while most of its travel is ahead').toBeGreaterThan(0.4);
+      await expect(look(list).opacity).toBeLessThan(1);
+      await expect(invoker).toHaveFocus();
+    });
+    await step('at the end the detail is gone', async () => {
+      hold.release();
+      await waitFor(() => expect(c.queryByText('Mail 2 screen')).toBeNull());
+      await expect(look(list)).toEqual({x: 0, opacity: 1, inert: false, shown: true});
+    });
+  } finally {
+    hold.restore();
+  }
+};
+
+/** Shared-axis X: a pushed detail comes from the end side and the list leaves to the start; back is the mirror. */
+export const PushPopTransition: Story = {args: {device: 'phone'}, beforeEach: fullMotion, render: mailRender, play: pushAndPop(1)};
+export const PushPopTransitionRtl: Story = {args: {device: 'phone'}, globals: {direction: 'rtl'}, beforeEach: fullMotion, render: mailRender, play: pushAndPop(-1)};
+/** Reduced motion: the same crossfade, in place. */
+export const PushPopTransitionReduced: Story = {args: {device: 'phone'}, globals: {motion: 'reduced'}, render: mailRender, play: pushAndPop(1, 0)};
+
+/** Push, pop and push again before anything has finished: no screen of an earlier step stays, and the new detail starts fresh. */
+export const FastPushPopPush: Story = {
+  args: {device: 'phone'},
+  render: mailRender,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    const open = (n: number) => within(listLayer(canvasElement)).getByText(`Open mail ${n}`).click();
+    const hold = holdTransition(0.5);
+    try {
+      open(1);
+      (await c.findByText('Star')).click();
+      await c.findByText('Starred');
+      c.getByRole('button', {name: 'Back'}).click();
+      await waitFor(() => expect(c.queryByRole('button', {name: 'Back'})).toBeNull());
+      open(2);
+      await c.findByText('Mail 2 screen');
+      await expect(c.queryByText('Mail 1 screen')).toBeNull();
+      await expect(c.getByText('Star')).toBeInTheDocument();
+      hold.release(); // the two abandoned transitions report their end too
+      await waitFor(() => expect(look(listLayer(canvasElement)).shown).toBe(false));
+      await expect(canvasElement.querySelectorAll('[data-testid="shell-layer"]')).toHaveLength(2);
+      await expect(look(layerOf(c.getByText('Mail 2 screen')))).toEqual({x: 0, opacity: 1, inert: false, shown: true});
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+/** A detail over a detail, and back: focus lands on the detail that is shown, since the control that pushed is gone. */
+export const DetailOverDetail: Story = {
+  args: {device: 'phone'},
+  render: mailRender,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await userEvent.click(await c.findByRole('button', {name: 'Open mail 1'}));
+    await userEvent.click(c.getByRole('button', {name: 'Next mail'}));
+    await waitFor(() => expect(c.queryByText('Mail 1 screen')).toBeNull());
+    await userEvent.click(c.getByRole('button', {name: 'Back'}));
+    await waitFor(() => expect(c.queryByText('Mail 2 screen')).toBeNull());
+    await waitFor(() => expect(layerOf(c.getByText('Mail 1 screen'))).toHaveFocus());
+  },
+};
+
+/** The list keeps its scroll position while a detail covers it and after it comes back. */
+export const ScrollSurvivesDetail: Story = {
+  args: {device: 'phone'},
+  render: mailRender,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    const list = await c.findByTestId('mail-list');
+    list.scrollTop = 400;
+    await expect(list.scrollTop).toBe(400);
+    const hold = holdTransition(0.5);
+    try {
+      within(list).getByText('Open mail 12').click();
+      await c.findByText('Mail 12 screen');
+      await expect(list.scrollTop, 'while it leaves').toBe(400);
+      hold.release();
+      await waitFor(() => expect(look(listLayer(canvasElement)).shown).toBe(false));
+      c.getByRole('button', {name: 'Back'}).click();
+      await waitFor(() => expect(look(listLayer(canvasElement)).shown).toBe(true));
+      await expect(list.scrollTop, 'while it returns').toBe(400);
+      hold.release();
+      await waitFor(() => expect(c.queryByText('Mail 12 screen')).toBeNull());
+      await expect(list.scrollTop).toBe(400);
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+/** Sections are peers: switching is instant, also in the middle of a push. */
+export const SectionSwitchIsInstant: Story = {
+  args: {device: 'phone'},
+  render: mailRender,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    const hold = holdTransition(0.5);
+    try {
+      c.getByText('Open mail 1').click();
+      await c.findByText('Mail 1 screen');
+      const started = hold.durations.length;
+      await userEvent.click(c.getByRole('button', {name: 'Sent'}));
+      await expect(c.queryByText('Mail 1 screen')).toBeNull();
+      await expect(look(layerOf(c.getByText('Sent screen')))).toEqual({x: 0, opacity: 1, inert: false, shown: true});
+      await expect(hold.durations).toHaveLength(started);
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+/** Beside the list a detail opens in its pane at once: the list does not leave, so nothing slides. */
+export const PaneHasNoTransition: Story = {
+  args: {device: 'desktop'},
+  render: mailRender,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    const hold = holdTransition(0.5);
+    try {
+      await userEvent.click(await c.findByRole('button', {name: 'Open mail 1'}));
+      await c.findByRole('button', {name: 'Close detail'});
+      await expect(hold.durations).toHaveLength(0);
+      await expect(look(listLayer(canvasElement))).toEqual({x: 0, opacity: 1, inert: false, shown: true});
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+function TaskList() {
+  const nav = useAppNav();
+  const [tasks] = useAppState<{tasks: {id: number; name: string}[]}>();
+  return <>{tasks.tasks.map((t) => <Button key={t.id} onPress={() => nav.push({screen: 'task', title: t.name, params: {id: t.id}})}>{`Open ${t.name}`}</Button>)}<Screen label="Tasks" /></>;
+}
+type Tasks = {tasks: {id: number; name: string}[]};
+let leavingReads: (string | undefined)[] = [];
+/** Reads its record without a guard, as a detail may: it used to be gone before the record was. */
+function TaskDetail({route}: {route: {params?: Record<string, unknown>}}) {
+  const nav = useAppNav();
+  const [s, set] = useAppState<Tasks>();
+  const task = s.tasks.find((t) => t.id === route.params?.id)!;
+  leavingReads.push(task?.name);
+  return (
+    <>
+      <Screen label={task.name} />
+      <Button onPress={() => { set({tasks: s.tasks.filter((t) => t.id !== task.id)}); nav.back(); }}>Delete task</Button>
+    </>
+  );
+}
+/** Reads the store itself while it renders, so nothing keeps the record for it. */
+function DirectTaskDetail({route}: {route: {params?: Record<string, unknown>}}) {
+  const nav = useAppNav();
+  const [, set, live] = useAppState<Tasks>();
+  const task = live.getState().tasks.find((t) => t.id === route.params?.id)!;
+  return (
+    <>
+      <Screen label={task.name} />
+      <Button onPress={() => { set({tasks: []}); nav.back(); }}>Delete task</Button>
+    </>
+  );
+}
+const taskSections: AppSection[] = [{id: 'tasks', label: 'Tasks', icon: 'task', screen: TaskList}, ...sections.slice(1)];
+const deleteTask = (check: (c: ReturnType<typeof within>) => Promise<void>): Story['play'] => async ({canvasElement}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await userEvent.click(await c.findByRole('button', {name: 'Open Water plants'}));
+  leavingReads = [];
+  const hold = holdTransition(0.9);
+  try {
+    await userEvent.click(c.getByRole('button', {name: 'Delete task'}));
+    await expect(c.getByText('Tasks screen')).toBeVisible();
+    await expect(c.queryByRole('button', {name: 'Open Water plants'})).toBeNull();
+    await check(c);
+    hold.release();
+    await waitFor(() => expect(c.queryByText('Water plants screen')).toBeNull());
+  } finally {
+    hold.restore();
+  }
+};
+const taskRender = (Detail: typeof TaskDetail) => (args: {device: Device}) => (
+  <AppFrame device={args.device}>
+    <AppShell name="Tasks" sections={taskSections} screens={{task: Detail}} initialState={{tasks: [{id: 1, name: 'Water plants'}]}} />
+  </AppFrame>
+);
+/** A detail that deletes its own record and goes back keeps showing the record while it leaves; the list below is already without it. */
+export const DeletedRecordWhileLeaving: Story = {
+  args: {device: 'phone'},
+  render: taskRender(TaskDetail),
+  play: deleteTask(async (c) => {
+    await expect(look(layerOf(c.getByText('Water plants screen')))).toMatchObject({inert: true});
+    await expect(leavingReads).not.toContain(undefined);
+  }),
+};
+/** A leaving detail that cannot render is dropped, and the app stands. */
+export const LeavingErrorIsDropped: Story = {
+  args: {device: 'phone'},
+  render: taskRender(DirectTaskDetail),
+  play: deleteTask(async (c) => { await expect(c.queryByText('Water plants screen')).toBeNull(); }),
 };

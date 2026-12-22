@@ -6,6 +6,8 @@ import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {spaceKeyHandler} from './space-key.js';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Pick one or more services, with the duration and the price adding up as you go.
@@ -62,6 +64,8 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
               {...({onKeyDown: spaceKeyHandler(() => toggle(s.id))} as object)}
               accessibilityLabel={[s.name, formatDuration(s.minutes), price].filter(Boolean).join(', ')}
               style={[styles.row, {borderRadius: shape.medium, backgroundColor: on ? colors.secondaryContainer : colors.surfaceContainerLow}]}>
+              {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={focused} />
               <View style={[styles.box, {borderRadius: multiple ? 4 : 12, borderColor: on ? colors.primary : colors.outline, backgroundColor: on ? colors.primary : 'transparent'}]}>
                 {on ? <Icon name="check" size={16} color={colors.onPrimary} /> : null}
               </View>
@@ -71,6 +75,7 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
                 <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{formatDuration(s.minutes)}</Text>
               </View>
               {price ? <Text style={[typescale.titleSmall, {color: on ? colors.onSecondaryContainer : colors.onSurface, fontVariant: ['tabular-nums']}]}>{price}</Text> : null}
+              </>)}
             </Pressable>
           );
         })}

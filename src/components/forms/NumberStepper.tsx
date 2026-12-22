@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, TextInput, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {withAlpha} from './TextField';
@@ -35,6 +36,8 @@ export function NumberStepper({value = 0, onChange, min = 0, max = 99, step = 1,
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
   const set = (n: number) => onChange?.(clamp(n));
   const commit = () => { if (draft != null) { const n = parseInt(draft, 10); set(isNaN(n) ? value : n); setDraft(null); } };
+  /* With the unit, or a screen reader reads a bare number. */
+  const text = value + (suffix ? ' ' + suffix : '');
   return (
     <View
       accessibilityRole="group"
@@ -54,7 +57,9 @@ export function NumberStepper({value = 0, onChange, min = 0, max = 99, step = 1,
           editable={!disabled}
           accessibilityRole="spinbutton"
           accessibilityLabel={label}
-          accessibilityValue={{min, max, now: value, text: value + (suffix ? ' ' + suffix : '')}}
+          accessibilityValue={{min, max, now: value, text}}
+          /* react-native-web 0.21 drops accessibilityValue, so the web gets the ARIA itself. */
+          {...webProps({'aria-valuemin': min, 'aria-valuemax': max, 'aria-valuenow': value, 'aria-valuetext': text})}
           style={[typescale.titleMedium, styles.input, {color: disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurface}]}
         />
         {suffix ? <Text style={[typescale.bodySmall, {color: disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant}]}>{suffix}</Text> : null}

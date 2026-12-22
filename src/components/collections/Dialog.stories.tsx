@@ -17,8 +17,12 @@ const meta = {
   title: 'Collections/Dialog',
   tags: ['autodocs'],
   component: Dialog,
-  args: {headline: 'Discard draft?', stackedActions: false},
-  argTypes: {stackedActions: {control: 'boolean'}},
+  args: {headline: 'Discard draft?', variant: 'basic', stackedActions: false},
+  argTypes: {
+    variant: {control: 'select', options: ['basic', 'fullscreen']},
+    /* The top bar of a full-screen dialog has one action row and no room to stack it. */
+    stackedActions: {control: 'boolean', if: {arg: 'variant', neq: 'fullscreen'}},
+  },
 } satisfies Meta<typeof Dialog>;
 
 export default meta;
@@ -604,5 +608,251 @@ export const HardwareBackIgnoresExit: Story = {
     } finally {
       hold.restore();
     }
+  },
+};
+
+/* The demo owns open, onDismiss and actions; the stories below are about the full-screen variant. */
+const fullscreenControls = {controls: {exclude: ['open', 'onDismiss', 'actions', 'variant', 'stackedActions']}};
+
+function FullscreenDemo({args, body}: {args: React.ComponentProps<typeof Dialog>; body?: React.ReactNode}) {
+  const [open, setOpen] = React.useState(false);
+  const [calls, setCalls] = React.useState(0);
+  const [saved, setSaved] = React.useState(0);
+  return (
+    <Stage>
+      <Button onPress={() => setOpen(true)}>New event</Button>
+      <Button variant="text" onPress={() => {}}>Behind the dialog</Button>
+      <ThemedText>{'dismiss calls: ' + calls}</ThemedText>
+      <ThemedText>{'saved: ' + saved}</ThemedText>
+      <Dialog {...args} open={open} onDismiss={() => { setCalls((c) => c + 1); setOpen(false); }}
+        actions={<Button variant="text" onPress={() => { setSaved((n) => n + 1); setOpen(false); }}>Save</Button>}>
+        {body ?? <ThemedText>Invite people and choose a time.</ThemedText>}
+      </Dialog>
+    </Stage>
+  );
+}
+const fullscreenArgs = {variant: 'fullscreen', headline: 'New event'} as const;
+const openFullscreen = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole('button', {name: 'New event'}));
+  return canvas.findByRole('dialog', {name: 'New event'});
+};
+
+/** `variant="fullscreen"`: edge to edge, square corners, and a top bar with close, title and confirm over a scrolling body. */
+export const Fullscreen: Story = {
+  args: fullscreenArgs,
+  parameters: {...fullscreenControls, a11y: {test: 'error'}},
+  render: (args) => <FullscreenDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const surface = await openFullscreen(canvasElement);
+    await step('the surface fills its container and has no corners', async () => {
+      const box = surface.getBoundingClientRect(), stage = (surface.offsetParent as HTMLElement).getBoundingClientRect();
+      for (const k of ['left', 'top', 'width', 'height'] as const) await expect(Math.abs(box[k] - stage[k]), k).toBeLessThan(1);
+      await expect(getComputedStyle(surface).borderTopLeftRadius).toBe('0px');
+    });
+    await step('close, title and confirm share the top bar, in reading order', async () => {
+      const [close, title, save] = [canvas.getByRole('button', {name: 'Close dialog'}), canvas.getByRole('heading', {name: 'New event', level: 2}), canvas.getByRole('button', {name: 'Save'})]
+        .map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+      await expect(close.right).toBeLessThanOrEqual(title.left);
+      await expect(title.right).toBeLessThanOrEqual(save.left);
+      await expect(save.bottom).toBeLessThan(surface.getBoundingClientRect().top + 72);
+      await expect(close.width).toBe(48);
+    });
+    await step('confirm runs its action and does not count as a dismiss', async () => {
+      await userEvent.click(canvas.getByRole('button', {name: 'Save'}));
+      await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+      await expect(canvas.getByText('saved: 1')).toBeInTheDocument();
+      await expect(canvas.getByText('dismiss calls: 0')).toBeInTheDocument();
+    });
+  },
+};
+export const FullscreenDark: Story = {...Fullscreen, globals: {mode: 'dark'}};
+export const FullscreenRtl: Story = {
+  args: fullscreenArgs, parameters: fullscreenControls, globals: {direction: 'rtl'},
+  render: (args) => <FullscreenDemo args={args} />,
+  play: async ({canvasElement}) => {
+    await openFullscreen(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', {name: 'Close dialog'}).getBoundingClientRect().left)
+      .toBeGreaterThan(canvas.getByRole('button', {name: 'Save'}).getBoundingClientRect().right);
+  },
+};
+
+/** The close button dismisses. `closeLabel` names it; a dialog without `onDismiss` shows none, because it would do nothing. */
+export const FullscreenClose: Story = {
+  args: {...fullscreenArgs, closeLabel: 'Discard event'},
+  parameters: fullscreenControls,
+  render: (args) => <FullscreenDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await openFullscreen(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: 'Discard event'}));
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+  },
+};
+
+/** A long body scrolls under the top bar, and insets keep the bar and the end of the content clear of the system bars. */
+export const FullscreenScrollsWithInsets: Story = {
+  args: {...fullscreenArgs, insets: {top: 47, bottom: 34, left: 12, right: 12}},
+  parameters: fullscreenControls,
+  render: (args) => <FullscreenDemo args={args} body={<ThemedText>{Array.from({length: 80}, () => LONG).join(' ')}</ThemedText>} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    const surface = await openFullscreen(canvasElement);
+    const box = surface.getBoundingClientRect();
+    const close = canvas.getByRole('button', {name: 'Close dialog'});
+    const body = await canvas.findByRole('region', {name: 'New event'});
+    await step('the bar starts below the top inset, the body ends at the edge', async () => {
+      await expect(close.getBoundingClientRect().top - box.top).toBeGreaterThanOrEqual(47);
+      await expect(close.getBoundingClientRect().left - box.left).toBeGreaterThanOrEqual(12);
+      await expect(Math.abs(body.getBoundingClientRect().bottom - box.bottom)).toBeLessThan(1);
+    });
+    await step('the body scrolls to the end of its text, above the bottom inset, and the bar stays', async () => {
+      const top = close.getBoundingClientRect().top;
+      body.scrollTop = body.scrollHeight;
+      const text = within(body).getByText(/^Your changes/).getBoundingClientRect();
+      await waitFor(() => expect(box.bottom - within(body).getByText(/^Your changes/).getBoundingClientRect().bottom).toBeCloseTo(24 + 34, 0));
+      await expect(text.height).toBeGreaterThan(box.height);
+      await expect(close.getBoundingClientRect().top).toBe(top);
+    });
+  },
+};
+
+/** At 320dp a long title and a long confirm label wrap inside the bar instead of pushing each other off the edge. */
+export const FullscreenNarrow: Story = {
+  args: {...fullscreenArgs, headline: 'New event for the entire regional leadership team'},
+  parameters: fullscreenControls,
+  render: (args) => (
+    <View style={{width: 320, height: 560}}>
+      <Dialog {...args} open onDismiss={() => {}} actions={<Button variant="text">Save and send invitations</Button>}>Invite people and choose a time.</Dialog>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const box = (await canvas.findByRole('dialog')).getBoundingClientRect();
+    const title = canvas.getByRole('heading').getBoundingClientRect();
+    const save = canvas.getByRole('button', {name: 'Save and send invitations'}).getBoundingClientRect();
+    await expect(save.right).toBeLessThanOrEqual(box.right);
+    await expect(title.right).toBeLessThanOrEqual(save.left);
+    await expect(title.width).toBeGreaterThan(80);
+  },
+};
+
+/** The modal keyboard contract (#227) holds for the full-screen variant. */
+export const FullscreenKeyboard: Story = {
+  args: fullscreenArgs,
+  parameters: fullscreenControls,
+  render: (args) => <FullscreenDemo args={args} />,
+  play: async ({canvasElement, step}) => {
+    const canvas = within(canvasElement);
+    await expectModalKeyboard({
+      trigger: await canvas.findByRole('button', {name: 'New event'}),
+      findSurface: () => canvas.findByRole('dialog'),
+      innerText: () => canvas.getByText('Invite people and choose a time.'),
+      dismissCalls: () => Number(/\d+/.exec(canvas.getByText(/^dismiss calls:/).textContent ?? '')![0]),
+      step,
+    });
+  },
+};
+
+/** Android's hardware back and VoiceOver's escape gesture dismiss it, once each. */
+export const FullscreenBackAndEscape: Story = {
+  args: fullscreenArgs,
+  parameters: fullscreenControls,
+  beforeEach: withHardwareBack,
+  render: (args) => <FullscreenDemo args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await openFullscreen(canvasElement);
+    await expect(pressHardwareBack()).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(accessibilityEscape(await openFullscreen(canvasElement))).toBe(true);
+    await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
+    await expect(canvas.getByText('dismiss calls: 2')).toBeInTheDocument();
+    await expect(pressHardwareBack()).toBe(false);
+  },
+};
+
+/** Without controls (no `onDismiss`, no `actions`) the surface takes focus and draws the theme's ring. */
+export const FullscreenNoControlsFocusRing: Story = {
+  args: {...fullscreenArgs, headline: 'Saving event'},
+  parameters: fullscreenControls,
+  render: (args) => {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <Stage>
+        <Button onPress={() => setOpen(true)}>New event</Button>
+        <Dialog {...args} open={open}>Your event is being saved.</Dialog>
+      </Stage>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    (await canvas.findByRole('button', {name: 'New event'})).focus();
+    await userEvent.keyboard('{Enter}');
+    const surface = await canvas.findByRole('dialog');
+    await expect(within(surface).queryByRole('button')).toBeNull();
+    await expectSurfaceFocusRing(surface);
+  },
+};
+
+/** A window that crosses a breakpoint swaps the variant with the dialog open: the body keeps its state and focus stays trapped. */
+export const VariantSwapKeepsState: Story = {
+  parameters: fullscreenControls,
+  render: (args) => {
+    const [full, setFull] = React.useState(false);
+    const [count, setCount] = React.useState(0);
+    return (
+      <Stage>
+        <Dialog {...args} open onDismiss={() => setCount((c) => c + 1)} variant={full ? 'fullscreen' : 'basic'}>
+          <Draft />
+          <Button variant="text" onPress={() => setFull((f) => !f)}>Change size</Button>
+          <ThemedText>{'dismiss calls: ' + count}</ThemedText>
+        </Dialog>
+      </Stage>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', {name: 'Guests: 0'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Change size'}));
+    await canvas.findByRole('button', {name: 'Close dialog'});
+    await expect(canvas.getByRole('button', {name: 'Guests: 1'})).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.getByText('dismiss calls: 1')).toBeInTheDocument();
+  },
+};
+function Draft() {
+  const [n, setN] = React.useState(0);
+  return <Button variant="text" onPress={() => setN((v) => v + 1)}>{'Guests: ' + n}</Button>;
+}
+
+/** Text at twice its size, as the system setting does on a device: only the type grows, not the layout. */
+function DoubleText({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  const typescale = Object.fromEntries(Object.entries(theme.typescale).map(([k, v]: [string, any]) => [k, {...v, fontSize: v.fontSize * 2, lineHeight: v.lineHeight * 2}]));
+  return <ThemeContext.Provider value={{...theme, typescale: typescale as typeof theme.typescale}}>{children}</ThemeContext.Provider>;
+}
+/** A long title at 320dp and 200% text leaves the body room to scroll, and assistive technology hears all of it. */
+export const FullscreenLongTitleLargeText: Story = {
+  args: {...fullscreenArgs, headline: 'New event for the entire regional leadership team'},
+  parameters: fullscreenControls,
+  render: (args) => (
+    <View style={{width: 320, height: 560}}>
+      <DoubleText><Dialog {...args} open onDismiss={() => {}} actions={<Button variant="text">Save</Button>}>Invite people and choose a time.</Dialog></DoubleText>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const dialog = await canvas.findByRole('dialog', {name: 'New event for the entire regional leadership team'});
+    const box = dialog.getBoundingClientRect();
+    const title = canvas.getByRole('heading').getBoundingClientRect();
+    const body = document.getElementById(dialog.getAttribute('aria-describedby')!)!.getBoundingClientRect();
+    await expect(title.bottom).toBeLessThanOrEqual(body.top + 1);
+    await expect(body.bottom).toBeLessThanOrEqual(box.bottom + 1);
+    await expect(body.height).toBeGreaterThanOrEqual(200);
+    await expect(canvas.getByRole('button', {name: 'Save'}).getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
   },
 };

@@ -6,6 +6,8 @@ export interface ButtonProps {
   variant?: 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
   /** M3 Expressive sizes. 'm' is the 56dp expressive height; 's' is the 40dp baseline. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner at rest: a pill (default) or the M3 square corner of the size. Both tighten while pressed. */
+  shape?: 'round' | 'square';
   /** Content alignment. `start` is for full-width rows whose marks must form a column — an OAuth
    *  stack, a settings row. Centre is the default: a button sized to its content has nothing to
    *  align against. */
@@ -1222,12 +1224,20 @@ export declare function ElapsedTimer(props: ElapsedTimerProps): import('react').
 // ---- Dialog.d.ts
 export interface DialogProps {
   open?: boolean;
+  /** `fullscreen` fills its container, with a top bar of close, headline and `actions`. Default `basic`. */
+  variant?: 'basic' | 'fullscreen';
+  /** Basic only. */
   icon?: React.ReactNode;
   headline?: string;
   children?: React.ReactNode;
+  /** The action row; in a full-screen dialog the confirm at the end of the top bar. */
   actions?: React.ReactNode;
-  /** Stack the action row vertically when two labels would collide — a call-site decision. */
+  /** Basic only. Stack the action row vertically when two labels would collide — a call-site decision. */
   stackedActions?: boolean;
+  /** Full-screen only: accessible name of the close button, which shows when there is an `onDismiss`. Default `Close dialog`. */
+  closeLabel?: string;
+  /** Full-screen only: what the system bars cover, in dp. */
+  insets?: {top?: number; right?: number; bottom?: number; left?: number};
   onDismiss?: () => void;
   style?: object;
 }
@@ -1263,10 +1273,16 @@ export declare function LinearProgress(props: LinearProgressProps): import('reac
 export interface ListProps { children?: React.ReactNode; style?: object; }
 export interface ListItemProps {
   headline: string;
+  /** Short text above the headline, for a category or a status. */
+  overline?: string;
   supporting?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  /** Fades the content and turns `onPress` off. */
+  disabled?: boolean;
+  /** The chosen row. Announced as pressed on a pressable row, current on a static one, selected with a `role` that takes it. */
+  selected?: boolean;
   style?: object;
 }
 
@@ -1453,7 +1469,10 @@ export declare function Icon(props: IconProps): import('react').JSX.Element;
 
 // ---- ButtonGroup.d.ts
 export interface ButtonGroupProps {
+  /** One control: a 2dp gap, full outer corners and small inner ones. */
   connected?: boolean;
+  /** For every Button and ToggleButton in the group that names no `size` of its own. */
+  size?: 'xs' | 's' | 'm' | 'l' | 'xl';
   children?: React.ReactNode;
   style?: object;
 }
@@ -1762,6 +1781,8 @@ export interface ToggleButtonProps {
   selected?: boolean;
   variant?: 'filled' | 'elevated' | 'tonal' | 'outlined';
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** The corner while unselected, 'round' by default; selected takes the other one. */
+  shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
   accessibilityLabel?: string;
@@ -2064,10 +2085,14 @@ export interface SliderProps {
   disabled?: boolean;
   onValueChange?: (value: number) => void;
   accessibilityLabel?: string;
+  /** Spoken value when the number alone is not enough, e.g. "40 percent". */
+  valueText?: string;
+  /** Text of the value label shown while the handle is pressed or focused. Defaults to `valueText`, else the number. */
+  formatValue?: (value: number) => string;
   style?: object;
 }
 
-/** Continuous slider with the Expressive bar handle. Tap-to-seek; wrap in PanResponder for native drag. */
+/** Continuous slider with the Expressive bar handle: tap, drag, arrow keys and the screen-reader swipe all move it. */
 export declare function Slider(props: SliderProps): import('react').JSX.Element;
 
 // ---- StaffPicker.d.ts
@@ -2172,7 +2197,8 @@ export interface TimeSlotPickerProps {
   /** IANA zone of the SHOP, not the device. */
   timeZone?: string;
   locale?: string;
-  labels?: {morning?: string; afternoon?: string; evening?: string; none?: string};
+  /** `group` names the whole picker ("Start time"); `taken` is added to the name of a taken time. */
+  labels?: {group?: string; morning?: string; afternoon?: string; evening?: string; none?: string; taken?: string};
   style?: object;
 }
 /** Start times grouped by part of day; taken slots stay visible and disabled. */
@@ -2464,6 +2490,8 @@ export interface BottomSheetProps {
   /** Optional sticky header row above the scrolling content. */
   header?: React.ReactNode;
   height?: number | string;
+  /** Space the home indicator or navigation bar covers, in dp: added below the content. */
+  bottomInset?: number;
   onDismiss?: () => void;
   style?: object;
 }
@@ -2708,6 +2736,8 @@ export interface VerticalSliderProps {
   accessibilityLabel: string;
   /** Spoken value when the number alone is not enough, e.g. "40 percent". */
   valueText?: string;
+  /** Text of the value label shown while the handle is pressed or focused. Defaults to `valueText`, else the number. */
+  formatValue?: (value: number) => string;
   style?: object;
 }
 
