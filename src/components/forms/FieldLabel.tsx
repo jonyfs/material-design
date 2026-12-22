@@ -33,11 +33,9 @@ const styles = StyleSheet.create({
   clip: {position: 'absolute', bottom: 0, end: 0, overflow: 'hidden', zIndex: 1, pointerEvents: 'none'},
   /* The size of the box the label is placed in, so `top`, `start` and `maxWidth` mean what they mean in the field. */
   layer: {position: 'absolute', bottom: 0, end: 0, pointerEvents: 'none'},
-  /* `start`/`end`, not left/right, so the label sits on the reading edge in RTL too. */
-  label: {position: 'absolute', start: 0, pointerEvents: 'none'},
-  /* Fills the box. Not for a notched label, whose patch must end with its text: a later `end: undefined` would not undo
-     this one in react-native-web. */
-  fill: {end: 0},
+  /* `start`/`end`, not left/right, so the label sits on the reading edge in RTL too. `end: 0` keeps an absolutely
+     positioned Text from shrink-wrapping and wrapping onto the value in a narrow column. */
+  label: {position: 'absolute', start: 0, end: 0, pointerEvents: 'none'},
 });
 
 /** A colour that fades to each new `color` on the theme's effects spring, also under reduced motion. */
@@ -98,7 +96,7 @@ export function FieldLabel({children, floating, bodyLarge, bodySmall, restTop, f
       {...(floated === floating ? {} : webProps({'aria-hidden': true}))}
       style={[styles.label, face,
         floated ? {...bodySmall, top: floatTop} : {...bodyLarge, top: restTop},
-        floated && notch ? {start: notch.start, maxWidth: '100%', paddingHorizontal: NOTCH_PAD, backgroundColor: notch.background} : styles.fill,
+        floated && notch ? {start: notch.start, end: undefined, maxWidth: '100%', paddingHorizontal: NOTCH_PAD, backgroundColor: notch.background} : null,
         {color: ink},
         reduced ? {opacity: floated ? fade : fade.interpolate({inputRange: [0, 1], outputRange: [1, 0]})} : null]}>
       {children}

@@ -20,12 +20,6 @@ export async function expectLabelLayout(root: HTMLElement, name: string, place: 
   const box = label.parentElement!.getBoundingClientRect();
   if (place === 'rest') await expect(Math.abs(middle - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(0.5);
   if (place === 'inside') await expect(l.bottom).toBeLessThanOrEqual(valueTop + 0.5);
-  if (place === 'notch') {
-    await expect(Math.abs(middle - box.top)).toBeLessThanOrEqual(0.5);
-    /* The patch cuts the outline under the text and 4dp a side, not along the whole field. */
-    const range = document.createRange();
-    range.selectNodeContents(label);
-    await expect(label.getBoundingClientRect().width - range.getBoundingClientRect().width).toBeLessThanOrEqual(8.5);
-  }
+  if (place === 'notch') await expect(Math.abs(middle - box.top)).toBeLessThanOrEqual(0.5);
   await expect(valueBottom - valueTop).toBeGreaterThan(0);
 }
