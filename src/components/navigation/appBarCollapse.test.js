@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collapseFraction, barHeight, expandedTitleOpacity, collapsedTitleOpacity, exposedTitle, FLEXIBLE_HEIGHTS} from './appBarCollapse.js';
+import {collapseFraction, barHeight, expandedTitleOpacity, collapsedTitleOpacity, exposedTitle, collapseStage, collapseTracks, FLEXIBLE_HEIGHTS} from './appBarCollapse.js';
 
 test('collapseFraction clamps to 0..1 and ignores overscroll', () => {
   assert.equal(collapseFraction(-40, 88), 0);
@@ -50,4 +50,27 @@ test('exactly one title is exposed at every fraction in [0, 1]', () => {
 test('heights table', () => {
   assert.deepEqual(FLEXIBLE_HEIGHTS.medium, {expanded: 112, collapsed: 64});
   assert.deepEqual(FLEXIBLE_HEIGHTS.large, {expanded: 152, collapsed: 64});
+});
+
+test('collapseStage: the title swaps at the midpoint and the bar is collapsed only at the end', () => {
+  assert.deepEqual([-1, 0, 0.49, 0.5, 0.99, 1, 2].map(collapseStage), ['expanded', 'expanded', 'expanded', 'collapsing', 'collapsing', 'collapsed', 'collapsed']);
+  for (let i = 0; i <= 100; i++) assert.equal(collapseStage(i / 100) === 'expanded', exposedTitle(i / 100) === 'expanded');
+});
+
+/** Clamped piecewise linear, as `Animated` interpolates with `extrapolate: 'clamp'`. */
+const interpolate = ({inputRange: [a, b], outputRange: [c, d]}, v) => c + (d - c) * Math.max(0, Math.min(1, (v - a) / (b - a)));
+
+test('collapseTracks: an animated offset gives the same height and opacities as the numeric one', () => {
+  for (const variant of ['medium', 'large']) {
+    const {expanded, collapsed} = FLEXIBLE_HEIGHTS[variant];
+    const range = expanded - collapsed;
+    const t = collapseTracks(variant);
+    for (let offset = -20; offset <= range + 40; offset += 1) {
+      const f = collapseFraction(offset, range);
+      const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${variant} ${what} at ${offset}: ${a} against ${b}`);
+      near(interpolate(t.height, offset), barHeight(variant, f), 'height');
+      near(interpolate(t.expandedOpacity, offset), expandedTitleOpacity(f), 'expanded title');
+      near(interpolate(t.collapsedOpacity, offset), collapsedTitleOpacity(f), 'collapsed title');
+    }
+  }
 });

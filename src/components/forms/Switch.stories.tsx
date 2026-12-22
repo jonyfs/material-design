@@ -5,6 +5,7 @@ import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {Animated, Platform, View} from '../../rn';
+import {holdSprings} from '../../testing/holdSprings';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {toRNSpring} from '../../theme/spring.js';
 import {Switch} from './Switch';
@@ -296,15 +297,6 @@ export const IconsOnBothStatesRtl: Story = {
   play: async ({canvasElement}) => iconsOnBothStates(canvasElement, true),
 };
 
-/** Records every `Animated.spring` config and parks its value at the start, because the Vitest mock would land it at once. */
-function recordSprings() {
-  const animated = Animated as any;
-  const original = animated.spring;
-  const configs: any[] = [];
-  animated.spring = (_value: unknown, config: any) => ({start: () => { configs.push(config); }});
-  return {configs, restore: () => { animated.spring = original; }};
-}
-
 /** Reduced motion: the thumb is at its end with no spring, and the one spring that runs carries the colours. */
 export const ReducedMotionKeepsColour: Story = {
   args: {accessibilityLabel: 'Notifications', value: false},
@@ -314,7 +306,7 @@ export const ReducedMotionKeepsColour: Story = {
     const paint = () => [getComputedStyle(trackOf(sw)).backgroundColor, getComputedStyle(trackOf(sw)).borderTopColor, getComputedStyle(thumbOf(sw)).backgroundColor];
     const left = () => thumbOf(sw).getBoundingClientRect().left - trackOf(sw).getBoundingClientRect().left;
     const before = paint();
-    const probe = recordSprings();
+    const probe = holdSprings(Animated);
     try {
       sw.click();
       await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'));
@@ -342,7 +334,7 @@ export const SpringsFromTheTheme: Story = {
   }],
   play: async ({canvasElement}) => {
     const sw = await within(canvasElement).findByRole('switch', {name: 'Notifications'});
-    const probe = recordSprings();
+    const probe = holdSprings(Animated);
     try {
       sw.click();
       await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'));
