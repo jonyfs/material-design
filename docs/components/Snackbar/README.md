@@ -27,3 +27,6 @@ for a real app, where a snackbar belongs at the bottom of the screen above any b
 The message is announced politely by the live region on Android and the web. iOS has no live regions, so it
 is spoken there each time the bar opens. That needs text children (a string, numbers, `Text`): with any other
 element inside, the bar stays silent on iOS.
+
+Keep the `Snackbar` mounted and toggle `open`, or use `SnackbarHost`. On Android and the web a bar that mounts
+already open brings its live region and its message together, and many screen readers do not announce that.

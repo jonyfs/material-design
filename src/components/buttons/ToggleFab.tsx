@@ -1,8 +1,10 @@
 import React from 'react';
-import {Animated, Pressable, StyleSheet, useReducedMotion} from '../../rn';
+import {Animated, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
-import {motion} from '../../theme/tokens.js';
 import {webProps} from '../../webStyle';
+import type {PressState} from '../pressState';
+import {StateLayer} from '../StateLayer';
+import {useMotionValue} from '../useMotionValue';
 
 /**
  * Toggle FAB (ToggleFloatingActionButton in Compose Material 3): the trigger of a FAB menu. Closed it is
@@ -14,8 +16,9 @@ import {webProps} from '../../webStyle';
  * name is ONE stable `label` and the state is carried by `aria-expanded`, so a screen reader says
  * "Create, button, expanded" instead of hearing a different name each time.
  *
- * The morph is a 200ms timing of container radius, colour and glyph rotation. With reduced motion it
- * snaps. The glyph is cross-faded by swapping `icon` and `expandedIcon`, never by animating the font.
+ * The morph runs on the theme's springs: radius and glyph rotation on `expressiveFastSpatial`, colour on
+ * `expressiveDefaultEffects`. With reduced motion the shape snaps and the colour still changes smoothly. The state
+ * layer and the focus ring follow the radius while it moves. The glyph is cross-faded by swapping `icon` and `expandedIcon`, never by animating the font.
  * The button is 56dp (or 96dp large), above the 48dp minimum.
  */
 export interface ToggleFabProps {
@@ -30,10 +33,12 @@ export interface ToggleFabProps {
   size?: 'medium' | 'large';
   /** Set when the button controls a menu, so assistive technology announces the popup. */
   controlsMenu?: boolean;
+  /** The pressable element, for example to give focus back to it when the menu closes. */
+  ref?: React.Ref<any>;
   style?: object;
 }
 
-const SIZES = {medium: 56, large: 96};
+const SIZES = {medium: {dim: 56, corner: 'large', glyph: 24}, large: {dim: 96, corner: 'extraLarge', glyph: 36}} as const;
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center'},
   glyph: {alignItems: 'center', justifyContent: 'center'},
@@ -42,39 +47,35 @@ const styles = StyleSheet.create({
 type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
 export function ToggleFab({
-  expanded = false, onExpandedChange, icon, expandedIcon, label, size = 'medium', controlsMenu = true, style,
+  expanded = false, onExpandedChange, icon, expandedIcon, label, size = 'medium', controlsMenu = true, ref, style,
 }: ToggleFabProps) {
-  const {colors, elevation} = useTheme();
-  const reduced = useReducedMotion();
-  const progress = React.useRef(new Animated.Value(expanded ? 1 : 0)).current;
-  React.useEffect(() => {
-    if (reduced) { progress.setValue(expanded ? 1 : 0); return undefined; }
-    const anim = Animated.timing(progress, {toValue: expanded ? 1 : 0, duration: motion.duration.short4, useNativeDriver: false});
-    anim.start();
-    return () => anim.stop();
-  }, [expanded, reduced, progress]);
-
-  const dim = SIZES[size];
-  const closedRadius = size === 'large' ? 28 : 16;
-  const radius = progress.interpolate({inputRange: [0, 1], outputRange: [closedRadius, dim / 2]});
-  const bg = progress.interpolate({inputRange: [0, 1], outputRange: [colors.primaryContainer, colors.primary]});
-  const rotate = progress.interpolate({inputRange: [0, 1], outputRange: ['0deg', expandedIcon ? '0deg' : '45deg']});
-  const glyph = size === 'large' ? 36 : 24;
+  const {colors, elevation, motion, shape} = useTheme();
+  const {dim, corner, glyph} = SIZES[size];
+  const on = expanded ? 1 : 0;
+  const form = useMotionValue(on, {spring: motion.spring.expressiveFastSpatial, kind: 'spatial'});
+  const tone = useMotionValue(on, {spring: motion.spring.expressiveDefaultEffects, kind: 'effects'});
+  const radius = form.interpolate({inputRange: [0, 1], outputRange: [shape[corner], dim / 2]});
+  const rotate = form.interpolate({inputRange: [0, 1], outputRange: ['0deg', expandedIcon ? '0deg' : '45deg']});
+  const bg = tone.interpolate({inputRange: [0, 1], outputRange: [colors.primaryContainer, colors.primary], extrapolate: 'clamp'});
   const shown = expanded && expandedIcon ? expandedIcon : icon;
   const tint = expanded ? colors.onPrimary : colors.onPrimaryContainer;
   const tinted = React.isValidElement(shown) ? React.cloneElement(shown as IconElement, {color: tint, size: glyph}) : shown;
 
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{expanded}}
       {...webProps({'aria-expanded': expanded, 'aria-haspopup': controlsMenu ? 'menu' : undefined})}
       onPress={() => onExpandedChange?.(!expanded)}
       style={[styles.root, {width: dim, height: dim}, style]}>
-      <Animated.View style={[styles.root, {width: dim, height: dim, borderRadius: radius, backgroundColor: bg}, elevation.level3]}>
-        <Animated.View style={[styles.glyph, {transform: [{rotate}]}]}>{tinted}</Animated.View>
-      </Animated.View>
+      {({pressed, hovered, focused}: PressState) => (
+        <Animated.View style={[styles.root, {width: dim, height: dim, borderRadius: radius, backgroundColor: bg}, elevation.level3]}>
+          <StateLayer color={tint} radius={radius} pressed={pressed} hovered={hovered} focused={focused} />
+          <Animated.View style={[styles.glyph, {transform: [{rotate}]}]}>{tinted}</Animated.View>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }

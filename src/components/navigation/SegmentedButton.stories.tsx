@@ -2,10 +2,13 @@ import React from 'react';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SegmentedButton} from './SegmentedButton';
+import {expectTextInside} from '../../testing/expectTextInside';
 import {narrow, narrowRtl} from './storyFrames';
 import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {View, Pressable, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
+import {expectDisabledTones} from '../../testing/expectDisabledTones';
+import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 
 const segments = [
@@ -102,7 +105,27 @@ export const IconsWithLabels: Story = {
     accessibilityLabel: 'Text alignment',
   },
 };
-export const Disabled: Story = {args: {disabled: true}};
+/** Disabled (#210): content is onSurface at 38%, the outline and a selected segment's container are onSurface at 12%, and no root is faded, so nothing is multiplied. */
+export const Disabled: Story = {
+  args: {disabled: true},
+  decorators: [withToneProbes],
+  play: async ({canvasElement}) => {
+    const group = await within(canvasElement).findByRole('radiogroup');
+    const on = toneOf(canvasElement, 'onSurface');
+    const {content, container} = await expectDisabledTones(group, {content: 3, container: 3});
+    for (const n of content) await expect(getComputedStyle(n.lastElementChild!).color).toBe(on);
+    const segs = within(group).getAllByRole('radio');
+    for (const [i, layer] of container.entries()) {
+      const s = getComputedStyle(layer);
+      await expect(s.borderTopColor).toBe(on);
+      await expect(s.backgroundColor).toBe(i === 1 ? on : 'rgba(0, 0, 0, 0)');
+      /* The layer redraws the segment's own border box, so the outline does not move or change size. */
+      const a = segs[i]!.getBoundingClientRect();
+      const b = layer.getBoundingClientRect();
+      for (const k of ['left', 'top', 'width', 'height'] as const) await expect(Math.abs(a[k] - b[k]), k).toBeLessThan(0.5);
+    }
+  },
+};
 
 /** Icon-only segments name themselves with `accessibilityLabel`; nothing is visible but the glyph. */
 export const IconOnly: Story = {
@@ -166,8 +189,8 @@ const longSegments = [
   {key: 'custom', label: 'Custom range'},
 ];
 /** Four two-word segments at 320dp: segments shrink and their labels wrap, so the group never leaves the screen. */
-export const LongLabelsNarrow: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrow]};
-export const LongLabelsNarrowRtl: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrowRtl]};
+export const LongLabelsNarrow: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrow], play: ({canvasElement}) => expectTextInside(canvasElement, '[role="radio"]')};
+export const LongLabelsNarrowRtl: Story = {args: {segments: longSegments, selected: ['this-week']}, decorators: [narrowRtl], play: ({canvasElement}) => expectTextInside(canvasElement, '[role="radio"]')};
 
 /** Web: hover, focus and press tint the control with the state-layer tokens (hover 0.08, focus 0.10, pressed 0.10). */
 export const StateLayers: Story = {
@@ -223,3 +246,5 @@ const rtlSegmentedPlay: Story['play'] = async ({canvasElement}) => {
 export const KeyboardRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rtlSegmentedPlay};
 /** `dir="rtl"` with the flag on: same behaviour. */
 export const KeyboardRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rtlSegmentedPlay};
+/** The disabled seams stay one 1dp line each, also right to left. */
+export const DisabledSeamsRtl: Story = {args: {disabled: true}, decorators: [rtlDirAndFlag], play: oneDpSeamsPlay};

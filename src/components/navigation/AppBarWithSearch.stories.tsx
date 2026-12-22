@@ -5,6 +5,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {AppBarWithSearch, ExpandedFullScreenSearchBar} from './AppBarWithSearch';
+import {withHardwareBack} from '../../testing/hardwareBack';
+import {InDialog, expectBackClosesInnerFirst, expectEscapeGestureCloses} from '../../testing/menuInDialog';
 import {narrow, narrowRtl} from './storyFrames';
 
 const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
@@ -59,4 +61,19 @@ export const Expanded: StoryObj<FlowArgs> = {
   args: {placeholder: 'Search mail', query: '', trailing, open: true},
   argTypes: flowArgTypes,
   render: (args) => <Flow {...args} />,
+};
+
+/** Android's back closes the expanded search, and only that: the Dialog around it stays until the next press. */
+export const HardwareBackClosesSearch: StoryObj<FlowArgs> = {
+  parameters: {controls: {disable: true}},
+  beforeEach: withHardwareBack,
+  render: () => <InDialog>{(open, close) => <ExpandedFullScreenSearchBar open={open} onClose={close} />}</InDialog>,
+  play: ({canvasElement}) => expectBackClosesInnerFirst(canvasElement, {role: 'dialog', name: 'Search'}),
+};
+
+/** VoiceOver's escape gesture closes the expanded search, as Escape does. */
+export const EscapeGesture: StoryObj<FlowArgs> = {
+  parameters: {controls: {disable: true}},
+  render: () => <InDialog>{(open, close) => <ExpandedFullScreenSearchBar open={open} onClose={close} />}</InDialog>,
+  play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'dialog', name: 'Search'}),
 };
