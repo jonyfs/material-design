@@ -16,7 +16,9 @@
       "apps-ledgerline-erp--adjust-stock-by-one": ["aria-dialog-name", "aria-input-field-name"],
       "apps-ledgerline-erp--account-menu": ["aria-required-children"],
       "apps-ledgerline-erp--navigates-again-after-back": ["aria-required-children"],
-      "apps-ledgerline-erp--account-menu-dialog-returns-focus": ["aria-required-children"]
+      "apps-ledgerline-erp--account-menu-dialog-returns-focus": ["aria-required-children"],
+      "apps-ledgerline-erp--menu-push-returns-focus-phone": ["aria-required-children"],
+      "apps-ledgerline-erp--menu-push-returns-focus-pane": ["aria-required-children"]
     },
     "src/components/buttons/Fab.stories.tsx": {
       "buttons-fab--long-label-narrow": ["label-content-name-mismatch"],

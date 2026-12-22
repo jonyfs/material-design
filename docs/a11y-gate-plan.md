@@ -50,9 +50,9 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | `components/charts` | 18 | 18 | 0 |
 | `components (root)` | 3 | 3 | 0 |
 | `theme` | 6 | 6 | 0 |
-| `apps` | 26 | 23 | 12 |
+| `apps` | 26 | 23 | 14 |
 | `screens` | 2 | 1 | 1 |
-| Total | 154 | 143 | 59 |
+| Total | 154 | 143 | 61 |
 
 ## Why the pending stories fail
 
@@ -60,7 +60,7 @@ A pending story cannot be renamed, because its new id is a new entry. Fix it in 
 | --- | --- | --- |
 | `Calendar`: a month day that shows "+N more" is named with "N events", so the shown text is not in the name | `label-content-name-mismatch` | 25 in `Calendar` |
 | `FileUpload`: the drop zone joins its label and limits with ". ", so the name is not the text it shows | `label-content-name-mismatch` | 6 in `FileUpload` |
-| `AvatarGroup`: the children of the `list` are not list items | `aria-required-children` | 3 in `Avatar`, 4 in `Ledgerline` |
+| `AvatarGroup`: the children of the `list` are not list items | `aria-required-children` | 3 in `Avatar`, 6 in `Ledgerline` |
 | `Card`: a static card with `accessibilityLabel` is a `div` with a label and no role | `aria-prohibited-attr` | 2 in `Card` |
 | `Autocomplete`: the `listbox` stays when there are no matches | `aria-required-children` | 1 in `Autocomplete` |
 | `ChipInput`: disabled text is at 38% and axe cannot tell it belongs to a disabled control | `color-contrast` | 1 in `ChipInput` |
