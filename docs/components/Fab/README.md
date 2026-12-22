@@ -24,7 +24,8 @@ inset, not a fixed bottom value, or it lands under the home indicator.
 <Fab icon={<Icon name="edit" />} label="Compose" expanded={!scrolled} onPress={compose} />
 ```
 
-The label fades and the width changes once, so nothing is laid out frame by frame. The accessible name stays
+The label fades and the width changes once, so nothing is laid out frame by frame. The icon travels to its new place
+on a spring, whichever edge the FAB is pinned to; reduced motion skips the travel. The accessible name stays
 `accessibilityLabel`, or `label` without one, whether the label shows or not.
 
 One FAB per screen, and only for a genuinely primary creative action. If the screen has no single
