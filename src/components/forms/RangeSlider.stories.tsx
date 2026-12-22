@@ -9,6 +9,9 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {pointAt, clickAt, dragAcross, pause} from '../../testing/pointerAt';
+import {FALLBACK_THEME} from '../../theme/ThemeContext';
+import {contrastRatio} from '../stateLayer-core.js';
+import {screenReaderAction} from '../../testing/screenReaderAction';
 
 const meta = {
   title: 'Forms/RangeSlider',
@@ -156,3 +159,48 @@ export const PointerLtr: Story = {play: rangePointerPlay(false)};
 export const PointerRtlDirOnly: Story = {decorators: [rtlDirOnly], play: rangePointerPlay(true)};
 /** `dir="rtl"` with the flag on. */
 export const PointerRtlDirAndFlag: Story = {decorators: [rtlDirAndFlag], play: rangePointerPlay(true)};
+
+/** The screen-reader swipe up and down moves each thumb on its own, and a thumb stops at the other one minus the gap. */
+export const ScreenReaderActions: Story = {
+  args: {value: [40, 60], step: 5, minGap: 15},
+  play: async ({canvas}) => {
+    const [low, high] = (await canvas.findAllByRole('slider')) as [HTMLElement, HTMLElement];
+    screenReaderAction(low, 'increment');
+    await waitFor(() => expect(low).toHaveAttribute('aria-valuenow', '45'));
+    screenReaderAction(low, 'increment');
+    await pause(50);
+    await expect(low).toHaveAttribute('aria-valuenow', '45');
+    screenReaderAction(high, 'increment');
+    await waitFor(() => expect(high).toHaveAttribute('aria-valuenow', '65'));
+    screenReaderAction(low, 'decrement');
+    await waitFor(() => expect(low).toHaveAttribute('aria-valuenow', '40'));
+    await expect(high).toHaveAttribute('aria-valuenow', '65');
+  },
+};
+
+/* Not `expectFocusRing`: it reads the ring against the worst of its four sides, and left and right of a thumb the ring crosses
+   the 4dp rail, where nothing outside it can reach 3:1. The rest of the ring lies on the page's surface, checked here above it. */
+const expectThumbRing = (thumb: HTMLElement) => {
+  const ring = thumb.querySelector<HTMLElement>('[data-focus-ring]');
+  expect(ring).not.toBeNull();
+  expect(ring!.dataset.focusRing).toBe('outer-visible');
+  const [r, t] = [ring!.getBoundingClientRect(), thumb.getBoundingClientRect()];
+  expect(Math.round(t.top - r.top)).toBe(5);
+  expect(Math.round(r.width - t.width)).toBe(10);
+  expect(contrastRatio(getComputedStyle(ring!).borderTopColor, FALLBACK_THEME.colors.surface)).toBeGreaterThanOrEqual(3);
+  expect(getComputedStyle(thumb).outlineStyle).toBe('none');
+};
+/** Keyboard focus draws the themed ring around the focused thumb only. The readout above the track already shows both values, so there is no value label. */
+export const KeyboardFocus: Story = {
+  decorators: [atScale(1)],
+  play: async ({canvas, userEvent: user}) => {
+    const [low, high] = (await canvas.findAllByRole('slider')) as [HTMLElement, HTMLElement];
+    await user.tab();
+    await expect(low).toHaveFocus();
+    await waitFor(() => expectThumbRing(low));
+    await expect(high.querySelector('[data-focus-ring]')).toBeNull();
+    await user.tab();
+    await waitFor(() => expectThumbRing(high));
+    await expect(low.querySelector('[data-focus-ring]')).toBeNull();
+  },
+};
