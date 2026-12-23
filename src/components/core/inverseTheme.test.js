@@ -33,7 +33,9 @@ test('every role a component can read answers from the inverse surface: text on 
     for (const role of ['primary', 'error', 'outline', 'outlineVariant']) if (contrastRatio(on[role], on.surface) < 4.5) low.push(`${where} ${role}`);
     /* Skeletons, tracks and rails are drawn in it, straight on the surface. */
     if (on.surfaceContainerHighest === on.surface) low.push(`${where} a track is lost on the surface`);
-    if (contrastRatio(on.primary, on.surfaceContainerHighest) < 3) low.push(`${where} progress on a surface track`);
+    if (contrastRatio(on.primary, on.surfaceContainerHighest) < 4.5) low.push(`${where} the label of a focused field`);
+    /* A selected part is a container on a track: the two have to differ. */
+    if (contrastRatio(on.primaryContainer, on.surfaceContainerHighest) < 1.1) low.push(`${where} a selected part`);
     if (contrastRatio(on.primary, on.secondaryContainer) < 3) low.push(`${where} progress on its track`);
   }
   assert.ok(seen > 600);
@@ -44,10 +46,11 @@ test('the accent is the theme role wherever small text can be read in it, and on
   assert.equal(inverseAccent(palette.light), palette.light.inversePrimary);
   let kept = 0, moved = 0;
   for await (const [, colors] of everyScheme(['standard'])) (inverseAccent(colors) === colors.inversePrimary ? kept += 1 : moved += 1);
-  assert.ok(moved > 0 && moved < kept / 10, `${moved} moved, ${kept} kept`);
+  assert.ok(moved > 0 && moved < kept, `${moved} moved, ${kept} kept`);
 });
 
-test('the inverse roles, the shadow and the scrim keep their values, so a component that asks for them still gets them', () => {
+test('the inverse surface, its text, the shadow and the scrim keep their values, and the inverse accent is the readable one', () => {
   const on = inverseColors(palette.dark);
-  for (const role of ['inverseSurface', 'inverseOnSurface', 'inversePrimary', 'shadow', 'scrim']) assert.equal(on[role], palette.dark[role]);
+  for (const role of ['inverseSurface', 'inverseOnSurface', 'shadow', 'scrim']) assert.equal(on[role], palette.dark[role]);
+  assert.equal(on.inversePrimary, on.primary);
 });

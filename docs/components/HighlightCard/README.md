@@ -19,13 +19,14 @@
 ones, so a `Countdown` or a `LinearProgress` needs no extra prop. Status colours have no inverse: say a warning in words.
 Your own child components get the same roles from `useTheme()`.
 
-**The accent is readable.** M3 asks 3:1 of `inversePrimary` on `inverseSurface`. A few brand schemes land under 4.5:1, and
-there the accent moves towards the text colour until small text passes.
+**The accent is readable.** M3 asks 3:1 of `inversePrimary` on `inverseSurface`. Where small text would be under 4.5:1, on
+the card or on a filled field in it, the accent moves towards the text colour until it passes. That is about one scheme
+in six, and the rest keep `inversePrimary`.
 
 **`headline` is one line** and steps down the type scale before it is cut: a time or an amount, not a sentence.
 
 **`loading`** draws still placeholders as high as an overline, a headline, a title, one supporting line and one
-action, with the headline at its largest size. The card is `aria-busy` meanwhile.
+action, with the headline at its largest size. The card is `aria-busy` meanwhile. It takes its buttons away, so when "Try again" starts a load, move the focus yourself.
 
 The card is not a live region. A text in `meta` that ticks is silent, while a `Countdown` keeps its own announcements and
 its own colour, the text colour. Announce a change of state yourself when the user did not cause it.

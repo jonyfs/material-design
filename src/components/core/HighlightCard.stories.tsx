@@ -137,7 +137,7 @@ export const DisabledAction: Story = {
 export const Dark: Story = {globals: {mode: 'dark'}};
 export const HighContrast: Story = {globals: {contrast: 'high'}};
 export const HighContrastDark: Story = {globals: {contrast: 'high', mode: 'dark'}};
-/** A brand whose `inversePrimary` is 4:1 on the dark theme: the accent moves until small text can be read in it. */
+/** A brand whose `inversePrimary` is 4:1 on the inverse surface of the dark theme: the accent moves until small text can be read in it. */
 export const LowContrastBrand: Story = {globals: {theme: 'ensign', mode: 'dark'}};
 
 export const RightToLeft: Story = {

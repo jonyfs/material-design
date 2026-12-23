@@ -2,8 +2,10 @@ import {compositeOver, contrastRatio} from '../stateLayer-core.js';
 
 /** What small text needs (WCAG 1.4.3). */
 const TEXT = 4.5;
-/** How much ink a container carries: enough to be seen on the surface, and to keep text on it readable. */
-const CONTAINER = 0.16;
+/** How much ink a track carries. It stands out as much as M3's own `surfaceContainerHighest` does on `surface`. */
+const TRACK = 0.12;
+/** And a container: more, so that a selected part shows on a track, and still little enough to read text on it. */
+const CONTAINER = 0.24;
 
 /** @typedef {typeof import('../../theme/tokens.js').palette.light} Colors */
 
@@ -15,16 +17,18 @@ const mix = (/** @type {string} */ top, /** @type {string} */ bottom, /** @type 
 };
 
 /**
- * `inversePrimary`, moved towards `inverseOnSurface` only as far as small text on `inverseSurface` needs. M3 asks 3:1
- * of that pair at the standard contrast level, and a few brand schemes land between 3 and 4.5.
+ * `inversePrimary`, moved towards `inverseOnSurface` only as far as small text needs, on `inverseSurface` and on a track
+ * over it (the label of a focused field). M3 asks 3:1 of the first pair at the standard contrast level.
  * @param {Colors} colors
  * @returns {string}
  */
 export function inverseAccent({inversePrimary, inverseOnSurface, inverseSurface}) {
-  if (contrastRatio(inversePrimary, inverseSurface) >= TEXT) return inversePrimary;
+  const track = mix(inverseOnSurface, inverseSurface, TRACK);
+  const reads = (/** @type {string} */ c) => contrastRatio(c, inverseSurface) >= TEXT && contrastRatio(c, track) >= TEXT;
+  if (reads(inversePrimary)) return inversePrimary;
   for (let part = 1; part < 10; part += 1) {
     const mixed = mix(inverseOnSurface, inversePrimary, part / 10);
-    if (contrastRatio(mixed, inverseSurface) >= TEXT) return mixed;
+    if (reads(mixed)) return mixed;
   }
   return inverseOnSurface;
 }
@@ -41,12 +45,12 @@ export function inverseAccent({inversePrimary, inverseOnSurface, inverseSurface}
  */
 export function inverseColors(colors) {
   const ground = colors.inverseSurface, ink = colors.inverseOnSurface, accent = inverseAccent(colors);
-  const container = mix(ink, ground, CONTAINER);
+  const container = mix(ink, ground, CONTAINER), track = mix(ink, ground, TRACK);
   const answer = (/** @type {string} */ role) => {
     if (/^(inverseSurface|inverseOnSurface|shadow|scrim)$/.test(role)) return undefined;
     if (/^on.+(Container|Fixed|FixedVariant)$/.test(role) || /^on(Surface|Background)/.test(role) || /^outline/.test(role)) return ink;
     if (/^on/.test(role)) return ground;
-    if (role === 'surfaceContainerHighest') return container; // skeletons, tracks and filled cards, drawn straight on the surface
+    if (role === 'surfaceContainerHighest') return track; // skeletons, tracks and filled cards, drawn straight on the surface
     if (/^(surface(?!Tint)|background)/.test(role)) return ground;
     if (/(Container|Fixed|FixedDim)$/.test(role)) return container;
     if (/^(primary|secondary|tertiary|surfaceTint|inversePrimary)$/.test(role)) return accent;

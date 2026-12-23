@@ -65,7 +65,7 @@ export interface HighlightCardProps {
 }
 
 const HEADLINE = ['displayLarge', 'displayMedium', 'displaySmall', 'headlineLarge', 'headlineMedium', 'headlineSmall'];
-/** `Button` size `s`. */
+/** `Button` size `s`, which grows only when its label no longer fits. */
 const ACTION = 40;
 
 export function HighlightCard({loading = false, style, ...content}: HighlightCardProps) {
@@ -138,7 +138,7 @@ function Placeholder({label}: {label: string}) {
         {bar('56%', 48 * scale, line('displayLarge'))}
         {bar('72%', 18 * scale, line('titleLarge'))}
         {bar('48%', 14 * scale, line('bodyLarge'))}
-        <View style={styles.actions}><View style={{width: '44%', height: ACTION * scale, borderRadius: shape.full, backgroundColor: colors.secondaryContainer}} /></View>
+        <View style={styles.actions}><View style={{width: '44%', height: Math.max(ACTION, line('labelLarge') + 8), borderRadius: shape.full, backgroundColor: colors.secondaryContainer}} /></View>
       </View>
     </>
   );
