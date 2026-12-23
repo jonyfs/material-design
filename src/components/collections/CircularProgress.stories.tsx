@@ -3,6 +3,7 @@ import {expect, within} from 'storybook/test';
 import {Animated, View} from 'react-native';
 import {countAnimated, wait} from '../../testing/motionProbe';
 import {expectNoPulse, expectSoftPulse} from '../../testing/pulseProbe';
+import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
 import {CircularProgress} from './CircularProgress';
 
 const meta = {
@@ -38,7 +39,7 @@ export const ReducedMotion: Story = {
     await expect(bar).toHaveAttribute('aria-busy', 'true');
     await wait(200);
     await expect(spy.calls.loop).toBe(0);
-    await expectSoftPulse(bar);
+    await expectSoftPulse(bar, REDUCED_PULSE_FLOOR);
   },
 };
 

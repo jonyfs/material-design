@@ -3,7 +3,7 @@ import {expect, within} from 'storybook/test';
 import {Animated} from '../../rn';
 import {countAnimated, sampleApart, wait} from '../../testing/motionProbe';
 import {expectSoftPulse} from '../../testing/pulseProbe';
-import {REDUCED_PULSE_FLOOR} from './linearProgressTokens.js';
+import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
 import {LinearProgress} from './LinearProgress';
 
 const meta = {

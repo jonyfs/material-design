@@ -4,7 +4,6 @@ import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {progressValue, ariaValue} from './progressValue';
-import {REDUCED_PULSE_FLOOR} from './linearProgressTokens.js';
 import {SoftPulse} from '../SoftPulse';
 
 /**
@@ -58,9 +57,9 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
       {indeterminate && reduced ? (
         /* Reduced motion: a centred segment that fades. It sits symmetrically in the track and does not start at
            the left edge, so it never reads as a fraction of progress. The faintest opacity is measured, not chosen
-           by eye: at 0.5 `primary` over the track was 1.8:1 in some schemes; linearProgressContrast.test.js holds
+           by eye: at 0.5 `primary` over the track was 1.8:1 in some schemes; pulseContrast.test.js holds
            it to 3:1 against the track in every shipped scheme. */
-        <SoftPulse on min={REDUCED_PULSE_FLOOR} style={{width: '50%', height: '100%', alignSelf: 'center', backgroundColor: colors.primary}} />
+        <SoftPulse on style={{width: '50%', height: '100%', alignSelf: 'center', backgroundColor: colors.primary}} />
       ) : indeterminate ? (
         <Animated.View style={{width: width * 0.6, height: '100%', backgroundColor: colors.primary, transform: [{translateX: translate}]}} />
       ) : (

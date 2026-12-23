@@ -1,26 +1,27 @@
 import React from 'react';
 import {View, Animated, Easing, Platform, StyleSheet} from '../rn';
 import {webStyle} from '../webStyle';
+import {REDUCED_PULSE_FLOOR} from './pulseTokens.js';
 
 /**
  * The one reduced-motion form of an indeterminate indicator: it fades in place. An indicator that neither
  * moves nor fades reads as a stopped app, and a fade travels no distance.
  */
 export const PULSE_MS = 800; // each way, as in Skeleton
-export const PULSE_FADED = 0.5;
+export const PULSE_FADED = 0.5; // LoadingIndicator's own fade
 
 const web = Platform.OS === 'web';
 
 interface SoftPulseProps {
   /** False draws the children still, with no animation. */
   on: boolean;
-  /** The faintest opacity, for a shape that must keep its contrast while it fades. */
+  /** The faintest opacity. The default keeps an indicator 3:1 while it fades. */
   min?: number;
   style?: object;
   children?: React.ReactNode;
 }
 
-export function SoftPulse({on, min = PULSE_FADED, style, children}: SoftPulseProps) {
+export function SoftPulse({on, min = REDUCED_PULSE_FLOOR, style, children}: SoftPulseProps) {
   const phase = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
     if (web || !on) return undefined;

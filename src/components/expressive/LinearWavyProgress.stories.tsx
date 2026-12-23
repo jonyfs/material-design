@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {sampleApart} from '../../testing/motionProbe';
 import {expectNoPulse, expectSoftPulse} from '../../testing/pulseProbe';
+import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
 import {LinearWavyProgress, CircularWavyProgress} from './LinearWavyProgress';
 
 const meta = {
@@ -44,7 +45,7 @@ export const ReducedMotion: Story = {
     const x = Number(clip.getAttribute('x')), w = Number(clip.getAttribute('width'));
     await expect(x).toBeGreaterThan(0);
     await expect(x + w).toBeLessThan(280);
-    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!);
+    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!, REDUCED_PULSE_FLOOR);
   },
 };
 
@@ -52,7 +53,7 @@ export const ReducedCircular: Story = {
   render: () => <CircularWavyProgress />,
   globals: {motion: 'reduced'},
   play: async ({canvasElement}) => {
-    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!);
+    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!, REDUCED_PULSE_FLOOR);
   },
 };
 
