@@ -4,6 +4,7 @@ import {webProps} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import {Button} from '../buttons/Button';
 import {Icon} from '../core/Icon';
+import {ScreenReaderOnly} from '../core/SpokenText';
 import {StateLayer} from '../StateLayer';
 import {useClockValue} from '../useClockValue';
 import {useOverlayMotion} from '../useOverlayMotion';
@@ -100,7 +101,12 @@ function Job({label, title, detail, since, formatElapsed = minutesText, icon, on
             {text}
           </>)}
         </Pressable>
-      ) : <View style={styles.job}>{text}</View>}
+      ) : (
+        <View style={styles.job}>
+          {accessibilityLabel ? <ScreenReaderOnly>{accessibilityLabel}</ScreenReaderOnly> : null}
+          <View style={styles.still} {...(accessibilityLabel ? HIDDEN : {})}>{text}</View>
+        </View>
+      )}
       {action ? (
         <View style={styles.action}><Button variant="tonal" onPress={action.onPress} icon={action.icon ? <Icon name={action.icon} size={18} /> : undefined}
           {...(action.accessibilityLabel ? {accessibilityLabel: action.accessibilityLabel} : {})}>
@@ -111,6 +117,8 @@ function Job({label, title, detail, since, formatElapsed = minutesText, icon, on
   );
 }
 
+/** Drawn, and said in other words beside it. */
+const HIDDEN = {'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants'} as const;
 const styles = StyleSheet.create({
   bar: {alignSelf: 'stretch', borderTopWidth: StyleSheet.hairlineWidth},
   row: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4, paddingStart: 8, paddingEnd: 16},
@@ -118,6 +126,7 @@ const styles = StyleSheet.create({
   job: {flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4},
   words: {flex: 1, minWidth: 0},
   /* A button aligns itself to the top of a row: the box is what the row centres. */
-  action: {flexDirection: 'row'},
+  action: {flexDirection: 'row', flexShrink: 1, maxWidth: '50%'},
+  still: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8},
   figures: {fontVariant: ['tabular-nums']},
 });
