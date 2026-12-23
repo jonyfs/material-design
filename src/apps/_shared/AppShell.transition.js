@@ -2,7 +2,8 @@
 
 /**
  * One visit to a screen. `id` changes on every move, so a detail opened again is a new screen, never the one still
- * leaving. `leaving` is the screen on its way out: the section, or the detail shown under an earlier id.
+ * leaving. It stays when only the layout changes (a tablet is turned), so an open detail keeps its state. `leaving` is
+ * the screen on its way out: the section, or the detail shown under an earlier id.
  *
  * @typedef {{screen: string, params?: Record<string, unknown>, title?: string}} Route
  * @typedef {{section: string, depth: number, route: Route | null, push: boolean}} Place `push`: details cover the section (no pane)
@@ -25,9 +26,10 @@ function nextScene(prev, now) {
     return prev.route === now.route ? prev : {...prev, route: now.route}; // replace: the same visit
   }
   const moves = prev.section === now.section && prev.push && now.push;
+  const sameVisit = prev.section === now.section && prev.depth === now.depth;
   return {
     ...now,
-    id: prev.id + 1,
+    id: sameVisit ? prev.id : prev.id + 1,
     dir: now.depth > prev.depth ? 1 : -1,
     leaving: !moves ? null : prev.route ? {id: prev.id, route: prev.route} : 'section',
   };

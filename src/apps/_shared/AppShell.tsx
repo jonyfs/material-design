@@ -138,11 +138,18 @@ function Layer({leaving = false, target, label, style, children}: {
   React.useLayoutEffect(() => {
     node.current?.toggleAttribute?.('inert', leaving);
   }, [leaving]);
+  /* The role by hand too: react-native-web draws a region as another element (`section`), so a detail that becomes the
+     pane, which is no region, would be mounted again and lose its state. */
+  const region = label !== undefined;
+  React.useLayoutEffect(() => {
+    if (region) node.current?.setAttribute?.('role', 'region');
+    else node.current?.removeAttribute?.('role');
+  }, [region]);
   return (
     <Animated.View
       ref={(n: unknown) => { node.current = n; if (target) target.current = n; }}
       testID="shell-layer"
-      {...(label === undefined ? null : {accessibilityLabel: label, role: 'region' as const})}
+      {...(region ? {accessibilityLabel: label, ...(native ? {role: 'region' as const} : null)} : null)}
       pointerEvents={leaving ? 'none' : undefined}
       accessibilityElementsHidden={leaving}
       importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
@@ -240,6 +247,13 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
     }
   }, [state.section, depth]);
 
+  // The layout changed under an open detail: what stood for the detail (the pane's title, or the pushed screen) may have
+  // had focus and be gone, or be only a box around the new one. Focus inside the detail stays where it is.
+  React.useEffect(() => {
+    const at = activeNode() as Element | null;
+    if (detailRef.current && (focusIsLost() || at?.contains(detailRef.current as Node))) focusNode(detailRef.current);
+  }, [lay.detail]);
+
   const destinations = sections.slice(0, 5).map((s) => ({key: s.id, label: s.label, icon: <Icon name={s.icon} />, badge: badgeNode(s.badge, s.label)}));
 
   // Web only: Escape or Alt+ArrowLeft goes back, unless the key comes from a text field or an open overlay,
@@ -283,12 +297,13 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   ) : null;
 
   // One stable tree for every state: the section stays mounted (hidden while a detail is pushed), so its
-  // scroll position and state survive opening and closing a detail.
+  // scroll position and state survive opening and closing a detail. An open detail has one place too, pushed or in
+  // the pane, so it keeps its state when the layout changes.
   const paneMode = showDetail && lay.detail === 'pane';
   const sectionLeaves = scene.leaving === 'section';
   const details: {id: number; route: Route; leaving: boolean}[] = [];
   if (scene.leaving && scene.leaving !== 'section') details.push({...scene.leaving, leaving: true});
-  if (pushed) details.push({id: scene.id, route: route!, leaving: false});
+  if (showDetail) details.push({id: scene.id, route: route!, leaving: false});
   const content = (
     <View ref={contentRef} style={[styles.row, scene.leaving ? styles.clip : null]}>
       <Layer leaving={sectionLeaves} target={sectionRef} style={[
@@ -297,20 +312,17 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
       ]}>
         <Section />
       </Layer>
-      {showDetail && paneMode ? (
-        <View style={styles.flex}>
-          <View style={[styles.paneHeader, {borderBottomColor: colors.outlineVariant}]}>
-            <Text ref={detailRef as never} accessibilityRole="header" style={[typescale.titleMedium, styles.flex, {color: colors.onSurface}]}>{route!.title ?? ''}</Text>
-            <IconButton icon={<Icon name="close" />} accessibilityLabel="Close detail" onPress={api.back} />
-          </View>
-          <Detail route={route!} />
-        </View>
-      ) : null}
       {details.map((d) => {
         const Shown = screens[d.route.screen];
         return Shown ? (
-          <Layer key={d.id} leaving={d.leaving} target={d.leaving ? undefined : detailRef} label={d.route.title ?? active.label}
+          <Layer key={d.id} leaving={d.leaving} target={d.leaving || paneMode ? undefined : detailRef} label={paneMode ? undefined : d.route.title ?? active.label}
             style={d.leaving ? [styles.over, axis.leaving] : [styles.flex, axis.entering]}>
+            {paneMode ? (
+              <View style={[styles.paneHeader, {borderBottomColor: colors.outlineVariant}]}>
+                <Text ref={detailRef as never} accessibilityRole="header" style={[typescale.titleMedium, styles.flex, {color: colors.onSurface}]}>{d.route.title ?? ''}</Text>
+                <IconButton icon={<Icon name="close" />} accessibilityLabel="Close detail" onPress={api.back} />
+              </View>
+            ) : null}
             {/* A leaving detail keeps seeing its own route, not the one it left for. */}
             <NavCtx.Provider value={d.leaving ? {...api, route: d.route, canGoBack: true} : api}>
               <LeavingContext.Provider value={d.leaving}>

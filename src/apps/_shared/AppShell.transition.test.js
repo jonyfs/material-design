@@ -50,6 +50,27 @@ test('a section switch and the pane layout are instant, also in the middle of a 
   assert.equal(nextScene(pushing, at('inbox', 1, A, false)).leaving, null);
   assert.equal(nextScene(firstScene(at('inbox', 0, null, false)), at('inbox', 1, A, false)).leaving, null);
 });
+test('a change of layout with a detail open is the same visit, at rest, in both directions', () => {
+  const pushing = nextScene(firstScene(at('inbox', 0)), at('inbox', 1, A));
+  const pane = nextScene(pushing, at('inbox', 1, A, false));
+  assert.equal(pane.id, pushing.id);
+  assert.equal(pane.leaving, null);
+  const phone = nextScene(pane, at('inbox', 1, A));
+  assert.equal(phone.id, pushing.id);
+  assert.equal(phone.leaving, null);
+  assert.deepEqual(nextScene(phone, at('inbox', 0)).leaving, {id: phone.id, route: A});
+});
+test('a push or a pop inside the pane is another visit, at rest, so no state of one detail shows under the next', () => {
+  const one = nextScene(firstScene(at('inbox', 0, null, false)), at('inbox', 1, A, false));
+  const two = nextScene(one, at('inbox', 2, B, false));
+  const back = nextScene(two, at('inbox', 1, A, false));
+  assert.equal(new Set([one.id, two.id, back.id]).size, 3);
+  assert.equal(two.leaving, null);
+  assert.equal(back.leaving, null);
+  const phone = nextScene(two, at('inbox', 2, B));
+  assert.equal(phone.id, two.id);
+  assert.notEqual(nextScene(phone, at('inbox', 3, A)).id, phone.id);
+});
 test('settling ends only its own transition', () => {
   const one = nextScene(firstScene(at('inbox', 0)), at('inbox', 1, A));
   const two = nextScene(one, at('inbox', 0));
