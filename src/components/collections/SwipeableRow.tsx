@@ -3,6 +3,8 @@ import {View, Text, Pressable, Animated, PanResponder, StyleSheet, I18nManager, 
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {moveTo} from '../../reducedMotion';
 import {toRNSpring} from '../../theme/spring.js';
 import {swipeResponder} from './swipeCore';
@@ -65,8 +67,11 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
           <Pressable key={a.key} onPress={() => run(a)} accessibilityRole="button" accessibilityLabel={a.label}
             tabIndex={open ? 0 : -1} accessibilityElementsHidden={!open}
             style={[styles.action, {backgroundColor: a.destructive ? colors.error : colors.secondaryContainer}]}>
-            <Icon name={a.icon} size={22} color={a.destructive ? colors.onError : colors.onSecondaryContainer} />
-            <Text numberOfLines={2} style={[typescale.labelSmall, {textAlign: 'center', paddingHorizontal: 4, color: a.destructive ? colors.onError : colors.onSecondaryContainer}]}>{a.label}</Text>
+            {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={a.destructive ? colors.onError : colors.onSecondaryContainer} pressed={pressed} hovered={hovered} focused={focused} />
+              <Icon name={a.icon} size={22} color={a.destructive ? colors.onError : colors.onSecondaryContainer} />
+              <Text numberOfLines={2} style={[typescale.labelSmall, {textAlign: 'center', paddingHorizontal: 4, color: a.destructive ? colors.onError : colors.onSecondaryContainer}]}>{a.label}</Text>
+            </>)}
           </Pressable>
         ))}
       </View>

@@ -2,7 +2,8 @@ import React from 'react';
 import {View} from '../../rn';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {FileUpload, type UploadFile} from './FileUpload';
 
@@ -75,4 +76,42 @@ export const LongFileNameNarrow: Story = {
     {key: 'l2', name: 'scan-of-the-original-contract-with-all-annexes.png', size: 8_100_000, status: 'error', error: 'Larger than the 5 MB limit. Choose a smaller file.'},
   ]},
   decorators: [(Story) => <View style={{width: 300}}><Story /></View>],
+};
+
+/** Web: the drop zone shows hover, keyboard focus with the ring, and pressed, in on-surface (light and dark). */
+export const DropZoneStateLayers: Story = {
+  decorators: [withToneProbes],
+  play: async ({canvasElement, userEvent: user}) => {
+    const zone = await within(canvasElement).findByRole('button', {name: /Attachments/});
+    await expectStateLayers(zone);
+    await user.hover(zone);
+    await waitFor(() => expect(findStateLayers(zone)).toHaveLength(1));
+    await expect(getComputedStyle(findStateLayers(zone)[0]!).backgroundColor).toBe(toneOf(canvasElement, 'onSurface'));
+    await user.unhover(zone);
+  },
+};
+export const DropZoneStateLayersDark: Story = {...DropZoneStateLayers, globals: {mode: 'dark'}};
+
+/** A zone that is disabled while the pointer rests on it (a form that locks on submit) drops the layer. */
+export const DisabledWhileHovered: Story = {
+  tags: ['!autodocs'],
+  argTypes: {disabled: {control: false}},
+  render: (args) => {
+    const [disabled, setDisabled] = React.useState(false);
+    return (
+      <View style={{gap: 16}}>
+        <FileUpload {...args} disabled={disabled} />
+        <button type="button" onClick={() => setDisabled(true)}>Lock</button>
+      </View>
+    );
+  },
+  play: async ({canvas, userEvent: user}) => {
+    const zone = await canvas.findByRole('button', {name: /Attachments/});
+    await user.hover(zone);
+    await waitFor(() => expect(findStateLayers(zone)).toHaveLength(1));
+    /* A click from script: the pointer stays on the zone. */
+    canvas.getByRole('button', {name: 'Lock'}).click();
+    await waitFor(() => expect(zone).toHaveAttribute('aria-disabled', 'true'));
+    await expect(findStateLayers(zone)).toHaveLength(0);
+  },
 };
