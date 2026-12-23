@@ -2,7 +2,7 @@ import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated} from 'react-native';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {holdSprings} from '../../testing/holdSprings';
 import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
@@ -197,8 +197,51 @@ export const ActionStateLayers: Story = {
       await waitFor(() => expect(findStateLayers(action)).toHaveLength(1));
       await expect(getComputedStyle(findStateLayers(action)[0]!).backgroundColor).toBe(toneOf(canvasElement, role));
       await user.unhover(action);
-      await expectStateLayers(action, {radius: 0});
+      /* The press closes the row and moves focus to More. */
+      await expectStateLayers(action, {radius: 0, focusAfterClick: false});
     }
   },
 };
 export const ActionStateLayersDark: Story = {...ActionStateLayers, globals: {motion: 'reduced', mode: 'dark'}};
+
+/** Running an action from the keyboard closes the row, so focus goes to the More button, not to the hidden action. */
+export const FocusReturnsToMore: Story = {
+  args: {showMore: true},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const more = await c.findByRole('button', {name: 'More actions'});
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    const action = await c.findByRole('button', {name: 'Archive'});
+    await waitFor(() => expect(action).toHaveAttribute('tabindex', '0'));
+    action.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(action).toHaveAttribute('tabindex', '-1'));
+    await expect(more).toHaveFocus();
+  },
+};
+
+/** An action that moves focus itself (to a dialog, a field) keeps it there. */
+export const ActionKeepsItsOwnFocus: Story = {
+  tags: ['!autodocs'],
+  args: {showMore: true},
+  argTypes: {actions: {control: false}},
+  render: (args) => {
+    const target = React.useRef<HTMLButtonElement>(null);
+    return (
+      <View style={{gap: 16}}>
+        <SwipeableRow {...args} actions={[{key: 'edit', label: 'Edit', icon: 'edit', onPress: () => target.current?.focus()}]} />
+        <button type="button" ref={target}>Name field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await c.findByRole('button', {name: 'More actions'})).click();
+    const action = await c.findByRole('button', {name: 'Edit'});
+    await waitFor(() => expect(action).toHaveAttribute('tabindex', '0'));
+    action.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(c.getByText('Name field')).toHaveFocus();
+  },
+};
