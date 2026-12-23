@@ -21,6 +21,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Fixed
+- Switch: the thumb travels 20dp, as in Material and Compose, so it sits as far from the end when on as when off (it stopped 2dp short).
 - AppShell (#358): an open detail keeps its state (typed text, focus, scroll position) when the layout changes between the pushed screen and the pane, as when a tablet is turned. A detail opened over another in the pane starts with its own state, as it did on a phone; it showed what was typed in the one before.
 - FileUpload, SwipeableRow (#353): the drop zone and the swipe actions have the shared `StateLayer` (hover, keyboard focus ring, pressed).
 - PasswordField, ChipInput, SearchBar (#353): the show/hide, remove and clear buttons have the shared `StateLayer` (hover, keyboard focus ring, pressed). Calendar (#357): a new period slides and fades in on the decelerating curve, not React Native's default one.
