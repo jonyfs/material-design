@@ -1,10 +1,11 @@
 import React from 'react';
-import {View, Animated, StyleSheet, Platform, useReducedMotion} from '../../rn';
+import {View, Animated, Easing, StyleSheet, Platform, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {progressValue, ariaValue} from './progressValue';
-import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
+import {REDUCED_PULSE_FLOOR} from './linearProgressTokens.js';
+import {SoftPulse} from '../SoftPulse';
 
 /**
  * Linear progress — determinate (a fraction) or indeterminate (a looping sweep).
@@ -35,9 +36,9 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
 
   React.useEffect(() => {
     if (!indeterminate) return;
-    /* Reduced motion: nothing sweeps; the static presentation below is drawn instead. */
+    /* Reduced motion: nothing sweeps; the fading segment below is drawn instead. */
     if (reduced) return;
-    const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, useNativeDriver: Platform.OS !== 'web'}));
+    const loop = Animated.loop(Animated.timing(anim, {toValue: 1, duration: 1200, easing: Easing?.linear, useNativeDriver: Platform.OS !== 'web'}));
     loop.start();
     return () => loop.stop && loop.stop();
   }, [indeterminate, reduced]);
@@ -55,11 +56,11 @@ export function LinearProgress({value = 0, indeterminate = false, accessibilityL
       accessibilityValue={valueA11y}
       {...webProps({...webAria({busy: indeterminate || undefined}), ...ariaValue(valueA11y)})}>
       {indeterminate && reduced ? (
-        /* Reduced motion: a static centred segment. It sits symmetrically in the track and does not start at
-           the left edge, so it never reads as a fraction of progress. Its opacity is measured, not chosen by eye:
-           at 0.5 `primary` over the track was 1.8:1 in some schemes; linearProgressContrast.test.js holds it
-           to 3:1 against the track in every shipped scheme. */
-        <View style={{width: '50%', height: '100%', alignSelf: 'center', opacity: REDUCED_SEGMENT_OPACITY, backgroundColor: colors.primary}} />
+        /* Reduced motion: a centred segment that fades. It sits symmetrically in the track and does not start at
+           the left edge, so it never reads as a fraction of progress. The faintest opacity is measured, not chosen
+           by eye: at 0.5 `primary` over the track was 1.8:1 in some schemes; linearProgressContrast.test.js holds
+           it to 3:1 against the track in every shipped scheme. */
+        <SoftPulse on min={REDUCED_PULSE_FLOOR} style={{width: '50%', height: '100%', alignSelf: 'center', backgroundColor: colors.primary}} />
       ) : indeterminate ? (
         <Animated.View style={{width: width * 0.6, height: '100%', backgroundColor: colors.primary, transform: [{translateX: translate}]}} />
       ) : (

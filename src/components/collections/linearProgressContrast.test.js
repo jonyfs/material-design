@@ -1,12 +1,12 @@
-// LinearProgress, reduced-motion indeterminate form: a static centred segment of `primary` at SEGMENT_OPACITY
+// LinearProgress, reduced-motion indeterminate form: a centred segment of `primary` that fades down to REDUCED_PULSE_FLOOR
 // over the track (`secondaryContainer`). WCAG 1.4.11 asks 3:1 for a graphical object against what it sits on,
-// so the blended segment must reach 3:1 against the track in every shipped scheme, light and dark.
+// so the blended segment, at its faintest, must reach 3:1 against the track in every shipped scheme, light and dark.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalogueSlugs, loadScheme, loadBaseline} from '../../theme/catalogue-node.js';
 import {resolveColors, BASELINE_SEED, loadVariantEngine} from '../../theme/resolve.js';
 import {themeMeta} from '../../theme/themes.js';
-import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
+import {REDUCED_PULSE_FLOOR} from './linearProgressTokens.js';
 
 await loadVariantEngine();
 /** @type {Record<string, {seed: string}>} */
@@ -38,11 +38,11 @@ test('the reduced indeterminate segment is at least 3:1 against its track in eve
   for await (const [slug, scheme] of schemes()) {
     for (const mode of /** @type {const} */ (['light', 'dark'])) {
       const colors = resolveColors({base: scheme[mode], mode, catalogueSeed: slug === 'baseline' ? BASELINE_SEED : META[slug]?.seed});
-      const segment = over(colors.primary, colors.secondaryContainer, REDUCED_SEGMENT_OPACITY);
+      const segment = over(colors.primary, colors.secondaryContainer, REDUCED_PULSE_FLOOR);
       const r = wcag(segment, rgb(colors.secondaryContainer));
       if (r < worst) { worst = r; where = `${slug} ${mode}`; }
     }
   }
   assert.ok(worst >= 3, `lowest segment-to-track ratio is ${worst.toFixed(2)} (${where}), needs 3`);
-  console.log(`lowest reduced-segment ratio ${worst.toFixed(2)} (${where}) at opacity ${REDUCED_SEGMENT_OPACITY}`);
+  console.log(`lowest reduced-segment ratio ${worst.toFixed(2)} (${where}) at opacity ${REDUCED_PULSE_FLOOR}`);
 });

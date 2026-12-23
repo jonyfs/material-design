@@ -1,1 +1,1 @@
-export const REDUCED_SEGMENT_OPACITY: number;
+export const REDUCED_PULSE_FLOOR: number;

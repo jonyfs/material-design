@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, within} from 'storybook/test';
 import {Animated, View} from 'react-native';
 import {countAnimated, wait} from '../../testing/motionProbe';
+import {expectNoPulse, expectSoftPulse} from '../../testing/pulseProbe';
 import {CircularProgress} from './CircularProgress';
 
 const meta = {
@@ -27,7 +28,7 @@ export const Large: Story = {args: {size: 96, strokeWidth: 8}};
 let spy: ReturnType<typeof countAnimated>;
 const spyLoop = () => { spy = countAnimated(Animated, ['loop']); return spy.restore; };
 
-/* The Motion toolbar global forces the shared `useReducedMotion` on: no spin loop is ever started, and the spinner stays a labelled, busy progressbar. */
+/* The Motion toolbar global forces the shared `useReducedMotion` on: no spin loop is ever started. The ring fades instead, so it still reads as working. */
 export const ReducedMotion: Story = {
   args: {indeterminate: true},
   globals: {motion: 'reduced'},
@@ -37,6 +38,16 @@ export const ReducedMotion: Story = {
     await expect(bar).toHaveAttribute('aria-busy', 'true');
     await wait(200);
     await expect(spy.calls.loop).toBe(0);
+    await expectSoftPulse(bar);
+  },
+};
+
+/* Only an indeterminate indicator pulses: the determinate fallback holds still. */
+export const ReducedDeterminateHoldsStill: Story = {
+  args: {indeterminate: false, value: 0.25},
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    await expectNoPulse(within(canvasElement).getByRole('progressbar', {name: 'Loading'}));
   },
 };
 
@@ -48,6 +59,7 @@ export const SpinsUnderFullMotion: Story = {
   play: async ({canvasElement}) => {
     await expect(within(canvasElement).getByRole('progressbar', {name: 'Loading'})).toHaveAttribute('aria-busy', 'true');
     await expect(spy.calls.loop).toBeGreaterThan(0);
+    await expectNoPulse(within(canvasElement).getByRole('progressbar', {name: 'Loading'}));
   },
 };
 
