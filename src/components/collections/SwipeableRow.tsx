@@ -65,7 +65,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const under = underRef.current as unknown as HTMLElement | null;
     if (!under?.contains(document.activeElement)) return;
-    (moreRef.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role="button"]')?.focus();
+    (moreRef.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role="button"]')?.focus({preventScroll: true});
   };
   return (
     <View
