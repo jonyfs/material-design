@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Animated, Easing, Text, View} from '../../rn';
+import {Animated, Easing, View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectStateLayers} from '../../testing/expectStateLayer';
@@ -8,6 +8,7 @@ import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
+import {Text} from '../../rn';
 
 const events: CalendarEvent[] = [
   {id: 'standup', title: 'Team standup', start: '2026-11-02T09:00:00', end: '2026-11-02T09:30:00', rrule: 'FREQ=WEEKLY;COUNT=8', calendarId: 'work'},
