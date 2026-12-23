@@ -68,11 +68,11 @@ export const TextOnly: Story = {
 };
 /** Every word is the caller's. */
 export const CustomWords: Story = {
-  args: {label: 'En cours', formatElapsed: (m) => `depuis ${m} minutes`, regionLabel: 'Rendez-vous en cours', action: {label: 'Terminer', accessibilityLabel: 'Terminer le rendez-vous de Alex', onPress: fn()}},
+  args: {label: 'In the chair', formatElapsed: (m) => `for ${m} minutes`, regionLabel: 'Visit in progress', action: {label: 'Close', accessibilityLabel: 'Close the visit of Alex', onPress: fn()}},
   play: async ({canvas}) => {
-    await expect(canvas.getByRole('region', {name: 'Rendez-vous en cours'})).toBeVisible();
-    await expect(canvas.getByRole('button', {name: 'En cours, Alex, depuis 16 minutes'})).toBeVisible();
-    await expect(canvas.getByRole('button', {name: 'Terminer le rendez-vous de Alex'})).toBeVisible();
+    await expect(canvas.getByRole('region', {name: 'Visit in progress'})).toBeVisible();
+    await expect(canvas.getByRole('button', {name: 'In the chair, Alex, for 16 minutes'})).toBeVisible();
+    await expect(canvas.getByRole('button', {name: 'Close the visit of Alex'})).toBeVisible();
   },
 };
 /** At 320 dp a long name takes a second line; the action stays whole, in the row. */
@@ -96,6 +96,24 @@ export const VeryLongName: Story = {
     await expect(name).toHaveTextContent('Harbour District');
     await expect(getComputedStyle(name.parentElement!).textOverflow).not.toBe('ellipsis');
     await expect(box(canvas.getByText('125 min')).bottom).toBeLessThanOrEqual(bar.bottom);
+  },
+};
+/** A long action wraps or shortens inside its half: the title keeps the other half and nothing leaves the bar. */
+export const LongAction: Story = {
+  args: {title: 'Alexandria', action: {label: 'Finish the appointment now', onPress: fn()}},
+  decorators: [(Story) => <View testID="phone" style={{width: 180}}><Story /></View>],
+  play: async ({canvas}) => {
+    const phone = box(canvas.getByTestId('phone')), [job, action] = canvas.getAllByRole('button').map(box);
+    await expect(action!.right).toBeLessThanOrEqual(phone.right);
+    await expect(job!.width).toBeGreaterThanOrEqual(60);
+  },
+};
+/** The spoken text can be replaced on a bar that opens nothing, too. */
+export const TextOnlySpoken: Story = {
+  args: {onPress: undefined, action: undefined, accessibilityLabel: 'Now, Alex, for 16 minutes'} as unknown as Partial<Story['args']>,
+  play: async ({canvas}) => {
+    await expect(canvas.getByText('Now, Alex, for 16 minutes')).toBeInTheDocument();
+    await expect(canvas.getByText('Alex').closest('[aria-hidden="true"]')).not.toBeNull();
   },
 };
 export const LargeText: Story = {globals: {textScale: '2'}, decorators: [(Story) => <View style={{width: 200}}><Story /></View>]};

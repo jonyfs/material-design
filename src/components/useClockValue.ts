@@ -2,7 +2,7 @@ import React from 'react';
 
 /** How often the clock is read. A reading that did not change renders nothing. */
 const EVERY_MS = 10_000;
-const subscribe = (tick: () => void) => {
+export const everyFewSeconds = (tick: () => void) => {
   const id = setInterval(tick, EVERY_MS);
   return () => clearInterval(id);
 };
@@ -16,5 +16,5 @@ const onServer = () => null;
  * comes right after, before paint where React can.
  */
 export function useClockValue<T extends string | number | null>(read: () => T): T | null {
-  return React.useSyncExternalStore<T | null>(subscribe, read, onServer);
+  return React.useSyncExternalStore<T | null>(everyFewSeconds, read, onServer);
 }
