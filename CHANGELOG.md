@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calendar (#370, #373, #375): `views` limits the view picker and its keyboard shortcuts, `showEventDetails={false}` turns off the built-in details sheet, and `searchable={false}` removes search. Phones no longer show Week and Work week options that did nothing; they offer "3 days" instead.
 - Accessibility gate (#359): every story fails on an axe violation, except the ones named in `.storybook/a11y-gate.json`. New stories are gated by default and the list may only shrink.
 - Button shapes (#354): `Button` and `ToggleButton` take `shape` (`round` or `square`) and tighten to the M3 pressed corner on a spring; `ToggleButton` morphs to the square corner of its size, so a selected m is 16dp and l and xl are 28dp, not 12dp. A connected `ButtonGroup` gives its buttons full outer and small inner corners, wraps when it does not fit, and takes `size`.
 - Dialog, BottomSheet, List (#356): `Dialog variant="fullscreen"` goes edge to edge with a top bar (close, headline, `actions`), a scrolling body and `insets`. `BottomSheet` slides in from the edge by its measured height instead of rising 48dp and takes `bottomInset`. `ListItem` gains `overline`, `selected` (announced, not only coloured) and `disabled`, and its slots align to the top beside more than two lines of text.
