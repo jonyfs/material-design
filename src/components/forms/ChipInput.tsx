@@ -5,6 +5,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {webProps, type KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
 import {withAlpha} from './TextField';
+import type {PressState} from '../pressState';
+import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {removeName} from '../collections/chipA11y';
 import {useAnnounce} from '../navigation/useAnnounce';
@@ -105,8 +107,11 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
               borderColor: sel ? colors.primary : 'transparent', maxWidth: '100%'}]}>
               <Text numberOfLines={1} style={[typescale.labelLarge, {flexShrink: 1, color: disabled ? dim : bad ? colors.onErrorContainer : colors.onSurface}]}>{t}</Text>
               {disabled ? null : <Pressable onPress={() => remove(i)} accessibilityRole="button" accessibilityLabel={removeName(t, removeLabel)} hitSlop={14}>
-                <TouchTarget slop={removeSlop} />
-                <Icon name="close" size={16} color={bad ? colors.onErrorContainer : colors.onSurfaceVariant} />
+                {({pressed, hovered: over, focused: on}: PressState) => (<>
+                  <TouchTarget slop={removeSlop} />
+                  <StateLayer color={bad ? colors.onErrorContainer : colors.onSurface} radius={8} pressed={pressed} hovered={over} focused={on} />
+                  <Icon name="close" size={16} color={bad ? colors.onErrorContainer : colors.onSurfaceVariant} />
+                </>)}
               </Pressable>}
             </View>
           );

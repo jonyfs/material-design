@@ -1,5 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
+import type {PressState} from '../pressState';
+import {StateLayer} from '../StateLayer';
 import {TouchTarget, useMinTarget, useSlop} from '../TouchTarget';
 import {scaleCap} from '../targetSlop';
 import {useTheme} from '../../theme/ThemeContext';
@@ -82,8 +84,11 @@ export function PasswordField({value = '', onChangeText, label = 'Password', mod
         trailing={
           <Pressable onPress={() => setShow((s) => !s)} disabled={disabled} accessibilityRole="button" accessibilityLabel={show ? (labels?.hide ?? 'Hide password') : (labels?.show ?? 'Show password')}
             accessibilityState={{expanded: show}} aria-expanded={show} hitSlop={slop}>
-            <TouchTarget slop={slop} />
-            <Icon name={show ? 'visibility_off' : 'visibility'} size={24} color={disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant} />
+            {({pressed, hovered, focused}: PressState) => (<>
+              <TouchTarget slop={slop} />
+              {disabled ? null : <StateLayer color={colors.onSurface} radius={12} pressed={pressed} hovered={hovered} focused={focused} />}
+              <Icon name={show ? 'visibility_off' : 'visibility'} size={24} color={disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant} />
+            </>)}
           </Pressable>
         }
       />

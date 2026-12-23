@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import React from 'react';
 import {Animated, View, Pressable, Text} from '../../rn';
+import {Button} from './Button';
 import {Fab} from './Fab';
 import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {Icon} from '../core/Icon';
@@ -10,6 +11,7 @@ import {ThemeContext, FALLBACK_THEME} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectDeviceSlopMatchesWeb} from '../../testing/expectDeviceSlop';
+import {holdExit} from '../../testing/holdExit';
 import {holdSprings} from '../../testing/holdSprings';
 import {expectPressKeepsElevation} from '../../testing/expectPressedElevation';
 
@@ -398,6 +400,53 @@ export const CollapseSlideRtl: Story = {
       await waitFor(() => expect(canvas.queryByText('Compose')).toBeNull());
     } finally {
       animated.timing = timing;
+    }
+  },
+};
+
+/** Buttons flip `expanded` and take the label away or give it back, so a story can do one in the middle of the other. */
+function LabelComesAndGoes({label, expanded: _expanded, ...args}: React.ComponentProps<typeof Fab>) {
+  const [open, setOpen] = React.useState(true);
+  const [named, setNamed] = React.useState(true);
+  return (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      <Button onPress={() => setOpen((o) => !o)}>Scroll</Button>
+      <Button onPress={() => setNamed((n) => !n)}>Swap label</Button>
+      <Fab {...args} label={named ? label : undefined} expanded={open} />
+    </View>
+  );
+}
+
+/** A label that goes away while the FAB changes width, and comes back later, finds it at rest: not stuck wide with a faded label. */
+export const LabelLeavesMidway: Story = {
+  parameters: {a11y: {test: 'error'}},
+  args: {label: 'Compose', icon: <Icon name="edit" />, accessibilityLabel: 'Compose'},
+  argTypes: {expanded: {control: false}},
+  globals: {motion: 'full'},
+  render: (args) => <LabelComesAndGoes {...args} />,
+  play: async ({canvas, userEvent: user}) => {
+    const fab = await canvas.findByRole('button', {name: 'Compose'});
+    const wide = fab.offsetWidth;
+    const swap = canvas.getByRole('button', {name: 'Swap label'});
+    for (const [toward, width] of [[0, 56], [1, wide]] as const) {
+      const fade = holdExit(Animated, toward);
+      const springs = holdSprings(Animated, 0.5);
+      try {
+        await user.click(canvas.getByRole('button', {name: 'Scroll'}));
+        await waitFor(() => expect(springs.targets).toHaveLength(1));
+        await waitFor(() => expect(getComputedStyle(canvas.getByText('Compose').parentElement!).opacity).toBe('0.5'));
+        await user.click(swap);
+        await waitFor(() => expect(canvas.queryByText('Compose')).toBeNull());
+        await expect(fab.offsetWidth).toBe(56);
+        await user.click(swap);
+        await waitFor(() => expect(fab.offsetWidth).toBe(width));
+        const label = canvas.queryByText('Compose');
+        if (toward === 0) await expect(label).toBeNull();
+        else await expect(getComputedStyle(label!.parentElement!).opacity).toBe('1');
+      } finally {
+        fade.restore();
+        springs.restore();
+      }
     }
   },
 };

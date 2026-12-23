@@ -1,10 +1,11 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from '../../rn';
+import {Animated, Easing, View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
+import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 
@@ -550,5 +551,27 @@ export const LongLocationDetails: Story = {
     await expect(loc).toBeTruthy();
     await expect(spillProblems([dialog])).toEqual([]);
     await expect(loc!.scrollWidth).toBeLessThanOrEqual(loc!.clientWidth + 1);
+  },
+};
+
+/** A new period arrives on the decelerating curve, for the slide and the fade. */
+export const PeriodChangeEasing: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false},
+  globals: {motion: 'full'},
+  play: async ({canvas}) => {
+    const next = await canvas.findByRole('button', {name: 'Next period'});
+    const animated = Animated as any;
+    const original = animated.timing;
+    const configs: any[] = [];
+    animated.timing = (value: unknown, config: any) => { configs.push(config); return original(value, config); };
+    try {
+      await userEvent.click(next);
+      await waitFor(() => expect(configs.map((c) => c.toValue)).toEqual([0, 1]));
+      const curve = easing('standardDecelerate', Easing);
+      for (const c of configs) for (const t of [0.2, 0.5, 0.8]) await expect(c.easing?.(t)).toBeCloseTo(curve(t), 5);
+    } finally {
+      animated.timing = original;
+    }
   },
 };

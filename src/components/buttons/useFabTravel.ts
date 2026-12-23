@@ -26,6 +26,8 @@ export function useFabTravel(expanded: boolean, canCollapse: boolean) {
   const [rtl, setRtl] = React.useState<boolean>(I18nManager.isRTL);
   const was = React.useRef(expanded);
   const trip = React.useRef({wide: 0, delta: 0, midway: false});
+  /** Which flight is under way: the end of an older one changes nothing. */
+  const flight = React.useRef(0);
   const left = (): number | undefined => slot.current?.getBoundingClientRect?.().left;
 
   React.useLayoutEffect(() => {
@@ -34,6 +36,7 @@ export function useFabTravel(expanded: boolean, canCollapse: boolean) {
     setRtl(isRtlElement(slot.current, I18nManager.isRTL));
     const wide = left();
     trip.current.midway = phase === 'moving';
+    flight.current += 1;
     x.stopAnimation();
     if (reduced || !canCollapse || wide === undefined) {
       x.setValue(0);
@@ -51,8 +54,15 @@ export function useFabTravel(expanded: boolean, canCollapse: boolean) {
       if (!midway) x.setValue(expanded ? trip.current.delta : 0);
       setPhase('moving');
     } else if (phase === 'moving') {
-      Animated.spring(x, {toValue: expanded ? 0 : trip.current.delta, ...toRNSpring(motion.spring.standardFastSpatial), ...REST, useNativeDriver: native})
-        .start(({finished}: {finished: boolean}) => { if (finished) setPhase('rest'); });
+      const toValue = expanded ? 0 : trip.current.delta;
+      const mine = flight.current;
+      Animated.spring(x, {toValue, ...toRNSpring(motion.spring.standardFastSpatial), ...REST, useNativeDriver: native})
+        .start(({finished}: {finished: boolean}) => {
+          if (mine !== flight.current) return;
+          /* Cut short by the label going away, which unmounts the travelling view: the flight is over all the same. */
+          if (!finished) x.setValue(toValue);
+          setPhase('rest');
+        });
     }
   }, [phase]);
   React.useEffect(() => () => x.stopAnimation(), [x]);
