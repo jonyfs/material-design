@@ -140,15 +140,17 @@ const gridTargets = (root: HTMLElement, names: string[]) => [
 ];
 const unnestedPlay = (names: string[], folded = false): Story['play'] => async ({canvasElement}) => {
   await waitFor(() => {
+    /* the first paint uses the window width; judge only the narrow layout, three days */
+    if (folded) expect(canvasElement.querySelectorAll('[role="button"][aria-label*=", Open "]:not([aria-label^="+"])')).toHaveLength(3);
     for (const name of names) expect(gridTargets(canvasElement, [name]).some((n) => (n.getAttribute('aria-label') ?? '').startsWith(name))).toBe(true);
     if (folded) expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeTruthy();
-  }, {timeout: 5000}); /* the narrow frame is measured after the first paint, later on a busy machine */
+  }, {timeout: 5000});
   await expect(nestingProblems(canvasElement, gridTargets(canvasElement, names))).toEqual([]);
 };
-/* 8 events at one hour of a 320dp week: some fold into a "+N" button */
+/* 8 events at one hour of a 400dp week: one is drawn, the rest fold into a "+N" button */
 const foldedDay: CalendarEvent[] = [...events, ...Array.from({length: 8}, (_, i) => ({id: `f${i}`, title: `Booking ${i + 1}`, start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work'}))];
-const narrowFrame = (Story: React.ComponentType) => <View style={{width: 320} as never}><Story /></View>;
-/* 320dp shows three days from the anchor date */
+const narrowFrame = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+/* 400dp shows three days from the anchor date */
 const weekNames = ['Launch call', 'Booking'];
 const roomArgs = {defaultView: 'timeline' as const, resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))};
 
