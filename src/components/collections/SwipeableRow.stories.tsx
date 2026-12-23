@@ -4,6 +4,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated} from 'react-native';
 import {expect, waitFor, within} from 'storybook/test';
 import {holdSprings} from '../../testing/holdSprings';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import {motion} from '../../theme/tokens.js';
 import {toRNSpring} from '../../theme/spring.js';
 import {countAnimated, wait} from '../../testing/motionProbe';
@@ -178,3 +180,25 @@ export const FlickUnderReducedMotion: Story = {
     await expect(spy.calls.spring).toBe(0);
   },
 };
+
+/** Web: each revealed action shows hover, keyboard focus with the ring, and pressed, in its own content colour (light and dark). */
+export const ActionStateLayers: Story = {
+  args: {showMore: true, actions: [{key: 'archive', label: 'Archive', icon: 'archive'}, {key: 'delete', label: 'Delete', icon: 'delete', destructive: true}]},
+  globals: {motion: 'reduced'},
+  decorators: [withToneProbes],
+  play: async ({canvasElement, userEvent: user}) => {
+    const c = within(canvasElement);
+    for (const [name, role] of [['Archive', 'onSecondaryContainer'], ['Delete', 'onError']] as const) {
+      /* Pressing an action closes the row, so it is opened again for the next one. */
+      (await c.findByRole('button', {name: 'More actions'})).click();
+      const action = await c.findByRole('button', {name});
+      await waitFor(() => expect(action).toHaveAttribute('tabindex', '0'));
+      await user.hover(action);
+      await waitFor(() => expect(findStateLayers(action)).toHaveLength(1));
+      await expect(getComputedStyle(findStateLayers(action)[0]!).backgroundColor).toBe(toneOf(canvasElement, role));
+      await user.unhover(action);
+      await expectStateLayers(action, {radius: 0});
+    }
+  },
+};
+export const ActionStateLayersDark: Story = {...ActionStateLayers, globals: {motion: 'reduced', mode: 'dark'}};
