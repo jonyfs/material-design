@@ -38,8 +38,8 @@ export interface TimelineChartProps {
 /**
  * Timeline — events on one axis.
  *
- * Different from `GanttChart`, which draws spans: this draws INSTANTS, and the two get confused because
- * both live on a time axis. Labels alternate above and below the line, which is what keeps closely-spaced
+ * Different from `GanttChart`, which draws spans, and from `DayTape`, which draws the spans of one working day: this
+ * draws INSTANTS, and they get confused because all live on a time axis. Labels alternate above and below the line, which is what keeps closely-spaced
  * events readable — the usual failure of this form is overlapping labels, not overlapping marks.
  */
 export function TimelineChart({events = [], min, max, height = 120, ticks = [], title, emptyText = 'No data to show', accessibilityLabel, style}: TimelineChartProps) {
