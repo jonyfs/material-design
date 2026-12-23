@@ -3,6 +3,8 @@ import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 import {LinearProgress} from '../collections/LinearProgress';
 import {outlineStyles} from '../outlineTone.js';
 
@@ -78,13 +80,16 @@ export function FileUpload({
         accessibilityRole="button"
         accessibilityLabel={label + (limits ? '. ' + limits : '')}
         style={[styles.zone, outline.root, {borderRadius: shape.medium, backgroundColor: disabled ? 'transparent' : colors.surfaceContainerLow}]}>
-        {outline.layer ? <View pointerEvents="none" style={[outline.layer, {borderStyle: 'dashed'}]} /> : null}
-        <View style={fade}><Icon name="upload_file" size={32} color={disabled ? colors.onSurface : colors.primary} /></View>
-        <Text style={[typescale.titleSmall, {color: colors.onSurface}, fade]}>{label}</Text>
-        {/* An empty absolute Text keeps a space between the two lines, so the visible text reads "Attach files PDF" and the
-            accessible name contains it (WCAG 2.5.3), as NavigationBar does. */}
-        {limits ? <Text style={styles.wordGap}>{' '}</Text> : null}
-        {limits ? <Text style={[typescale.bodySmall, {color: disabled ? colors.onSurface : colors.onSurfaceVariant, textAlign: 'center'}, fade]}>{limits}</Text> : null}
+        {({pressed, hovered, focused}: PressState) => (<>
+          {disabled ? null : <StateLayer color={colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={focused} />}
+          {outline.layer ? <View pointerEvents="none" style={[outline.layer, {borderStyle: 'dashed'}]} /> : null}
+          <View style={fade}><Icon name="upload_file" size={32} color={disabled ? colors.onSurface : colors.primary} /></View>
+          <Text style={[typescale.titleSmall, {color: colors.onSurface}, fade]}>{label}</Text>
+          {/* An empty absolute Text keeps a space between the two lines, so the visible text reads "Attach files PDF" and the
+              accessible name contains it (WCAG 2.5.3), as NavigationBar does. */}
+          {limits ? <Text style={styles.wordGap}>{' '}</Text> : null}
+          {limits ? <Text style={[typescale.bodySmall, {color: disabled ? colors.onSurface : colors.onSurfaceVariant, textAlign: 'center'}, fade]}>{limits}</Text> : null}
+        </>)}
       </Pressable>
 
       {files.length ? (
