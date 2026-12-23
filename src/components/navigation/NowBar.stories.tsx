@@ -75,9 +75,9 @@ export const CustomWords: Story = {
     await expect(canvas.getByRole('button', {name: 'Terminer le rendez-vous de Alex'})).toBeVisible();
   },
 };
-/** At 320 dp a long name wraps; the action stays whole, in the row. */
+/** At 320 dp a long name takes a second line; the action stays whole, in the row. */
 export const LongNameNarrow: Story = {
-  args: {title: 'Alexandria Montgomery-Fitzgerald', now: after(125)},
+  args: {title: 'Alexandria Montgomery', now: after(125)},
   decorators: [(Story) => <View testID="phone" style={{width: 320}}><Story /></View>],
   play: async ({canvas}) => {
     const phone = box(canvas.getByTestId('phone')), action = box(canvas.getByRole('button', {name: 'Finish'}));
@@ -85,6 +85,17 @@ export const LongNameNarrow: Story = {
     await expect(box(canvas.getByRole('region')).height, 'two lines of text at most').toBeLessThanOrEqual(60);
     await expect(box(canvas.getByText(/^Alexandria/)).right).toBeLessThanOrEqual(action.left);
     await expect(canvas.getByRole('button', {name: /^Now/}).scrollWidth).toBeLessThanOrEqual(phone.width);
+  },
+};
+/** A longer one takes the lines it needs: a name is never cut. */
+export const VeryLongName: Story = {
+  args: {title: 'Alexandria Montgomery-Fitzgerald of Harbour District', now: after(125)},
+  decorators: LongNameNarrow.decorators!,
+  play: async ({canvas}) => {
+    const bar = box(canvas.getByRole('region')), name = canvas.getByText(/^Alexandria/);
+    await expect(name).toHaveTextContent('Harbour District');
+    await expect(getComputedStyle(name.parentElement!).textOverflow).not.toBe('ellipsis');
+    await expect(box(canvas.getByText('125 min')).bottom).toBeLessThanOrEqual(bar.bottom);
   },
 };
 export const LargeText: Story = {globals: {textScale: '2'}, decorators: [(Story) => <View style={{width: 200}}><Story /></View>]};
