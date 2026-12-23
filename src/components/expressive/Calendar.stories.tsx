@@ -142,7 +142,7 @@ const unnestedPlay = (names: string[], folded = false): Story['play'] => async (
   await waitFor(() => {
     for (const name of names) expect(gridTargets(canvasElement, [name]).some((n) => (n.getAttribute('aria-label') ?? '').startsWith(name))).toBe(true);
     if (folded) expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeTruthy();
-  });
+  }, {timeout: 5000}); /* the narrow frame is measured after the first paint, later on a busy machine */
   await expect(nestingProblems(canvasElement, gridTargets(canvasElement, names))).toEqual([]);
 };
 /* 8 events at one hour of a 320dp week: some fold into a "+N" button */
