@@ -49,8 +49,8 @@ export interface DayTapeProps {
 
 const TRACK = 32;
 const HEIGHT: Record<DayTapeState, number> = {done: 10, current: TRACK, next: 24, booked: 24, break: 24, free: 2};
-/** The width a label of the scale gets, at the default text size. */
-const LABEL = 56;
+/** The width a label of the scale gets, at the default text size: enough for "10:30 AM" in the locales checked. */
+const LABEL = 64;
 /** Before the first layout, and so on a server, the scale is the one of a narrow phone. */
 const NARROW = 240;
 const pct = (n: number) => `${+(n * 100).toFixed(3)}%` as const;

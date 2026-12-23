@@ -39,7 +39,7 @@ test('now is placed only while the day is open', () => {
 test('the scale keeps both ends and drops hours as the room shrinks', () => {
   assert.deepEqual(hours(pickTicks(at(9), at(19), ZONE, 1200, 56)), [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   assert.deepEqual(hours(pickTicks(at(9), at(19), ZONE, 328, 56)), [9, 12, 14, 16, 19]);
-  assert.deepEqual(hours(pickTicks(at(9), at(19), ZONE, 240, 56)), [9, 12, 15, 19]);
+  assert.deepEqual(hours(pickTicks(at(9), at(19), ZONE, 240, 56)), [9, 15, 19]);
   assert.deepEqual(hours(pickTicks(at(9), at(19), ZONE, 328, 112)), [9, 19]);
   assert.deepEqual(hours(pickTicks(at(9), at(19), ZONE, 90, 112)), [9]);
 });
@@ -49,16 +49,15 @@ test('labels of the scale never come closer than the room they need', () => {
     for (let i = 1; i < t.length; i++) assert.ok(((t[i] - t[i - 1]) / (at(20, 15) - at(8, 30))) * width >= room - 1e-6, `${width}/${room}`);
   }
 });
-test('an hour keeps clear of the label at each end, which starts at the edge and is wider off the hour', () => {
-  /* "10:30 AM" takes up to 56 dp from the edge and "12 PM" up to 21 on each side of its hour. */
-  for (const [open, close] of [[at(10, 30), at(19, 30)], [at(9, 30), at(19, 30)], [at(9), at(19)]]) {
-    const end = open === at(9) ? 42 : 56;
-    for (let width = 240; width <= 1400; width += 1) {
-      const t = pickTicks(open, close, ZONE, width, 56).slice(1, -1).map((ms) => ((ms - open) / (close - open)) * width);
-      if (t.length) assert.ok(t[0] - 21 >= end && width - t.at(-1) - 21 >= end, `${width}: ${t}`);
+test('an hour keeps clear of the label at each end, which starts at the edge, however wide the words are up to the room', () => {
+  /* Any label may take the whole room: "10:30 AM", or an hour in Korean, which comes with its half of the day. */
+  for (const [open, close] of [[at(10, 30), at(19, 30)], [at(10), at(20)], [at(9), at(19)]]) for (const room of [56, 64, 128]) {
+    for (let width = 120; width <= 1400; width += 3) {
+      const t = pickTicks(open, close, ZONE, width, room), x = t.slice(1, -1).map((ms) => ((ms - open) / (close - open)) * width);
+      if (t.length === 2) assert.ok(width >= 2 * room, `${width}: two ends`);
+      if (x.length) assert.ok(x[0] - room / 2 >= room - 1e-6 && width - x.at(-1) - room / 2 >= room - 1e-6, `${width}/${room}: ${x}`);
     }
   }
-  assert.equal(pickTicks(at(10, 30), at(19, 30), ZONE, 100, 56).length, 1, 'two wide ends need two rooms');
 });
 test('the hour that comes twice when the clocks go back does not crowd the scale', () => {
   const [a, b] = ['2026-10-24T20:00:00+02:00', '2026-10-25T08:00:00+01:00'].map(Date.parse);
@@ -67,8 +66,8 @@ test('the hour that comes twice when the clocks go back does not crowd the scale
     for (let i = 1; i < t.length; i++) assert.ok(((t[i] - t[i - 1]) / (b - a)) * width >= 56 - 1e-6, `${width}`);
   }
 });
-test('a start that was never filled in labels the two ends, and does not walk through every hour since 1970', () => {
-  assert.deepEqual(pickTicks(0, at(19), ZONE, 328, 56), [0, at(19)]);
+test('a range of weeks, such as a start that was never filled in, gets its two ends and no walk through its hours', () => {
+  assert.deepEqual(pickTicks(at(9), at(9 + 24 * 20), ZONE, 1e6, 56), [at(9), at(9 + 24 * 20)]);
 });
 test('whole hours are those of the place, also in a zone half an hour off and across a clock change', () => {
   const india = pickTicks('2026-12-23T09:00:00+05:30', '2026-12-23T12:00:00+05:30', 'Asia/Kolkata', 600, 56);
