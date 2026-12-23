@@ -70,5 +70,7 @@ export const ScrollsUnderFullMotion: Story = {
   play: async ({canvasElement}) => {
     const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
     await expect(a).not.toBe(b);
+    /* The fade belongs to reduced motion only. */
+    await expectNoPulse(canvasElement.querySelector('[role="progressbar"]')!);
   },
 };
