@@ -5,6 +5,7 @@ import {PasswordField} from './PasswordField';
 import {View} from '../../rn';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Forms/PasswordField',
@@ -81,3 +82,12 @@ export const HitTarget200: Story = {
     expectHitTarget(await within(canvasElement).findByRole('button', {name: /show password/i}), {height: 96, width: 48});
   },
 };
+
+/** Web: the show/hide button shows hover, keyboard focus with the ring, and pressed (light and dark). */
+export const ToggleStateLayers: Story = {
+  args: {value: 'hunter2'},
+  play: async ({canvas}) => {
+    await expectStateLayers(await canvas.findByRole('button', {name: /(show|hide) password/i}), {radius: 12});
+  },
+};
+export const ToggleStateLayersDark: Story = {...ToggleStateLayers, globals: {mode: 'dark'}};

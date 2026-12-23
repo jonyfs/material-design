@@ -5,6 +5,8 @@ import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {withAlpha} from '../forms/TextField';
+import type {PressState} from '../pressState';
+import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
 
 /**
@@ -103,9 +105,12 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
           accessibilityRole="button"
           accessibilityLabel={clearLabel}
           hitSlop={clearSlop}
-          style={({hovered: h}: any) => [styles.clear, h ? {backgroundColor: withAlpha(colors.onSurface, 0.08)} : null]}>
-          <TouchTarget slop={clearSlop} />
-          <Icon name="close" size={24} color={colors.onSurfaceVariant} />
+          style={styles.clear}>
+          {({pressed, hovered: over, focused: on}: PressState) => (<>
+            <TouchTarget slop={clearSlop} />
+            <StateLayer color={colors.onSurface} radius={20} pressed={pressed} hovered={over} focused={on} />
+            <Icon name="close" size={24} color={colors.onSurfaceVariant} />
+          </>)}
         </Pressable>
       ) : null}
       {trailing ? <Slot disabled={disabled}>{trailing}</Slot> : null}
