@@ -21,10 +21,10 @@ import {inverseColors} from './inverseTheme.js';
  *
  * What is put INSIDE is drawn for this surface too: the children, a node in `meta` and the buttons read a theme whose
  * roles answer from the inverse ones (`inverseTheme.js`), so a `Countdown`, a `LinearProgress` or a `DayTape` needs
- * nothing special. Status colours have no inverse: `error` is the text colour here, so say it in words.
+ * nothing special. Status colours have no inverse: `error` is the text colour here, so say it in words. A menu or a sheet opened by something inside takes these roles too: open it from outside the card.
  *
  * The headline is one line and steps down the type scale before it is cut (`FittedText`): a clock time, a price, not a
- * sentence. Nothing here is a live region, so a `meta` that ticks is silent. A change of state that the user did not cause
+ * sentence. The card itself is not a live region, so a text in `meta` that ticks is silent (a `Countdown` keeps its own announcements). A change of state that the user did not cause
  * is for the app to announce.
  */
 export interface HighlightAction {
@@ -55,7 +55,7 @@ export interface HighlightCardProps {
   /** Something about the data itself, with a way out: "Offline. Data from 10:12." and Try again. */
   notice?: {text: string; icon?: string; action?: {label: string; onPress: () => void}};
   actions?: HighlightAction[];
-  /** Draws still placeholders in the shape of overline, headline, title, one supporting line and an action, and nothing else. */
+  /** Draws still placeholders in the shape of overline, headline (at its largest size), title, one supporting line and an action, and nothing else. */
   loading?: boolean;
   /** Spoken while loading. */
   loadingLabel?: string;
@@ -73,7 +73,7 @@ export function HighlightCard({loading = false, style, ...content}: HighlightCar
   const inner = React.useMemo(() => ({...theme, colors: inverseColors(theme.colors)}), [theme]);
   return (
     <ThemeContext.Provider value={inner}>
-      <View style={[styles.root, {backgroundColor: inner.colors.surface, borderRadius: theme.shape.extraLarge}, style]}>
+      <View {...webProps({'aria-busy': loading || undefined})} accessibilityState={{busy: loading}} style={[styles.root, {backgroundColor: inner.colors.surface, borderRadius: theme.shape.extraLarge}, style]}>
         {loading ? <Placeholder label={content.loadingLabel ?? 'Loading'} /> : <Content {...content} />}
       </View>
     </ThemeContext.Provider>
@@ -97,8 +97,10 @@ function Content({overline, meta, headline, title, supporting = [], children, fo
       {footer.map((line, i) => <Text key={i} style={[typescale.bodyMedium, styles.figures, ink]}>{line}</Text>)}
       {notice ? (
         <View style={styles.notice}>
-          {notice.icon ? <Icon name={notice.icon} size={20} color={colors.onSurface} /> : null}
-          <Text style={[typescale.bodyMedium, styles.shrink, ink]}>{notice.text}</Text>
+          <View style={styles.noticeText}>
+            {notice.icon ? <Icon name={notice.icon} size={20} color={colors.onSurface} /> : null}
+            <Text style={[typescale.bodyMedium, styles.shrink, ink]}>{notice.text}</Text>
+          </View>
           {notice.action ? <Button variant="text" maxSlop={ROW_SLOP} onPress={notice.action.onPress}>{notice.action.label}</Button> : null}
         </View>
       ) : null}
@@ -136,7 +138,7 @@ function Placeholder({label}: {label: string}) {
         {bar('56%', 48 * scale, line('displayLarge'))}
         {bar('72%', 18 * scale, line('titleLarge'))}
         {bar('48%', 14 * scale, line('bodyLarge'))}
-        <View style={styles.actions}><View style={{width: '44%', height: ACTION, borderRadius: shape.full, backgroundColor: colors.secondaryContainer}} /></View>
+        <View style={styles.actions}><View style={{width: '44%', height: ACTION * scale, borderRadius: shape.full, backgroundColor: colors.secondaryContainer}} /></View>
       </View>
     </>
   );
@@ -152,5 +154,7 @@ const styles = StyleSheet.create({
   figures: {fontVariant: ['tabular-nums']},
   slot: {marginVertical: 12},
   notice: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8},
+  /* The icon stays beside its words when the action goes to the next line. */
+  noticeText: {flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1},
   actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12},
 });

@@ -32,7 +32,8 @@ export function inverseAccent({inversePrimary, inverseOnSurface, inverseSurface}
 /**
  * The same roles, for components that sit on `inverseSurface`. M3 has three inverse roles and a component may read any
  * of sixty, so every role is answered from those three: the surfaces are the inverse surface, what is written on them is
- * its on-colour, the accents are the inverse accent, and containers are the surface with a little ink. Status colours
+ * its on-colour, the accents are the inverse accent, and containers, with the highest surface that
+ * tracks and skeletons are drawn in, are the surface with a little ink. Status colours
  * have no inverse, so they take the ink: on this surface a warning is its words and its icon.
  * `inverseSurface`, `inverseOnSurface`, `shadow` and `scrim` keep their values, and `inversePrimary` is the readable accent.
  * @param {Colors} colors
@@ -45,6 +46,7 @@ export function inverseColors(colors) {
     if (/^(inverseSurface|inverseOnSurface|shadow|scrim)$/.test(role)) return undefined;
     if (/^on.+(Container|Fixed|FixedVariant)$/.test(role) || /^on(Surface|Background)/.test(role) || /^outline/.test(role)) return ink;
     if (/^on/.test(role)) return ground;
+    if (role === 'surfaceContainerHighest') return container; // skeletons, tracks and filled cards, drawn straight on the surface
     if (/^(surface(?!Tint)|background)/.test(role)) return ground;
     if (/(Container|Fixed|FixedDim)$/.test(role)) return container;
     if (/^(primary|secondary|tertiary|surfaceTint|inversePrimary)$/.test(role)) return accent;

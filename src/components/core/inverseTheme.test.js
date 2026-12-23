@@ -31,6 +31,9 @@ test('every role a component can read answers from the inverse surface: text on 
       if (r < 4.5) low.push(`${where} ${fg} on ${bg}: ${r.toFixed(2)}`);
     }
     for (const role of ['primary', 'error', 'outline', 'outlineVariant']) if (contrastRatio(on[role], on.surface) < 4.5) low.push(`${where} ${role}`);
+    /* Skeletons, tracks and rails are drawn in it, straight on the surface. */
+    if (on.surfaceContainerHighest === on.surface) low.push(`${where} a track is lost on the surface`);
+    if (contrastRatio(on.primary, on.surfaceContainerHighest) < 3) low.push(`${where} progress on a surface track`);
     if (contrastRatio(on.primary, on.secondaryContainer) < 3) low.push(`${where} progress on its track`);
   }
   assert.ok(seen > 600);

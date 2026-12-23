@@ -24,7 +24,10 @@ there the accent moves towards the text colour until small text passes.
 
 **`headline` is one line** and steps down the type scale before it is cut: a time or an amount, not a sentence.
 
-**`loading`** draws still placeholders as high as an overline, a headline, a title, one supporting line and one action.
+**`loading`** draws still placeholders as high as an overline, a headline, a title, one supporting line and one
+action, with the headline at its largest size. The card is `aria-busy` meanwhile.
 
-Nothing here is a live region. A `meta` that ticks is silent; announce a change of state yourself when the user did not
-cause it.
+The card is not a live region. A text in `meta` that ticks is silent, while a `Countdown` keeps its own announcements and
+its own colour, the text colour. Announce a change of state yourself when the user did not cause it.
+
+A menu, a dialog or a sheet opened by something inside the card reads the inverse roles too. Open it from outside the card.

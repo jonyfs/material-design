@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
+import {expectAllTargets} from '../../testing/expectHitTarget';
 import {expectHydrates} from '../../testing/expectHydrates';
 import {Countdown} from '../collections/Countdown';
 import {LinearProgress} from '../collections/LinearProgress';
@@ -98,7 +99,17 @@ export const LongTextNarrow: Story = {
     await expect(buttons[2]!.top).toBeGreaterThan(buttons[0]!.top);
   },
 };
-export const LargeText: Story = {globals: {textScale: '2'}, decorators: at(280)!};
+export const LargeText: Story = {
+  args: {notice: {icon: 'cloud_off', text: 'Offline. Data from 10:12 this morning.', action: {label: 'Try again', onPress: fn()}}},
+  globals: {textScale: '2'}, decorators: at(280)!,
+  play: async ({canvas, canvasElement, step}) => {
+    await step('48 dp targets that do not overlap', () => expectAllTargets(canvasElement));
+    await step('the icon stays beside its words', async () => {
+      const words = canvas.getByText(/^Offline/);
+      await expect(box(words.previousElementSibling!).right).toBeLessThanOrEqual(box(words).left);
+    });
+  },
+};
 
 /** Still placeholders with the height of the content they stand for: what is below does not move. */
 export const Loading: Story = {
@@ -112,6 +123,8 @@ export const Loading: Story = {
   play: async ({canvas}) => {
     const loading = canvas.getByTestId('loading');
     await expect(within(loading).queryAllByRole('button')).toHaveLength(0);
+    await expect(loading.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await expect(canvas.getByTestId('ready').querySelector('[aria-busy="true"]')).toBeNull();
     await expect(within(loading).getByText('Loading the next appointment')).toBeInTheDocument();
     await waitFor(() => expect(Math.abs(box(loading).height - box(canvas.getByTestId('ready')).height)).toBeLessThanOrEqual(1));
   },
