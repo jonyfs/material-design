@@ -26,15 +26,21 @@ export function useOverlayMotion(open: boolean, kind: 'surface' | 'hint' = 'surf
   const progress = React.useRef(new Animated.Value(open ? 1 : 0)).current;
   const [mounted, setMounted] = React.useState(open);
   React.useEffect(() => {
-    if (open) {
-      setMounted(true);
-      Animated.timing(progress, {toValue: 1, duration: enter, easing: ENTER, useNativeDriver: native}).start();
-      return undefined;
-    }
-    Animated.timing(progress, {toValue: 0, duration: exit, easing: EXIT, useNativeDriver: native}).start(({finished}: {finished: boolean}) => {
-      if (finished) setMounted(false);
+    const target = open ? 1 : 0;
+    let current = true;
+    if (open) setMounted(true);
+    Animated.timing(progress, {toValue: target, duration: open ? enter : exit, easing: open ? ENTER : EXIT, useNativeDriver: native}).start(({finished}: {finished: boolean}) => {
+      /* The next run of this effect takes over from here. */
+      if (!current) return;
+      /* Cut short by nothing of ours: the caller unmounted the animated view, which stops the value for good. Without
+         this a surface that came back later would stay where it was, half faded, and a closed one would never leave. */
+      if (!finished) progress.setValue(target);
+      if (!open) setMounted(false);
     });
-    return () => progress.stopAnimation();
+    return () => {
+      current = false;
+      progress.stopAnimation();
+    };
   }, [open, enter, exit, progress]);
   const from = (px: number) => progress.interpolate({inputRange: [0, 1], outputRange: [overlayTravel(px, reduced), 0]});
   const rise = (px: number) => ({opacity: progress, transform: [{translateY: from(px)}]});

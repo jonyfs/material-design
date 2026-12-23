@@ -6,6 +6,8 @@ import {useTheme} from '../../theme/ThemeContext';
 import {expectPointerLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {countAnimated} from '../../testing/motionProbe';
 import {accessibilityEscape} from '../../testing/accessibilityEscape';
+import {holdExit} from '../../testing/holdExit';
+import {Button} from '../buttons/Button';
 import {FabMenu} from './FabMenu';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 import {Icon} from '../core/Icon';
@@ -214,5 +216,42 @@ export const EscapeGesture: Story = {
     await expect(accessibilityEscape(wrap)).toBe(true);
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
     await expect(args.onToggle).toHaveBeenCalledTimes(2);
+  },
+};
+
+/** Holds `open`, and a button takes the items away or gives them back, so a story can do it while the menu moves. */
+function ItemsComeAndGo(args: React.ComponentProps<typeof FabMenu>) {
+  const [filled, setFilled] = React.useState(true);
+  return (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      <Button onPress={() => setFilled((f) => !f)}>Swap items</Button>
+      <Live {...args} items={filled ? args.items : []} />
+    </View>
+  );
+}
+
+/** Items that go away while the menu fades, and come back later, find it at rest: gone if it was closing, opaque if it was opening. */
+export const ItemsLeaveMidway: Story = {
+  parameters: {a11y: {test: 'error'}},
+  globals: {motion: 'full'},
+  render: (args) => <ItemsComeAndGo {...args} />,
+  play: async ({canvas, userEvent}) => {
+    const trigger = await canvas.findByRole('button', {name: 'Open menu'});
+    const swap = canvas.getByRole('button', {name: 'Swap items'});
+    const menu = () => canvas.queryByRole('menu', {hidden: true});
+    for (const toward of [1, 0] as const) {
+      const hold = holdExit(Animated, toward);
+      try {
+        await userEvent.click(trigger);
+        await waitFor(() => expect(getComputedStyle(menu()!).opacity).toBe('0.5'));
+        await userEvent.click(swap);
+        await waitFor(() => expect(menu()).toBeNull());
+        await userEvent.click(swap);
+        if (toward === 1) await waitFor(() => expect(getComputedStyle(menu()!).opacity).toBe('1'));
+        else await expect(menu()).toBeNull();
+      } finally {
+        hold.restore();
+      }
+    }
   },
 };

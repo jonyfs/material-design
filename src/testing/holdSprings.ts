@@ -1,12 +1,15 @@
+import {onCutShort} from './onCutShort';
+
 /**
  * Holds every spring that starts at a point of its way, so a story can measure the flight. Under Vitest react-native-web
  * swaps `Animated` for its mock, where `spring` lands at once (see `motionProbe.ts`). `at(0)` puts the values back where
  * they started, `at(0.5)` half way, and `release()` lands them and reports their end; a spring that starts later is held at the same point.
+ * A held spring that is stopped, or whose view unmounts, ends cut short (`finished: false`).
  * `holdSprings(Animated, 1)` lets every spring land and only records it. Call `restore()` when done.
  */
 export function holdSprings(animated: any, point = 0) {
   const original = animated.spring;
-  const held = new Map<any, {from: number; to: number; done?: ((r: {finished: boolean}) => void) | undefined}>();
+  const held = new Map<any, {from: number; to: number; done?: ((r: {finished: boolean}) => void) | undefined; undo: () => void}>();
   const targets: number[] = [];
   const configs: Record<string, any>[] = [];
   const place = (value: any) => {
@@ -17,9 +20,16 @@ export function holdSprings(animated: any, point = 0) {
     start: (done?: (r: {finished: boolean}) => void) => {
       targets.push(config.toValue);
       configs.push(config);
-      held.set(value, {from: value.__getValue(), to: config.toValue, done});
+      held.get(value)?.undo();
+      const undo = onCutShort(value, () => {
+        held.delete(value);
+        done?.({finished: false});
+      });
+      held.set(value, {from: value.__getValue(), to: config.toValue, done, undo});
       place(value);
-      if (point === 1) done?.({finished: true});
+      if (point !== 1) return;
+      undo();
+      done?.({finished: true});
     },
     stop: () => {},
     reset: () => {},
@@ -37,7 +47,10 @@ export function holdSprings(animated: any, point = 0) {
       at(1);
       const landed = [...held.values()];
       held.clear();
-      for (const {done} of landed) done?.({finished: true});
+      for (const {done, undo} of landed) {
+        undo();
+        done?.({finished: true});
+      }
     },
     restore: () => { animated.spring = original; },
   };
