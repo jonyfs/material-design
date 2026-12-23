@@ -82,12 +82,13 @@ function Job({label, title, detail, since, formatElapsed = minutesText, icon, on
   const text = (
     <>
       {icon ? <Icon name={icon} size={20} color={colors.primary} /> : null}
-      <View style={styles.words}>
-        {/* The space keeps two parts apart for whoever reads the text itself, such as a check that the name contains it. */}
-        <Text style={[typescale.labelLarge, {color: colors.primary}]}>{label + ' '}</Text>
-        <Text style={[typescale.bodyMedium, styles.shrink, {color: colors.onSurface}]}>{title + ' '}</Text>
-        {time ? <Text style={[typescale.bodyMedium, styles.figures, {color: colors.onSurfaceVariant}]}>{time}</Text> : null}
-      </View>
+      {/* One run of text, so a long title wraps like a sentence instead of pushing each part to a line of its own. */}
+      <Text style={[typescale.bodyMedium, styles.words, {color: colors.onSurface}]}>
+        <Text style={[typescale.labelLarge, {color: colors.primary}]}>{label}</Text>
+        {'  '}
+        <Text>{title}</Text>
+        {time ? <>{'  '}<Text style={[styles.figures, {color: colors.onSurfaceVariant}]}>{time}</Text></> : null}
+      </Text>
     </>
   );
   return (
@@ -101,10 +102,10 @@ function Job({label, title, detail, since, formatElapsed = minutesText, icon, on
         </Pressable>
       ) : <View style={styles.job}>{text}</View>}
       {action ? (
-        <Button variant="tonal" onPress={action.onPress} icon={action.icon ? <Icon name={action.icon} size={18} /> : undefined}
+        <View style={styles.action}><Button variant="tonal" onPress={action.onPress} icon={action.icon ? <Icon name={action.icon} size={18} /> : undefined}
           {...(action.accessibilityLabel ? {accessibilityLabel: action.accessibilityLabel} : {})}>
           {action.label}
-        </Button>
+        </Button></View>
       ) : null}
     </View>
   );
@@ -115,7 +116,8 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4, paddingStart: 8, paddingEnd: 16},
   /* The text takes what the action leaves, and wraps: the action never leaves the row. */
   job: {flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4},
-  words: {flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 4},
-  shrink: {flexShrink: 1},
+  words: {flex: 1, minWidth: 0},
+  /* A button aligns itself to the top of a row: the box is what the row centres. */
+  action: {flexDirection: 'row'},
   figures: {fontVariant: ['tabular-nums']},
 });
