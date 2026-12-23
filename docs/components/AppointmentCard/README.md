@@ -15,3 +15,5 @@ competing with live work.
 to un-hide.
 
 The accessible name reads the whole row in order: time range, client, services, barber, status, price.
+
+Below 360dp of its own width the card stacks time, client, services, staff, status and price, one line each, and drops the avatar.
