@@ -6,6 +6,7 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import {asIOS} from '../../testing/asIOS';
 
 const meta = {
@@ -135,3 +136,16 @@ export const InvalidEntryAnnounced: Story = {
     await expect(canvasElement.querySelector('[aria-live="polite"]')).toBe(region);
   },
 };
+
+/** Web: the remove button shows hover, keyboard focus with the ring, and pressed, on a plain chip and on one that fails `validate`. */
+export const RemoveButtonStateLayers: Story = {
+  args: {value: ['ana@example.com', 'not-an-email'], validate: (t: string) => t.includes('@')},
+  /* The value stays put when a remove button is pressed, so the button is still there for the next check. */
+  render: (args) => <ChipInput {...args} onChange={() => {}} />,
+  play: async ({canvas}) => {
+    for (const name of [/remove ana/i, /remove not/i]) {
+      await expectStateLayers(await canvas.findByRole('button', {name}), {radius: 8, focusAfterClick: false}); // a click hands the focus to the field
+    }
+  },
+};
+export const RemoveButtonStateLayersDark: Story = {...RemoveButtonStateLayers, globals: {mode: 'dark'}};

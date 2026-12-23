@@ -1,6 +1,7 @@
 import React from 'react';
 import {expect, fn, userEvent, within} from 'storybook/test';
 import {expectHitTarget, expectNoStolenPresses} from '../../testing/expectHitTarget';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {SearchBar} from './SearchBar';
 import {Icon} from '../core/Icon';
@@ -129,3 +130,14 @@ export const ClearButtonHitTarget: Story = {
     expectNoStolenPresses(canvasElement);
   },
 };
+
+/** Web: the clear button shows hover, keyboard focus with the ring, and pressed (light and dark). */
+export const ClearButtonStateLayers: Story = {
+  args: {value: 'Material design'},
+  /* The value stays put when Clear is pressed, so the button is still there for the next check. */
+  render: (args) => <SearchBar {...args} onChangeText={() => {}} />,
+  play: async ({canvas}) => {
+    await expectStateLayers(await canvas.findByRole('button', {name: 'Clear search'}), {radius: 20, focusAfterClick: false}); // a click hands the focus to the field
+  },
+};
+export const ClearButtonStateLayersDark: Story = {...ClearButtonStateLayers, globals: {mode: 'dark'}};

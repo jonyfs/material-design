@@ -1,6 +1,7 @@
 import React from 'react';
 import * as RN from '../../rn';
-import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Dimensions, Platform, PanResponder, useWindowDimensions} from '../../rn';
+import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Easing, Dimensions, Platform, PanResponder, useWindowDimensions} from '../../rn';
+import {easing} from '../../theme/easing.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {elementDirection} from '../../rtl';
@@ -24,6 +25,9 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   monthDayName(o: {num: string; full: string; events: string; holiday?: string | undefined; holidayShown?: boolean; hidden?: number; shownMore?: string; more: (n: number) => string}): string;
 };
 const {monthDayName, mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
+
+/** A new period arrives, so it decelerates. */
+const ARRIVE = easing('standardDecelerate', Easing);
 
 /**
  * Calendar — React Native.
@@ -647,8 +651,8 @@ export function Calendar(props: CalendarProps) {
     slide.setValue(dir * (rtl ? -24 : 24)); fade.setValue(dir ? 0.4 : 0.6);
     const native = Platform.OS !== 'web';
     Animated.parallel([
-      Animated.timing(slide, {toValue: 0, duration: theme.motion?.duration?.medium2 ?? 300, useNativeDriver: native}),
-      Animated.timing(fade, {toValue: 1, duration: theme.motion?.duration?.medium2 ?? 300, useNativeDriver: native}),
+      Animated.timing(slide, {toValue: 0, duration: theme.motion?.duration?.medium2 ?? 300, easing: ARRIVE, useNativeDriver: native}),
+      Animated.timing(fade, {toValue: 1, duration: theme.motion?.duration?.medium2 ?? 300, easing: ARRIVE, useNativeDriver: native}),
     ]).start();
   }, [effView, date]); // eslint-disable-line react-hooks/exhaustive-deps
 

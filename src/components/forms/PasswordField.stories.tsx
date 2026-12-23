@@ -1,10 +1,11 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {PasswordField} from './PasswordField';
 import {View} from '../../rn';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Forms/PasswordField',
@@ -79,5 +80,39 @@ export const HitTarget200: Story = {
   decorators: [atScale(2)],
   play: async ({canvasElement}) => {
     expectHitTarget(await within(canvasElement).findByRole('button', {name: /show password/i}), {height: 96, width: 48});
+  },
+};
+
+/** Web: the show/hide button shows hover, keyboard focus with the ring, and pressed (light and dark). */
+export const ToggleStateLayers: Story = {
+  args: {value: 'hunter2'},
+  play: async ({canvas}) => {
+    await expectStateLayers(await canvas.findByRole('button', {name: /(show|hide) password/i}), {radius: 12});
+  },
+};
+export const ToggleStateLayersDark: Story = {...ToggleStateLayers, globals: {mode: 'dark'}};
+
+/** A field that is disabled while the pointer rests on the show/hide button (a form that locks on submit) drops the layer. */
+export const DisabledWhileHovered: Story = {
+  tags: ['!autodocs'],
+  args: {value: 'hunter2'},
+  argTypes: {disabled: {control: false}},
+  render: (args) => {
+    const [disabled, setDisabled] = React.useState(false);
+    return (
+      <View style={{gap: 16}}>
+        <PasswordField {...args} disabled={disabled} />
+        <button type="button" onClick={() => setDisabled(true)}>Lock</button>
+      </View>
+    );
+  },
+  play: async ({canvas, userEvent: user}) => {
+    const toggle = await canvas.findByRole('button', {name: 'Show password'});
+    await user.hover(toggle);
+    await waitFor(() => expect(findStateLayers(toggle)).toHaveLength(1));
+    /* A click from script: the pointer stays on the toggle. */
+    canvas.getByRole('button', {name: 'Lock'}).click();
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-disabled', 'true'));
+    await expect(findStateLayers(toggle)).toHaveLength(0);
   },
 };
