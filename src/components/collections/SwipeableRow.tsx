@@ -56,8 +56,8 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
   const pan = React.useMemo(() => PanResponder.create(
     swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), snap}),
   ), [open, reveal, rtl, reduced, spring]);
-  const underRef = React.useRef<View>(null);
-  const moreRef = React.useRef<View>(null);
+  const underRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const moreRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const run = (a: SwipeAction) => {
     snap(0);
     a.onPress?.();
