@@ -56,13 +56,23 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
   const pan = React.useMemo(() => PanResponder.create(
     swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), snap}),
   ), [open, reveal, rtl, reduced, spring]);
-  const run = (a: SwipeAction) => { snap(0); a.onPress?.(); };
+  const underRef = React.useRef<View>(null);
+  const moreRef = React.useRef<View>(null);
+  const run = (a: SwipeAction) => {
+    snap(0);
+    a.onPress?.();
+    /* The row is closing over the action that has focus. Unless `onPress` moved it, focus goes to the More button. */
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const under = underRef.current as unknown as HTMLElement | null;
+    if (!under?.contains(document.activeElement)) return;
+    (moreRef.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role="button"]')?.focus();
+  };
   return (
     <View
       accessibilityActions={actions.map((a) => ({name: a.key, label: a.label}))}
       onAccessibilityAction={(e) => { const a = actions.find((x) => x.key === e.nativeEvent.actionName); if (a) a.onPress?.(); }}
       style={[styles.root, style]}>
-      <View style={styles.under}>
+      <View ref={underRef} style={styles.under}>
         {actions.map((a) => (
           <Pressable key={a.key} onPress={() => run(a)} accessibilityRole="button" accessibilityLabel={a.label}
             tabIndex={open ? 0 : -1} accessibilityElementsHidden={!open}
@@ -78,7 +88,9 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
       <Animated.View {...pan.panHandlers} style={[styles.front, {backgroundColor: colors.surface, transform: [{translateX: x}]}]}>
         <View style={styles.content}>{children}</View>
         {showMore ? (
-          <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+          <View ref={moreRef}>
+            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+          </View>
         ) : null}
       </Animated.View>
     </View>
