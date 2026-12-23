@@ -21,6 +21,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Fixed
+- AppShell (#358): an open detail keeps its state (typed text, focus, scroll position) when the layout changes between the pushed screen and the pane, as when a tablet is turned. A detail opened over another in the pane starts with its own state, as it did on a phone; it showed what was typed in the one before.
 - FileUpload, SwipeableRow (#353): the drop zone and the swipe actions have the shared `StateLayer` (hover, keyboard focus ring, pressed).
 - PasswordField, ChipInput, SearchBar (#353): the show/hide, remove and clear buttons have the shared `StateLayer` (hover, keyboard focus ring, pressed). Calendar (#357): a new period slides and fades in on the decelerating curve, not React Native's default one.
 - Fab, FabMenu (#354): a `Fab` whose `label` goes away while it collapses, and comes back later, is 56dp wide again instead of staying wide with a faded label. A `FabMenu` whose items go away while it closes no longer comes back half faded. Opening had the same fault, and `useOverlayMotion` now ends any fade that is cut short.
