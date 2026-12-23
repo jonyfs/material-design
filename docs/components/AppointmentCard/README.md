@@ -16,4 +16,4 @@ to un-hide.
 
 The accessible name reads the whole row in order: time range, client, services, barber, status, price.
 
-Below 360dp of its own width the card stacks time, client, services, staff, status and price, one line each, and drops the avatar.
+Below 360dp of its own width the card stacks time, client, services, staff, status and price, one line each, and drops the avatar. It returns to the row from 384dp, so a scrollbar that comes and goes cannot make it flip. The card stretches to the width its parent offers; in a row parent or a horizontal scroller there is none to take, so give it a width.

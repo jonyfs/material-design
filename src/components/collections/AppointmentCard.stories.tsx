@@ -113,3 +113,41 @@ export const Wide: Story = {
     await expect(name.left).toBeGreaterThan(time.right);
   },
 };
+
+const isRow = (canvas: ReturnType<typeof within>) =>
+  canvas.getByText(/Maria/).getBoundingClientRect().left > canvas.getByText(/3:30/).getBoundingClientRect().right;
+
+/** The layout follows the width the parent offers, not the width of the card's own content. */
+export const FollowsOfferedWidth: Story = {
+  args: {onPress: () => {}},
+  decorators: [(Story) => <View testID="box" style={{width: 800, alignItems: 'flex-start'}}><Story /></View>],
+  play: async ({canvas}) => {
+    const el = canvas.getByTestId('box');
+    for (const [width, row] of [[800, true], [300, false], [800, true]] as const) {
+      el.style.width = `${width}px`;
+      await waitFor(() => expect(isRow(canvas)).toBe(row));
+    }
+  },
+};
+
+/** A scrollbar that appears with the row layout and goes with the stacked one does not make the card flip forever. */
+export const SettlesBesideAScrollbar: Story = {
+  args: {...LongText.args},
+  decorators: [(Story) => <View testID="box" style={{width: 370}}><Story /></View>],
+  play: async ({canvas}) => {
+    const el = canvas.getByTestId('box'), card = el.firstElementChild as HTMLElement;
+    /* Headless browsers hide scrollbars, so stand in for one: a card taller than 195px costs the parent 15px. */
+    const bar = new ResizeObserver(() => { requestAnimationFrame(() => { el.style.width = card.offsetHeight > 195 ? '355px' : '370px'; }); });
+    bar.observe(card);
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    await pause(300);
+    /* Each switch of layout swaps the content nodes, which frame sampling can miss. */
+    let flips = 0;
+    const seen = new MutationObserver(() => { flips++; });
+    seen.observe(el, {childList: true, subtree: true});
+    await pause(500);
+    seen.disconnect();
+    bar.disconnect();
+    await expect(flips).toBe(0);
+  },
+};

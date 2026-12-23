@@ -39,6 +39,9 @@ export interface AppointmentCardProps {
 
 /* Narrower than this the time column, rule, avatar and status column leave the name no room (#374). */
 const COMPACT_BELOW = 360;
+/* A stacked card returns to the row only from here. The gap is wider than a scrollbar: the shorter stacked card
+   can remove the scrollbar that pushed it under COMPACT_BELOW, and with one threshold it then flips forever. */
+const ROW_FROM = 384;
 
 const LABEL = {scheduled: 'Scheduled', confirmed: 'Confirmed', inService: 'In progress', done: 'Done', noShow: 'No-show', cancelled: 'Cancelled'};
 
@@ -86,7 +89,10 @@ export function AppointmentCard({
   ) : null;
   return (
     <View
-      onLayout={(event) => setCompact(event.nativeEvent.layout.width < COMPACT_BELOW)}
+      onLayout={(event) => {
+        const {width} = event.nativeEvent.layout;
+        setCompact((was) => width < (was ? ROW_FROM : COMPACT_BELOW));
+      }}
       {...(onPress ? {} : {accessibilityRole: 'summary' as const, accessibilityLabel: label})}
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, style]}>
       {onPress ? (
@@ -129,7 +135,9 @@ export function AppointmentCard({
 }
 
 const styles = StyleSheet.create({
-  root: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingStart: 14, paddingEnd: 12, minHeight: 72},
+  /* alignSelf: the measured width must be the parent's offer. A card sized by its own content would measure
+     the stacked content it just drew and stay stacked. A row parent or horizontal scroller offers no width. */
+  root: {alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingStart: 14, paddingEnd: 12, minHeight: 72},
   group: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12},
   /* A floor, not a fixed width: a 12-hour time ("03:30 PM") in titleMedium is wider than 52dp and wrapped. */
   time: {minWidth: 52, flexShrink: 0, alignItems: 'flex-start'},
