@@ -18,6 +18,8 @@ export interface ExpressiveNavBarProps {
   destinations?: ExpressiveNavItem[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -27,11 +29,11 @@ const styles = StyleSheet.create({
   pill: {width: 64, height: 32, alignItems: 'center', justifyContent: 'center'},
 });
 
-export function ExpressiveNavBar({destinations = [], activeKey, onChange, style}: ExpressiveNavBarProps) {
+export function ExpressiveNavBar({destinations = [], activeKey, onChange, style, accessibilityLabel}: ExpressiveNavBarProps) {
   const {colors, shape, typescale} = useTheme();
   const active = activeKey ?? destinations[0]?.key;
   return (
-    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
+    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} accessibilityLabel={accessibilityLabel} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
       {destinations.map((d) => {
         const on = d.key === active;
         return (

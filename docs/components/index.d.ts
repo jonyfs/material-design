@@ -1352,6 +1352,8 @@ export interface TooltipProps {
   variant?: 'plain' | 'rich';
   /** Rich only — a short title above the body. */
   subhead?: string;
+  /** Names the rich tooltip's dialog. Defaults to `subhead`; pass one when there is no subhead. */
+  accessibilityLabel?: string;
   children?: React.ReactNode;
   /** Rich only — up to two text actions; a plain tooltip cannot hold anything reachable. */
   actions?: {label: string; onPress?: () => void}[];
@@ -1561,6 +1563,8 @@ export interface ExpressiveNavBarProps {
   destinations?: ExpressiveNavItem[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -1743,6 +1747,8 @@ export interface ShortNavigationBarProps {
   activeKey?: string;
   arrangement?: 'equal-weight' | 'centered';
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -1819,6 +1825,8 @@ export interface WideNavigationRailProps {
   expanded?: boolean;
   header?: React.ReactNode;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -2389,6 +2397,8 @@ export interface NavigationBarProps {
   destinations?: NavDestination[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
