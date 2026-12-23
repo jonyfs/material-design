@@ -3,11 +3,11 @@ import {View} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
 
 /**
- * Story decorator: renders the story plus hidden 1px swatches of the theme roles a disabled control
- * uses, so a play test compares a rendered colour with the active theme's role instead of a literal
+ * Story decorator: renders the story plus hidden 1px swatches of the theme roles a disabled control or a
+ * state layer uses, so a play test compares a rendered colour with the active theme's role instead of a literal
  * (the toolbar can switch themes). Read one with `toneOf(canvasElement, 'onSurface')`.
  */
-const ROLES = ['onSurface', 'surface', 'surfaceContainerHighest'] as const;
+const ROLES = ['onSurface', 'surface', 'surfaceContainerHighest', 'onSecondaryContainer', 'onError'] as const;
 type Role = (typeof ROLES)[number];
 
 function Probes() {
