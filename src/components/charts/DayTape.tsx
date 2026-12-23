@@ -1,7 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
-import {TextScaleContext} from '../TouchTarget';
 import {useClockValue} from '../useClockValue';
 import {describeDay, pickTicks, placeNow, placeSpans, tapeColors, timeFormatter, toMs, type DayTapeLabels, type DayTapeSpan, type DayTapeState, type DayTapeTone, type Instant} from './dayTapeCore';
 
@@ -59,8 +58,8 @@ const pct = (n: number) => `${+(n * 100).toFixed(3)}%` as const;
 export function DayTape({start, end, spans = [], timeZone, locale, tone = 'surface', showNow = true, now: clock = Date.now, formatTime, labels, accessibilityLabel, style}: DayTapeProps) {
   const {colors, shape, typescale} = useTheme();
   const [width, setWidth] = React.useState(NARROW);
-  const system = useWindowDimensions().fontScale;
-  const scale = Math.max(1, React.useContext(TextScaleContext) ?? system ?? 1);
+  /* The system's text size, which grows the hours. Always 1 on the web, where the browser zooms the page. */
+  const scale = useWindowDimensions().fontScale || 1;
   const minute = useClockValue(() => Math.floor(clock() / 60_000));
   const intl = React.useMemo(() => timeFormatter(locale, timeZone), [locale, timeZone]);
 
