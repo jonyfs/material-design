@@ -43,26 +43,35 @@ function wallClock(timeZone: string): (ms: number) => {hour: number; minute: num
 }
 
 const STEPS = [1, 2, 3, 4, 6, 12];
+/** A label on the hour ("12 PM") is narrower than one with minutes ("10:30 AM"), which is what `room` is for. */
+const ON_THE_HOUR = 0.75;
+/** Longer than this is not a working day, and its hours are not worth walking through. */
+const LONGEST = 7 * 24 * HOUR;
 
 /**
  * The instants to label: both ends of the day, and between them the whole hours of the smallest step (1, 2, 3, 4, 6 or
- * 12) whose labels keep `room` dp from each other. An hour too close to an end gives way to the end.
+ * 12) whose labels keep `room` dp from each other. The labels of the ends start at the edges and the others are centred
+ * on their hour, so an hour that would touch an end gives way to it.
  */
 export function pickTicks(start: Instant, end: Instant, timeZone: string, width: number, room: number): number[] {
   const from = toMs(start), to = toMs(end);
   if (!(to > from)) return [];
   const clock = wallClock(timeZone);
   const least = (room / Math.max(1, width)) * (to - from);
-  const hours: {ms: number; hour: number}[] = [];
+  const taken = (ms: number) => (clock(ms).minute === 0 ? least * ON_THE_HOUR : least);
+  const ends = to - from >= taken(from) + taken(to) ? [from, to] : [from];
+  const step = STEPS.find((n) => n * HOUR >= least);
+  if (!step || to - from > LONGEST) return ends;
+
+  const half = (least * ON_THE_HOUR) / 2;
+  const first = from + Math.max(least, taken(from) + half), last = to - Math.max(least, taken(to) + half);
   const past = clock(from).minute * MINUTE + (from % MINUTE);
-  for (let ms = from + ((HOUR - past) % HOUR); ms < to; ms += HOUR) hours.push({ms, hour: clock(ms).hour});
-  const ends = to - from >= least ? [from, to] : [from];
-  for (const step of STEPS) {
-    if (step * HOUR < least) continue;
-    const inner = hours.filter((h) => h.hour % step === 0 && h.ms - from >= least && to - h.ms >= least).map((h) => h.ms);
-    return [from, ...inner, ...ends.slice(1)];
+  const inner: number[] = [];
+  for (let ms = from + ((HOUR - past) % HOUR); ms <= last; ms += HOUR) {
+    /* When the clocks go back an hour comes twice: the second one is kept only where it has its room. */
+    if (ms >= first && clock(ms).hour % step === 0 && ms - (inner.at(-1) ?? -Infinity) >= least) inner.push(ms);
   }
-  return ends;
+  return [from, ...inner, ...ends.slice(1)];
 }
 
 /** "9 AM" on the hour and "9:30 AM" off it; with `full`, always with the minutes. */

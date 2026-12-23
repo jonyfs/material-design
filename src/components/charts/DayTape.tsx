@@ -60,12 +60,12 @@ export function DayTape({start, end, spans = [], timeZone, locale, tone = 'surfa
   const [width, setWidth] = React.useState(NARROW);
   /* The system's text size, which grows the hours. Always 1 on the web, where the browser zooms the page. */
   const scale = useWindowDimensions().fontScale || 1;
-  const minute = useClockValue(() => Math.floor(clock() / 60_000));
+  const minute = useClockValue(() => (showNow ? Math.floor(clock() / 60_000) : null));
   const intl = React.useMemo(() => timeFormatter(locale, timeZone), [locale, timeZone]);
 
   const placed = placeSpans(spans, start, end);
   if (!placed) return null;
-  const now = showNow && minute !== null ? minute * 60_000 : null;
+  const now = minute !== null ? minute * 60_000 : null;
   const at = placeNow(now, start, end);
   const from = toMs(start), length = toMs(end) - from;
   const {ink, accent, mark, gap} = tapeColors(colors, tone);
@@ -86,8 +86,8 @@ export function DayTape({start, end, spans = [], timeZone, locale, tone = 'surfa
     <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel ?? describeDay(placed, start, end, now, inWords, labels)}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.root, style]}>
       <View style={styles.track}>
-        {placed.map((p) => (
-          <View key={`${p.state}-${p.start}-${p.end}`} testID={`tape-${p.state}`} style={[styles.slot, {start: pct(p.at), width: pct(p.size)}]}>
+        {placed.map((p, i) => (
+          <View key={i} testID={`tape-${p.state}`} style={[styles.slot, {start: pct(p.at), width: pct(p.size)}]}>
             <View style={[styles.span, {height: HEIGHT[p.state], borderRadius: Math.min(shape.extraSmall, HEIGHT[p.state] / 2)}, look[p.state]]}>
               {p.state === 'booked' ? <View style={[StyleSheet.absoluteFill, {backgroundColor: ink, opacity: 0.24}]} /> : null}
             </View>

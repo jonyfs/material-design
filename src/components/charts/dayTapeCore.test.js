@@ -49,6 +49,27 @@ test('labels of the scale never come closer than the room they need', () => {
     for (let i = 1; i < t.length; i++) assert.ok(((t[i] - t[i - 1]) / (at(20, 15) - at(8, 30))) * width >= room - 1e-6, `${width}/${room}`);
   }
 });
+test('an hour keeps clear of the label at each end, which starts at the edge and is wider off the hour', () => {
+  /* "10:30 AM" takes up to 56 dp from the edge and "12 PM" up to 21 on each side of its hour. */
+  for (const [open, close] of [[at(10, 30), at(19, 30)], [at(9, 30), at(19, 30)], [at(9), at(19)]]) {
+    const end = open === at(9) ? 42 : 56;
+    for (let width = 240; width <= 1400; width += 1) {
+      const t = pickTicks(open, close, ZONE, width, 56).slice(1, -1).map((ms) => ((ms - open) / (close - open)) * width);
+      if (t.length) assert.ok(t[0] - 21 >= end && width - t.at(-1) - 21 >= end, `${width}: ${t}`);
+    }
+  }
+  assert.equal(pickTicks(at(10, 30), at(19, 30), ZONE, 100, 56).length, 1, 'two wide ends need two rooms');
+});
+test('the hour that comes twice when the clocks go back does not crowd the scale', () => {
+  const [a, b] = ['2026-10-24T20:00:00+02:00', '2026-10-25T08:00:00+01:00'].map(Date.parse);
+  for (let width = 240; width <= 700; width += 10) {
+    const t = pickTicks(a, b, 'Europe/Paris', width, 56);
+    for (let i = 1; i < t.length; i++) assert.ok(((t[i] - t[i - 1]) / (b - a)) * width >= 56 - 1e-6, `${width}`);
+  }
+});
+test('a start that was never filled in labels the two ends, and does not walk through every hour since 1970', () => {
+  assert.deepEqual(pickTicks(0, at(19), ZONE, 328, 56), [0, at(19)]);
+});
 test('whole hours are those of the place, also in a zone half an hour off and across a clock change', () => {
   const india = pickTicks('2026-12-23T09:00:00+05:30', '2026-12-23T12:00:00+05:30', 'Asia/Kolkata', 600, 56);
   assert.deepEqual(india.map((t) => timeFormatter('en-GB', 'Asia/Kolkata')(t)), ['09', '10', '11', '12']);

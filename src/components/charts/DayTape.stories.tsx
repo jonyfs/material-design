@@ -133,20 +133,20 @@ export const RightToLeft: Story = {
 /** Every word is the caller's, and so is the way a time is written: "9h" on the scale, "9h00" in the sentence. */
 export const CustomWords: Story = {
   args: {
-    locale: 'fr-FR',
+    locale: 'en-GB',
     formatTime: (ms, where) => {
-      const [h, m] = new Intl.DateTimeFormat('fr-FR', {hour: 'numeric', minute: '2-digit', timeZone: 'America/Sao_Paulo'}).format(ms).split(':');
+      const [h, m] = new Intl.DateTimeFormat('en-GB', {hour: 'numeric', minute: '2-digit', timeZone: 'America/Sao_Paulo'}).format(ms).split(':');
       return where === 'scale' && m === '00' ? `${Number(h)}h` : `${Number(h)}h${m}`;
     },
     labels: {
-      day: (a, b) => `Salon ouvert de ${a} a ${b}`, done: (n) => `${n} termines`, next: (a) => `prochain a ${a}`, booked: (n) => `${n} reserves`,
-      break: (a, b) => `pause de ${a} a ${b}`, free: (a, b) => `libre de ${a} a ${b}`, now: (t) => `Il est ${t}`,
+      day: (a, b) => `Shop open ${a} until ${b}`, done: (n) => `${n} finished`, next: (a) => `then ${a}`, booked: (n) => `${n} to come`,
+      break: (a, b) => `closed ${a} until ${b}`, free: (a, b) => `room ${a} until ${b}`, now: (t) => `It is ${t}`,
     },
   },
   play: async ({canvas}) => {
     await expect(canvas.getByText('9h')).toBeVisible();
-    await expect(canvas.getByRole('img')).toHaveAccessibleName('Salon ouvert de 9h00 a 19h00: 2 termines, prochain a 10h30, 5 reserves, '
-      + 'pause de 12h00 a 13h00, libre de 14h00 a 15h00. Il est 10h18.');
+    await expect(canvas.getByRole('img')).toHaveAccessibleName('Shop open 9h00 until 19h00: 2 finished, then 10h30, 5 to come, '
+      + 'closed 12h00 until 13h00, room 14h00 until 15h00. It is 10h18.');
   },
 };
 
@@ -162,6 +162,12 @@ const hoursKeepApart: Story['play'] = async ({canvas}) => {
   });
 };
 export const Narrow: Story = {decorators: [(Story) => <View style={{width: 240}}><Story /></View>], play: hoursKeepApart};
+/** Opening and closing off the hour have the widest labels. */
+export const OffTheHour: Story = {
+  args: {start: '2026-12-23T10:30:00-03:00', end: '2026-12-23T19:30:00-03:00'},
+  decorators: [(Story) => <View style={{width: 343}}><Story /></View>], play: hoursKeepApart,
+};
+/** Here the page is zoomed. A device grows the text alone, which the unit tests cover with twice the room for each hour. */
 export const LargeText: Story = {globals: {textScale: '2'}, decorators: Narrow.decorators!, play: hoursKeepApart};
 
 /** The server knows neither the reader's clock nor the width: its markup has every span and no now line, and it hydrates. */
