@@ -48,6 +48,11 @@ export const Default: Story = {
       await expect(args.action!.onPress).toHaveBeenCalledTimes(1);
       await expect(args.onPress).toHaveBeenCalledTimes(1);
     });
+    await step('the action is centred in the row', async () => {
+      const mid = (n: Element) => box(n).top + box(n).height / 2;
+      const [job, action] = canvas.getAllByRole('button');
+      await expect(Math.abs(mid(job!) - mid(action!))).toBeLessThanOrEqual(1);
+    });
     await step('48 dp targets that do not overlap', () => expectAllTargets(canvasElement));
   },
 };
@@ -77,6 +82,7 @@ export const LongNameNarrow: Story = {
   play: async ({canvas}) => {
     const phone = box(canvas.getByTestId('phone')), action = box(canvas.getByRole('button', {name: 'Finish'}));
     await expect(action.right).toBeLessThanOrEqual(phone.right);
+    await expect(box(canvas.getByRole('region')).height, 'two lines of text at most').toBeLessThanOrEqual(60);
     await expect(box(canvas.getByText(/^Alexandria/)).right).toBeLessThanOrEqual(action.left);
     await expect(canvas.getByRole('button', {name: /^Now/}).scrollWidth).toBeLessThanOrEqual(phone.width);
   },
@@ -93,7 +99,7 @@ export const RightToLeft: Story = {
 function Phone({children, message}: {children: React.ReactNode; message?: string}) {
   const {colors, typescale} = useTheme();
   return (
-    <View testID="phone" style={{width: 360, height: 480, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.outlineVariant}}>
+    <View testID="phone" style={{width: 360, maxWidth: '100%', height: 480, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.outlineVariant}}>
       <View style={{flex: 1}}>
         <ScrollView tabIndex={0} accessibilityLabel="Clients" contentContainerStyle={{padding: 16, gap: 12}}>
           {Array.from({length: 20}, (_, i) => <Text key={i} style={[typescale.bodyLarge, {color: colors.onSurface}]}>{`Client ${i + 1}`}</Text>)}
@@ -139,6 +145,9 @@ export const OpenAndClose: Story = {
       await expect(canvas.queryByRole('region', {name: 'Now'})).toBeNull();
       const r = box(bar);
       await expect(bar.contains(document.elementFromPoint(r.left + 60, r.top + r.height / 2))).toBe(false);
+      const finish = within(bar).getByText('Finish').closest<HTMLElement>('button, [role="button"]')!;
+      finish.focus();
+      await expect(document.activeElement, 'the keyboard reaches the leaving bar').not.toBe(finish);
       await expect(args.onPress).not.toHaveBeenCalled();
       hold.release();
       await waitFor(() => expect(canvasElement.contains(bar)).toBe(false));
