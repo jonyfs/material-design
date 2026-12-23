@@ -86,7 +86,7 @@ export function PasswordField({value = '', onChangeText, label = 'Password', mod
             accessibilityState={{expanded: show}} aria-expanded={show} hitSlop={slop}>
             {({pressed, hovered, focused}: PressState) => (<>
               <TouchTarget slop={slop} />
-              <StateLayer color={colors.onSurface} radius={12} pressed={pressed} hovered={hovered} focused={focused} />
+              {disabled ? null : <StateLayer color={colors.onSurface} radius={12} pressed={pressed} hovered={hovered} focused={focused} />}
               <Icon name={show ? 'visibility_off' : 'visibility'} size={24} color={disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurfaceVariant} />
             </>)}
           </Pressable>
