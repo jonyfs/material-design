@@ -42,11 +42,50 @@ test('every role a component can read answers from the inverse surface: text on 
   assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
 });
 
-test('the accent is the theme role wherever small text can be read in it, and only nudged elsewhere', async () => {
+/* What `Banner` draws, by tone: its container, its words and icon, and its actions, which are text buttons in `primary`. */
+const BANNER = /** @type {const} */ ({
+  info: ['surfaceContainerHigh', 'onSurface'], success: ['secondaryContainer', 'onSecondaryContainer'],
+  warning: ['tertiaryContainer', 'onTertiaryContainer'], error: ['errorContainer', 'onErrorContainer'],
+});
+
+test('the words and the buttons of a Banner inside reach 4.5:1 in every tone', async () => {
+  const low = [];
+  for await (const [where, colors] of everyScheme()) {
+    const on = inverseColors(colors);
+    for (const [tone, [bg, fg]] of Object.entries(BANNER)) for (const [part, role] of [['words', fg], ['button', 'primary']]) {
+      const r = contrastRatio(on[role], on[bg]);
+      if (r < 4.5) low.push(`${where} ${tone} ${part}: ${r.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
+});
+
+test('at reduced contrast the text colour itself is under 4.5:1, and a Banner button reads as well as its words', async () => {
+  const low = [];
+  for await (const [where, colors] of everyScheme(['reduced'])) {
+    const on = inverseColors(colors);
+    for (const [tone, [bg, fg]] of Object.entries(BANNER)) {
+      const button = contrastRatio(on.primary, on[bg]);
+      if (button < Math.min(4.5, contrastRatio(on[fg], on[bg]))) low.push(`${where} ${tone}: ${button.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
+});
+
+test('the accent is the theme role wherever small text can be read in it, and moves no further than it has to', async () => {
   assert.equal(inverseAccent(palette.light), palette.light.inversePrimary);
   let kept = 0, moved = 0;
-  for await (const [, colors] of everyScheme(['standard'])) (inverseAccent(colors) === colors.inversePrimary ? kept += 1 : moved += 1);
-  assert.ok(moved > 0 && moved < kept, `${moved} moved, ${kept} kept`);
+  for await (const [where, colors] of everyScheme()) {
+    const on = inverseColors(colors);
+    const lowest = (/** @type {string} */ c) => Math.min(...[on.surface, on.surfaceContainerHighest, on.primaryContainer].map((bg) => contrastRatio(c, bg)));
+    const raw = lowest(colors.inversePrimary);
+    if (on.primary === colors.inversePrimary) { kept += 1; assert.ok(raw >= 4.5, `${where} keeps ${raw.toFixed(2)}`); continue; }
+    moved += 1;
+    assert.ok(raw < 4.5, `${where} moved from ${raw.toFixed(2)}`);
+    /* The last step brought it over 4.5: one step is worth less than 0.5 here, so a step too many shows. */
+    assert.ok(lowest(on.primary) < 5, `${where} moved to ${lowest(on.primary).toFixed(2)}`);
+  }
+  assert.ok(kept > 0 && moved > 0, `${moved} moved, ${kept} kept`);
 });
 
 test('the inverse surface, its text, the shadow and the scrim keep their values, and the inverse accent is the readable one', () => {

@@ -4,8 +4,11 @@ import {compositeOver, contrastRatio} from '../stateLayer-core.js';
 const TEXT = 4.5;
 /** How much ink a track carries. It stands out as much as M3's own `surfaceContainerHighest` does on `surface`. */
 const TRACK = 0.12;
-/** And a container: more, so that a selected part shows on a track, and still little enough to read text on it. */
-const CONTAINER = 0.24;
+/**
+ * And a container: more, so that a selected part shows on a track (1.1:1 or better), and little enough that the accent
+ * reads on it after a small step. At 0.24 nearly every theme would lose its own accent at standard contrast.
+ */
+const CONTAINER = 0.18;
 
 /** @typedef {typeof import('../../theme/tokens.js').palette.light} Colors */
 
@@ -17,14 +20,15 @@ const mix = (/** @type {string} */ top, /** @type {string} */ bottom, /** @type 
 };
 
 /**
- * `inversePrimary`, moved towards `inverseOnSurface` only as far as small text needs, on `inverseSurface` and on a track
- * over it (the label of a focused field). M3 asks 3:1 of the first pair at the standard contrast level.
+ * `inversePrimary`, moved towards `inverseOnSurface` only as far as small text needs, on `inverseSurface`, on a track over
+ * it (the label of a focused field) and on a container (the buttons of a `Banner`). M3 asks 3:1 of the first pair at the
+ * standard contrast level.
  * @param {Colors} colors
  * @returns {string}
  */
 export function inverseAccent({inversePrimary, inverseOnSurface, inverseSurface}) {
-  const track = mix(inverseOnSurface, inverseSurface, TRACK);
-  const reads = (/** @type {string} */ c) => contrastRatio(c, inverseSurface) >= TEXT && contrastRatio(c, track) >= TEXT;
+  const grounds = [inverseSurface, ...[TRACK, CONTAINER].map((ink) => mix(inverseOnSurface, inverseSurface, ink))];
+  const reads = (/** @type {string} */ c) => grounds.every((ground) => contrastRatio(c, ground) >= TEXT);
   if (reads(inversePrimary)) return inversePrimary;
   for (let part = 1; part < 10; part += 1) {
     const mixed = mix(inverseOnSurface, inversePrimary, part / 10);

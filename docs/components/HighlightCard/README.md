@@ -20,8 +20,10 @@ ones, so a `Countdown` or a `LinearProgress` needs no extra prop. Status colours
 Your own child components get the same roles from `useTheme()`.
 
 **The accent is readable.** M3 asks 3:1 of `inversePrimary` on `inverseSurface`. Where small text would be under 4.5:1, on
-the card or on a filled field in it, the accent moves towards the text colour until it passes. That is about one scheme
-in six, and the rest keep `inversePrimary`.
+the card, on a filled field in it or on a container such as a `Banner`, the accent moves towards the text colour until it
+passes. At standard contrast that is every dark theme of the catalogue and about a third of the light ones. The baseline
+light theme keeps `inversePrimary`, and so does every theme at high contrast. At reduced contrast the text colour itself
+can be under 4.5:1, and the accent becomes the text colour.
 
 **`headline` is one line** and steps down the type scale before it is cut: a time or an amount, not a sentence.
 

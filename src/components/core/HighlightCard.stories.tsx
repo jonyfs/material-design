@@ -4,8 +4,10 @@ import {expect, fn, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {expectAllTargets} from '../../testing/expectHitTarget';
 import {expectHydrates} from '../../testing/expectHydrates';
+import {Banner} from '../collections/Banner';
 import {Countdown} from '../collections/Countdown';
 import {LinearProgress} from '../collections/LinearProgress';
+import {contrastRatio} from '../stateLayer-core.js';
 import {HighlightCard} from './HighlightCard';
 
 const meta = {
@@ -82,6 +84,34 @@ export const WithCountdownAndSlot: Story = {
     await expect(clock).toBe(getComputedStyle(canvas.getByRole('heading')).color);
   },
 };
+
+const TONES = ['info', 'success', 'warning', 'error'] as const;
+/** A `Banner` in the slot, in each tone: its words and its buttons are small text on a container. */
+export const WithBanners: Story = {
+  args: {
+    footer: [],
+    children: (
+      <View style={{gap: 8}}>
+        {TONES.map((tone) => (
+          <Banner key={tone} tone={tone} title={`Title, ${tone}`} actions={[{label: `Try again, ${tone}`, onPress: fn()}]} onDismiss={fn()} dismissLabel={`Dismiss, ${tone}`}>
+            The words of the banner.
+          </Banner>
+        ))}
+      </View>
+    ),
+  },
+  play: async ({canvas}) => {
+    for (const tone of TONES) {
+      const words = canvas.getByText(`Title, ${tone}`);
+      const banner = words.closest('[role="status"], [role="alert"]')!;
+      const ground = getComputedStyle(banner).backgroundColor;
+      for (const text of [words, canvas.getByText(`Try again, ${tone}`)]) {
+        await expect(contrastRatio(getComputedStyle(text).color, ground), `${text.textContent}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  },
+};
+export const WithBannersDark: Story = {...WithBanners, globals: {mode: 'dark'}};
 
 /** Three actions, long words: the row wraps, the filled one stays first, and nothing leaves the card. */
 export const LongTextNarrow: Story = {
