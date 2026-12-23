@@ -45,5 +45,12 @@ test('Switch.tsx takes its thumb numbers from THUMB', () => {
   assert.match(src, /THUMB\.travel/);
   assert.match(src, /THUMB\.offCentre/);
   assert.match(src, /THUMB\.box/);
-  assert.doesNotMatch(src, /outputRange: \[14, 32\]|outputRange: \[0, 18\]/);
+  assert.doesNotMatch(src, /outputRange: \[14, 32\]|outputRange: \[0, (18|20)\]/);
+});
+
+/* The track is 52dp with a 2dp border, so the thumb moves in 48dp. M3 (and Compose) put the handle's centre the
+   same distance from either end. */
+test('the on end mirrors the off end: a 20dp travel', () => {
+  assert.equal(THUMB.offCentre + THUMB.travel, 48 - THUMB.offCentre);
+  assert.equal(THUMB.travel, 20);
 });
