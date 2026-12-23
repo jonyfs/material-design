@@ -24,6 +24,8 @@ All notable changes are listed here. The format follows
 - Calendar (#371, #372): time-grid events are at least 48dp tall (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom. `renderEvent` also draws agenda rows and resource bars.
 
 ### Fixed
+- AppointmentCard (#374): below 360dp the card stacks time, client, services, staff, status and price, instead of squeezing them to nothing.
+- Switch: the thumb travels 20dp, as in Material and Compose, so it sits as far from the end when on as when off (it stopped 2dp short).
 - AppShell (#358): an open detail keeps its state (typed text, focus, scroll position) when the layout changes between the pushed screen and the pane, as when a tablet is turned. A detail opened over another in the pane starts with its own state, as it did on a phone; it showed what was typed in the one before.
 - FileUpload, SwipeableRow (#353): the drop zone and the swipe actions have the shared `StateLayer` (hover, keyboard focus ring, pressed).
 - PasswordField, ChipInput, SearchBar (#353): the show/hide, remove and clear buttons have the shared `StateLayer` (hover, keyboard focus ring, pressed). Calendar (#357): a new period slides and fades in on the decelerating curve, not React Native's default one.
