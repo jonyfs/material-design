@@ -21,7 +21,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Changed
-- Calendar (#371, #372): time-grid events are at least 48dp tall (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom. `renderEvent` also draws agenda rows and resource bars.
+- Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
 
 ### Fixed
 - AppointmentCard (#374): below 360dp the card stacks time, client, services, staff, status and price, instead of squeezing them to nothing.

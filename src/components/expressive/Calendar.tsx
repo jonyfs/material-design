@@ -1077,18 +1077,27 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
 
   /* The shortest block is `minEventHeight`, and never less than its title line (labelLarge and 2dp padding above and
      below). The packing uses the same minimum in minutes, so a shorter event drawn taller than its time moves beside
-     the next one instead of covering it. */
-  const minEventPx = Math.max(Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2, minEventHeight);
-  const minMinutes = Math.max(20, Math.ceil((minEventPx * 60) / hourHeight));
+     the next one instead of covering it. A cluster that would then need more columns than fit is packed again at the
+     title line: stacked shorter blocks can be read and pressed, events folded into "+N" cannot. */
+  const linePx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2;
+  const tallPx = Math.max(linePx, minEventHeight);
+  const minutesFor = (px: number) => Math.max(20, Math.ceil((px * 60) / hourHeight));
   /* timed events per column, folded past `maxCols` into a "+N" that opens the day */
   const cols = keys.map((k) => {
     const s = CC.dayStart(k, tz); const e = CC.dayStart(CC.addDays(k, 1), tz);
     const occs = (idx.byDay.get(k) || []).filter((o) => visible(o) && !o.allDay && o.endMs - o.startMs < 86400000);
-    const boxes = CC.layoutDay(occs, s, e, minMinutes, true);
-    const shown: DayBox[] = []; const folded = new Map<number, {top: number; n: number}>();
+    const tall = CC.layoutDay(occs, s, e, minutesFor(tallPx), true);
+    const crowded = new Map<number, Occ[]>();
+    for (const b of tall) if (b.cols > maxCols) crowded.set(b.cluster, []);
+    for (const b of tall) crowded.get(b.cluster)?.push(b.occ);
+    const boxes = tall.filter((b) => !crowded.has(b.cluster)).map((b) => ({...b, group: String(b.cluster), minPx: tallPx}));
+    for (const [cluster, list] of crowded) for (const b of CC.layoutDay(list, s, e, minutesFor(linePx), true)) boxes.push({...b, group: `${cluster}.${b.cluster}`, minPx: linePx});
+    /* back in time order, which the roving focus follows */
+    boxes.sort((a, b) => a.top - b.top || a.col - b.col);
+    const shown: typeof boxes = []; const folded = new Map<string, {top: number; n: number}>();
     for (const b of boxes) {
       if (b.cols > maxCols && b.col >= maxCols - 1) {
-        const f = folded.get(b.cluster); if (f) { f.n++; f.top = Math.min(f.top, b.top); } else folded.set(b.cluster, {top: b.top, n: 1});
+        const f = folded.get(b.group); if (f) { f.n++; f.top = Math.min(f.top, b.top); } else folded.set(b.group, {top: b.top, n: 1});
       } else shown.push(b);
     }
     return {k, s, shown, folded};
@@ -1206,12 +1215,12 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
             {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', left: 0, right: 0, top: h * hourHeight, height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
             {shown.map((b) => {
               const inner = colW - 4;
-              const h = Math.max(minEventPx, (b.height / 60) * hourHeight - 2);
+              const h = Math.max(b.minPx, (b.height / 60) * hourHeight - 2);
               const span = b.cols > maxCols ? Math.min(b.span, maxCols - 1 - b.col) || 1 : b.span;
               const per = b.cols > maxCols ? maxCols : b.cols;
               const id = b.occ.key + '@' + k;
               return (
-                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36} stretched={((b.occ.endMs - b.occ.startMs) / 3600000) * hourHeight < minEventPx}
+                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36} stretched={((b.occ.endMs - b.occ.startMs) / 3600000) * hourHeight < b.minPx}
                   box={{top: (b.top / 60) * hourHeight + 1, height: h, left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
                   tab={id === tabId} onKey={keyFor(b.occ, k)} register={(n) => { refs.current[id] = n; }} />
               );

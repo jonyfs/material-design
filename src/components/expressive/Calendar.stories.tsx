@@ -629,3 +629,18 @@ export const RenderEventResources: Story = {
     await expect(bar.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
   },
 };
+
+/* Where a column has no room for two blocks (the week on a phone or a small tablet), the 48dp minimum gives way to the
+   title line, so half hours in a row stay stacked instead of folding into "+N". */
+const halfHours: CalendarEvent[] = [at('n1', 'Planning', '09:00:00', '2026-11-12T09:30:00'), at('n2', 'Retro', '09:30:00', '2026-11-12T10:00:00')];
+const stackedPlay: Story['play'] = async ({canvasElement}) => {
+  await pause(600); /* judge the measured width, not the first paint at the window width */
+  await waitFor(() => expect(block(canvasElement, 'Retro')).toBeTruthy());
+  const a = block(canvasElement, 'Planning').getBoundingClientRect(); const b = block(canvasElement, 'Retro').getBoundingClientRect();
+  await expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeNull();
+  await expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+  await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
+};
+const framed = (width: number) => [(Frame: React.ComponentType) => <View style={{width} as never}><Frame /></View>];
+export const NarrowWeekShortEventsPhone: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(360), play: stackedPlay};
+export const NarrowWeekShortEventsTablet: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(700), play: stackedPlay};

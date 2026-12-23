@@ -442,7 +442,7 @@ const CalendarCore = (() => {
       let ve = Math.max(e, s + minMinutes * MIN);
       if (within && ve > colEndMs) { s = Math.max(colStartMs, Math.min(s, colEndMs - minMinutes * MIN)); ve = colEndMs; }
       return { occ: o, s, e, ve };
-    }).filter(x => x.e > x.s || x.occ.startMs === x.occ.endMs).sort((a, b) => a.s - b.s || b.ve - a.ve);
+    }).filter(x => x.e > Math.max(x.occ.startMs, colStartMs) || x.occ.startMs === x.occ.endMs).sort((a, b) => a.s - b.s || b.ve - a.ve);
     const out = [];
     let cluster = [];
     let clusterEnd = -Infinity;

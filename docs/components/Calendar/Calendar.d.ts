@@ -86,7 +86,7 @@ export interface CalendarProps {
   defaultDuration?: number;
   /** Pixels per hour (48); +/−, Ctrl+wheel and the toolbar zoom it between 24 and 144. */
   hourHeight?: number;
-  /** React Native only. Shortest event block of a time grid, in dp (48). Events too close for it sit side by side. */
+  /** React Native only. Shortest event block of a time grid, in dp (48). Events too close for it sit side by side; a column with no room for that keeps the title-line height. */
   minEventHeight?: number;
   /** Where the grid opens when today is not in view (8). */
   scrollToHour?: number;
