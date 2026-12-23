@@ -130,7 +130,7 @@ async function sampleThumb(sw: HTMLElement, ms: number, taps: number[] = [0]) {
 }
 
 const OFF_X = 8;
-const ON_X = 22;
+const ON_X = 24;
 const TOL = 0.5;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

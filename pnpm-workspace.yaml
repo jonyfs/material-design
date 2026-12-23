@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+
+# cross-spawn 7.0.6 reaches us through React Native dev tooling; the owner asked for 7.1.1 or later (Windows).
+overrides:
+  cross-spawn: ^7.1.1

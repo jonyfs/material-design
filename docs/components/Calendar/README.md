@@ -103,7 +103,7 @@ import {Calendar} from './native/components/expressive/Calendar.tsx';
 
 **Platform differences (React Native cannot do these, so the native component does not pretend to):**
 
-- **No drag, drag-to-create or drag-resize at pixel precision.** RN has no pointer capture over a scrolling grid, and a pan gesture on the grid fights the scroll. Pressing the grid opens quick add at the pressed slot (snapped to `slotMinutes`). Moves and resizes go through the keyboard (web) or the screen reader's custom actions (device), in `slotMinutes` steps.
+- **No drag, drag-to-create or drag-resize at pixel precision.** RN has no pointer capture over a scrolling grid, and a pan gesture on the grid fights the scroll. Pressing the grid opens quick add at the pressed slot (snapped to `slotMinutes`). The pressable slot sits under the events as their sibling, and `readOnly` removes it, so no event has a disabled or pressable ancestor. Moves and resizes go through the keyboard (web) or the screen reader's custom actions (device), in `slotMinutes` steps.
 - **No hover.** There are no hover cards or hover state layers on a touch device.
 - **No Ctrl+wheel zoom.** Zoom uses the toolbar's − and + (medium and expanded widths) and the `+`/`−` keys on the web, between 24 and 144 dp per hour.
 - **`persistKey` is accepted and ignored**, because there is no `localStorage`. Persist `view` and `date` yourself through the controlled props.

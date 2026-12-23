@@ -131,6 +131,45 @@ const narrow = (Story: React.ComponentType) => (
   <View style={{width: 320, height: '100vh'} as never}><Story /></View>
 );
 
+/* ── #369: the empty-slot target sits beside the events, never around them ─────────────────────── */
+/* react-native-web writes `aria-disabled` on a disabled Pressable, so an event inside one is announced as unavailable.
+   `[tabindex]` catches the slot target itself in either mode: a Pressable has one even when it has no role. */
+const nestingProblems = (root: HTMLElement, targets: HTMLElement[]) => targets
+  .filter((el) => el.parentElement?.closest('[aria-disabled="true"], [role="button"], button, [tabindex]'))
+  .map((el) => `${el.getAttribute('aria-label')} is nested in a pressable or disabled ancestor`);
+const gridTargets = (root: HTMLElement, names: string[]) => [
+  ...[...root.querySelectorAll<HTMLElement>('[role="button"][aria-label]')].filter((n) => names.some((name) => (n.getAttribute('aria-label') ?? '').startsWith(name))),
+  ...root.querySelectorAll<HTMLElement>('[role="button"][aria-label^="+"]'),
+];
+const unnestedPlay = (names: string[], folded = false): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => {
+    /* the first paint uses the window width; judge only the narrow layout, three days */
+    if (folded) expect(canvasElement.querySelectorAll('[role="button"][aria-label*=", Open "]:not([aria-label^="+"])')).toHaveLength(3);
+    for (const name of names) expect(gridTargets(canvasElement, [name]).some((n) => (n.getAttribute('aria-label') ?? '').startsWith(name))).toBe(true);
+    if (folded) expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeTruthy();
+  }, {timeout: 5000});
+  await expect(nestingProblems(canvasElement, gridTargets(canvasElement, names))).toEqual([]);
+};
+/* 8 events at one hour of a 400dp week: one is drawn, the rest fold into a "+N" button */
+const foldedDay: CalendarEvent[] = [...events, ...Array.from({length: 8}, (_, i) => ({id: `f${i}`, title: `Booking ${i + 1}`, start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work'}))];
+const narrowFrame = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+/* 400dp shows three days from the anchor date */
+const weekNames = ['Launch call', 'Booking'];
+const roomArgs = {defaultView: 'timeline' as const, resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))};
+
+export const EventsNotNested: Story = {args: {events: foldedDay}, decorators: [narrowFrame], play: unnestedPlay(weekNames, true)};
+export const ReadOnlyEventsNotNested: Story = {args: {events: foldedDay, readOnly: true}, decorators: [narrowFrame], play: unnestedPlay(weekNames, true)};
+export const TimelineEventsNotNested: Story = {args: roomArgs, play: unnestedPlay(['Launch call'])};
+export const ReadOnlyTimelineEventsNotNested: Story = {args: {...roomArgs, readOnly: true}, play: unnestedPlay(['Launch call'])};
+/** The `c` key still opens quick add when the grid is not read-only. */
+export const QuickAddByKey: Story = {
+  play: async ({canvasElement}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')))).focus();
+    await userEvent.keyboard('c');
+    await within(canvasElement).findByRole('dialog');
+  },
+};
+
 /** Long titles wrap inside their block and the toolbar title keeps its own space. */
 export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('phone')};
 /** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
@@ -413,7 +452,7 @@ export const TimelineRtlTapCreates: Story = {
     const c = within(canvasElement);
     const track = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')))).parentElement!;
     /* 9:06 sits 9.1 hours from the row's right edge under RTL (14:54 if the tap were read left to right) */
-    await clickAt(track, 1 - 9.1 / 24);
+    await clickAt(track.firstElementChild as HTMLElement, 1 - 9.1 / 24);
     const dialog = await c.findByRole('dialog');
     await expect(dialog.textContent).toMatch(/9:00\sAM/);
   },

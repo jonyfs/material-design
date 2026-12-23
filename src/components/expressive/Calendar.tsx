@@ -1208,14 +1208,18 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
           </View>
         </View>
         {cols.map(({k, s, shown, folded}) => (
-          <Pressable key={k} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-            onPress={(e: PressAt) => {
-              const {y} = pressPoint(e);
-              const min = Math.floor(((y / hourHeight) * 60) / slotMinutes) * slotMinutes;
-              const start = s + min * 60000;
-              openQuick(start, start + defaultDuration * 60000);
-            }}
-            style={{width: colW, height: 24 * hourHeight, borderStartColor: colors.outlineVariant, borderStartWidth: StyleSheet.hairlineWidth}}>
+          <View key={k} style={{width: colW, height: 24 * hourHeight, borderStartColor: colors.outlineVariant, borderStartWidth: StyleSheet.hairlineWidth}}>
+            {/* The empty-slot target is a sibling under the events, never their ancestor: a disabled or pressable ancestor
+                is what a screen reader would announce them with (#369). A read-only grid has none. */}
+            {readOnly ? null : (
+              <Pressable accessible={false} {...web({tabIndex: -1})} style={StyleSheet.absoluteFill}
+                onPress={(e: PressAt) => {
+                  const {y} = pressPoint(e);
+                  const min = Math.floor(((y / hourHeight) * 60) / slotMinutes) * slotMinutes;
+                  const start = s + min * 60000;
+                  openQuick(start, start + defaultDuration * 60000);
+                }} />
+            )}
             {/* outside business hours: shaded; one line per hour */}
             {!bh(k) ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, {backgroundColor: colors.surfaceContainerLow}]} /> : (
               <>
@@ -1249,7 +1253,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
                 <View style={[styles.nowDot, {backgroundColor: colors.error}]} />
               </View>
             ) : null}
-          </Pressable>
+          </View>
         ))}
       </ScrollView>
     </View>
@@ -1547,13 +1551,15 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
               if (it.type === 'group') return <View key={'g' + i} style={{height: 28, backgroundColor: colors.surfaceContainerLow}} />;
               const {boxes, h: rowHeight} = rowOf(it.r.id);
               return (
-                <Pressable key={String(it.r.id)} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-                  onPress={(e: PressAt) => {
-                    const {x} = pressPoint(e);
-                    const min = Math.floor((((rtl ? 24 * hourW - x : x) / hourW) * 60) / slotMinutes) * slotMinutes;
-                    openQuick(s0 + min * 60000, s0 + (min + defaultDuration) * 60000, false, it.r.id);
-                  }}
-                  style={{height: rowHeight, width: 24 * hourW, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
+                <View key={String(it.r.id)} style={{height: rowHeight, width: 24 * hourW, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
+                  {readOnly ? null : (
+                    <Pressable accessible={false} {...web({tabIndex: -1})} style={StyleSheet.absoluteFill}
+                      onPress={(e: PressAt) => {
+                        const {x} = pressPoint(e);
+                        const min = Math.floor((((rtl ? 24 * hourW - x : x) / hourW) * 60) / slotMinutes) * slotMinutes;
+                        openQuick(s0 + min * 60000, s0 + (min + defaultDuration) * 60000, false, it.r.id);
+                      }} />
+                  )}
                   {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, ...atX(h * hourW), width: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
                   {boxes.map((b) => {
                     const c = colorsFor(b.occ);
@@ -1568,7 +1574,7 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                     );
                   })}
                   {date === today ? <View pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, width: 2, ...atX((CC.minutesIntoDay(nowMs, tz) / 60) * hourW), backgroundColor: colors.error}} /> : null}
-                </Pressable>
+                </View>
               );
             })}
           </View>
