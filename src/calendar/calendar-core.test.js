@@ -145,6 +145,27 @@ test('index buckets multi-day timed events into each day they touch', () => {
   assert.equal(C.countByDay(idx).get('2026-11-11'), 1);
 });
 
+/* #371: a minimum height in minutes, as the native grid asks for a 48dp block */
+const dayBoxes = (times, within) => {
+  const m = (h, min = 0) => Date.UTC(2026, 10, 12, h, min);
+  const occs = times.map(([key, sh, sm, eh, em]) => ({key, startMs: m(sh, sm), endMs: m(eh, em)}));
+  return Object.fromEntries(C.layoutDay(occs, m(0), m(24), 60, within).map((b) => [b.occ.key, b]));
+};
+
+test('layoutDay: back-to-back short events that would be drawn over each other sit side by side', () => {
+  const L = dayBoxes([['a', 9, 0, 9, 15], ['b', 9, 15, 9, 30]]);
+  assert.deepStrictEqual([L.a.col, L.b.col, L.a.cols], [0, 1, 2]);
+  assert.deepStrictEqual([L.a.height, L.b.height], [60, 60]);
+});
+
+test('layoutDay: `within` keeps a stretched block that ends at midnight inside the day, and packs it where it is drawn', () => {
+  const L = dayBoxes([['early', 23, 0, 23, 30], ['last', 23, 45, 24, 0]], true);
+  assert.deepStrictEqual([L.last.top, L.last.height], [23 * 60, 60]);
+  assert.deepStrictEqual([L.early.col, L.last.col, L.last.cols], [0, 1, 2]);
+  /* without it, as before: the block runs past the day */
+  assert.strictEqual(dayBoxes([['last', 23, 45, 24, 0]]).last.top, 23 * 60 + 45);
+});
+
 test('layoutDay packs overlaps side by side and expands into free columns', () => {
   const m = (h, mi = 0) => Date.UTC(2026, 10, 11, h, mi);
   const occs = [

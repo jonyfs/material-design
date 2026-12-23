@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Animated, Easing, View} from '../../rn';
+import {Animated, Easing, Text, View} from '../../rn';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectStateLayers} from '../../testing/expectStateLayer';
@@ -47,6 +47,7 @@ const meta = {
     sidebar: {control: 'boolean'},
     fab: {control: 'boolean'},
     weekStart: {control: 'select', options: [0, 1]},
+    minEventHeight: {control: {type: 'number', min: 24, step: 4}},
     onEventClick: {action: 'eventClick'},
     onViewChange: {action: 'viewChange'},
     onDateChange: {action: 'dateChange'},
@@ -387,10 +388,10 @@ export const YearPhoneTargets: Story = {
   },
 };
 
-/** Back-to-back 30-minute meetings stack in one column at the default zoom; the short-event minimum does not push them apart. */
+/** With `minEventHeight={24}`, back-to-back 30-minute meetings stack in one column at the default zoom. */
 export const BackToBackStack: Story = {
   args: {
-    height: 640, defaultView: 'day', defaultDate: '2026-11-12',
+    height: 640, defaultView: 'day', defaultDate: '2026-11-12', minEventHeight: 24,
     events: [
       {id: 'b1', title: 'Planning', start: '2026-11-12T09:00:00', end: '2026-11-12T09:30:00', calendarId: 'work'},
       {id: 'b2', title: 'Retro', start: '2026-11-12T09:30:00', end: '2026-11-12T10:00:00', calendarId: 'work'},
@@ -573,5 +574,57 @@ export const PeriodChangeEasing: Story = {
     } finally {
       animated.timing = original;
     }
+  },
+};
+
+/* ── #371: a short event is still a 48dp target, and blocks are packed by the height they are drawn at ─ */
+const at = (id: string, title: string, start: string, end: string): CalendarEvent => ({id, title, start: `2026-11-12T${start}`, end, calendarId: 'work'});
+const shortEvents: CalendarEvent[] = [
+  at('s1', 'Check in', '09:00:00', '2026-11-12T09:15:00'),
+  at('s2', 'Coffee', '09:15:00', '2026-11-12T09:30:00'),
+  at('s3', 'Night handover', '23:45:00', '2026-11-13T00:00:00'),
+];
+const block = (root: HTMLElement, name: string) => buttonLabelled(root, (l) => l.startsWith(name));
+const shortPlay = (min: number): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(block(canvasElement, 'Night handover')).toBeTruthy());
+  const [a, b, last] = ['Check in', 'Coffee', 'Night handover'].map((n) => block(canvasElement, n).getBoundingClientRect());
+  for (const r of [a!, b!, last!]) await expect(r.height).toBeGreaterThanOrEqual(min - 0.5);
+  const apart = a!.right <= b!.left + 0.5 || a!.bottom <= b!.top + 0.5;
+  await expect(apart).toBe(true);
+  /* the column is 24 hours tall: the block that ends at midnight does not hang below it */
+  const column = block(canvasElement, 'Night handover').parentElement!.getBoundingClientRect();
+  await expect(last!.bottom).toBeLessThanOrEqual(column.bottom + 1.5);
+};
+const shortArgs = {height: 640, defaultView: 'day', events: shortEvents} as const;
+export const ShortEventTargets: Story = {args: {...shortArgs, events: shortEvents}, play: shortPlay(48)};
+export const ShortEventTargetsZoomedOut: Story = {args: {...shortArgs, events: shortEvents, hourHeight: 24}, play: shortPlay(48)};
+export const CustomMinEventHeight: Story = {args: {...shortArgs, events: shortEvents, minEventHeight: 72}, play: shortPlay(72)};
+
+/* ── #372: `renderEvent` in the agenda and the resource timeline ────────────────────────────────── */
+/* A marker drawn as a shape: text the event's spoken name does not contain would fail label-in-name. */
+const flag: Story['args'] = {
+  renderEvent: (o) => (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+      <Text style={{fontSize: 12}}>{o.title}</Text>
+      <View testID={`flag-${o.id}`} style={{width: 8, height: 8, backgroundColor: 'currentColor'}} />
+    </View>
+  ),
+};
+export const RenderEventList: Story = {
+  args: {...flag, defaultView: 'list'},
+  play: async ({canvasElement}) => {
+    const row = await waitFor(() => buttonLabelled(canvasElement, (l) => l.includes('Launch call')));
+    await expect(row.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
+    await expect(row.textContent).toContain('Launch call');
+    /* the row keeps its time, and the name still starts with it */
+    await expect(row.textContent).toMatch(/4:00\sPM/);
+    await expect(row.getAttribute('aria-label')).toMatch(/^4:00\sPM/);
+  },
+};
+export const RenderEventResources: Story = {
+  args: {...flag, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: async ({canvasElement}) => {
+    const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    await expect(bar.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
   },
 };

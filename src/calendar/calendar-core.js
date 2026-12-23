@@ -432,12 +432,16 @@ const CalendarCore = (() => {
    * Side-by-side packing for one day column. Returns minutes from the column start (`top`, `height`)
    * and `col`/`span`/`cols`. An event spreads right into columns nothing else in its cluster uses
    * during its time, so a short meeting beside a long one does not stay a sliver.
+   * `minMinutes` is the shortest block the caller draws. With `within`, a block stretched past the column's end
+   * moves up to stay inside it, and is packed where it is drawn (#371).
    */
-  function layoutDay(occs, colStartMs, colEndMs, minMinutes = 20) {
+  function layoutDay(occs, colStartMs, colEndMs, minMinutes = 20, within = false) {
     const items = occs.map(o => {
-      const s = Math.max(o.startMs, colStartMs);
+      let s = Math.max(o.startMs, colStartMs);
       const e = Math.min(o.endMs, colEndMs);
-      return { occ: o, s, e, ve: Math.max(e, s + minMinutes * MIN) };
+      let ve = Math.max(e, s + minMinutes * MIN);
+      if (within && ve > colEndMs) { s = Math.max(colStartMs, Math.min(s, colEndMs - minMinutes * MIN)); ve = colEndMs; }
+      return { occ: o, s, e, ve };
     }).filter(x => x.e > x.s || x.occ.startMs === x.occ.endMs).sort((a, b) => a.s - b.s || b.ve - a.ve);
     const out = [];
     let cluster = [];
