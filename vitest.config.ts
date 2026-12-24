@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vitest/config';
 import {storybookTest} from '@storybook/addon-vitest/vitest-plugin';
 import {playwright} from '@vitest/browser-playwright';
+import type {BrowserCommandContext} from 'vitest/node';
 
 // Vendored material-color-utilities files end with `//# sourceMappingURL=x.js.map` but ship without the
 // maps, so Vite logs one stack trace per file. Serve them without that comment; the files stay untouched.
@@ -12,6 +13,11 @@ const dropVendorSourceMapComment = {
     if (!id.includes('/src/theme/vendor/') || !id.endsWith('.js')) return null;
     return readFileSync(id, 'utf8').replace(/^\/\/# sourceMappingURL=.*$/m, '');
   },
+};
+
+// A CSS media query cannot be faked from the page, so a story asks Playwright to emulate the preference.
+const emulateReducedMotion = async ({page}: BrowserCommandContext, reducedMotion: 'reduce' | 'no-preference' | null) => {
+  await page.emulateMedia({reducedMotion});
 };
 
 // Runs every story as a test in headless Chromium: `pnpm test-storybook`. See docs/testing.md.
@@ -37,6 +43,7 @@ export default defineConfig({
             headless: true,
             provider: playwright({}),
             instances: [{browser: 'chromium'}],
+            commands: {emulateReducedMotion},
           },
         },
       },

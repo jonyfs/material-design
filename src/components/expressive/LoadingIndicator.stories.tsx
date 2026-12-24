@@ -3,6 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {sampleApart, wait} from '../../testing/motionProbe';
+import {hydrate} from '../../testing/hydrate';
 import {LoadingIndicator} from './LoadingIndicator';
 
 const meta = {
@@ -105,6 +106,56 @@ export const ReducedMotion: Story = {
     const seen = new Set<string>();
     await waitFor(() => { seen.add(getComputedStyle(mover).opacity); expect(seen.size).toBeGreaterThan(3); }, {timeout: 5000});
     await expect(Math.min(...[...seen].map(Number))).toBeGreaterThanOrEqual(0.5);
+  },
+};
+
+/* #407: server HTML is CSS only until it hydrates, so CSS has to honour the preference; after that the hook decides,
+   `__mdReducedMotion` included. The media feature itself is emulated, which only the test runner can do, so the story
+   is hidden from the sidebar. */
+export const ServerHtmlUnderReducedMotion: Story = {
+  tags: ['!autodocs', '!dev'],
+  play: async ({args}) => {
+    if (!('__vitest_browser__' in globalThis)) return;
+    const {commands} = await import('vitest/browser');
+    /* Defined in vitest.config.ts. */
+    const prefer = (commands as unknown as {emulateReducedMotion: (v: 'reduce' | 'no-preference' | null) => Promise<void>}).emulateReducedMotion;
+    const forced = globalThis as {__mdReducedMotion?: boolean};
+    const before = forced.__mdReducedMotion;
+    const running = (root: Element) => getComputedStyle(parts(root as HTMLElement).mover).animationName;
+    /** The animation in the server HTML, then the one left after hydration. */
+    const visit = async (reduced: boolean) => {
+      await prefer(reduced ? 'reduce' : 'no-preference');
+      let server = '';
+      const page = await hydrate(<LoadingIndicator {...args} />, reduced, (c: Element) => { server = running(c); });
+      try {
+        if (forced.__mdReducedMotion === false) await waitFor(() => expect(running(page.container)).not.toBe(server));
+        else await waitFor(() => expect(running(page.container)).not.toBe('none'));
+        await expect(page.container.querySelector('style')).toBeNull();
+        await expect(page.errors).toEqual([]);
+        return {server, client: running(page.container)};
+      } finally {
+        page.unmount();
+      }
+    };
+    try {
+      delete forced.__mdReducedMotion;
+      const full = await visit(false);
+      await expect(full.server).not.toBe('none');
+      await expect(full.client).toBe(full.server);
+
+      const reduced = await visit(true);
+      await expect(reduced.server).toBe('md-server-pulse');
+      await expect(reduced.client).not.toBe(full.client);
+
+      /* The override wins over the OS preference once React is running. */
+      forced.__mdReducedMotion = false;
+      const overridden = await visit(true);
+      await expect(overridden.client).toBe(full.client);
+    } finally {
+      forced.__mdReducedMotion = before;
+      if (before === undefined) delete forced.__mdReducedMotion;
+      await prefer(null);
+    }
   },
 };
 

@@ -7,6 +7,7 @@ import {webStyle} from '../../webStyle';
 import {shapePoints, lerpPoints, pointsToPath} from './MaterialShape';
 import {SPIN_MS, startMorph} from './loadingMorph';
 import {PULSE_MS, PULSE_FADED as FADED} from '../SoftPulse';
+import {REDUCED_QUERY} from '../../reducedMotion';
 
 /**
  * The Expressive loading indicator: a shape that morphs through the shape library and rotates,
@@ -21,7 +22,8 @@ import {PULSE_MS, PULSE_FADED as FADED} from '../SoftPulse';
  * sits on a busy surface and needs its own ground.
  *
  * Reduced motion: no turn and no morph, the first shape fades slowly instead. A still cookie reads as a decoration or a
- * stopped app, because this form has no track or arc that says "progress"; a fade travels no distance.
+ * stopped app, because this form has no track or arc that says "progress"; a fade travels no distance. Server HTML follows
+ * the OS preference by CSS until it hydrates.
  */
 export interface LoadingIndicatorProps {
   size?: number;
@@ -53,9 +55,20 @@ const webMotion = web ? StyleSheet.create({
   }),
 }) : null;
 
+/* Server HTML turns by CSS alone and cannot know the preference, nor can `useReducedMotion` until it has hydrated. So
+   until then CSS decides: a media rule swaps the turn for the fade. The rule and its mark are gone after hydration, and
+   the hook (with `__mdReducedMotion`, which CSS cannot see) decides. */
+const serverCss = `@media ${REDUCED_QUERY}{[data-md-server-spin]{animation:md-server-pulse ${PULSE_MS}ms ease-in-out infinite alternate!important}}`
+  + `@keyframes md-server-pulse{from{opacity:1}to{opacity:${FADED}}}`;
+const serverMark = {dataSet: {mdServerSpin: ''}} as object;
+const never = () => () => {};
+/** False in a server render and while its HTML hydrates, true from then on and in a client-only mount. */
+const useHydrated = () => React.useSyncExternalStore(never, () => true, () => false);
+
 /** The endless part: a turn, or a fade under reduced motion. Its children are never rendered again by it. */
 function Endless({reduced, size, children}: {reduced: boolean; size: number; children: React.ReactNode}) {
   const phase = React.useRef(new Animated.Value(0)).current;
+  const hydrated = useHydrated();
   React.useEffect(() => {
     if (web) return undefined;
     phase.setValue(0);
@@ -67,7 +80,14 @@ function Endless({reduced, size, children}: {reduced: boolean; size: number; chi
   }, [reduced, phase]);
   /* As large as the shape: stretched across a column, the turn would swing it around the middle of the row. */
   const box = {width: size, height: size};
-  if (webMotion) return <View style={[box, reduced ? webMotion.pulse : webMotion.spin]}>{children}</View>;
+  if (webMotion) {
+    return (
+      <View {...(hydrated ? null : serverMark)} style={[box, reduced ? webMotion.pulse : webMotion.spin]}>
+        {hydrated ? null : React.createElement('style', null, serverCss)}
+        {children}
+      </View>
+    );
+  }
   const style = reduced
     ? {opacity: phase.interpolate({inputRange: [0, 1], outputRange: [1, FADED]})}
     : {transform: [{rotate: phase.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']})}]};
