@@ -307,3 +307,41 @@ export const LargeTextClearance: Story = {
     await expect(b.bottom - t.bottom).toBeGreaterThanOrEqual(8);
   },
 };
+
+/* Lets a play test change the slots without clicking anything, which would move the focus by itself. */
+let refresh: (gone: boolean) => void;
+/** A time that leaves the list and comes back later does not pull the focus from wherever it went. */
+export const FocusNotStolenByRefresh: Story = {
+  args: {onPressTaken: fn()},
+  render: (args) => {
+    const [gone, setGone] = React.useState(false);
+    refresh = setGone;
+    return (
+      <View style={{gap: 16, alignItems: 'flex-start'}}>
+        <TimeSlotPicker {...args} slots={gone ? takenSlots.slice(1) : takenSlots} />
+        <Button variant="text">Elsewhere</Button>
+      </View>
+    );
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.tab();
+    await expect(canvas.getByRole('radio', {name: '09:00'})).toHaveFocus();
+    refresh(true);
+    await waitFor(() => expect(canvas.queryByRole('radio', {name: '09:00'})).toBeNull());
+    const elsewhere = canvas.getByRole('button', {name: 'Elsewhere'});
+    elsewhere.focus();
+    refresh(false);
+    await waitFor(() => expect(canvas.getByRole('radio', {name: '09:00'})).toBeVisible());
+    await expect(elsewhere).toHaveFocus();
+  },
+};
+/** The arrows do not ask again for the chosen time that is still pending. */
+export const PendingOnlyFreeTime: Story = {
+  args: {slots: [{start: at('09:00'), pending: true}, {start: at('10:00'), available: false}], selected: at('09:00'), onSelect: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.tab();
+    for (const key of ['{ArrowRight}', '{ArrowLeft}', '{Home}', '{End}', ' ', '{Enter}']) await userEvent.keyboard(key);
+    await expect(canvas.getByRole('radio', {name: '09:00, pending'})).toHaveFocus();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};

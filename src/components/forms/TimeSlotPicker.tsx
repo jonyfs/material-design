@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet, useRovingFocus} from '../../rn';
+import {View, Text, Pressable, StyleSheet, Platform, useRovingFocus} from '../../rn';
 import type {AccessibilityRole, Role} from '../../rn';
 import type {RovingKeyEvent} from '../../a11y';
 import {useTheme} from '../../theme/ThemeContext';
@@ -84,11 +84,19 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
   const roving = useRovingFocus(drawn.length, {
     active: chosen >= 0 ? chosen : Math.max(0, drawn.findIndex((s) => s.available !== false)),
     orientation: 'both', isDisabled: (i) => !reachable(drawn[i]),
-    onMove: (i) => { const s = drawn[i]; if (selectionMode === 'follow' && s && s.available !== false) onSelect?.(s.start); },
+    onMove: (i) => { const s = drawn[i]; if (selectionMode === 'follow' && s && s.available !== false) choose(s); },
   });
+  /* Asking again for the choice that is still on its way would ask the server twice. */
+  function choose(s: TimeSlot) {
+    if (!(s.pending && s.start === selected)) onSelect?.(s.start);
+  }
   /* A time that turns taken (or free) under `onPressTaken` changes role, which on the web replaces its element. The one
      that had focus takes it back. */
   const focused = React.useRef<{start: string; node: unknown} | null>(null);
+  /* A time that left the list sends no blur; forget it, or its return would pull the focus back. */
+  React.useLayoutEffect(() => {
+    if (focused.current && !drawn.some((s) => s.start === focused.current!.start)) focused.current = null;
+  });
   /* With every time taken and pressable there is no radio to group. */
   const radios = drawn.some((s) => s.available !== false || !onPressTaken);
   const root = drawn.length ? {accessibilityRole: (radios ? 'radiogroup' : 'group') as Role as AccessibilityRole, accessibilityLabel: L.group} : null;
@@ -113,8 +121,7 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                 const rv = roving(drawn.indexOf(s));
                 const press = () => {
                   if (action) onPressTaken!(s.start);
-                  /* Pressing the choice that is still on its way would ask the server twice. */
-                  else if (!(pending && on)) onSelect?.(s.start);
+                  else choose(s);
                 };
                 const color = action ? colors.onSurfaceVariant : on && free ? colors.onPrimary : colors.onSurface;
                 return (
@@ -124,11 +131,13 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                     onPress={press}
                     {...({ref: (node: any) => {
                         rv.ref(node);
-                        if (node && focused.current?.start === s.start && focused.current.node !== node) node.focus?.();
+                        /* Web only, and only when the focus was dropped with the old element. */
+                        if (Platform.OS === 'web' && node && focused.current?.start === s.start && focused.current.node !== node
+                          && (!document.activeElement || document.activeElement === document.body)) node.focus?.();
                       },
                       tabIndex: live ? rv.tabIndex : -1,
                       /* A disabled time never takes the roving index: a pointer focus on it would leave the group with no tab stop. */
-                      onFocus: live ? (e: any) => { focused.current = {start: s.start, node: e?.target}; rv.onFocus(); } : undefined,
+                      onFocus: live ? (e: any) => { if (onPressTaken) focused.current = {start: s.start, node: e?.target}; rv.onFocus(); } : undefined,
                       onBlur: (e: any) => { focused.current = null; rv.onBlur(e); },
                       onKeyDown: (e: RovingKeyEvent) => {
                         if (!live) return;

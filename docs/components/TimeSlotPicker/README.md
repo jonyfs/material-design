@@ -27,8 +27,8 @@ Enter or a press call `onPressTaken(start)`, and it is never shown or announced 
 `labels.none` line.
 
 **Pending.** Set `pending: true` on a slot while the server is holding it. A pulsing bar is laid over the slot (nothing
-moves), and the time is announced as `labels.pending` and `aria-busy`. Pressing the pending, chosen time again does not
-call `onSelect`.
+moves), and the time is announced as `labels.pending` and `aria-busy`. Neither a press nor the arrows call `onSelect`
+again for the pending, chosen time.
 
 **Costly choices.** When choosing reserves something, pass `selectionMode="manual"`: arrows only move focus, and Space,
 Enter or a press selects. The default, `follow`, selects as the arrows move, as radios do.
