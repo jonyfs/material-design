@@ -580,9 +580,9 @@ export const SaysCountOnIOS: Story = {
 
 /** `countText` replaces the spoken count, for a translation. */
 export const TranslatedCount: Story = {
-  args: {countText: (n: number) => `${n} sugerencias`},
+  args: {countText: (n: number) => `${n} matching fruits`},
   play: async ({canvasElement}) => {
     await userEvent.type(within(canvasElement).getByRole('combobox'), 'ap');
-    await waitFor(() => expect(within(canvasElement).getByText('2 sugerencias')).toBeInTheDocument());
+    await waitFor(() => expect(within(canvasElement).getByText('2 matching fruits')).toBeInTheDocument());
   },
 };
