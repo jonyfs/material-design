@@ -7,6 +7,7 @@ import {Icon} from '../core/Icon';
 import {elementDirection} from '../../rtl';
 import {IconButton} from '../buttons/IconButton';
 import {StateLayer} from '../StateLayer';
+import {Menu} from '../navigation/Menu';
 /* The engine is the web Calendar's own: `components/src/calendar/calendar-core.js`, imported, never
    copied. It has no React and no DOM (dates, zones, RRULE, layout, natural language, edits), and it
    exports through `module.exports`, which Metro, webpack and Vite hand to a default import. A second
@@ -26,6 +27,15 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   eventName(shown: string[], parts: string[], time?: string): string;
   moreLabel(width: number, n: number, more: (n: number) => string, fontScale?: number): string;
   monthDayName(o: {num: string; full: string; events: string; holiday?: string | undefined; holidayShown?: boolean; hidden?: number; shownMore?: string; more: (n: number) => string}): string;
+};
+import ActionsModule from '../../calendar/event-actions';
+type A11yAction = {name: string; label?: string};
+type Box = {left: number; top: number; width: number; height: number};
+const EA = ((ActionsModule as unknown as {default?: unknown}).default ?? ActionsModule) as {
+  mergeActions(own: A11yAction[], actions: CalendarEventAction[]): A11yAction[];
+  consumerName(actionName: string, actions: CalendarEventAction[]): string | null;
+  isMenuKey(e: {key: string; shiftKey?: boolean}): boolean;
+  menuPosition(at: Box, box: {width: number; height: number}, rows: number, rtl: boolean): {left: number; top: number};
 };
 const {monthDayName, mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
 
@@ -84,6 +94,8 @@ export type CalendarOp = {op: 'put'; event: CalendarEvent} | {op: 'del'; id: str
 export type CalendarView = 'day' | 'days' | 'week' | 'workweek' | 'month' | 'year' | 'list' | 'timeline';
 type Scope = 'this' | 'following' | 'all';
 
+/** A second action on an event, beside opening it. */
+export interface CalendarEventAction { name: string; label: string; disabled?: boolean; }
 export interface CalendarProps {
   events?: CalendarEvent[];
   defaultEvents?: CalendarEvent[];
@@ -92,6 +104,9 @@ export interface CalendarProps {
   onEventChange?: (event: CalendarEvent, info: {previous: CalendarEvent; label: string}) => void | Promise<unknown>;
   onEventDelete?: (event: CalendarEvent) => void | Promise<unknown>;
   onEventClick?: (occurrence: CalendarOccurrence) => void;
+  /** The actions of one event. Screen readers get them as custom actions; on the web Shift+F10, the Menu key or a right click opens them. Works with `readOnly`. */
+  eventActions?: (occurrence: CalendarOccurrence) => CalendarEventAction[];
+  onEventAction?: (occurrence: CalendarOccurrence, name: string) => void;
   onBeforeEventChange?: (change: {event: CalendarOccurrence; patch: Partial<CalendarEvent>; scope: Scope}) => boolean | void | Promise<boolean | void>;
   loadEvents?: (range: {start: string; end: string; startMs: number; endMs: number}) => Promise<CalendarEvent[]>;
   calendars?: Array<{id: string | number; name: string; color?: string}>;
@@ -217,7 +232,7 @@ const CAL_STRINGS: Record<'pt-BR' | 'en', Record<string, unknown>> = {
     allDay: 'Dia inteiro', untitled: '(sem título)', busy: 'Ocupado', save: 'Salvar', cancel: 'Cancelar', close: 'Fechar', duplicate: 'Duplicar', delete: 'Excluir',
     calendar: 'Calendário', location: 'Local', status: 'Status', confirmed: 'Confirmado', tentative: 'Tentativo', cancelled: 'Cancelado',
     scopeTitle: 'Evento recorrente', scopeEdit: 'Aplicar a qual ocorrência?', scopeDelete: 'Excluir qual ocorrência?', scopeThis: 'Só este evento', scopeFollowing: 'Este e os seguintes', scopeAll: 'Todos os eventos',
-    readOnly: 'Somente leitura', noEvents: 'Nenhum evento',
+    eventActions: 'Ações do evento', eventActionsHint: 'Shift+F10 abre as ações do evento', readOnly: 'Somente leitura', noEvents: 'Nenhum evento',
     moved: 'Evento movido', resized: 'Duração alterada', created: 'Evento criado', deleted: 'Evento excluído', duplicated: 'Evento duplicado',
     undo: 'Desfazer', undone: 'Desfeito', reverted: 'Não foi possível salvar — alteração revertida',
     calendars: 'Calendários', week_short: 'S', weekNumber: ((n) => `Semana ${n}`) as Fn1, holiday: 'Feriado',
@@ -231,7 +246,7 @@ const CAL_STRINGS: Record<'pt-BR' | 'en', Record<string, unknown>> = {
     allDay: 'All day', untitled: 'Untitled event', busy: 'Busy', save: 'Save', cancel: 'Cancel', close: 'Close', duplicate: 'Duplicate', delete: 'Delete',
     calendar: 'Calendar', location: 'Location', status: 'Status', confirmed: 'Confirmed', tentative: 'Tentative', cancelled: 'Cancelled',
     scopeTitle: 'Recurring event', scopeEdit: 'Which events do you want to change?', scopeDelete: 'Which events do you want to delete?', scopeThis: 'This event', scopeFollowing: 'This and following events', scopeAll: 'All events',
-    readOnly: 'Read-only', noEvents: 'No events to show',
+    eventActions: 'Event actions', eventActionsHint: 'Press Shift+F10 for event actions', readOnly: 'Read-only', noEvents: 'No events to show',
     moved: 'Event moved', resized: 'Event duration changed', created: 'Event created', deleted: 'Event deleted', duplicated: 'Event duplicated',
     undo: 'Undo', undone: 'Change undone', reverted: 'Could not save the change. It was reverted.',
     calendars: 'Calendars', week_short: 'W', weekNumber: ((n) => `Week ${n}`) as Fn1, holiday: 'Holiday',
@@ -347,7 +362,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 /* react-native-web forwards these to the DOM; RN's own types do not declare them. Cast once, here. */
 type WebPressExtras = {tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string | undefined; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
-type KeyEvent = {key: string; altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void; stopPropagation?: () => void};
+type KeyEvent = {target?: unknown; key: string; altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void; stopPropagation?: () => void};
 const web = (p: WebPressExtras) => p as Record<string, unknown>;
 
 /** A press event, as far as `pressPoint` reads it. */
@@ -371,7 +386,7 @@ export function Calendar(props: CalendarProps) {
     businessHours = {days: [1, 2, 3, 4, 5], start: 9, end: 18}, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, minEventHeight = TARGET, scrollToHour = 8,
     holidays, readOnly = false, sidebar = true, fab = true, height = 720, density = 'comfortable', hour12, strings, labels, renderEvent,
     now: nowProp, reducedMotion, autoFocus, className, style, testID,
-    views: viewsProp, showEventDetails = true, searchable = true,
+    views: viewsProp, showEventDetails = true, searchable = true, eventActions, onEventAction,
   } = props;
   const theme = useTheme();
   const {colors, shape, typescale, elevation} = theme;
@@ -626,6 +641,69 @@ export function Calendar(props: CalendarProps) {
     setOpenOcc(o);
   };
   const closeDetails = () => { setOpenOcc(null); const r = returnFocus.current; returnFocus.current = null; setTimeout(() => r?.focus?.(), 0); };
+  /* ── the consumer's actions on an event (#396) ── */
+  const actionsOf = (o: Occ) => eventActions?.(o) ?? [];
+  const hintId = React.useId();
+  const [menu, setMenu] = React.useState<{occ: Occ; left: number; top: number; open: boolean} | null>(null);
+  const [hint, setHint] = React.useState(false);
+  /* what an event target adds: nothing when it has neither built-in nor consumer actions */
+  const actionProps = (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable): Record<string, unknown> => {
+    const list = actionsOf(o);
+    if (!own && !list.length) return {};
+    return {
+      accessibilityActions: EA.mergeActions(own ?? [{name: 'activate'}], list),
+      onAccessibilityAction: (e: {nativeEvent: {actionName: string}}) => {
+        const n = e.nativeEvent.actionName;
+        const theirs = EA.consumerName(n, actionsOf(o));
+        if (theirs != null) onEventAction?.(o, theirs);
+        else if (n === 'activate') openEvent(o, from?.());
+        else onOwn?.(n);
+      },
+      ...(list.length && Platform.OS === 'web' ? {dataSet: {eventKey: o.key, eventId: String(o.id)}, 'aria-keyshortcuts': 'Shift+F10', 'aria-describedby': hintId} : null),
+    };
+  };
+  const eventNode = (target: unknown) => (target as HTMLElement | null)?.closest?.('[data-event-key]') as HTMLElement | null | undefined;
+  /* web only: a device's screen reader reads the custom actions, so nothing there opens a menu */
+  const openMenu = (target: unknown): boolean => {
+    const el = eventNode(target);
+    const host = rootNode.current as HTMLElement | null;
+    const occ = el && idx.all.find((o) => o.key === el.dataset.eventKey);
+    if (!el || !host || !occ) return false;
+    const at = el.getBoundingClientRect(); const box = host.getBoundingClientRect();
+    el.focus(); // the menu hands focus back to whatever had it, and a right click may not have focused the event
+    setMenu({occ, open: true, ...EA.menuPosition({left: at.left - box.left, top: at.top - box.top, width: at.width, height: at.height}, box, actionsOf(occ).length, rtl)});
+    return true;
+  };
+  const openMenuRef = React.useRef(openMenu); openMenuRef.current = openMenu;
+  const closeMenu = () => setMenu((m) => (m ? {...m, open: false} : m));
+  /* An action may redraw its event elsewhere, or remove it. Only focus that fell to the page is moved: a dialog
+     the action opened keeps it. */
+  const refocus = (o: Occ) => {
+    const host = rootNode.current as HTMLElement | null;
+    if (!host || (document.activeElement && document.activeElement !== document.body)) return;
+    const nodes = Array.from(host.querySelectorAll<HTMLElement>('[data-event-key]'));
+    const node = nodes.find((n) => n.dataset.eventKey === o.key) ?? nodes.find((n) => n.dataset.eventId === String(o.id));
+    (node ?? todayBtn.current)?.focus?.();
+  };
+  const chooseAction = (name: string) => {
+    const o = menu?.occ;
+    closeMenu();
+    /* after the menu has handed focus back, so a dialog opened by the action returns it to the event */
+    if (o) setTimeout(() => { onEventAction?.(o, name); setTimeout(() => refocus(o), 0); }, 0);
+  };
+  React.useEffect(() => {
+    const host = rootNode.current as HTMLElement | null;
+    if (Platform.OS !== 'web' || !host?.addEventListener) return undefined;
+    /* native listeners: a Pressable keeps React's `contextmenu` to itself */
+    const onContext = (e: Event) => { if (openMenuRef.current(e.target)) e.preventDefault(); };
+    /* a sighted keyboard user sees the shortcut while such an event has focus */
+    const onFocusIn = (e: Event) => { const t = e.target as HTMLElement; setHint(eventNode(t) === t && t.matches(':focus-visible')); };
+    const onFocusOut = () => setHint(false);
+    host.addEventListener('contextmenu', onContext);
+    host.addEventListener('focusin', onFocusIn);
+    host.addEventListener('focusout', onFocusOut);
+    return () => { host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openQuick = (startMs: number, endMs: number, allDay = false, resourceId?: string | number) => {
     if (readOnly) return;
     setQuickText('');
@@ -691,6 +769,9 @@ export function Calendar(props: CalendarProps) {
   /* keyboard shortcuts on the web (react-native-web forwards onKeyDown); the inputs own their keys */
   const todayBtn = React.useRef<Focusable>(null);
   const onRootKey = (e: KeyEvent) => {
+    /* the calendar's shortcuts stay quiet while the event menu is open */
+    if (menu?.open) return;
+    if (!quick && !scopeAsk && !openOcc && EA.isMenuKey(e) && openMenu(e.target)) { e.preventDefault(); e.stopPropagation?.(); return; }
     if (quick || searchOpen || scopeAsk || e.ctrlKey || e.metaKey || e.altKey) {
       if (e.key === 'Escape') { setQuick(null); setScopeAsk(null); if (searchOpen) { setSearchOpen(false); setQuery(''); } }
       if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !quick && !searchOpen) { e.preventDefault(); undo(); }
@@ -735,7 +816,7 @@ export function Calendar(props: CalendarProps) {
   const SIDEBAR_W = 256;
   const shared: Shared = {
     S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl, fabShown,
-    canEdit, openEvent, openQuick, openDay, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
+    canEdit, openEvent, actionProps, hasActions: (o: Occ) => actionsOf(o).length > 0, openQuick, openDay, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
     /* the width a view draws in: the component's, less the sidebar beside it */
     width: width - (showSidebar ? SIDEBAR_W : 0),
     inset: bottomInset(fabShown),
@@ -881,6 +962,25 @@ export function Calendar(props: CalendarProps) {
         </Sheet>
       ) : null}
 
+      {/* the event's actions: beside the events, never inside one */}
+      {menu ? (
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.menuLayer]}>
+          {menu.open ? <Pressable testID="event-menu-dismiss" accessible={false} {...web({tabIndex: -1})} onPress={closeMenu} style={StyleSheet.absoluteFill} /> : null}
+          <View style={{position: 'absolute', left: menu.left, top: menu.top}}
+            {...web({onKeyDown: (e: KeyEvent) => { if (e.key === 'Tab') { e.preventDefault(); closeMenu(); } }})}>
+            <Menu key={menu.occ.key} open={menu.open} onDismiss={closeMenu} onSelect={chooseAction}
+              accessibilityLabel={`${str(S, 'eventActions')}: ${titleOf(menu.occ, S)}`}
+              options={actionsOf(menu.occ).map((a) => ({key: a.name, label: a.label, disabled: !!a.disabled}))} />
+          </View>
+        </View>
+      ) : null}
+      {eventActions && Platform.OS === 'web' ? <Text nativeID={hintId} style={styles.srOnly}>{str(S, 'eventActionsHint')}</Text> : null}
+      {hint && !menu?.open && !snack ? (
+        <View aria-hidden pointerEvents="none" style={[styles.hint, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
+          <Text style={[typescale.bodySmall, {color: colors.inverseOnSurface}]}>{str(S, 'eventActionsHint')}</Text>
+        </View>
+      ) : null}
+
       {/* behind a sheet the snackbar would cover its actions; it waits, and so does its timer */}
       {snack && !snackHidden ? (
         <View accessibilityLiveRegion="polite" style={[styles.snack, fabShown ? null : {end: 16}, elevation.level3, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
@@ -909,6 +1009,7 @@ interface Shared {
   holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean; fabShown: boolean;
   canEdit: (o: Occ | null) => boolean; openEvent: (o: Occ, from?: Focusable) => void; openQuick: (s: number, e: number, allDay?: boolean, resourceId?: string | number) => void;
   openDay: (k: string) => void; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
+  actionProps: (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable) => Record<string, unknown>; hasActions: (o: Occ) => boolean;
   setSelected: (k: string | null) => void; inset: number; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
 }
 
@@ -1039,7 +1140,7 @@ function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: 
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
 }) {
   const {colors, typescale, shape} = useTheme();
-  const {S, fmt, colorsFor, calMap, selected, canEdit, openEvent, nudge, requestDelete, renderEvent} = sh;
+  const {S, fmt, colorsFor, calMap, selected, canEdit, openEvent, actionProps, nudge, requestDelete, renderEvent} = sh;
   const c = colorsFor(o);
   const on = selected === o.key;
   const ref = React.useRef<Focusable>(null);
@@ -1056,16 +1157,13 @@ function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: 
       accessibilityRole="button"
       accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined, renderEvent ? [] : o.allDay ? [title] : [title, fmt.time(o.startMs)])}
       accessibilityState={{selected: on}}
-      accessibilityActions={actions}
-      onAccessibilityAction={(e: {nativeEvent: {actionName: string}}) => {
-        const n = e.nativeEvent.actionName;
-        if (n === 'activate') openEvent(o, ref.current);
-        else if (n === 'moveLater') nudge(o, 'move', 1);
+      {...actionProps(o, actions, (n) => {
+        if (n === 'moveLater') nudge(o, 'move', 1);
         else if (n === 'moveEarlier') nudge(o, 'move', -1);
         else if (n === 'longer') nudge(o, 'resize', 1);
         else if (n === 'shorter') nudge(o, 'resize', -1);
         else if (n === 'delete') requestDelete(o);
-      }}
+      }, () => ref.current)}
       {...web({tabIndex: tab ? 0 : -1, onKeyDown: onKey, 'aria-pressed': on})}
       style={[styles.event, {
         top: box.top, height: box.height, left: box.left, width: box.width,
@@ -1210,7 +1308,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
             {bars.map((b) => {
               const c = sh.colorsFor(b.occ);
               return (
-                <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
+                <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button" {...sh.actionProps(b.occ)}
                   accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}
                   style={[styles.bar, {top: 2 + b.lane * (barH + 2), height: barH, ...(props.rtl ? {right: b.start * colW + 2} : {left: b.start * colW + 2}), width: b.span * colW - 4, backgroundColor: c.bg, borderRadius: shape.small,
                     borderStartColor: c.accent, borderStartWidth: 4}]}>
@@ -1389,7 +1487,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                   const c = colorsFor(o);
                   const filled = o.allDay || b.span > 1;
                   return (
-                    <Pressable key={o.key + row[0]} onPress={() => openEvent(o)} accessibilityRole="button" {...web({tabIndex: -1})}
+                    <Pressable key={o.key + row[0]} onPress={() => openEvent(o)} accessibilityRole="button" {...props.actionProps(o)} {...web({tabIndex: props.hasActions(o) ? 0 : -1})}
                       accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? props.calMap[String(o.calendarId)]?.name : undefined,
                         filled || width >= 600 ? [...(!filled ? [fmt.time(o.startMs)] : []), titleOf(o, S)] : [])}
                       style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, ...(props.rtl ? {right: b.start * cellW + 2} : {left: b.start * cellW + 2}), width: b.span * cellW - 4, borderRadius: shape.extraSmall,
@@ -1518,7 +1616,7 @@ function ListView(props: Shared & {date: string; query: string}) {
       ) : (() => {
         const o = r.item!; const c = colorsFor(o);
         return (
-          <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button"
+          <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button" {...props.actionProps(o)}
             accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined,
               [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, ...(renderEvent ? [] : [titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])])}
             style={[styles.listRow, {top: r.top, height: r.height}]}>
@@ -1611,7 +1709,7 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                     const c = colorsFor(b.occ);
                     const hgt = (rowHeight - 4) / b.cols;
                     return (
-                      <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
+                      <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button" {...props.actionProps(b.occ)}
                         accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined, renderEvent ? [] : [titleOf(b.occ, S)])}, ${str(S, 'resource')} ${it.r.name}`}
                         style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, ...atX((b.top / 60) * hourW + 1), width: Math.max(8, (b.height / 60) * hourW - 2),
                           backgroundColor: b.occ.endMs < nowMs ? c.past : c.bg, borderRadius: shape.small, borderStartColor: c.accent, borderStartWidth: 4}]}>
@@ -1741,6 +1839,8 @@ const styles = StyleSheet.create({
   target: {minHeight: TARGET, justifyContent: 'center'},
   snack: {position: 'absolute', start: 16, end: 88, bottom: 16, minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingStart: 16, paddingEnd: 8},
   snackAction: {minHeight: TARGET, paddingHorizontal: 12, justifyContent: 'center'},
+  menuLayer: {zIndex: 2},
+  hint: {position: 'absolute', start: 16, bottom: 16, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '70%'},
   srOnly: {position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden'},
   labelGap: {position: 'absolute'},
 });

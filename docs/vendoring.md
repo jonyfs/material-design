@@ -30,7 +30,7 @@ The complete set the resolver copies besides `src/components` and `src/theme` (a
 resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/catalogue-node.js`, see above.
 
 - Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
-- Shared helpers: `src/rtl.ts`, `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`, `src/calendar/view-choice.js`
+- Shared helpers: `src/rtl.ts`, `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/event-actions.js`, `src/calendar/size-class.js`, `src/calendar/view-choice.js`
 - Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
 
 `rn-web.d.ts` is an ambient declaration file: nothing imports it, so a consumer who copies it must also list it in the `include` (or `files`) of their tsconfig, or props such as `focusRing`, `onHoverIn` and `onClick` do not type-check. The check does the same: it is a root of the clean project. Other `.d.ts` files next to components are typings of a sibling `.js` file and are found through the import, so they are not roots.

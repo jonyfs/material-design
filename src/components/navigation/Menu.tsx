@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
 export function Menu({open = true, options: liveOptions = [], onSelect, onDismiss, accessibilityLabel, style}: MenuProps) {
   const {colors, elevation, shape, state, typescale} = useTheme();
   const {mounted, content: options, motion, surfaceProps} = useMenuPresence(open, onDismiss, liveOptions);
-  const roving = useRovingFocus(options.length, {orientation: 'vertical', isDisabled: (i) => !!options[i]?.disabled});
+  const roving = useRovingFocus(options.length, {orientation: 'vertical', active: options.findIndex((o) => !o.disabled), isDisabled: (i) => !!options[i]?.disabled});
   if (!mounted) return null;
   return (
     <Animated.View {...surfaceProps} accessibilityRole={'menu' as any} accessibilityLabel={accessibilityLabel}
