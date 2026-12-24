@@ -566,3 +566,33 @@ export const ContentGrowsWhileEntering: Story = {
     }
   },
 };
+
+/** Open in a stage as wide as the window, to compare the sheet's width with it. */
+const widthStage = (args: React.ComponentProps<typeof BottomSheet>) => (
+  <View testID="stage" style={{height: 480, position: 'relative', overflow: 'hidden'}}><BottomSheet {...args}><Content /></BottomSheet></View>
+);
+const sheetAndStage = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  const surface = (await canvas.findByRole('dialog')).getBoundingClientRect();
+  return {surface, stage: canvas.getByTestId('stage').getBoundingClientRect()};
+};
+
+/** On a wide window the sheet stops at the M3 maximum of 640dp and stays centred; the scrim still covers the rest. */
+export const WideWindowMaxWidth: Story = {
+  args: {open: true, variant: 'modal', header: 'Share album'}, globals: {viewport: {value: 'desktop'}}, render: widthStage,
+  play: async ({canvasElement}) => {
+    const {surface, stage} = await sheetAndStage(canvasElement);
+    await expect(stage.width).toBeGreaterThan(640);
+    await expect(surface.width).toBeCloseTo(640, 0);
+    await expect(surface.left - stage.left).toBeCloseTo(stage.right - surface.right, 0);
+  },
+};
+/** On a phone the sheet spans the whole window. */
+export const PhoneFullWidth: Story = {
+  args: {open: true, variant: 'modal', header: 'Share album'}, globals: {viewport: {value: 'phone'}}, render: widthStage,
+  play: async ({canvasElement}) => {
+    const {surface, stage} = await sheetAndStage(canvasElement);
+    await expect(stage.width).toBeLessThanOrEqual(360);
+    await expect(surface.width).toBeCloseTo(stage.width, 0);
+  },
+};

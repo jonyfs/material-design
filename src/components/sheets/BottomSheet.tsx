@@ -30,6 +30,8 @@ import {useTheme} from '../../theme/ThemeProvider';
  * Corners are top-only at `extra-large`. A sheet anchored to an edge has no bottom corners to round,
  * and rounding them is what makes it read as a floating card that happens to be near the bottom.
  *
+ * On a wide window it stops at 640dp, the M3 maximum, and sits centred; below that it spans the width.
+ *
  * It slides in from the edge by its own measured height, and out the same way. Reduced motion keeps only the fade.
  */
 export interface BottomSheetProps {
@@ -55,7 +57,7 @@ const styles = StyleSheet.create({
   /* Both variants fill the container and clip to it: the surface travels below the edge, which would otherwise make a page
      scroll, and its `maxHeight` is a share of this height. */
   frame: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', overflow: 'hidden'},
-  surface: {overflow: 'hidden'},
+  surface: {overflow: 'hidden', width: '100%', maxWidth: 640, alignSelf: 'center'},
   /* A real 48dp row in the flow (the M3 minimum target), bar centred: no overlap with the content and no reach outside the sheet. */
   handleHit: {height: 48, alignItems: 'center', justifyContent: 'center'},
   /* The state layer and focus ring sit on this pill: 24dp plus the 5dp ring on each side fits the 48dp row, so the sheet's edge does not clip it. */
