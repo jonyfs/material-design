@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `ServiceSelect` (#405): `formatPrice`, `formatDuration` and `labels` replace the built-in wording, a service takes `disabled` and `disabledReason`, and `max` limits the number of chosen services.
 - Calendar (#370, #373, #375): `views` limits the view picker and its keyboard shortcuts, `showEventDetails={false}` turns off the built-in details sheet, and `searchable={false}` removes search. Phones no longer show Week and Work week options that did nothing; they offer "3 days" instead.
 - Accessibility gate (#359): every story fails on an axe violation, except the ones named in `.storybook/a11y-gate.json`. New stories are gated by default and the list may only shrink.
 - Button shapes (#354): `Button` and `ToggleButton` take `shape` (`round` or `square`) and tighten to the M3 pressed corner on a spring; `ToggleButton` morphs to the square corner of its size, so a selected m is 16dp and l and xl are 28dp, not 12dp. A connected `ButtonGroup` gives its buttons full outer and small inner corners, wraps when it does not fit, and takes `size`.
@@ -22,6 +23,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Fixed
+- `ServiceSelect` (#405): a price with cents is no longer rounded to a whole number in the row or in the total.
 - Calendar (#369): events are no longer inside the empty-slot target of their day column or resource row, so a `readOnly` calendar no longer announces them as unavailable.
 - SwipeableRow: running an action on the web moves focus to the More button when focus would stay on the action hidden behind the row, so a keyboard user does not lose their place (a mouse click moves it too, with no ring). Focus that `onPress` moved itself stays.
 - `NavigationBar`, `WideNavigationRail`, `ShortNavigationBar`, `ExpressiveNavBar` and the rich `Tooltip` take `accessibilityLabel`, so a screen with two navigation landmarks can name them. The last three stories on the accessibility gate's pending list pass. The POS Menu screen names its category bar too.
