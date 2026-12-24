@@ -5,6 +5,8 @@ import {useTheme} from './ThemeContext';
 import {ThemeProvider} from './ThemeProvider';
 import {platformSchemes, platformSlugs} from './platform-schemes.js';
 import {VariantsGrid, wcagRatio} from './VariantsGrid';
+import {Placeholder} from '../apps/_shared/ui';
+import {expect} from 'storybook/test';
 
 const meta = {
   title: 'Theme/Variants',
@@ -52,6 +54,37 @@ function StatusRolesView() {
 
 /** Success, warning and info roles, harmonised with the theme. Switch the toolbar theme, mode, variant and contrast. */
 export const StatusRoles: Story = {render: () => <StatusRolesView />};
+
+/** The toolbar's Mode `Both`: the same story in a light and a dark column, side by side. */
+export const LightAndDark: Story = {
+  globals: {mode: 'both'},
+  render: () => <StatusRolesView />,
+  play: async ({canvasElement}) => {
+    const columns = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-md-mode] [data-md-mode]'));
+    await expect(columns.map((c) => c.dataset.mdMode)).toEqual(['light', 'dark']);
+    // `display: contents` on the provider's div: its child is the box on screen.
+    const [light, dark] = columns.map((c) => (c.firstElementChild as HTMLElement).getBoundingClientRect());
+    await expect(dark!.top).toBe(light!.top);
+    await expect(dark!.left).toBeGreaterThanOrEqual(light!.right);
+    await expect(getComputedStyle(columns[0]!).colorScheme).toBe('light');
+    await expect(getComputedStyle(columns[1]!).colorScheme).toBe('dark');
+  },
+};
+
+/** `url(#id)` takes the first element with that id on the page: each column's gradient needs its own. */
+export const LightAndDarkGradients: Story = {
+  globals: {mode: 'both'},
+  render: () => <Placeholder seed="both" label="Placeholder" />,
+  play: async ({canvasElement}) => {
+    const columns = Array.from(canvasElement.querySelectorAll('[data-md-mode] [data-md-mode]'));
+    await expect(columns).toHaveLength(2);
+    for (const column of columns) {
+      const fill = column.querySelector('rect')!.getAttribute('fill')!;
+      const id = /url\(#([^)]+)\)/.exec(fill)![1]!;
+      await expect(column.contains(document.getElementById(id))).toBe(true);
+    }
+  },
+};
 
 const PAIRS = [['onPrimary', 'primary'], ['onSecondaryContainer', 'secondaryContainer'], ['onSurface', 'surface'], ['onSurfaceVariant', 'surfaceVariant'], ['onError', 'error']] as const;
 

@@ -20,6 +20,12 @@ export type Verdict = 'yes' | 'partially' | 'no';
 
 type StoryContext = {globals: Record<string, any>; parameters: Record<string, any>};
 
+/** Futurist theme in the mode of the surrounding theme, so each column of the toolbar's Mode `Both` keeps its own. */
+function FuturistTheme({contrast, children}: {contrast?: string; children: React.ReactNode}) {
+  const {mode} = useTheme() as {mode: 'light' | 'dark'};
+  return <ThemeProvider theme="futurist" mode={mode} contrast={contrast}>{children}</ThemeProvider>;
+}
+
 /** The inline frame used by the in-theme stories: futurist theme, pure black page. */
 export function futuristDecorator(frame?: (children: React.ReactNode) => React.ReactNode) {
   const wrap = frame || ((children: React.ReactNode) => <View style={{backgroundColor: '#000', padding: 24}}>{children}</View>);
@@ -27,9 +33,9 @@ export function futuristDecorator(frame?: (children: React.ReactNode) => React.R
     ctx.parameters.outsideFuturist ? (
       <Story />
     ) : (
-      <ThemeProvider theme="futurist" mode={ctx.globals.mode} contrast={ctx.globals.contrast}>
+      <FuturistTheme contrast={ctx.globals.contrast}>
         {wrap(<Story />)}
-      </ThemeProvider>
+      </FuturistTheme>
     );
 }
 

@@ -57,6 +57,35 @@ function Surface({children, viewMode}: {children: React.ReactNode; viewMode?: st
   return <View style={{padding: 24, minHeight, backgroundColor: t?.colors?.surface}}>{children}</View>;
 }
 
+/** The toolbar's theme around `children`, in one mode. */
+function Themed({globals, mode, children}: {globals: Record<string, any>; mode: string; children: React.ReactNode}) {
+  return (
+    <ThemeProvider
+      theme={globals.theme === 'baseline' ? undefined : globals.theme}
+      mode={mode as 'light' | 'dark'}
+      contrast={globals.contrast}
+      variant={globals.variant}>
+      {children}
+    </ThemeProvider>
+  );
+}
+
+/**
+ * Mode `both`: the story drawn twice, a light and a dark column side by side. The `transform` makes each column the
+ * containing block of its `position: fixed` layers (screen backdrops), so one column never covers the other.
+ */
+function Columns({globals, children}: {globals: Record<string, any>; children: (mode: string) => React.ReactNode}) {
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'stretch'}}>
+      {['light', 'dark'].map((mode) => (
+        <View key={mode} style={{flex: 1, minWidth: 0, overflow: 'auto' as any, transform: [{translateX: 0}]}}>
+          <Themed globals={globals} mode={mode}>{children(mode)}</Themed>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const preview: Preview = {
   parameters: {
     layout: 'fullscreen',
@@ -91,8 +120,8 @@ const preview: Preview = {
       toolbar: {title: 'Theme', icon: 'paintbrush', items: [{value: 'baseline', title: 'Baseline'}, ...themeItems], dynamicTitle: true},
     },
     mode: {
-      description: 'Light or dark',
-      toolbar: {title: 'Mode', icon: 'circlehollow', items: [{value: 'light', title: 'Light'}, {value: 'dark', title: 'Dark'}], dynamicTitle: true},
+      description: 'Light, dark, or both side by side',
+      toolbar: {title: 'Mode', icon: 'circlehollow', items: [{value: 'light', title: 'Light'}, {value: 'dark', title: 'Dark'}, {value: 'both', title: 'Both'}], dynamicTitle: true},
     },
     contrast: {
       description: 'Contrast level',
@@ -135,19 +164,23 @@ const preview: Preview = {
   ],
   initialGlobals: {theme: 'baseline', mode: 'light', contrast: 'standard', variant: 'tonalSpot', direction: 'ltr', textScale: '1', motion: 'full'},
   decorators: [
-    (Story, ctx) => (
-      <ThemeProvider
-        theme={ctx.globals.theme === 'baseline' ? undefined : ctx.globals.theme}
-        mode={ctx.globals.mode}
-        contrast={ctx.globals.contrast}
-        variant={ctx.globals.variant}>
-        <Environment dir={ctx.globals.direction ?? 'ltr'} scale={Number(ctx.globals.textScale ?? 1)} reduced={ctx.globals.motion === 'reduced'}>
-          <Surface viewMode={ctx.viewMode}>
-            <Story />
-          </Surface>
-        </Environment>
-      </ThemeProvider>
-    ),
+    (Story, ctx) => {
+      const both = ctx.globals.mode === 'both';
+      const story = () => (
+        <Surface viewMode={ctx.viewMode}>
+          <Story />
+        </Surface>
+      );
+      /* The same two outer layers in every mode: tests rely on that DOM order, and `Environment` must stay mounted
+         when the toolbar changes mode, or its cleanup would drop the forced reduced motion. */
+      return (
+        <Themed globals={ctx.globals} mode={both ? 'light' : ctx.globals.mode}>
+          <Environment dir={ctx.globals.direction ?? 'ltr'} scale={Number(ctx.globals.textScale ?? 1)} reduced={ctx.globals.motion === 'reduced'}>
+            {both ? <Columns globals={ctx.globals}>{story}</Columns> : story()}
+          </Environment>
+        </Themed>
+      );
+    },
   ],
 };
 

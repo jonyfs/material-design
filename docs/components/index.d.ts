@@ -1175,7 +1175,10 @@ export declare function Banner(props: BannerProps): import('react').JSX.Element;
 export interface ChipProps {
   variant?: 'assist' | 'filter' | 'input' | 'suggestion';
   label: string;
-  icon?: string;
+  /** A Material Symbols name, or your own element; an element without `color` or `size` gets the chip's tint and 18dp. */
+  icon?: import('react').ReactNode;
+  /** M3 elevated style, for assist, filter and suggestion chips. Ignored on input chips. */
+  elevated?: boolean;
   selected?: boolean;
   disabled?: boolean;
   onPress?: () => void;
@@ -1183,7 +1186,7 @@ export interface ChipProps {
   style?: object;
 }
 
-/** Chip — assist, filter, input or suggestion. Filter shows a leading check when selected. */
+/** Chip — assist, filter, input or suggestion, optionally elevated. Filter shows a leading check when selected. */
 export declare function Chip(props: ChipProps): import('react').JSX.Element;
 /** A wrapping row of chips. */
 export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): import('react').JSX.Element;
@@ -2613,10 +2616,11 @@ export interface MdTheme {
   /** The resolved role map for the active brand and mode. */
   colors: MdColorScheme;
   shape: Record<string, number>;
-  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number}>;
+  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number; fontFamily?: string}>;
   elevation: Record<string, object>;
   motion: {spring: Record<string, {damping: number; stiffness: number; mass: number}>; duration: Record<string, number>};
   state: Record<string, number>;
+  /** `brand` is the face of the display, headline and title large roles (their `typescale` entries carry it once you set your own); `plain` is running text. */
   typeface: {brand: string; plain: string; mono: string; variable: string};
   mode: 'light' | 'dark';
   themeSlug: string | null;
