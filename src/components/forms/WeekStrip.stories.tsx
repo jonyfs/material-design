@@ -305,21 +305,28 @@ export const ScrollsToSelected: Story = {
 
 export const ScrollsToSelectedRtl: Story = {...ScrollsToSelected, decorators: [rtlDirOnly]};
 
+/** A later choice scrolls to the day; `behavior` is what the strip asks the browser for. */
+const expectBehavior = (behavior: ScrollBehavior): Story['play'] => async ({canvas, userEvent}) => {
+  const box = canvas.getByRole('radiogroup');
+  /* The strip reports its width a frame after it mounts; a choice made before that would be the mount. */
+  await new Promise((r) => setTimeout(r, 200));
+  const asked: (string | undefined)[] = [];
+  const scroll = box.scroll.bind(box);
+  box.scroll = ((o: ScrollToOptions) => { asked.push(o.behavior); scroll(o); }) as typeof box.scroll;
+  await userEvent.click(canvas.getByRole('button', {name: 'Last day'}));
+  await waitFor(() => expect(asked).toEqual([behavior]));
+  await waitFor(() => expect(box.scrollLeft).toBeGreaterThan(0));
+};
+
+export const ScrollsSmoothly: Story = {args: {days: fortnight, selected: '2030-01-14'}, render: Chooser, play: expectBehavior('smooth')};
+
+/** With nothing chosen on mount, the first choice is a change like any other: it scrolls, it does not jump. */
+export const ScrollsToFirstChoice: Story = {args: {days: fortnight}, render: Chooser, play: expectBehavior('smooth')};
+
 /** Under reduced motion the strip jumps: it asks for no smooth scroll. */
 export const ScrollsWithoutMotion: Story = {
-  args: {days: fortnight},
+  args: {days: fortnight, selected: '2030-01-14'},
+  globals: {motion: 'reduced'},
   render: Chooser,
-  beforeEach: () => {
-    (globalThis as any).__mdReducedMotion = true;
-    return () => { delete (globalThis as any).__mdReducedMotion; };
-  },
-  play: async ({canvas, userEvent}) => {
-    const box = canvas.getByRole('radiogroup');
-    const asked: (string | undefined)[] = [];
-    const scroll = box.scroll.bind(box);
-    box.scroll = ((o: ScrollToOptions) => { asked.push(o.behavior); scroll(o); }) as typeof box.scroll;
-    await userEvent.click(canvas.getByRole('button', {name: 'Last day'}));
-    await waitFor(() => expect(asked).toEqual(['auto']));
-    await expect(box.scrollLeft).toBeGreaterThan(0);
-  },
+  play: expectBehavior('auto'),
 };

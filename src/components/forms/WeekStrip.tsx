@@ -1,7 +1,7 @@
 import React from 'react';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
-import {View, Text, Pressable, ScrollView, StyleSheet, I18nManager, Platform, useReducedMotion, useRovingFocus, useWindowDimensions} from '../../rn';
+import {View, Text, Pressable, ScrollView, StyleSheet, I18nManager, Platform, useReducedMotion, useRovingFocus} from '../../rn';
 import {elementDirection} from '../../rtl';
 import {revealOffset} from '../navigation/tabsLayout';
 import {dayNote, isBlocked, tabStop, dayBox, DAY_WIDTH, DAY_GAP, type DayAvailability, type DayWords} from './weekStripDay';
@@ -45,13 +45,12 @@ export interface WeekStripProps {
   style?: object;
 }
 
-/** The narrowest a day of the `fit` layout gets before the row wraps, at the normal text size. */
+/** The narrowest a day of the `fit` layout gets; larger text widens a day by its content, and the row then wraps. */
 const FIT_MIN = 36;
 
 export function WeekStrip({days = [], selected, onSelect, locale, labels, layout = 'scroll', accessibilityLabel, style}: WeekStripProps) {
   const {colors, typescale, shape, state} = useTheme();
   const fit = layout === 'fit';
-  const {fontScale} = useWindowDimensions();
   const wd = React.useMemo(() => new Intl.DateTimeFormat(locale, {weekday: 'short'}), [locale]);
   /* The name starts with the visible weekday and day, so axe sees the drawn text in it ("Mon 14 January, open"). */
   const monthLong = React.useMemo(() => new Intl.DateTimeFormat(locale, {month: 'long'}), [locale]);
@@ -76,9 +75,10 @@ export function WeekStrip({days = [], selected, onSelect, locale, labels, layout
   React.useEffect(() => {
     if (fit) { revealed.current = undefined; return; }
     const key = `${selected} ${index} ${count} ${first}`;
-    if (index < 0 || !viewport || revealed.current === key) return;
+    if (!viewport || revealed.current === key) return;
     const initial = revealed.current === undefined;
     revealed.current = key;
+    if (index < 0) return;
     /* On the web read the live position and direction. Right to left `scrollLeft` runs from -max to 0; `base` turns it
        into the distance from the left edge. */
     const node: any = Platform.OS === 'web' ? scroller.current?.getScrollableNode?.() : undefined;
@@ -120,7 +120,7 @@ export function WeekStrip({days = [], selected, onSelect, locale, labels, layout
           onFocus: blocked ? undefined : rv.onFocus, onBlur: rv.onBlur,
           onKeyDown: (e: any) => { if (blocked) return; spaceKeyHandler(() => onSelect?.(d.date))(e); rv.onKeyDown(e); }} as object)}
         accessibilityLabel={`${wd.format(dt).replace('.', '')} ${dt.getDate()} ${monthLong.format(dt)}${d.caption ? `, ${d.caption}` : ''}${dayNote(availability, labels)}`}
-        style={({focused}: PressState) => [styles.day, fit ? [styles.fitDay, {minWidth: FIT_MIN * fontScale}] : null, {borderRadius: shape.large},
+        style={({focused}: PressState) => [styles.day, fit ? [styles.fitDay, {minWidth: FIT_MIN}] : null, {borderRadius: shape.large},
           sel ? {backgroundColor: colors.primary} : null,
           /* The focus ring reaches past the day: draw it over the neighbours, which are close when the days share the width. */
           fit && focused ? {zIndex: 1} : null]}>
@@ -130,7 +130,7 @@ export function WeekStrip({days = [], selected, onSelect, locale, labels, layout
           {wd.format(dt).replace('.', '') + ' '}
         </Text>
         <Text style={[typescale.titleLarge, {color: sel ? colors.onPrimary : blocked ? colors.onSurface : off ? colors.onSurfaceVariant : colors.onSurface},
-          closed && !blocked ? styles.struck : null, fade]}>{dt.getDate()}</Text>
+          closed && !blocked ? styles.struck : null, fade]}>{d.caption ? `${dt.getDate()} ` : dt.getDate()}</Text>
         {d.caption ? <Text style={[typescale.labelSmall, styles.caption, {color: quiet}, fade]}>{d.caption}</Text> : null}
         {/* The shape says what the colour says: a dot, a dash for nothing on offer, a ring for not loaded. */}
         <View testID="day-mark" style={[styles.dot,
