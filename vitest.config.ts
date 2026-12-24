@@ -16,7 +16,7 @@ const dropVendorSourceMapComment = {
 };
 
 // A CSS media query cannot be faked from the page, so a story asks Playwright to emulate the preference.
-const emulateReducedMotion = async ({page}: BrowserCommandContext, reducedMotion: 'reduce' | 'no-preference' | null) => {
+const emulateReducedMotion = async ({page}: BrowserCommandContext, reducedMotion: 'reduce' | 'no-preference') => {
   await page.emulateMedia({reducedMotion});
 };
 

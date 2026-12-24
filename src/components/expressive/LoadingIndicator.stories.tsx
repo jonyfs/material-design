@@ -118,7 +118,9 @@ export const ServerHtmlUnderReducedMotion: Story = {
     if (!('__vitest_browser__' in globalThis)) return;
     const {commands} = await import('vitest/browser');
     /* Defined in vitest.config.ts. */
-    const prefer = (commands as unknown as {emulateReducedMotion: (v: 'reduce' | 'no-preference' | null) => Promise<void>}).emulateReducedMotion;
+    const prefer = (commands as unknown as {emulateReducedMotion: (v: 'reduce' | 'no-preference') => Promise<void>}).emulateReducedMotion;
+    const osReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initial = osReduced();
     const forced = globalThis as {__mdReducedMotion?: boolean};
     const before = forced.__mdReducedMotion;
     const running = (root: Element) => getComputedStyle(parts(root as HTMLElement).mover).animationName;
@@ -154,8 +156,10 @@ export const ServerHtmlUnderReducedMotion: Story = {
     } finally {
       forced.__mdReducedMotion = before;
       if (before === undefined) delete forced.__mdReducedMotion;
-      await prefer(null);
+      /* Not `null`: that follows the machine's setting, and would leave later stories on this page reduced. */
+      await prefer(initial ? 'reduce' : 'no-preference');
     }
+    await expect(osReduced()).toBe(initial);
   },
 };
 
