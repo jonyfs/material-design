@@ -596,3 +596,18 @@ export const PhoneFullWidth: Story = {
     await expect(surface.width).toBeCloseTo(stage.width, 0);
   },
 };
+
+/** A caller's side margins inset the sheet on a phone. */
+export const PhoneSideMargins: Story = {
+  args: {open: true, variant: 'modal', header: 'Share album', style: {marginHorizontal: 16}}, globals: {viewport: {value: 'phone'}}, render: widthStage,
+  play: async ({canvasElement}) => {
+    const {surface, stage} = await sheetAndStage(canvasElement);
+    await expect(surface.left - stage.left).toBeCloseTo(16, 0);
+    await expect(surface.width).toBeCloseTo(stage.width - 32, 0);
+  },
+};
+/** With side margins on a wide window the sheet keeps its 640dp and stays centred. */
+export const WideWindowSideMargins: Story = {
+  args: {...WideWindowMaxWidth.args, style: {marginHorizontal: 16}}, globals: {viewport: {value: 'desktop'}}, render: widthStage,
+  play: WideWindowMaxWidth.play,
+};
