@@ -279,3 +279,26 @@ const shortRow = (height: number): Story => ({
 });
 export const ShortRowFocusRing: Story = shortRow(40);
 export const TwoLineRowFocusRing: Story = shortRow(52);
+
+/* From 56dp two label lines fit the row, so neither is ellipsized. The row clips, and may take 1dp of each end. */
+export const TwoLineLabels: Story = {
+  args: {
+    ...shortRow(56).args,
+    actions: [{key: 'spam', label: 'Mark as spam', icon: 'report'}, {key: 'delete', label: 'Delete forever', icon: 'delete', destructive: true}],
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await c.findByRole('button', {name: 'Mark as spam', hidden: true});
+    await wait(300); // the row draws two lines until it is measured
+    for (const name of ['Mark as spam', 'Delete forever']) {
+      const action = c.getByRole('button', {name, hidden: true});
+      const label = within(action).getByText(name);
+      const root = action.parentElement!.parentElement!.getBoundingClientRect();
+      await expect(root.height).toBe(56);
+      await expect(label.clientHeight).toBe(32);
+      await expect(label.scrollHeight).toBeLessThanOrEqual(label.clientHeight);
+      await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(root.bottom + 1);
+      await expect(label.previousElementSibling!.getBoundingClientRect().top).toBeGreaterThanOrEqual(root.top - 1);
+    }
+  },
+};

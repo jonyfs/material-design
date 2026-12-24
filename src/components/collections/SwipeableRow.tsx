@@ -21,8 +21,8 @@ import {actionFit, swipeResponder} from './swipeCore';
  * from the finger's speed. Dragged past the actions it stretches a little. Under reduced motion it still follows
  * the finger and settles at once.
  *
- * The row is at least 48dp tall, an action's touch target, and in rows too short for two label lines inside the
- * keyboard ring the visible label keeps to one.
+ * The row is at least 48dp tall, an action's touch target, and in rows too short for two label lines (under 56dp at
+ * the default text size) the visible label keeps to one.
  *
  * A `destructive` action needs a second step: the first full swipe reveals it in the error colour, a tap
  * confirms. Swipe-to-delete with no confirmation is how users lose things by scrolling.

@@ -180,10 +180,12 @@ test('actionFit: a row is at least 48dp and holds the icon, one label line and t
   assert.equal(actionFit(0, 16, 1).minHeight, 48);
   assert.equal(actionFit(0, 16, 2).minHeight, 64);
 });
-test('actionFit: the label takes a second line only where two lines clear the ring', () => {
+test('actionFit: the label takes one line only where two lines did not fit', () => {
   assert.equal(actionFit(52, 16, 1).lines, 1);
-  assert.equal(actionFit(63, 16, 1).lines, 1);
-  assert.equal(actionFit(64, 16, 1).lines, 2);
+  assert.equal(actionFit(55, 16, 1).lines, 1);
+  assert.equal(actionFit(56, 16, 1).lines, 2);
+  assert.equal(actionFit(63, 16, 1).lines, 2);
   assert.equal(actionFit(80, 16, 2).lines, 1);
+  assert.equal(actionFit(88, 16, 2).lines, 2);
   assert.equal(actionFit(0, 16, 1).lines, 2); // not measured yet
 });
