@@ -22,7 +22,7 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 - SwipeableRow: running an action on the web moves focus to the More button when focus would stay on the action hidden behind the row, so a keyboard user does not lose their place (a mouse click moves it too, with no ring). Focus that `onPress` moved itself stays.
-- `NavigationBar`, `WideNavigationRail`, `ShortNavigationBar`, `ExpressiveNavBar` and the rich `Tooltip` take `accessibilityLabel`, so a screen with two navigation landmarks can name them. The last three stories on the accessibility gate's pending list pass.
+- `NavigationBar`, `WideNavigationRail`, `ShortNavigationBar`, `ExpressiveNavBar` and the rich `Tooltip` take `accessibilityLabel`, so a screen with two navigation landmarks can name them. The last three stories on the accessibility gate's pending list pass. The POS Menu screen names its category bar too.
 - AppointmentCard (#374): below 360dp the card stacks time, client, services, staff, status and price, instead of squeezing them to nothing.
 - Switch: the thumb travels 20dp, as in Material and Compose, so it sits as far from the end when on as when off (it stopped 2dp short).
 - AppShell (#358): an open detail keeps its state (typed text, focus, scroll position) when the layout changes between the pushed screen and the pane, as when a tablet is turned. A detail opened over another in the pane starts with its own state, as it did on a phone; it showed what was typed in the one before.
