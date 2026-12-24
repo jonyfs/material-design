@@ -15,7 +15,7 @@ import {tintIcon} from '../tintIcon';
  * drawer is a Modal + Animated translate in your app. Rendered inline, this is the standard (always
  * visible) drawer for a tablet/desktop layout, and the body of a modal one.
  *
- * On the web the whole panel is ONE named `navigation` landmark (the headline, else "Navigation"), and each
+ * On the web the whole panel is ONE named `navigation` landmark (`accessibilityLabel`, else the headline, else "Navigation"), and each
  * section is a `group` named by its header: several identical unnamed landmarks are noise for a screen reader.
  *
  * Each item's active state is a full-width pill (secondary container) — the same indicator language
@@ -28,6 +28,8 @@ export interface NavigationDrawerProps {
   activeKey?: string;
   onChange?: (key: string) => void;
   headline?: string;
+  /** Names the navigation landmark. Defaults to the headline, else "Navigation". */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -42,7 +44,7 @@ const styles = StyleSheet.create({
   item: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 28},
 });
 
-export function NavigationDrawer({sections = [], activeKey, onChange, headline, style}: NavigationDrawerProps) {
+export function NavigationDrawer({sections = [], activeKey, onChange, headline, style, accessibilityLabel}: NavigationDrawerProps) {
   const {colors, shape, typescale} = useTheme();
   /* Roving focus across every section: one Tab stop, Up and Down move between destinations, Home and End jump to the
      ends. Sections are one list for focus, so the drawer behaves the same with one section or several. */
@@ -52,7 +54,7 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
     orientation: 'vertical',
   });
   return (
-    <ScrollView {...webProps({role: 'navigation', 'aria-label': headline ?? 'Navigation'})} style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
+    <ScrollView accessibilityLabel={accessibilityLabel} {...webProps({role: 'navigation', 'aria-label': accessibilityLabel ?? headline ?? 'Navigation'})} style={[styles.panel, {backgroundColor: colors.surfaceContainerLow, borderRadius: shape.large}, style]}>
       {headline ? <Text style={[styles.headline, typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{headline}</Text> : null}
       {sections.map((sec, si) => (
         <View key={si} accessibilityRole="tablist" {...webProps(sec.header ? {role: 'group', 'aria-label': sec.header} : {role: 'presentation'})}>

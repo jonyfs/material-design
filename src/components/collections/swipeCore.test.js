@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {springVelocity, swipeDrag, swipeOffset, swipeSettle} from './swipeCore.ts';
+import {actionFit, springVelocity, swipeDrag, swipeOffset, swipeSettle} from './swipeCore.ts';
 
 test('LTR: dragging left reveals, offset clamps to [-reveal, 0]', () => {
   assert.equal(swipeOffset(-30, false, 72, false), -30);
@@ -174,4 +174,16 @@ test('responder: a row already at the closed edge takes no speed into the wall',
     part.cfg.onPanResponderRelease(at(110), {dx: 30 * s, vx: 0.6 * s});
     assert.deepEqual([part.seen.snap, part.seen.velocity], [[0], [600 * s]], 'a flick shut from part way keeps its speed');
   }
+});
+
+test('actionFit: a row is at least 48dp and holds the icon, one label line and the ring', () => {
+  assert.equal(actionFit(0, 16, 1).minHeight, 48);
+  assert.equal(actionFit(0, 16, 2).minHeight, 64);
+});
+test('actionFit: the label takes a second line only where two lines clear the ring', () => {
+  assert.equal(actionFit(52, 16, 1).lines, 1);
+  assert.equal(actionFit(63, 16, 1).lines, 1);
+  assert.equal(actionFit(64, 16, 1).lines, 2);
+  assert.equal(actionFit(80, 16, 2).lines, 1);
+  assert.equal(actionFit(0, 16, 1).lines, 2); // not measured yet
 });

@@ -96,3 +96,16 @@ export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeRespond
     onPanResponderTerminate: (_: unknown, g: Gesture) => settle(g, 0),
   };
 }
+
+/* What a revealed action stacks: a 22dp icon, a 4dp gap and the label, inside the 3dp keyboard ring (inset, since
+   the row clips). */
+const ACTION_CHROME = 22 + 4 + 2 * 3;
+
+/** The row height that holds an action, and how many label lines fit a row of `height` (0: not measured yet). */
+export function actionFit(height: number, lineHeight: number, fontScale: number) {
+  const line = lineHeight * fontScale;
+  return {
+    minHeight: Math.max(48, Math.ceil(ACTION_CHROME + line)),
+    lines: height > 0 && height < ACTION_CHROME + 2 * line ? 1 : 2,
+  };
+}
