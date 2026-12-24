@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import {AccessibilityInfo, I18nManager} from 'react-native';
-import {readReduced, subscribeReduced} from './reducedMotion';
+import {createReducedStore} from './reducedMotion';
 import {useTheme} from './theme/ThemeContext';
 import {isRtlElement} from './rtl';
 import {opaqueColor, pickParentBackground, focusLeftGroup} from './a11y-core.js';
@@ -17,32 +17,29 @@ type AnyRef = {current: any};
 /** The slice of a DOM keyboard event the roving hook reads. */
 export type RovingKeyEvent = {key: string; preventDefault: () => void};
 
+const reducedStore = createReducedStore(
+  () => (typeof window !== 'undefined' ? window : undefined),
+  () => (globalThis as any).__mdReducedMotion,
+  () => AccessibilityInfo,
+);
+/** What a server render and the hydration of its HTML use: the server cannot know the preference. */
+const unknownOnServer = () => false;
+
 /** Reduced motion, read once per animation start. `globalThis.__mdReducedMotion` forces it either way. */
 export function prefersReducedMotion(): boolean {
-  return readReduced(typeof window !== 'undefined' ? window : undefined, (globalThis as any).__mdReducedMotion);
+  return reducedStore.getSnapshot();
 }
 
 /**
  * The same preference as live state: `matchMedia` on the web, `AccessibilityInfo` on device. Every
  * component that animates reads it here, never from `window.matchMedia` directly.
+ *
+ * Server rendering and hydration see `false`, so the markup matches; React then renders again with the real value.
+ * Mount effects run once before that second render, so an effect that starts motion must undo it in its cleanup or
+ * in its reduced branch. A client-only mount has the real value from its first render on the web.
  */
 export function useReducedMotion(): boolean {
-  const [on, setOn] = React.useState<boolean>(prefersReducedMotion);
-  React.useEffect(() => {
-    let alive = true;
-    const off = subscribeReduced(typeof window !== 'undefined' ? window : undefined, () => setOn(prefersReducedMotion()));
-    if (off) {
-      setOn(prefersReducedMotion());
-      return off;
-    }
-    AccessibilityInfo.isReduceMotionEnabled?.().then((v) => alive && setOn(v));
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setOn);
-    return () => {
-      alive = false;
-      sub?.remove?.();
-    };
-  }, []);
-  return on;
+  return React.useSyncExternalStore(reducedStore.subscribe, reducedStore.getSnapshot, unknownOnServer);
 }
 
 const FOCUSABLE =

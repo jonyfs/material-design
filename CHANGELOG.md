@@ -22,6 +22,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Fixed
+- Reduced motion and server rendering (#407): a server-rendered page no longer fails to hydrate (React error 418) for a visitor who prefers reduced motion. `useReducedMotion()` answers `false` while hydrating and then renders again with the real preference; client-only mounts read it from the first render. On device the last `AccessibilityInfo` answer is cached, and a forced `globalThis.__mdReducedMotion` is no longer overwritten by the device's answer. Native behaviour is not device-verified.
 - Calendar (#369): events are no longer inside the empty-slot target of their day column or resource row, so a `readOnly` calendar no longer announces them as unavailable.
 - SwipeableRow: running an action on the web moves focus to the More button when focus would stay on the action hidden behind the row, so a keyboard user does not lose their place (a mouse click moves it too, with no ring). Focus that `onPress` moved itself stays.
 - `NavigationBar`, `WideNavigationRail`, `ShortNavigationBar`, `ExpressiveNavBar` and the rich `Tooltip` take `accessibilityLabel`, so a screen with two navigation landmarks can name them. The last three stories on the accessibility gate's pending list pass. The POS Menu screen names its category bar too.
