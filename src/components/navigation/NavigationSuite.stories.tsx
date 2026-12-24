@@ -4,6 +4,7 @@ import {View, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {NavigationSuite} from './NavigationSuite';
+import {expect} from 'storybook/test';
 
 const destinations = [
   {key: 'home', label: 'Home', icon: <Icon name="home" />},
@@ -54,3 +55,15 @@ export const NarrowRtl: Story = {
   args: {width: 720},
   render: (args) => <Frame {...args} />,
 };
+
+/* `accessibilityLabel` names the navigation landmark in each of the three forms, so a page with a second navigation can tell them apart. */
+const named = (args: Story['args']): Story => ({
+  args: {...args, accessibilityLabel: 'Mail sections'},
+  render: (a) => <Frame {...a} />,
+  play: async ({canvas}) => {
+    await expect(await canvas.findByRole('navigation', {name: 'Mail sections'})).toBeVisible();
+  },
+});
+export const NamedBar: Story = named({});
+export const NamedRail: Story = named({width: 720});
+export const NamedDrawer: Story = named({width: 1100, drawerWhenExpanded: true});
