@@ -725,9 +725,10 @@ export const PeriodChangeEasing: Story = {
 export const HydratedUnderReducedMotion: Story = {
   tags: ['!autodocs'],
   beforeEach: () => {
-    const real = Animated.parallel;
-    Animated.parallel = (() => ({start: () => {}, stop: () => {}, reset: () => {}})) as typeof Animated.parallel;
-    return () => { Animated.parallel = real; };
+    const animated = Animated as {parallel: unknown};
+    const real = animated.parallel;
+    animated.parallel = () => ({start: () => {}, stop: () => {}, reset: () => {}});
+    return () => { animated.parallel = real; };
   },
   play: async ({args}) => {
     const page = await hydrate(<Calendar {...args} />, true);
