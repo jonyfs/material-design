@@ -38,7 +38,7 @@ import type {PressState} from '../pressState';
 export interface TimeSlot {
   start: string;
   available?: boolean;
-  /** The choice is on its way to the server: the time shows a pulsing bar and is announced as pending and busy. */
+  /** The choice is on its way to the server: a pulsing bar, announced as pending and busy, and pressing it does nothing. It wins over `available: false`. */
   pending?: boolean;
 }
 export type DayPart = 'morning' | 'afternoon' | 'evening';
@@ -75,20 +75,22 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
     const h = Number(hourOf.format(new Date(s.start)));
     (h < 12 ? groups.morning : h < 18 ? groups.afternoon : groups.evening).push(s);
   }
+  /* A pending time is this user's own request: it is not taken, even if the server already reports it unavailable. */
+  const isFree = (s: TimeSlot) => s.available !== false || !!s.pending;
   /* Every drawn time in reading order. A part of the day with nothing free draws a line of text instead of its times,
-     unless they can be pressed or one of them is pending. */
-  const shows = (list: TimeSlot[]) => list.some((s) => !!onPressTaken || s.pending || s.available !== false);
+     unless they can be pressed. */
+  const shows = (list: TimeSlot[]) => list.some((s) => !!onPressTaken || isFree(s));
   const drawn = Object.values(groups).filter(shows).flat();
-  const reachable = (s?: TimeSlot) => !!s && (s.available !== false || !!onPressTaken);
-  const chosen = drawn.findIndex((s) => s.start === selected && s.available !== false);
+  const reachable = (s?: TimeSlot) => !!s && (isFree(s) || !!onPressTaken);
+  const chosen = drawn.findIndex((s) => s.start === selected && isFree(s));
   const roving = useRovingFocus(drawn.length, {
-    active: chosen >= 0 ? chosen : Math.max(0, drawn.findIndex((s) => s.available !== false)),
+    active: chosen >= 0 ? chosen : Math.max(0, drawn.findIndex(isFree)),
     orientation: 'both', isDisabled: (i) => !reachable(drawn[i]),
-    onMove: (i) => { const s = drawn[i]; if (selectionMode === 'follow' && s && s.available !== false) choose(s); },
+    onMove: (i) => { const s = drawn[i]; if (selectionMode === 'follow' && s && isFree(s)) choose(s); },
   });
-  /* Asking again for the choice that is still on its way would ask the server twice. */
+  /* A pending time is already on its way, chosen or not: asking again could reserve it twice. */
   function choose(s: TimeSlot) {
-    if (!(s.pending && s.start === selected)) onSelect?.(s.start);
+    if (!s.pending) onSelect?.(s.start);
   }
   /* A time that turns taken (or free) under `onPressTaken` changes role, which on the web replaces its element. The one
      that had focus takes it back. */
@@ -98,19 +100,19 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
     if (focused.current && !drawn.some((s) => s.start === focused.current!.start)) focused.current = null;
   });
   /* With every time taken and pressable there is no radio to group. */
-  const radios = drawn.some((s) => s.available !== false || !onPressTaken);
+  const radios = drawn.some((s) => isFree(s) || !onPressTaken);
   const root = drawn.length ? {accessibilityRole: (radios ? 'radiogroup' : 'group') as Role as AccessibilityRole, accessibilityLabel: L.group} : null;
   return (
     <View {...root} style={[styles.root, style]}>
       {(Object.keys(groups) as DayPart[]).map((k) => { const list = groups[k]; return list.length ? (
         <View key={k} style={styles.group}>
           <Text accessibilityRole="header" style={[typescale.titleSmall, {color: colors.onSurfaceVariant}]}>{L[k]}</Text>
-          {list.some((s) => s.available !== false) ? null : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{L.none}</Text>}
+          {list.some(isFree) ? null : <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{L.none}</Text>}
           {shows(list) ? (
             /* 'group' is in RN's `Role` union, not `AccessibilityRole`, hence the cast, as in ServiceSelect. */
             <View accessibilityRole={'group' as Role as AccessibilityRole} accessibilityLabel={L[k]} style={styles.grid}>
               {list.map((s) => {
-                const free = s.available !== false, live = reachable(s), pending = !!s.pending;
+                const free = isFree(s), live = reachable(s), pending = !!s.pending;
                 /* A taken time that can be pressed is a button, and never the chosen one. */
                 const action = !free && live;
                 const on = !action && s.start === selected;

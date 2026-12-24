@@ -254,7 +254,7 @@ const boxes = (group: HTMLElement) => [...group.querySelectorAll('[role="radio"]
   const b = r.getBoundingClientRect(), g = group.getBoundingClientRect();
   return [b.left - g.left, b.top - g.top, b.width, b.height];
 });
-/** A pending time shows a pulsing bar and says so, without moving anything. Activating the pending choice again does nothing. */
+/** A pending time shows a pulsing bar and says so, without moving anything. Activating a pending time does nothing. */
 export const Pending: Story = {
   args: {slots: slots.map((s, i) => ({...s, pending: i === 1 || i === 2})), selected: slots[2]!.start, onSelect: fn()},
   render: (args) => (
@@ -273,7 +273,7 @@ export const Pending: Story = {
     await userEvent.click(busy);
     await expect(args.onSelect).not.toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('radio', {name: '09:30, pending'}));
-    await expect(calls(args.onSelect)).toEqual([[slots[1]!.start]]);
+    await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };
 
@@ -342,6 +342,38 @@ export const PendingOnlyFreeTime: Story = {
     await userEvent.tab();
     for (const key of ['{ArrowRight}', '{ArrowLeft}', '{Home}', '{End}', ' ', '{Enter}']) await userEvent.keyboard(key);
     await expect(canvas.getByRole('radio', {name: '09:00, pending'})).toHaveFocus();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+/** A pending time that is not chosen yet asks for nothing either, by press, key or arrow. */
+export const PendingNotChosen: Story = {
+  args: {slots: [{start: at('09:00')}, {start: at('10:00'), pending: true}], onSelect: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    const busy = canvas.getByRole('radio', {name: '10:00, pending'});
+    await expect(busy).toHaveFocus();
+    await userEvent.keyboard(' {Enter}');
+    await userEvent.click(busy);
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await expect(busy).toHaveAttribute('aria-checked', 'false');
+  },
+};
+/** A time held for this user may arrive as `available: false`: pending wins, so it is not taken and offers no taken action. */
+export const PendingHeld: Story = {
+  args: {slots: [{start: at('09:00'), available: false, pending: true}, {start: at('10:00')}], selected: at('09:00'), onSelect: fn(), onPressTaken: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    const held = canvas.getByRole('radio', {name: '09:00, pending'});
+    await expect(held).toHaveAttribute('aria-checked', 'true');
+    await expect(held).not.toHaveAttribute('aria-disabled');
+    await expect(canvas.queryByRole('button')).toBeNull();
+    await expect(canvas.queryByText('Nothing free')).toBeNull();
+    await expect(getComputedStyle(canvas.getByText('09:00')).textDecorationLine).toBe('none');
+    await userEvent.tab();
+    await expect(held).toHaveFocus();
+    await userEvent.keyboard(' {Enter}');
+    await userEvent.click(held);
+    await expect(args.onPressTaken).not.toHaveBeenCalled();
     await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };

@@ -23,12 +23,14 @@ after the times and still inside the one radio group. A part with no slots at al
 
 **Taken times.** With `onPressTaken` a taken time is a button instead of a disabled radio: the arrows reach it, Space,
 Enter or a press call `onPressTaken(start)`, and it is never shown or announced as chosen. Its name ends with
-`labels.taken` and `labels.takenAction`. A part of the day with nothing free then shows its times under the
+`labels.taken` and `labels.takenAction` (default "notify me"; set it to
+what your app does). A part of the day with nothing free then shows its times under the
 `labels.none` line.
 
 **Pending.** Set `pending: true` on a slot while the server is holding it. A pulsing bar is laid over the slot (nothing
 moves), and the time is announced as `labels.pending` and `aria-busy`. Neither a press nor the arrows call `onSelect`
-again for the pending, chosen time.
+for a pending time, chosen or not. Pending wins over `available: false`: a slot the server already holds for this user is
+not shown or announced as taken, and never calls `onPressTaken`.
 
 **Costly choices.** When choosing reserves something, pass `selectionMode="manual"`: arrows only move focus, and Space,
 Enter or a press selects. The default, `follow`, selects as the arrows move, as radios do.

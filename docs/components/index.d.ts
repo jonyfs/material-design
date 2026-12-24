@@ -2241,7 +2241,7 @@ export declare function TextField(props: TextFieldProps): import('react').JSX.El
 export interface TimeSlot {
   start: string;
   available?: boolean;
-  /** The choice is on its way to the server: the time shows a pulsing bar and is announced as pending and busy. */
+  /** The choice is on its way to the server: a pulsing bar, announced as pending and busy, and pressing it does nothing. It wins over `available: false`. */
   pending?: boolean;
 }
 export type DayPart = 'morning' | 'afternoon' | 'evening';
