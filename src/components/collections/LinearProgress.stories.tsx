@@ -2,7 +2,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, within} from 'storybook/test';
 import {Animated} from '../../rn';
 import {countAnimated, sampleApart, wait} from '../../testing/motionProbe';
-import {REDUCED_SEGMENT_OPACITY} from './linearProgressTokens.js';
+import {expectSoftPulse} from '../../testing/pulseProbe';
+import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
 import {LinearProgress} from './LinearProgress';
 
 const meta = {
@@ -38,7 +39,7 @@ const parts = (canvas: HTMLElement) => {
   return {track, bar: track.firstElementChild as HTMLElement};
 };
 
-/* The Motion toolbar global forces the shared `useReducedMotion` on: no sweep. The bar is a centred segment at a measured opacity (3:1 against the track),
+/* The Motion toolbar global forces the shared `useReducedMotion` on: no sweep. The bar is a centred segment that fades and never drops under 3:1 against the track,
    not a bar parked at the left edge, so indeterminate loading never looks partly done. */
 export const ReducedMotion: Story = {
   args: {indeterminate: true},
@@ -54,7 +55,7 @@ export const ReducedMotion: Story = {
     const r = bar.getBoundingClientRect();
     await expect(Math.abs((r.left - t.left) - (t.right - r.right))).toBeLessThan(1.5);
     await expect(r.width).toBeLessThan(t.width * 0.6);
-    await expect(getComputedStyle(bar).opacity).toBe(String(REDUCED_SEGMENT_OPACITY));
+    await expectSoftPulse(bar, REDUCED_PULSE_FLOOR);
   },
 };
 

@@ -11,6 +11,7 @@ import {useOverlayMotion} from '../useOverlayMotion';
 import {useDismissOnBack} from '../useDismissOnBack';
 import {leavingProps} from './leavingList';
 import {showRow} from './showRow';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * A text field that suggests as you type — the WAI-ARIA combobox pattern on top of `TextField`.
@@ -46,6 +47,8 @@ export interface AutocompleteProps {
   /** Replaces the built-in filter, e.g. for a server-side search. Receives the query, returns options. */
   filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
   emptyText?: string;
+  /** Spoken count of suggestions. Default "1 suggestion", "2 suggestions"; pass a translation. */
+  countText?: (count: number) => string;
   /** Name of the clear button. Default "Clear". */
   clearLabel?: string;
   supporting?: string;
@@ -71,11 +74,13 @@ export function defaultFilter(q: string, options: AutocompleteOption[]) {
   return starts.concat(contains);
 }
 
+const defaultCountText = (n: number) => n + (n === 1 ? ' suggestion' : ' suggestions');
+
 let uid = 0;
 
 export function Autocomplete({
   label, value = '', options = [], onChangeText, onSelect, freeSolo = true, minChars = 1, maxResults = 8,
-  filter = defaultFilter, emptyText = 'No matches', clearLabel = 'Clear', supporting, error, errorText, disabled, variant = 'outlined', style,
+  filter = defaultFilter, emptyText = 'No matches', countText = defaultCountText, clearLabel = 'Clear', supporting, error, errorText, disabled, variant = 'outlined', style,
 }: AutocompleteProps) {
   const {colors, typescale, elevation, shape} = useTheme();
   /* A 24dp clear icon in a 56dp field: 12dp above and below reach 48dp inside the field; 4dp a side keeps off the input. */
@@ -99,6 +104,9 @@ export function Autocomplete({
   const last = React.useRef({results, query: value, hi});
   if (showList) last.current = {results, query: value, hi};
   const shown = last.current;
+  /* What a screen reader hears as the list changes. iOS has no live regions: useAnnounce speaks the same text there. */
+  const said = showList ? (results.length ? countText(results.length) : emptyText) : '';
+  useAnnounce(said);
 
   React.useEffect(() => { setHi(-1); }, [value]);
   const blurTimer = React.useRef<any>(null);
@@ -246,7 +254,7 @@ export function Autocomplete({
       {/* The result count is announced politely, because a sighted user sees the list grow and shrink
           while a screen-reader user otherwise gets no signal that typing changed anything. */}
       <Text accessibilityLiveRegion="polite" style={styles.sr}>
-        {showList ? (results.length ? results.length + (results.length === 1 ? ' suggestion' : ' suggestions') : emptyText) : ''}
+        {said}
       </Text>
     </View>
   );

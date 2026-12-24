@@ -10,6 +10,8 @@ export interface AutocompleteProps {
   maxResults?: number;
   filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
   emptyText?: string;
+  /** Spoken count of suggestions. Default "1 suggestion", "2 suggestions"; pass a translation. */
+  countText?: (count: number) => string;
   supporting?: string;
   error?: boolean;
   errorText?: string;

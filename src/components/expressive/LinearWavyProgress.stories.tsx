@@ -2,6 +2,8 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {sampleApart} from '../../testing/motionProbe';
+import {expectNoPulse, expectSoftPulse} from '../../testing/pulseProbe';
+import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
 import {LinearWavyProgress, CircularWavyProgress} from './LinearWavyProgress';
 
 const meta = {
@@ -38,6 +40,27 @@ export const ReducedMotion: Story = {
     const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
     await expect(a).not.toBe('');
     await expect(a).toBe(b);
+    /* The active segment sits inside the track, where it can be seen. */
+    const clip = canvasElement.querySelector('clipPath rect')!;
+    const x = Number(clip.getAttribute('x')), w = Number(clip.getAttribute('width'));
+    await expect(x).toBeGreaterThan(0);
+    await expect(x + w).toBeLessThan(280);
+    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!, REDUCED_PULSE_FLOOR);
+  },
+};
+
+export const ReducedCircular: Story = {
+  render: () => <CircularWavyProgress />,
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!, REDUCED_PULSE_FLOOR);
+  },
+};
+
+export const ReducedDeterminateHoldsStill: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    await expectNoPulse(canvasElement.querySelector('[role="progressbar"]')!);
   },
 };
 
@@ -48,5 +71,7 @@ export const ScrollsUnderFullMotion: Story = {
   play: async ({canvasElement}) => {
     const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
     await expect(a).not.toBe(b);
+    /* The fade belongs to reduced motion only. */
+    await expectNoPulse(canvasElement.querySelector('[role="progressbar"]')!);
   },
 };

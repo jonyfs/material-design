@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated, Easing, View} from '../../rn';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
@@ -46,6 +46,9 @@ const meta = {
     readOnly: {control: 'boolean'},
     sidebar: {control: 'boolean'},
     fab: {control: 'boolean'},
+    views: {control: 'check', options: ['day', 'days', 'week', 'workweek', 'month', 'year', 'list', 'timeline']},
+    showEventDetails: {control: 'boolean'},
+    searchable: {control: 'boolean'},
     weekStart: {control: 'select', options: [0, 1]},
     onEventClick: {action: 'eventClick'},
     onViewChange: {action: 'viewChange'},
@@ -128,6 +131,45 @@ const narrow = (Story: React.ComponentType) => (
   <View style={{width: 320, height: '100vh'} as never}><Story /></View>
 );
 
+/* ── #369: the empty-slot target sits beside the events, never around them ─────────────────────── */
+/* react-native-web writes `aria-disabled` on a disabled Pressable, so an event inside one is announced as unavailable.
+   `[tabindex]` catches the slot target itself in either mode: a Pressable has one even when it has no role. */
+const nestingProblems = (root: HTMLElement, targets: HTMLElement[]) => targets
+  .filter((el) => el.parentElement?.closest('[aria-disabled="true"], [role="button"], button, [tabindex]'))
+  .map((el) => `${el.getAttribute('aria-label')} is nested in a pressable or disabled ancestor`);
+const gridTargets = (root: HTMLElement, names: string[]) => [
+  ...[...root.querySelectorAll<HTMLElement>('[role="button"][aria-label]')].filter((n) => names.some((name) => (n.getAttribute('aria-label') ?? '').startsWith(name))),
+  ...root.querySelectorAll<HTMLElement>('[role="button"][aria-label^="+"]'),
+];
+const unnestedPlay = (names: string[], folded = false): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => {
+    /* the first paint uses the window width; judge only the narrow layout, three days */
+    if (folded) expect(canvasElement.querySelectorAll('[role="button"][aria-label*=", Open "]:not([aria-label^="+"])')).toHaveLength(3);
+    for (const name of names) expect(gridTargets(canvasElement, [name]).some((n) => (n.getAttribute('aria-label') ?? '').startsWith(name))).toBe(true);
+    if (folded) expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeTruthy();
+  }, {timeout: 5000});
+  await expect(nestingProblems(canvasElement, gridTargets(canvasElement, names))).toEqual([]);
+};
+/* 8 events at one hour of a 400dp week: one is drawn, the rest fold into a "+N" button */
+const foldedDay: CalendarEvent[] = [...events, ...Array.from({length: 8}, (_, i) => ({id: `f${i}`, title: `Booking ${i + 1}`, start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work'}))];
+const narrowFrame = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+/* 400dp shows three days from the anchor date */
+const weekNames = ['Launch call', 'Booking'];
+const roomArgs = {defaultView: 'timeline' as const, resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))};
+
+export const EventsNotNested: Story = {args: {events: foldedDay}, decorators: [narrowFrame], play: unnestedPlay(weekNames, true)};
+export const ReadOnlyEventsNotNested: Story = {args: {events: foldedDay, readOnly: true}, decorators: [narrowFrame], play: unnestedPlay(weekNames, true)};
+export const TimelineEventsNotNested: Story = {args: roomArgs, play: unnestedPlay(['Launch call'])};
+export const ReadOnlyTimelineEventsNotNested: Story = {args: {...roomArgs, readOnly: true}, play: unnestedPlay(['Launch call'])};
+/** The `c` key still opens quick add when the grid is not read-only. */
+export const QuickAddByKey: Story = {
+  play: async ({canvasElement}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')))).focus();
+    await userEvent.keyboard('c');
+    await within(canvasElement).findByRole('dialog');
+  },
+};
+
 /** Long titles wrap inside their block and the toolbar title keeps its own space. */
 export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('phone')};
 /** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
@@ -152,6 +194,107 @@ export const FabStateLayers: Story = {
 };
 /** No create control (`fab={false}`): the empty state does not point at one. */
 export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('phone')};
+/* ── #370, #373, #375: what an app can take away from the toolbar and the events ──────────────── */
+const radios = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="radio"]')].map((r) => `${r.getAttribute('aria-label')}${r.getAttribute('aria-checked') === 'true' ? ' *' : ''}`);
+const radiosAre = (root: HTMLElement, expected: string[]) => waitFor(() => expect(radios(root)).toEqual(expected));
+const periodTitle = (root: HTMLElement) => within(root).getAllByRole('heading')[0]!.getAttribute('aria-label');
+/* the agenda row names the time first */
+const launchCall = (root: HTMLElement) => waitFor(() => buttonLabelled(root, (l) => l.includes('Launch call')));
+const expandedFrame = (Story: React.ComponentType) => <View style={{width: 900} as never}><Story /></View>;
+const compactWide = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+
+/** `views` limits the picker and the keyboard shortcuts. A view that is not listed (here the default `week`) shows the first one. */
+export const LimitedViews: Story = {
+  args: {views: ['month', 'day'], onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    await radiosAre(canvasElement, ['Month *', 'Day']);
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    buttonLabelled(canvasElement, (l) => l.startsWith('Today')).focus();
+    await userEvent.keyboard('wyl');
+    await radiosAre(canvasElement, ['Month *', 'Day']);
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('d');
+    await radiosAre(canvasElement, ['Month', 'Day *']);
+  },
+};
+/** Without a day view, a press on a month day only moves the date: it does not jump to a view the app left out. */
+export const LimitedViewsOpenDay: Story = {
+  args: {views: ['month', 'year'], defaultView: 'month', sidebar: false, onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.includes('Friday, November 13')))).click();
+    await waitFor(() => expect(args.onDateChange).toHaveBeenCalledWith('2026-11-13'));
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+  },
+};
+/** One view leaves nothing to pick, so there is no picker. */
+export const SingleView: Story = {
+  args: {views: ['month']},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(periodTitle(canvasElement)).toBe('November 2026'));
+    await expect(within(canvasElement).queryByRole('radiogroup')).toBeNull();
+  },
+};
+/** A phone hides the week and work week it cannot draw, and checks the three days it draws in their place. */
+export const CompactViewPicker: Story = {
+  decorators: [compactWide],
+  play: async ({canvasElement}) => radiosAre(canvasElement, ['Day', '3 days *', 'Month', 'Year', 'List']),
+};
+/** A week-only choice keeps the three-day grid on a phone, and hands `week` back to the app. */
+export const CompactWeekOnly: Story = {
+  args: {views: ['week', 'month'], onViewChange: fn()},
+  decorators: [compactWide],
+  play: async ({canvasElement, args}) => {
+    await radiosAre(canvasElement, ['3 days *', 'Month']);
+    buttonLabelled(canvasElement, (l) => l === 'Month', 'radio').click();
+    await radiosAre(canvasElement, ['3 days', 'Month *']);
+    buttonLabelled(canvasElement, (l) => l === '3 days', 'radio').click();
+    await radiosAre(canvasElement, ['3 days *', 'Month']);
+    await expect(args.onViewChange).toHaveBeenLastCalledWith('week');
+  },
+};
+
+/* a press, Enter and Space each open an event once; with the sheet off nothing else happens */
+const detailsOffPlay = (find: (root: HTMLElement) => Promise<HTMLElement>): Story['play'] => async ({canvasElement, args}) => {
+  await find(canvasElement);
+  await pause(400); /* the first layout pass can rebuild the chips: take the event once it is stable */
+  const ev = await find(canvasElement);
+  await userEvent.click(ev);
+  await expect(args.onEventClick).toHaveBeenCalledTimes(1);
+  ev.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect(args.onEventClick).toHaveBeenCalledTimes(2);
+  await userEvent.keyboard(' ');
+  await expect(args.onEventClick).toHaveBeenCalledTimes(3);
+  await expect(within(canvasElement).queryByRole('dialog')).toBeNull();
+  await expect(within(canvasElement).getByRole('button', {name: 'New event'})).toBeInTheDocument();
+};
+const detailsOff = {showEventDetails: false, onEventClick: fn()};
+export const NoDetailsSheetWeek: Story = {args: detailsOff, play: detailsOffPlay(launchCall)};
+export const NoDetailsSheetMonth: Story = {args: {...detailsOff, defaultView: 'month', height: 900, sidebar: false}, play: detailsOffPlay(launchCall)};
+export const NoDetailsSheetList: Story = {args: {...detailsOff, defaultView: 'list'}, play: detailsOffPlay(launchCall)};
+export const NoDetailsSheetResources: Story = {
+  args: {...detailsOff, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: detailsOffPlay(launchCall),
+};
+export const NoDetailsSheetAllDay: Story = {
+  args: {...detailsOff, defaultDate: '2026-11-16'},
+  play: detailsOffPlay((root) => waitFor(() => buttonLabelled(root, (l) => l.startsWith('Company offsite')))),
+};
+
+/** `searchable={false}` removes the search button, and `/` opens nothing. */
+export const NotSearchable: Story = {
+  args: {searchable: false},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await launchCall(canvasElement)).focus();
+    await userEvent.keyboard('/');
+    await expect(c.queryByRole('textbox')).toBeNull();
+    await expect(c.queryByRole('button', {name: 'Search events'})).toBeNull();
+  },
+};
+
 /** Dark mode: text takes its color from the theme. */
 export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('phone'), globals: {mode: 'dark', viewport: {value: 'mobile1', isRotated: false}}};
 /** Empty state: says what is missing and what to do next. */
@@ -309,7 +452,7 @@ export const TimelineRtlTapCreates: Story = {
     const c = within(canvasElement);
     const track = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')))).parentElement!;
     /* 9:06 sits 9.1 hours from the row's right edge under RTL (14:54 if the tap were read left to right) */
-    await clickAt(track, 1 - 9.1 / 24);
+    await clickAt(track.firstElementChild as HTMLElement, 1 - 9.1 / 24);
     const dialog = await c.findByRole('dialog');
     await expect(dialog.textContent).toMatch(/9:00\sAM/);
   },
