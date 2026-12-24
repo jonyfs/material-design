@@ -22,6 +22,9 @@ All notable changes are listed here. The format follows
 - Barber Suite data engine (`src/apps/barbershop`, no UI yet): the flagship sample app's model and data for six invented barbershop tenants (classic, urban, premium, family, beard specialist cooperative, unisex studio) in six currencies and time zones. `model.js` (status machine with `done -> cancelled` illegal, integer minor-unit money, DST-safe local-day buckets through `Intl`), `tenants.js`, a deterministic seeded `generate.js` (about 15.8k appointments, 900 clients, 25 barbers in the default 6 months back and 3 ahead window from the fixed 2026-06-15 anchor; a `large` window of 12 back and 1500 clients; lazy per tenant) and pure `queries.js` (availability with buffers, holds and chair contention, conflicts, cancellation fees, price chain, KPIs, MRR and past due, CRM segments, payout and commission-estimate reconciliation, waitlist matching, agendas). 87 `node:test` cases: the 17 integrity invariants over every tenant plus hand-computed fixtures. Commission rows are labelled an estimate. See `docs/barber-suite.md`.
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
+### Changed
+- Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
+
 ### Fixed
 - `ServiceSelect` (#405): a price with cents is no longer rounded to a whole number in the row or in the total.
 - Calendar (#369): events are no longer inside the empty-slot target of their day column or resource row, so a `readOnly` calendar no longer announces them as unavailable.
