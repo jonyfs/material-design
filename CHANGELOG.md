@@ -28,6 +28,7 @@ All notable changes are listed here. The format follows
 - Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
 
 ### Fixed
+- Reduced motion and server rendering (#407): a server-rendered page no longer fails to hydrate (React error 418) for a visitor who prefers reduced motion. `useReducedMotion()` answers `false` while hydrating and then renders again with the real preference; client-only mounts read it from the first render. On device the last `AccessibilityInfo` answer is cached, and a forced `globalThis.__mdReducedMotion` is no longer overwritten by the device's answer. Native behaviour is not device-verified.
 - `ServiceSelect` (#405): a price with cents is no longer rounded to a whole number in the row or in the total.
 - Calendar (#369): events are no longer inside the empty-slot target of their day column or resource row, so a `readOnly` calendar no longer announces them as unavailable.
 - SwipeableRow: running an action on the web moves focus to the More button when focus would stay on the action hidden behind the row, so a keyboard user does not lose their place (a mouse click moves it too, with no ring). Focus that `onPress` moved itself stays.
