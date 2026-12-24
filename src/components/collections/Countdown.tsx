@@ -3,7 +3,7 @@ import {View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {LinearProgress} from './LinearProgress';
-import {remainingAnnouncement, elapsedAnnouncement, elapsedMark, countdownLive, elapsedClock, validStart, type CountdownLabels} from './timeCopy';
+import {remainingAnnouncement, elapsedMark, countdownLive, countdownLabels, elapsedClock, validStart, type CountdownLabels} from './timeCopy';
 
 /**
  * Time running out — a slot held while the client finishes booking, an offer, a code's validity.
@@ -33,7 +33,7 @@ export interface CountdownProps {
   announceAt?: number[];
   announce?: (secondsLeft: number) => string;
   warnBelow?: number;
-  /** Words for the live region. Default `{timeUp: 'Time is up'}`. */
+  /** Spoken words. Default `{timeUp: 'Time is up', timeLeft: 'Time left', elapsed: (m) => 'm minutes elapsed'}`. */
   labels?: Partial<CountdownLabels>;
   onExpired?: () => void;
   icon?: string | null;
@@ -50,6 +50,7 @@ export function Countdown({
   onExpired, now: clock = Date.now, style,
 }: CountdownProps) {
   const {colors, typescale} = useTheme();
+  const L = countdownLabels(labels);
   const countUp = endsAt === undefined && since !== undefined;
   const target = countUp ? since : endsAt;
   const warned = React.useRef(false);
@@ -66,7 +67,7 @@ export function Countdown({
   const left = end - now;
   const secs = Math.max(0, Math.ceil(left / 1000));
   React.useEffect(() => { if (!countUp && left <= 0 && !fired.current) { fired.current = true; onExpired?.(); } }, [left <= 0]);
-  if (countUp) return <CountUp start={end} now={now} format={format} icon={icon} style={style} />;
+  if (countUp) return <CountUp start={end} now={now} format={format} icon={icon} elapsed={L.elapsed} style={style} />;
   const warn = secs <= warnBelow;
   /* The live text is the LAST threshold crossed, so it changes exactly once per mark. */
   const mark = [...announceAt].sort((a, b) => a - b).find((m) => secs <= m);
@@ -79,7 +80,7 @@ export function Countdown({
           {format(mmss(left))}
         </Text>
       </View>
-      {duration ? <LinearProgress value={Math.max(0, Math.min(1, left / duration))} accessibilityLabel="Time left" /> : null}
+      {duration ? <LinearProgress value={Math.max(0, Math.min(1, left / duration))} accessibilityLabel={L.timeLeft} /> : null}
       <Text accessibilityLiveRegion="polite" style={styles.sr}>{live}</Text>
     </View>
   );
@@ -87,10 +88,10 @@ export function Countdown({
 
 /* Rendered by `Countdown since`. A separate component so the countdown's hooks run in the same order
    whichever mode is used (the early return above sits after every hook the countdown needs). */
-function CountUp({start, now, format, icon, style}: {start: number; now: number; format: (t: string) => string; icon: string | null; style?: object | undefined}) {
+function CountUp({start, now, format, icon, elapsed, style}: {start: number; now: number; format: (t: string) => string; icon: string | null; elapsed: CountdownLabels['elapsed']; style?: object | undefined}) {
   const {colors, typescale} = useTheme();
   const minutes = validStart(start) ? Math.max(0, Math.floor((now - start) / 60000)) : 0;
-  const live = minutes > 0 ? elapsedAnnouncement(minutes) : '';
+  const live = minutes > 0 ? elapsed(minutes) : '';
   return (
     <View style={[styles.root, style]}>
       <View style={styles.row}>
@@ -108,13 +109,15 @@ export interface ElapsedTimerProps {
   format?: (minutes: number) => string;
   /** Minutes between announcements. */
   announceEvery?: number;
+  /** Spoken words. Default `{elapsed: (m) => 'm minutes elapsed'}`. */
+  labels?: Partial<Pick<CountdownLabels, 'elapsed'>>;
   /** Clock in epoch ms. Defaults to `Date.now`. Inject a fixed one in tests and stories. */
   now?: () => number;
   style?: object;
 }
 
 /** Time elapsed — a client in the chair. Shows whole minutes, ticks every 30s, announces every N minutes. */
-export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery = 5, now: clock = Date.now, style}: ElapsedTimerProps) {
+export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery = 5, labels, now: clock = Date.now, style}: ElapsedTimerProps) {
   const {colors, typescale} = useTheme();
   const start = typeof since === 'number' ? since : Date.parse(since);
   const [now, setNow] = React.useState(() => clock());
@@ -126,10 +129,11 @@ export function ElapsedTimer({since, format = (m) => m + ' min', announceEvery =
      elapsed"). The region exists empty first, so the later text is a change that screen readers speak. */
   const [live, setLive] = React.useState('');
   const lastMark = React.useRef(spoken);
+  const {elapsed} = countdownLabels(labels);
   React.useEffect(() => {
     if (lastMark.current === spoken) return;
     lastMark.current = spoken;
-    setLive(elapsedAnnouncement(spoken));
+    setLive(elapsed(spoken));
     const id = setTimeout(() => setLive(''), 4000);
     return () => clearTimeout(id);
   }, [spoken]);
