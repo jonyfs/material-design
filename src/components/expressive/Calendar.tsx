@@ -666,11 +666,13 @@ export function Calendar(props: CalendarProps) {
   /* motion: a short slide in the direction of travel, none when motion is reduced */
   const slide = React.useRef(new Animated.Value(0)).current;
   const fade = React.useRef(new Animated.Value(1)).current;
-  /* Only a change moves: a mount has nothing to come from, and hydration does not know the preference yet. */
-  const shown = React.useRef({effView, date});
+  /* Only a change moves: a mount has nothing to come from, and hydration does not know the preference yet. A layout that
+     only redraws the same view (a week as three days) is not a change either. */
+  const shown = React.useRef({view, effView, date});
   React.useEffect(() => {
-    if (shown.current.effView === effView && shown.current.date === date) return;
-    shown.current = {effView, date};
+    const from = shown.current;
+    shown.current = {view, effView, date};
+    if (from.date === date && (from.effView === effView || from.view === view)) return;
     if (still) { slide.setValue(0); fade.setValue(1); return; }
     slide.setValue(dir * (rtl ? -24 : 24)); fade.setValue(dir ? 0.4 : 0.6);
     const native = Platform.OS !== 'web';
@@ -678,7 +680,7 @@ export function Calendar(props: CalendarProps) {
       Animated.timing(slide, {toValue: 0, duration: theme.motion?.duration?.medium2 ?? 300, easing: ARRIVE, useNativeDriver: native}),
       Animated.timing(fade, {toValue: 1, duration: theme.motion?.duration?.medium2 ?? 300, easing: ARRIVE, useNativeDriver: native}),
     ]).start();
-  }, [effView, date]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, effView, date]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Reduced motion turned on while a change is still moving: put it to rest. */
   React.useEffect(() => {
     if (still) { slide.setValue(0); fade.setValue(1); }

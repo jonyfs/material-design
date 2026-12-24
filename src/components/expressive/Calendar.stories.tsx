@@ -861,5 +861,29 @@ export const FadesOnChangeNotOnMount: Story = {
     /* Let it finish: the accessibility check reads the page at rest. */
     release();
     await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+    /* So does another view. */
+    await userEvent.click(canvas.getByRole('radio', {name: /month/i}));
+    await waitFor(() => expect(transitions).toBe(2));
+    await expect(await viewOpacity(canvasElement)).toBe('0.6');
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
+
+/* #407: the first layout can change what a week is drawn as (the whole week on a window-sized first guess, three days
+   once a narrow container is measured). Nobody asked for another view, so it starts no transition. */
+export const NoFadeWhenLayoutSettles: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false, defaultView: 'week'},
+  decorators: framed(400),
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    /* A window wide enough for a week, or there is no change to settle. */
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(600);
+    await canvas.findByRole('radio', {name: /days/i});
+    await pause(300);
+    await expect(transitions).toBe(0);
+    await expect(await viewOpacity(canvasElement)).toBe('1');
   },
 };
