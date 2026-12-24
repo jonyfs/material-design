@@ -24,6 +24,7 @@ All notable changes are listed here. The format follows
 ### Fixed
 - Calendar (#369): events are no longer inside the empty-slot target of their day column or resource row, so a `readOnly` calendar no longer announces them as unavailable.
 - SwipeableRow: running an action on the web moves focus to the More button when focus would stay on the action hidden behind the row, so a keyboard user does not lose their place (a mouse click moves it too, with no ring). Focus that `onPress` moved itself stays.
+- `NavigationBar`, `WideNavigationRail`, `ShortNavigationBar`, `ExpressiveNavBar` and the rich `Tooltip` take `accessibilityLabel`, so a screen with two navigation landmarks can name them. The last three stories on the accessibility gate's pending list pass. The POS Menu screen names its category bar too.
 - Autocomplete: iOS speaks the number of suggestions and "No matches" as the list changes (it has no live regions), and the new `countText` prop replaces the spoken count.
 - AppointmentCard (#374): below 360dp the card stacks time, client, services, staff, status and price, instead of squeezing them to nothing.
 - Switch: the thumb travels 20dp, as in Material and Compose, so it sits as far from the end when on as when off (it stopped 2dp short).

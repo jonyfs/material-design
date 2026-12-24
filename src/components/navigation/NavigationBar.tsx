@@ -25,6 +25,8 @@ export interface NavigationBarProps {
   destinations?: NavDestination[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -37,7 +39,7 @@ const styles = StyleSheet.create({
   pill: {width: 64, height: 32, alignItems: 'center', justifyContent: 'center'},
 });
 
-export function NavigationBar({destinations = [], activeKey, onChange, style}: NavigationBarProps) {
+export function NavigationBar({destinations = [], activeKey, onChange, style, accessibilityLabel}: NavigationBarProps) {
   const {colors, shape, typescale} = useTheme();
   const active = activeKey ?? destinations[0]?.key;
   /* Roving focus: one Tab stop for the bar, Left and Right (mirrored in RTL) move between destinations, Home and
@@ -48,7 +50,7 @@ export function NavigationBar({destinations = [], activeKey, onChange, style}: N
   });
 
   return (
-    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
+    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} accessibilityLabel={accessibilityLabel} style={[styles.bar, {backgroundColor: colors.surfaceContainer}, style]}>
       {destinations.map((d, i) => {
         const on = d.key === active;
         const r = roving(i);

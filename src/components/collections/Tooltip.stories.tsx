@@ -362,3 +362,11 @@ export const LeavingIsInert: Story = {
     }
   },
 };
+
+/** A rich tooltip with no subhead takes its name from `accessibilityLabel`. */
+export const NamedWithoutSubhead: Story = {
+  args: {variant: 'rich', open: true, subhead: undefined, accessibilityLabel: 'Sales tax', children: 'Tax is calculated on the net total.'},
+  play: async ({canvasElement}) => {
+    await expect(canvasElement.querySelector('[role="dialog"]')).toHaveAccessibleName('Sales tax');
+  },
+};

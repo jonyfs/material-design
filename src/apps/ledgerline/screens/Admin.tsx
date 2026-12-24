@@ -43,7 +43,7 @@ export function Admin() {
   const [tab, setTab] = useTab('admin', 'ledger');
   return (
     <Page screen="admin" note>
-      <ExpressiveNavBar destinations={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />
+      <ExpressiveNavBar accessibilityLabel="Admin sections" destinations={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />
       {tab === 'ledger' ? <Loads id="ledger"><Ledger /></Loads> : tab === 'reports' ? <Loads id="reports" skeletonHeight={220}><Reports /></Loads> : tab === 'close' ? <Close /> : tab === 'users' ? <Users /> : <Settings />}
     </Page>
   );

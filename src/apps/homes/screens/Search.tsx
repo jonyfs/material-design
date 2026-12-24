@@ -37,7 +37,7 @@ export function Search() {
             <Select label="Sort by" value={s.sort} options={[{label: 'Price, low to high', value: 'price-asc'}, {label: 'Price, high to low', value: 'price-desc'}, {label: 'Most bedrooms', value: 'beds-desc'}, {label: 'Largest', value: 'sqft-desc'}]} onChange={(v) => set({sort: v})} />
           </View>
         </Row>
-        <ShortNavigationBar activeKey={s.view} onChange={(k) => set({view: k})} items={[{key: 'list', label: 'List', icon: <Icon name="view_list" />}, {key: 'chart', label: 'Price chart', icon: <Icon name="scatter_plot" />}]} />
+        <ShortNavigationBar accessibilityLabel="Result views" activeKey={s.view} onChange={(k) => set({view: k})} items={[{key: 'list', label: 'List', icon: <Icon name="view_list" />}, {key: 'chart', label: 'Price chart', icon: <Icon name="scatter_plot" />}]} />
         <SectionTitle>{`${countLabel(shown.length, 'home')} found`}</SectionTitle>
         {shown.length === 0 ? (
           <EmptyState compact variant="noResults" headline="No homes match" body="Widen the price range or remove a feature." action={{label: 'Reset filters', onPress: reset}} />

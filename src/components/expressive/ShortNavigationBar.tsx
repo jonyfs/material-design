@@ -20,6 +20,8 @@ export interface ShortNavigationBarProps {
   activeKey?: string;
   arrangement?: 'equal-weight' | 'centered';
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -49,14 +51,14 @@ const styles = StyleSheet.create({
   label: {flexShrink: 1},
 });
 
-export function ShortNavigationBar({items = [], activeKey, arrangement = 'equal-weight', onChange, style}: ShortNavigationBarProps) {
+export function ShortNavigationBar({items = [], activeKey, arrangement = 'equal-weight', onChange, style, accessibilityLabel}: ShortNavigationBarProps) {
   const {colors, typescale} = useTheme();
   const active = activeKey ?? items[0]?.key;
   /* Past four destinations the one-line form has no room for its labels at phone widths, whatever the
      padding. Tightening is the honest response — the alternative is a row of truncated words. */
   const tight = arrangement === 'equal-weight' && items.length > 3;
   return (
-    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={[styles.bar, {backgroundColor: colors.surfaceContainer, justifyContent: arrangement === 'centered' ? 'center' : 'flex-start'}, style]}>
+    <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} accessibilityLabel={accessibilityLabel} style={[styles.bar, {backgroundColor: colors.surfaceContainer, justifyContent: arrangement === 'centered' ? 'center' : 'flex-start'}, style]}>
       {items.map((it) => {
         const on = it.key === active;
         return (

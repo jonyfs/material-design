@@ -55,7 +55,7 @@ export function Ops() {
   const compact = useAppNav().layout.sizeClass === 'compact';
   return (
     <Page screen="ops">
-      {compact ? <HubTabs tabs={TABS.map((t) => ({key: t.key, label: t.label}))} active={tab} onChange={setTab} /> : <ShortNavigationBar items={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />}
+      {compact ? <HubTabs tabs={TABS.map((t) => ({key: t.key, label: t.label}))} active={tab} onChange={setTab} /> : <ShortNavigationBar accessibilityLabel="Operations sections" items={TABS.map((t) => ({key: t.key, label: t.label, icon: <Icon name={t.icon} />}))} activeKey={tab} onChange={setTab} />}
       {tab === 'inventory' ? <Stock /> : tab === 'orders' ? <Orders /> : tab === 'purchasing' ? <Purchasing /> : tab === 'suppliers' ? <Suppliers /> : <Sites />}
     </Page>
   );

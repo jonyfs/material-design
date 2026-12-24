@@ -175,3 +175,11 @@ export const ExpandedBadge: Story = {
     await expect(within(inbox).getByText('3')).toBeVisible();
   },
 };
+
+/** `accessibilityLabel` names the landmark, so two navigation landmarks on a screen can be told apart. */
+export const Named: Story = {
+  args: {accessibilityLabel: 'Sections'},
+  play: async ({canvasElement}) => {
+    await expect(canvasElement.querySelector('[role="navigation"]')).toHaveAccessibleName('Sections');
+  },
+};
