@@ -6,9 +6,8 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {asIOS} from '../../testing/asIOS';
-import {findStateLayers} from '../../testing/expectStateLayer';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 
 const meta = {
