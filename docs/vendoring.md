@@ -68,6 +68,22 @@ cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendor
 Every copied component and theme file passes these flags: the `KNOWN_FAILING` allowlist (issue #99) is empty.
 If your app turns these flags on and a file you copied fails, report it.
 
+## Lint rules
+
+This repository runs no ESLint and CI does not check any lint rule. Two React Compiler rules of
+`eslint-plugin-react-hooks` (checked by hand with 7.1.1), `react-hooks/set-state-in-effect` and
+`react-hooks/static-components`, have this state in the copied files:
+
+- `StateLayer.jsx`, `forms/SelectionMark.tsx`, `useMotionValue.ts` and `buttons/useFabTravel.ts` pass both.
+  `useFabTravel.ts` does so with one inline exemption, with its reason: it measures a second layout before paint.
+- These still fail `set-state-in-effect`: `a11y.ts`, `components/useOverlayMotion.ts`, `collections/SnackbarHost`,
+  `expressive/Calendar`, `expressive/DatePicker`, `expressive/LinearWavyProgress`, `expressive/TimePicker`,
+  `forms/Autocomplete`, `forms/MaskedField`, `futurist/DataReadout`, `navigation/AppBarRow` and
+  `navigation/CommandPalette`. Exempt the ones you copy.
+
+The copied files carry `eslint-disable` comments for `react-hooks` rules, so register the plugin where you lint
+them: ESLint reports a directive for a rule it does not know as an error.
+
 ## Checking it
 
 ```bash

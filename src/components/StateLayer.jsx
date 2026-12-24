@@ -34,8 +34,14 @@ const radiiOf = (cs) => clipRadii([cs.borderTopLeftRadius, cs.borderTopRightRadi
 /** `radius` plus `by`, for a number and for an Animated node alike. A percentage string cannot grow and stays as it is. */
 const plus = (by) => (r) => (typeof r === 'number' ? r + by : typeof r === 'object' ? Animated.add(r, by) : r);
 
-/** An Animated.View only when a radius is an Animated node: a number renders the plain View it always did. */
-const boxFor = (corners) => (Object.values(corners).some((r) => typeof r === 'object') ? Animated.View : View);
+/**
+ * An Animated.View only when a radius in `radii` is an Animated node: a number renders the plain View it always did.
+ * It picks between two elements, not between two components held in a variable, which React Compiler lint rejects.
+ * The other props, `ref` among them (React 19), go to the view.
+ */
+function Box({radii, ...props}) {
+  return Object.values(radii).some((r) => typeof r === 'object') ? <Animated.View {...props} /> : <View {...props} />;
+}
 
 /**
  * Conservative on purpose. The outward ring is trusted only when nothing between the host and the root could clip or distort it:
@@ -175,19 +181,19 @@ function FocusRing({colors, radius, corners, gap = false}) {
   const e = band ? RING_WIDTH : RING_EXTENT;
   const pos = (o) => inset ? {top: 0, right: 0, bottom: 0, left: 0} : {top: -(o + bt), right: -(o + br), bottom: -(o + bb), left: -(o + bl)};
   const ringCorners = cornerStyle(radius, corners, inset ? undefined : plus(e));
-  const Ring = boxFor(ringCorners);
   const bandCorners = cornerStyle(radius, corners, plus(e + GAP_WIDTH));
-  const Band = boxFor(bandCorners);
   return (
     <>
       {band ? (
-        <Band
+        <Box
+          radii={bandCorners}
           pointerEvents="none"
           {...{dataSet: {focusGap: look.surface}}}
           style={{position: 'absolute', ...pos(e + GAP_WIDTH), borderWidth: GAP_WIDTH, borderColor: look.surface, ...bandCorners}}
         />
       ) : null}
-      <Ring
+      <Box
+        radii={ringCorners}
         ref={ref}
         pointerEvents="none"
         {...{dataSet: {focusRing: look.mode}}}
@@ -236,9 +242,9 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, corner
   /* Corners in `style` shape the layer, so the ring follows them too. */
   const uneven = corners || style ? StyleSheet.flatten([style, corners]) : undefined;
   const shape = cornerStyle(radius, uneven);
-  const Layer = boxFor(shape);
   const layer = opacity ? (
-    <Layer
+    <Box
+      radii={shape}
       pointerEvents="none"
       style={[
         StyleSheet.absoluteFill,
