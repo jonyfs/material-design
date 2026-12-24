@@ -9,6 +9,7 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 import {holdExit} from '../../testing/holdExit';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectRowInView} from '../../testing/expectRowInView';
+import {asIOS} from '../../testing/asIOS';
 import {Dialog} from '../collections/Dialog';
 
 const options = [
@@ -561,5 +562,27 @@ export const PointerAtRestKeepsHighlight: Story = {
     await highlighted('Apple 7');
     enter('Apple 6', 51); // the pointer moved
     await highlighted('Apple 6');
+  },
+};
+
+/** iOS has no live regions, so the count and "No matches" are spoken through `AccessibilityInfo`. */
+export const SaysCountOnIOS: Story = {
+  play: async ({canvasElement}) => {
+    const input = within(canvasElement).getByRole('combobox');
+    await asIOS(async (said) => {
+      await userEvent.type(input, 'ap');
+      await waitFor(() => expect(said.at(-1)).toBe('2 suggestions'));
+      await userEvent.type(input, 'zz');
+      await waitFor(() => expect(said.at(-1)).toBe('No matches'));
+    });
+  },
+};
+
+/** `countText` replaces the spoken count, for a translation. */
+export const TranslatedCount: Story = {
+  args: {countText: (n: number) => `${n} matching fruits`},
+  play: async ({canvasElement}) => {
+    await userEvent.type(within(canvasElement).getByRole('combobox'), 'ap');
+    await waitFor(() => expect(within(canvasElement).getByText('2 matching fruits')).toBeInTheDocument());
   },
 };
