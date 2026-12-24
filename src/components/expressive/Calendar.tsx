@@ -673,6 +673,10 @@ export function Calendar(props: CalendarProps) {
       Animated.timing(fade, {toValue: 1, duration: theme.motion?.duration?.medium2 ?? 300, easing: ARRIVE, useNativeDriver: native}),
     ]).start();
   }, [effView, date]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Hydration answers "full motion" first, so that run may have started a fade: put it to rest. */
+  React.useEffect(() => {
+    if (still) { slide.setValue(0); fade.setValue(1); }
+  }, [still, slide, fade]);
 
   /* keyboard shortcuts on the web (react-native-web forwards onKeyDown); the inputs own their keys */
   const todayBtn = React.useRef<Focusable>(null);

@@ -7,6 +7,7 @@ import {expectStateLayers} from '../../testing/expectStateLayer';
 import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
+import {hydrate} from '../../testing/hydrate';
 import type {CalendarEvent} from './Calendar';
 
 const events: CalendarEvent[] = [
@@ -715,6 +716,28 @@ export const PeriodChangeEasing: Story = {
       for (const c of configs) for (const t of [0.2, 0.5, 0.8]) await expect(c.easing?.(t)).toBeCloseTo(curve(t), 5);
     } finally {
       animated.timing = original;
+    }
+  },
+};
+
+/* #407: hydration renders with "full motion" first, so the fade the first effect starts must be put to rest. The
+   animation is held, so the main view keeps whatever opacity the component leaves it with. */
+export const HydratedUnderReducedMotion: Story = {
+  tags: ['!autodocs'],
+  beforeEach: () => {
+    const real = Animated.parallel;
+    Animated.parallel = (() => ({start: () => {}, stop: () => {}, reset: () => {}})) as typeof Animated.parallel;
+    return () => { Animated.parallel = real; };
+  },
+  play: async ({args}) => {
+    const page = await hydrate(<Calendar {...args} />, true);
+    try {
+      const faded = () => Array.from(page.container.querySelectorAll<HTMLElement>('[style*="opacity"]'))
+        .filter((el) => el.style.transform.includes('translateX') && el.style.opacity !== '1');
+      await waitFor(() => expect(faded()).toHaveLength(0));
+      await expect(page.errors).toEqual([]);
+    } finally {
+      page.unmount();
     }
   },
 };
