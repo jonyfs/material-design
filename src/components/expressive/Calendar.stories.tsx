@@ -881,7 +881,9 @@ export const NoFadeWhenLayoutSettles: Story = {
   play: async ({canvas, canvasElement}) => {
     /* A window wide enough for a week, or there is no change to settle. */
     await expect(window.innerWidth).toBeGreaterThanOrEqual(600);
-    await canvas.findByRole('radio', {name: /days/i});
+    const threeDays = await canvas.findByRole('radio', {name: /days/i});
+    /* Checked means the container was measured: the radio itself is there at any width. */
+    await waitFor(() => expect(threeDays).toBeChecked());
     await pause(300);
     await expect(transitions).toBe(0);
     await expect(await viewOpacity(canvasElement)).toBe('1');
