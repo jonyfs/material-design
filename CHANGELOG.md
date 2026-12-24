@@ -26,6 +26,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Changed
+- State layers (#353): the `AppBarWithSearch` pill, rich `Tooltip` actions, input `Chip` remove buttons, pressable `Grade` rows and sortable headers, and the interactive `NeonCard` show the shared hover, keyboard focus ring and pressed layer. A focused `Select` draws the outlined field's 3dp outline. Native behaviour is not device-verified.
 - Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
 
 ### Fixed
@@ -98,6 +99,7 @@ All notable changes are listed here. The format follows
 - TimeSlotPicker, StaffPicker, ServiceSelect, WeekStrip, AppointmentCard: the shared `StateLayer` (hover, keyboard focus with the themed ring, pressed) on every pressable; AppointmentCard's own 0.12 press tint is gone. TimeSlotPicker is now one radio group (new `labels.group`, default "Start time") with one Tab stop and arrow keys across the morning, afternoon and evening groups, instead of three radio groups whose every time was a Tab stop, and a free time is outlined with `outline` (at least 3:1) instead of `outlineVariant`. StaffPicker returns Tab to the current choice, and an unavailable person no longer takes the group's only Tab stop. DatePicker draws its glyphs with `Icon`, so they no longer render as words on device (not device-verified). DatePicker and TimePicker read their corners from `useTheme().shape`. (#353, #357)
 - Sample app copy (#360): counts of one read in the singular ("1 bedroom", "1 shipment needs attention"); one shared `countLabel` in `src/apps/_shared` replaces five per-app plural helpers.
 - `Countdown` and `ElapsedTimer` (#406): the progress bar name "Time left" and the "N minutes elapsed" announcement can be replaced with `labels.timeLeft` and `labels.elapsed`, and `Countdown.d.ts` now lists `since`, `labels` and `now`.
+- Calendar (#353): event blocks, all-day and resource bars, the "+N" and month chips, agenda rows, sidebar calendar toggles, sheet buttons and Undo show the shared state layer, with hover and a keyboard focus ring. Native behaviour is not device-verified.
 
 ### Changed
 - **BottomSheet `variant="standard"`** (#356): it now fills and clips to its container, as the modal one does, so its 92% cap applies. Give it a parent as tall as the screen; a parent as tall as its own content now cuts it. Presses beside the sheet still reach the content behind.

@@ -5,6 +5,8 @@ import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Tooltip — plain and rich.
@@ -236,7 +238,10 @@ export function Tooltip({
               accessibilityRole="button"
               accessibilityLabel={a.label}
               style={[styles.actionHit, {borderRadius: shape.extraSmall}]}>
-              <Text style={[typescale.labelLarge, {color: colors.primary}]}>{a.label}</Text>
+              {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={colors.primary} radius={shape.extraSmall} pressed={pressed} hovered={hovered} focused={focused} />
+                <Text style={[typescale.labelLarge, {color: colors.primary}]}>{a.label}</Text>
+              </>)}
             </Pressable>
           ))}
         </View>

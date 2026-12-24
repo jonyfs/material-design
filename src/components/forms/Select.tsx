@@ -71,12 +71,13 @@ export function Select({
   const corner = {borderRadius: shape.extraSmall};
   const [open, setOpen] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
   const fieldBox = React.useRef<any>(null);
   const trigger = React.useRef<any>(null);
   const notchBg = useParentBackground(fieldBox, labelBackground == null, colors.surface);
   /* Same M3 state colours as TextField, disabled included (outline at on-surface 12%, text 38%) —
      replacing the whole-field 38% fade. */
-  const tone = fieldTones(colors, {focused: open, hovered: hovered && !open, error, disabled, outlined: true});
+  const tone = fieldTones(colors, {focused: open || focused, hovered: hovered && !open && !focused, error, disabled, outlined: true});
   const values = options.map((o) => o.value);
   /* One selected row even when two options share the value (selectKeys.ts). */
   const selIdx = selectedIndex(values, value);
@@ -151,6 +152,8 @@ export function Select({
         aria-expanded={open}
         aria-controls={open ? uid : undefined}
         aria-haspopup="listbox"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
         style={[styles.field, corner]}>
@@ -158,7 +161,7 @@ export function Select({
             (1dp, 3dp while open) so the value does not move, and the label notches into it. It used to
             float INSIDE the box, which made a select and an outlined text field in one form look like
             two different systems. */}
-        <View pointerEvents="none" style={[styles.stroke, corner, {borderWidth: open ? 3 : 1,
+        <View pointerEvents="none" style={[styles.stroke, corner, {borderWidth: open || focused ? 3 : 1,
           borderColor: tone.line}]} />
         {label ? (
           <Text

@@ -159,3 +159,17 @@ export const ThemeShapeAndState: Story = {
     await expect(layers.some((cs) => cs.opacity === '0.5')).toBe(true);
   },
 };
+
+/** Web: the remove button of an input chip shows hover, keyboard focus with the ring, and pressed, whether or not the chip itself can be pressed (light and dark). */
+export const RemoveStateLayers: Story = {
+  render: () => (
+    <View style={{padding: 16, gap: 16, alignItems: 'flex-start'}}>
+      <Chip variant="input" label="Ana" onPress={() => {}} onClose={() => {}} />
+      <Chip variant="input" label="Bruno" onClose={() => {}} />
+    </View>
+  ),
+  play: async ({canvas}) => {
+    for (const name of [/remove ana/i, /remove bruno/i]) await expectStateLayers(await canvas.findByRole('button', {name}));
+  },
+};
+export const RemoveStateLayersDark: Story = {...RemoveStateLayers, globals: {mode: 'dark'}};
