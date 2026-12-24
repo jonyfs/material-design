@@ -161,3 +161,12 @@ export const OpensAtMaximum: Story = {
     await expect(status(canvasElement)).toHaveTextContent('');
   },
 };
+
+/** A label passed as `undefined`, as an app with a missing translation does, keeps the English default. */
+export const UndefinedLabel: Story = {
+  args: {services: withCents, currency: 'EUR', labels: {from: undefined, count: undefined}},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('checkbox', {name: /Haircut/})).toHaveAccessibleName('Haircut, 1h 15min, from €45.50');
+    await expect(canvas.getByText('1 service · 1h 15min')).toBeVisible();
+  },
+};

@@ -17,8 +17,8 @@ Prices keep the currency's own decimals. They are dropped only when every price 
 `formatPrice`, `formatDuration` and `labels` (`from`, `count`, `maxReached`) replace all the built-in
 wording.
 
-A service with `disabled: true` shows `disabledReason` and cannot be toggled; if it is already chosen it
-stays chosen. `max` limits a multiple selection: at the limit the other rows are disabled and the limit is
+A service with `disabled: true` shows `disabledReason` and cannot be toggled; with `multiple` an already
+chosen one stays chosen, and a single choice moves to whichever other row is picked. `max` limits a multiple selection: at the limit the other rows are disabled and the limit is
 announced, and chosen rows can still be removed.
 
 ```tsx

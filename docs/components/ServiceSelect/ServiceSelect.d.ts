@@ -1,5 +1,5 @@
 export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string;
-  /** The row cannot be toggled. A chosen one stays chosen. */
+  /** The row cannot be toggled. With `multiple`, a chosen one stays chosen; a single choice moves to the row picked instead. */
   disabled?: boolean;
   /** Why, shown under the row and spoken with it. */
   disabledReason?: string;

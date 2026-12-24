@@ -23,7 +23,7 @@ import {useAnnounce} from '../navigation/useAnnounce';
  * every price in the list is whole.
  */
 export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string;
-  /** The row cannot be toggled. A chosen one stays chosen. */
+  /** The row cannot be toggled. With `multiple`, a chosen one stays chosen; a single choice moves to the row picked instead. */
   disabled?: boolean;
   /** Why, shown under the row and spoken with it. */
   disabledReason?: string;
@@ -61,7 +61,11 @@ const LABELS: Required<ServiceSelectLabels> = {
 
 export function ServiceSelect({services = [], selected = [], onChange, multiple = true, currency = 'BRL', locale, showTotal = true, formatPrice, formatDuration: duration = formatDuration, labels, max, style}: ServiceSelectProps) {
   const {colors, typescale, shape, state} = useTheme();
-  const L = {...LABELS, ...labels};
+  const L: Required<ServiceSelectLabels> = {
+    from: labels?.from ?? LABELS.from,
+    count: labels?.count ?? LABELS.count,
+    maxReached: labels?.maxReached ?? LABELS.maxReached,
+  };
   const whole = services.every((s) => Number.isInteger(s.price ?? 0));
   const money = React.useMemo(() => new Intl.NumberFormat(locale, {style: 'currency', currency, ...(whole ? {minimumFractionDigits: 0, maximumFractionDigits: 0} : null)}), [locale, currency, whole]);
   const amount = formatPrice ?? ((n: number) => money.format(n));
