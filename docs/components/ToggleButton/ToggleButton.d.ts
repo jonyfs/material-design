@@ -8,6 +8,8 @@ export interface ToggleButtonProps {
   shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
+  /** Names the button to a ButtonGroup with a `selectionMode`, which then owns `selected`. */
+  value?: string;
   accessibilityLabel?: string;
   style?: object;
 }

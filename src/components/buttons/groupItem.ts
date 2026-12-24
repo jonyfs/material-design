@@ -9,6 +9,16 @@ export type GroupItem = {
   /** In a connected group: whether this button is the first or the last of its line. */
   joined: {start: boolean; end: boolean} | null;
   onLayout?: (e: LayoutChangeEvent) => void;
+  /** In a group with a `selectionMode`: what the button with this `value` shows and does. */
+  choose?: (value: string) => GroupChoice;
+};
+
+export type GroupChoice = {
+  checked: boolean;
+  role: 'radio' | 'checkbox';
+  press: () => void;
+  /** Web keyboard: Space, and in single selection the one Tab stop and the arrow keys. */
+  focusProps: object;
 };
 
 export const GroupItemContext = React.createContext<GroupItem | null>(null);

@@ -59,8 +59,9 @@ export interface IconButtonProps {
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
-  /** Visual size in dp. The touch target is extended to 48dp with hitSlop regardless. */
-  size?: number;
+  /** A size name (32, 40, 56, 96 or 136dp, with 20, 24, 24, 32 or 40dp icons) or any number of dp. 40 by default.
+   *  The touch target is extended to 48dp with hitSlop regardless. */
+  size?: number | 'xs' | 's' | 'm' | 'l' | 'xl';
   onPress?: () => void;
   /** Required — RN announces nothing for an unlabelled icon button. */
   accessibilityLabel: string;
@@ -1500,6 +1501,13 @@ export interface ButtonGroupProps {
   connected?: boolean;
   /** For every Button and ToggleButton in the group that names no `size` of its own. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** Makes the ToggleButtons with a `value` one choice: one of them (`single`) or any number (`multiple`). */
+  selectionMode?: 'single' | 'multiple';
+  /** The `value`s that are on. */
+  selected?: string[];
+  onChange?: (selected: string[]) => void;
+  /** Accessible name of the group, read when `selectionMode` is set. */
+  accessibilityLabel?: string;
   children?: React.ReactNode;
   style?: object;
 }
@@ -1816,6 +1824,8 @@ export interface ToggleButtonProps {
   shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
+  /** Names the button to a ButtonGroup with a `selectionMode`, which then owns `selected`. */
+  value?: string;
   accessibilityLabel?: string;
   style?: object;
 }

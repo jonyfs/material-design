@@ -20,7 +20,7 @@ const meta = {
     variant: {control: 'select', options: ['standard', 'filled', 'tonal', 'outlined']},
     disabled: {control: 'boolean'},
     selected: {control: 'boolean'},
-    size: {control: 'number'},
+    size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl', 40]},
   },
 } satisfies Meta<typeof IconButton>;
 
@@ -173,5 +173,27 @@ export const DeviceTarget200: Story = {
     await expect(await reach(40)).toEqual({top: 28, bottom: 28, left: 4, right: 4});
     await expect(await reach(48)).toEqual({top: 24, bottom: 24, left: 4, right: 4});
     await expect(await reach(64)).toEqual({top: 16, bottom: 16, left: 4, right: 4});
+  },
+};
+
+/** The Button family's containers (32, 40, 56, 96 and 136dp) with M3's icon button icons. A number still sets any other size. */
+export const TokenSizes: Story = {
+  decorators: [atScale(1)],
+  render: (args) => (
+    <View style={{gap: 24, alignItems: 'flex-start'}}>
+      {(['xs', 's', 'm', 'l', 'xl'] as const).map((size) => (
+        <IconButton key={size} {...args} variant="tonal" size={size} accessibilityLabel={size} icon={<Icon name="favorite" />} />
+      ))}
+      <IconButton {...args} variant="tonal" size={48} accessibilityLabel="48" />
+    </View>
+  ),
+  play: async ({canvas}) => {
+    const want = {xs: [32, 20], s: [40, 24], m: [56, 24], l: [96, 32], xl: [136, 40], '48': [48, 29]};
+    for (const [name, [box, icon]] of Object.entries(want)) {
+      const button = await canvas.findByRole('button', {name});
+      const glyph = button.querySelector('[dir="auto"]')!;
+      await expect([button.offsetWidth, button.offsetHeight, parseFloat(getComputedStyle(glyph).fontSize)], name).toEqual([box, box, icon]);
+    }
+    expectHitTarget(canvas.getByRole('button', {name: 'xs'}), {height: 48, width: 48});
   },
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, waitFor} from 'storybook/test';
+import {expect, fn, waitFor} from 'storybook/test';
 import {View} from '../../rn';
 import {radiiOf, whilePressed} from '../../testing/buttonShape';
 import {ButtonGroup} from './ButtonGroup';
@@ -18,7 +18,11 @@ const meta = {
   tags: ['autodocs'],
   component: ButtonGroup,
   args: {connected: false},
-  argTypes: {connected: {control: 'boolean'}, size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']}},
+  argTypes: {
+    connected: {control: 'boolean'}, size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},
+    /* The buttons of these stories have no `value`, so selection controls would change nothing. The selection stories turn them on. */
+    selectionMode: {control: false}, selected: {control: false}, onChange: {control: false}, accessibilityLabel: {control: false},
+  },
   render: (args) => (
     <ButtonGroup {...args}>
       <Button variant="tonal">Day</Button>
@@ -211,3 +215,95 @@ export const DialogInsideAnItem: Story = inAnItem('dialog');
 export const SideSheetInsideAnItem: Story = inAnItem('side sheet');
 export const BottomSheetInsideAnItem: Story = inAnItem('bottom sheet');
 export const TooltipInsideAnItem: Story = inAnItem('tooltip');
+
+const Selectable: NonNullable<Story['render']> = (args) => {
+  const [selected, setSelected] = React.useState<string[]>(args.selected ?? []);
+  const given = (args.selected ?? []).join();
+  React.useEffect(() => { setSelected(args.selected ?? []); }, [given, args.selectionMode]);
+  return (
+    <ButtonGroup {...args} selected={selected} onChange={(next) => { setSelected(next); args.onChange?.(next); }}>
+      <ToggleButton variant="tonal" value="day">Day</ToggleButton>
+      <ToggleButton variant="tonal" value="week" disabled>Week</ToggleButton>
+      <View><ToggleButton variant="tonal" value="month">Month</ToggleButton></View>
+      <ToggleButton variant="tonal" value="year">Year</ToggleButton>
+    </ButtonGroup>
+  );
+};
+
+const selectionControls: Story['argTypes'] = {
+  selectionMode: {control: 'inline-radio', options: ['single', 'multiple']},
+  selected: {control: 'check', options: ['day', 'week', 'month', 'year']},
+};
+
+/** One at a time: a radio group with one Tab stop, where the arrow keys move and select, past a disabled button. */
+export const SingleSelect: Story = {
+  args: {connected: true, size: 's', selectionMode: 'single', selected: ['month'], accessibilityLabel: 'Range', onChange: fn()},
+  argTypes: selectionControls,
+  render: Selectable,
+  play: async ({args, canvas, userEvent}) => {
+    await expect(canvas.getByRole('radiogroup', {name: 'Range'})).toBeInTheDocument();
+    const radio = (name: string) => canvas.getByRole('radio', {name});
+    const checked = async (name: string) => {
+      for (const other of ['Day', 'Week', 'Month', 'Year']) {
+        await expect(radio(other), other).toHaveAttribute('aria-checked', String(other === name));
+        await expect(radio(other)).not.toHaveAttribute('aria-pressed');
+      }
+    };
+    await checked('Month');
+    await userEvent.tab();
+    await expect(radio('Month')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radio('Year')).toHaveFocus();
+    await checked('Year');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radio('Day')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radio('Month'), 'the disabled button is skipped').toHaveFocus();
+    await userEvent.click(radio('Month'));
+    await checked('Month');
+    await expect(args.onChange).toHaveBeenLastCalledWith(['month']);
+    await userEvent.click(radio('Day'));
+    await checked('Day');
+    await userEvent.tab();
+    await userEvent.tab({shift: true});
+    await expect(radio('Day'), 'Tab comes back to the checked button').toHaveFocus();
+    await userEvent.tab();
+    await expect(document.activeElement?.getAttribute('role'), 'one Tab stop').not.toBe('radio');
+  },
+};
+
+/** Nothing selected yet: the first button that is not disabled takes the Tab stop. */
+export const SingleSelectEmpty: Story = {
+  args: {connected: true, selectionMode: 'single', selected: [], accessibilityLabel: 'Range'},
+  argTypes: selectionControls,
+  render: Selectable,
+  play: async ({canvas, userEvent}) => {
+    await userEvent.tab();
+    await expect(canvas.getByRole('radio', {name: 'Day'})).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(canvas.getByRole('radio', {name: 'Day'})).toHaveAttribute('aria-checked', 'true');
+  },
+};
+
+/** Any number at once: checkboxes, each with its own Tab stop, toggled by click, Enter or Space. */
+export const MultipleSelect: Story = {
+  args: {connected: true, size: 's', selectionMode: 'multiple', selected: ['day'], accessibilityLabel: 'Ranges', onChange: fn()},
+  argTypes: selectionControls,
+  render: Selectable,
+  play: async ({args, canvas, userEvent}) => {
+    await expect(canvas.getByRole('group', {name: 'Ranges'})).toBeInTheDocument();
+    const box = (name: string) => canvas.getByRole('checkbox', {name});
+    await expect(box('Day')).toHaveAttribute('aria-checked', 'true');
+    await userEvent.tab();
+    await expect(box('Day')).toHaveFocus();
+    await userEvent.tab();
+    await expect(box('Month')).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(box('Month')).toHaveAttribute('aria-checked', 'true');
+    await expect(args.onChange).toHaveBeenLastCalledWith(['day', 'month']);
+    await userEvent.keyboard('{Enter}');
+    await expect(box('Month')).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(box('Day'));
+    await expect(args.onChange).toHaveBeenLastCalledWith([]);
+  },
+};
