@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `WeekStrip` (#403): a day takes `caption`, `availability: 'none' | 'unknown'` and, when closed, `selectable`; `labels` replaces the status words and `layout="fit"` shares the width between the days. The scrolling strip now brings the chosen day into view on mount and when `selected` changes (native right to left and font scaling not device-verified).
 - `ServiceSelect` (#405): `formatPrice`, `formatDuration` and `labels` replace the built-in wording, a service takes `disabled` and `disabledReason`, and `max` limits the number of chosen services.
 - Calendar (#370, #373, #375): `views` limits the view picker and its keyboard shortcuts, `showEventDetails={false}` turns off the built-in details sheet, and `searchable={false}` removes search. Phones no longer show Week and Work week options that did nothing; they offer "3 days" instead.
 - Accessibility gate (#359): every story fails on an axe violation, except the ones named in `.storybook/a11y-gate.json`. New stories are gated by default and the list may only shrink.

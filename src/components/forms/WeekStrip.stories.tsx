@@ -270,6 +270,7 @@ const fortnight: WeekStripDay[] = Array.from({length: 14}, (_, i) => ({date: `20
 /** The strip in a 272dp frame with a button that chooses the first day, to move `selected` from outside. */
 const Chooser = (args: React.ComponentProps<typeof WeekStrip>) => {
   const [selected, setSelected] = React.useState(args.selected);
+  React.useEffect(() => setSelected(args.selected), [args.selected]);
   return (
     <View style={{width: 272}}>
       <WeekStrip {...args} selected={selected} onSelect={setSelected} />
