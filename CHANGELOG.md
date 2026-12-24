@@ -30,6 +30,7 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 - `SwipeableRow` (#353): a row is at least 48dp tall, and in short rows the action label keeps to one line, so the inset keyboard ring is whole and clear of the icon and label. Native behaviour is not device-verified.
+- Reduced motion before hydration (#407): `Calendar` slides and fades only when the view or period changes, no longer on mount or when the first layout redraws a week as three days, and server HTML of `LoadingIndicator` fades instead of turning when the OS asks for reduced motion. `__mdReducedMotion` takes over once React has hydrated.
 - Reduced motion and server rendering (#407): a server-rendered page no longer fails to hydrate (React error 418) for a visitor who prefers reduced motion. `useReducedMotion()` answers `false` while hydrating and then renders again with the real preference; client-only mounts read it from the first render. On device the last `AccessibilityInfo` answer is cached, and a forced `globalThis.__mdReducedMotion` is no longer overwritten by the device's answer. Native behaviour is not device-verified.
 - `ServiceSelect` (#405): a price with cents is no longer rounded to a whole number in the row or in the total.
 - Calendar (#369): events are no longer inside the empty-slot target of their day column or resource row, so a `readOnly` calendar no longer announces them as unavailable.
