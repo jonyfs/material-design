@@ -18,6 +18,16 @@ La accesibilidad forma parte de la definición de terminado de cada componente.
 - Los helpers de foco en modales y roving focus están en `src/a11y.ts`. Solo actúan en la web, porque
   en el dispositivo la plataforma ya se encarga.
 
+Hay dos casos en los que la preferencia se lee tarde, o no se lee, y puede verse movimiento aunque se haya
+pedido reducirlo:
+
+- **En el dispositivo**, `AccessibilityInfo` responde de forma asíncrona, así que el primer montaje de una
+  sesión de la aplicación, antes de la respuesta, se trata como movimiento permitido. No verificado en un
+  dispositivo.
+- **Las animaciones CSS del HTML generado en el servidor** se ejecutan antes de que React haya leído nada y
+  no ven `globalThis.__mdReducedMotion`. Ahí `LoadingIndicator` sigue el ajuste del sistema operativo, pero
+  un valor forzado con esa variable global solo se aplica después de la hidratación.
+
 ## Comprobar en Storybook
 
 El addon de accesibilidad se ejecuta en cada story y muestra el resultado en el panel Accessibility. Solo ve
@@ -25,7 +35,7 @@ la combinación que está en pantalla, así que recorre la barra de herramientas
 
 - **Theme**: los textos y los iconos se leen bien en las paletas de marca que uses, no solo en la baseline.
 - **Mode**: nada desaparece en modo oscuro. Fíjate en los bordes, los estados deshabilitados y las sombras,
-  que ahí apenas se ven.
+  que ahí apenas se ven. Revisa los dos modos a la vez con **Both**, que dibuja la historia en dos columnas.
 - **Contrast**: medium y high refuerzan textos y contornos, mientras que los contenedores conservan su color. Si
   un texto cuesta leer y nunca cambia, es probable que tenga el color fijo en el código.
 - **Variant**: la selección, los errores y los avisos de estado se siguen distinguiendo cuando cambia la paleta. En

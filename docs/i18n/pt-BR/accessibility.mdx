@@ -18,6 +18,15 @@ A acessibilidade faz parte da definição de pronto de todo componente.
 - Os helpers de foco em modais e foco itinerante (roving focus) ficam em `src/a11y.ts`. Eles atuam
   apenas na web, porque no dispositivo a plataforma já cuida disso.
 
+Há dois casos em que a preferência é lida tarde, ou não é lida, e pode aparecer movimento mesmo para quem
+pediu menos:
+
+- **No aparelho**, o `AccessibilityInfo` responde de forma assíncrona, então a primeira montagem de uma
+  sessão do app, antes da resposta, é tratada como movimento permitido. Não verificado em um aparelho.
+- **Animações CSS no HTML renderizado no servidor** rodam antes de o React ler qualquer coisa e não enxergam
+  `globalThis.__mdReducedMotion`. Ali o `LoadingIndicator` segue a configuração do sistema operacional, mas um
+  valor forçado por essa variável global só vale depois da hidratação.
+
 ## Verificando no Storybook
 
 O addon de acessibilidade roda em toda story e mostra o resultado no painel Accessibility. Ele só enxerga a
@@ -25,7 +34,7 @@ combinação que está na tela, então percorra a barra de ferramentas e verifiq
 
 - **Theme**: textos e ícones continuam legíveis nas paletas de marca que você usa, não só na baseline.
 - **Mode**: nada some no modo escuro. Repare nas bordas, nos estados desabilitados e nas sombras, que ali
-  quase não aparecem.
+  quase não aparecem. Confira os dois modos de uma vez com **Both**, que desenha a história em duas colunas.
 - **Contrast**: medium e high reforçam textos e contornos, enquanto os containers mantêm a cor. Um texto difícil
   de ler que nunca muda provavelmente tem a cor fixa no código.
 - **Variant**: os estados de seleção, erro e status continuam distinguíveis quando a paleta muda. Em

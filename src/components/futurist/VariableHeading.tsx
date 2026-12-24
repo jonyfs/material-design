@@ -1,6 +1,7 @@
 import React from 'react';
 import {Text, Animated, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {textFace} from '../../theme/typeface.js';
 
 /**
  * A display heading whose weight responds to interaction or to scroll position.
@@ -43,7 +44,8 @@ const styles = StyleSheet.create({
 });
 
 export function VariableHeading({children, trigger = 'press', axes, style}: VariableHeadingProps) {
-  const {colors, typescale} = useTheme();
+  const theme = useTheme();
+  const {colors, typescale} = theme;
   const web = Platform.OS === 'web';
   /* Reduced motion keeps the axis change but drops the 350 ms morph, as native already snaps. */
   const reduced = useReducedMotion();
@@ -83,6 +85,13 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
       }
     : {fontWeight: '400'};
 
+  /* A heading draws in the consumer's brand face. On the web the axes need Roboto Flex, so a `typescale`
+     entry passed as `style`, which carries that face, must not replace it. */
+  const brand = textFace(theme, 'brand', 'native').fontFamily;
+  const keepAxes = web && brand && (StyleSheet.flatten(style) as {fontFamily?: string} | undefined)?.fontFamily === brand
+    ? {fontFamily: axisStyle.fontFamily as string}
+    : null;
+
   /* The press pair is gated to NATIVE, mirroring the pointer pair's gate to web. `onPressIn`/
      `onPressOut` are Pressable props: RN's Text accepts them, but the web shim renders Text as a
      <span>, which drops them and warns "Unknown event handler property" twice per heading. Ungated
@@ -94,7 +103,7 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
       onPointerLeave={trigger === 'press' && web ? () => setActive(false) : undefined}
       onPressIn={trigger === 'press' && !web ? () => setActive(true) : undefined}
       onPressOut={trigger === 'press' && !web ? () => setActive(false) : undefined}
-      style={[styles.heading, {color: colors.onSurface}, axisStyle, style]}>
+      style={[styles.heading, {color: colors.onSurface}, !web && brand ? {fontFamily: brand} : null, axisStyle, style, keepAxes]}>
       {children}
     </Text>
   );
