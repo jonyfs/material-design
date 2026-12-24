@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor} from 'storybook/test';
+import {expect, fireEvent, fn, userEvent, waitFor} from 'storybook/test';
+import {state} from '../../theme/tokens.js';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ServiceSelect} from './ServiceSelect';
 
@@ -14,12 +15,12 @@ const meta = {
   title: 'Forms/ServiceSelect',
   tags: ['autodocs'],
   component: ServiceSelect,
-  args: {services, selected: ['cut'], multiple: true, currency: 'USD', locale: 'en-US', showTotal: true},
-  argTypes: {multiple: {control: 'boolean'}, showTotal: {control: 'boolean'}, currency: {control: 'select', options: ['USD', 'EUR', 'BRL']}},
+  args: {services, selected: ['cut'], multiple: true, currency: 'USD', locale: 'en-US', showTotal: true, onChange: fn()},
+  argTypes: {multiple: {control: 'boolean'}, showTotal: {control: 'boolean'}, currency: {control: 'select', options: ['USD', 'EUR', 'BRL']}, max: {control: {type: 'number', min: 1}}},
   render: (args) => {
     const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
     React.useEffect(() => setSel(args.selected ?? []), [args.selected]);
-    return <ServiceSelect {...args} selected={sel} onChange={setSel} />;
+    return <ServiceSelect {...args} selected={sel} onChange={(ids) => { setSel(ids); args.onChange?.(ids); }} />;
   },
 } satisfies Meta<typeof ServiceSelect>;
 
@@ -64,4 +65,108 @@ export const StateLayers: Story = {
 export const StateLayersSingleChoice: Story = {
   args: {multiple: false},
   play: async ({canvas}) => expectStateLayers(canvas.getByRole('radio', {name: /Manicure/})),
+};
+
+const withCents = [
+  {id: 'cut', name: 'Haircut', minutes: 75, price: 45.5, priceFrom: true},
+  {id: 'nails', name: 'Manicure', minutes: 30, price: 40},
+];
+
+/** A price with cents keeps the currency's own decimals, in every row, in the total and in the spoken name. */
+export const PricesWithCents: Story = {
+  args: {services: withCents, currency: 'EUR'},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('checkbox', {name: /Haircut/})).toHaveAccessibleName('Haircut, 1h 15min, from €45.50');
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAccessibleName('Manicure, 30 min, €40.00');
+    await expect(canvas.getAllByText('from €45.50')).toHaveLength(2);
+  },
+};
+
+/** When every price is whole the decimals are dropped, as before. */
+export const WholePrices: Story = {
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAccessibleName('Manicure, 30 min, $40');
+    await expect(canvas.queryByText(/\.00/)).toBeNull();
+  },
+};
+
+/** Every word the component writes can be replaced: price, duration, "from" and the service count. */
+export const CustomWording: Story = {
+  args: {
+    services: withCents,
+    formatPrice: (amount: number) => amount.toFixed(2) + ' credits',
+    formatDuration: (minutes: number) => minutes + ' minutes',
+    labels: {from: (price: string) => 'starting at ' + price, count: (n: number) => 'Chosen: ' + n},
+  },
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('checkbox', {name: /Haircut/})).toHaveAccessibleName('Haircut, 75 minutes, starting at 45.50 credits');
+    await expect(canvas.getByText('Chosen: 1 · 75 minutes')).toBeVisible();
+    await expect(canvas.getAllByText('starting at 45.50 credits')).toHaveLength(2);
+  },
+};
+
+const withDisabled = [
+  {id: 'cut', name: 'Haircut', minutes: 45, price: 60},
+  {id: 'color', name: 'Coloring', minutes: 120, price: 180, disabled: true, disabledReason: 'No colorist today'},
+];
+
+/** An unavailable service stays in the list with its reason and cannot be toggled by pointer, Space or Enter. */
+export const DisabledRow: Story = {
+  args: {services: withDisabled, selected: []},
+  play: async ({canvas, args}) => {
+    const row = canvas.getByRole('checkbox', {name: /Coloring/});
+    await expect(row).toHaveAttribute('aria-disabled', 'true');
+    await expect(row).toHaveAccessibleName('Coloring, 2h, $180, No colorist today');
+    fireEvent.click(row);
+    row.focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(row).toHaveAttribute('aria-checked', 'false');
+    /* Content takes the M3 disabled tone; the reason stays at full strength. */
+    await expect(Number(getComputedStyle(canvas.getByText('Coloring')).opacity)).toBeCloseTo(state.disabledContent);
+    for (let node: HTMLElement | null = canvas.getByText('No colorist today'); node && node !== row.parentElement; node = node.parentElement) {
+      await expect(getComputedStyle(node).opacity).toBe('1');
+    }
+  },
+};
+
+const status = (root: HTMLElement) => root.querySelector('[data-testid="service-select-status"]');
+
+/** At the limit the rows that are not chosen are disabled with the reason, announced, and a chosen row can be removed. */
+export const MaximumChoices: Story = {
+  args: {max: 2},
+  play: async ({canvas, canvasElement, args}) => {
+    await expect(status(canvasElement)).toHaveAttribute('aria-live', 'polite');
+    await expect(status(canvasElement)).toHaveTextContent('');
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2 reached'));
+    const blocked = canvas.getByRole('checkbox', {name: /Coloring/});
+    await expect(blocked).toHaveAttribute('aria-disabled', 'true');
+    await expect(blocked).toHaveAccessibleName('Coloring, 2h, from $180, Maximum of 2 reached');
+    fireEvent.click(blocked);
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Haircut/}));
+    await expect(args.onChange).toHaveBeenLastCalledWith(['nails']);
+    await expect(blocked).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};
+
+/** A list that opens already full says nothing: only reaching the limit is news. */
+export const OpensAtMaximum: Story = {
+  args: {max: 1, labels: {maxReached: (max: number) => 'Only ' + max + ' per visit'}},
+  play: async ({canvas, canvasElement}) => {
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAccessibleName('Manicure, 30 min, $40, Only 1 per visit');
+    await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};
+
+/** A label passed as `undefined`, as an app with a missing translation does, keeps the English default. */
+export const UndefinedLabel: Story = {
+  args: {services: withCents, currency: 'EUR', labels: {from: undefined, count: undefined}},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('checkbox', {name: /Haircut/})).toHaveAccessibleName('Haircut, 1h 15min, from €45.50');
+    await expect(canvas.getByText('1 service · 1h 15min')).toBeVisible();
+  },
 };

@@ -8,6 +8,7 @@ import {Icon} from '../core/Icon';
 import {spaceKeyHandler} from './space-key.js';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * Pick one or more services, with the duration and the price adding up as you go.
@@ -18,9 +19,21 @@ import type {PressState} from '../pressState';
  *
  * Prices go through `Intl.NumberFormat` with the shop's currency — never `"R$" + n` — and a service with
  * `priceFrom` reads "from R$ 40", because a starting price shown as a fixed one is how a shop ends up
- * arguing at the till.
+ * arguing at the till. For the same reason cents are never rounded away: decimals are dropped only when
+ * every price in the list is whole.
  */
-export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string; }
+export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string;
+  /** The row cannot be toggled. With `multiple`, a chosen one stays chosen; a single choice moves to the row picked instead. */
+  disabled?: boolean;
+  /** Why, shown under the row and spoken with it. */
+  disabledReason?: string;
+}
+/** Overrides for the built-in copy. Functions, because word order and plurals differ between languages. */
+export interface ServiceSelectLabels {
+  from?: (price: string) => string;
+  count?: (n: number) => string;
+  maxReached?: (max: number) => string;
+}
 export interface ServiceSelectProps {
   services: Service[];
   selected?: string[];
@@ -29,23 +42,58 @@ export interface ServiceSelectProps {
   currency?: string;
   locale?: string;
   showTotal?: boolean;
+  /** Default: Intl with the currency's own decimals, dropped only when every price is whole. */
+  formatPrice?: (amount: number) => string;
+  formatDuration?: (minutes: number) => string;
+  labels?: ServiceSelectLabels;
+  /** With `multiple`, rows that are not chosen are disabled once this many are. */
+  max?: number;
   style?: object;
 }
 
 export const formatDuration = (min: number) => (min < 60 ? min + ' min' : Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'min' : ''));
 
-export function ServiceSelect({services = [], selected = [], onChange, multiple = true, currency = 'BRL', locale, showTotal = true, style}: ServiceSelectProps) {
-  const {colors, typescale, shape} = useTheme();
-  const money = React.useMemo(() => new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 0}), [locale, currency]);
+const LABELS: Required<ServiceSelectLabels> = {
+  from: (price) => 'from ' + price,
+  count: (n) => n + (n === 1 ? ' service' : ' services'),
+  maxReached: (max) => 'Maximum of ' + max + ' reached',
+};
+
+export function ServiceSelect({services = [], selected = [], onChange, multiple = true, currency = 'BRL', locale, showTotal = true, formatPrice, formatDuration: duration = formatDuration, labels, max, style}: ServiceSelectProps) {
+  const {colors, typescale, shape, state} = useTheme();
+  const L: Required<ServiceSelectLabels> = {
+    from: labels?.from ?? LABELS.from,
+    count: labels?.count ?? LABELS.count,
+    maxReached: labels?.maxReached ?? LABELS.maxReached,
+  };
+  const whole = services.every((s) => Number.isInteger(s.price ?? 0));
+  const money = React.useMemo(() => new Intl.NumberFormat(locale, {style: 'currency', currency, ...(whole ? {minimumFractionDigits: 0, maximumFractionDigits: 0} : null)}), [locale, currency, whole]);
+  const amount = formatPrice ?? ((n: number) => money.format(n));
+  const priceText = (n: number, startsAt?: boolean) => (startsAt ? L.from(amount(n)) : amount(n));
+  const picked = services.filter((s) => selected.includes(s.id));
+  const atMax = multiple && max != null && picked.length >= max;
+  /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
+  const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
+  /* Spoken when the limit is reached, not when the list opens already there. */
+  const wasAtMax = React.useRef(atMax);
+  const [said, setSaid] = React.useState('');
+  React.useEffect(() => {
+    if (atMax === wasAtMax.current) return;
+    wasAtMax.current = atMax;
+    setSaid(atMax && max != null ? L.maxReached(max) : '');
+    // Only crossing the limit is news: `labels` is often a new object on every render.
+  }, [atMax]);
+  useAnnounce(said);
   const toggle = (id: string) => {
+    const s = services.find((x) => x.id === id);
+    if (!s || blocked(s)) return;
     const on = selected.includes(id);
     onChange?.(multiple ? (on ? selected.filter((x) => x !== id) : [...selected, id]) : (on ? [] : [id]));
   };
-  const picked = services.filter((s) => selected.includes(s.id));
   const mins = picked.reduce((a, s) => a + s.minutes, 0);
   const total = picked.reduce((a, s) => a + (s.price || 0), 0);
   const from = picked.some((s) => s.priceFrom);
-  const totalText = (from ? 'from ' : '') + money.format(total);
+  const totalText = priceText(total, from);
   return (
     <View style={style}>
       {/* Checkboxes go in a group (a list would need listitems), radios in a radiogroup. 'group' is in RN's `Role`
@@ -53,37 +101,46 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
       <View accessibilityRole={(multiple ? 'group' : 'radiogroup') as Role as AccessibilityRole} style={styles.list}>
         {services.map((s) => {
           const on = selected.includes(s.id);
-          const price = s.price != null ? (s.priceFrom ? 'from ' : '') + money.format(s.price) : '';
+          const price = s.price != null ? priceText(s.price, s.priceFrom) : '';
+          const off = blocked(s);
+          const reason = !off ? undefined : s.disabled ? s.disabledReason : L.maxReached(max!);
+          /* Disabled is the M3 tone, not a faded row (#210): content is on-surface at 38%, each node faded once, so
+             the reason stays readable. */
+          const fade = off ? {opacity: state.disabledContent} : null;
+          const tone = (chosen: string, rest: string) => (off ? colors.onSurface : on ? chosen : rest);
           return (
             <Pressable
               key={s.id}
+              disabled={off}
               onPress={() => toggle(s.id)}
               accessibilityRole={multiple ? 'checkbox' : 'radio'}
-              accessibilityState={{checked: on}}
-              {...webProps(webAria({checked: on}))}
-              {...({onKeyDown: spaceKeyHandler(() => toggle(s.id))} as object)}
-              accessibilityLabel={[s.name, formatDuration(s.minutes), price].filter(Boolean).join(', ')}
-              style={[styles.row, {borderRadius: shape.medium, backgroundColor: on ? colors.secondaryContainer : colors.surfaceContainerLow}]}>
+              accessibilityState={{checked: on, disabled: off}}
+              {...webProps(webAria({checked: on, disabled: off || undefined}))}
+              {...(off ? null : ({onKeyDown: spaceKeyHandler(() => toggle(s.id))} as object))}
+              accessibilityLabel={[s.name, duration(s.minutes), price, reason].filter(Boolean).join(', ')}
+              style={[styles.row, {borderRadius: shape.medium, backgroundColor: on && !off ? colors.secondaryContainer : colors.surfaceContainerLow}]}>
               {({pressed, hovered, focused}: PressState) => (<>
-              <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={focused} />
-              <View style={[styles.box, {borderRadius: multiple ? 4 : 12, borderColor: on ? colors.primary : colors.outline, backgroundColor: on ? colors.primary : 'transparent'}]}>
-                {on ? <Icon name="check" size={16} color={colors.onPrimary} /> : null}
+              {off ? null : <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={focused} />}
+              <View style={[styles.box, {borderRadius: multiple ? 4 : 12, borderColor: tone(colors.primary, colors.outline), backgroundColor: on ? (off ? colors.onSurface : colors.primary) : 'transparent'}, fade]}>
+                {on ? <Icon name="check" size={16} color={off ? colors.surface : colors.onPrimary} /> : null}
               </View>
               <View style={styles.text}>
-                <Text style={[typescale.titleMedium, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{s.name}</Text>
-                {s.description ? <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{s.description}</Text> : null}
-                <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{formatDuration(s.minutes)}</Text>
+                <Text style={[typescale.titleMedium, {color: tone(colors.onSecondaryContainer, colors.onSurface)}, fade]}>{s.name}</Text>
+                {s.description ? <Text style={[typescale.bodySmall, {color: tone(colors.onSecondaryContainer, colors.onSurfaceVariant)}, fade]}>{s.description}</Text> : null}
+                <Text style={[typescale.bodySmall, {color: tone(colors.onSecondaryContainer, colors.onSurfaceVariant)}, fade]}>{duration(s.minutes)}</Text>
+                {reason ? <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{reason}</Text> : null}
               </View>
-              {price ? <Text style={[typescale.titleSmall, {color: on ? colors.onSecondaryContainer : colors.onSurface, fontVariant: ['tabular-nums']}]}>{price}</Text> : null}
+              {price ? <Text style={[typescale.titleSmall, {color: tone(colors.onSecondaryContainer, colors.onSurface), fontVariant: ['tabular-nums']}, fade]}>{price}</Text> : null}
               </>)}
             </Pressable>
           );
         })}
       </View>
+      {multiple && max != null ? <Text testID="service-select-status" accessibilityLiveRegion="polite" style={styles.srOnly}>{said}</Text> : null}
       {showTotal && picked.length ? (
         <View accessibilityLiveRegion="polite" style={[styles.total, {borderTopColor: colors.outlineVariant}]}>
           <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>
-            {picked.length + (picked.length === 1 ? ' service' : ' services') + ' · ' + formatDuration(mins)}
+            {L.count(picked.length) + ' · ' + duration(mins)}
           </Text>
           <Text style={[typescale.titleMedium, {color: colors.onSurface, fontVariant: ['tabular-nums']}]}>{totalText}</Text>
         </View>
@@ -97,5 +154,6 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingStart: 14, paddingEnd: 16, minHeight: 64},
   box: {width: 22, height: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center'},
   text: {flex: 1, minWidth: 0, gap: 2},
+  srOnly: {position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden'},
   total: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, marginTop: 12, paddingTop: 12},
 });
