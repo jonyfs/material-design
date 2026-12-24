@@ -1311,7 +1311,7 @@ export interface SkeletonGroupProps {
   children?: React.ReactNode;
   style?: object;
 }
-/** Placeholder geometry shaped like the content on its way. Pulse stops under reduced motion. */
+/** Placeholder geometry shaped like the content on its way. The pulse only fades, so it keeps running under reduced motion. */
 export declare function Skeleton(props: SkeletonProps): import('react').JSX.Element;
 /** The single busy region a screen reader hears; children share one pulse. */
 export declare function SkeletonGroup(props: SkeletonGroupProps): import('react').JSX.Element;

@@ -61,6 +61,8 @@ export interface CalendarProps {
   /** Rows for the 'timeline' view; consecutive rows with the same `group` share a header. */
   resources?: Array<{ id: string | number; name: string; group?: string; capacity?: string }>;
   view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
+  /** React Native only. The views the picker and the keyboard shortcuts offer, in this order (all of them). A `view` not listed shows the first one. */
+  views?: CalendarView[];
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
   onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
@@ -93,6 +95,10 @@ export interface CalendarProps {
   /** 'BR' (default for pt-BR) computes Brazilian national holidays, Easter-based ones included; a Map<dayKey, {name}> supplies your own; false hides them. */
   holidays?: 'BR' | false | Map<string, { name: string; type?: string }>;
   readOnly?: boolean;
+  /** React Native only. `false` never opens the built-in details sheet (true). `onEventClick` still fires. */
+  showEventDetails?: boolean;
+  /** React Native only. `false` removes the search button and the `/` shortcut (true). */
+  searchable?: boolean;
   sidebar?: boolean;
   fab?: boolean;
   /** Height of the whole component (720). */

@@ -6,6 +6,7 @@ import {easing} from '../../theme/easing.js';
 import {webStyle} from '../../webStyle';
 import {shapePoints, lerpPoints, pointsToPath} from './MaterialShape';
 import {SPIN_MS, startMorph} from './loadingMorph';
+import {PULSE_MS, PULSE_FADED as FADED} from '../SoftPulse';
 
 /**
  * The Expressive loading indicator: a shape that morphs through the shape library and rotates,
@@ -33,8 +34,6 @@ export interface LoadingIndicatorProps {
 }
 
 const SEQUENCE = ['cookie4', 'cookie7', 'clover4', 'softBurst', 'cookie9', 'cookie4'];
-const PULSE_MS = 800; // each way, as in Skeleton
-const FADED = 0.5;
 const EASE = easing('emphasized', Easing);
 const web = Platform.OS === 'web';
 

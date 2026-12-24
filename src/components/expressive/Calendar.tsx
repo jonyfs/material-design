@@ -15,6 +15,9 @@ import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
 const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number};
 const {sizeClass, swipeDirection, chevronNames, arrowStep} = SZ;
+import ViewsModule from '../../calendar/view-choice';
+type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{show: CalendarView; value: CalendarView}>; allows: (v: CalendarView) => boolean};
+const VC = ((ViewsModule as unknown as {default?: unknown}).default ?? ViewsModule) as {chooseViews(o: {views?: CalendarView[] | undefined; current: CalendarView; compact: boolean; hasResources: boolean}): ViewChoice};
 import CopyModule from '../../calendar/calendar-copy';
 const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule) as {
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
@@ -94,6 +97,8 @@ export interface CalendarProps {
   calendars?: Array<{id: string | number; name: string; color?: string}>;
   resources?: Array<{id: string | number; name: string; group?: string; capacity?: string}>;
   view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
+  /** The views the picker and the keyboard shortcuts offer, in this order (all of them). A `view` not listed shows the first one. */
+  views?: CalendarView[];
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
   onRangeChange?: (range: {view: CalendarView; start: string; end: string; startMs: number; endMs: number}) => void;
   /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; any other locale formats dates natively with English UI text unless `strings` is given. */
@@ -121,6 +126,10 @@ export interface CalendarProps {
   scrollToHour?: number;
   holidays?: 'BR' | false | Map<string, {name: string; type?: string}>;
   readOnly?: boolean;
+  /** `false` never opens the built-in details sheet (true). `onEventClick` still fires. */
+  showEventDetails?: boolean;
+  /** `false` removes the search button and the `/` shortcut (true). */
+  searchable?: boolean;
   sidebar?: boolean;
   fab?: boolean;
   /** Height of the whole component (720). A number is dp; a string is passed to RN as is ('100%'). */
@@ -329,7 +338,6 @@ const ROLES = ['primary', 'secondary', 'tertiary', 'error'];
 /* A calendar with no colour takes a ROLE, not a hex: the web cycles a hex palette, which here would be
    the one literal colour in the component. Roles flow with the theme and the dark scheme. */
 const DEFAULT_ROLES = ['primary', 'tertiary', 'secondary'];
-const ALL_VIEWS: CalendarView[] = ['day', 'days', 'week', 'workweek', 'month', 'year', 'list', 'timeline'];
 const TARGET = 48;
 const MIN_EVENT_W = 52;
 let idSeq = 0;
@@ -363,6 +371,7 @@ export function Calendar(props: CalendarProps) {
     businessHours = {days: [1, 2, 3, 4, 5], start: 9, end: 18}, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, minEventHeight = TARGET, scrollToHour = 8,
     holidays, readOnly = false, sidebar = true, fab = true, height = 720, density = 'comfortable', hour12, strings, labels, renderEvent,
     now: nowProp, reducedMotion, autoFocus, className, style, testID,
+    views: viewsProp, showEventDetails = true, searchable = true,
   } = props;
   const theme = useTheme();
   const {colors, shape, typescale, elevation} = theme;
@@ -407,13 +416,13 @@ export function Calendar(props: CalendarProps) {
   /* view + date, controlled or not */
   const [viewS, setViewS] = React.useState<CalendarView>(defaultView);
   const [dateS, setDateS] = React.useState(() => defaultDate || today);
-  const view = viewProp ?? viewS;
+  const choice = VC.chooseViews({views: viewsProp, current: viewProp ?? viewS, compact: size === 'compact', hasResources: resources.length > 0});
+  const {view, effView} = choice;
   const date = dateProp ?? dateS;
   const [dir, setDir] = React.useState(0);
   const setView = React.useCallback((v: CalendarView) => { setDir(0); if (viewProp == null) setViewS(v); onViewChange?.(v); }, [viewProp, onViewChange]);
   const setDate = React.useCallback((k: string, d = 0) => { setDir(d); if (dateProp == null) setDateS(k); onDateChange?.(k); }, [dateProp, onDateChange]);
   const [hourHeight, setHourHeight] = React.useState(clamp(hourHeightProp, 24, 144));
-  const effView: CalendarView = size === 'compact' && (view === 'week' || view === 'workweek') ? 'days' : view;
   const viewOpts = {weekStart: ws, days: size === 'compact' ? Math.min(nDays, 3) : nDays, hideWeekends};
 
   /* events: controlled, uncontrolled, or lazily loaded */
@@ -453,8 +462,11 @@ export function Calendar(props: CalendarProps) {
 
   /* search */
   const [query, setQuery] = React.useState('');
-  const [searchOpen, setSearchOpen] = React.useState(false);
-  const visible = React.useCallback((o: Occ) => !hidden.has(String(o.calendarId)) && (!query || CC.matchQuery(o, query, calMap)), [hidden, query, calMap]);
+  const [searchOpenS, setSearchOpen] = React.useState(false);
+  /* turned off mid-search, neither the field nor its filter may stay behind */
+  const searchOpen = searchable && searchOpenS;
+  const activeQuery = searchable ? query : '';
+  const visible = React.useCallback((o: Occ) => !hidden.has(String(o.calendarId)) && (!activeQuery || CC.matchQuery(o, activeQuery, calMap)), [hidden, activeQuery, calMap]);
 
   /* the visible window */
   const keys = React.useMemo(() => {
@@ -506,7 +518,8 @@ export function Calendar(props: CalendarProps) {
 
   /* selection and surfaces */
   const [selected, setSelected] = React.useState<string | null>(null);
-  const [openOcc, setOpenOcc] = React.useState<Occ | null>(null);
+  const [openOccS, setOpenOcc] = React.useState<Occ | null>(null);
+  const openOcc = showEventDetails ? openOccS : null;
   const [quick, setQuick] = React.useState<{startMs: number; endMs: number; allDay: boolean; resourceId?: string | number | undefined} | null>(null);
   const [quickText, setQuickText] = React.useState('');
   const [scopeAsk, setScopeAsk] = React.useState<{kind: 'edit' | 'delete'; occ: Occ; patch?: Partial<CalendarEvent>; label?: string; said?: string | undefined} | null>(null);
@@ -608,6 +621,7 @@ export function Calendar(props: CalendarProps) {
   const openEvent = (o: Occ, from?: Focusable) => {
     setSelected(o.key);
     onEventClick?.(o);
+    if (!showEventDetails) return;
     returnFocus.current = from ?? null;
     setOpenOcc(o);
   };
@@ -643,7 +657,11 @@ export function Calendar(props: CalendarProps) {
   /* ── navigation ── */
   const go = (n: number) => setDate(CC.shiftDate(effView, date, n, viewOpts), n);
   const goToday = () => setDate(today, today > date ? 1 : today < date ? -1 : 0);
-  const openDay = (k: string) => { setDate(k); setView('day'); };
+  /* Pressing a day or a month title goes to the first of these views that `views` lists; with none, only the date moves. */
+  const setFirstView = (wanted: CalendarView[]) => { const v = wanted.find(choice.allows); if (v) setView(v); };
+  /* a work week has no weekend column, so it cannot open a Saturday */
+  const openDay = (k: string) => { setDate(k); setFirstView(['day', 'days', 'week', ...([0, 6].includes(CC.weekday(k)) ? [] : ['workweek' as const]), 'list']); };
+  const openMonth = (k: string) => { if (choice.allows('month')) { setDate(k); setView('month'); } else openDay(k); };
 
   /* motion: a short slide in the direction of travel, none when motion is reduced */
   const slide = React.useRef(new Animated.Value(0)).current;
@@ -669,13 +687,13 @@ export function Calendar(props: CalendarProps) {
     const k = e.key;
     const map: Record<string, CalendarView> = {d: 'day', w: 'week', m: 'month', y: 'year', l: 'list', r: 'timeline'};
     const target = map[k.toLowerCase()];
-    if (target && !(k.toLowerCase() === 'r' && !resources.length)) { setView(target); return; }
+    if (target && choice.allows(target)) { setView(target); return; }
     if (k === 't' || k === 'T') { goToday(); return; }
     /* the month grid handles its own PageUp/PageDown (and stops them); J/K move the period in every view */
     if (k === 'j' || k === 'J' || k === 'PageDown') { e.preventDefault(); go(1); return; }
     if (k === 'k' || k === 'K' || k === 'PageUp') { e.preventDefault(); go(-1); return; }
     if ((k === 'c' || k === 'C') && !readOnly) { e.preventDefault(); openQuickDefault(); return; }
-    if (k === '/') { e.preventDefault(); setSearchOpen(true); return; }
+    if (k === '/' && searchable) { e.preventDefault(); setSearchOpen(true); return; }
     if (k === 'Escape') { if (openOcc) closeDetails(); return; }
     if (k === '+' || k === '=') setHourHeight((h) => clamp(h + 12, 24, 144));
     if (k === '-') setHourHeight((h) => clamp(h - 12, 24, 144));
@@ -718,7 +736,12 @@ export function Calendar(props: CalendarProps) {
     onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, rtlRef.current); if (d) goRef.current(d); },
   }), []);
   const canSwipe = size !== 'expanded' && effView !== 'timeline' && effView !== 'year';
-  const views = ALL_VIEWS.filter((v) => v !== 'timeline' || resources.length);
+  const pickView = (show: CalendarView) => {
+    /* on a phone "3 days" already stands for the week: pressing it again keeps the week */
+    if (show === 'days' && effView === 'days') return;
+    const o = choice.options.find((x) => x.show === show);
+    if (o) setView(o.value);
+  };
   const viewLabel = (v: CalendarView) => (v === 'days' ? `${viewOpts.days} ${str(S, 'days')}` : str(S, v));
   const heightStyle = (typeof height === 'number' ? {height} : {height}) as {height: number};
 
@@ -767,19 +790,20 @@ export function Calendar(props: CalendarProps) {
             <IconButton size={48} icon={<Icon name="add" size={24} />} accessibilityLabel={str(S, 'zoomIn')} disabled={hourHeight >= 144} onPress={() => setHourHeight((h) => clamp(h + 12, 24, 144))} />
           </>
         ) : null}
-        <IconButton size={48} icon={<Icon name="search" size={24} />} selected={searchOpen || !!query} accessibilityLabel={str(S, 'search')} onPress={() => setSearchOpen((o) => !o)} />
+        {searchable ? <IconButton size={48} icon={<Icon name="search" size={24} />} selected={searchOpen || !!query} accessibilityLabel={str(S, 'search')} onPress={() => setSearchOpen((o) => !o)} /> : null}
       </View>
       {searchOpen ? (
         <View style={[styles.searchRow, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.full}]}>
           <Icon name="search" size={20} color={colors.onSurfaceVariant} />
           <TextInput value={query} onChangeText={setQuery} placeholder={str(S, 'search')} placeholderTextColor={colors.onSurfaceVariant} autoFocus
-            accessibilityLabel={str(S, 'search')} returnKeyType="search" onSubmitEditing={() => { if (query) setView('list'); }}
+            accessibilityLabel={str(S, 'search')} returnKeyType="search" onSubmitEditing={() => { if (query && choice.allows('list')) setView('list'); }}
             style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
           <IconButton size={48} icon={<Icon name="close" size={24} />} accessibilityLabel={str(S, 'closeSearch')} onPress={() => { setSearchOpen(false); setQuery(''); }} />
         </View>
       ) : null}
       {/* view picker: a radio group with one roving stop; scrolls sideways on a phone */}
-      <ViewPicker rtl={rtl} views={views} view={view} label={str(S, 'views')} viewLabel={viewLabel} onChange={setView} />
+      {/* one view leaves nothing to pick */}
+      {choice.options.length > 1 ? <ViewPicker rtl={rtl} views={choice.options.map((o) => o.show)} view={effView} label={str(S, 'views')} viewLabel={viewLabel} onChange={pickView} /> : null}
       <View style={styles.body}>
         {showSidebar ? (
           <Sidebar {...shared} date={date} setDate={setDate} ws={ws} calendars={calendars} hidden={hidden} setHidden={setHidden} viewKeys={keys} P={P} />
@@ -791,9 +815,9 @@ export function Calendar(props: CalendarProps) {
           ) : effView === 'month' ? (
             <MonthView {...shared} keys={keys} date={date} ws={ws} showWeekNumbers={showWeekNumbers} setDate={setDate} />
           ) : effView === 'year' ? (
-            <YearView {...shared} date={date} ws={ws} setView={setView} setDate={setDate} />
+            <YearView {...shared} date={date} ws={ws} openMonth={openMonth} />
           ) : effView === 'list' ? (
-            <ListView {...shared} date={date} query={query} />
+            <ListView {...shared} date={date} query={activeQuery} />
           ) : (
             <TimelineView {...shared} date={date} resources={resources} hourHeight={hourHeight} scrollToHour={scrollToHour} />
           )}
@@ -1197,14 +1221,18 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
           </View>
         </View>
         {cols.map(({k, s, shown, folded}) => (
-          <Pressable key={k} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-            onPress={(e: PressAt) => {
-              const {y} = pressPoint(e);
-              const min = Math.floor(((y / hourHeight) * 60) / slotMinutes) * slotMinutes;
-              const start = s + min * 60000;
-              openQuick(start, start + defaultDuration * 60000);
-            }}
-            style={{width: colW, height: 24 * hourHeight, borderStartColor: colors.outlineVariant, borderStartWidth: StyleSheet.hairlineWidth}}>
+          <View key={k} style={{width: colW, height: 24 * hourHeight, borderStartColor: colors.outlineVariant, borderStartWidth: StyleSheet.hairlineWidth}}>
+            {/* The empty-slot target is a sibling under the events, never their ancestor: a disabled or pressable ancestor
+                is what a screen reader would announce them with (#369). A read-only grid has none. */}
+            {readOnly ? null : (
+              <Pressable accessible={false} {...web({tabIndex: -1})} style={StyleSheet.absoluteFill}
+                onPress={(e: PressAt) => {
+                  const {y} = pressPoint(e);
+                  const min = Math.floor(((y / hourHeight) * 60) / slotMinutes) * slotMinutes;
+                  const start = s + min * 60000;
+                  openQuick(start, start + defaultDuration * 60000);
+                }} />
+            )}
             {/* outside business hours: shaded; one line per hour */}
             {!bh(k) ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, {backgroundColor: colors.surfaceContainerLow}]} /> : (
               <>
@@ -1238,7 +1266,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
                 <View style={[styles.nowDot, {backgroundColor: colors.error}]} />
               </View>
             ) : null}
-          </Pressable>
+          </View>
         ))}
       </ScrollView>
     </View>
@@ -1358,8 +1386,8 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
 }
 
 /* ── year heat map ───────────────────────────────────────────────────────────────────────────── */
-function YearView(props: Shared & {date: string; ws: number; setView: (v: CalendarView) => void; setDate: (k: string, d?: number) => void}) {
-  const {S, fmt, today, idx, visible, date, ws, setView, setDate, width, openDay} = props;
+function YearView(props: Shared & {date: string; ws: number; openMonth: (k: string) => void}) {
+  const {S, fmt, today, idx, visible, date, ws, openMonth, width, openDay} = props;
   const {colors, typescale, shape} = useTheme();
   const y = date.slice(0, 4);
   const counts = React.useMemo(() => {
@@ -1387,7 +1415,7 @@ function YearView(props: Shared & {date: string; ws: number; setView: (v: Calend
         const days = CC.viewDays('month', first, {weekStart: ws}).filter((k) => k.slice(0, 7) === first.slice(0, 7));
         return (
           <View key={m} style={{width: monthW, margin: 4}}>
-            <Pressable onPress={() => { setDate(first); setView('month'); }} accessibilityRole="button" accessibilityLabel={fmt.monthYear(first)}
+            <Pressable onPress={() => openMonth(first)} accessibilityRole="button" accessibilityLabel={fmt.monthYear(first)}
               style={{minHeight: TARGET, justifyContent: 'center', paddingHorizontal: 4}}>
               {({pressed, hovered, focused}: PressState) => (
                 <>
@@ -1538,13 +1566,15 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
               if (it.type === 'group') return <View key={'g' + i} style={{height: 28, backgroundColor: colors.surfaceContainerLow}} />;
               const {boxes, h: rowHeight} = rowOf(it.r.id);
               return (
-                <Pressable key={String(it.r.id)} accessible={false} {...web({tabIndex: -1})} disabled={readOnly}
-                  onPress={(e: PressAt) => {
-                    const {x} = pressPoint(e);
-                    const min = Math.floor((((rtl ? 24 * hourW - x : x) / hourW) * 60) / slotMinutes) * slotMinutes;
-                    openQuick(s0 + min * 60000, s0 + (min + defaultDuration) * 60000, false, it.r.id);
-                  }}
-                  style={{height: rowHeight, width: 24 * hourW, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
+                <View key={String(it.r.id)} style={{height: rowHeight, width: 24 * hourW, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}}>
+                  {readOnly ? null : (
+                    <Pressable accessible={false} {...web({tabIndex: -1})} style={StyleSheet.absoluteFill}
+                      onPress={(e: PressAt) => {
+                        const {x} = pressPoint(e);
+                        const min = Math.floor((((rtl ? 24 * hourW - x : x) / hourW) * 60) / slotMinutes) * slotMinutes;
+                        openQuick(s0 + min * 60000, s0 + (min + defaultDuration) * 60000, false, it.r.id);
+                      }} />
+                  )}
                   {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, ...atX(h * hourW), width: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
                   {boxes.map((b) => {
                     const c = colorsFor(b.occ);
@@ -1559,7 +1589,7 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                     );
                   })}
                   {date === today ? <View pointerEvents="none" style={{position: 'absolute', top: 0, bottom: 0, width: 2, ...atX((CC.minutesIntoDay(nowMs, tz) / 60) * hourW), backgroundColor: colors.error}} /> : null}
-                </Pressable>
+                </View>
               );
             })}
           </View>
