@@ -35,8 +35,11 @@ function Committed({onCommit, children}) {
   return children;
 }
 
-/** HTML from a server that cannot know the preference, hydrated by a browser that answers `reduced`. */
-export async function hydrate(element, reduced) {
+/**
+ * HTML from a server that cannot know the preference, hydrated by a browser that answers `reduced`.
+ * `onServerHtml` sees the markup before React hydrates it.
+ */
+export async function hydrate(element, reduced, onServerHtml) {
   const media = fakeReducedMedia(false);
   const container = attach();
   let committed;
@@ -44,6 +47,7 @@ export async function hydrate(element, reduced) {
   const tree = createElement(Committed, {onCommit: committed}, element);
   container.innerHTML = renderToString(tree);
   media.set(reduced);
+  await onServerHtml?.(container);
   const errors = [];
   const root = hydrateRoot(container, tree, {onRecoverableError: (e) => errors.push(e)});
   /* `hydrateRoot` returns before it hydrates: the server markup is already there, so wait for the effects. */
