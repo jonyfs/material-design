@@ -24,8 +24,7 @@ import {Icon} from '../core/Icon';
  * collapsed, button" and can open it without guessing.
  *
  * The chevron rotates; the panel does not animate its height. Animating height means measuring content
- * first, which in RN costs an extra layout pass per open and stutters on long panels. The chevron alone
- * carries the state change, which is all the eye needs to connect header and panel.
+ * first, which in RN costs an extra layout pass per open and stutters on long panels.
  *
  * A panel the user opens fades in while it comes down 6dp; one that is open at mount, or opened through `open`
  * alone, is just there. Reduced motion keeps the fade and drops the movement.
