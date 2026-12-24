@@ -1043,6 +1043,15 @@ const actionsPlay = (title: string): Story['play'] => async ({canvasElement, arg
   await userEvent.click(c.getByTestId('event-menu-dismiss'));
   await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
   await waitFor(() => expect(event).toHaveFocus());
+  /* a press outside the calendar closes it as well, and focus stays where the press put it */
+  const outside = document.body.appendChild(Object.assign(document.createElement('button'), {textContent: 'Outside'}));
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.click(outside);
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await expect(outside).toHaveFocus();
+  outside.remove();
+  event.focus();
 
   /* Enter still opens the event, and only the event */
   await userEvent.keyboard('{Enter}');

@@ -700,10 +700,13 @@ export function Calendar(props: CalendarProps) {
     /* a sighted keyboard user sees the shortcut while such an event has focus */
     const onFocusIn = (e: Event) => { const t = e.target as HTMLElement; setHint(eventNode(t) === t && t.matches(':focus-visible')); };
     const onFocusOut = () => setHint(false);
+    /* a press outside the calendar never reaches the menu's backdrop; the path also holds under a shadow root */
+    const onPressOutside = (e: Event) => { if (!e.composedPath().includes(host)) closeMenu(); };
+    document.addEventListener('pointerdown', onPressOutside, true);
     host.addEventListener('contextmenu', onContext);
     host.addEventListener('focusin', onFocusIn);
     host.addEventListener('focusout', onFocusOut);
-    return () => { host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
+    return () => { document.removeEventListener('pointerdown', onPressOutside, true); host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openQuick = (startMs: number, endMs: number, allDay = false, resourceId?: string | number) => {
     if (readOnly) return;
