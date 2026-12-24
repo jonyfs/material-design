@@ -9,6 +9,8 @@ import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
 import {hydrate} from '../../testing/hydrate';
 import type {CalendarEvent} from './Calendar';
+import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeProvider';
 
 const events: CalendarEvent[] = [
   {id: 'standup', title: 'Team standup', start: '2026-11-02T09:00:00', end: '2026-11-02T09:30:00', rrule: 'FREQ=WEEKLY;COUNT=8', calendarId: 'work'},
@@ -51,6 +53,7 @@ const meta = {
     showEventDetails: {control: 'boolean'},
     searchable: {control: 'boolean'},
     weekStart: {control: 'select', options: [0, 1]},
+    minEventHeight: {control: {type: 'number', min: 24, step: 4}},
     onEventClick: {action: 'eventClick'},
     onViewChange: {action: 'viewChange'},
     onDateChange: {action: 'dateChange'},
@@ -531,10 +534,10 @@ export const YearPhoneTargets: Story = {
   },
 };
 
-/** Back-to-back 30-minute meetings stack in one column at the default zoom; the short-event minimum does not push them apart. */
+/** With `minEventHeight={24}`, back-to-back 30-minute meetings stack in one column at the default zoom. */
 export const BackToBackStack: Story = {
   args: {
-    height: 640, defaultView: 'day', defaultDate: '2026-11-12',
+    height: 640, defaultView: 'day', defaultDate: '2026-11-12', minEventHeight: 24,
     events: [
       {id: 'b1', title: 'Planning', start: '2026-11-12T09:00:00', end: '2026-11-12T09:30:00', calendarId: 'work'},
       {id: 'b2', title: 'Retro', start: '2026-11-12T09:30:00', end: '2026-11-12T10:00:00', calendarId: 'work'},
@@ -716,6 +719,96 @@ export const PeriodChangeEasing: Story = {
       for (const c of configs) for (const t of [0.2, 0.5, 0.8]) await expect(c.easing?.(t)).toBeCloseTo(curve(t), 5);
     } finally {
       animated.timing = original;
+    }
+  },
+};
+
+/* ── #371: a short event is still a 48dp target, and blocks are packed by the height they are drawn at ─ */
+const at = (id: string, title: string, start: string, end: string): CalendarEvent => ({id, title, start: `2026-11-12T${start}`, end, calendarId: 'work'});
+const shortEvents: CalendarEvent[] = [
+  at('s1', 'Check in', '09:00:00', '2026-11-12T09:15:00'),
+  at('s2', 'Coffee', '09:15:00', '2026-11-12T09:30:00'),
+  at('s3', 'Night handover', '23:45:00', '2026-11-13T00:00:00'),
+];
+const block = (root: HTMLElement, name: string) => buttonLabelled(root, (l) => l.startsWith(name));
+const shortPlay = (min: number): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(block(canvasElement, 'Night handover')).toBeTruthy());
+  const [a, b, last] = ['Check in', 'Coffee', 'Night handover'].map((n) => block(canvasElement, n).getBoundingClientRect());
+  for (const r of [a!, b!, last!]) await expect(r.height).toBeGreaterThanOrEqual(min - 0.5);
+  const apart = a!.right <= b!.left + 0.5 || a!.bottom <= b!.top + 0.5;
+  await expect(apart).toBe(true);
+  /* the column is 24 hours tall: the block that ends at midnight does not hang below it */
+  const column = block(canvasElement, 'Night handover').parentElement!.getBoundingClientRect();
+  await expect(last!.bottom).toBeLessThanOrEqual(column.bottom + 1.5);
+};
+const shortArgs = {height: 640, defaultView: 'day', events: shortEvents} as const;
+export const ShortEventTargets: Story = {args: {...shortArgs, events: shortEvents}, play: shortPlay(48)};
+export const ShortEventTargetsZoomedOut: Story = {args: {...shortArgs, events: shortEvents, hourHeight: 24}, play: shortPlay(48)};
+export const CustomMinEventHeight: Story = {args: {...shortArgs, events: shortEvents, minEventHeight: 72}, play: shortPlay(72)};
+
+/* ── #372: `renderEvent` in the agenda and the resource timeline ────────────────────────────────── */
+/* A marker drawn as a shape: text the event's spoken name does not contain would fail label-in-name. */
+function Flag({id, title}: {id: string; title: string}) {
+  const {colors} = useTheme();
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+      <Text style={{fontSize: 12, color: colors.onSurface}}>{title}</Text>
+      <View testID={`flag-${id}`} style={{width: 8, height: 8, backgroundColor: colors.onSurface}} />
+    </View>
+  );
+}
+const flag: Story['args'] = {
+  renderEvent: (o) => <Flag id={String(o.id)} title={o.title ?? ''} />,
+};
+export const RenderEventList: Story = {
+  args: {...flag, defaultView: 'list'},
+  play: async ({canvasElement}) => {
+    const row = await waitFor(() => buttonLabelled(canvasElement, (l) => l.includes('Launch call')));
+    await expect(row.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
+    await expect(row.textContent).toContain('Launch call');
+    /* the row keeps its time, and the name still starts with it */
+    await expect(row.textContent).toMatch(/4:00\sPM/);
+    await expect(row.getAttribute('aria-label')).toMatch(/^4:00\sPM/);
+  },
+};
+export const RenderEventResources: Story = {
+  args: {...flag, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: async ({canvasElement}) => {
+    const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    await expect(bar.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
+  },
+};
+
+/* Where a column has no room for two blocks (the week on a phone or a small tablet), the 48dp minimum gives way to the
+   title line, so half hours in a row stay stacked instead of folding into "+N". */
+const halfHours: CalendarEvent[] = [at('n1', 'Planning', '09:00:00', '2026-11-12T09:30:00'), at('n2', 'Retro', '09:30:00', '2026-11-12T10:00:00')];
+const stackedPlay: Story['play'] = async ({canvasElement}) => {
+  await pause(600); /* judge the measured width, not the first paint at the window width */
+  await waitFor(() => expect(block(canvasElement, 'Retro')).toBeTruthy());
+  const a = block(canvasElement, 'Planning').getBoundingClientRect(); const b = block(canvasElement, 'Retro').getBoundingClientRect();
+  await expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeNull();
+  await expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+  await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
+};
+const framed = (width: number) => [(Frame: React.ComponentType) => <View style={{width} as never}><Frame /></View>];
+export const NarrowWeekShortEventsPhone: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(360), play: stackedPlay};
+export const NarrowWeekShortEventsTablet: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(700), play: stackedPlay};
+
+/* A meeting that crosses midnight is judged by the part each day draws: 30 minutes here, stretched to 48dp, so the title
+   keeps to one line and the time stays inside the block. */
+export const OvernightShortSegments: Story = {
+  args: {height: 640, defaultView: 'days', defaultDate: '2026-11-12', events: [at('o1', 'Overnight maintenance window for the payments database cluster', '23:30:00', '2026-11-13T00:30:00')]},
+  decorators: framed(700),
+  play: async ({canvasElement}) => {
+    await pause(600);
+    const blocks = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('[role="button"][aria-label^="Overnight maintenance"]');
+      expect(found.length).toBe(2);
+      return [...found];
+    });
+    for (const b of blocks) {
+      const time = [...b.querySelectorAll('*')].find((n) => !n.children.length && /^11:30/.test(n.textContent ?? ''))!;
+      await expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(b.getBoundingClientRect().bottom + 0.5);
     }
   },
 };

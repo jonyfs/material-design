@@ -1202,10 +1202,18 @@ export interface CircularProgressProps {
 export declare function CircularProgress(props: CircularProgressProps): import('react').JSX.Element;
 
 // ---- Countdown.d.ts
+export interface CountdownLabels {
+  /** Announced at zero. Default "Time is up". */
+  timeUp: string;
+  /** Accessible name of the progress bar. Default "Time left". */
+  timeLeft: string;
+  /** Announced by a count-up. Default "N minutes elapsed". */
+  elapsed: (minutes: number) => string;
+}
 export interface CountdownProps {
-  /** Count down to this time. Mutually exclusive with `since`. */
+  /** ISO datetime or epoch ms the countdown ends at. Mutually exclusive with `since`. */
   endsAt?: string | number;
-  /** Count UP from this time (elapsed), same format and icon, live region once a minute, no onExpired. Mutually exclusive with `endsAt`. */
+  /** ISO datetime or epoch ms to count up from. Mutually exclusive with `endsAt`. */
   since?: string | number;
   duration?: number;
   format?: (mmss: string) => string;
@@ -1213,13 +1221,23 @@ export interface CountdownProps {
   announceAt?: number[];
   announce?: (secondsLeft: number) => string;
   warnBelow?: number;
+  labels?: Partial<CountdownLabels>;
   onExpired?: () => void;
   icon?: string | null;
-  /** Clock in epoch ms. Defaults to `Date.now`; inject a fixed one in tests. */
+  /** Clock in epoch ms. Defaults to `Date.now`. */
   now?: () => number;
   style?: object;
 }
-export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
+export interface ElapsedTimerProps {
+  since: string | number;
+  format?: (minutes: number) => string;
+  /** Minutes between announcements. Default 5. */
+  announceEvery?: number;
+  labels?: Partial<Pick<CountdownLabels, 'elapsed'>>;
+  /** Clock in epoch ms. Defaults to `Date.now`. */
+  now?: () => number;
+  style?: object;
+}
 /** Time running out, announced at thresholds rather than every second. */
 export declare function Countdown(props: CountdownProps): import('react').JSX.Element;
 /** Time elapsed in whole minutes, announced every N minutes. */
@@ -2059,7 +2077,18 @@ export interface SelectProps {
 export declare function Select(props: SelectProps): import('react').JSX.Element;
 
 // ---- ServiceSelect.d.ts
-export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string; }
+export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string;
+  /** The row cannot be toggled. With `multiple`, a chosen one stays chosen; a single choice moves to the row picked instead. */
+  disabled?: boolean;
+  /** Why, shown under the row and spoken with it. */
+  disabledReason?: string;
+}
+/** Overrides for the built-in copy. Functions, because word order and plurals differ between languages. */
+export interface ServiceSelectLabels {
+  from?: (price: string) => string;
+  count?: (n: number) => string;
+  maxReached?: (max: number) => string;
+}
 export interface ServiceSelectProps {
   services: Service[];
   selected?: string[];
@@ -2069,6 +2098,12 @@ export interface ServiceSelectProps {
   currency?: string;
   locale?: string;
   showTotal?: boolean;
+  /** Default: Intl with the currency's own decimals, dropped only when every price is whole. */
+  formatPrice?: (amount: number) => string;
+  formatDuration?: (minutes: number) => string;
+  labels?: ServiceSelectLabels;
+  /** With `multiple`, rows that are not chosen are disabled once this many are. */
+  max?: number;
   style?: object;
 }
 /** Service picker with a running duration and price total. */
@@ -2219,9 +2254,9 @@ export interface TimeSlotPickerProps {
 export declare function TimeSlotPicker(props: TimeSlotPickerProps): import('react').JSX.Element;
 
 // ---- WeekStrip.d.ts
-export interface WeekStripDay { date: string; availability?: 'open' | 'few' | 'full' | 'closed'; }
-export interface WeekStripProps { days: WeekStripDay[]; selected?: string; onSelect?: (date: string) => void; locale?: string; style?: object; }
-/** A horizontal strip of the next N days with an availability dot under each. */
+export interface WeekStripDay { date: string; availability?: 'open' | 'few' | 'full' | 'closed' | 'none' | 'unknown'; caption?: string; selectable?: boolean; }
+export interface WeekStripProps { days: WeekStripDay[]; selected?: string; onSelect?: (date: string) => void; locale?: string; labels?: Partial<Record<'few' | 'full' | 'closed' | 'none' | 'unknown', string | undefined>>; layout?: 'scroll' | 'fit'; accessibilityLabel?: string; style?: object; }
+/** A horizontal strip of the next N days with an availability mark under each. */
 export declare function WeekStrip(props: WeekStripProps): import('react').JSX.Element;
 
 // ---- ChamferPanel.d.ts

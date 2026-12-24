@@ -88,6 +88,8 @@ export interface CalendarProps {
   defaultDuration?: number;
   /** Pixels per hour (48); +/−, Ctrl+wheel and the toolbar zoom it between 24 and 144. */
   hourHeight?: number;
+  /** React Native only. Shortest event block of a time grid, in dp (48). Events too close for it sit side by side; a column with no room for that keeps the title-line height. */
+  minEventHeight?: number;
   /** Where the grid opens when today is not in view (8). */
   scrollToHour?: number;
   /** 'BR' (default for pt-BR) computes Brazilian national holidays, Easter-based ones included; a Map<dayKey, {name}> supplies your own; false hides them. */
@@ -105,7 +107,7 @@ export interface CalendarProps {
   hour12?: boolean;
   /** Override any UI string (see CAL_STRINGS in the source). */
   strings?: Record<string, unknown>;
-  /** Replace the inside of a time-grid event. */
+  /** Replace the inside of a time-grid event. React Native also uses it for agenda rows (beside the time) and resource bars. */
   renderEvent?: (occurrence: CalendarOccurrence, info: { short: boolean }) => React.ReactNode;
   /** Remember view, zoom, density, sidebar and hidden calendars in localStorage under this key. */
   persistKey?: string;

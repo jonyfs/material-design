@@ -1,7 +1,7 @@
 import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, fn, within} from 'storybook/test';
+import {expect, fn, waitFor, within} from 'storybook/test';
 import {Button} from '../buttons/Button';
 import {Countdown, ElapsedTimer} from './Countdown';
 
@@ -92,5 +92,36 @@ export const CountDownFixedClock: Story = {
   render: (args) => <Countdown {...args} endsAt={FIXED + 90000} duration={120000} now={() => FIXED} />,
   play: async ({canvasElement}) => {
     await expect(within(canvasElement).getByText('1:30')).toBeInTheDocument();
+  },
+};
+
+/* Every word replaced by a mark with no Latin letter, so any letter left over is a string the app cannot replace. */
+const MARKS = {timeUp: '①', timeLeft: '②', elapsed: (minutes: number) => '③' + minutes};
+
+function AllReplaced() {
+  const [since, setSince] = React.useState(FIXED - 4 * 60000);
+  const now = () => FIXED;
+  return (
+    <View style={{gap: 12}}>
+      <Countdown endsAt={FIXED + 30000} duration={120000} now={now} icon={null} labels={MARKS} announce={(s) => '④' + s} />
+      <Countdown endsAt={FIXED} duration={120000} now={now} icon={null} labels={MARKS} />
+      <Countdown since={FIXED - 125000} now={now} icon={null} labels={MARKS} />
+      <ElapsedTimer since={since} now={now} format={(m) => String(m)} labels={{elapsed: MARKS.elapsed}} />
+      <Button accessibilityLabel="⑤" variant="tonal" onPress={() => setSince(FIXED - 5 * 60000)}>⑤</Button>
+    </View>
+  );
+}
+
+/** With every label replaced nothing on screen or announced is left in English. A new literal fails here. */
+export const EveryStringReplaceable: Story = {
+  render: () => <AllReplaced />,
+  play: async ({canvas, canvasElement, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button'));
+    await waitFor(() => expect(canvasElement.textContent).toContain('③5'));
+    for (const words of ['①', '③2', '④60']) await expect(canvasElement.textContent).toContain(words);
+    const names = Array.from(canvasElement.querySelectorAll('*')).flatMap((node) =>
+      ['aria-label', 'aria-valuetext', 'aria-description', 'title', 'alt'].map((a) => node.getAttribute(a) ?? ''));
+    await expect(names.filter((n) => n === '②')).toHaveLength(2);
+    await expect([canvasElement.textContent, ...names].join(' ')).not.toMatch(/[A-Za-z]/);
   },
 };

@@ -121,6 +121,8 @@ export interface CalendarProps {
   defaultDuration?: number;
   /** dp per hour (48), between 24 and 144; the toolbar zoom moves it in steps of 12. */
   hourHeight?: number;
+  /** Shortest event block of a time grid, in dp (48, the touch target). Events too close for it sit side by side. */
+  minEventHeight?: number;
   scrollToHour?: number;
   holidays?: 'BR' | false | Map<string, {name: string; type?: string}>;
   readOnly?: boolean;
@@ -175,7 +177,7 @@ interface CoreApi {
   rangeIndex(P: unknown, fromMs: number, toMs: number, tz: string): Index;
   queryKeys(idx: Index, keys: string[]): Occ[];
   countByDay(idx: Index): Map<string, number>;
-  layoutDay(occs: Occ[], colStartMs: number, colEndMs: number, minMinutes?: number): DayBox[];
+  layoutDay(occs: Occ[], colStartMs: number, colEndMs: number, minMinutes?: number, within?: boolean): DayBox[];
   layoutBars(occs: Occ[], rowKeys: string[]): Bar[];
   holidaysBR(y: number): Map<string, {name: string; type: string}>;
   describeRRule(rrule: string, locale?: string): string;
@@ -366,7 +368,7 @@ export function Calendar(props: CalendarProps) {
     events: eventsProp, defaultEvents, onEventsChange, onEventCreate, onEventChange, onEventDelete, onEventClick, onBeforeEventChange, loadEvents,
     calendars: calendarsProp, resources = [], view: viewProp, defaultView = 'week', onViewChange, date: dateProp, defaultDate, onDateChange, onRangeChange,
     locale = DEFAULT_LOCALE, rtl: rtlProp, timeZone, secondaryTimeZone, weekStart, firstDayOfWeek, days: nDays = 3, hideWeekends = false, showWeekNumbers = true,
-    businessHours = {days: [1, 2, 3, 4, 5], start: 9, end: 18}, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, scrollToHour = 8,
+    businessHours = {days: [1, 2, 3, 4, 5], start: 9, end: 18}, slotMinutes = 15, defaultDuration = 60, hourHeight: hourHeightProp = 48, minEventHeight = TARGET, scrollToHour = 8,
     holidays, readOnly = false, sidebar = true, fab = true, height = 720, density = 'comfortable', hour12, strings, labels, renderEvent,
     now: nowProp, reducedMotion, autoFocus, className, style, testID,
     views: viewsProp, showEventDetails = true, searchable = true,
@@ -812,7 +814,7 @@ export function Calendar(props: CalendarProps) {
         ) : null}
         <Animated.View {...(canSwipe ? swipe.panHandlers : null)} style={[styles.main, {opacity: fade, transform: [{translateX: slide}]}]}>
           {['day', 'days', 'week', 'workweek'].includes(effView) ? (
-            <TimeGrid {...shared} keys={keys} hourHeight={hourHeight} businessHours={businessHours} scrollToHour={scrollToHour}
+            <TimeGrid {...shared} keys={keys} hourHeight={hourHeight} minEventHeight={minEventHeight} businessHours={businessHours} scrollToHour={scrollToHour}
               showWeekNumbers={showWeekNumbers} secondaryTimeZone={size === 'compact' ? undefined : secondaryTimeZone} />
           ) : effView === 'month' ? (
             <MonthView {...shared} keys={keys} date={date} ws={ws} showWeekNumbers={showWeekNumbers} setDate={setDate} />
@@ -1018,8 +1020,10 @@ function WordGap() {
   return <Text style={styles.wordGap}>{' '}</Text>;
 }
 
-function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
+function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: {
   o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean;
+  /** Drawn taller than its duration: the title keeps to one line so the time stays in the block. */
+  stretched: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
 }) {
   const {colors, typescale, shape} = useTheme();
@@ -1062,7 +1066,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
       }]}>
       {renderEvent ? renderEvent(o, {short}) : (
         <View style={short ? styles.eventRow : null}>
-          <Text numberOfLines={short ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
+          <Text numberOfLines={short || stretched ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
             {o.editable === false ? <Icon name="lock" size={12} color={c.fg} /> : null}{title}
           </Text>
           {!o.allDay ? <WordGap /> : null}
@@ -1074,9 +1078,9 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
 }
 
 /* ── day / N days / week / work week ─────────────────────────────────────────────────────────── */
-function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
+function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
   const sh = props;
-  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
+  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
   const {fontScale} = useWindowDimensions();
   const gutter = (size === 'compact' ? 48 : 56) + (secondaryTimeZone ? 48 : 0);
@@ -1099,23 +1103,32 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
   const bars = CC.layoutBars(allDay, keys);
   const lanes = bars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
 
-  /* The shortest block still shows its title line: labelLarge's line and 2dp padding above and below (24dp, a 30-minute
-     event at the default zoom, so back-to-back half hours still stack). The packing uses the same minimum in minutes,
-     so a shorter event drawn taller than its time moves beside the next one instead of covering it. */
-  const minEventPx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2;
-  const minMinutes = Math.max(20, Math.ceil((minEventPx * 60) / hourHeight));
+  /* The shortest block is `minEventHeight`, and never less than its title line (labelLarge and 2dp padding above and
+     below). The packing uses the same minimum in minutes, so a shorter event drawn taller than its time moves beside
+     the next one instead of covering it. A cluster that would then need more columns than fit is packed again at the
+     title line: stacked shorter blocks can be read and pressed, events folded into "+N" cannot. */
+  const linePx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2;
+  const tallPx = Math.max(linePx, minEventHeight);
+  const minutesFor = (px: number) => Math.max(20, Math.ceil((px * 60) / hourHeight));
   /* timed events per column, folded past `maxCols` into a "+N" that opens the day */
   const cols = keys.map((k) => {
     const s = CC.dayStart(k, tz); const e = CC.dayStart(CC.addDays(k, 1), tz);
     const occs = (idx.byDay.get(k) || []).filter((o) => visible(o) && !o.allDay && o.endMs - o.startMs < 86400000);
-    const boxes = CC.layoutDay(occs, s, e, minMinutes);
-    const shown: DayBox[] = []; const folded = new Map<number, {top: number; n: number}>();
+    const tall = CC.layoutDay(occs, s, e, minutesFor(tallPx), true);
+    const crowded = new Map<number, Occ[]>();
+    for (const b of tall) if (b.cols > maxCols) crowded.set(b.cluster, []);
+    for (const b of tall) crowded.get(b.cluster)?.push(b.occ);
+    const boxes = tall.filter((b) => !crowded.has(b.cluster)).map((b) => ({...b, group: String(b.cluster), minPx: tallPx}));
+    for (const [cluster, list] of crowded) for (const b of CC.layoutDay(list, s, e, minutesFor(linePx), true)) boxes.push({...b, group: `${cluster}.${b.cluster}`, minPx: linePx});
+    /* back in time order, which the roving focus follows */
+    boxes.sort((a, b) => a.top - b.top || a.col - b.col);
+    const shown: typeof boxes = []; const folded = new Map<string, {top: number; n: number}>();
     for (const b of boxes) {
       if (b.cols > maxCols && b.col >= maxCols - 1) {
-        const f = folded.get(b.cluster); if (f) { f.n++; f.top = Math.min(f.top, b.top); } else folded.set(b.cluster, {top: b.top, n: 1});
+        const f = folded.get(b.group); if (f) { f.n++; f.top = Math.min(f.top, b.top); } else folded.set(b.group, {top: b.top, n: 1});
       } else shown.push(b);
     }
-    return {k, s, shown, folded};
+    return {k, s, e, shown, folded};
   });
   /* one roving stop across every event of the grid, in reading order */
   const order = cols.flatMap((c) => c.shown.map((b) => b.occ.key + '@' + c.k));
@@ -1211,7 +1224,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
             ))}
           </View>
         </View>
-        {cols.map(({k, s, shown, folded}) => (
+        {cols.map(({k, s, e, shown, folded}) => (
           <View key={k} style={{width: colW, height: 24 * hourHeight, borderStartColor: colors.outlineVariant, borderStartWidth: StyleSheet.hairlineWidth}}>
             {/* The empty-slot target is a sibling under the events, never their ancestor: a disabled or pressable ancestor
                 is what a screen reader would announce them with (#369). A read-only grid has none. */}
@@ -1234,12 +1247,12 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; businessH
             {hours.map((h) => <View key={h} pointerEvents="none" style={{position: 'absolute', left: 0, right: 0, top: h * hourHeight, height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant}} />)}
             {shown.map((b) => {
               const inner = colW - 4;
-              const h = Math.max(minEventPx, (b.height / 60) * hourHeight - 2);
+              const h = Math.max(b.minPx, (b.height / 60) * hourHeight - 2);
               const span = b.cols > maxCols ? Math.min(b.span, maxCols - 1 - b.col) || 1 : b.span;
               const per = b.cols > maxCols ? maxCols : b.cols;
               const id = b.occ.key + '@' + k;
               return (
-                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36}
+                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36} stretched={((Math.min(b.occ.endMs, e) - Math.max(b.occ.startMs, s)) / 3600000) * hourHeight < b.minPx}
                   box={{top: (b.top / 60) * hourHeight + 1, height: h, left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
                   tab={id === tabId} onKey={keyFor(b.occ, k)} register={(n) => { refs.current[id] = n; }} />
               );
@@ -1444,7 +1457,7 @@ function YearView(props: Shared & {date: string; ws: number; openMonth: (k: stri
 
 /* ── agenda list, virtualised with the core's row math ───────────────────────────────────────── */
 function ListView(props: Shared & {date: string; query: string}) {
-  const {S, fmt, today, idx, visible, date, colorsFor, openEvent, density, calMap, nowMs} = props;
+  const {S, fmt, today, idx, visible, date, colorsFor, openEvent, density, calMap, nowMs, renderEvent} = props;
   const {colors, typescale} = useTheme();
   const groups = React.useMemo(() => {
     const g: Array<{key: string; items: Occ[]}> = [];
@@ -1483,17 +1496,19 @@ function ListView(props: Shared & {date: string; query: string}) {
         return (
           <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button"
             accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined,
-              [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])}
+              [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, ...(renderEvent ? [] : [titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])])}
             style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent'}]}>
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
             <WordGap />
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
-            <View style={{flex: 1}}>
+            <View style={{flex: 1, minWidth: 0, overflow: 'hidden'}}>
+              {renderEvent ? renderEvent(o, {short: false}) : <>
               <Text numberOfLines={1} style={[typescale.bodyLarge, {color: o.endMs < nowMs ? colors.onSurfaceVariant : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                 {o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
               </Text>
               {o.location && !o.busyOnly && density !== 'compact' ? <WordGap /> : null}
               {o.location && !o.busyOnly && density !== 'compact' ? <Text numberOfLines={1} style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{o.location}</Text> : null}
+              </>}
             </View>
             {o.editable === false ? <Icon name="lock" size={16} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'readOnly')} /> : null}
           </Pressable>
@@ -1505,7 +1520,7 @@ function ListView(props: Shared & {date: string; query: string}) {
 
 /* ── resource timeline ───────────────────────────────────────────────────────────────────────── */
 function TimelineView(props: Shared & {date: string; resources: NonNullable<CalendarProps['resources']>; hourHeight: number; scrollToHour: number}) {
-  const {S, fmt, tz, today, nowMs, idx, visible, date, resources, hourHeight, scrollToHour, openQuick, openEvent, colorsFor, calMap, readOnly, slotMinutes, defaultDuration, size} = props;
+  const {S, fmt, tz, today, nowMs, idx, visible, date, resources, hourHeight, scrollToHour, openQuick, openEvent, colorsFor, calMap, readOnly, slotMinutes, defaultDuration, size, renderEvent} = props;
   const {colors, typescale, shape} = useTheme();
   const hourW = Math.round(hourHeight * 1.5);
   const nameW = size === 'compact' ? 96 : 160;
@@ -1570,10 +1585,10 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                     const hgt = (rowHeight - 4) / b.cols;
                     return (
                       <Pressable key={b.occ.key} onPress={() => openEvent(b.occ)} accessibilityRole="button"
-                        accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}, ${str(S, 'resource')} ${it.r.name}`}
+                        accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined, renderEvent ? [] : [titleOf(b.occ, S)])}, ${str(S, 'resource')} ${it.r.name}`}
                         style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, ...atX((b.top / 60) * hourW + 1), width: Math.max(8, (b.height / 60) * hourW - 2),
                           backgroundColor: b.occ.endMs < nowMs ? c.past : c.bg, borderRadius: shape.small, borderStartColor: c.accent, borderStartWidth: 4}]}>
-                        <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
+                        {renderEvent ? renderEvent(b.occ, {short: true}) : <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>}
                       </Pressable>
                     );
                   })}
