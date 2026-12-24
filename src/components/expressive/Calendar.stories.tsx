@@ -3,7 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated, Easing, View} from '../../rn';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectKeyboardFocusLayer, expectPointerLayers, expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
@@ -403,6 +403,64 @@ export const StateLayersYearDay: Story = {args: {view: 'year', sidebar: false}, 
 export const StateLayersMiniMonthDay: Story = {args: {defaultView: 'week', sidebar: true}, play: layersPlay(exactDay, true)};
 /** A view picker option: rounded to the chip, not to the 48dp row. */
 export const StateLayersViewOption: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Month', 'radio'), true)};
+
+/* ── #353: the remaining cells and actions have the same layers ─────────────────────────────────── */
+/** An event block of the time grid (one roving tab stop, so it is focused by script after a key). */
+export const StateLayersEventBlock: Story = {args: detailsOff, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Launch call')), true)};
+/** An all-day bar above the time grid. */
+export const StateLayersAllDayBar: Story = {args: {...detailsOff, defaultDate: '2026-11-16'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Company offsite')))};
+/** The "+N" chip of a crowded column. The view is controlled, so a press does not swap it. */
+export const StateLayersMore: Story = {args: {events: foldedDay, view: 'week'}, decorators: [narrowFrame], play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('+')))};
+/** A row of the agenda list. */
+export const StateLayersListRow: Story = {args: {...detailsOff, defaultView: 'list'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.includes('Launch call')), false, true)};
+/** A bar of the resource timeline. */
+export const StateLayersResourceBar: Story = {
+  args: {...detailsOff, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Launch call'))),
+};
+/** A calendar's checkbox in the sidebar. */
+export const StateLayersCalendarToggle: Story = {args: {sidebar: true}, play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Work', 'checkbox'), false, true)};
+/** An event chip of the month grid: not a tab stop, so it has hover and pressed only. */
+export const StateLayersMonthChip: Story = {
+  args: {...detailsOff, defaultView: 'month', height: 900, sidebar: false},
+  play: async ({canvasElement}) => {
+    const find = () => buttonLabelled(canvasElement, (l) => l.includes('Launch call'));
+    await waitFor(() => expect(find()).toBeTruthy());
+    await pause(400);
+    await expectPointerLayers(find());
+  },
+};
+
+/* A press on these closes what holds them, so hover and keyboard focus are checked without one. */
+const expectActionLayers = async (action: HTMLElement) => {
+  await userEvent.hover(action);
+  await waitFor(() => expect(findStateLayers(action)).toHaveLength(1));
+  await userEvent.unhover(action);
+  await waitFor(() => expect(findStateLayers(action)).toHaveLength(0));
+  await userEvent.keyboard('{Shift}');
+  action.focus();
+  await expectKeyboardFocusLayer(action, {radius: innerRadius(action)});
+  action.blur();
+};
+
+/** The text and filled buttons of the calendar's sheets. */
+export const StateLayersSheetActions: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'New event'}));
+    await pause(400);
+    for (const name of ['Cancel', 'Save']) await expectActionLayers(await c.findByRole('button', {name}));
+  },
+};
+/** Undo in the snackbar. */
+export const StateLayersUndo: Story = {
+  play: async ({canvasElement}) => {
+    const launch = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    launch.focus();
+    await userEvent.keyboard('{Delete}');
+    await expectActionLayers(await within(canvasElement).findByRole('button', {name: 'Undo'}));
+  },
+};
 
 /* ── #233: layout and timing checks for the deferred Calendar review items ────────────────────────── */
 /* A line of text is fully shown when its box is at least one line tall and sits inside its container. */
