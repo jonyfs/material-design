@@ -5,8 +5,9 @@ export interface IconButtonProps {
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
-  /** Visual size in dp. The touch target is extended to 48dp with hitSlop regardless. */
-  size?: number;
+  /** A Button size (32, 40, 56, 96 or 136dp, with Button's icon size) or any number of dp. 40 by default.
+   *  The touch target is extended to 48dp with hitSlop regardless. */
+  size?: number | 'xs' | 's' | 'm' | 'l' | 'xl';
   onPress?: () => void;
   /** Required — RN announces nothing for an unlabelled icon button. */
   accessibilityLabel: string;
