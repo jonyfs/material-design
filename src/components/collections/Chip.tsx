@@ -82,8 +82,11 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           </>)}
         </Pressable>
         <Pressable onPress={onClose} disabled={disabled} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={[{borderRadius: 9}, content]}>
+          {({pressed, hovered, focused}: PressState) => (<>
           {disabled ? null : <TouchTarget slop={closeSlop} />}
+          <StateLayer color={colors.onSurfaceVariant} radius={9} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
+          </>)}
         </Pressable>
       </View>
     );
@@ -125,9 +128,12 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
       {variant === 'input' && onClose ? (
         /* The glyph is 18dp, so `closeSlop` reaches 15dp each side (48dp wide) and follows the text size. The
            close affordance is the smallest target in the library. */
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop}>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={{borderRadius: 9}}>
+          {({pressed, hovered, focused}: PressState) => (<>
           <TouchTarget slop={closeSlop} />
+          <StateLayer color={colors.onSurfaceVariant} radius={9} pressed={pressed} hovered={hovered} focused={focused} />
           <Icon name="close" size={18} color={colors.onSurfaceVariant} />
+          </>)}
         </Pressable>
       ) : null}
       </View>

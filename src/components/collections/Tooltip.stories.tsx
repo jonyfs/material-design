@@ -8,6 +8,7 @@ import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {Button} from '../buttons/Button';
 import {Tooltip, useTooltipTrigger} from './Tooltip';
 import {ThemedText} from './StoryText';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Collections/Tooltip',
@@ -370,3 +371,13 @@ export const NamedWithoutSubhead: Story = {
     await expect(canvasElement.querySelector('[role="dialog"]')).toHaveAccessibleName('Sales tax');
   },
 };
+
+/** Web: each action of a rich tooltip shows hover, keyboard focus with the ring, and pressed (light and dark). */
+export const ActionStateLayers: Story = {
+  args: {variant: 'rich', subhead: 'Favorites', children: 'Saved items appear in your library.', actions: [{label: 'Learn more'}, {label: 'Turn off'}]},
+  render: (args) => <View style={{padding: 48, alignItems: 'flex-start'}}><Tooltip {...args} open onDismiss={() => {}} /></View>,
+  play: async ({canvas}) => {
+    for (const name of ['Learn more', 'Turn off']) await expectStateLayers(await canvas.findByRole('button', {name}));
+  },
+};
+export const ActionStateLayersDark: Story = {...ActionStateLayers, globals: {mode: 'dark'}};

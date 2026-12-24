@@ -6,6 +6,7 @@ import {expect, within} from 'storybook/test';
 import {Icon} from '../core/Icon';
 import {NeonCard} from './NeonCard';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 /** Child text in the theme's on-surface role, so it follows the contrast toolbar. */
 function Label({children}: {children: React.ReactNode}) {
@@ -71,3 +72,12 @@ export const InteractiveNameAndDisabled: Story = {
     await expect(getComputedStyle(card).opacity).toBe('0.38');
   },
 };
+
+/** Web: an interactive card shows hover, keyboard focus with the ring, and pressed, shaped like its diagonal corners, on either diagonal. */
+export const InteractiveStateLayers: Story = {
+  args: {interactive: true, onPress: () => {}},
+  play: async ({canvas}) => {
+    await expectStateLayers(await canvas.findByRole('button'));
+  },
+};
+export const InteractiveStateLayersMirrored: Story = {...InteractiveStateLayers, args: {interactive: true, alt: true, onPress: () => {}}};

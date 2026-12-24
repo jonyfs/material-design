@@ -10,6 +10,7 @@ import {InDialog, expectBackClosesInnerFirst, expectEscapeGestureCloses} from '.
 import {narrow, narrowRtl} from './storyFrames';
 
 const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Navigation/AppBarWithSearch',
@@ -77,3 +78,11 @@ export const EscapeGesture: StoryObj<FlowArgs> = {
   render: () => <InDialog>{(open, close) => <ExpandedFullScreenSearchBar open={open} onClose={close} />}</InDialog>,
   play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'dialog', name: 'Search'}),
 };
+
+/** Web: the search pill shows hover, keyboard focus with the ring, and pressed (light and dark). */
+export const PillStateLayers: Story = {
+  play: async ({canvas}) => {
+    await expectStateLayers(await canvas.findByRole('button', {name: 'Search mail'}));
+  },
+};
+export const PillStateLayersDark: Story = {...PillStateLayers, globals: {mode: 'dark'}};
