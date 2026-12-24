@@ -947,3 +947,27 @@ export const NoFadeWhenLayoutSettles: Story = {
     await expect(await viewOpacity(canvasElement)).toBe('1');
   },
 };
+
+/* #407: `days` is not listed, so the window-sized first guess draws the first listed view (month) and the narrow layout
+   then draws three days, standing for the listed week. The layout asked for that, so it starts no transition either. */
+export const NoFadeWhenLayoutSwapsTheView: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false, views: ['month', 'week'], defaultView: 'days'},
+  decorators: framed(400),
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    /* A window wide enough to draw the month first, or there is no swap. */
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(600);
+    const threeDays = await canvas.findByRole('radio', {name: /days/i});
+    await waitFor(() => expect(threeDays).toBeChecked());
+    await pause(300);
+    await expect(transitions).toBe(0);
+    await expect(await viewOpacity(canvasElement)).toBe('1');
+    /* A view someone picks still fades. */
+    await userEvent.click(canvas.getByRole('radio', {name: /month/i}));
+    await waitFor(() => expect(transitions).toBe(1));
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
