@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `NavigationSuite` and `NavigationDrawer` (#353): `accessibilityLabel` names the navigation landmark.
 - `TimeSlotPicker` (#404): `renderFooter` draws under a part of the day, `onPressTaken` makes taken times reachable and pressable, a slot takes `pending`, and `selectionMode="manual"` keeps the arrows from selecting. New labels: `takenAction` and `pending`. Times have 8dp of vertical padding, so large text stays clear of the outline; the size at 100% does not change. Native behaviour is not device-verified.
 - `WeekStrip` (#403): a day takes `caption`, `availability: 'none' | 'unknown'` and, when closed, `selectable`; `labels` replaces the status words and `layout="fit"` shares the width between the days. The scrolling strip now brings the chosen day into view on mount and when `selected` changes (native right to left and font scaling not device-verified).
 - `ServiceSelect` (#405): `formatPrice`, `formatDuration` and `labels` replace the built-in wording, a service takes `disabled` and `disabledReason`, and `max` limits the number of chosen services.
@@ -29,6 +30,7 @@ All notable changes are listed here. The format follows
 - Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
 
 ### Fixed
+- `SwipeableRow` (#353): a row is at least 48dp tall, so the inset keyboard ring is whole, and in rows under 56dp (at the default text size) the action label keeps to one line. From 56 to 63dp the label keeps two lines and the ring can touch it, as before. Native behaviour is not device-verified.
 - Reduced motion before hydration (#407): `Calendar` slides and fades only when the view or period changes, no longer on mount or when the first layout redraws a week as three days, and server HTML of `LoadingIndicator` fades instead of turning when the OS asks for reduced motion. `__mdReducedMotion` takes over once React has hydrated.
 - Reduced motion and server rendering (#407): a server-rendered page no longer fails to hydrate (React error 418) for a visitor who prefers reduced motion. `useReducedMotion()` answers `false` while hydrating and then renders again with the real preference; client-only mounts read it from the first render. On device the last `AccessibilityInfo` answer is cached, and a forced `globalThis.__mdReducedMotion` is no longer overwritten by the device's answer. Native behaviour is not device-verified.
 - `ServiceSelect` (#405): a price with cents is no longer rounded to a whole number in the row or in the total.

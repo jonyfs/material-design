@@ -75,6 +75,20 @@ export const BrandColourSwatches: Story = {
   },
 };
 
+/** Admin, Settings on a phone: every navigation landmark has its own name, the preview's bar included. */
+export const SettingsLandmarks: Story = {
+  args: {device: 'phone'},
+  render: (args: {device: Device}) => <AppFrame device={args.device}><LedgerlineApp start={{phase: 'app', workspace: 'Harbor & Pine Supply Co.', tourDone: true, tabs: {admin: 'settings'}}} /></AppFrame>,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click((await c.findAllByText('Admin'))[0]!);
+    await c.findByText('Navigation preview', {}, {timeout: 5000});
+    const names = c.getAllByRole('navigation').map((n) => n.getAttribute('aria-label') ?? '');
+    await expect(names.length).toBeGreaterThan(1);
+    await expect(new Set(names).size).toBe(names.length);
+  },
+};
+
 /** Operations, product detail: the shelf label swatches paint the theme's colours and the chosen one is checked. */
 export const ShelfLabelSwatches: Story = {
   args: {device: 'desktop'},
