@@ -57,3 +57,60 @@ export function withTextFace(style, theme, role = 'plain', platform) {
   if (face === NONE) return style;
   return style == null ? face : [face, style];
 }
+
+/** The typescale roles `tokens.css` sets in `--font-brand`: display, headline and title large. */
+export const BRAND_ROLES = Object.freeze(['displayLarge', 'displayMedium', 'displaySmall', 'headlineLarge', 'headlineMedium', 'headlineSmall', 'titleLarge']
+  .flatMap((role) => [role, `${role}Emphasized`]));
+
+/** A branded copy back to the style it was made from, so a nested theme can swap or drop the face. */
+const UNBRANDED = new WeakMap();
+/** One branded copy per style and family, so the same input keeps the same identity. */
+const BRANDED = new WeakMap();
+const THEMES = new WeakMap();
+
+function brandedStyle(style, family) {
+  let byFamily = BRANDED.get(style);
+  if (!byFamily) BRANDED.set(style, (byFamily = new Map()));
+  let out = byFamily.get(family);
+  if (!out) {
+    out = Object.freeze({...style, fontFamily: family});
+    byFamily.set(family, out);
+    UNBRANDED.set(out, style);
+  }
+  return out;
+}
+
+/**
+ * The theme with the consumer's `typeface.brand` on the brand roles of its typescale. `useTheme` applies it, so
+ * a component only has to spread `typescale.headlineSmall` to get the face.
+ *
+ * Under the shipped brand name nothing is added, on every platform: the theme comes back as it was and running
+ * text keeps `typeface.plain` (see `rnText.tsx`). That also means no font name reaches a device unless the
+ * consumer chose it; iOS can raise an error for a family that is not linked into the app.
+ *
+ * @template {{typescale?: object, typeface?: Record<string, string>}} T
+ * @param {T} theme
+ * @returns {T}
+ */
+export function withBrandTypescale(theme) {
+  const cached = THEMES.get(theme);
+  if (cached) return /** @type {T} */ (cached);
+  const scale = /** @type {Record<string, {fontFamily?: string}> | undefined} */ (theme.typescale);
+  if (!scale) return theme;
+  const family = textFace(theme, 'brand', 'native').fontFamily;
+  const next = {...scale};
+  let changed = false;
+  for (const role of BRAND_ROLES) {
+    const current = scale[role];
+    if (!current) continue;
+    const base = UNBRANDED.get(current) ?? current;
+    const wanted = family && !base.fontFamily ? brandedStyle(base, family) : base;
+    if (wanted !== current) {
+      next[role] = wanted;
+      changed = true;
+    }
+  }
+  const out = changed ? {...theme, typescale: next} : theme;
+  THEMES.set(theme, out);
+  return out;
+}

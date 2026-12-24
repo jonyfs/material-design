@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {expect, within} from 'storybook/test';
+import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {VariableHeading} from './VariableHeading';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
@@ -69,5 +70,25 @@ export const ReducedMotion: Story = {
     const heading = await within(canvasElement).findByRole('heading', {name: 'Signal and noise'});
     const s = getComputedStyle(heading);
     await expect(s.transitionDuration.split(',').every((d) => parseFloat(d) === 0), `transition ${s.transition}`).toBe(true);
+  },
+};
+
+function BrandedHeading(props: React.ComponentProps<typeof VariableHeading>) {
+  return <VariableHeading {...props} style={useTheme().typescale.headlineMedium as object} />;
+}
+
+/** A theme's own `typeface.brand` does not take over a heading styled with a type role: the axes need Roboto Flex. */
+export const BrandTypeface: Story = {
+  argTypes: {trigger: {control: false}, axes: {control: false}},
+  render: function Render(args) {
+    const base = useTheme();
+    return (
+      <ThemeContext.Provider value={{...base, typeface: {...base.typeface, brand: 'Acme Display'}} as Theme}>
+        <BrandedHeading {...args} />
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByRole('heading')).fontFamily).toContain('Roboto Flex');
   },
 };

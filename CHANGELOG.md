@@ -28,6 +28,7 @@ All notable changes are listed here. The format follows
 ### Changed
 - State layers (#353): the `AppBarWithSearch` pill, rich `Tooltip` actions, input `Chip` remove buttons, pressable `Grade` rows and sortable headers, and the interactive `NeonCard` show the shared hover, keyboard focus ring and pressed layer. A focused `Select` draws the outlined field's 3dp outline. Native behaviour is not device-verified.
 - Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
+- Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
 - `SwipeableRow` (#353): a row is at least 48dp tall, so the inset keyboard ring is whole, and in rows under 56dp (at the default text size) the action label keeps to one line. From 56 to 63dp the label keeps two lines and the ring can touch it, as before. Native behaviour is not device-verified.

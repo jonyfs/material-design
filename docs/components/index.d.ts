@@ -2607,6 +2607,7 @@ export interface MdTheme {
   elevation: Record<string, object>;
   motion: {spring: Record<string, {damping: number; stiffness: number; mass: number}>; duration: Record<string, number>};
   state: Record<string, number>;
+  /** `brand` is the face of the display, headline and title large roles (their `typescale` entries carry it once you set your own); `plain` is running text. */
   typeface: {brand: string; plain: string; mono: string; variable: string};
   mode: 'light' | 'dark';
   themeSlug: string | null;
