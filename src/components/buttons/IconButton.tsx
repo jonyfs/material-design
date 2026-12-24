@@ -32,7 +32,7 @@ export interface IconButtonProps {
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
-  /** A Button size (32, 40, 56, 96 or 136dp, with Button's icon size) or any number of dp. 40 by default. */
+  /** A size name (32, 40, 56, 96 or 136dp, with 20, 24, 24, 32 or 40dp icons) or any number of dp. 40 by default. */
   size?: number | ButtonSize;
   onPress?: () => void;
   accessibilityLabel: string;
@@ -49,6 +49,9 @@ type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 /* The icon node is cloned with `color` and `size`, so it is read as an element that takes both. */
 type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
+/* M3's icon button icons. The containers are Button's heights, but its icons are smaller up to `m`. */
+const ICON_SIZES: Record<ButtonSize, number> = {xs: 20, s: 24, m: 24, l: 32, xl: 40};
+
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center'},
 });
@@ -59,10 +62,10 @@ export function IconButton({
 }: IconButtonProps) {
   const {colors, shape, state} = useTheme();
   const radius = shape.full;
-  /* A number keeps its own glyph ratio; a token takes both measures from the Button family. */
+  /* A number keeps its own glyph ratio; a token takes Button's height and the icon button's icon. */
   const token = typeof sizeProp === 'string' ? BUTTON_SIZES[sizeProp] : undefined;
   const size = token?.height ?? (typeof sizeProp === 'number' ? sizeProp : 40);
-  const iconSize = token?.icon ?? Math.round(size * 0.6);
+  const iconSize = typeof sizeProp === 'string' && token ? ICON_SIZES[sizeProp] : Math.round(size * 0.6);
 
   /* Each variant resolves its own selected/unselected pair. The earlier version folded a
      `selected || variant === 'filled'` test into the filled entry, which made the unselected branch

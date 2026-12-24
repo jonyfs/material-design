@@ -176,7 +176,7 @@ export const DeviceTarget200: Story = {
   },
 };
 
-/** The Button family's sizes: 32, 40, 56, 96 and 136dp, with its icon sizes. A number still sets any other size. */
+/** The Button family's containers (32, 40, 56, 96 and 136dp) with M3's icon button icons. A number still sets any other size. */
 export const TokenSizes: Story = {
   decorators: [atScale(1)],
   render: (args) => (
@@ -188,7 +188,7 @@ export const TokenSizes: Story = {
     </View>
   ),
   play: async ({canvas}) => {
-    const want = {xs: [32, 16], s: [40, 18], m: [56, 20], l: [96, 32], xl: [136, 40], '48': [48, 29]};
+    const want = {xs: [32, 20], s: [40, 24], m: [56, 24], l: [96, 32], xl: [136, 40], '48': [48, 29]};
     for (const [name, [box, icon]] of Object.entries(want)) {
       const button = await canvas.findByRole('button', {name});
       const glyph = button.querySelector('[dir="auto"]')!;
