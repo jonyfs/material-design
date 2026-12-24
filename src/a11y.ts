@@ -37,6 +37,9 @@ export function prefersReducedMotion(): boolean {
  * Server rendering and hydration see `false`, so the markup matches; React then renders again with the real value.
  * Mount effects run once before that second render, so an effect that starts motion must undo it in its cleanup or
  * in its reduced branch. A client-only mount has the real value from its first render on the web.
+ *
+ * Accepted limits: on device the first mount before `AccessibilityInfo` answers sees `false`, and CSS in server HTML
+ * cannot see a preference React has not read, or one forced with `__mdReducedMotion`.
  */
 export function useReducedMotion(): boolean {
   return React.useSyncExternalStore(reducedStore.subscribe, reducedStore.getSnapshot, unknownOnServer);
