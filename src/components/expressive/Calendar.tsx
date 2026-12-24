@@ -884,8 +884,11 @@ export function Calendar(props: CalendarProps) {
         <View accessibilityLiveRegion="polite" style={[styles.snack, fabShown ? null : {end: 16}, elevation.level3, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
           <Text style={[typescale.bodyMedium, {flex: 1, minWidth: 0, color: colors.inverseOnSurface}]}>{snack.label}</Text>
           {snack.undo ? (
-            <Pressable onPress={() => { setSnack(null); undo(); }} accessibilityRole="button" style={styles.snackAction}>
+            <Pressable onPress={() => { setSnack(null); undo(); }} accessibilityRole="button" style={[styles.snackAction, {borderRadius: shape.extraSmall}]}>
+              {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.inversePrimary} radius={shape.extraSmall} pressed={pressed} hovered={hovered} focused={focused} />
               <Text style={[typescale.labelLarge, {color: colors.inversePrimary}]}>{str(S, 'undo')}</Text>
+              </>)}
             </Pressable>
           ) : null}
         </View>
@@ -949,9 +952,10 @@ function TextAction({label, onPress, filled, block}: {label: string; onPress: ()
   const {colors, shape, typescale} = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={[styles.target, block ? {alignSelf: 'stretch'} : null]}>
-      {({pressed}: PressState) => (
+      {({pressed, hovered, focused}: PressState) => (
         <View style={[styles.action, block ? {justifyContent: 'flex-start'} : null,
-          {borderRadius: shape.full, backgroundColor: filled ? colors.primary : pressed ? colors.surfaceContainerHighest : 'transparent'}]}>
+          {borderRadius: shape.full, backgroundColor: filled ? colors.primary : 'transparent'}]}>
+          <StateLayer color={filled ? colors.onPrimary : colors.primary} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
           <Text style={[typescale.labelLarge, {color: filled ? colors.onPrimary : colors.primary}]}>{label}</Text>
         </View>
       )}
@@ -1070,6 +1074,8 @@ function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: 
         borderWidth: on ? 2 : o.status === 'tentative' ? 1 : 0,
         borderStyle: o.status === 'tentative' && !on ? 'dashed' : 'solid',
       }]}>
+      {({pressed, hovered, focused}: PressState) => (<>
+      <StateLayer color={c.fg} radius={on ? shape.large : shape.small} pressed={pressed} hovered={hovered} focused={focused} />
       {renderEvent ? renderEvent(o, {short}) : (
         <View style={short ? styles.eventRow : null}>
           <Text numberOfLines={short || stretched ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
@@ -1079,6 +1085,7 @@ function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: 
           {!o.allDay ? <Text style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0, flexShrink: 0}]}>{fmt.time(o.startMs)}</Text> : null}
         </View>
       )}
+      </>)}
     </Pressable>
   );
 }
@@ -1205,7 +1212,10 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
                   accessibilityLabel={spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? sh.calMap[String(b.occ.calendarId)]?.name : undefined, [titleOf(b.occ, S)])}
                   style={[styles.bar, {top: 2 + b.lane * (barH + 2), height: barH, ...(props.rtl ? {right: b.start * colW + 2} : {left: b.start * colW + 2}), width: b.span * colW - 4, backgroundColor: c.bg, borderRadius: shape.small,
                     borderStartColor: c.accent, borderStartWidth: 4}]}>
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={c.fg} radius={shape.small} pressed={pressed} hovered={hovered} focused={focused} />
                   <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>
+                  </>)}
                 </Pressable>
               );
             })}
@@ -1267,8 +1277,11 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               <Pressable key={'f' + i} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${S.dayView(fmt.full(k))}`}
                 style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: moreW,
                   backgroundColor: colors.surfaceContainerHighest, borderRadius: shape.small}]}>
+                {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={colors.onSurface} radius={shape.small} pressed={pressed} hovered={hovered} focused={focused} />
                 {/* one line in a 20dp chip: a narrow chip shows the bare count, as the month cell does ("+1156", not "+1156 more" on two lines) */}
                 <Text numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurface}]}>{moreLabel(moreW, f.n, S.more, fontScale)}</Text>
+                </>)}
               </Pressable>
             ))}
             {k === today ? (
@@ -1379,10 +1392,13 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                         filled || width >= 600 ? [...(!filled ? [fmt.time(o.startMs)] : []), titleOf(o, S)] : [])}
                       style={[styles.chipBar, !filled && width < 600 ? {justifyContent: 'center'} : null, {top: headH + b.lane * (chipH + 2), height: chipH, ...(props.rtl ? {right: b.start * cellW + 2} : {left: b.start * cellW + 2}), width: b.span * cellW - 4, borderRadius: shape.extraSmall,
                         backgroundColor: filled ? (o.endMs < nowMs ? c.past : c.bg) : 'transparent'}]}>
+                      {({pressed, hovered, focused}: PressState) => (<>
+                      <StateLayer color={filled ? c.fg : colors.onSurface} radius={shape.extraSmall} pressed={pressed} hovered={hovered} focused={focused} />
                       {!filled ? <View style={[styles.dot, {backgroundColor: c.accent}]} /> : null}
                       {!filled && width < 600 ? null : <Text numberOfLines={1} style={[typescale.labelSmall, {flexShrink: 1, color: filled ? c.fg : colors.onSurface, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
                         {!filled && width >= 600 ? fmt.time(o.startMs) + ' ' : ''}{o.busyOnly ? str(S, 'busy') : (o.title || str(S, 'untitled'))}
                       </Text>}
+                      </>)}
                     </Pressable>
                   );
                 })}
@@ -1503,7 +1519,9 @@ function ListView(props: Shared & {date: string; query: string}) {
           <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button"
             accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined,
               [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, ...(renderEvent ? [] : [titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])])}
-            style={({pressed}: PressState) => [styles.listRow, {top: r.top, height: r.height, backgroundColor: pressed ? colors.surfaceContainerHigh : 'transparent'}]}>
+            style={[styles.listRow, {top: r.top, height: r.height}]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
             <WordGap />
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
@@ -1517,6 +1535,7 @@ function ListView(props: Shared & {date: string; query: string}) {
               </>}
             </View>
             {o.editable === false ? <Icon name="lock" size={16} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'readOnly')} /> : null}
+            </>)}
           </Pressable>
         );
       })()))}
@@ -1594,7 +1613,10 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                         accessibilityLabel={`${spokenFor(b.occ, fmt, S, b.occ.calendarId != null ? calMap[String(b.occ.calendarId)]?.name : undefined, renderEvent ? [] : [titleOf(b.occ, S)])}, ${str(S, 'resource')} ${it.r.name}`}
                         style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, ...atX((b.top / 60) * hourW + 1), width: Math.max(8, (b.height / 60) * hourW - 2),
                           backgroundColor: b.occ.endMs < nowMs ? c.past : c.bg, borderRadius: shape.small, borderStartColor: c.accent, borderStartWidth: 4}]}>
+                        {({pressed, hovered, focused}: PressState) => (<>
+                        <StateLayer color={c.fg} radius={shape.small} pressed={pressed} hovered={hovered} focused={focused} />
                         {renderEvent ? renderEvent(b.occ, {short: true}) : <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>}
+                        </>)}
                       </Pressable>
                     );
                   })}
@@ -1650,10 +1672,13 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
         return (
           <Pressable key={String(c.id)} onPress={() => { const n = new Set(hidden); if (on) n.add(String(c.id)); else n.delete(String(c.id)); setHidden(n); }}
             accessibilityRole="checkbox" accessibilityState={{checked: on}} {...web({'aria-checked': on})} accessibilityLabel={c.name} style={[styles.line, {minHeight: TARGET}]}>
+            {({pressed, hovered, focused}: PressState) => (<>
+            <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
             <View style={{width: 18, height: 18, borderRadius: 2, borderWidth: 2, borderColor: tone.accent, backgroundColor: on ? tone.accent : 'transparent', alignItems: 'center', justifyContent: 'center'}}>
               {on ? <Icon name="check" size={14} color={colors.surface} /> : null}
             </View>
             <Text style={[typescale.bodyMedium, {flex: 1, color: colors.onSurface}]}>{c.name}</Text>
+            </>)}
           </Pressable>
         );
       })}
