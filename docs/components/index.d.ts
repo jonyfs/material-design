@@ -1202,10 +1202,18 @@ export interface CircularProgressProps {
 export declare function CircularProgress(props: CircularProgressProps): import('react').JSX.Element;
 
 // ---- Countdown.d.ts
+export interface CountdownLabels {
+  /** Announced at zero. Default "Time is up". */
+  timeUp: string;
+  /** Accessible name of the progress bar. Default "Time left". */
+  timeLeft: string;
+  /** Announced by a count-up. Default "N minutes elapsed". */
+  elapsed: (minutes: number) => string;
+}
 export interface CountdownProps {
-  /** Count down to this time. Mutually exclusive with `since`. */
+  /** ISO datetime or epoch ms the countdown ends at. Mutually exclusive with `since`. */
   endsAt?: string | number;
-  /** Count UP from this time (elapsed), same format and icon, live region once a minute, no onExpired. Mutually exclusive with `endsAt`. */
+  /** ISO datetime or epoch ms to count up from. Mutually exclusive with `endsAt`. */
   since?: string | number;
   duration?: number;
   format?: (mmss: string) => string;
@@ -1213,13 +1221,23 @@ export interface CountdownProps {
   announceAt?: number[];
   announce?: (secondsLeft: number) => string;
   warnBelow?: number;
+  labels?: Partial<CountdownLabels>;
   onExpired?: () => void;
   icon?: string | null;
-  /** Clock in epoch ms. Defaults to `Date.now`; inject a fixed one in tests. */
+  /** Clock in epoch ms. Defaults to `Date.now`. */
   now?: () => number;
   style?: object;
 }
-export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
+export interface ElapsedTimerProps {
+  since: string | number;
+  format?: (minutes: number) => string;
+  /** Minutes between announcements. Default 5. */
+  announceEvery?: number;
+  labels?: Partial<Pick<CountdownLabels, 'elapsed'>>;
+  /** Clock in epoch ms. Defaults to `Date.now`. */
+  now?: () => number;
+  style?: object;
+}
 /** Time running out, announced at thresholds rather than every second. */
 export declare function Countdown(props: CountdownProps): import('react').JSX.Element;
 /** Time elapsed in whole minutes, announced every N minutes. */
