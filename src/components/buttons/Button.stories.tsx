@@ -650,3 +650,23 @@ export const SquareLayers: Story = {
     await waitFor(() => expect(radiiOf(button.querySelector<HTMLElement>('[data-focus-ring]')!)).toEqual(all(21)));
   },
 };
+
+/** `l` and `xl` labels are headline roles, so they take `typeface.brand`; `s` is a label role and keeps `plain` (#357). */
+export const BrandTypeface: Story = {
+  decorators: [(Story) => (
+    <ThemeContext.Provider value={{...FALLBACK_THEME, typeface: {...FALLBACK_THEME.typeface, brand: 'Acme Display', plain: 'Acme Sans'}} as any}>
+      <Story />
+    </ThemeContext.Provider>
+  )],
+  argTypes: {size: {control: false}, children: {control: false}},
+  render: (args) => (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      <Button {...args} size="s">Small</Button>
+      <Button {...args} size="xl">Extra large</Button>
+    </View>
+  ),
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(canvas.getByText('Extra large')).fontFamily).toContain('Acme Display');
+    await expect(getComputedStyle(canvas.getByText('Small')).fontFamily).toContain('Acme Sans');
+  },
+};

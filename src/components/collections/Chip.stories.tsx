@@ -9,6 +9,7 @@ import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
+import {Icon} from '../core/Icon';
 
 const meta = {
   title: 'Collections/Chip',
@@ -19,6 +20,9 @@ const meta = {
     variant: {control: 'select', options: ['assist', 'filter', 'input', 'suggestion']},
     selected: {control: 'boolean'},
     disabled: {control: 'boolean'},
+    /* M3 has no elevated input chip, so the control is hidden there. */
+    elevated: {control: 'boolean', if: {arg: 'variant', neq: 'input'}},
+    icon: {control: 'text'},
   },
 } satisfies Meta<typeof Chip>;
 
@@ -173,3 +177,62 @@ export const RemoveStateLayers: Story = {
   },
 };
 export const RemoveStateLayersDark: Story = {...RemoveStateLayers, globals: {mode: 'dark'}};
+
+/** An element icon is drawn like a string icon: 18dp and tinted by the chip, in both layouts. */
+export const NodeIcon: Story = {
+  render: () => (
+    <ChipSet>
+      <Chip label="Named" icon="star" />
+      <Chip label="Element" icon={<Icon name="star" />} />
+      <Chip variant="input" label="Closable" icon={<Icon name="star" />} onClose={() => {}} />
+    </ChipSet>
+  ),
+  play: async ({canvas}) => {
+    const star = (name: string) => [...canvas.getByRole('button', {name}).querySelectorAll<HTMLElement>('*')].find((n) => n.textContent === 'star' && n.children.length === 0)!;
+    const named = getComputedStyle(star('Named'));
+    for (const name of ['Element', 'Closable']) {
+      const cs = getComputedStyle(star(name));
+      await expect(cs.fontSize).toBe('18px');
+      await expect(cs.color).toBe(named.color);
+    }
+  },
+};
+
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+function ElevatedChips() {
+  const {colors} = useTheme();
+  return (
+    <View style={{padding: 16, gap: 8, alignItems: 'flex-start'}} testID="elevated" {...{dataSet: {low: rgb(colors.surfaceContainerLow), selected: rgb(colors.secondaryContainer)}}}>
+      <Chip elevated label="Nearby" />
+      <Chip elevated variant="filter" label="Open now" selected />
+      <Chip elevated label="Closed" disabled />
+      <Chip label="Flat" />
+    </View>
+  );
+}
+/** M3 elevated chip: `surfaceContainerLow` (`secondaryContainer` when selected) at elevation 1, no outline; level 2 on hover; flat when disabled. */
+export const Elevated: Story = {
+  render: () => <ElevatedChips />,
+  play: async ({canvas}) => {
+    const root = canvas.getByTestId('elevated');
+    const chip = (name: string) => canvas.getByRole('button', {name});
+    const css = (name: string) => getComputedStyle(chip(name));
+    await expect(css('Nearby').backgroundColor).toBe(root.dataset.low);
+    await expect(css('Nearby').borderTopWidth).toBe('0px');
+    await expect(css('Nearby').borderTopLeftRadius).toBe('8px');
+    await expect(css('Nearby').boxShadow).not.toBe('none');
+    await expect(css('Flat').boxShadow).toBe('none');
+    await expect(css('Open now').backgroundColor).toBe(root.dataset.selected);
+    await expect(css('Open now').boxShadow).not.toBe('none');
+    await expect(chip('Open now')).toHaveAttribute('aria-pressed', 'true');
+    await expect(css('Closed').boxShadow).toBe('none');
+    await expect(css('Closed').borderTopWidth).toBe('0px');
+    const rest = css('Nearby').boxShadow;
+    await userEvent.hover(chip('Nearby'));
+    await waitFor(() => expect(css('Nearby').boxShadow).not.toBe(rest));
+    await userEvent.unhover(chip('Nearby'));
+    await waitFor(() => expect(css('Nearby').boxShadow).toBe(rest));
+  },
+};
+export const ElevatedDark: Story = {...Elevated, globals: {mode: 'dark'}};

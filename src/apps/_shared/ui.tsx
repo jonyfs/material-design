@@ -44,7 +44,9 @@ export function Placeholder({seed, height = 120, label, radius}: {seed: string; 
   ];
   const h = fixtures.hash(seed);
   const [a, b, c] = roles[h % 3];
-  const id = `ph-${h}`;
+  /* Per instance: two themes on one page (Mode `Both`) must not share a gradient. Only word characters and `-`
+     survive in a `url(#…)` reference. */
+  const id = 'ph' + React.useId().replace(/[^\w-]/g, '');
   return (
     <View
       accessibilityRole={label ? 'image' : undefined}

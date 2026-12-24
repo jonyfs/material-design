@@ -38,6 +38,11 @@ The library owns both, inside the library:
   PostScript name, not a CSS family); on device the shipped names add nothing and a consumer face is applied as
   given. The wrapper is idempotent and a `fontFamily` the caller sets wins. On device the app must still link fonts
   whose PostScript names match `typeface`.
+- A consumer's own `typeface.brand` is the face of the display, headline and title large roles, as `tokens.css`
+  sets `--font-brand` (title medium and small stay `plain`). `useTheme()` puts it on those `typescale` entries, so
+  components and app screens need no code of their own. Under the shipped brand name nothing is added and those
+  roles follow `plain`. A `fontFamily` written in `typescale` wins. Text drawn from `tokens.js` directly, or
+  through `React.useContext(ThemeContext)`, does not get it.
 
 ## The contract consumers rely on
 
