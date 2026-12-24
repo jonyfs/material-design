@@ -48,3 +48,11 @@ test('a fontFamily the consumer wrote in their typescale wins', () => {
   const typescale = {...tokens.typescale, titleLarge: {fontSize: 22, fontFamily: 'Mine'}};
   assert.equal(withBrandTypescale(themeWith({brand: 'Acme-Display'}, typescale)).typescale.titleLarge.fontFamily, 'Mine');
 });
+
+test('two spreads of one theme share a typescale, so an inline override does not change it on every render', () => {
+  const base = withBrandTypescale(themeWith({brand: 'Acme-Display'}));
+  for (const brand of ['Other-Display', tokens.typeface.brand]) {
+    const spread = () => withBrandTypescale({...base, typeface: {...base.typeface, brand}}).typescale;
+    assert.equal(spread(), spread(), brand);
+  }
+});

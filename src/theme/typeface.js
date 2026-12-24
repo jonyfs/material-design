@@ -67,6 +67,8 @@ const UNBRANDED = new WeakMap();
 /** One branded copy per style and family, so the same input keeps the same identity. */
 const BRANDED = new WeakMap();
 const THEMES = new WeakMap();
+/** Typescale by input typescale and family: `{...theme, typeface}` written inline must not change it on every render. */
+const SCALES = new WeakMap();
 
 function brandedStyle(style, family) {
   let byFamily = BRANDED.get(style);
@@ -78,6 +80,23 @@ function brandedStyle(style, family) {
     UNBRANDED.set(out, style);
   }
   return out;
+}
+
+/** `scale` with `family` on the brand roles, or with none; `scale` itself when that changes nothing. */
+function brandedScale(scale, family) {
+  const next = {...scale};
+  let changed = false;
+  for (const role of BRAND_ROLES) {
+    const current = scale[role];
+    if (!current) continue;
+    const base = UNBRANDED.get(current) ?? current;
+    const wanted = family && !base.fontFamily ? brandedStyle(base, family) : base;
+    if (wanted !== current) {
+      next[role] = wanted;
+      changed = true;
+    }
+  }
+  return changed ? next : scale;
 }
 
 /**
@@ -98,19 +117,11 @@ export function withBrandTypescale(theme) {
   const scale = /** @type {Record<string, {fontFamily?: string}> | undefined} */ (theme.typescale);
   if (!scale) return theme;
   const family = textFace(theme, 'brand', 'native').fontFamily;
-  const next = {...scale};
-  let changed = false;
-  for (const role of BRAND_ROLES) {
-    const current = scale[role];
-    if (!current) continue;
-    const base = UNBRANDED.get(current) ?? current;
-    const wanted = family && !base.fontFamily ? brandedStyle(base, family) : base;
-    if (wanted !== current) {
-      next[role] = wanted;
-      changed = true;
-    }
-  }
-  const out = changed ? {...theme, typescale: next} : theme;
+  let byFamily = SCALES.get(scale);
+  if (!byFamily) SCALES.set(scale, (byFamily = new Map()));
+  let next = byFamily.get(family);
+  if (!next) byFamily.set(family, (next = brandedScale(scale, family)));
+  const out = next === scale ? theme : {...theme, typescale: next};
   THEMES.set(theme, out);
   return out;
 }

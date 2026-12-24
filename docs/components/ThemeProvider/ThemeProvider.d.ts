@@ -19,7 +19,7 @@ export interface MdTheme {
   /** The resolved role map for the active brand and mode. */
   colors: MdColorScheme;
   shape: Record<string, number>;
-  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number}>;
+  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number; fontFamily?: string}>;
   elevation: Record<string, object>;
   motion: {spring: Record<string, {damping: number; stiffness: number; mass: number}>; duration: Record<string, number>};
   state: Record<string, number>;
