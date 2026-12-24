@@ -9,6 +9,7 @@ import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
 import type {CalendarEvent} from './Calendar';
 import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeProvider';
 
 const events: CalendarEvent[] = [
   {id: 'standup', title: 'Team standup', start: '2026-11-02T09:00:00', end: '2026-11-02T09:30:00', rrule: 'FREQ=WEEKLY;COUNT=8', calendarId: 'work'},
@@ -746,13 +747,17 @@ export const CustomMinEventHeight: Story = {args: {...shortArgs, events: shortEv
 
 /* ── #372: `renderEvent` in the agenda and the resource timeline ────────────────────────────────── */
 /* A marker drawn as a shape: text the event's spoken name does not contain would fail label-in-name. */
-const flag: Story['args'] = {
-  renderEvent: (o) => (
+function Flag({id, title}: {id: string; title: string}) {
+  const {colors} = useTheme();
+  return (
     <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
-      <Text style={{fontSize: 12}}>{o.title}</Text>
-      <View testID={`flag-${o.id}`} style={{width: 8, height: 8, backgroundColor: 'currentColor'}} />
+      <Text style={{fontSize: 12, color: colors.onSurface}}>{title}</Text>
+      <View testID={`flag-${id}`} style={{width: 8, height: 8, backgroundColor: colors.onSurface}} />
     </View>
-  ),
+  );
+}
+const flag: Story['args'] = {
+  renderEvent: (o) => <Flag id={String(o.id)} title={o.title ?? ''} />,
 };
 export const RenderEventList: Story = {
   args: {...flag, defaultView: 'list'},
@@ -787,3 +792,22 @@ const stackedPlay: Story['play'] = async ({canvasElement}) => {
 const framed = (width: number) => [(Frame: React.ComponentType) => <View style={{width} as never}><Frame /></View>];
 export const NarrowWeekShortEventsPhone: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(360), play: stackedPlay};
 export const NarrowWeekShortEventsTablet: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(700), play: stackedPlay};
+
+/* A meeting that crosses midnight is judged by the part each day draws: 30 minutes here, stretched to 48dp, so the title
+   keeps to one line and the time stays inside the block. */
+export const OvernightShortSegments: Story = {
+  args: {height: 640, defaultView: 'days', defaultDate: '2026-11-12', events: [at('o1', 'Overnight maintenance window for the payments database cluster', '23:30:00', '2026-11-13T00:30:00')]},
+  decorators: framed(700),
+  play: async ({canvasElement}) => {
+    await pause(600);
+    const blocks = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('[role="button"][aria-label^="Overnight maintenance"]');
+      expect(found.length).toBe(2);
+      return [...found];
+    });
+    for (const b of blocks) {
+      const time = [...b.querySelectorAll('*')].find((n) => !n.children.length && /^11:30/.test(n.textContent ?? ''))!;
+      await expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(b.getBoundingClientRect().bottom + 0.5);
+    }
+  },
+};

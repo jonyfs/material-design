@@ -1124,7 +1124,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
         const f = folded.get(b.group); if (f) { f.n++; f.top = Math.min(f.top, b.top); } else folded.set(b.group, {top: b.top, n: 1});
       } else shown.push(b);
     }
-    return {k, s, shown, folded};
+    return {k, s, e, shown, folded};
   });
   /* one roving stop across every event of the grid, in reading order */
   const order = cols.flatMap((c) => c.shown.map((b) => b.occ.key + '@' + c.k));
@@ -1220,7 +1220,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
             ))}
           </View>
         </View>
-        {cols.map(({k, s, shown, folded}) => (
+        {cols.map(({k, s, e, shown, folded}) => (
           <View key={k} style={{width: colW, height: 24 * hourHeight, borderStartColor: colors.outlineVariant, borderStartWidth: StyleSheet.hairlineWidth}}>
             {/* The empty-slot target is a sibling under the events, never their ancestor: a disabled or pressable ancestor
                 is what a screen reader would announce them with (#369). A read-only grid has none. */}
@@ -1248,7 +1248,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               const per = b.cols > maxCols ? maxCols : b.cols;
               const id = b.occ.key + '@' + k;
               return (
-                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36} stretched={((b.occ.endMs - b.occ.startMs) / 3600000) * hourHeight < b.minPx}
+                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36} stretched={((Math.min(b.occ.endMs, e) - Math.max(b.occ.startMs, s)) / 3600000) * hourHeight < b.minPx}
                   box={{top: (b.top / 60) * hourHeight + 1, height: h, left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
                   tab={id === tabId} onKey={keyFor(b.occ, k)} register={(n) => { refs.current[id] = n; }} />
               );
