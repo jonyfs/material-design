@@ -161,6 +161,48 @@ export const RerenderDoesNotRestart: Story = {
   },
 };
 
+function FromDemo() {
+  const {motion: tokens} = useTheme();
+  const [n, setN] = React.useState(0);
+  const x = useMotionValue(96, {spring: tokens.spring.expressiveDefaultSpatial, kind: 'spatial', from: 24 + n});
+  return (
+    <View style={{alignItems: 'flex-start', gap: 16}}>
+      <Button onPress={() => setN(n + 1)}>{`Renders ${n}`}</Button>
+      <Animated.View testID="motion-box" style={{width: 24, height: 24, transform: [{translateX: x}]}} />
+    </View>
+  );
+}
+let fromProbe: ReturnType<typeof holdSprings>;
+/** With `from` the value mounts there and springs to the target once. A later `from` is ignored. */
+export const StartsFrom: Story = {
+  ...ignored,
+  globals: {motion: 'full'},
+  render: () => <FromDemo />,
+  beforeEach: () => {
+    fromProbe = holdSprings();
+    return fromProbe.restore;
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(fromProbe.log).toEqual(['spring:96']));
+    await expect(boxX(canvas.getByTestId('motion-box'))).toBe(60); // half way from 24 to 96
+    (await canvas.findByText('Renders 0')).click();
+    await canvas.findByText('Renders 1');
+    await expect(fromProbe.log).toEqual(['spring:96']);
+    await expect(boxX(canvas.getByTestId('motion-box'))).toBe(60);
+  },
+};
+
+/** Reduced motion: a spatial value with `from` is at its target at once, on no spring. */
+export const StartsFromReduced: Story = {
+  ...StartsFrom,
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(boxX(within(canvasElement).getByTestId('motion-box'))).toBe(96));
+    await expect(fromProbe.log).toEqual([]);
+  },
+};
+
 function FlightDemo() {
   const {motion: tokens} = useTheme();
   const [on, setOn] = React.useState(false);
