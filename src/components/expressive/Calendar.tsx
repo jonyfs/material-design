@@ -361,7 +361,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 /* react-native-web forwards these to the DOM; RN's own types do not declare them. Cast once, here. */
-type WebPressExtras = {tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string | undefined; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
+type WebPressExtras = {dataSet?: Record<string, string>; tabIndex?: number; onKeyDown?: (e: KeyEvent) => void; 'aria-current'?: string | undefined; 'aria-pressed'?: boolean; 'aria-checked'?: boolean};
 type KeyEvent = {target?: unknown; key: string; altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void; stopPropagation?: () => void};
 const web = (p: WebPressExtras) => p as Record<string, unknown>;
 
@@ -695,7 +695,8 @@ export function Calendar(props: CalendarProps) {
     const host = rootNode.current as HTMLElement | null;
     if (Platform.OS !== 'web' || !host?.addEventListener) return undefined;
     /* native listeners: a Pressable keeps React's `contextmenu` to itself */
-    const onContext = (e: Event) => { if (openMenuRef.current(e.target)) e.preventDefault(); };
+    /* Chrome on Windows sends `contextmenu` for the Menu key on keyup, when focus is already in the event menu */
+    const onContext = (e: Event) => { if (openMenuRef.current(e.target) || (e.target as HTMLElement).closest?.('[data-event-menu]')) e.preventDefault(); };
     /* a sighted keyboard user sees the shortcut while such an event has focus */
     const onFocusIn = (e: Event) => { const t = e.target as HTMLElement; setHint(eventNode(t) === t && t.matches(':focus-visible')); };
     const onFocusOut = () => setHint(false);
@@ -966,7 +967,7 @@ export function Calendar(props: CalendarProps) {
       {menu ? (
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.menuLayer]}>
           {menu.open ? <Pressable testID="event-menu-dismiss" accessible={false} {...web({tabIndex: -1})} onPress={closeMenu} style={StyleSheet.absoluteFill} /> : null}
-          <View style={{position: 'absolute', left: menu.left, top: menu.top}}
+          <View {...web({dataSet: {eventMenu: ''}})} style={{position: 'absolute', left: menu.left, top: menu.top}}
             {...web({onKeyDown: (e: KeyEvent) => { if (e.key === 'Tab') { e.preventDefault(); closeMenu(); } }})}>
             <Menu key={menu.occ.key} open={menu.open} onDismiss={closeMenu} onSelect={chooseAction}
               accessibilityLabel={`${str(S, 'eventActions')}: ${titleOf(menu.occ, S)}`}
@@ -976,7 +977,7 @@ export function Calendar(props: CalendarProps) {
       ) : null}
       {eventActions && Platform.OS === 'web' ? <Text nativeID={hintId} style={styles.srOnly}>{str(S, 'eventActionsHint')}</Text> : null}
       {hint && !menu?.open && !snack ? (
-        <View aria-hidden pointerEvents="none" style={[styles.hint, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
+        <View testID="event-actions-hint" aria-hidden pointerEvents="none" style={[styles.hint, {backgroundColor: colors.inverseSurface, borderRadius: shape.extraSmall}]}>
           <Text style={[typescale.bodySmall, {color: colors.inverseOnSurface}]}>{str(S, 'eventActionsHint')}</Text>
         </View>
       ) : null}

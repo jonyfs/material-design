@@ -995,8 +995,18 @@ const actionsPlay = (title: string): Story['play'] => async ({canvasElement, arg
   /* discoverable: said to a screen reader and shown to a sighted keyboard user */
   await expect(event).toHaveAttribute('aria-keyshortcuts', 'Shift+F10');
   await expect(document.getElementById(event.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/Shift\+F10/);
+  /* shown to a sighted keyboard user while the event has keyboard focus, gone once focus leaves or the menu opens */
+  event.blur();
+  await waitFor(() => expect(c.queryByTestId('event-actions-hint')).toBeNull());
+  await userEvent.keyboard('{Shift}');
+  event.focus();
+  await expect(await c.findByTestId('event-actions-hint')).toHaveTextContent('Shift+F10');
   await userEvent.keyboard('{Shift>}{F10}{/Shift}');
   let menu = await c.findByRole('menu');
+  await waitFor(() => expect(c.queryByTestId('event-actions-hint')).toBeNull());
+  /* the browser's own context menu stays shut inside this one (Windows fires it on keyup of the Menu key) */
+  const item = within(menu).getByRole('menuitem', {name: 'Reschedule'});
+  await expect(item.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))).toBe(false);
   await expect(menu.closest('[role="button"], button')).toBeNull();
   await expect(within(menu).getAllByRole('menuitem').map((n) => n.textContent)).toEqual(['Reschedule', 'Archive', 'Cancel booking']);
   await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Reschedule'})).toHaveFocus());
