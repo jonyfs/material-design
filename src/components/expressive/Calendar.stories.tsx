@@ -871,25 +871,79 @@ export const OvernightShortSegments: Story = {
   },
 };
 
-/* #407: hydration renders with "full motion" first, so the fade the first effect starts must be put to rest. The
-   animation is held, so the main view keeps whatever opacity the component leaves it with. */
+/* #407: the fade and slide belong to a change of view or period, so a mount starts none. The animation is held, so the
+   main view keeps whatever opacity the component leaves it with. */
+let transitions = 0;
+let release = () => {};
+const holdTransitions = () => {
+  const animated = Animated as {parallel: (list: unknown) => {start: () => void}};
+  const real = animated.parallel;
+  transitions = 0;
+  animated.parallel = (list) => ({start: () => { transitions += 1; release = () => real(list).start(); }, stop: () => {}, reset: () => {}});
+  return () => { animated.parallel = real; };
+};
+/** The opacity of the view that slides and fades. There is exactly one, or a check on it would pass on nothing. */
+const viewOpacity = async (root: HTMLElement) => {
+  const views = Array.from(root.querySelectorAll<HTMLElement>('[style*="translateX"]')).filter((el) => el.style.opacity !== '');
+  await expect(views).toHaveLength(1);
+  return views[0]!.style.opacity;
+};
+
 export const HydratedUnderReducedMotion: Story = {
   tags: ['!autodocs'],
-  beforeEach: () => {
-    const animated = Animated as {parallel: unknown};
-    const real = animated.parallel;
-    animated.parallel = () => ({start: () => {}, stop: () => {}, reset: () => {}});
-    return () => { animated.parallel = real; };
-  },
+  beforeEach: holdTransitions,
   play: async ({args}) => {
     const page = await hydrate(<Calendar {...args} />, true);
     try {
-      const faded = () => Array.from(page.container.querySelectorAll<HTMLElement>('[style*="opacity"]'))
-        .filter((el) => el.style.transform.includes('translateX') && el.style.opacity !== '1');
-      await waitFor(() => expect(faded()).toHaveLength(0));
+      await expect(await viewOpacity(page.container)).toBe('1');
+      await expect(transitions).toBe(0);
       await expect(page.errors).toEqual([]);
     } finally {
       page.unmount();
     }
+  },
+};
+
+export const FadesOnChangeNotOnMount: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false},
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    const next = await canvas.findByRole('button', {name: 'Next period'});
+    await expect(await viewOpacity(canvasElement)).toBe('1');
+    await expect(transitions).toBe(0);
+    await userEvent.click(next);
+    await waitFor(() => expect(transitions).toBe(1));
+    await expect(await viewOpacity(canvasElement)).toBe('0.4');
+    /* Let it finish: the accessibility check reads the page at rest. */
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+    /* So does another view. */
+    await userEvent.click(canvas.getByRole('radio', {name: /month/i}));
+    await waitFor(() => expect(transitions).toBe(2));
+    await expect(await viewOpacity(canvasElement)).toBe('0.6');
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
+
+/* #407: the first layout can change what a week is drawn as (the whole week on a window-sized first guess, three days
+   once a narrow container is measured). Nobody asked for another view, so it starts no transition. */
+export const NoFadeWhenLayoutSettles: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false, defaultView: 'week'},
+  decorators: framed(400),
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    /* A window wide enough for a week, or there is no change to settle. */
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(600);
+    const threeDays = await canvas.findByRole('radio', {name: /days/i});
+    /* Checked means the container was measured: the radio itself is there at any width. */
+    await waitFor(() => expect(threeDays).toBeChecked());
+    await pause(300);
+    await expect(transitions).toBe(0);
+    await expect(await viewOpacity(canvasElement)).toBe('1');
   },
 };
