@@ -97,6 +97,20 @@ import {Calendar} from './native/components/expressive/Calendar.tsx';
 - `showEventDetails={false}` never opens the built-in details sheet, in any view. `onEventClick` still fires, so an app can open its own screen. The sheet is also where Duplicate and Delete live.
 - `searchable={false}` removes the search button and the `/` shortcut.
 
+**Actions on an event (React Native only).** `eventActions` gives each event its own actions and `onEventAction` receives the chosen one. `readOnly` does not remove them, and the event stays a single button: nothing is nested inside it.
+
+```tsx
+<Calendar
+  events={events}
+  eventActions={(o) => [{name: 'reschedule', label: 'Reschedule', disabled: o.status === 'cancelled'}]}
+  onEventAction={(o, name) => openReschedule(o)}
+/>
+```
+
+- On a device the enabled actions are custom accessibility actions of the event, added to the ones it already has (move, resize, delete). A custom action has no disabled state, so a disabled one is left out. A name of yours never runs a built-in action, even when it is `delete` or `activate`.
+- On the web, Shift+F10, the Menu key or a right click on an event opens a menu of its actions, with disabled ones shown as disabled. Arrows move in it; Escape, Tab, a choice or a press outside closes it. Focus returns to the event, unless the press was outside the calendar, where it stays on what was pressed. Enter still opens the event. While such an event has keyboard focus the calendar shows the shortcut, and screen readers read it as the event's description.
+- Every view that draws events has them: the time grid and its all-day strip, month, agenda list and timeline. In the month view an event with actions is also a tab stop. The year view and the "+N" chips draw no event; open the day to reach those.
+
 **What works the same.** All eight views (`day`, `days`, `week`, `workweek`, `month`, `year`, `list`, `timeline`). Controlled or uncontrolled `view`, `date` and events, `onRangeChange`, lazy `loadEvents` with neighbours prefetched, and the persistence hooks with optimistic rollback. `onBeforeEventChange` can veto. Recurring events ask "this / this and following / all". Undo comes through the snackbar and Ctrl+Z on the web. Holidays (BR by default for pt-BR), `businessHours` shading, week numbers, `secondaryTimeZone` (hidden on compact, as on the web), `hideWeekends`, `days`, `density`, `hour12`, `renderEvent`, `readOnly`, `fab`, `sidebar` (mini month and calendar toggles, on expanded widths), search with the core's `matchQuery`, and quick add with the core's natural-language parser. Below 600 dp the week becomes three days. Dense clusters fold into "+N", which opens the day; the fold also tightens when a column is too narrow for a readable event. `reducedMotion`, or the OS setting through the seam, turns the view slide off.
 
 **Accessibility.** Every event is a button whose name starts with the text the event shows, in the order it shows it (WCAG 2.5.3 Label in Name), then the rest: title, time, date, place, calendar, and status as a word. A time grid block reads "Team standup, 9:00 AM – 9:30 AM, Monday, November 2"; an agenda row, which shows the time first, reads "9:00 AM – 9:30 AM, Team standup, …". The month grid has one roving tab stop. Arrows move a day or a week (mirrored under RTL), Home and End go to the week's edges, PageUp and PageDown turn the month and keep the day, and Enter opens the day. In the time grid, arrows move between events, Enter opens one, Alt+arrows move it (`slotMinutes`, or a day), Shift+↑↓ change its duration, and Delete removes it. On a device, where there is no hardware-key event, a screen reader reaches the same edits through custom actions on each event: move later, move earlier, longer, shorter, delete. Moves and creates are announced in a polite live region. Closing the details sheet returns focus to the event. The view picker, the Today button, the sheet actions, Undo and the month's day cells are 48 dp hit areas around a smaller visual, measured in Chrome. They do not rely on `hitSlop`, because react-native-web does not extend the DOM hit area with it. The `IconButton`s (previous, next, zoom, search, close) are the system's own and are 40 dp on the web. They reach 48 only on a device, through `hitSlop`, like every `IconButton` in the library.
@@ -118,6 +132,6 @@ import {Calendar} from './native/components/expressive/Calendar.tsx';
 
 **Icons used:** `chevron_left`, `chevron_right`, `add`, `remove`, `search`, `close`, `check`, `schedule`, `event_repeat`, `person_pin_circle`, `calendar_month`, `info`, `lock`. An app that subsets Material Symbols needs these.
 
-**Not run on a device yet:** the custom accessibility actions, `AccessibilityInfo` reduced motion, and a full Metro bundle on iOS or Android. They are written to the RN API and type-check, but only the react-native-web path was exercised.
+**Not run on a device yet:** the custom accessibility actions (including those of `eventActions`), `AccessibilityInfo` reduced motion, and a full Metro bundle on iOS or Android. They are written to the RN API and type-check, but only the react-native-web path was exercised.
 
 **Tests:** `native/components/expressive/Calendar.test.js` runs under Vitest with `react-native-web` and `react-dom`, in an app whose `rn.jsx` is the one-line `export * from 'react-native'` (it mocks `react-native` with `react-native-web` and reads RNW's inline styles). It does not run against the design project's DOM-shim `rn.jsx`. It covers the month grid, every view, `weekStart`/`firstDayOfWeek`, locale, colour roles in light and dark, view switching, selection, quick add, veto, recurring delete scope, rollback and lazy loading.

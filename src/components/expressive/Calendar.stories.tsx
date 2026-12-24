@@ -57,6 +57,8 @@ const meta = {
     onEventClick: {action: 'eventClick'},
     onViewChange: {action: 'viewChange'},
     onDateChange: {action: 'dateChange'},
+    eventActions: {control: false},
+    onEventAction: {action: 'eventAction'},
   },
 } satisfies Meta<typeof Calendar>;
 
@@ -969,5 +971,154 @@ export const NoFadeWhenLayoutSwapsTheView: Story = {
     await waitFor(() => expect(transitions).toBe(1));
     release();
     await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
+
+/* ── #396: actions per event ──────────────────────────────────────────────────────────────────── */
+const eventActions = () => [{name: 'reschedule', label: 'Reschedule'}, {name: 'delete', label: 'Archive'}, {name: 'cancel', label: 'Cancel booking', disabled: true}];
+const eventNamed = (root: HTMLElement, title: string) => waitFor(() => {
+  const found = [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label]')].find((n) => (n.getAttribute('aria-label') ?? '').includes(title));
+  expect(found).toBeTruthy();
+  return found as HTMLElement;
+}, {timeout: 5000});
+const rightClick = (el: HTMLElement) => el.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+
+/** Opens the menu on one event by keyboard and checks every way out of it. */
+const actionsPlay = (title: string): Story['play'] => async ({canvasElement, args}) => {
+  const c = within(canvasElement);
+  const onAction = args.onEventAction as ReturnType<typeof fn>;
+  const onClick = args.onEventClick as ReturnType<typeof fn>;
+  const event = await eventNamed(canvasElement, title);
+  event.focus();
+  await expect(event).toHaveFocus();
+
+  /* discoverable: said to a screen reader and shown to a sighted keyboard user */
+  await expect(event).toHaveAttribute('aria-keyshortcuts', 'Shift+F10');
+  await expect(document.getElementById(event.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/Shift\+F10/);
+  /* shown to a sighted keyboard user while the event has keyboard focus, gone once focus leaves or the menu opens */
+  event.blur();
+  await waitFor(() => expect(c.queryByTestId('event-actions-hint')).toBeNull());
+  await userEvent.keyboard('{Shift}');
+  event.focus();
+  await expect(await c.findByTestId('event-actions-hint')).toHaveTextContent('Shift+F10');
+  await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+  let menu = await c.findByRole('menu');
+  await waitFor(() => expect(c.queryByTestId('event-actions-hint')).toBeNull());
+  /* the browser's own context menu stays shut inside this one (Windows fires it on keyup of the Menu key) */
+  const item = within(menu).getByRole('menuitem', {name: 'Reschedule'});
+  await expect(item.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))).toBe(false);
+  await expect(menu.closest('[role="button"], button')).toBeNull();
+  await expect(within(menu).getAllByRole('menuitem').map((n) => n.textContent)).toEqual(['Reschedule', 'Archive', 'Cancel booking']);
+  await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Reschedule'})).toHaveFocus());
+
+  /* calendar shortcuts stay quiet while the menu has focus, and Escape returns to the event */
+  await userEvent.keyboard('c');
+  await expect(c.queryByRole('dialog')).toBeNull();
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+
+  /* a disabled action does nothing; an enabled one reports the consumer's own name once */
+  await userEvent.keyboard('{ContextMenu}');
+  menu = await c.findByRole('menu');
+  within(menu).getByRole('menuitem', {name: 'Cancel booking'}).click();
+  await expect(onAction).not.toHaveBeenCalled();
+  await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Reschedule'})).toHaveFocus());
+  await userEvent.keyboard('{ArrowDown}{Enter}');
+  await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+  await expect(onAction.mock.calls[0]?.[1]).toBe('delete');
+  await expect(onAction.mock.calls[0]?.[0]).toHaveProperty('key');
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+  await expect(onClick).not.toHaveBeenCalled();
+
+  /* Tab and a press outside close it too; a right click opens it */
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.tab();
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.click(c.getByTestId('event-menu-dismiss'));
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+  /* a press outside the calendar closes it as well, and focus stays where the press put it */
+  const outside = document.body.appendChild(Object.assign(document.createElement('button'), {textContent: 'Outside'}));
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.click(outside);
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await expect(outside).toHaveFocus();
+  outside.remove();
+  event.focus();
+
+  /* Enter still opens the event, and only the event */
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(onClick).toHaveBeenCalledTimes(1));
+  await expect(c.queryByRole('menu')).toBeNull();
+};
+const actionArgs = () => ({eventActions, onEventAction: fn(), onEventClick: fn(), showEventDetails: false});
+
+/** Shift+F10, the Menu key or a right click on an event opens its actions; a screen reader on a device gets them as custom actions. */
+export const EventActions: Story = {args: actionArgs(), play: actionsPlay('Launch call')};
+export const EventActionsReadOnly: Story = {args: {...actionArgs(), readOnly: true}, play: actionsPlay('Launch call')};
+export const EventActionsAllDay: Story = {args: {...actionArgs(), defaultDate: '2026-11-16'}, play: actionsPlay('Company offsite')};
+export const EventActionsAgenda: Story = {args: {...actionArgs(), defaultView: 'list'}, play: actionsPlay('Launch call')};
+export const EventActionsTimeline: Story = {args: {...actionArgs(), ...roomArgs}, play: actionsPlay('Launch call')};
+export const EventActionsMonth: Story = {
+  /* tall enough for a week row to fit one chip beside the FAB's inset */
+  args: {...actionArgs(), defaultView: 'month', height: 800},
+  play: async (context) => {
+    /* a month chip is a tab stop when it has actions, so the keyboard can reach it */
+    const chip = await eventNamed(context.canvasElement, 'Launch call');
+    await expect(chip.tabIndex).toBe(0);
+    await actionsPlay('Launch call')?.(context);
+  },
+};
+export const EventActionsAllDisabled: Story = {
+  args: {...actionArgs(), eventActions: () => [{name: 'a', label: 'Reschedule', disabled: true}]},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const event = await eventNamed(canvasElement, 'Launch call');
+    event.focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    const menu = await c.findByRole('menu');
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onEventAction).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(event).toHaveFocus());
+  },
+};
+/** The first action disabled: focus lands on the first one that works. */
+export const EventActionsFirstDisabled: Story = {
+  args: {...actionArgs(), eventActions: () => [{name: 'a', label: 'Reschedule', disabled: true}, {name: 'b', label: 'Share'}]},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await eventNamed(canvasElement, 'Launch call')).focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    const menu = await c.findByRole('menu');
+    await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Share'})).toHaveFocus());
+  },
+};
+/** An action that moves the event: focus follows it to where it was drawn again. */
+export const EventActionsMovesEvent: Story = {
+  args: {events, showEventDetails: false},
+  render: (args) => {
+    const [list, setList] = React.useState(args.events ?? []);
+    React.useEffect(() => { setList(args.events ?? []); }, [args.events]);
+    return <Calendar {...args} events={list} eventActions={() => [{name: 'next', label: 'Move to Friday'}]}
+      onEventAction={(o) => setList((all) => all.map((e) => (e.id === o.id ? {...e, start: '2026-11-13T16:00:00', end: '2026-11-13T17:00:00'} : e)))} />;
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await eventNamed(canvasElement, 'Launch call')).focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await c.findByRole('menu');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('aria-label')).toMatch(/Launch call.*November 13/);
+    });
   },
 };
