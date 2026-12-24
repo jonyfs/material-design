@@ -448,3 +448,17 @@ export const OpensOnChosenOption: Story = {
     });
   },
 };
+
+/** Web: keyboard focus draws the same 3dp outline as the outlined TextField, not only the browser's own. */
+export const KeyboardFocusOutline: Story = {
+  play: async ({canvasElement}) => {
+    const trigger = within(canvasElement).getByRole('button', {name: /Service/});
+    const stroke = trigger.firstElementChild as HTMLElement;
+    await expect(getComputedStyle(stroke).borderTopWidth).toBe('1px');
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await waitFor(() => expect(getComputedStyle(stroke).borderTopWidth).toBe('3px'));
+    await userEvent.tab();
+    await waitFor(() => expect(getComputedStyle(stroke).borderTopWidth).toBe('1px'));
+  },
+};

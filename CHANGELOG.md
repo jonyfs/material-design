@@ -25,6 +25,7 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Changed
+- State layers (#353): the `AppBarWithSearch` pill, rich `Tooltip` actions, input `Chip` remove buttons, pressable `Grade` rows and sortable headers, and the interactive `NeonCard` show the shared hover, keyboard focus ring and pressed layer. A focused `Select` draws the outlined field's 3dp outline. Native behaviour is not device-verified.
 - Calendar (#371, #372): time-grid events are at least 48dp tall where their columns fit (`minEventHeight`; 24 for the old minimum), so half-hour meetings in a row now sit side by side at the default zoom; narrow columns keep them stacked. `renderEvent` also draws agenda rows and resource bars.
 
 ### Fixed

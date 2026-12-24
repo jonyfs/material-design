@@ -2,6 +2,8 @@ import React from 'react';
 import {View, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {neonState} from './neon-skin.js';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Card with asymmetric corners and glow in its own accent colour.
@@ -84,7 +86,10 @@ export function NeonCard({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{disabled}}
       style={({pressed}) => [...skin, pressed ? diagonal(!alt) : null]}>
-      {children}
+      {({pressed, hovered, focused}: PressState) => (<>
+        <StateLayer color={colors.onSurface} corners={diagonal(pressed ? !alt : alt)} pressed={pressed && !disabled} hovered={hovered && !disabled} focused={focused && !disabled} />
+        {children}
+      </>)}
     </Pressable>
   );
 }
