@@ -27,7 +27,8 @@ changed height. Reduced motion keeps the fade and drops the slide. Both variants
 give a `standard` sheet a parent as tall as the screen, not one as tall as its content: the sheet takes at most 92% of it.
 
 On a window wider than 640dp the sheet keeps that width, the M3 maximum, and sits centred. Side margins in `style`,
-for example `marginHorizontal`, inset it.
+for example `marginHorizontal`, inset it. The sheet owns `alignSelf`: a value passed in `style` is ignored, so it stays on the
+bottom edge.
 
 `bottomInset` is what the home indicator or the navigation bar covers, for example `useSafeAreaInsets().bottom`. It
 adds that much room below the content; the surface still reaches the edge.
