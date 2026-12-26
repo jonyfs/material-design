@@ -45,7 +45,7 @@ The library owns both, inside the library:
   through `React.useContext(ThemeContext)`, does not get it.
   A nested theme also swaps or drops the face on a spread copy such as `{...typescale.titleLarge, fontSize: 30}`.
   A copy made through JSON or `StyleSheet.flatten` of an array loses that mark and keeps the face, as does one with
-  the same family name written over it.
+  the same family name written over it, or a copy placed in a role outside display, headline and title large.
 
 ## The contract consumers rely on
 

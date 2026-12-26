@@ -126,7 +126,7 @@ function brandedScale(scale, family) {
  *
  * A nested theme swaps or drops the face on a spread copy of a branded style too. It cannot tell, and keeps the
  * face, when the copy lost its symbol keys (JSON, `StyleSheet.flatten` of an array, a rebuild key by key) or when
- * the same family name was written over the copy.
+ * the same family name was written over the copy, and it leaves a copy placed in a non-brand role as it is.
  *
  * @template {{typescale?: object, typeface?: Record<string, string>}} T
  * @param {T} theme
