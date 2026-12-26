@@ -5,8 +5,9 @@ import {Button} from '../components/buttons/Button';
 import {Animated, Platform, Text, useReducedMotion, View} from '../rn';
 import {Line, Path, Svg} from '../svg';
 import {useTheme} from './ThemeContext';
-import {FoundationPage, FoundationSection, TokenCaption} from './FoundationLayout';
-import {isolate, settleTime, springCurve, tokenLabel} from './foundations.js';
+import {FoundationPage, FoundationSection, TokenCaption} from '../foundations/FoundationLayout';
+import {isolate, settleTime, springCurve, tokenLabel} from '../foundations/foundations.js';
+import {easings} from './easing.js';
 import {toRNSpring} from './spring.js';
 import tokens from './tokens.js';
 
@@ -79,6 +80,26 @@ function SpringCard({name, token, duration, top}: {name: string; token: SpringTo
   );
 }
 
+/** One bezier of `easing.js`: time runs across, progress goes up, and the dashed line is the target. */
+function EasingCard({name, points}: {name: string; points: readonly [number, number, number, number]}) {
+  const {colors, shape} = useTheme();
+  const [x1, y1, x2, y2] = points;
+  const x = (t: number) => t * PLOT.width;
+  const y = (v: number) => PLOT.height - 2 - v * (PLOT.height - 4);
+  const d = `M0 ${y(0)}C${x(x1)} ${y(y1)} ${x(x2)} ${y(y2)} ${PLOT.width} ${y(1)}`;
+  return (
+    <View style={{width: 272, padding: 15, gap: 12, borderRadius: shape.medium, borderWidth: 1, borderColor: colors.outlineVariant}}>
+      <TokenCaption name={name}>cubic-bezier({isolate(points.join(', '))})</TokenCaption>
+      <View accessible accessibilityRole="image" accessibilityLabel={`${tokenLabel(name)} easing curve: cubic bezier ${points.join(', ')}`} style={{direction: 'ltr'}}>
+        <Svg width={PLOT.width} height={PLOT.height} viewBox={`0 0 ${PLOT.width} ${PLOT.height}`}>
+          <Line x1={0} x2={PLOT.width} y1={y(1)} y2={y(1)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4 4" />
+          <Path d={d} fill="none" stroke={colors.primary} strokeWidth={2} />
+        </Svg>
+      </View>
+    </View>
+  );
+}
+
 function MotionPage() {
   const {motion} = useTheme();
   const reduced = useReducedMotion();
@@ -89,7 +110,7 @@ function MotionPage() {
   const top = Math.max(...springs.flatMap(([, token]) => springCurve(token, duration).map((p) => p.value)));
   const schemes = [...new Set(springs.map(([name]) => tokenLabel(name).split(' ')[0]))];
   return (
-    <FoundationPage intro={`Spring tokens, plotted as position over time. The dashed line is the target, and a spring has settled when it stays within 1% of it. Spatial springs move things; effects springs fade or recolor them. ${reduced
+    <FoundationPage intro={`Spring tokens, plotted as position over time, and the easing curves below them. The dashed line is the target, and a spring has settled when it stays within 1% of it. Spatial springs move things; effects springs fade or recolor them. ${reduced
       ? 'Reduced motion is on: Replay fades the marker in at its target instead of moving it.'
       : 'Replay moves the marker with a spatial spring and fades it with an effects spring.'}`}>
       {schemes.map((scheme) => (
@@ -99,6 +120,9 @@ function MotionPage() {
           ))}
         </FoundationSection>
       ))}
+      <FoundationSection title="Easing" note="Bezier curves for Animated.timing, from easing.js: progress over time. Something that arrives decelerates, something that leaves accelerates.">
+        {Object.entries(easings).map(([name, points]) => <EasingCard key={name} name={name} points={points} />)}
+      </FoundationSection>
     </FoundationPage>
   );
 }
@@ -149,6 +173,16 @@ async function firstFrame({canvas, userEvent}: PlayContext, name: string) {
 }
 
 export const Default: Story = {};
+/** Every curve in `easing.js` is drawn and named, with the four numbers of its bezier. */
+export const EasingCurves: Story = {
+  tags: ['!autodocs'],
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('heading', {name: 'Easing'})).toBeVisible();
+    for (const [name, [x1, y1, x2, y2]] of Object.entries(easings)) {
+      await expect(canvas.getByRole('img', {name: `${tokenLabel(name)} easing curve: cubic bezier ${x1}, ${y1}, ${x2}, ${y2}`})).toBeVisible();
+    }
+  },
+};
 export const Replay: Story = {
   tags: ['!autodocs'],
   play: async (context) => {
