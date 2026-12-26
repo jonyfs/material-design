@@ -4,6 +4,7 @@ import {expect, fn, waitFor} from 'storybook/test';
 import {Text, View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {radiiOf, whilePressed} from '../../testing/buttonShape';
+import {hydrate} from '../../testing/hydrate';
 import {ButtonGroup} from './ButtonGroup';
 import {ToggleButton} from './ToggleButton';
 import {Button} from '../buttons/Button';
@@ -411,6 +412,33 @@ export const TwoInOneChild: Story = {
     for (const name of ['PM', 'All day', 'AM']) {
       await userEvent.keyboard('{ArrowRight}');
       await expect(canvas.getByRole('radio', {name})).toHaveFocus();
+    }
+  },
+};
+
+const Range = (
+  <ButtonGroup selectionMode="single" selected={['week']} accessibilityLabel="Range">
+    <ToggleButton variant="tonal" value="day">Day</ToggleButton>
+    <View><ToggleButton variant="tonal" value="week">Week</ToggleButton></View>
+    <ToggleButton variant="tonal" value="year">Year</ToggleButton>
+  </ButtonGroup>
+);
+
+/** Server HTML already has one Tab stop, on the checked radio, and hydration keeps it. */
+export const ServerRendered: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => Range,
+  play: async () => {
+    const stops = (el: Element) => [...el.querySelectorAll('[role="radio"][tabindex="0"]')].map((r) => r.textContent);
+    const page = await hydrate(Range, false, async (server: Element) => {
+      await expect(server.querySelectorAll('[role="radio"]')).toHaveLength(3);
+      await expect(stops(server), 'server HTML').toEqual(['Week']);
+    });
+    try {
+      await waitFor(() => expect(stops(page.container), 'hydrated').toEqual(['Week']));
+      await expect(page.errors).toEqual([]);
+    } finally {
+      page.unmount();
     }
   },
 };

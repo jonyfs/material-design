@@ -53,6 +53,16 @@ function itemsOf(children: React.ReactNode, prefix = ''): {key: string; node: Re
   });
 }
 
+type Choice = {id?: string; value: string; disabled: boolean};
+
+/** All that server HTML has to go by, since nothing registers there: the `value` of an item, or of its wrapper's only
+    child. It keeps the one Tab stop until the toggles register. */
+function choiceOf(node: React.ReactNode): Choice | null {
+  if (!React.isValidElement<{value?: unknown; disabled?: boolean; children?: React.ReactNode}>(node)) return null;
+  const {value, disabled, children} = node.props;
+  return typeof value === 'string' ? {value, disabled: !!disabled} : choiceOf(children);
+}
+
 /** The top edge of an item. The web reports a layout only when a size changes, so there the element is read again. */
 type Measured = {y: number; el: {offsetTop?: number} | null};
 const topOf = (m: Measured | undefined) => m && (m.el?.offsetTop ?? m.y);
@@ -76,9 +86,9 @@ export function ButtonGroup({
     });
   }, []);
   const all = [...registered];
-  const choices = selectionMode
-    ? items.flatMap(({key}) => all.flatMap(([id, c]) => (c.item === key ? [{id, ...c}] : [])))
-    : [];
+  const choices: Choice[] = !selectionMode ? []
+    : all.length ? items.flatMap(({key}) => all.flatMap(([id, c]) => (c.item === key ? [{id, ...c}] : [])))
+    : items.flatMap(({node}) => choiceOf(node) ?? []);
   const toggle = (value: string) => {
     if (!multiple) onChange?.([value]);
     else onChange?.(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
@@ -90,7 +100,7 @@ export function ButtonGroup({
     onMove: (i) => { const c = choices[i]; if (c && !c.disabled) toggle(c.value); },
   });
   const choose = (id: string, value: string) => {
-    const i = choices.findIndex((c) => c.id === id);
+    const i = choices.findIndex((c) => (c.id === undefined ? c.value === value : c.id === id));
     const checked = selected.includes(value);
     const move = multiple || i < 0 ? null : roving(i);
     const space = spaceKeyHandler(() => toggle(value));
