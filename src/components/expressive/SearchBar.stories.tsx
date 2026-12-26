@@ -8,6 +8,7 @@ import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
 import {Button} from '../buttons/Button';
 import {View} from '../../rn';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {expectGrowsWithText} from '../../testing/expectGrowsWithText';
 
 const meta = {
@@ -45,6 +46,23 @@ export const NoBrowserFocusBox: Story = {
 export const WithText: Story = {args: {value: 'Material design'}};
 export const WithLeadingAndTrailing: Story = {args: {leading: <Icon name="menu" />, trailing: <Icon name="mic" />, placeholder: 'Search your files'}};
 export const Disabled: Story = {args: {disabled: true}};
+
+/** The input takes its type from the theme's `bodyLarge` (22/32 here). */
+export const ThemeTypeScaleInput: Story = {
+  tags: ['!autodocs'],
+  args: {value: 'Material design'},
+  decorators: [(Story) => <LargeType><Story /></LargeType>],
+  play: async ({canvasElement}) => {
+    const input = getComputedStyle(within(canvasElement).getByRole('textbox'));
+    await expect(input.fontSize).toBe('22px');
+    await expect(input.lineHeight).toBe('32px');
+  },
+};
+
+function LargeType({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, typescale: {...theme.typescale, bodyLarge: {...theme.typescale.bodyLarge, fontSize: 22, lineHeight: 32}}}}>{children}</ThemeContext.Provider>;
+}
 
 const onMenu = fn();
 const onVoice = fn();

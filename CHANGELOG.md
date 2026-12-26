@@ -47,6 +47,18 @@ All notable changes are listed here. The format follows
 - AppointmentCard (#374): below 360dp the card stacks time, client, services, staff, status and price, instead of squeezing them to nothing.
 - Switch: the thumb travels 20dp, as in Material and Compose, so it sits as far from the end when on as when off (it stopped 2dp short).
 - AppShell (#358): an open detail keeps its state (typed text, focus, scroll position) when the layout changes between the pushed screen and the pane, as when a tablet is turned. A detail opened over another in the pane starts with its own state, as it did on a phone; it showed what was typed in the one before.
+- Forms and Snackbar, review leftovers (#353, #355). Not device-verified:
+  - A `Snackbar` mounted already open brings its live region up empty and fills it a frame later on Android and the web,
+    so screen readers can announce it. It takes a new `announcement` text, which iOS speaks when the children hold other
+    elements than `Text`.
+  - `OTPInput`: a pasted sentence with other digits fills the run that has the code's length.
+  - `Autocomplete` keeps the highlighted row in view when the options change under the same text; `Autocomplete` and
+    `Select` scroll their lists correctly inside a CSS `scale` or `zoom`.
+  - `Select`: the menu's keys no longer scroll the page or a Dialog, and a field disabled while focused drops the 3dp
+    outline.
+  - `ServiceSelect`: `max` counts every chosen id, also one the app has filtered out of `services`.
+  - `SearchBar` and `ExpandedFullScreenSearchBar` take their input's type from the theme's `bodyLarge`. With the default
+    theme the text gains its 0.5 letter spacing.
 - FileUpload, SwipeableRow (#353): the drop zone and the swipe actions have the shared `StateLayer` (hover, keyboard focus ring, pressed).
 - PasswordField, ChipInput, SearchBar (#353): the show/hide, remove and clear buttons have the shared `StateLayer` (hover, keyboard focus ring, pressed). Calendar (#357): a new period slides and fades in on the decelerating curve, not React Native's default one.
 - Fab, FabMenu (#354): a `Fab` whose `label` goes away while it collapses, and comes back later, is 56dp wide again instead of staying wide with a faded label. A `FabMenu` whose items go away while it closes no longer comes back half faded. Opening had the same fault, and `useOverlayMotion` now ends any fade that is cut short.

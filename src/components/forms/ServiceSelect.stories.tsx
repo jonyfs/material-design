@@ -131,6 +131,34 @@ export const DisabledRow: Story = {
   },
 };
 
+/** `max` counts every chosen id, also one the app has filtered out of `services`. */
+export const MaximumCountsUnlistedChoices: Story = {
+  tags: ['!autodocs'],
+  args: {max: 2, selected: ['elsewhere-1', 'elsewhere-2'], onChange: fn()},
+  play: async ({canvas, args}) => {
+    for (const box of canvas.getAllByRole('checkbox')) await expect(box).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(canvas.getAllByRole('checkbox')[0]!);
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
+/** A list that arrives after mount, with the selection already full, stays silent about the limit. */
+function LateServices(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [loaded, setLoaded] = React.useState(false);
+  React.useEffect(() => { setLoaded(true); }, []);
+  return <ServiceSelect {...args} services={loaded ? args.services : []} />;
+}
+export const MaximumFullBeforeServicesLoad: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <LateServices {...args} />,
+  args: {max: 1, selected: [services[0]!.id]},
+  play: async ({canvas, canvasElement}) => {
+    await waitFor(() => expect(canvas.getAllByRole('checkbox').length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(status(canvasElement)!.textContent).toBe('');
+  },
+};
+
 const status = (root: HTMLElement) => root.querySelector('[data-testid="service-select-status"]');
 
 /** At the limit the rows that are not chosen are disabled with the reason, announced, and a chosen row can be removed. */

@@ -46,7 +46,8 @@ export interface ServiceSelectProps {
   formatPrice?: (amount: number) => string;
   formatDuration?: (minutes: number) => string;
   labels?: ServiceSelectLabels;
-  /** With `multiple`, rows that are not chosen are disabled once this many are. */
+  /** With `multiple`, rows that are not chosen are disabled once this many are. Every id in `selected` counts, also one
+   *  that `services` does not list (filtered out), so drop ids that no longer exist. The total covers listed services only. */
   max?: number;
   style?: object;
 }
@@ -71,7 +72,8 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const amount = formatPrice ?? ((n: number) => money.format(n));
   const priceText = (n: number, startsAt?: boolean) => (startsAt ? L.from(amount(n)) : amount(n));
   const picked = services.filter((s) => selected.includes(s.id));
-  const atMax = multiple && max != null && picked.length >= max;
+  /* Every chosen id counts, also one the app has filtered out of `services`: `onChange` returns them all. */
+  const atMax = multiple && max != null && new Set(selected).size >= max;
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
   /* Spoken when the limit is reached, not when the list opens already there. */

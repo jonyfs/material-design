@@ -4,10 +4,17 @@
  * dropped FIRST and the result is cut to `length` AFTER. The order matters: a native `maxLength` cuts the raw
  * text before this runs, so a pasted "123 456" arrived as "123 45" and ended up as 12345 and `onComplete`
  * never fired.
+ *
+ * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code a run of exactly `length`
+ * digits wins: first an unbroken one, then one split by single spaces or dashes. Without such a run, and for
+ * alphanumeric codes (where any word of that length would match), the text is cleaned and cut as above.
  */
 export function cleanCode(text, length, alphanumeric = false) {
   const raw = typeof text === 'string' ? text : '';
-  return (alphanumeric ? raw.replace(/[^0-9a-z]/gi, '').toUpperCase() : raw.replace(/\D/g, '')).slice(0, length);
+  if (alphanumeric) return raw.replace(/[^0-9a-z]/gi, '').toUpperCase().slice(0, length);
+  const run = (raw.match(/\d+/g) ?? []).find((r) => r.length === length)
+    ?? (raw.match(/\d+(?:[ \u00a0-]\d+)*/g) ?? []).map((r) => r.replace(/\D/g, '')).find((r) => r.length === length);
+  return (run ?? raw.replace(/\D/g, '')).slice(0, length);
 }
 
 /** Whether `text` is `code` with something put in, at any place, and nothing taken out: what typing or pasting without a selection gives. */

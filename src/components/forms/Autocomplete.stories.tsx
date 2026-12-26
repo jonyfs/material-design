@@ -586,3 +586,96 @@ export const TranslatedCount: Story = {
     await waitFor(() => expect(within(canvasElement).getByText('2 matching fruits')).toBeInTheDocument());
   },
 };
+
+const eight: AutocompleteOption[] = Array.from({length: 8}, (_, i) => ({label: `Apple ${i + 1}`, value: `a${i + 1}`}));
+const inList = async (row: HTMLElement) => {
+  const list = row.closest('[role="listbox"]')!.getBoundingClientRect();
+  const r = row.getBoundingClientRect();
+  await expect(r.top).toBeGreaterThanOrEqual(list.top - 1);
+  await expect(r.bottom).toBeLessThanOrEqual(list.bottom + 1);
+};
+const arrowsToRow = async (canvasElement: HTMLElement, presses: number) => {
+  const canvas = within(canvasElement);
+  await userEvent.type(canvas.getByRole('combobox'), 'a');
+  for (let i = 0; i < presses; i++) await userEvent.keyboard('{ArrowDown}');
+  return () => canvas.getAllByRole('option')[presses - 1]!;
+};
+
+function Grows(args: React.ComponentProps<typeof Autocomplete>) {
+  const [value, setValue] = React.useState('');
+  const [grown, setGrown] = React.useState(false);
+  const [, rerender] = React.useState(0);
+  React.useEffect(() => {
+    const grow = () => setGrown(true);
+    const again = () => rerender((n) => n + 1);
+    window.addEventListener('grow-options', grow);
+    window.addEventListener('render-again', again);
+    return () => { window.removeEventListener('grow-options', grow); window.removeEventListener('render-again', again); };
+  }, []);
+  /* A new array on every render, as an app that maps its results inline passes. */
+  return <Autocomplete {...args} value={value} onChangeText={setValue} options={eight.map((o) => (grown ? {...o, supporting: 'In season'} : {...o}))} />;
+}
+/** Options that change under the same text keep the highlighted row in view, and a re-render with the same ones leaves the list where it was scrolled. */
+export const NewOptionsKeepHighlightInView: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <Grows {...args} />,
+  decorators: [(Story) => <View style={{height: 420}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const row = await arrowsToRow(canvasElement, 6);
+    await inList(row());
+    window.dispatchEvent(new Event('grow-options'));
+    await waitFor(() => expect(row().textContent).toContain('In season'));
+    await inList(row());
+    const scroller = row().closest('[role="listbox"]') as HTMLElement;
+    scroller.scrollTop = 0;
+    window.dispatchEvent(new Event('render-again'));
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(scroller.scrollTop).toBe(0);
+  },
+};
+
+function Typed(args: React.ComponentProps<typeof Autocomplete>) {
+  const [value, setValue] = React.useState('');
+  return <Autocomplete {...args} value={value} onChangeText={setValue} options={eight} />;
+}
+const scrollsUnder = (style: object): Story => ({
+  tags: ['!autodocs'],
+  render: (args) => <Typed {...args} />,
+  decorators: [(Story) => <View style={[{height: 420}, style]}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const row = await arrowsToRow(canvasElement, 8);
+    await inList(row());
+    for (let i = 7; i >= 1; i--) {
+      await userEvent.keyboard('{ArrowUp}');
+      await inList(within(canvasElement).getAllByRole('option')[i - 1]!);
+    }
+  },
+});
+/** The arrows keep the row in view inside a scaled ancestor, where the measured boxes are not in the list's own pixels. */
+export const ArrowsScrollInScaledAncestor: Story = scrollsUnder({transform: [{scale: 0.5}]});
+/** The same inside an enlarged one (CSS `zoom`). */
+export const ArrowsScrollInZoomedAncestor: Story = {
+  ...scrollsUnder({}),
+  decorators: [(Story) => <div style={{zoom: 0.5, display: 'flex', flexDirection: 'column', height: 420}}><Story /></div>],
+};
+
+/** New text that brings other matches shows them from the top, also after the arrows had scrolled the old ones. */
+function Other(args: React.ComponentProps<typeof Autocomplete>) {
+  const [value, setValue] = React.useState('');
+  const prefix = value.length > 1 ? 'Apricot' : 'Apple';
+  return <Autocomplete {...args} value={value} onChangeText={setValue} filter={(_q, all) => all}
+    options={eight.map((o, i) => ({label: `${prefix} ${i + 1}`, value: prefix + i}))} />;
+}
+export const OtherMatchesStartAtTheTop: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <Other {...args} />,
+  decorators: [(Story) => <View style={{height: 420}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const row = await arrowsToRow(canvasElement, 8);
+    const scroller = row().closest('[role="listbox"]') as HTMLElement;
+    await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0));
+    await userEvent.keyboard('p');
+    await waitFor(() => expect(within(canvasElement).getAllByRole('option')[0]!.textContent).toBe('Apricot 1'));
+    await expect(scroller.scrollTop).toBe(0);
+  },
+};

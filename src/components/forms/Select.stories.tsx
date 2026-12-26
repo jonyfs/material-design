@@ -462,3 +462,63 @@ export const KeyboardFocusOutline: Story = {
     await waitFor(() => expect(getComputedStyle(stroke).borderTopWidth).toBe('1px'));
   },
 };
+
+function Disables(args: React.ComponentProps<typeof Select>) {
+  const [disabled, setDisabled] = React.useState(false);
+  React.useEffect(() => {
+    const flip = () => setDisabled((d) => !d);
+    window.addEventListener('flip-disabled', flip);
+    return () => window.removeEventListener('flip-disabled', flip);
+  }, []);
+  return <Select {...args} disabled={disabled} />;
+}
+/** A field disabled while it holds the focus drops the 3dp outline, whether or not the blur ever fires. */
+export const DisabledWhileFocused: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <Disables {...args} />,
+  play: async ({canvasElement}) => {
+    const trigger = within(canvasElement).getByRole('button', {name: /Service/});
+    const width = () => getComputedStyle(trigger.firstElementChild as HTMLElement).borderTopWidth;
+    await userEvent.tab();
+    await waitFor(() => expect(width()).toBe('3px'));
+    window.dispatchEvent(new Event('flip-disabled'));
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-disabled', 'true'));
+    await expect(width()).toBe('1px');
+    window.dispatchEvent(new Event('flip-disabled'));
+    await waitFor(() => expect(trigger).not.toHaveAttribute('aria-disabled'));
+    /* The outline follows the focus again: there if the node kept it, gone if not. */
+    await waitFor(() => expect(width()).toBe(document.activeElement === trigger ? '3px' : '1px'));
+  },
+};
+
+/** The arrows, Home, End and typed letters move the focus inside the menu only: whatever scrolls around the field stays put. */
+export const KeysDoNotScrollAround: Story = {
+  tags: ['!autodocs'],
+  args: {options: Array.from({length: 12}, (_, i) => ({label: `Service ${i + 1}`, value: `s${i + 1}`})).concat({label: 'Zebra', value: 'z'})},
+  decorators: [(Story) => <View testID="around" style={{height: 120, overflow: 'scroll'}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const around = canvas.getByTestId('around');
+    const page = window.scrollY;
+    canvas.getByRole('button').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const row = async (name: RegExp) => {
+      const option = canvas.getByRole('option', {name});
+      await waitFor(() => expect(option).toHaveFocus());
+      const list = option.parentElement!.parentElement!.getBoundingClientRect();
+      const r = option.getBoundingClientRect();
+      await expect(r.top).toBeGreaterThanOrEqual(list.top - 0.5);
+      await expect(r.bottom).toBeLessThanOrEqual(list.bottom + 0.5);
+      await expect(around.scrollTop).toBe(0);
+      await expect(window.scrollY).toBe(page);
+    };
+    await row(/^Service 1$/);
+    for (let i = 2; i <= 6; i++) { await userEvent.keyboard('{ArrowDown}'); await row(new RegExp(`^Service ${i}$`)); }
+    await userEvent.keyboard('{End}');
+    await row(/^Zebra/);
+    await userEvent.keyboard('{Home}');
+    await row(/^Service 1$/);
+    await userEvent.keyboard('z');
+    await row(/^Zebra/);
+  },
+};
