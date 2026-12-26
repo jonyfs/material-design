@@ -45,6 +45,7 @@ All notable changes are listed here. The format follows
 - `NavigationBar`, `WideNavigationRail`, `ShortNavigationBar`, `ExpressiveNavBar` and the rich `Tooltip` take `accessibilityLabel`, so a screen with two navigation landmarks can name them. The last three stories on the accessibility gate's pending list pass. The POS Menu screen names its category bar too.
 - Autocomplete: iOS speaks the number of suggestions and "No matches" as the list changes (it has no live regions), and the new `countText` prop replaces the spoken count.
 - AppointmentCard (#374): below 360dp the card stacks time, client, services, staff, status and price, instead of squeezing them to nothing.
+- A nested theme that resets or swaps `typeface.brand` now does so on a spread copy of a branded style too, such as `{...typescale.titleLarge, fontSize: 30}`, instead of keeping the parent's face (#440).
 - Switch: the thumb travels 20dp, as in Material and Compose, so it sits as far from the end when on as when off (it stopped 2dp short).
 - AppShell (#358): an open detail keeps its state (typed text, focus, scroll position) when the layout changes between the pushed screen and the pane, as when a tablet is turned. A detail opened over another in the pane starts with its own state, as it did on a phone; it showed what was typed in the one before.
 - FileUpload, SwipeableRow (#353): the drop zone and the swipe actions have the shared `StateLayer` (hover, keyboard focus ring, pressed).

@@ -56,3 +56,40 @@ test('two spreads of one theme share a typescale, so an inline override does not
     assert.equal(spread(), spread(), brand);
   }
 });
+
+const shipped = (theme) => withBrandTypescale({...theme, typeface: tokens.typeface});
+const swapped = (theme) => withBrandTypescale({...theme, typeface: {...theme.typeface, brand: 'Other-Display'}});
+const withTitle = (theme, titleLarge) => ({...theme, typescale: {...theme.typescale, titleLarge}});
+const parentTheme = () => withBrandTypescale(themeWith({brand: 'Acme-Display'}));
+
+test('a copy of a branded style does not keep the parent face under a nested reset or swap', () => {
+  const parent = parentTheme();
+  const copy = withTitle(parent, {...parent.typescale.titleLarge, fontSize: 30});
+  const reset = shipped(copy).typescale.titleLarge;
+  assert.equal('fontFamily' in reset, false);
+  assert.equal(reset.fontSize, 30);
+  assert.deepEqual(swapped(copy).typescale.titleLarge.fontFamily, 'Other-Display');
+});
+
+test('a copy made of a swapped copy is still recognised', () => {
+  const parent = parentTheme();
+  const child = swapped(withTitle(parent, {...parent.typescale.titleLarge, fontSize: 30}));
+  const grandchild = shipped(withTitle(child, {...child.typescale.titleLarge, lineHeight: 40}));
+  assert.equal('fontFamily' in grandchild.typescale.titleLarge, false);
+  assert.equal(grandchild.typescale.titleLarge.lineHeight, 40);
+});
+
+test('a fontFamily written over a copy of a branded style wins', () => {
+  const parent = parentTheme();
+  const copy = withTitle(parent, {...parent.typescale.titleLarge, fontFamily: 'Mine'});
+  assert.equal(shipped(copy).typescale.titleLarge.fontFamily, 'Mine');
+  assert.equal(swapped(copy).typescale.titleLarge.fontFamily, 'Mine');
+});
+
+test('the same copied style gives the same result in two typescales', () => {
+  const parent = parentTheme();
+  const titleLarge = {...parent.typescale.titleLarge, fontSize: 30};
+  for (const apply of [shipped, swapped]) {
+    assert.equal(apply(withTitle(parent, titleLarge)).typescale.titleLarge, apply(withTitle(parent, titleLarge)).typescale.titleLarge);
+  }
+});
