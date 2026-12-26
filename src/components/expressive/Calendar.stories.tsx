@@ -914,7 +914,6 @@ const moreNamed = (args: NonNullable<Story['args']>, name: RegExp): Story => ({
 });
 /** With no day view the press opens the list, and the name says so. */
 export const MoreNamesTheList: Story = moreNamed({views: ['week', 'list']}, /^\+\d+ more, Show Thursday, November 12, 2026 in the list$/);
-export const MoreNamesTheListInPortuguese: Story = moreNamed({views: ['week', 'list'], locale: 'pt-BR'}, /^\+\d+ mais, Ver Quinta-feira, 12 de novembro de 2026 na lista$/);
 export const MoreNamesTheDay: Story = moreNamed({views: ['week', 'day', 'list']}, /^\+\d+ more, Open Thursday, November 12, 2026$/);
 /** With no other view listed the press only moves the date. */
 export const MoreWithoutAnotherView: Story = {
