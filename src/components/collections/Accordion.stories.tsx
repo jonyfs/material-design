@@ -234,7 +234,7 @@ function IgnoringParent({args}: {args: React.ComponentProps<typeof Accordion>}) 
     </View>
   );
 }
-/** A press the parent ignores is forgotten: when the parent later opens that panel itself, it is just there. */
+/** A press the parent ignores is forgotten after a second: when the parent opens that panel later, it is just there. */
 export const PanelIgnoredPress: Story = {
   globals: {motion: 'full'},
   render: (args) => <IgnoringParent args={args} />,
@@ -242,7 +242,7 @@ export const PanelIgnoredPress: Story = {
     const canvas = within(canvasElement);
     const returns = await canvas.findByRole('button', {name: /Returns/});
     returns.click();
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 1200));
     await expect(panelOf(returns)).toBeNull();
     const hold = holdTimings(0.5);
     try {
@@ -253,4 +253,33 @@ export const PanelIgnoredPress: Story = {
       hold.restore();
     }
   },
+};
+
+function LateParent({args, commit}: {args: React.ComponentProps<typeof Accordion>; commit: (apply: () => void) => void}) {
+  const [open, setOpen] = React.useState<string[]>(['a']);
+  return <Accordion {...args} open={open} onChange={(k) => commit(() => setOpen(k))} />;
+}
+const fadesWhenAccepted: NonNullable<Story['play']> = async ({canvasElement}) => {
+  const returns = await within(canvasElement).findByRole('button', {name: /Returns/});
+  const hold = holdTimings(0.5);
+  try {
+    returns.click();
+    await waitFor(() => expect(panelOf(returns)).not.toBeNull());
+    await waitFor(() => expect(look(panelOf(returns)).opacity).toBe('0.5'));
+    hold.release();
+  } finally {
+    hold.restore();
+  }
+};
+/** A controlled parent that accepts the press after loading data: the panel still fades. */
+export const PanelAcceptedLater: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <LateParent args={args} commit={(apply) => setTimeout(apply, 100)} />,
+  play: fadesWhenAccepted,
+};
+/** A controlled parent that accepts the press inside a transition, as routers do: the panel still fades. */
+export const PanelAcceptedInTransition: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <LateParent args={args} commit={(apply) => React.startTransition(apply)} />,
+  play: fadesWhenAccepted,
 };
