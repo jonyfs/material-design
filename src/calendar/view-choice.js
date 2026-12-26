@@ -24,4 +24,18 @@ function chooseViews({views, current, compact, hasResources}) {
   return {view, effView: drawn(view), options, allows: (v) => listed.includes(v)};
 }
 
-module.exports = {ALL_VIEWS, chooseViews};
+/* The grids with wider columns than the one on screen: a grid opens a day into one of these, or into the list. */
+const NARROWER = {day: [], days: ['day'], week: ['day', 'days'], workweek: ['day', 'days']};
+
+/**
+ * The view a press on a day or on a "+N" (`fold`) opens, or undefined when none would show more of it. `from` is the drawn
+ * view, `shows(view)` whether that view draws the day.
+ */
+function dayTarget({from, fold, compact, allows, shows}) {
+  const narrower = NARROWER[from];
+  /* the day view already draws its header's day; only what it folds needs somewhere else */
+  const wanted = from === 'day' && !fold ? ['day'] : narrower ? [...narrower, 'list'] : ['day', 'days', 'week', 'workweek', 'list'];
+  return wanted.find((v) => allows(v) && (v === 'list' || shows(compact && AS_DAYS.includes(v) ? 'days' : v)));
+}
+
+module.exports = {ALL_VIEWS, chooseViews, dayTarget};

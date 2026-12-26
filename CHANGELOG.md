@@ -37,6 +37,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 - `SwipeableRow` (#353): a row is at least 48dp tall, so the inset keyboard ring is whole, and in rows under 56dp (at the default text size) the action label keeps to one line. From 56 to 63dp the label keeps two lines and the ring can touch it, as before. Native behaviour is not device-verified.
+- `Calendar` (#353): content from `renderEvent` no longer hides the pressed layer and the focus ring.
+- `Calendar`: an open event menu acts on the event as it is now, and closes when the event is gone. `GroupedMenu` with a disabled first item gets initial focus again.
+- `Calendar`: a "+N", day or month title press no longer stops on a view that cannot show more of the day; it opens a narrower grid or the list when `views` lists one.
+- `Calendar`: a one-hour block with a long title keeps the title to one line, so the time is not clipped.
 - Reduced motion before hydration (#407): `Calendar` slides and fades only when the view or period changes, no longer on mount or when the layout crosses the compact width (a week, or the first listed view when `defaultView` is not in `views`, redrawn as three days), and server HTML of `LoadingIndicator` fades instead of turning when the OS asks for reduced motion. `__mdReducedMotion` takes over once React has hydrated.
 - Reduced motion and server rendering (#407): a server-rendered page no longer fails to hydrate (React error 418) for a visitor who prefers reduced motion. `useReducedMotion()` answers `false` while hydrating and then renders again with the real preference; client-only mounts read it from the first render. On device the last `AccessibilityInfo` answer is cached, and a forced `globalThis.__mdReducedMotion` is no longer overwritten by the device's answer. Native behaviour is not device-verified.
 - `ServiceSelect` (#405): a price with cents is no longer rounded to a whole number in the row or in the total.
