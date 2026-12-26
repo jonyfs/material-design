@@ -23,8 +23,7 @@ export interface ServiceSelectProps {
   formatPrice?: (amount: number) => string;
   formatDuration?: (minutes: number) => string;
   labels?: ServiceSelectLabels;
-  /** With `multiple`, rows that are not chosen are disabled once this many are. Every id in `selected` counts, also one
-   *  that `services` does not list (filtered out), so drop ids that no longer exist. The total covers listed services only. */
+  /** With `multiple`, rows that are not chosen are disabled once this many are. */
   max?: number;
   style?: object;
 }

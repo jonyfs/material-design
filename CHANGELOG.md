@@ -59,7 +59,6 @@ All notable changes are listed here. The format follows
     `Select` scroll their lists correctly inside a CSS `scale` or `zoom`.
   - `Select`: the menu's keys scroll its own list, and the page or a Dialog only as far as keeps the focused option in
     sight. A field disabled while focused drops the 3dp outline.
-  - `ServiceSelect`: `max` counts every chosen id, also one the app has filtered out of `services`.
   - `SearchBar` and `ExpandedFullScreenSearchBar` take their input's type from the theme's `bodyLarge`. With the default
     theme the text gains its 0.5 letter spacing.
 - FileUpload, SwipeableRow (#353): the drop zone and the swipe actions have the shared `StateLayer` (hover, keyboard focus ring, pressed).
