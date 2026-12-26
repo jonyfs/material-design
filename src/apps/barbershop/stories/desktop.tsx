@@ -4,17 +4,16 @@ import {sweepFocusRings} from '../../../testing/expectStateLayer';
 import {loadTenant, queries} from '../features/engine/engine';
 import {money} from '../features/ui/fmt';
 import type {Args} from './support';
-import {SLOW, weekStripGap, ready, ownerReady, ownerArgs, barberReady, barberArgs, barberTabArgs, screenReady, tabTo, named, frontArgs, frontReady, frontSmoke} from './support';
+import {SLOW, ready, ownerReady, ownerArgs, barberReady, barberArgs, barberTabArgs, screenReady, tabTo, named, frontArgs, frontReady, frontSmoke} from './support';
 import type {StoryObj} from '@storybook/react-native-web-vite';
 
 type Story = StoryObj<Args>;
 
 export const Desktop: Story = {
-  parameters: weekStripGap, args: {device: 'desktop'}};
+  args: {device: 'desktop'}};
 
 /** Keyboard sweep inside the AppShell (an overflow hidden root): ordinary hosts keep the single outward ring, the rest (flush against a pane or scroll edge) fall back to inset plus outline. Measured here (headless Chromium, desktop frame, Old Mill): 15 of 17 outward (0.882); the other five shops measure 0.833 to 0.944 (13 to 18 hosts). The share floor is 0.82: the measured share minus one host of 17, so one more host flipping to inset fails. total >= 8 and outer >= 8 as in the other apps. */
 export const FocusRingsInShell: Story = {
-  parameters: weekStripGap,
   args: {device: 'desktop'},
   play: async ({canvasElement}) => {
     await ready(canvasElement);
@@ -37,7 +36,6 @@ export const OwnerError: Story = {args: {...ownerArgs, viewState: 'error'}};
 
 /** Keyboard sweep inside the owner AppShell, same floors as the client shell: total >= 8, outer >= 8, share >= 0.82. */
 export const OwnerFocusRingsInShell: Story = {
-  parameters: weekStripGap,
   args: ownerArgs,
   play: async ({canvasElement}) => {
     await ownerReady(canvasElement);
@@ -170,7 +168,6 @@ export const OwnerMoneyEstimates: Story = {
 
 /** Keyboard only: Tab to Visit details, Enter opens it, Escape comes back and focus returns to the opener. */
 export const KeyboardOnly: Story = {
-  parameters: weekStripGap,
   args: {device: 'desktop'},
   play: async ({canvasElement}) => {
     await ready(canvasElement);

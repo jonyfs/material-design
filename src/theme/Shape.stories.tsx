@@ -3,8 +3,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {View} from '../rn';
 import {useTheme} from './ThemeContext';
-import {FoundationPage, FoundationSection, TokenCaption} from './FoundationLayout';
-import {isolate} from './foundations.js';
+import {FoundationPage, FoundationSection, TokenCaption} from '../foundations/FoundationLayout';
+import {isolate} from '../foundations/foundations.js';
 
 /** Two fit side by side at 320px, and the tile is tall enough to tell the largest step from `full`. */
 const TILE = 128;

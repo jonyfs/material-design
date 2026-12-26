@@ -5,10 +5,12 @@ import {rtlDirAndFlag} from '../../testing/rtlFrames';
 import {View} from '../../rn';
 import {AppFrame, appArgTypes, appParameters} from '../_shared';
 import {BarberSuiteApp} from './features/shell/App';
+import {Hero} from './features/ui/ui';
+import {TenantTheme} from './tenants/theme';
 import * as phone from './stories/phone';
 import * as tablet from './stories/tablet';
 import * as desktop from './stories/desktop';
-import {Args, TENANTS, defaultArgs, weekStripGap, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './stories/support';
+import {Args, TENANTS, defaultArgs, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './stories/support';
 
 const meta = {
   title: 'Apps/Barber Suite',
@@ -59,7 +61,7 @@ export const BeardBladeLab: Story = phone.BeardBladeLab;
 export const StudioNine: Story = phone.StudioNine;
 
 export const Dark: Story = {
-  parameters: weekStripGap, args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
+  args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
 
 export const HighContrast: Story = {args: {device: 'phone', tenant: 'gilded-chair'}, globals: {contrast: 'high'}};
 
@@ -300,3 +302,27 @@ export const BarberFocusRingsInShell: Story = desktop.BarberFocusRingsInShell;
 export const BarberLoading: Story = phone.BarberLoading;
 
 export const BarberError: Story = phone.BarberError;
+
+/** Mode `Both` puts two heroes on one page. `url(#id)` takes the first element with that id, so each needs its own gradient. */
+export const HeroGradientsLightAndDark: Story = {
+  tags: ['!autodocs'],
+  globals: {mode: 'both'},
+  parameters: {controls: {disable: true}},
+  /* The hero with a gradient is the `numerals` art, Neon Fade's. */
+  render: () => (
+    <TenantTheme slug="neon-fade">
+      <Hero><View /></Hero>
+    </TenantTheme>
+  ),
+  play: async ({canvasElement}) => {
+    const rects = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('rect[fill^="url("]');
+      expect(found).toHaveLength(2);
+      return Array.from(found);
+    }, {timeout: 5000});
+    for (const rect of rects) {
+      const id = /url\(["']?#([^"')]+)/.exec(rect.getAttribute('fill')!)![1]!;
+      await expect(rect.closest('svg')!.contains(document.getElementById(id))).toBe(true);
+    }
+  },
+};
