@@ -43,6 +43,9 @@ The library owns both, inside the library:
   components and app screens need no code of their own. Under the shipped brand name nothing is added and those
   roles follow `plain`. A `fontFamily` written in `typescale` wins. Text drawn from `tokens.js` directly, or
   through `React.useContext(ThemeContext)`, does not get it.
+  A nested theme also swaps or drops the face on a spread copy such as `{...typescale.titleLarge, fontSize: 30}`.
+  A copy made through JSON or `StyleSheet.flatten` of an array loses that mark and keeps the face, as does one with
+  the same family name written over it.
 
 ## The contract consumers rely on
 

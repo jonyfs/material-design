@@ -64,6 +64,11 @@ export const BRAND_ROLES = Object.freeze(['displayLarge', 'displayMedium', 'disp
 
 /** A branded copy back to the style it was made from, so a nested theme can swap or drop the face. */
 const UNBRANDED = new WeakMap();
+/**
+ * Set on a branded copy to the face that was added. Spread copies symbol keys, so `{...typescale.titleLarge, fontSize: 30}`
+ * still says its `fontFamily` came from here and not from the consumer.
+ */
+const BRAND_FACE = Symbol('brandFace');
 /** One branded copy per style and family, so the same input keeps the same identity. */
 const BRANDED = new WeakMap();
 const THEMES = new WeakMap();
@@ -75,11 +80,23 @@ function brandedStyle(style, family) {
   if (!byFamily) BRANDED.set(style, (byFamily = new Map()));
   let out = byFamily.get(family);
   if (!out) {
-    out = Object.freeze({...style, fontFamily: family});
+    out = Object.freeze({...style, fontFamily: family, [BRAND_FACE]: family});
     byFamily.set(family, out);
     UNBRANDED.set(out, style);
   }
   return out;
+}
+
+/** `style` as it was before a face was added here, whether it is the branded copy or a spread of one. */
+function unbranded(style) {
+  const known = UNBRANDED.get(style);
+  if (known) return known;
+  const added = /** @type {{[BRAND_FACE]?: string}} */ (style)[BRAND_FACE];
+  if (!added || added !== style.fontFamily) return style;
+  const {fontFamily, [BRAND_FACE]: mark, ...rest} = /** @type {{fontFamily?: string, [BRAND_FACE]?: string}} */ (style);
+  const base = Object.freeze(rest);
+  UNBRANDED.set(style, base);
+  return base;
 }
 
 /** `scale` with `family` on the brand roles, or with none; `scale` itself when that changes nothing. */
@@ -89,7 +106,7 @@ function brandedScale(scale, family) {
   for (const role of BRAND_ROLES) {
     const current = scale[role];
     if (!current) continue;
-    const base = UNBRANDED.get(current) ?? current;
+    const base = unbranded(current);
     const wanted = family && !base.fontFamily ? brandedStyle(base, family) : base;
     if (wanted !== current) {
       next[role] = wanted;
@@ -106,6 +123,10 @@ function brandedScale(scale, family) {
  * Under the shipped brand name nothing is added, on every platform: the theme comes back as it was and running
  * text keeps `typeface.plain` (see `rnText.tsx`). That also means no font name reaches a device unless the
  * consumer chose it; iOS can raise an error for a family that is not linked into the app.
+ *
+ * A nested theme swaps or drops the face on a spread copy of a branded style too. It cannot tell, and keeps the
+ * face, when the copy lost its symbol keys (JSON, `StyleSheet.flatten` of an array, a rebuild key by key) or when
+ * the same family name was written over the copy.
  *
  * @template {{typescale?: object, typeface?: Record<string, string>}} T
  * @param {T} theme
@@ -124,4 +145,23 @@ export function withBrandTypescale(theme) {
   const out = next === scale ? theme : {...theme, typescale: next};
   THEMES.set(theme, out);
   return out;
+}
+
+/**
+ * The style list of `VariableHeading`. On device the heading draws in the consumer's brand face. On the web the
+ * axes need Roboto Flex, so a `typescale` entry passed as `style`, which carries the brand, must not replace it.
+ *
+ * @param {object} args
+ * @param {{typeface?: Record<string, string>} | null | undefined} args.theme
+ * @param {boolean} args.web
+ * @param {object} args.base the component's own style, under everything else
+ * @param {{fontFamily?: string, [key: string]: unknown}} args.axisStyle
+ * @param {object | undefined} args.style the caller's style prop
+ * @param {string | undefined} args.styleFamily the `fontFamily` of `style`, flattened
+ */
+export function headingStyles({theme, web, base, axisStyle, style, styleFamily}) {
+  const brand = textFace(theme, 'brand', 'native').fontFamily;
+  const face = !web && brand ? {fontFamily: brand} : null;
+  const keepAxes = web && brand && styleFamily === brand ? {fontFamily: axisStyle.fontFamily} : null;
+  return [base, face, axisStyle, style, keepAxes];
 }
