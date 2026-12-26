@@ -6,6 +6,7 @@ import {segmentSemantics} from '../navigation/segmentSemantics';
 import {lineStarts} from '../buttons/buttonShape';
 import type {ButtonSize} from '../buttons/buttonSizes';
 import {GroupItemContext} from '../buttons/groupItem';
+import type {RegisteredChoice} from '../buttons/groupItem';
 
 /**
  * Buttons that belong together (M3 Expressive): a row with an 8dp gap, or with `connected` one control with a 2dp gap,
@@ -19,7 +20,7 @@ import {GroupItemContext} from '../buttons/groupItem';
  * group owns the selection of every ToggleButton that has a `value` (their own `selected` and `onChange` are not read).
  * `single` is a radio group with one Tab stop, where the arrow keys move and select; `multiple` is a group of
  * checkboxes. Both are controlled, as SegmentedButton is: pass `selected` and update it from `onChange`. Such a button
- * may sit inside a wrapper that has it as its only child.
+ * may sit inside a wrapper or a component of your own; anything that is not a ToggleButton takes no part.
  */
 export interface ButtonGroupProps {
   connected?: boolean;
@@ -52,9 +53,10 @@ function itemsOf(children: React.ReactNode, prefix = ''): {key: string; node: Re
   });
 }
 
-type Choice = {value: string; disabled: boolean};
+type Choice = {id?: string; value: string; disabled: boolean};
 
-/** The `value` an item offers: its own, or that of the only child of its wrapper. */
+/** All that server HTML has to go by, since nothing registers there: the `value` of an item, or of its wrapper's only
+    child. It keeps the one Tab stop until the toggles register. */
 function choiceOf(node: React.ReactNode): Choice | null {
   if (!React.isValidElement<{value?: unknown; disabled?: boolean; children?: React.ReactNode}>(node)) return null;
   const {value, disabled, children} = node.props;
@@ -70,7 +72,23 @@ export function ButtonGroup({
 }: ButtonGroupProps) {
   const items = itemsOf(children);
   const multiple = selectionMode === 'multiple';
-  const choices = selectionMode ? items.flatMap(({node}) => choiceOf(node) ?? []) : [];
+  /* The ToggleButtons with a `value` say so themselves. The order is that of the group's children, not of registration,
+     so one that appears later is still where it is drawn; several inside one child keep the order they mounted in. */
+  const [registered, setRegistered] = React.useState<ReadonlyMap<string, RegisteredChoice>>(() => new Map());
+  const register = React.useCallback((id: string, choice: RegisteredChoice | null) => {
+    setRegistered((was) => {
+      const old = was.get(id);
+      if (old?.item === choice?.item && old?.value === choice?.value && old?.disabled === choice?.disabled) return was;
+      const next = new Map(was);
+      if (choice) next.set(id, choice);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const all = [...registered];
+  const choices: Choice[] = !selectionMode ? []
+    : all.length ? items.flatMap(({key}) => all.flatMap(([id, c]) => (c.item === key ? [{id, ...c}] : [])))
+    : items.flatMap(({node}) => choiceOf(node) ?? []);
   const toggle = (value: string) => {
     if (!multiple) onChange?.([value]);
     else onChange?.(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
@@ -81,8 +99,8 @@ export function ButtonGroup({
     isDisabled: (i) => !!choices[i]?.disabled,
     onMove: (i) => { const c = choices[i]; if (c && !c.disabled) toggle(c.value); },
   });
-  const choose = (value: string) => {
-    const i = choices.findIndex((c) => c.value === value);
+  const choose = (id: string, value: string) => {
+    const i = choices.findIndex((c) => (c.id === undefined ? c.value === value : c.id === id));
     const checked = selected.includes(value);
     const move = multiple || i < 0 ? null : roving(i);
     const space = spaceKeyHandler(() => toggle(value));
@@ -124,7 +142,7 @@ export function ButtonGroup({
             size,
             joined: connected ? {start: starts.includes(i), end: i === items.length - 1 || starts.includes(i + 1)} : null,
             ...(connected ? {onLayout: onItemLayout(key)} : {}),
-            ...(selectionMode ? {choose} : {}),
+            ...(selectionMode ? {choose, register, item: key} : {}),
           }}>
           {node}
         </GroupItemContext.Provider>

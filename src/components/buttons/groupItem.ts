@@ -10,8 +10,13 @@ export type GroupItem = {
   joined: {start: boolean; end: boolean} | null;
   onLayout?: (e: LayoutChangeEvent) => void;
   /** In a group with a `selectionMode`: what the button with this `value` shows and does. */
-  choose?: (value: string) => GroupChoice;
+  choose?: (id: string, value: string) => GroupChoice;
+  /** With `choose`: which child of the group this is, and how a button in it says it is one of the choices. */
+  item?: string;
+  register?: (id: string, choice: RegisteredChoice | null) => void;
 };
+
+export type RegisteredChoice = {item: string; value: string; disabled: boolean};
 
 export type GroupChoice = {
   checked: boolean;

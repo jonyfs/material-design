@@ -12,7 +12,7 @@ Connected, the outer corners take the full radius and the inner ones the small r
 
 Without `selectionMode` the group holds no selection: set `variant` or `selected` on the buttons yourself.
 
-`selectionMode="single"` or `"multiple"` makes the `ToggleButton`s that have a `value` one choice. Pass `selected` (an array of values), update it from `onChange`, and name the group with `accessibilityLabel`. `single` is a radio group with one Tab stop, where the arrow keys move and select; `multiple` is a group of checkboxes. The buttons' own `selected` and `onChange` are not read. Each button is a direct child of the group, or the only child of a wrapper.
+`selectionMode="single"` or `"multiple"` makes the `ToggleButton`s that have a `value` one choice. Pass `selected` (an array of values), update it from `onChange`, and name the group with `accessibilityLabel`. `single` is a radio group with one Tab stop, where the arrow keys move and select; `multiple` is a group of checkboxes. The buttons' own `selected` and `onChange` are not read. A button may sit inside a wrapper or a component of your own. Nothing else takes part, even if it has a `value` prop. Arrow keys follow the order of the group's children; if one child holds several buttons, give them all on its first render.
 
 ```jsx
 <ButtonGroup connected selectionMode="single" selected={range} onChange={setRange} accessibilityLabel="Range">

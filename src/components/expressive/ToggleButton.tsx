@@ -56,7 +56,16 @@ export function ToggleButton({
   const {colors, elevation, state} = theme;
   const group = React.useContext(GroupItemContext);
   const groupSize = group?.size;
-  const choice = value === undefined ? undefined : group?.choose?.(value);
+  /* A group with a selection counts the toggles that register, wherever they are drawn inside it. Two effects: a change
+     of `disabled` or `value` updates the entry where it is, and only unmounting takes it out. */
+  const id = React.useId();
+  const register = group?.register;
+  const item = group?.item;
+  React.useLayoutEffect(() => () => register?.(id, null), [register, id]);
+  React.useLayoutEffect(() => {
+    register?.(id, value === undefined || item === undefined ? null : {item, value, disabled});
+  }, [register, id, item, value, disabled]);
+  const choice = value === undefined ? undefined : group?.choose?.(id, value);
   const selected = choice ? choice.checked : ownSelected;
   const s = BUTTON_SIZES[size ?? groupSize ?? 'm'] || BUTTON_SIZES.m;
   const {radius, corners, box: shapeBox, handlers} = useButtonShape({spec: s, shape, selected, disabled, style});

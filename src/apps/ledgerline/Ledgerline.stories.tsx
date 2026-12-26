@@ -86,6 +86,7 @@ export const SettingsLandmarks: Story = {
     const names = c.getAllByRole('navigation').map((n) => n.getAttribute('aria-label') ?? '');
     await expect(names.length).toBeGreaterThan(1);
     await expect(new Set(names).size).toBe(names.length);
+    await expect(names).not.toContain('');
   },
 };
 

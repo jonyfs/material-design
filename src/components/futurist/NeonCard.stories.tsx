@@ -81,3 +81,15 @@ export const InteractiveStateLayers: Story = {
   },
 };
 export const InteractiveStateLayersMirrored: Story = {...InteractiveStateLayers, args: {interactive: true, alt: true, onPress: () => {}}};
+
+/** The toolbar's Mode `Both` inside the futurist frame: each column's futurist theme takes that column's mode. The
+ *  scheme itself is the same in both modes, so the provider's mode is what tells them apart. */
+export const LightAndDark: Story = {
+  globals: {mode: 'both'},
+  play: async ({canvasElement}) => {
+    /* The innermost providers are the futurist ones: the column's theme wraps them. */
+    const themes = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-md-mode]')).filter((t) => !t.querySelector('[data-md-mode]'));
+    await expect(themes.map((t) => t.dataset.mdMode)).toEqual(['light', 'dark']);
+    await expect(themes.map((t) => getComputedStyle(t).colorScheme)).toEqual(['light', 'dark']);
+  },
+};
