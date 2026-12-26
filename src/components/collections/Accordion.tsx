@@ -27,9 +27,7 @@ import {Icon} from '../core/Icon';
  * first, which in RN costs an extra layout pass per open and stutters on long panels.
  *
  * A panel the user opens fades in while it comes down 6dp; one that is open at mount, or opened through `open`
- * alone, is just there. A press is remembered for one second, so a controlled parent may open the panel late (a
- * transition, a quick load); one opened after that is just there too. Reduced motion keeps the fade and drops the
- * movement.
+ * alone, is just there. Reduced motion keeps the fade and drops the movement.
  */
 export interface AccordionItem { key: string; title: string; supporting?: string; content: React.ReactNode; disabled?: boolean; }
 export interface AccordionProps {
@@ -48,9 +46,6 @@ const TURN = easing('standard', Easing);
 const ENTER = easing('standardDecelerate', Easing);
 /* react-native-web has no native driver: it warns and falls back to JS. */
 const native = Platform.OS !== 'web';
-/* How long a press waits for its panel: long enough for a transition or a quick load, short enough that a press a
-   controlled parent ignored is forgotten. */
-const PRESS_WAIT = 1000;
 
 type PanelProps = React.ComponentProps<typeof View> & {itemKey: string; asked: React.MutableRefObject<string | null>};
 
@@ -88,13 +83,9 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
   const [own, setOwn] = React.useState(defaultOpen);
   const current = open ?? own;
   const asked = React.useRef<string | null>(null);
-  const forget = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => () => clearTimeout(forget.current), []);
   const toggle = (k: string) => {
     const isOpen = current.includes(k);
-    clearTimeout(forget.current);
     asked.current = isOpen ? null : k;
-    forget.current = setTimeout(() => { asked.current = null; }, PRESS_WAIT);
     const next = isOpen ? current.filter((x) => x !== k) : multiple ? [...current, k] : [k];
     if (open === undefined) setOwn(next);
     onChange?.(next);
