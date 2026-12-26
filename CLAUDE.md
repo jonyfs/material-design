@@ -21,7 +21,7 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 
 | When | Skill |
 | --- | --- |
-| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, pinned to 10.6; it runs `pnpm exec storybook skills stories` and follows that workflow) |
+| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, pinned to 10.6; it runs `pnpm exec storybook skills stories` and follows that workflow). Two overrides: keep `--exact-port` on 6006 (never `autoPort: true`), and use `pnpm exec`, not `npx` |
 | Looking up a component's props or usage | `pnpm exec storybook tools docs list` then `docs show` (needs the dev server and the MCP addon) |
 | Building or changing UI | `agent-skills:frontend-ui-engineering` |
 | Changing logic (calendar core, theme resolution, contrast) or fixing a bug | `agent-skills:test-driven-development`: write the failing test first |
@@ -30,7 +30,16 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 | Checking tokens, color roles, shape, motion or a11y against the spec | `anthropic-skills:material-3` |
 | Visual polish and spacing review | `design-review` |
 | Dependencies, licenses, secrets, workflows | `agent-skills:security-and-hardening` |
-| Any pull request | `pr-reviewer`, then `pr-fixer`; conflicts go to `pr-merge-fixer`. They never merge. |
+| Any pull request | `pr-reviewer`, then `pr-fixer`; conflicts go to `pr-merge-fixer`. These skills never merge; see Merging below |
+
+## Merging
+
+A session merges the pull request it is driving, without asking, when all of these hold:
+
+- `pr-reviewer` gave `review:passed` on the current head commit (never add the label by hand);
+- the required checks are green, there is no conflict and no open change request.
+
+Use `gh pr merge` with a merge commit, never with `--admin`. A person merges pull requests from forks, pull requests labelled `needs-owner-merge`, and pull requests that another session or person is driving.
 
 ## Rules that came out of reviews
 
