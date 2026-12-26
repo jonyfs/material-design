@@ -1,7 +1,7 @@
 import React from 'react';
 import {Text, View} from '../rn';
 import {webProps} from '../webStyle';
-import {useTheme} from './ThemeContext';
+import {useTheme} from '../theme/ThemeContext';
 
 /** The shared frame of the `Theme/*` foundation pages: an introduction, then titled sections of wrapping cards. */
 export function FoundationPage({intro, children}: {intro: string; children: React.ReactNode}) {
