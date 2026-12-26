@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const {chooseViews} = require('./view-choice');
+const {chooseViews, dayTarget} = require('./view-choice');
 
 const pick = (o) => chooseViews({current: 'week', compact: false, hasResources: false, ...o});
 const shown = (c) => c.options.map((o) => o.show);
@@ -34,4 +34,17 @@ test('compact: week and work week are one "days" option that keeps the listed vi
 test('an empty or unusable `views` is ignored', () => {
   assert.strictEqual(shown(pick({views: []})).length, 7);
   assert.strictEqual(shown(pick({views: ['timeline']})).length, 7);
+});
+
+test('a day press never resolves to a grid as wide as the one on screen', () => {
+  const to = (from, views, fold = false, hidden = []) => dayTarget({from, fold, compact: false, allows: (v) => views.includes(v), shows: (v) => !hidden.includes(v)});
+  assert.strictEqual(to('week', ['week', 'list']), 'list');
+  assert.strictEqual(to('week', ['week', 'workweek']), undefined);
+  assert.strictEqual(to('days', ['days', 'week'], true), undefined);
+  assert.strictEqual(to('week', ['week', 'days', 'day']), 'day');
+  assert.strictEqual(to('day', ['day', 'list'], true), 'list');
+  assert.strictEqual(to('day', ['day', 'list']), 'day');
+  assert.strictEqual(to('month', ['month', 'week']), 'week');
+  assert.strictEqual(to('month', ['month', 'week', 'list'], false, ['week']), 'list');
+  assert.strictEqual(to('year', ['year', 'workweek'], false, ['workweek']), undefined);
 });

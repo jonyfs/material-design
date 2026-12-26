@@ -873,6 +873,92 @@ export const OvernightShortSegments: Story = {
   },
 };
 
+/* a "+N" or a day press never resolves to the view already on screen: what it folds away must become reachable */
+const pressMore = async (root: HTMLElement) => (await waitFor(() => buttonLabelled(root, (l) => l.startsWith('+')), {timeout: 5000})).click();
+const morePlay = (view: string): Story['play'] => async ({canvasElement, args}) => {
+  await pause(400);
+  await pressMore(canvasElement);
+  await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith(view));
+};
+/** Folded events of the week open in the list when the app offers no day view. */
+export const MoreWithoutDayView: Story = {args: {views: ['week', 'list'], events: foldedDay, onViewChange: fn()}, decorators: [narrowFrame], play: morePlay('list')};
+/** A day view that still folds opens the list. */
+export const MoreInDayView: Story = {args: {defaultView: 'day', events: [...foldedDay, ...foldedDay.filter((e) => String(e.id).startsWith('f')).map((e) => ({...e, id: `g${e.id}`}))], onViewChange: fn()}, decorators: framed(360), play: morePlay('list')};
+/** A day header in the week opens the list when there is no narrower view. */
+export const DayHeaderWithoutDayView: Story = {
+  args: {views: ['week', 'list'], onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+  },
+};
+/** Seven `days` are as wide as the week, so they are no way into one of its days. */
+export const DayHeaderWithWideDays: Story = {
+  args: {views: ['week', 'days', 'list'], days: 7, onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+  },
+};
+/** November 2026 starts on a Sunday, so its title opens the first work week of the month. */
+export const MonthTitleOpensWorkWeek: Story = {
+  args: {views: ['workweek', 'year'], defaultView: 'year', sidebar: false, onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'November 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('workweek'));
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-02');
+  },
+};
+
+/* A one-hour block is 48dp: two title lines and the time do not fit, so a long title keeps to one. */
+const longTitle = 'Quarterly planning review for the payments and identity platform teams';
+const timeInside = (name: string, time: RegExp, count: number): Story['play'] => async ({canvasElement}) => {
+  await pause(600);
+  const blocks = await waitFor(() => {
+    const found = canvasElement.querySelectorAll(`[role="button"][aria-label^="${name}"]`);
+    expect(found.length).toBe(count);
+    return [...found];
+  });
+  for (const b of blocks) {
+    const t = [...b.querySelectorAll('*')].find((n) => !n.children.length && time.test(n.textContent ?? ''))!;
+    await expect(t.getBoundingClientRect().bottom).toBeLessThanOrEqual(b.getBoundingClientRect().bottom + 0.5);
+  }
+};
+export const OneHourLongTitle: Story = {
+  args: {height: 640, defaultView: 'days', events: [at('l1', longTitle, '09:00:00', '2026-11-12T10:00:00')]},
+  decorators: framed(700),
+  play: timeInside('Quarterly', /^9:00/, 1),
+};
+export const OvernightLongTitle: Story = {
+  args: {height: 640, defaultView: 'days', events: [at('l2', longTitle, '23:00:00', '2026-11-13T01:00:00')]},
+  decorators: framed(700),
+  play: timeInside('Quarterly', /^11:00/, 2),
+};
+
+/* #434 N1: an opaque `renderEvent` must not hide the focus ring, so the layer is drawn after it */
+const opaque: Story['args'] = {
+  renderEvent: (o) => <View testID={`opaque-${o.id}`} style={{position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'gray'}} />,
+};
+const ringAbove = (label: string): Story['play'] => async ({canvasElement}) => {
+  await pause(600);
+  const find = () => buttonLabelled(canvasElement, (l) => l.includes(label));
+  const host = await waitFor(find);
+  await userEvent.keyboard('{Shift}');
+  host.focus();
+  await waitFor(() => expect(host.querySelector('[data-focus-ring]')).toBeTruthy());
+  const content = host.querySelector('[data-testid="opaque-launch"]')!;
+  await expect(content.compareDocumentPosition(host.querySelector('[data-focus-ring]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+};
+export const RenderEventBlockRing: Story = {args: opaque, play: ringAbove('Launch call')};
+export const RenderEventListRing: Story = {args: {...opaque, defaultView: 'list'}, play: ringAbove('Launch call')};
+export const RenderEventResourcesRing: Story = {
+  args: {...opaque, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: ringAbove('Launch call'),
+};
+
 /* #407: the fade and slide belong to a change of view or period, so a mount starts none. The animation is held, so the
    main view keeps whatever opacity the component leaves it with. */
 let transitions = 0;
@@ -1120,5 +1206,44 @@ export const EventActionsMovesEvent: Story = {
     await waitFor(() => {
       expect(document.activeElement?.getAttribute('aria-label')).toMatch(/Launch call.*November 13/);
     });
+  },
+};
+
+/* The events change under an open menu, from outside the calendar (a sync, another person). */
+let changeEvents: (next: (all: CalendarEvent[]) => CalendarEvent[]) => void = () => {};
+const Synced: Story['render'] = (args) => {
+  const [list, setList] = React.useState(args.events ?? []);
+  React.useEffect(() => { setList(args.events ?? []); }, [args.events]);
+  changeEvents = setList;
+  return <Calendar {...args} events={list} />;
+};
+const openOnLaunch = async (root: HTMLElement) => {
+  (await eventNamed(root, 'Launch call')).focus();
+  await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+  await within(root).findByRole('menu');
+};
+/** An action reports the event as it is when the action runs, not as it was when the menu opened. */
+export const EventActionsEventChanges: Story = {
+  args: actionArgs(),
+  render: Synced,
+  play: async ({canvasElement, args}) => {
+    await openOnLaunch(canvasElement);
+    changeEvents((all) => all.map((e) => (e.id === 'launch' ? {...e, title: 'Launch party'} : e)));
+    await eventNamed(canvasElement, 'Launch party');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(args.onEventAction).toHaveBeenCalledTimes(1));
+    await expect((args.onEventAction as ReturnType<typeof fn>).mock.calls[0]?.[0]).toHaveProperty('title', 'Launch party');
+  },
+};
+/** The event is removed: its menu closes and focus goes to Today. */
+export const EventActionsEventRemoved: Story = {
+  args: actionArgs(),
+  render: Synced,
+  play: async ({canvasElement, args}) => {
+    await openOnLaunch(canvasElement);
+    changeEvents((all) => all.filter((e) => e.id !== 'launch'));
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Today/));
+    await expect(args.onEventAction).not.toHaveBeenCalled();
   },
 };

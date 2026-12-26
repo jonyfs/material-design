@@ -18,7 +18,7 @@ const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule
 const {sizeClass, swipeDirection, chevronNames, arrowStep} = SZ;
 import ViewsModule from '../../calendar/view-choice';
 type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{show: CalendarView; value: CalendarView}>; allows: (v: CalendarView) => boolean};
-const VC = ((ViewsModule as unknown as {default?: unknown}).default ?? ViewsModule) as {chooseViews(o: {views?: CalendarView[] | undefined; current: CalendarView; compact: boolean; hasResources: boolean}): ViewChoice};
+const VC = ((ViewsModule as unknown as {default?: unknown}).default ?? ViewsModule) as {chooseViews(o: {views?: CalendarView[] | undefined; current: CalendarView; compact: boolean; hasResources: boolean}): ViewChoice; dayTarget(o: {from: CalendarView; fold: boolean; compact: boolean; allows: (v: CalendarView) => boolean; shows: (v: CalendarView) => boolean}): CalendarView | undefined};
 import CopyModule from '../../calendar/calendar-copy';
 const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule) as {
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
@@ -154,6 +154,7 @@ export interface CalendarProps {
   strings?: Record<string, unknown>;
   /** Native alias of `strings`, named as on `DatePicker`. `strings` wins key by key. */
   labels?: Record<string, unknown>;
+  /** The inside of an event block, agenda row or resource bar. The pressed, hover and focus layer and the focus ring are drawn over it. */
   renderEvent?: (occurrence: CalendarOccurrence, info: {short: boolean}) => React.ReactNode;
   /** Accepted for parity and IGNORED: React Native has no `localStorage`. Persist `view`/`date` yourself. */
   persistKey?: string;
@@ -662,6 +663,16 @@ export function Calendar(props: CalendarProps) {
       ...(list.length && Platform.OS === 'web' ? {dataSet: {eventKey: o.key, eventId: String(o.id)}, 'aria-keyshortcuts': 'Shift+F10', 'aria-describedby': hintId} : null),
     };
   };
+  /* The menu remembers which event, not the object: `events` may change while it is open. */
+  const current = (key: string) => idx.all.find((o) => o.key === key && visible(o));
+  const currentRef = React.useRef(current); currentRef.current = current;
+  const menuOcc = menu ? current(menu.occ.key) : undefined;
+  React.useEffect(() => {
+    if (!menu?.open || menuOcc) return;
+    closeMenu();
+    const gone = menu.occ;
+    setTimeout(() => refocus(gone), 0); // the event that opened it can no longer take focus back
+  }, [menu?.open, menuOcc]); // eslint-disable-line react-hooks/exhaustive-deps
   const eventNode = (target: unknown) => (target as HTMLElement | null)?.closest?.('[data-event-key]') as HTMLElement | null | undefined;
   /* web only: a device's screen reader reads the custom actions, so nothing there opens a menu */
   const openMenu = (target: unknown): boolean => {
@@ -676,11 +687,12 @@ export function Calendar(props: CalendarProps) {
   };
   const openMenuRef = React.useRef(openMenu); openMenuRef.current = openMenu;
   const closeMenu = () => setMenu((m) => (m ? {...m, open: false} : m));
-  /* An action may redraw its event elsewhere, or remove it. Only focus that fell to the page is moved: a dialog
-     the action opened keeps it. */
+  /* An action may redraw its event elsewhere, or remove it. Only focus that fell to the page, or is left in the
+     closing menu, is moved: a dialog the action opened keeps it. */
   const refocus = (o: Occ) => {
     const host = rootNode.current as HTMLElement | null;
-    if (!host || (document.activeElement && document.activeElement !== document.body)) return;
+    const at = document.activeElement;
+    if (!host || (at && at !== document.body && !at.closest('[data-event-menu]'))) return;
     const nodes = Array.from(host.querySelectorAll<HTMLElement>('[data-event-key]'));
     const node = nodes.find((n) => n.dataset.eventKey === o.key) ?? nodes.find((n) => n.dataset.eventId === String(o.id));
     (node ?? todayBtn.current)?.focus?.();
@@ -689,7 +701,11 @@ export function Calendar(props: CalendarProps) {
     const o = menu?.occ;
     closeMenu();
     /* after the menu has handed focus back, so a dialog opened by the action returns it to the event */
-    if (o) setTimeout(() => { onEventAction?.(o, name); setTimeout(() => refocus(o), 0); }, 0);
+    if (o) setTimeout(() => {
+      const now = currentRef.current(o.key);
+      if (now && actionsOf(now).some((a) => a.name === name && !a.disabled)) onEventAction?.(now, name);
+      setTimeout(() => refocus(o), 0);
+    }, 0);
   };
   React.useEffect(() => {
     const host = rootNode.current as HTMLElement | null;
@@ -739,11 +755,20 @@ export function Calendar(props: CalendarProps) {
   /* ── navigation ── */
   const go = (n: number) => setDate(CC.shiftDate(effView, date, n, viewOpts), n);
   const goToday = () => setDate(today, today > date ? 1 : today < date ? -1 : 0);
-  /* Pressing a day or a month title goes to the first of these views that `views` lists; with none, only the date moves. */
-  const setFirstView = (wanted: CalendarView[]) => { const v = wanted.find(choice.allows); if (v) setView(v); };
-  /* a work week has no weekend column, so it cannot open a Saturday */
-  const openDay = (k: string) => { setDate(k); setFirstView(['day', 'days', 'week', ...([0, 6].includes(CC.weekday(k)) ? [] : ['workweek' as const]), 'list']); };
-  const openMonth = (k: string) => { if (choice.allows('month')) { setDate(k); setView('month'); } else openDay(k); };
+  /* Pressing a day, a "+N" (`fold`) or a month title opens a listed view that shows it; with none, only the date moves. */
+  const dayTarget = (k: string, fold?: boolean): CalendarView | undefined => VC.dayTarget({from: effView, fold: !!fold, compact: size === 'compact', allows: choice.allows, shows: (v: CalendarView) => {
+    const drawn = CC.viewDays(v, k, viewOpts);
+    /* `days` is as wide as the week when it is asked for that many */
+    return drawn.includes(k) && ((effView !== 'week' && effView !== 'workweek') || drawn.length < keys.length);
+  }});
+  const openDay = (k: string, fold?: boolean) => { const v = dayTarget(k, fold); setDate(k); if (v) setView(v); };
+  const openMonth = (k: string) => {
+    if (choice.allows('month')) { setDate(k); setView('month'); return; }
+    /* a month that starts on a weekend still opens where only the weekdays are shown */
+    let weekdayKey = k;
+    while ([0, 6].includes(CC.weekday(weekdayKey))) weekdayKey = CC.addDays(weekdayKey, 1);
+    openDay(!dayTarget(k) && dayTarget(weekdayKey) ? weekdayKey : k);
+  };
 
   /* motion: a short slide in the direction of travel, none when motion is reduced */
   const slide = React.useRef(new Animated.Value(0)).current;
@@ -973,8 +998,8 @@ export function Calendar(props: CalendarProps) {
           <View {...web({dataSet: {eventMenu: ''}})} style={{position: 'absolute', left: menu.left, top: menu.top}}
             {...web({onKeyDown: (e: KeyEvent) => { if (e.key === 'Tab') { e.preventDefault(); closeMenu(); } }})}>
             <Menu key={menu.occ.key} open={menu.open} onDismiss={closeMenu} onSelect={chooseAction}
-              accessibilityLabel={`${str(S, 'eventActions')}: ${titleOf(menu.occ, S)}`}
-              options={actionsOf(menu.occ).map((a) => ({key: a.name, label: a.label, disabled: !!a.disabled}))} />
+              accessibilityLabel={`${str(S, 'eventActions')}: ${titleOf(menuOcc ?? menu.occ, S)}`}
+              options={actionsOf(menuOcc ?? menu.occ).map((a) => ({key: a.name, label: a.label, disabled: !!a.disabled}))} />
           </View>
         </View>
       ) : null}
@@ -1012,7 +1037,7 @@ interface Shared {
   calMap: Record<string, {name: string; color: string}>; selected: string | null; density: 'comfortable' | 'compact';
   holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean; fabShown: boolean;
   canEdit: (o: Occ | null) => boolean; openEvent: (o: Occ, from?: Focusable) => void; openQuick: (s: number, e: number, allDay?: boolean, resourceId?: string | number) => void;
-  openDay: (k: string) => void; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
+  openDay: (k: string, fold?: boolean) => void; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
   actionProps: (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable) => Record<string, unknown>; hasActions: (o: Occ) => boolean;
   setSelected: (k: string | null) => void; inset: number; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
 }
@@ -1137,16 +1162,18 @@ function WordGap() {
   return <Text style={styles.wordGap}>{' '}</Text>;
 }
 
-function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: {
+function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
   o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean;
-  /** Drawn taller than its duration: the title keeps to one line so the time stays in the block. */
-  stretched: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
 }) {
   const {colors, typescale, shape} = useTheme();
   const {S, fmt, colorsFor, calMap, selected, canEdit, openEvent, actionProps, nudge, requestDelete, renderEvent} = sh;
   const c = colorsFor(o);
   const on = selected === o.key;
+  const {fontScale} = useWindowDimensions();
+  /* A second title line only where it leaves the time in the block: two titles, one time, 2dp padding and 2dp border
+     above and below. The border of a selected event is always counted, so selecting never rewraps the title. */
+  const twoLines = box.height >= (2 * Number(typescale.labelLarge.lineHeight ?? 20) + Number(typescale.labelSmall.lineHeight ?? 16)) * fontScale + 8;
   const ref = React.useRef<Focusable>(null);
   const editable = canEdit(o);
   const actions = editable ? [
@@ -1178,18 +1205,21 @@ function EventBlock({o, sh, box, past, short, stretched, onKey, register, tab}: 
         borderWidth: on ? 2 : o.status === 'tentative' ? 1 : 0,
         borderStyle: o.status === 'tentative' && !on ? 'dashed' : 'solid',
       }]}>
-      {({pressed, hovered, focused}: PressState) => (<>
-      <StateLayer color={c.fg} radius={on ? shape.large : shape.small} pressed={pressed} hovered={hovered} focused={focused} />
-      {renderEvent ? renderEvent(o, {short}) : (
+      {({pressed, hovered, focused}: PressState) => {
+        const layer = <StateLayer color={c.fg} radius={on ? shape.large : shape.small} pressed={pressed} hovered={hovered} focused={focused} />;
+        /* a consumer's content may be opaque, so the layer and its focus ring go after it */
+        if (renderEvent) return <>{renderEvent(o, {short})}{layer}</>;
+        return (<>
+        {layer}
         <View style={short ? styles.eventRow : null}>
-          <Text numberOfLines={short || stretched ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
+          <Text numberOfLines={short || !twoLines ? 1 : 2} style={[typescale.labelLarge, {color: c.fg, flexShrink: 1, textDecorationLine: o.status === 'cancelled' ? 'line-through' : 'none'}]}>
             {o.editable === false ? <Icon name="lock" size={12} color={c.fg} /> : null}{title}
           </Text>
           {!o.allDay ? <WordGap /> : null}
           {!o.allDay ? <Text style={[typescale.labelSmall, {color: c.fg, marginStart: short ? 4 : 0, flexShrink: 0}]}>{fmt.time(o.startMs)}</Text> : null}
         </View>
-      )}
-      </>)}
+        </>);
+      }}
     </Pressable>
   );
 }
@@ -1372,13 +1402,13 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               const per = b.cols > maxCols ? maxCols : b.cols;
               const id = b.occ.key + '@' + k;
               return (
-                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36} stretched={((Math.min(b.occ.endMs, e) - Math.max(b.occ.startMs, s)) / 3600000) * hourHeight < b.minPx}
+                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36}
                   box={{top: (b.top / 60) * hourHeight + 1, height: h, left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
                   tab={id === tabId} onKey={keyFor(b.occ, k)} register={(n) => { refs.current[id] = n; }} />
               );
             })}
             {[...folded.values()].map((f, i) => (
-              <Pressable key={'f' + i} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${S.dayView(fmt.full(k))}`}
+              <Pressable key={'f' + i} onPress={() => openDay(k, true)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${S.dayView(fmt.full(k))}`}
                 style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: moreW,
                   backgroundColor: colors.surfaceContainerHighest, borderRadius: shape.small}]}>
                 {({pressed, hovered, focused}: PressState) => (<>
@@ -1625,7 +1655,8 @@ function ListView(props: Shared & {date: string; query: string}) {
               [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, ...(renderEvent ? [] : [titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])])}
             style={[styles.listRow, {top: r.top, height: r.height}]}>
             {({pressed, hovered, focused}: PressState) => (<>
-            <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
+            {/* after a consumer's content, which may be opaque, so the layer and its focus ring stay visible */}
+            {renderEvent ? null : <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />}
             <Text style={[typescale.labelMedium, {width: 104, color: colors.onSurfaceVariant}]}>{o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</Text>
             <WordGap />
             <View style={[styles.dot, {width: 10, height: 10, backgroundColor: c.accent, borderStyle: o.status === 'tentative' ? 'dashed' : 'solid'}]} />
@@ -1639,6 +1670,7 @@ function ListView(props: Shared & {date: string; query: string}) {
               </>}
             </View>
             {o.editable === false ? <Icon name="lock" size={16} color={colors.onSurfaceVariant} accessibilityLabel={str(S, 'readOnly')} /> : null}
+            {renderEvent ? <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} /> : null}
             </>)}
           </Pressable>
         );
@@ -1718,8 +1750,9 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
                         style={[styles.bar, {top: 2 + b.col * hgt, height: hgt - 2, ...atX((b.top / 60) * hourW + 1), width: Math.max(8, (b.height / 60) * hourW - 2),
                           backgroundColor: b.occ.endMs < nowMs ? c.past : c.bg, borderRadius: shape.small, borderStartColor: c.accent, borderStartWidth: 4}]}>
                         {({pressed, hovered, focused}: PressState) => (<>
+                        {renderEvent ? renderEvent(b.occ, {short: true}) : null}
                         <StateLayer color={c.fg} radius={shape.small} pressed={pressed} hovered={hovered} focused={focused} />
-                        {renderEvent ? renderEvent(b.occ, {short: true}) : <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>}
+                        {renderEvent ? null : <Text numberOfLines={1} style={[typescale.labelMedium, {color: c.fg}]}>{b.occ.busyOnly ? str(S, 'busy') : (b.occ.title || str(S, 'untitled'))}</Text>}
                         </>)}
                       </Pressable>
                     );

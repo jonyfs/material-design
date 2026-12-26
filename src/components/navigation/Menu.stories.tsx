@@ -361,3 +361,11 @@ export const UnmountKeepsFocusInDialog: Story = {
     }
   },
 };
+
+/** A disabled first item: focus lands on the first item that works. */
+export const FirstItemDisabled: Story = {
+  args: {onDismiss: fn(), options: [{key: 'x', label: 'Unavailable', disabled: true}, {key: 'y', label: 'Share'}]},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(within(canvasElement).getByRole('menuitem', {name: 'Share'})).toHaveFocus());
+  },
+};
