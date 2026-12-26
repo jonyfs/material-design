@@ -63,6 +63,7 @@ const GROUPS = [
       {key: 'verticaltoolbar', label: 'Vertical floating toolbar', supporting: 'Upright pill of actions'},
       {key: 'draghandle', label: 'Vertical drag handle', supporting: 'Resizes side-by-side panes'},
       {key: 'navsuite', label: 'Navigation suite', supporting: 'Bar, rail or drawer by window size'},
+      {key: 'nowbar', label: 'Now bar', supporting: 'What is in progress, above the navigation'},
     ],
   },
   {
@@ -351,6 +352,7 @@ function Demo({id}) {
     case 'listdetail':
     case 'fittedtext':
     case 'spokentext':
+    case 'nowbar':
     case 'statuspill':
       return <NotInBundle id={id} />;
     default:
@@ -370,6 +372,7 @@ const BUNDLE_NAMES = {
   listdetail: 'ListDetailLayout',
   fittedtext: 'FittedText',
   spokentext: 'SpokenText',
+  nowbar: 'NowBar',
   statuspill: 'StatusPill',
 };
 function NotInBundle({id}) {
