@@ -31,7 +31,7 @@ translation; `label`, `supporting` and `errorText` are always yours.
 - Android's hardware back closes an open menu first, then the Dialog or sheet around it.
 - An error that appears is announced (live region on Android and the web, spoken on iOS).
 - Items are at least 48dp tall and grow with the text.
-- Keyboard: Enter, Space, Down or Up opens with focus on the chosen option, scrolled into view; Up, Down, Home, End move (only the menu's list scrolls, never the page or a Dialog); a letter jumps
+- Keyboard: Enter, Space, Down or Up opens with focus on the chosen option, scrolled into view; Up, Down, Home, End move (the menu's list scrolls; the page or a Dialog moves only, and only as far as needed, when the focused option would be out of sight); a letter jumps
   to the next label that starts with it (the same letter again cycles through the matches; arrows reset it); Enter or Space picks; Escape and a tap outside close the menu and
   focus returns to the trigger (a tap on another control keeps focus on that control); Tab closes it and moves
   on to the next control after the trigger.

@@ -51,3 +51,9 @@ test('a pasted text with no run of the code length is cleaned and cut as before'
   assert.equal(cleanCode('1234567890', 6, false), '123456');
   assert.equal(cleanCode('12a345', 6, false), '12345');
 });
+test('a pasted text with two candidates: the code that comes first wins, grouped or not', () => {
+  assert.equal(cleanCode('482 915 is your code. Ref 103377', 6, false), '482915');
+  assert.equal(cleanCode('Code 1234 5678, sent 20261225', 8, false), '12345678');
+  assert.equal(cleanCode('482 915 5 min left. Sent 25-12-26', 6, false), '482915');
+  assert.equal(cleanCode('Your code is 482\u2013915. Ref 103377', 6, false), '482915');
+});

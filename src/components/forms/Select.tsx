@@ -110,11 +110,16 @@ export function Select({
   useDismissOnBack(open, () => setOpen(false));
   /* `useModalFocus` focuses the chosen option without scrolling, so one far down the menu had the focus out of sight. */
   React.useLayoutEffect(() => { if (open) showRow(scroller.current, chosen.current); }, [open]);
-  /* A bare `focus()` scrolls everything around the menu (the page, a Dialog) to show the option. Focus without scrolling
-     and move only the menu's own list. */
+  /* A bare `focus()` centres the option, moving the list and what is around it further than needed. Focus without scrolling,
+     move the menu's own list, and only for a row that is still out of sight (a menu cut off by a Dialog or the bottom of the
+     page) let what is around move as little as shows it: a focused option nobody can see is worse than a scroll. */
   const rows = React.useRef<any[]>([]);
+  const reveal = (i: number) => {
+    showRow(scroller.current, rows.current[i]);
+    rows.current[i]?.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
+  };
   const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false,
-    preventScroll: true, onMove: (i) => showRow(scroller.current, rows.current[i])});
+    preventScroll: true, onMove: reveal});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
     /* A tap outside closes the menu and, unless it landed on something that takes focus itself, gives
@@ -212,7 +217,7 @@ export function Select({
                 if (r.index >= 0) {
                   e.preventDefault?.();
                   rows.current[r.index]?.focus?.({preventScroll: true});
-                  showRow(scroller.current, rows.current[r.index]);
+                  reveal(r.index);
                 }
               };
               return (

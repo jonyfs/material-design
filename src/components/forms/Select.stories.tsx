@@ -491,34 +491,54 @@ export const DisabledWhileFocused: Story = {
   },
 };
 
-/** The arrows, Home, End and typed letters move the focus inside the menu only: whatever scrolls around the field stays put. */
+const twelve = Array.from({length: 12}, (_, i) => ({label: `Service ${i + 1}`, value: `s${i + 1}`})).concat({label: 'Zebra', value: 'z'});
+/* Opens the menu with the keyboard, then walks it with the arrows, End, Home and a typed letter; `check` runs on each focused option. */
+async function walkMenu(canvasElement: HTMLElement, check: (option: HTMLElement) => Promise<void>) {
+  const canvas = within(canvasElement);
+  canvas.getByRole('button').focus();
+  await userEvent.keyboard('{ArrowDown}');
+  const row = async (name: RegExp) => {
+    const option = canvas.getByRole('option', {name});
+    await waitFor(() => expect(option).toHaveFocus());
+    const list = option.parentElement!.parentElement!.getBoundingClientRect();
+    const r = option.getBoundingClientRect();
+    await expect(r.top).toBeGreaterThanOrEqual(list.top - 0.5);
+    await expect(r.bottom).toBeLessThanOrEqual(list.bottom + 0.5);
+    await check(option);
+  };
+  await row(/^Service 1$/);
+  for (let i = 2; i <= 6; i++) { await userEvent.keyboard('{ArrowDown}'); await row(new RegExp(`^Service ${i}$`)); }
+  await userEvent.keyboard('{End}');
+  await row(/^Zebra/);
+  await userEvent.keyboard('{Home}');
+  await row(/^Service 1$/);
+  await userEvent.keyboard('z');
+  await row(/^Zebra/);
+}
+
+/** While the menu is in sight, the arrows, Home, End and typed letters scroll only its own list, never what is around the field. */
 export const KeysDoNotScrollAround: Story = {
   tags: ['!autodocs'],
-  args: {options: Array.from({length: 12}, (_, i) => ({label: `Service ${i + 1}`, value: `s${i + 1}`})).concat({label: 'Zebra', value: 'z'})},
+  args: {options: twelve},
+  decorators: [(Story) => <View testID="around" style={{height: 360, overflow: 'scroll'}}><Story /><View style={{height: 400, flexShrink: 0}} /></View>],
+  play: async ({canvasElement}) => {
+    const around = within(canvasElement).getByTestId('around');
+    await walkMenu(canvasElement, async () => { await expect(around.scrollTop).toBe(0); });
+  },
+};
+
+/** A menu cut off by a short scrolling container (a Dialog, the bottom of a page): that container scrolls as far as keeps the focused option in sight. */
+export const KeysKeepFocusInSight: Story = {
+  tags: ['!autodocs'],
+  args: {options: twelve},
   decorators: [(Story) => <View testID="around" style={{height: 120, overflow: 'scroll'}}><Story /></View>],
   play: async ({canvasElement}) => {
-    const canvas = within(canvasElement);
-    const around = canvas.getByTestId('around');
-    const page = window.scrollY;
-    canvas.getByRole('button').focus();
-    await userEvent.keyboard('{ArrowDown}');
-    const row = async (name: RegExp) => {
-      const option = canvas.getByRole('option', {name});
-      await waitFor(() => expect(option).toHaveFocus());
-      const list = option.parentElement!.parentElement!.getBoundingClientRect();
+    const around = within(canvasElement).getByTestId('around');
+    await walkMenu(canvasElement, async (option) => {
+      const box = around.getBoundingClientRect();
       const r = option.getBoundingClientRect();
-      await expect(r.top).toBeGreaterThanOrEqual(list.top - 0.5);
-      await expect(r.bottom).toBeLessThanOrEqual(list.bottom + 0.5);
-      await expect(around.scrollTop).toBe(0);
-      await expect(window.scrollY).toBe(page);
-    };
-    await row(/^Service 1$/);
-    for (let i = 2; i <= 6; i++) { await userEvent.keyboard('{ArrowDown}'); await row(new RegExp(`^Service ${i}$`)); }
-    await userEvent.keyboard('{End}');
-    await row(/^Zebra/);
-    await userEvent.keyboard('{Home}');
-    await row(/^Service 1$/);
-    await userEvent.keyboard('z');
-    await row(/^Zebra/);
+      await expect(r.top).toBeGreaterThanOrEqual(box.top - 0.5);
+      await expect(r.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+    });
   },
 };

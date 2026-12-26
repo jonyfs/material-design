@@ -1,3 +1,16 @@
+/* Each group is digit parts joined by one space or dash; the code is the first stretch of whole parts that adds up. */
+function firstRun(raw, length) {
+  for (const group of raw.match(/\d+(?:[ \u00a0\u2010-\u2015-]\d+)*/g) ?? []) {
+    const parts = group.match(/\d+/g);
+    for (let from = 0; from < parts.length; from++) {
+      let run = '';
+      for (let i = from; i < parts.length && run.length < length; i++) run += parts[i];
+      if (run.length === length) return run;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Cleans text typed or pasted into a one-time code field, free of React so it can be unit tested.
  * Characters that are not part of the code (spaces, dashes, and letters when the code is digits only) are
@@ -5,15 +18,15 @@
  * text before this runs, so a pasted "123 456" arrived as "123 45" and ended up as 12345 and `onComplete`
  * never fired.
  *
- * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code a run of exactly `length`
- * digits wins: first an unbroken one, then one split by single spaces or dashes. Without such a run, and for
- * alphanumeric codes (where any word of that length would match), the text is cleaned and cut as above.
+ * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code the first run of exactly
+ * `length` digits in the text wins, whether unbroken or split by single spaces or dashes (a whole part each). The first,
+ * because a reference number or a date usually follows the code. Without such a run, and for alphanumeric codes (where
+ * any word of that length would match), the text is cleaned and cut as above.
  */
 export function cleanCode(text, length, alphanumeric = false) {
   const raw = typeof text === 'string' ? text : '';
   if (alphanumeric) return raw.replace(/[^0-9a-z]/gi, '').toUpperCase().slice(0, length);
-  const run = (raw.match(/\d+/g) ?? []).find((r) => r.length === length)
-    ?? (raw.match(/\d+(?:[ \u00a0-]\d+)*/g) ?? []).map((r) => r.replace(/\D/g, '')).find((r) => r.length === length);
+  const run = firstRun(raw, length);
   return (run ?? raw.replace(/\D/g, '')).slice(0, length);
 }
 
