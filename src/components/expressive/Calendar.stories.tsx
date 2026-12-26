@@ -893,6 +893,15 @@ export const DayHeaderWithoutDayView: Story = {
     await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
   },
 };
+/** Seven `days` are as wide as the week, so they are no way into one of its days. */
+export const DayHeaderWithWideDays: Story = {
+  args: {views: ['week', 'days', 'list'], days: 7, onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+  },
+};
 /** November 2026 starts on a Sunday, so its title opens the first work week of the month. */
 export const MonthTitleOpensWorkWeek: Story = {
   args: {views: ['workweek', 'year'], defaultView: 'year', sidebar: false, onViewChange: fn(), onDateChange: fn()},

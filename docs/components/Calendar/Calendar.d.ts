@@ -72,7 +72,7 @@ export interface CalendarProps {
   /** Rows for the 'timeline' view; consecutive rows with the same `group` share a header. */
   resources?: Array<{ id: string | number; name: string; group?: string; capacity?: string }>;
   view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
-  /** React Native only. The views the picker and the keyboard shortcuts offer, in this order (all of them). A `view` not listed shows the first one. */
+  /** React Native only. The views the picker and the keyboard shortcuts offer, in this order (all of them). A `view` not listed shows the first one. A press on a day or "+N" opens a listed view that shows the day with wider columns, or `list`. */
   views?: CalendarView[];
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
@@ -118,7 +118,7 @@ export interface CalendarProps {
   hour12?: boolean;
   /** Override any UI string (see CAL_STRINGS in the source). */
   strings?: Record<string, unknown>;
-  /** Replace the inside of a time-grid event. React Native also uses it for agenda rows (beside the time) and resource bars. */
+  /** Replace the inside of a time-grid event. React Native also uses it for agenda rows (beside the time) and resource bars, and draws its pressed, hover and focus layer over it. */
   renderEvent?: (occurrence: CalendarOccurrence, info: { short: boolean }) => React.ReactNode;
   /** Remember view, zoom, density, sidebar and hidden calendars in localStorage under this key. */
   persistKey?: string;

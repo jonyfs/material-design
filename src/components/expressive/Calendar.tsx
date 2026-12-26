@@ -154,6 +154,7 @@ export interface CalendarProps {
   strings?: Record<string, unknown>;
   /** Native alias of `strings`, named as on `DatePicker`. `strings` wins key by key. */
   labels?: Record<string, unknown>;
+  /** The inside of an event block, agenda row or resource bar. The pressed, hover and focus layer and the focus ring are drawn over it. */
   renderEvent?: (occurrence: CalendarOccurrence, info: {short: boolean}) => React.ReactNode;
   /** Accepted for parity and IGNORED: React Native has no `localStorage`. Persist `view`/`date` yourself. */
   persistKey?: string;
@@ -755,7 +756,11 @@ export function Calendar(props: CalendarProps) {
   const go = (n: number) => setDate(CC.shiftDate(effView, date, n, viewOpts), n);
   const goToday = () => setDate(today, today > date ? 1 : today < date ? -1 : 0);
   /* Pressing a day, a "+N" (`fold`) or a month title opens a listed view that shows it; with none, only the date moves. */
-  const dayTarget = (k: string, fold?: boolean): CalendarView | undefined => VC.dayTarget({from: effView, fold: !!fold, compact: size === 'compact', allows: choice.allows, shows: (v: CalendarView) => CC.viewDays(v, k, viewOpts).includes(k)});
+  const dayTarget = (k: string, fold?: boolean): CalendarView | undefined => VC.dayTarget({from: effView, fold: !!fold, compact: size === 'compact', allows: choice.allows, shows: (v: CalendarView) => {
+    const drawn = CC.viewDays(v, k, viewOpts);
+    /* `days` is as wide as the week when it is asked for that many */
+    return drawn.includes(k) && ((effView !== 'week' && effView !== 'workweek') || drawn.length < keys.length);
+  }});
   const openDay = (k: string, fold?: boolean) => { const v = dayTarget(k, fold); setDate(k); if (v) setView(v); };
   const openMonth = (k: string) => {
     if (choice.allows('month')) { setDate(k); setView('month'); return; }
