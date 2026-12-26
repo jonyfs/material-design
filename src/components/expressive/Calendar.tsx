@@ -761,7 +761,21 @@ export function Calendar(props: CalendarProps) {
     /* `days` is as wide as the week when it is asked for that many */
     return drawn.includes(k) && ((effView !== 'week' && effView !== 'workweek') || drawn.length < keys.length);
   }});
-  const openDay = (k: string, fold?: boolean) => { const v = dayTarget(k, fold); setDate(k); if (v) setView(v); };
+  /* Web: the view that opens takes away what was pressed. The day it was is remembered, to give the focus a place. */
+  const focusDay = React.useRef<string | null>(null);
+  const openDay = (k: string, fold?: boolean) => {
+    const v = dayTarget(k, fold);
+    const host = rootNode.current as HTMLElement | null;
+    if (v && Platform.OS === 'web' && host?.contains(document.activeElement)) focusDay.current = k;
+    setDate(k);
+    if (v) setView(v);
+  };
+  /* only focus that fell to the page is moved; without a node it goes to Today, as after an event action */
+  const restoreFocus = (node: Focusable) => {
+    focusDay.current = null;
+    const at = document.activeElement;
+    if (!at || at === document.body) (node ?? todayBtn.current)?.focus?.();
+  };
   const openMonth = (k: string) => {
     if (choice.allows('month')) { setDate(k); setView('month'); return; }
     /* a month that starts on a weekend still opens where only the weekdays are shown */
@@ -821,6 +835,7 @@ export function Calendar(props: CalendarProps) {
     if (k === '-') setHourHeight((h) => clamp(h - 12, 24, 144));
   };
   React.useEffect(() => { if (autoFocus) setTimeout(() => todayBtn.current?.focus?.(), 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (focusDay.current && effView !== 'list') restoreFocus(null); });
 
   /* ── title ── */
   const title = (() => {
@@ -939,7 +954,7 @@ export function Calendar(props: CalendarProps) {
           ) : effView === 'year' ? (
             <YearView {...shared} date={date} ws={ws} openMonth={openMonth} />
           ) : effView === 'list' ? (
-            <ListView {...shared} date={date} query={activeQuery} />
+            <ListView {...shared} date={date} query={activeQuery} focusDay={focusDay} restoreFocus={restoreFocus} />
           ) : (
             <TimelineView {...shared} date={date} resources={resources} hourHeight={hourHeight} scrollToHour={scrollToHour} />
           )}
@@ -1612,7 +1627,7 @@ function YearView(props: Shared & {date: string; ws: number; openMonth: (k: stri
 }
 
 /* ── agenda list, virtualised with the core's row math ───────────────────────────────────────── */
-function ListView(props: Shared & {date: string; query: string}) {
+function ListView(props: Shared & {date: string; query: string; focusDay: {readonly current: string | null}; restoreFocus: (node: Focusable) => void}) {
   const {S, fmt, today, idx, visible, date, colorsFor, openEvent, density, calMap, nowMs, renderEvent} = props;
   const {colors, typescale} = useTheme();
   const groups = React.useMemo(() => {
@@ -1628,6 +1643,14 @@ function ListView(props: Shared & {date: string; query: string}) {
   const scroller = React.useRef<{scrollTo?: (o: {y: number; animated?: boolean}) => void} | null>(null);
   const startRow = rows.find((r) => r.type === 'header' && r.dayKey >= date);
   React.useEffect(() => { const y = startRow ? startRow.top : 0; setScrollY(y); scroller.current?.scrollTo?.({y, animated: false}); }, [date, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Opened by a day or a "+N": the day's first row takes the focus, once the list has scrolled far enough to draw it. */
+  const wanted = props.focusDay.current;
+  const target = wanted === date ? rows.find((r) => r.type !== 'header' && r.dayKey === wanted) : undefined;
+  const targetNode = React.useRef<Focusable>(null);
+  React.useEffect(() => {
+    if (!props.focusDay.current || (target && !targetNode.current)) return;
+    props.restoreFocus(targetNode.current);
+  });
   if (!rows.length) {
     return (
       <View style={styles.empty}>
@@ -1651,6 +1674,7 @@ function ListView(props: Shared & {date: string; query: string}) {
         const o = r.item!; const c = colorsFor(o);
         return (
           <Pressable key={o.key + r.dayKey} onPress={() => openEvent(o)} accessibilityRole="button" {...props.actionProps(o)}
+            ref={target && o.key === target.item?.key && r.dayKey === target.dayKey ? (n: unknown) => { targetNode.current = n as Focusable; } : undefined}
             accessibilityLabel={spokenFor(o, fmt, S, o.calendarId != null ? calMap[String(o.calendarId)]?.name : undefined,
               [o.allDay ? str(S, 'allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`, ...(renderEvent ? [] : [titleOf(o, S), o.location && !o.busyOnly && density !== 'compact' ? o.location : ''])])}
             style={[styles.listRow, {top: r.top, height: r.height}]}>

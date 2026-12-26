@@ -87,16 +87,26 @@ export function Autocomplete({
   const clearSlop = useSlop(24, 24, {x: 4, y: 12});
   const id = React.useMemo(() => 'ac' + ++uid, []);
   const [open, setOpen] = React.useState(false);
-  const [hi, setHi] = React.useState(-1);
+  /* The highlighted row: its place, and which option is there. */
+  const [mark, setMark] = React.useState<{i: number; value: string} | null>(null);
+  const hi = mark ? mark.i : -1;
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
   const [byKey, setByKey] = React.useState(true);
   /* Memoised: hovering an option sets state, and a long option list (cities, SKUs) was refiltered on every hover (#234). */
   const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
   /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer or choose anything. */
   const showList = open && !disabled && value.length >= minChars;
-  /* The options can change under the same text (a server-side search): a highlight past the last one is dropped at once,
-     so the field never points at a row that is gone and the arrows do not count from it. */
-  if (hi >= results.length && hi >= 0) setHi(-1);
+  const setHi = (next: number | ((h: number) => number)) => setMark((m) => {
+    const i = typeof next === 'function' ? next(m ? m.i : -1) : next;
+    const o = results[i];
+    return o ? {i, value: o.value} : null;
+  });
+  /* The options can change under the same text (a server-side search): the highlight follows its option to its new place,
+     or is dropped at once with it, so Enter never chooses another option and the arrows do not count from a stale place. */
+  if (mark && results[mark.i]?.value !== mark.value) {
+    const i = results.findIndex((o) => o.value === mark.value);
+    setMark(i < 0 ? null : {i, value: mark.value});
+  }
 
   /* No match shows a line of text, which is no listbox: the field then says it is collapsed and controls nothing. */
   const hasOptions = showList && results.length > 0;

@@ -884,6 +884,40 @@ const morePlay = (view: string): Story['play'] => async ({canvasElement, args}) 
 export const MoreWithoutDayView: Story = {args: {views: ['week', 'list'], events: foldedDay, onViewChange: fn()}, decorators: [narrowFrame], play: morePlay('list')};
 /** A day view that still folds opens the list. */
 export const MoreInDayView: Story = {args: {defaultView: 'day', events: [...foldedDay, ...foldedDay.filter((e) => String(e.id).startsWith('f')).map((e) => ({...e, id: `g${e.id}`}))], onViewChange: fn()}, decorators: framed(360), play: morePlay('list')};
+/* enough earlier rows that the pressed day is not drawn until the list has scrolled to it */
+const olderEvents: CalendarEvent[] = Array.from({length: 30}, (_, i) => ({id: `o${i}`, title: `Older ${i + 1}`, start: `2026-10-${String(i + 1).padStart(2, '0')}T09:00:00`, end: `2026-10-${String(i + 1).padStart(2, '0')}T10:00:00`, calendarId: 'work'}));
+const focusedName = () => document.activeElement?.getAttribute('aria-label') ?? '';
+const pressByKey = async (find: () => HTMLElement) => {
+  await pause(400);
+  const target = await waitFor(find, {timeout: 5000});
+  target.focus();
+  await userEvent.keyboard('{Enter}');
+};
+/** "+N" by keyboard: focus goes to the first row of the pressed day in the list. */
+export const MoreByKeyFocusesTheDay: Story = {
+  args: {views: ['week', 'list'], events: [...olderEvents, ...foldedDay], onViewChange: fn()},
+  decorators: [narrowFrame],
+  play: async ({canvasElement, args}) => {
+    await pressByKey(() => buttonLabelled(canvasElement, (l) => l.startsWith('+')));
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+    await waitFor(() => expect(focusedName()).toMatch(/ Booking 1, Thursday, November 12/), {timeout: 5000});
+  },
+};
+/** A month day opened by keyboard: its grid is gone, so focus goes to Today, not to the page. */
+export const MonthDayByKeyKeepsFocus: Story = {
+  args: {defaultView: 'month', onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    /* the month grid's one tab stop, the chosen day: its name goes on after the date, unlike the Today button's */
+    await pressByKey(() => {
+      const cell = canvasElement.querySelector<HTMLElement>('[role="button"][tabindex="0"][aria-label*="Thursday, November 12, 2026, "]');
+      if (!cell) throw new globalThis.Error('No day cell');
+      return cell;
+    });
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('day'));
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+  },
+};
 /** A day header in the week opens the list when there is no narrower view. */
 export const DayHeaderWithoutDayView: Story = {
   args: {views: ['week', 'list'], onViewChange: fn()},

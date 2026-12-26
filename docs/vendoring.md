@@ -19,10 +19,14 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | `rtl.ts` | `isRtlElement(el, flag)` and `elementDirection(el)`: the computed `direction` of a DOM element, so arrow keys mirror under `dir="rtl"` even with the React Native flag off; the flag is the fallback without a DOM |
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
 
-Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js` and `typeface.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` file): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
+Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js` and `typeface.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` and `*.stories.*` file; stories need Storybook packages): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
 imports, such as `src/components/StateLayer.jsx`, `src/isDev.js` (the development flag the warn-once messages
 use; it reads `process.env.NODE_ENV`, then `__DEV__`, and needs no Node types) and `src/fontScale.js`. Follow its imports; there are no deep imports into anything
 that is not listed here or sits beside the component.
+
+Copy, and update, `components/expressive/ButtonGroup.tsx`, `components/expressive/ToggleButton.tsx` and
+`components/buttons/groupItem.ts` together. They share the context that carries a group's size, corners and
+selection, so an older copy of one does not work fully with newer copies of the others.
 
 ### Files a consumer copies besides components and theme
 

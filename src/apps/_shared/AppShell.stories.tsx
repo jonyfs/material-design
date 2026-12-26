@@ -57,6 +57,15 @@ export const Default: Story = {
 };
 
 export const Phone: Story = {args: {device: 'phone'}};
+
+/** The tablet rail is a navigation landmark named after the app, as the phone bar is. */
+export const RailIsNamed: Story = {
+  args: {device: 'tablet'},
+  play: async ({canvasElement}) => {
+    await settleLayout();
+    await expect(await within(canvasElement).findByRole('navigation', {name: 'Mail'})).toBeVisible();
+  },
+};
 /** The shell swaps its navigation once after mount; wait for that swap to finish before the test reads focus order. */
 const settleLayout = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
