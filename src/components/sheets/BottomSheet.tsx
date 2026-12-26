@@ -31,7 +31,7 @@ import {useTheme} from '../../theme/ThemeProvider';
  * and rounding them is what makes it read as a floating card that happens to be near the bottom.
  *
  * On a wide window it stops at 640dp, the M3 maximum, and sits centred; below that it spans the width.
- * Side margins in `style` inset it.
+ * Side margins in `style` inset it; `alignSelf` there is ignored, because the sheet owns its place on the bottom edge.
  *
  * It slides in from the edge by its own measured height, and out the same way. Reduced motion keeps only the fade.
  */
@@ -60,6 +60,8 @@ const styles = StyleSheet.create({
   frame: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', overflow: 'hidden'},
   /* Shrinks from the full width to make room for a caller's side margins. */
   surface: {overflow: 'hidden', width: '100%', maxWidth: 640, flexShrink: 1, minWidth: 0},
+  /* After the caller's `style`: in the row frame `alignSelf` is vertical, and the sheet stays on the bottom edge. */
+  anchored: {alignSelf: 'flex-end'},
   /* A real 48dp row in the flow (the M3 minimum target), bar centred: no overlap with the content and no reach outside the sheet. */
   handleHit: {height: 48, alignItems: 'center', justifyContent: 'center'},
   /* The state layer and focus ring sit on this pill: 24dp plus the 5dp ring on each side fits the 48dp row, so the sheet's edge does not clip it. */
@@ -114,6 +116,7 @@ export function BottomSheet({
         fade,
         {transform: [{translateY: Animated.multiply(away, travel)}]},
         style,
+        styles.anchored,
       ]}>
       {onHeightChange ? (
         <Pressable
