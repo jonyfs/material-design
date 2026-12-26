@@ -11,6 +11,7 @@ import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectRowInView} from '../../testing/expectRowInView';
 import {asIOS} from '../../testing/asIOS';
 import {Dialog} from '../collections/Dialog';
+import {Button} from '../buttons/Button';
 
 const options = [
   {label: 'Apple', value: 'apple', supporting: 'Fruit'},
@@ -584,5 +585,59 @@ export const TranslatedCount: Story = {
   play: async ({canvasElement}) => {
     await userEvent.type(within(canvasElement).getByRole('combobox'), 'ap');
     await waitFor(() => expect(within(canvasElement).getByText('2 matching fruits')).toBeInTheDocument());
+  },
+};
+
+/* The options change under the field while it keeps the focus and its text, as with a server-side search. The two
+   buttons are pressed from the script: a pointer press would blur the field and close the list. */
+const changingOptions: Story = {
+  args: {value: 'a'},
+  parameters: {controls: {disable: true}},
+  render: (args) => {
+    const [list, setList] = React.useState(options);
+    return (
+      <View style={{gap: 8, minHeight: 360}}>
+        <Autocomplete {...args} options={list} />
+        <View style={{flexDirection: 'row', gap: 8, position: 'absolute', bottom: 0}}>
+          <Button onPress={() => setList([])}>Empty options</Button>
+          <Button onPress={() => setList(options.slice(0, 2))}>Two options</Button>
+        </View>
+      </View>
+    );
+  },
+};
+
+/** Presses the named button without moving the focus. */
+const press = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole('button', {name}).click();
+
+/** No options left: the highlight goes, so the field points at no option. */
+export const OptionsEmptyWhileHighlighted: Story = {
+  ...changingOptions,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant');
+    press(canvasElement, 'Empty options');
+    await waitFor(() => expect(canvas.queryAllByRole('option')).toHaveLength(0));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+  },
+};
+
+/** Fewer options than the highlighted row's place: nothing is highlighted, and the arrows start again from the top. */
+export const OptionsShrinkWhileHighlighted: Story = {
+  ...changingOptions,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getAllByRole('option')[2]!.id);
+    press(canvasElement, 'Two options');
+    await waitFor(() => expect(canvas.getAllByRole('option')).toHaveLength(2));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getAllByRole('option')[0]!.id);
   },
 };
