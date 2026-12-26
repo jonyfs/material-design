@@ -256,13 +256,13 @@ const CAL_STRINGS: Record<'pt-BR' | 'en', Record<string, unknown>> = {
     announceMove: ((t, w) => `${t} moved to ${w}`) as Fn2, announceResize: ((t, w) => `${t} now ends ${w}`) as Fn2, announceCreate: ((t, w) => `${t} created ${w}`) as Fn2,
   },
 };
-const NATIVE_STRINGS: Record<'pt-BR' | 'en', Record<string, string>> = {
-  'pt-BR': {moveLater: 'Mover para depois', moveEarlier: 'Mover para antes', longer: 'Aumentar duração', shorter: 'Diminuir duração', noResources: 'Nenhum recurso', closeSearch: 'Fechar busca', scopeEditTitle: 'Editar evento recorrente', scopeDeleteTitle: 'Excluir evento recorrente', noEventsHint: 'Use Novo evento para adicionar um.', loadingLabel: 'Carregando eventos'},
-  en: {moveLater: 'Move later', moveEarlier: 'Move earlier', longer: 'Make longer', shorter: 'Make shorter', noResources: 'No resources', closeSearch: 'Close search', scopeEditTitle: 'Edit recurring event', scopeDeleteTitle: 'Delete recurring event', noEventsHint: 'Use New event to add one.', loadingLabel: 'Loading events'},
+const NATIVE_STRINGS: Record<'pt-BR' | 'en', Record<string, unknown>> = {
+  'pt-BR': {dayList: (d: string) => `Ver ${d} na lista`, dayGo: (d: string) => `Ir para ${d}`, moveLater: 'Mover para depois', moveEarlier: 'Mover para antes', longer: 'Aumentar duração', shorter: 'Diminuir duração', noResources: 'Nenhum recurso', closeSearch: 'Fechar busca', scopeEditTitle: 'Editar evento recorrente', scopeDeleteTitle: 'Excluir evento recorrente', noEventsHint: 'Use Novo evento para adicionar um.', loadingLabel: 'Carregando eventos'},
+  en: {dayList: (d: string) => `Show ${d} in the list`, dayGo: (d: string) => `Go to ${d}`, moveLater: 'Move later', moveEarlier: 'Move earlier', longer: 'Make longer', shorter: 'Make shorter', noResources: 'No resources', closeSearch: 'Close search', scopeEditTitle: 'Edit recurring event', scopeDeleteTitle: 'Delete recurring event', noEventsHint: 'Use New event to add one.', loadingLabel: 'Loading events'},
 };
 interface Strings {
   [k: string]: unknown;
-  more: Fn1; events: Fn1; weekNumber: Fn1; dayView: (d: string) => string; announceMove: Fn2; announceResize: Fn2; announceCreate: Fn2;
+  more: Fn1; events: Fn1; weekNumber: Fn1; dayView: (d: string) => string; dayList: (d: string) => string; dayGo: (d: string) => string; announceMove: Fn2; announceResize: Fn2; announceCreate: Fn2;
 }
 const str = (S: Strings, k: string) => String(S[k] ?? k);
 
@@ -765,12 +765,20 @@ export function Calendar(props: CalendarProps) {
   const focusDay = React.useRef<string | null>(null);
   /* one render after every such press, so a view the app keeps does not leave the day remembered for a later render */
   const [, setDayPresses] = React.useState(0);
+  const rememberFocus = (k: string) => {
+    const host = rootNode.current as HTMLElement | null;
+    if (Platform.OS === 'web' && host?.contains(document.activeElement)) { focusDay.current = k; setDayPresses((n) => n + 1); }
+  };
   const openDay = (k: string, fold?: boolean) => {
     const v = dayTarget(k, fold);
-    const host = rootNode.current as HTMLElement | null;
-    if (v && Platform.OS === 'web' && host?.contains(document.activeElement)) { focusDay.current = k; setDayPresses((n) => n + 1); }
+    if (v) rememberFocus(k);
     setDate(k);
     if (v) setView(v);
+  };
+  /* a "+N" is named for what its press does: opens the list, opens a day, or only moves the date */
+  const foldName = (k: string) => {
+    const v = dayTarget(k, true);
+    return (v === 'list' ? S.dayList : v ? S.dayView : S.dayGo)(fmt.full(k));
   };
   /* only focus that fell to the page is moved; without a node it goes to Today, as after an event action */
   const restoreFocus = (node: Focusable) => {
@@ -787,7 +795,7 @@ export function Calendar(props: CalendarProps) {
     for (const end of ['keyup', 'blur']) to.addEventListener(end, () => held.abort(), {signal: held.signal});
   };
   const openMonth = (k: string) => {
-    if (choice.allows('month')) { setDate(k); setView('month'); return; }
+    if (choice.allows('month')) { rememberFocus(k); setDate(k); setView('month'); return; }
     /* a month that starts on a weekend still opens where only the weekdays are shown */
     let weekdayKey = k;
     while ([0, 6].includes(CC.weekday(weekdayKey))) weekdayKey = CC.addDays(weekdayKey, 1);
@@ -870,7 +878,7 @@ export function Calendar(props: CalendarProps) {
   const SIDEBAR_W = 256;
   const shared: Shared = {
     S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl, fabShown,
-    canEdit, openEvent, actionProps, hasActions: (o: Occ) => actionsOf(o).length > 0, openQuick, openDay, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
+    canEdit, openEvent, actionProps, hasActions: (o: Occ) => actionsOf(o).length > 0, openQuick, openDay, foldName, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
     /* the width a view draws in: the component's, less the sidebar beside it */
     width: width - (showSidebar ? SIDEBAR_W : 0),
     inset: bottomInset(fabShown),
@@ -1062,7 +1070,7 @@ interface Shared {
   calMap: Record<string, {name: string; color: string}>; selected: string | null; density: 'comfortable' | 'compact';
   holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean; fabShown: boolean;
   canEdit: (o: Occ | null) => boolean; openEvent: (o: Occ, from?: Focusable) => void; openQuick: (s: number, e: number, allDay?: boolean, resourceId?: string | number) => void;
-  openDay: (k: string, fold?: boolean) => void; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
+  openDay: (k: string, fold?: boolean) => void; foldName: (k: string) => string; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
   actionProps: (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable) => Record<string, unknown>; hasActions: (o: Occ) => boolean;
   setSelected: (k: string | null) => void; inset: number; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
 }
@@ -1252,7 +1260,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
 /* ── day / N days / week / work week ─────────────────────────────────────────────────────────── */
 function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
   const sh = props;
-  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
+  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, foldName, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
   const {fontScale} = useWindowDimensions();
   const gutter = (size === 'compact' ? 48 : 56) + (secondaryTimeZone ? 48 : 0);
@@ -1433,7 +1441,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               );
             })}
             {[...folded.values()].map((f, i) => (
-              <Pressable key={'f' + i} onPress={() => openDay(k, true)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${S.dayView(fmt.full(k))}`}
+              <Pressable key={'f' + i} onPress={() => openDay(k, true)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${foldName(k)}`}
                 style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: moreW,
                   backgroundColor: colors.surfaceContainerHighest, borderRadius: shape.small}]}>
                 {({pressed, hovered, focused}: PressState) => (<>

@@ -904,6 +904,52 @@ export const MoreByKeyFocusesTheDay: Story = {
     await expect(args.onEventClick).not.toHaveBeenCalled(); // the key that pressed "+N" opens nothing else
   },
 };
+/* "+N" is named for what its press does: the list, a day, or only a move of the date (#447 N2) */
+const moreNamed = (args: NonNullable<Story['args']>, name: RegExp): Story => ({
+  args: {events: foldedDay, ...args},
+  decorators: [narrowFrame],
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(buttonLabelled(canvasElement, (l) => l.startsWith('+')).getAttribute('aria-label')).toMatch(name), {timeout: 5000});
+  },
+});
+/** With no day view the press opens the list, and the name says so. */
+export const MoreNamesTheList: Story = moreNamed({views: ['week', 'list']}, /^\+\d+ more, Show Thursday, November 12, 2026 in the list$/);
+export const MoreNamesTheListInPortuguese: Story = moreNamed({views: ['week', 'list'], locale: 'pt-BR'}, /^\+\d+ mais, Ver Quinta-feira, 12 de novembro de 2026 na lista$/);
+export const MoreNamesTheDay: Story = moreNamed({views: ['week', 'day', 'list']}, /^\+\d+ more, Open Thursday, November 12, 2026$/);
+/** With no other view listed the press only moves the date. */
+export const MoreWithoutAnotherView: Story = {
+  args: {views: ['week'], events: foldedDay, onViewChange: fn(), onDateChange: fn()},
+  decorators: [narrowFrame],
+  play: async ({canvasElement, args}) => {
+    await pause(400);
+    const more = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('+')), {timeout: 5000});
+    await expect(more.getAttribute('aria-label')).toMatch(/^\+\d+ more, Go to Thursday, November 12, 2026$/);
+    more.click();
+    await waitFor(() => expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-12'));
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+  },
+};
+/* October, not the current month, so a key that also pressed Today would show as a second date change */
+const monthTitleByKey = (keys: string): Story => ({
+  args: {defaultView: 'year', sidebar: false, onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup();
+    await pause(400);
+    const title = await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'October 2026'), {timeout: 5000});
+    title.focus();
+    await user.keyboard(keys);
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('month'));
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-10-01');
+  },
+});
+/** A month opened from its title in the year view: focus goes to Today, not to the page. */
+export const MonthTitleByKeyKeepsFocus: Story = monthTitleByKey('{Enter}');
+export const MonthTitleBySpaceKeepsFocus: Story = monthTitleByKey(' ');
+/** A held Enter does not go on to press Today. */
+export const HeldEnterOnAMonthTitle: Story = monthTitleByKey('{Enter>2/}');
 /* a day other than today, so a key that also pressed Today would show as a second date change */
 const monthDayByKey = (key: string): Story => ({
   args: {defaultView: 'month', onViewChange: fn(), onDateChange: fn()},
