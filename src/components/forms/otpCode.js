@@ -1,6 +1,7 @@
-/* Each group is digit parts joined by one space or dash; the code is the first stretch of whole parts that adds up. */
+/* A group is digit parts with no Latin letter between them; the code is the first stretch of whole parts that adds up.
+   Any other separator joins, so a code that comes first in the text is found however it is split. */
 function firstRun(raw, length) {
-  for (const group of raw.match(/\d+(?:[ \u00a0\u2010-\u2015-]\d+)*/g) ?? []) {
+  for (const group of raw.match(/\d+(?:[^0-9A-Za-z]+\d+)*/g) ?? []) {
     const parts = group.match(/\d+/g);
     for (let from = 0; from < parts.length; from++) {
       let run = '';
@@ -19,7 +20,7 @@ function firstRun(raw, length) {
  * never fired.
  *
  * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code the first run of exactly
- * `length` digits in the text wins, whether unbroken or split by single spaces or dashes (a whole part each). The first,
+ * `length` digits in the text wins, whether unbroken or split by anything but letters (whole parts only). The first,
  * because a reference number or a date usually follows the code. Without such a run, and for alphanumeric codes (where
  * any word of that length would match), the text is cleaned and cut as above.
  */

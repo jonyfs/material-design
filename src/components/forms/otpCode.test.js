@@ -56,4 +56,5 @@ test('a pasted text with two candidates: the code that comes first wins, grouped
   assert.equal(cleanCode('Code 1234 5678, sent 20261225', 8, false), '12345678');
   assert.equal(cleanCode('482 915 5 min left. Sent 25-12-26', 6, false), '482915');
   assert.equal(cleanCode('Your code is 482\u2013915. Ref 103377', 6, false), '482915');
+  for (const between of ['  ', ' - ', '\n', '.', ' \u2013 ', ') ', '_']) assert.equal(cleanCode(`482${between}915. Ref 103377`, 6, false), '482915', between);
 });
