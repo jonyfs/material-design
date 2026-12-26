@@ -763,10 +763,12 @@ export function Calendar(props: CalendarProps) {
   }});
   /* Web: the view that opens takes away what was pressed. The day it was is remembered, to give the focus a place. */
   const focusDay = React.useRef<string | null>(null);
+  /* one render after every such press, so a view the app keeps does not leave the day remembered for a later render */
+  const [, setDayPresses] = React.useState(0);
   const openDay = (k: string, fold?: boolean) => {
     const v = dayTarget(k, fold);
     const host = rootNode.current as HTMLElement | null;
-    if (v && Platform.OS === 'web' && host?.contains(document.activeElement)) focusDay.current = k;
+    if (v && Platform.OS === 'web' && host?.contains(document.activeElement)) { focusDay.current = k; setDayPresses((n) => n + 1); }
     setDate(k);
     if (v) setView(v);
   };
@@ -774,7 +776,15 @@ export function Calendar(props: CalendarProps) {
   const restoreFocus = (node: Focusable) => {
     focusDay.current = null;
     const at = document.activeElement;
-    if (!at || at === document.body) (node ?? todayBtn.current)?.focus?.();
+    if (at && at !== document.body) return;
+    const to = (node ?? todayBtn.current) as HTMLElement | null;
+    if (!to?.focus) return;
+    /* a pointer press must not scroll the page to where the focus goes */
+    to.focus({preventScroll: true});
+    /* a key still held from the press must not press the new place too */
+    const held = new AbortController();
+    to.addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); } }, {signal: held.signal});
+    for (const end of ['keyup', 'blur']) to.addEventListener(end, () => held.abort(), {signal: held.signal});
   };
   const openMonth = (k: string) => {
     if (choice.allows('month')) { setDate(k); setView('month'); return; }

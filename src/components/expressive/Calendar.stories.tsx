@@ -1288,3 +1288,65 @@ export const EventActionsEventRemoved: Story = {
     await expect(args.onEventAction).not.toHaveBeenCalled();
   },
 };
+
+/* November 10, not today: a key that also pressed Today, or the list's first row, would show */
+const dayTen = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Tuesday, November 10, 2026, "]')].pop();
+/* a month day opened by a key that is still held when the focus has moved */
+const heldDayKey = (key: string, views?: ('month' | 'list')[]): Story => ({
+  args: {defaultView: 'month', ...(views ? {views} : {}), events: [{...at('h1', 'Held', '10:00:00', '11:00:00'), start: '2026-11-10T10:00:00', end: '2026-11-10T11:00:00'}], onViewChange: fn(), onDateChange: fn(), onEventClick: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup();
+    await pause(400);
+    const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+    cell.focus();
+    /* two keydowns of one held key: the second is a repeat, and lands where the focus went */
+    await user.keyboard(`{${key}>2/}`);
+    await waitFor(() => expect(focusedName()).toMatch(views ? /Held, Tuesday, November 10/ : /^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-10');
+    await expect(args.onEventClick).not.toHaveBeenCalled();
+  },
+});
+/** A held Enter does not go on to press Today. */
+export const HeldEnterOnAMonthDay: Story = heldDayKey('Enter');
+/** Nor the first row of the list. */
+export const HeldEnterInTheList: Story = heldDayKey('Enter', ['month', 'list']);
+
+let renderAgain = () => {};
+/** An app that keeps its view and date: a later render must not take the focus. */
+export const KeptViewLeavesFocusAlone: Story = {
+  args: {view: 'month', date: '2026-11-10'},
+  decorators: [expandedFrame],
+  render: (args) => {
+    const [, setRenders] = React.useState(0);
+    renderAgain = () => setRenders((n) => n + 1);
+    return <Calendar {...args} />;
+  },
+  play: async ({canvasElement}) => {
+    await pause(400);
+    await pressByKey(() => dayTen(canvasElement)!);
+    await pause(200);
+    (document.activeElement as HTMLElement).blur();
+    renderAgain();
+    await pause(300);
+    await expect(document.activeElement).toBe(document.body);
+  },
+};
+
+/** A pointer press in a month lower than the toolbar leaves the page where it is. */
+export const DayPressDoesNotScrollThePage: Story = {
+  args: {defaultView: 'month', height: 640},
+  decorators: [(Frame: React.ComponentType) => <View style={{width: 900, paddingBottom: 1500} as never}><Frame /></View>],
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+    cell.scrollIntoView({block: 'start'});
+    const y = window.scrollY;
+    await expect(y).toBeGreaterThan(0);
+    await userEvent.click(cell);
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await expect(window.scrollY).toBe(y);
+    window.scrollTo(0, 0);
+  },
+};
