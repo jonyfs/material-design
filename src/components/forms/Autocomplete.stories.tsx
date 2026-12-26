@@ -2,7 +2,7 @@ import React from 'react';
 import {Animated, View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete, type AutocompleteOption} from './Autocomplete';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -732,5 +732,64 @@ export const OptionsShrinkWhileHighlighted: Story = {
     await expect(input).not.toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{ArrowDown}');
     await expect(input).toHaveAttribute('aria-activedescendant', canvas.getAllByRole('option')[0]!.id);
+  },
+};
+
+/* As many or more rows under the same text: the highlight follows the option, not its place. */
+const replacedOptions: Story = {
+  args: {value: 'a', onSelect: fn()},
+  parameters: {controls: {disable: true}},
+  render: (args) => {
+    const [list, setList] = React.useState(options);
+    const fig = {label: 'Fig and date', value: 'fig', supporting: 'Fruit'};
+    return (
+      <View style={{gap: 8, minHeight: 360}}>
+        <Autocomplete {...args} options={list} />
+        <View style={{flexDirection: 'row', gap: 8, position: 'absolute', bottom: 0}}>
+          <Button onPress={() => setList([...options].reverse())}>Reorder options</Button>
+          <Button onPress={() => setList([fig, ...options.slice(1)])}>Replace first</Button>
+          <Button onPress={() => setList(options)}>Restore options</Button>
+        </View>
+      </View>
+    );
+  },
+};
+
+const highlighted = (canvasElement: HTMLElement) =>
+  within(canvasElement).queryAllByRole('option').find((o) => o.id === within(canvasElement).getByRole('combobox').getAttribute('aria-activedescendant'));
+
+/** The options are reordered: the same option stays highlighted, and Enter chooses it. */
+export const OptionsReorderedWhileHighlighted: Story = {
+  ...replacedOptions,
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(highlighted(canvasElement)).toHaveTextContent('Apple');
+    press(canvasElement, 'Reorder options');
+    await waitFor(() => expect(within(canvasElement).getAllByRole('option')[0]).toHaveTextContent('Apricot'));
+    await expect(highlighted(canvasElement)).toHaveTextContent('Apple');
+    await expect(highlighted(canvasElement)).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelect).toHaveBeenCalledWith(options[0]);
+  },
+};
+
+/** The highlighted option is replaced by another: nothing is highlighted, also when it comes back. */
+export const OptionsReplacedWhileHighlighted: Story = {
+  ...replacedOptions,
+  play: async ({canvasElement, args}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    press(canvasElement, 'Replace first');
+    await waitFor(() => expect(canvas.getByText('Fig', {exact: false})).toBeTruthy());
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    press(canvasElement, 'Restore options');
+    await waitFor(() => expect(canvas.getAllByRole('option')[0]).toHaveTextContent('Apple'));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };

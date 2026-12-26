@@ -884,6 +884,47 @@ const morePlay = (view: string): Story['play'] => async ({canvasElement, args}) 
 export const MoreWithoutDayView: Story = {args: {views: ['week', 'list'], events: foldedDay, onViewChange: fn()}, decorators: [narrowFrame], play: morePlay('list')};
 /** A day view that still folds opens the list. */
 export const MoreInDayView: Story = {args: {defaultView: 'day', events: [...foldedDay, ...foldedDay.filter((e) => String(e.id).startsWith('f')).map((e) => ({...e, id: `g${e.id}`}))], onViewChange: fn()}, decorators: framed(360), play: morePlay('list')};
+/* enough earlier rows that the pressed day is not drawn until the list has scrolled to it */
+const olderEvents: CalendarEvent[] = Array.from({length: 30}, (_, i) => ({id: `o${i}`, title: `Older ${i + 1}`, start: `2026-10-${String(i + 1).padStart(2, '0')}T09:00:00`, end: `2026-10-${String(i + 1).padStart(2, '0')}T10:00:00`, calendarId: 'work'}));
+const focusedName = () => document.activeElement?.getAttribute('aria-label') ?? '';
+const pressByKey = async (find: () => HTMLElement, key = '{Enter}') => {
+  await pause(400);
+  const target = await waitFor(find, {timeout: 5000});
+  target.focus();
+  await userEvent.keyboard(key);
+};
+/** "+N" by keyboard: focus goes to the first row of the pressed day in the list. */
+export const MoreByKeyFocusesTheDay: Story = {
+  args: {views: ['week', 'list'], events: [...olderEvents, ...foldedDay], onViewChange: fn(), onEventClick: fn()},
+  decorators: [narrowFrame],
+  play: async ({canvasElement, args}) => {
+    await pressByKey(() => buttonLabelled(canvasElement, (l) => l.startsWith('+')));
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+    await waitFor(() => expect(focusedName()).toMatch(/ Booking 1, Thursday, November 12/), {timeout: 5000});
+    await expect(args.onEventClick).not.toHaveBeenCalled(); // the key that pressed "+N" opens nothing else
+  },
+};
+/* a day other than today, so a key that also pressed Today would show as a second date change */
+const monthDayByKey = (key: string): Story => ({
+  args: {defaultView: 'month', onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    await pressByKey(() => {
+      /* the month cell's name goes on after the date, unlike the sidebar's Today button */
+      const cell = [...canvasElement.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Tuesday, November 10, 2026, "]')].pop();
+      if (!cell) throw new globalThis.Error('No day cell');
+      return cell;
+    }, key);
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('day'));
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-10');
+  },
+});
+/** A month day opened by keyboard: its grid is gone, so focus goes to Today, not to the page. */
+export const MonthDayByKeyKeepsFocus: Story = monthDayByKey('{Enter}');
+/** The same with Space, which a button acts on when it is released. */
+export const MonthDayBySpaceKeepsFocus: Story = monthDayByKey(' ');
 /** A day header in the week opens the list when there is no narrower view. */
 export const DayHeaderWithoutDayView: Story = {
   args: {views: ['week', 'list'], onViewChange: fn()},
@@ -1245,5 +1286,67 @@ export const EventActionsEventRemoved: Story = {
     await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
     await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Today/));
     await expect(args.onEventAction).not.toHaveBeenCalled();
+  },
+};
+
+/* November 10, not today: a key that also pressed Today, or the list's first row, would show */
+const dayTen = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Tuesday, November 10, 2026, "]')].pop();
+/* a month day opened by a key that is still held when the focus has moved */
+const heldDayKey = (key: string, views?: ('month' | 'list')[]): Story => ({
+  args: {defaultView: 'month', ...(views ? {views} : {}), events: [{...at('h1', 'Held', '10:00:00', '11:00:00'), start: '2026-11-10T10:00:00', end: '2026-11-10T11:00:00'}], onViewChange: fn(), onDateChange: fn(), onEventClick: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup();
+    await pause(400);
+    const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+    cell.focus();
+    /* two keydowns of one held key: the second is a repeat, and lands where the focus went */
+    await user.keyboard(`{${key}>2/}`);
+    await waitFor(() => expect(focusedName()).toMatch(views ? /Held, Tuesday, November 10/ : /^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-10');
+    await expect(args.onEventClick).not.toHaveBeenCalled();
+  },
+});
+/** A held Enter does not go on to press Today. */
+export const HeldEnterOnAMonthDay: Story = heldDayKey('Enter');
+/** Nor the first row of the list. */
+export const HeldEnterInTheList: Story = heldDayKey('Enter', ['month', 'list']);
+
+let renderAgain = () => {};
+/** An app that keeps its view and date: a later render must not take the focus. */
+export const KeptViewLeavesFocusAlone: Story = {
+  args: {view: 'month', date: '2026-11-10'},
+  decorators: [expandedFrame],
+  render: (args) => {
+    const [, setRenders] = React.useState(0);
+    renderAgain = () => setRenders((n) => n + 1);
+    return <Calendar {...args} />;
+  },
+  play: async ({canvasElement}) => {
+    await pause(400);
+    await pressByKey(() => dayTen(canvasElement)!);
+    await pause(200);
+    (document.activeElement as HTMLElement).blur();
+    renderAgain();
+    await pause(300);
+    await expect(document.activeElement).toBe(document.body);
+  },
+};
+
+/** A pointer press in a month lower than the toolbar leaves the page where it is. */
+export const DayPressDoesNotScrollThePage: Story = {
+  args: {defaultView: 'month', height: 640},
+  decorators: [(Frame: React.ComponentType) => <View style={{width: 900, paddingBottom: 1500} as never}><Frame /></View>],
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+    cell.scrollIntoView({block: 'start'});
+    const y = window.scrollY;
+    await expect(y).toBeGreaterThan(0);
+    await userEvent.click(cell);
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await expect(window.scrollY).toBe(y);
+    window.scrollTo(0, 0);
   },
 };
