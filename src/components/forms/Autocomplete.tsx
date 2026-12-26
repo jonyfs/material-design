@@ -94,6 +94,9 @@ export function Autocomplete({
   const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
   /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer or choose anything. */
   const showList = open && !disabled && value.length >= minChars;
+  /* The options can change under the same text (a server-side search): a highlight past the last one is dropped at once,
+     so the field never points at a row that is gone and the arrows do not count from it. */
+  if (hi >= results.length && hi >= 0) setHi(-1);
 
   /* No match shows a line of text, which is no listbox: the field then says it is collapsed and controls nothing. */
   const hasOptions = showList && results.length > 0;

@@ -110,8 +110,11 @@ export function Card({variant = 'elevated', onPress, clip = false, media, access
     /* A name needs a role: on the web a plain div cannot carry `aria-label`, so screen readers skipped it. Not `accessible`:
        on iOS that would make the card one element and hide the controls inside it. */
     const named = accessibilityLabel || rest['aria-label'];
+    /* `role` wins over `accessibilityRole`, so the group role stays off when an untyped caller passed one. A `role`
+       passed that way already wins, by the spread order. */
+    const group = named && !(rest as {accessibilityRole?: unknown}).accessibilityRole;
     return (
-      <View ref={hintRef} {...(named ? webProps({role: 'group'}) : null)} accessibilityLabel={accessibilityLabel} {...hint} {...rest} style={box}>
+      <View ref={hintRef} {...(group ? webProps({role: 'group'}) : null)} accessibilityLabel={accessibilityLabel} {...hint} {...rest} style={box}>
         {body}
       </View>
     );

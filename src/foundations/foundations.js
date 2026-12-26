@@ -1,10 +1,11 @@
+// @ts-check
 /**
  * Pure logic behind the `Theme/*` foundation pages in Storybook: which colour roles belong together, what a
  * contrast ratio allows, and how a spring token moves over time. No React, and no token value written down here:
  * everything is derived from the theme the caller passes.
  */
-import {PLAN, SEMANTIC_PLAN} from './contrast.js';
-import {stepResponse, toRNSpring} from './spring.js';
+import {PLAN, SEMANTIC_PLAN} from '../theme/contrast.js';
+import {stepResponse, toRNSpring} from '../theme/spring.js';
 
 /** @typedef {[foreground: string, background: string]} RolePair */
 

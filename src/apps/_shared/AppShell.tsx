@@ -368,7 +368,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
           </View>
           {lay.nav === 'bar' ? (
             <View style={webStyle(safeBottom)}>
-              <NavigationBar destinations={destinations} activeKey={state.section} onChange={api.select} />
+              <NavigationBar accessibilityLabel={name} destinations={destinations} activeKey={state.section} onChange={api.select} />
             </View>
           ) : null}
         </View>
