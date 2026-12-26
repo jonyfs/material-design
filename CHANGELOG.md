@@ -39,6 +39,8 @@ All notable changes are listed here. The format follows
 - `AppShell`: the tablet rail's navigation landmark is named after the app, as the phone bar is (#353).
 - `Autocomplete`: when new options arrive under the same text, the highlight follows its option, or goes if the option is gone, so Enter no longer chooses another one (#359).
 - `Calendar`: on the web, when a day or "+N" press changes the view, focus no longer falls to the page. In the list it goes to the first event of that day; otherwise to Today (#353).
+- `Calendar`: a "+N" button is named for what it does: it says it shows the day in the list when that is what opens, and "Go to" when it only moves the date. New `strings` keys `dayList` and `dayGo` (#353).
+- `Calendar`: on the web, opening a month from its title in the year view no longer drops focus to the page; it goes to Today (#353).
 - `docs/vendoring.md`: the `src/theme` copy leaves out stories, and `ButtonGroup`, `ToggleButton` and `groupItem` are copied together.
 - `SwipeableRow` (#353): a row is at least 48dp tall, so the inset keyboard ring is whole, and in rows under 56dp (at the default text size) the action label keeps to one line. From 56 to 63dp the label keeps two lines and the ring can touch it, as before. Native behaviour is not device-verified.
 - `Calendar` (#353): content from `renderEvent` no longer hides the pressed layer and the focus ring.
