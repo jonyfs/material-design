@@ -53,7 +53,7 @@ Every pull request goes through three Agent Skills installed in `.claude/skills/
 - `pr-fixer` fixes the findings, with a failing test first.
 - `pr-fixer` also resolves conflicts with `main` (`pr-merge-fixer` is a retired stub since 0.31.0).
 
-The skills never merge. A maintainer merges contributors' pull requests. An agent session started by a maintainer may merge its own pull request under the conditions in the Merging section of [CLAUDE.md](CLAUDE.md).
+The skills never merge. A maintainer merges contributors' pull requests. An agent session started by a maintainer may merge a pull request it opened, or one the maintainer told it to merge, only under the conditions and exceptions in the Merging section of [CLAUDE.md](CLAUDE.md).
 
 ## Licensing of contributions
 
