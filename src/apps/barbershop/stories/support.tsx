@@ -12,9 +12,6 @@ export const defaultArgs: Args = {device: 'auto', tenant: 'old-mill', persona: '
 
 export const SLOW = {timeout: 15000};
 
-/** Has no effect on its own any more: `.storybook/a11y-gate.json` decides the level, and only the stories it lists (visit rows whose name does not contain their text) stay on `todo`. */
-export const weekStripGap = {a11y: {test: 'todo'}} as const;
-
 export const ready = async (canvasElement: HTMLElement) => {
   const c = within(canvasElement);
   await c.findByRole('button', {name: /Switch shop or view/}, SLOW);

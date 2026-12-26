@@ -3,8 +3,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {Text, View} from '../rn';
 import {useTheme} from './ThemeContext';
-import {FoundationPage, FoundationSection, TokenCaption} from './FoundationLayout';
-import {colorRoleGroups, contrastVerdict, formatRatio, isolate, unpairedRoles} from './foundations.js';
+import {FoundationPage, FoundationSection, TokenCaption} from '../foundations/FoundationLayout';
+import {colorRoleGroups, contrastVerdict, formatRatio, isolate, unpairedRoles} from '../foundations/foundations.js';
 import {wcagRatio} from './VariantsGrid';
 
 type Roles = Record<string, string>;
