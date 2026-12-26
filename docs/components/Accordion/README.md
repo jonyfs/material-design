@@ -21,4 +21,5 @@ dividers. Use `separated` on a plain background and `divided` inside a card that
 String `content` is styled for you. Pass a node for anything richer.
 
 A panel the user opens fades in with a short downward movement. Panels open at mount, or opened through `open`
-without a press, appear at once. Reduced motion keeps only the fade. The height is not animated.
+without a press, appear at once. A controlled parent has to open the panel in the same update as `onChange`:
+one it opens later, for example after loading data, appears at once too. Reduced motion keeps only the fade. The height is not animated.

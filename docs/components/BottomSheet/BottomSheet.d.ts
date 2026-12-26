@@ -11,6 +11,7 @@ export interface BottomSheetProps {
   /** Space the home indicator or navigation bar covers, in dp: added below the content. */
   bottomInset?: number;
   onDismiss?: () => void;
+  /** Merged into the sheet surface. `alignSelf` is ignored: the sheet stays on the bottom edge. */
   style?: object;
 }
 

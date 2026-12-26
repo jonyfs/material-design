@@ -611,3 +611,25 @@ export const WideWindowSideMargins: Story = {
   args: {...WideWindowMaxWidth.args, style: {marginHorizontal: 16}}, globals: {viewport: {value: 'desktop'}}, render: widthStage,
   play: WideWindowMaxWidth.play,
 };
+
+/** The sheet owns `alignSelf`: a caller's value does not lift it off the bottom edge. */
+export const CallerAlignSelfCenter: Story = {
+  args: {open: true, variant: 'modal', header: 'Share album', style: {alignSelf: 'center'}}, globals: {viewport: {value: 'phone'}}, render: widthStage,
+  play: async ({canvasElement}) => {
+    await waitFor(async () => {
+      const {surface, stage} = await sheetAndStage(canvasElement);
+      await expect(surface.bottom).toBeCloseTo(stage.bottom, 0);
+    });
+  },
+};
+/** Nor does `stretch` grow it past its content. */
+export const CallerAlignSelfStretch: Story = {
+  args: {...CallerAlignSelfCenter.args, style: {alignSelf: 'stretch'}}, globals: {viewport: {value: 'phone'}}, render: widthStage,
+  play: async ({canvasElement}) => {
+    await waitFor(async () => {
+      const {surface, stage} = await sheetAndStage(canvasElement);
+      await expect(surface.bottom).toBeCloseTo(stage.bottom, 0);
+      await expect(surface.height).toBeLessThan(stage.height / 2);
+    });
+  },
+};

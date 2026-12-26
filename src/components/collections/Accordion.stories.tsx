@@ -224,3 +224,33 @@ export const PanelOpenWithoutUser: Story = {
     }
   },
 };
+
+function IgnoringParent({args}: {args: React.ComponentProps<typeof Accordion>}) {
+  const [open, setOpen] = React.useState<string[]>(['a']);
+  return (
+    <View>
+      <Button variant="text" onPress={() => setOpen(['b'])}>Show returns</Button>
+      <Accordion {...args} open={open} onChange={() => {}} />
+    </View>
+  );
+}
+/** A press the parent ignores is forgotten: when the parent later opens that panel itself, it is just there. */
+export const PanelIgnoredPress: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <IgnoringParent args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const returns = await canvas.findByRole('button', {name: /Returns/});
+    returns.click();
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(panelOf(returns)).toBeNull();
+    const hold = holdTimings(0.5);
+    try {
+      canvas.getByRole('button', {name: 'Show returns'}).click();
+      await waitFor(() => expect(panelOf(returns)).not.toBeNull());
+      await expect(look(panelOf(returns))).toEqual(RESTING);
+    } finally {
+      hold.restore();
+    }
+  },
+};

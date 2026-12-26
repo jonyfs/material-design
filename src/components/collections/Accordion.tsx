@@ -27,7 +27,8 @@ import {Icon} from '../core/Icon';
  * first, which in RN costs an extra layout pass per open and stutters on long panels.
  *
  * A panel the user opens fades in while it comes down 6dp; one that is open at mount, or opened through `open`
- * alone, is just there. Reduced motion keeps the fade and drops the movement.
+ * alone, is just there. A controlled parent has to open it in the same update as `onChange`: a panel opened
+ * later is just there too. Reduced motion keeps the fade and drops the movement.
  */
 export interface AccordionItem { key: string; title: string; supporting?: string; content: React.ReactNode; disabled?: boolean; }
 export interface AccordionProps {
@@ -57,7 +58,6 @@ function Panel({itemKey, asked, style, ...props}: PanelProps) {
   const v = React.useRef(new Animated.Value(fades ? 0 : 1)).current;
   React.useEffect(() => {
     if (!fades) return;
-    asked.current = null;
     Animated.timing(v, {toValue: 1, duration: motion.duration.short3, easing: ENTER, useNativeDriver: native}).start();
     return () => v.stopAnimation();
   }, []);
@@ -83,12 +83,17 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
   const [own, setOwn] = React.useState(defaultOpen);
   const current = open ?? own;
   const asked = React.useRef<string | null>(null);
+  /* A press counts only for the commit it causes. The count forces that commit when a controlled parent ignores
+     the press; the panel reads `asked` while it renders, before this effect forgets it. */
+  const [presses, pressed] = React.useReducer((n: number) => n + 1, 0);
+  React.useEffect(() => { asked.current = null; }, [presses]);
   const toggle = (k: string) => {
     const isOpen = current.includes(k);
     asked.current = isOpen ? null : k;
     const next = isOpen ? current.filter((x) => x !== k) : multiple ? [...current, k] : [k];
     if (open === undefined) setOwn(next);
     onChange?.(next);
+    pressed();
   };
   const separated = variant === 'separated';
   return (
