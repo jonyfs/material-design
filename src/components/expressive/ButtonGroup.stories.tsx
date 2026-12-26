@@ -1,7 +1,8 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, waitFor} from 'storybook/test';
-import {View} from '../../rn';
+import {Text, View} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {radiiOf, whilePressed} from '../../testing/buttonShape';
 import {ButtonGroup} from './ButtonGroup';
 import {ToggleButton} from './ToggleButton';
@@ -305,5 +306,111 @@ export const MultipleSelect: Story = {
     await expect(box('Month')).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(box('Day'));
     await expect(args.onChange).toHaveBeenLastCalledWith([]);
+  },
+};
+
+/** Not a button: it has a `value` of its own, which is no business of the group's. */
+function Caption({value}: {value: string}) {
+  const {colors} = useTheme();
+  return <Text style={{color: colors.onSurfaceVariant, alignSelf: 'center'}}>{value}</Text>;
+}
+
+/** A component of the app's own, which draws its ToggleButton and has no `value` prop. */
+const Quarter = ({disabled = false}: {disabled?: boolean}) => (
+  <ToggleButton variant="tonal" value="quarter" disabled={disabled}>Quarter</ToggleButton>
+);
+
+const Wrapped: NonNullable<Story['render']> = (args) => {
+  const [selected, setSelected] = React.useState<string[]>(args.selected ?? []);
+  const given = (args.selected ?? []).join();
+  React.useEffect(() => { setSelected(args.selected ?? []); }, [given, args.selectionMode]);
+  const [early, setEarly] = React.useState(false);
+  const [locked, setLocked] = React.useState(false);
+  return (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      <ButtonGroup {...args} selected={selected} onChange={(next) => { setSelected(next); args.onChange?.(next); }}>
+        <Caption value="Total" />
+        <ToggleButton variant="tonal" value="day">Day</ToggleButton>
+        {/* A wrapper that shows its toggle later: the arrow keys still go in the order on screen. */}
+        <View>{early ? <ToggleButton variant="tonal" value="week">Week</ToggleButton> : null}</View>
+        <Quarter disabled={locked} />
+        <ToggleButton variant="tonal" value="year">Year</ToggleButton>
+      </ButtonGroup>
+      <View style={{flexDirection: 'row', gap: 8}}>
+        <Button variant="text" onPress={() => setEarly((v) => !v)}>Toggle week</Button>
+        <Button variant="text" onPress={() => setLocked((v) => !v)}>Lock quarter</Button>
+      </View>
+    </View>
+  );
+};
+
+/** A ToggleButton takes part wherever it is drawn inside the group, and nothing else does, whatever props it has. */
+export const CustomWrappers: Story = {
+  args: {connected: true, size: 's', selectionMode: 'single', selected: ['day'], accessibilityLabel: 'Range', onChange: fn()},
+  argTypes: {selectionMode: selectionControls!.selectionMode, selected: {control: 'check', options: ['day', 'quarter', 'year']}},
+  render: Wrapped,
+  play: async ({args, canvas, userEvent}) => {
+    const radio = (name: string) => canvas.getByRole('radio', {name});
+    const arrowTo = async (key: string, name: string) => {
+      await userEvent.keyboard(key);
+      await expect(radio(name)).toHaveFocus();
+      await expect(radio(name)).toHaveAttribute('aria-checked', 'true');
+    };
+    await userEvent.tab();
+    await expect(radio('Day')).toHaveFocus();
+    await arrowTo('{ArrowRight}', 'Quarter');
+    await expect(args.onChange).toHaveBeenLastCalledWith(['quarter']);
+    await arrowTo('{ArrowRight}', 'Year');
+    await arrowTo('{ArrowRight}', 'Day');
+    await expect(args.onChange).not.toHaveBeenCalledWith(['Total']);
+    await userEvent.tab();
+    await expect(document.activeElement?.getAttribute('role'), 'one Tab stop').not.toBe('radio');
+
+    await userEvent.click(canvas.getByRole('button', {name: 'Toggle week'}));
+    await userEvent.click(radio('Day'));
+    await arrowTo('{ArrowRight}', 'Week');
+    await arrowTo('{ArrowRight}', 'Quarter');
+
+    await userEvent.click(canvas.getByRole('button', {name: 'Lock quarter'}));
+    await userEvent.click(radio('Week'));
+    await arrowTo('{ArrowRight}', 'Year');
+
+    await userEvent.click(canvas.getByRole('button', {name: 'Toggle week'}));
+    await userEvent.click(radio('Day'));
+    await arrowTo('{ArrowRight}', 'Year');
+  },
+};
+
+const Paired: NonNullable<Story['render']> = (args) => {
+  const [selected, setSelected] = React.useState<string[]>(args.selected ?? []);
+  const given = (args.selected ?? []).join();
+  React.useEffect(() => { setSelected(args.selected ?? []); }, [given, args.selectionMode]);
+  const [locked, setLocked] = React.useState(true);
+  return (
+    <View style={{gap: 16, alignItems: 'flex-start'}}>
+      <ButtonGroup {...args} selected={selected} onChange={(next) => { setSelected(next); args.onChange?.(next); }}>
+        <View style={{flexDirection: 'row', gap: 8}}>
+          <ToggleButton variant="tonal" value="am" disabled={locked}>AM</ToggleButton>
+          <ToggleButton variant="tonal" value="pm">PM</ToggleButton>
+        </View>
+        <ToggleButton variant="tonal" value="all">All day</ToggleButton>
+      </ButtonGroup>
+      <Button variant="text" onPress={() => setLocked((v) => !v)}>Lock morning</Button>
+    </View>
+  );
+};
+
+/** Two buttons in one child keep their order when one of them is enabled again. */
+export const TwoInOneChild: Story = {
+  args: {selectionMode: 'single', selected: ['pm'], accessibilityLabel: 'Time of day'},
+  argTypes: {selectionMode: selectionControls!.selectionMode, selected: {control: 'check', options: ['am', 'pm', 'all']}},
+  render: Paired,
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Lock morning'}));
+    await userEvent.click(canvas.getByRole('radio', {name: 'AM'}));
+    for (const name of ['PM', 'All day', 'AM']) {
+      await userEvent.keyboard('{ArrowRight}');
+      await expect(canvas.getByRole('radio', {name})).toHaveFocus();
+    }
   },
 };
