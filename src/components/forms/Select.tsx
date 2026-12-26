@@ -74,6 +74,11 @@ export function Select({
   const [focused, setFocused] = React.useState(false);
   const fieldBox = React.useRef<any>(null);
   const trigger = React.useRef<any>(null);
+  /* A field that was disabled while focused may never get its blur. Enabled again, it is focused only if the node still
+     holds the focus (web). */
+  React.useEffect(() => {
+    if (!disabled && !(IS_WEB && document.activeElement === trigger.current)) setFocused(false);
+  }, [disabled]);
   const notchBg = useParentBackground(fieldBox, labelBackground == null, colors.surface);
   /* Same M3 state colours as TextField, disabled included (outline at on-surface 12%, text 38%) —
      replacing the whole-field 38% fade. */
@@ -105,7 +110,16 @@ export function Select({
   useDismissOnBack(open, () => setOpen(false));
   /* `useModalFocus` focuses the chosen option without scrolling, so one far down the menu had the focus out of sight. */
   React.useLayoutEffect(() => { if (open) showRow(scroller.current, chosen.current); }, [open]);
-  const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false});
+  /* A bare `focus()` centres the option, moving the list and what is around it further than needed. Focus without scrolling,
+     move the menu's own list, and only for a row that is still out of sight (a menu cut off by a Dialog or the bottom of the
+     page) let what is around move as little as shows it: a focused option nobody can see is worse than a scroll. */
+  const rows = React.useRef<any[]>([]);
+  const reveal = (i: number) => {
+    showRow(scroller.current, rows.current[i]);
+    rows.current[i]?.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
+  };
+  const roving = useRovingFocus(options.length, {active: Math.max(0, selIdx), orientation: 'vertical', loop: false,
+    preventScroll: true, onMove: reveal});
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
     /* A tap outside closes the menu and, unless it landed on something that takes focus itself, gives
@@ -161,7 +175,7 @@ export function Select({
             (1dp, 3dp while open) so the value does not move, and the label notches into it. It used to
             float INSIDE the box, which made a select and an outlined text field in one form look like
             two different systems. */}
-        <View pointerEvents="none" style={[styles.stroke, corner, {borderWidth: open || focused ? 3 : 1,
+        <View pointerEvents="none" style={[styles.stroke, corner, {borderWidth: !disabled && (open || focused) ? 3 : 1,
           borderColor: tone.line}]} />
         {label ? (
           <Text
@@ -202,7 +216,8 @@ export function Select({
                 typed.current = r.state;
                 if (r.index >= 0) {
                   e.preventDefault?.();
-                  list.current?.querySelectorAll?.('[role="option"]')?.[r.index]?.focus?.();
+                  rows.current[r.index]?.focus?.({preventScroll: true});
+                  reveal(r.index);
                 }
               };
               return (
@@ -211,7 +226,7 @@ export function Select({
                      collided. Not the index: a row keeps its identity, and its focus, when options are inserted. */
                   key={keys[i]}
                   {...move}
-                  ref={(el: any) => { move.ref(el); if (on) chosen.current = el; }}
+                  ref={(el: any) => { move.ref(el); rows.current[i] = el; if (on) chosen.current = el; }}
                   /* The leaving list is still there, right after the trigger: Tab must not land in it. */
                   tabIndex={open ? move.tabIndex : -1}
                   onKeyDown={typeahead}

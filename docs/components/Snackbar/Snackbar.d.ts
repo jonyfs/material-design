@@ -1,6 +1,8 @@
 export interface SnackbarProps {
   open?: boolean;
   children?: React.ReactNode;
+  /** What iOS speaks in place of the children's text. Needed when they hold anything but strings, numbers and `Text`. */
+  announcement?: string | undefined;
   /** One action only — a second decision under a timer is a dialog, not a snackbar. */
   action?: {label: string; onPress?: () => void};
   showClose?: boolean;

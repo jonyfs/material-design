@@ -110,7 +110,7 @@ export const ExitMotion: Story = {
 export const CloseIsMaterialSymbol: Story = {
   args: {showClose: true, onDismiss: () => {}},
   play: async ({canvasElement}) => {
-    const close = within(canvasElement).getByRole('button', {name: 'Close'});
+    const close = await within(canvasElement).findByRole('button', {name: 'Close'});
     await expect(close.textContent).not.toContain('×');
     await expect(close.textContent).toContain('close');
   },
@@ -123,7 +123,8 @@ export const ButtonStateLayers: Story = {
   decorators: [(Story) => <View style={{padding: 24}}><Story /></View>],
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
-    await step('action', () => expectStateLayers(canvas.getByRole('button', {name: 'Undo'})));
+    const action = await canvas.findByRole('button', {name: 'Undo'});
+    await step('action', () => expectStateLayers(action));
     await step('close', () => expectStateLayers(canvas.getByRole('button', {name: 'Close'})));
   },
 };
@@ -142,6 +143,7 @@ export const ThemeShape: Story = {
   decorators: [(Story) => <RoundShape><Story /></RoundShape>],
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
+    await canvas.findByRole('button', {name: 'Undo'});
     await expect(getComputedStyle(canvas.getByRole('status').firstElementChild!).borderTopLeftRadius).toBe('12px');
     await expect(getComputedStyle(canvas.getByRole('button', {name: 'Undo'})).borderTopLeftRadius).toBe('12px');
   },
@@ -177,6 +179,64 @@ export const SpokenOnIOS: Story = {
   },
 };
 
+function MountsOpen() {
+  const [shown, setShown] = React.useState(false);
+  return (
+    <View style={{gap: 16}}>
+      <Button onPress={() => setShown(true)}>Mount</Button>
+      {shown ? <Snackbar inline>Draft discarded</Snackbar> : null}
+    </View>
+  );
+}
+/** A bar mounted already open brings up its live region empty and fills it a frame later, so the message is a change screen readers can announce. */
+export const MountedOpenFillsTheRegion: Story = {
+  tags: ['!autodocs'],
+  render: () => <MountsOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    let atFirstFrame: string | null = null;
+    let first: Element | null = null;
+    const watch = new MutationObserver(() => {
+      const region = canvasElement.querySelector('[role="status"]');
+      if (!region) return;
+      watch.disconnect();
+      first = region;
+      requestAnimationFrame(() => { atFirstFrame = region.textContent; });
+    });
+    watch.observe(canvasElement, {childList: true, subtree: true});
+    await userEvent.click(canvas.getByRole('button', {name: 'Mount'}));
+    await waitFor(() => expect(atFirstFrame).toBe(''));
+    await waitFor(() => expect(canvas.getByRole('status').textContent).toBe('Draft discarded'));
+    await expect(canvas.getByRole('status')).toBe(first);
+  },
+};
+
+function RichAnnounce() {
+  const {colors} = useTheme();
+  const [shown, setShown] = React.useState(false);
+  return (
+    <View style={{gap: 16}}>
+      <Button onPress={() => setShown(true)}>Mount</Button>
+      {shown ? (
+        <Snackbar inline announcement="Draft discarded">
+          <View><Text style={{color: colors.inverseOnSurface}}>Draft discarded</Text></View>
+        </Snackbar>
+      ) : null}
+    </View>
+  );
+}
+/** `announcement` is what iOS speaks when the children hold an element whose text the bar cannot know. */
+export const SpokenOnIOSFromAnnouncement: Story = {
+  tags: ['!autodocs'],
+  render: () => <RichAnnounce />,
+  play: async ({canvasElement}) => {
+    await asIOS(async (said) => {
+      await userEvent.click(within(canvasElement).getByRole('button', {name: 'Mount'}));
+      await waitFor(() => expect(said).toEqual(['Draft discarded']));
+    });
+  },
+};
+
 const LONG_ACTION = 'Notification-and-reminder-settings';
 const LONG_WORD = 'quarterly_report_final_version_2.pdf';
 /** A long action label or message in a narrow bar wraps, so the action and the close button stay whole inside the bar, which clips its overflow on the web. */
@@ -189,6 +249,7 @@ export const LongActionStaysInside: Story = {
     </View>
   ),
   play: async ({canvasElement}) => {
+    await waitFor(() => expect(within(canvasElement).getAllByText('Draft saved')).toHaveLength(2));
     const bars = within(canvasElement).getAllByRole('status').map((s) => s.firstElementChild as HTMLElement);
     for (const bar of bars) {
       const b = bar.getBoundingClientRect();

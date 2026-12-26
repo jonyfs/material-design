@@ -117,10 +117,20 @@ export function Autocomplete({
 
   const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const active = React.useRef<React.ComponentRef<typeof View>>(null);
-  /* New text brings new matches, the best ones first: not from where the arrows had scrolled the old ones. */
-  React.useLayoutEffect(() => { if (showList) scroller.current?.scrollTo?.({y: 0, animated: false}); }, [value]);
-  /* The focus stays in the field, so the browser does not scroll the list to the highlighted option. Not for the pointer: the option is under it. */
-  React.useLayoutEffect(() => { if (showList && byKey && hi >= 0) showRow(scroller.current, active.current); }, [showList, byKey, hi]);
+  /* The focus stays in the field, so the browser does not scroll the list to the highlighted option. Not for the pointer:
+     the option is under it. New options under the same text move the rows too; they are compared by what is drawn, because
+     `results` is a new array on every render of a caller that builds `options` inline, and that must not undo the user's
+     own scrolling. New text brings new matches, the best ones first: not from where the arrows had scrolled the old ones,
+     and `hi` still counts in the old ones in that render. */
+  const drawn = JSON.stringify(results.map((o) => [o.value, o.label, o.supporting]));
+  const typed = React.useRef(value);
+  React.useLayoutEffect(() => {
+    const retyped = typed.current !== value;
+    typed.current = value;
+    if (!showList) return;
+    if (retyped) scroller.current?.scrollTo?.({y: 0, animated: false});
+    else if (byKey && hi >= 0) showRow(scroller.current, active.current);
+  }, [value, showList, byKey, hi, drawn]);
   /* Where the pointer last was over the list. An option that the scrolling list brings under a pointer at rest is hovered too. */
   const pointer = React.useRef('');
   const placeOf = (e?: {screenX?: number; screenY?: number}) => `${Math.floor(e?.screenX ?? NaN)},${Math.floor(e?.screenY ?? NaN)}`;

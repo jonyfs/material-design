@@ -249,6 +249,8 @@ type RovingOptions = {
   columns?: number;
   onMove?: (index: number) => void;
   isDisabled?: (index: number) => boolean;
+  /** Move the focus without scrolling anything; the caller brings the item into view in `onMove`. */
+  preventScroll?: boolean;
 };
 
 /**
@@ -258,12 +260,13 @@ type RovingOptions = {
  */
 export function useRovingFocus(
   count: number,
-  {active = 0, orientation = 'horizontal', loop = true, columns = 0, onMove, isDisabled}: RovingOptions = {},
+  {active = 0, orientation = 'horizontal', loop = true, columns = 0, onMove, isDisabled, preventScroll}: RovingOptions = {},
 ) {
   const refs = React.useRef<any[]>([]);
   const [focusIdx, setFocusIdx] = React.useState(-1);
   const current =
     focusIdx >= 0 && focusIdx < count ? focusIdx : Math.max(0, Math.min(count - 1, active < 0 ? 0 : active));
+  const focusItem = (i: number) => refs.current[i]?.focus?.(preventScroll ? {preventScroll: true} : undefined);
   const go = (from: number, d: number) => {
     let i = from;
     for (let n = 0; n < count; n++) {
@@ -273,7 +276,7 @@ export function useRovingFocus(
       if (!isDisabled || !isDisabled(i)) break;
     }
     setFocusIdx(i);
-    refs.current[i]?.focus?.();
+    focusItem(i);
     onMove?.(i);
   };
   /* `any` on purpose: on the web the handler receives the DOM KeyboardEvent (`e.key`), while React Native's
@@ -302,7 +305,7 @@ export function useRovingFocus(
       const t = i + d;
       if (t >= 0 && t < count) {
         setFocusIdx(t);
-        refs.current[t]?.focus?.();
+        focusItem(t);
         onMove?.(t);
       }
       return;

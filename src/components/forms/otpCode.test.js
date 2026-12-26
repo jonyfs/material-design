@@ -37,3 +37,24 @@ test('an insertion adds to the code at any place and takes nothing out', () => {
   for (const text of ['9123456', '1239456', '1234569', '99123456', '1234456']) assert.equal(isInsertion(text, '123456'), true, text);
   for (const text of ['123456', '12345', '654 321', '1234567890'.slice(1), '923456', '']) assert.equal(isInsertion(text, '123456'), false, text);
 });
+
+test('a pasted sentence: the run of exactly the code length wins over other digits', () => {
+  assert.equal(cleanCode('Your 2-step code is 482 915', 6, false), '482915');
+  assert.equal(cleanCode('Your 2-step code is 482915.', 6, false), '482915');
+  assert.equal(cleanCode('Code 482-915 expires in 10 minutes', 6, false), '482915');
+  assert.equal(cleanCode('Step 2 482915', 6, false), '482915');
+  assert.equal(cleanCode('G-4821 is your code, valid 5 min', 4, false), '4821');
+});
+test('a pasted text with no run of the code length is cleaned and cut as before', () => {
+  assert.equal(cleanCode('12a34b56', 6, false), '123456');
+  assert.equal(cleanCode('  987 654 321 ', 6, false), '987654');
+  assert.equal(cleanCode('1234567890', 6, false), '123456');
+  assert.equal(cleanCode('12a345', 6, false), '12345');
+});
+test('a pasted text with two candidates: the code that comes first wins, grouped or not', () => {
+  assert.equal(cleanCode('482 915 is your code. Ref 103377', 6, false), '482915');
+  assert.equal(cleanCode('Code 1234 5678, sent 20261225', 8, false), '12345678');
+  assert.equal(cleanCode('482 915 5 min left. Sent 25-12-26', 6, false), '482915');
+  assert.equal(cleanCode('Your code is 482\u2013915. Ref 103377', 6, false), '482915');
+  for (const between of ['  ', ' - ', '\n', '.', ' \u2013 ', ') ', '_']) assert.equal(cleanCode(`482${between}915. Ref 103377`, 6, false), '482915', between);
+});

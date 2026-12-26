@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   pill: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingStart: 16, paddingEnd: 16, borderRadius: 9999},
   full: {position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, zIndex: 20},
   head: {flexDirection: 'row', alignItems: 'center', gap: 4, height: 72, paddingHorizontal: 4},
-  field: {flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, alignSelf: 'stretch'},
+  field: {flex: 1, minWidth: 0, alignSelf: 'stretch'},
 });
 
 export function AppBarWithSearch({placeholder = 'Search', query = '', leading, trailing, onExpand, style}: AppBarWithSearchProps) {
@@ -83,7 +83,8 @@ export function AppBarWithSearch({placeholder = 'Search', query = '', leading, t
 export function ExpandedFullScreenSearchBar({
   open = false, query = '', placeholder, onQueryChange, onSubmit, onClose, children, labels, style,
 }: ExpandedFullScreenSearchBarProps) {
-  const {colors} = useTheme();
+  const {colors, typescale} = useTheme();
+  const {fontSize, lineHeight, letterSpacing} = typescale.bodyLarge;
   const l = {...DEFAULT_LABELS, ...labels};
   const surface = React.useRef(null);
   const input = React.useRef(null);
@@ -108,7 +109,7 @@ export function ExpandedFullScreenSearchBar({
           onSubmitEditing={() => onSubmit?.(query)}
           accessibilityLabel={l.search}
           cursorColor={colors.primary}
-          style={[styles.field, {color: colors.onSurface}]}
+          style={[styles.field, {fontSize, lineHeight, letterSpacing, color: colors.onSurface}]}
         />
         {query ? <IconButton size={48} accessibilityLabel={l.clear} icon={<Icon name="close" />} onPress={() => onQueryChange?.('')} /> : null}
       </View>

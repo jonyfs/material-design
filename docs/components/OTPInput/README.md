@@ -18,6 +18,9 @@ It's one input drawn as cells, so **paste and SMS autofill just work**: the plat
 Messages and fills all six at once. If you ever see a version that hops focus between separate boxes,
 that's the one that breaks paste.
 
+A pasted sentence works too for digit codes: `Your 2-step code is 482 915` fills `482915`: the first run of exactly
+`length` digits wins over the other numbers in the text.
+
 Six-digit codes are drawn 3 + 3, and eight-digit 4 + 4, because that's how people read a code off a
 screen. It's spacing, not a hyphen, so nothing extra lands in `value`.
 
