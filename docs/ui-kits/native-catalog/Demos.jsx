@@ -71,6 +71,7 @@ const GROUPS = [
       {key: 'snackbarhost', label: 'Snackbar host', supporting: 'One at a time with a queue'},
       {key: 'loadingstate', label: 'Loading and error state', supporting: 'Skeleton, slow banner and retry'},
       {key: 'copyabletext', label: 'Copyable text', supporting: 'Identifier with a copy action'},
+      {key: 'highlightcard', label: 'Highlight card', supporting: 'The one thing that matters now'},
       {key: 'listdetail', label: 'List-detail layout', supporting: 'List and detail panes by width'},
       {key: 'fittedtext', label: 'Fitted text', supporting: 'Steps down the type scale'},
       {key: 'spokentext', label: 'Spoken text', supporting: 'Shown differs from announced'},
@@ -348,6 +349,7 @@ function Demo({id}) {
     case 'snackbarhost':
     case 'loadingstate':
     case 'copyabletext':
+    case 'highlightcard':
     case 'listdetail':
     case 'fittedtext':
     case 'spokentext':
@@ -367,6 +369,7 @@ const BUNDLE_NAMES = {
   snackbarhost: 'SnackbarHost',
   loadingstate: 'LoadingState',
   copyabletext: 'CopyableText',
+  highlightcard: 'HighlightCard',
   listdetail: 'ListDetailLayout',
   fittedtext: 'FittedText',
   spokentext: 'SpokenText',
