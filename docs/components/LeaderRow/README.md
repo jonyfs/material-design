@@ -1,0 +1,14 @@
+# LeaderRow
+
+```tsx
+<LeaderRow label="Cut and finish" value="$32" onPress={book} />
+```
+
+**A label, a dotted leader and a trailing value:** a price on a menu board, a figure in a summary. Format `value`
+yourself. A long label wraps and the value stays whole. For an icon, supporting text or a control use `ListItem`.
+
+With `onPress` the row is a button named "label, value" (or `accessibilityLabel`) and at least 48dp high. `radius` sets the
+corners of its state layer and focus ring.
+
+On a device the leader is a dotted box clipped to one edge, because React Native draws no dotted line from a single
+border. That path is not device-verified.

@@ -13,6 +13,7 @@ import {model, ui} from '../../../features/engine/engine';
 import {money, timeOf, weekdayOf, dateOf, dayOf, personName} from '../../../features/ui/fmt';
 import {useSuite, useGap} from '../../../features/suite/suite';
 import {useIdentity} from '../../../tenants/theme';
+import {LeaderRow} from '../../../../../components/collections/LeaderRow';
 import {Hero, Block, Num, BarberAvatar, Tonal, ActionRow, Tap, initials} from '../../../features/ui/ui';
 import type {ClientState} from '../state';
 import {useVisits} from '../visits/visitList';
@@ -172,11 +173,7 @@ function ServiceMenu() {
     <Block title={id.hero === 'masthead' ? 'The menu board' : 'Services'}>
       <Tonal>
         {services.map((x) => (
-          <RowLink key={x.id} label={`${x.name}, ${money(x.priceCents, s.currency)}`} onPress={go}>
-            <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{x.name}</Text>
-            <View style={{flex: 1, borderBottomWidth: 1, borderStyle: 'dotted', borderBottomColor: colors.outline, marginTop: 10}} />
-            <Num style={[typescale.titleMedium, {color: colors.onSurface}]}>{money(x.priceCents, s.currency)}</Num>
-          </RowLink>
+          <LeaderRow key={x.id} label={x.name} value={money(x.priceCents, s.currency)} onPress={go} radius={12} />
         ))}
       </Tonal>
     </Block>
