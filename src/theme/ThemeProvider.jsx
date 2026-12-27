@@ -7,6 +7,7 @@ import React from 'react';
 import allThemes from './theme-schemes';
 import tokens, {palette} from './tokens';
 import {themeMeta} from './themes';
+import {overrideShape, overrideTypescale} from './overrides.js';
 import {resolveColors, needsEngine, loadVariantEngine, isEngineReady, BASELINE_SEED} from './resolve';
 /* The context lives in its own module so components can read the theme without importing this one:
    this module carries the hundred-scheme catalogue and the colour engine, and a static import is
@@ -41,6 +42,11 @@ const roleVar = (k) => '--md-sys-color-' + k.replace(/[A-Z]/g, (m) => '-' + m.to
  *   <ThemeProvider theme="periwinkle" contrast="high">   MD3's high contrast level
  *   <ThemeProvider theme="periwinkle" variant="vibrant">   a scheme variant, generated from the theme's seed
  *   <ThemeProvider seed="#ff5722" variant="expressive">    ...or from any seed colour
+ *   <ThemeProvider shape={{medium: 4}} typescale={{titleLarge: {fontFamily: 'Acme'}}}>   a brand's own corners and type
+ *
+ * `shape` replaces the steps it names; `typescale` is merged into each role it names. Like every other prop they apply
+ * to this provider only: a nested one that leaves them out has the library's values, not the outer provider's. Declare
+ * the objects outside the render (or memoise them), or every render of the parent re-renders the whole subtree.
  *
  * `variant` is one of tonalSpot (default, the catalogue's own scheme), neutral, vibrant, expressive,
  * fidelity, content, monochrome, rainbow, fruitSalad. It needs a seed: the named theme's, or `seed`; with
@@ -202,11 +208,13 @@ function useCascadeMode() {
  * @property {'reduced'|'standard'|'medium'|'high'|string|undefined} [contrast] pins the contrast level; without it the OS
  * @property {'tonalSpot'|'neutral'|'vibrant'|'expressive'|'fidelity'|'content'|'monochrome'|'rainbow'|'fruitSalad'|string|undefined} [variant] scheme variant, default tonalSpot
  * @property {string|undefined} [seed] seed colour for a variant (#rgb or #rrggbb); defaults to the theme's own seed
+ * @property {Partial<typeof tokens.shape>|undefined} [shape] corner radius steps to replace, in dp
+ * @property {Partial<Record<keyof typeof tokens.typescale, Omit<import('react-native').TextStyle, 'fontWeight'> & {fontWeight?: import('react-native').TextStyle['fontWeight'] | (string & {})}>>|undefined} [typescale] text styles merged into the named type roles
  * @property {import('react').ReactNode|undefined} [children]
  */
 
 /** @param {ThemeProviderProps} props */
-export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, children}) {
+export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, shape, typescale, children}) {
   const os = useOsColorScheme();
   const cascade = useCascadeMode();
   const osContrast = useOsContrast();
@@ -254,6 +262,8 @@ export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, chi
     const adjusted = resolveColors({base, mode: resolved, level, variant, seed, catalogueSeed});
     return {
       ...tokens,
+      shape: overrideShape(tokens.shape, shape),
+      typescale: overrideTypescale(tokens.typescale, typescale),
       colors: adjusted,
       mode: resolved,
       contrastLevel: level || 'standard',
@@ -262,7 +272,7 @@ export function ThemeProvider({theme, scheme, mode, contrast, variant, seed, chi
       themeSlug: theme || null,
       themeName: theme && allThemes[theme] ? themeMeta[theme]?.name || theme : 'Material Design 3',
     };
-  }, [theme, scheme, resolved, level, variant, seed, reducedMotion, engineReady]);
+  }, [theme, scheme, resolved, level, variant, seed, shape, typescale, reducedMotion, engineReady]);
 
   const cssVars = React.useMemo(() => {
     if (!IS_WEB) return null;

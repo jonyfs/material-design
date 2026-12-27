@@ -12,16 +12,28 @@ export const LABEL_CHAR_W = 6.4;
  * (chartText `labelWidth`), and never below the average-glyph estimate. An average glyph alone cut labels of
  * wide letters ("February", "100%", "WWW") in CI's Linux fonts.
  */
-export const labelTextWidth = (text: string, fontFamily?: string) =>
-  Math.ceil(Math.max(String(text).length * LABEL_CHAR_W, T.labelWidth(String(text), fontFamily ? {fontFamily} : {})));
+export const labelTextWidth = (text: string, face?: LabelFace) => Math.ceil(T.labelRoom(String(text), LABEL_CHAR_W, face));
+
+/** A family name, or the metrics of a `labelSmall` the theme changed; undefined is the shipped `labelSmall`. */
+export type LabelFace = string | {fontSize: number; letterSpacing: number; fontWeight: string; fontFamily?: string} | undefined;
 
 /**
- * The face chart labels are drawn in: the theme's plain typeface, as the `src/rn` Text seam applies it. Pass it
- * to the width helpers so a label is measured in the font it is painted in, not the shipped one; undefined
- * (the shipped theme on device, or no ThemeProvider) leaves them on the shipped face.
+ * What chart labels are drawn in: the theme's plain typeface, as the `src/rn` Text seam applies it, and its
+ * `labelSmall` when that is not the token's (`ThemeProvider typescale`). Pass it to the width helpers so a label is
+ * measured as it is painted; undefined (the shipped theme on device, or no ThemeProvider) keeps the shipped one.
  */
-export function useLabelFace(): string | undefined {
-  return textFace(useTheme() as {typeface?: Record<string, string>}).fontFamily;
+export function useLabelFace(): LabelFace {
+  const theme = useTheme();
+  const {fontFamily: face} = textFace(theme as {typeface?: Record<string, string>});
+  const {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = face} = theme.typescale.labelSmall;
+  if (fontSize === 11 && letterSpacing === 0.5 && String(fontWeight) === '500' && fontFamily === face) return face;
+  return {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {})};
+}
+
+/** Height of the row one axis label takes: 16 for the token, more for a larger `labelSmall`. */
+export function useLabelLine(): number {
+  const {fontSize = 11, lineHeight = 16} = useTheme().typescale.labelSmall;
+  return Math.max(16, lineHeight, Math.ceil(fontSize * 1.25));
 }
 
 /**
@@ -31,12 +43,13 @@ export function useLabelFace(): string | undefined {
 export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {ticks: number[]; toY: (v: number) => number; gutter: number; unit?: string; side?: 'left' | 'right'}) {
   const {colors, typescale} = useTheme();
   const labels = T.formatTicks(ticks, {unit});
+  const line = useLabelLine();
   return (
     <View pointerEvents="none" style={{position: 'absolute', [side]: 0, top: 0, width: gutter}}>
       {ticks.map((t, i) => (
         <Text key={i} numberOfLines={1}
           style={[typescale.labelSmall, {position: 'absolute', [side === 'left' ? 'left' : 'right']: 0, width: gutter - 6, textAlign: side === 'left' ? 'right' : 'left',
-            top: toY(t) - 8, height: 16, lineHeight: 16, color: colors.onSurfaceVariant}]}>
+            top: toY(t) - line / 2, height: line, lineHeight: line, color: colors.onSurfaceVariant}]}>
           {labels[i]}
         </Text>
       ))}
@@ -52,22 +65,23 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
 export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Infinity}: {labels: string[]; xAt: (i: number) => number; plotWidth: number; pitch: number; containerWidth?: number}) {
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
+  const line = useLabelLine();
   const keep = T.thinLabels(labels, plotWidth, LABEL_CHAR_W, face);
-  const slot = keep.length > 1 ? Math.max(24, pitch * (keep[1] - keep[0])) : 48;
+  const slot = keep.length > 1 ? Math.max(24, pitch * (keep[1]! - keep[0]!)) : 48;
+  /* Centred under its mark, then clamped inside the container so the first and last labels are never cut by the
+     edge. Clamping instead of right-aligning keeps the last label from sliding under its neighbour. A changed
+     `labelSmall` is wide enough to do that anyway, so its boxes are only as wide as the text and checked. */
+  const boxes: {i: number; left: number; width: number}[] = typeof face === 'object'
+    ? T.fitLabels(keep.map((i: number) => ({i, center: xAt(i), width: labelTextWidth(labels[i] ?? '', face) + 2})), Number.isFinite(containerWidth) ? containerWidth : Number.MAX_SAFE_INTEGER)
+    : keep.map((i: number) => ({i, left: Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2)), width: slot}));
   return (
-    <View pointerEvents="none" style={{height: 16, marginTop: 6}}>
-      {keep.map((i: number) => {
-        /* Centred under its mark, then clamped inside the container so the first and last labels are
-           never cut by the edge. Clamping instead of right-aligning keeps the last label from sliding
-           under its neighbour. */
-        const left = Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2));
-        return (
-          <Text key={i} numberOfLines={1}
-            style={[typescale.labelSmall, {position: 'absolute', top: 0, left, width: slot, color: colors.onSurfaceVariant, textAlign: 'center'}]}>
-            {labels[i]}
-          </Text>
-        );
-      })}
+    <View pointerEvents="none" style={{height: line, marginTop: 6}}>
+      {boxes.map(({i, left, width}) => (
+        <Text key={i} numberOfLines={1}
+          style={[typescale.labelSmall, {position: 'absolute', top: 0, left, width, height: line, lineHeight: line, color: colors.onSurfaceVariant, textAlign: 'center'}]}>
+          {labels[i]}
+        </Text>
+      ))}
     </View>
   );
 }
