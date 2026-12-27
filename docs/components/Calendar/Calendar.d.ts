@@ -60,6 +60,8 @@ export interface CalendarProps {
    * React Native only. The actions of one event, e.g. "Reschedule". A screen reader gets the enabled ones as custom
    * actions on the event. Under react-native-web, Shift+F10, the Menu key or a right click on the event opens a menu,
    * which shows disabled ones as disabled. Works with `readOnly`; the consumer handles the action.
+   * A month day whose "+N" folds events with actions opens them the same ways (on a device, through one "Event actions"
+   * custom action), in a menu grouped by event.
    */
   eventActions?: (occurrence: CalendarOccurrence) => CalendarEventAction[];
   /** React Native only. An action of `eventActions` was chosen. */
@@ -116,7 +118,7 @@ export interface CalendarProps {
   height?: number | string;
   density?: 'comfortable' | 'compact';
   hour12?: boolean;
-  /** Override any UI string (see CAL_STRINGS in the source). */
+  /** Override any UI string (see CAL_STRINGS in the source). React Native: `dayView` alone also names `dayList` and `dayGo`. */
   strings?: Record<string, unknown>;
   /** Replace the inside of a time-grid event. React Native also uses it for agenda rows (beside the time) and resource bars, and draws its pressed, hover and focus layer over it. */
   renderEvent?: (occurrence: CalendarOccurrence, info: { short: boolean }) => React.ReactNode;

@@ -975,7 +975,7 @@ export const DayHeaderWithoutDayView: Story = {
   args: {views: ['week', 'list'], onViewChange: fn()},
   decorators: [expandedFrame],
   play: async ({canvasElement, args}) => {
-    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Show Thursday, November 12, 2026 in the list'))).click();
     await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
   },
 };
@@ -984,7 +984,7 @@ export const DayHeaderWithWideDays: Story = {
   args: {views: ['week', 'days', 'list'], days: 7, onViewChange: fn()},
   decorators: [expandedFrame],
   play: async ({canvasElement, args}) => {
-    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Show Thursday, November 12, 2026 in the list'))).click();
     await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
   },
 };
@@ -1393,5 +1393,207 @@ export const DayPressDoesNotScrollThePage: Story = {
     await waitFor(() => expect(focusedName()).toMatch(/^Today/));
     await expect(window.scrollY).toBe(y);
     window.scrollTo(0, 0);
+  },
+};
+
+/* ── #450: actions of the events a month day folds into "+N" ──────────────────────────────────── */
+/* only the bookings have actions, so what is asserted is what "+N" holds */
+const bookingActions = (o: {title?: string}) => (o.title?.startsWith('Booking') ? [{name: 'reschedule', label: 'Reschedule'}, {name: 'cancel', label: 'Cancel booking', disabled: true}] : []);
+const foldedArgs = () => ({defaultView: 'month' as const, views: ['month' as const], events: foldedDay, height: 800, eventActions: bookingActions, onEventAction: fn(), onDateChange: fn()});
+/* the month cell of November 12: its name goes on after the date, unlike the Today button */
+const dayTwelve = (root: HTMLElement) => waitFor(() => {
+  const cell = [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Thursday, November 12, 2026, "]')].find((b) => /\bmore\b/.test(b.getAttribute('aria-label') ?? ''));
+  expect(cell).toBeTruthy();
+  return cell as HTMLElement;
+}, {timeout: 5000});
+const openFolded = async (root: HTMLElement) => {
+  const cell = await dayTwelve(root);
+  await waitFor(() => expect(cell).toHaveAttribute('aria-keyshortcuts', 'Shift+F10'));
+  cell.focus();
+  await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+  return {cell, menu: await within(root).findByRole('menu')};
+};
+/** In a month-only calendar, Shift+F10 or a right click on a day with "+N" opens the folded events' actions, one group per event. */
+export const MonthFoldedActions: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const onAction = args.onEventAction as ReturnType<typeof fn>;
+    await pause(400);
+    const cell = await dayTwelve(canvasElement);
+    cell.focus();
+    await expect(document.getElementById(cell.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/Shift\+F10/);
+    let {menu} = await openFolded(canvasElement);
+    const groups = within(menu).getAllByRole('group');
+    await expect(groups.length).toBeGreaterThan(1);
+    for (const g of groups) await expect(g.getAttribute('aria-label')).toMatch(/^Booking \d, /);
+    await expect(within(menu).queryByRole('group', {name: /Launch call/})).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+
+    ({menu} = await openFolded(canvasElement));
+    const second = within(menu).getAllByRole('group')[1] as HTMLElement;
+    const title = second.getAttribute('aria-label')?.split(',')[0];
+    within(second).getByRole('menuitem', {name: 'Cancel booking'}).click();
+    await expect(onAction).not.toHaveBeenCalled();
+    within(second).getByRole('menuitem', {name: 'Reschedule'}).click();
+    await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+    await expect(onAction.mock.calls[0]?.[0]).toHaveProperty('title', title);
+    await expect(onAction.mock.calls[0]?.[1]).toBe('reschedule');
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+
+    rightClick(cell);
+    await c.findByRole('menu');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    /* the press on the day still does what it did */
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+    cell.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-12'));
+    await expect(c.queryByRole('menu')).toBeNull();
+  },
+};
+/** No actions, no shortcut: the day is as it was. */
+export const MonthFoldedWithoutActions: Story = {
+  args: {...foldedArgs(), eventActions: () => []},
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const cell = await dayTwelve(canvasElement);
+    await expect(cell).not.toHaveAttribute('aria-keyshortcuts');
+    cell.focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    rightClick(cell);
+    await pause(200);
+    await expect(within(canvasElement).queryByRole('menu')).toBeNull();
+  },
+};
+/** A folded event removed under the open menu leaves it; with none left, the menu closes. */
+export const MonthFoldedEventsRemoved: Story = {
+  args: foldedArgs(),
+  render: Synced,
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    const count = within(menu).getAllByRole('group').length;
+    const last = within(menu).getAllByRole('group')[count - 1]?.getAttribute('aria-label')?.split(',')[0];
+    changeEvents((all) => all.filter((e) => e.title !== last));
+    await waitFor(() => expect(within(menu).getAllByRole('group')).toHaveLength(count - 1));
+    changeEvents((all) => all.filter((e) => !e.title?.startsWith('Booking')));
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+  },
+};
+/** Many folded events: the menu scrolls instead of leaving the calendar. */
+export const MonthFoldedManyActions: Story = {
+  args: {...foldedArgs(), events: Array.from({length: 30}, (_, i) => ({...(foldedDay[foldedDay.length - 1] as CalendarEvent), id: `m${i}`, title: `Booking ${i + 1}`}))},
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await pause(400);
+    const root = canvasElement.querySelector('[data-event-menu]')?.parentElement as HTMLElement;
+    await expect(root.querySelector('[data-event-menu]')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(root.getBoundingClientRect().bottom + 0.5);
+    for (let i = 0; i < 20; i++) await userEvent.keyboard('{ArrowDown}');
+    const at = document.activeElement as HTMLElement;
+    await expect(menu.contains(at)).toBe(true);
+    await expect(at.getBoundingClientRect().bottom).toBeLessThanOrEqual(root.getBoundingClientRect().bottom + 0.5);
+  },
+};
+/* an app's own `dayView` names every day press it has not named otherwise (#451 N1) */
+const jumpTo = {strings: {dayView: (d: string) => `Jump to ${d}`}};
+export const MoreInListKeepsOwnDayName: Story = moreNamed({views: ['week', 'list'], ...jumpTo}, /^\+\d+ more, Jump to Thursday, November 12, 2026$/);
+export const MoreDateOnlyKeepsOwnDayName: Story = moreNamed({views: ['week'], ...jumpTo}, /^\+\d+ more, Jump to Thursday, November 12, 2026$/);
+
+/* ── #455 review: keyboard inside the folded menu ─────────────────────────────────────────────── */
+/** Space chooses an item, once, and neither presses the day nor leaves the menu open. */
+export const MonthFoldedSpaceChooses: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(args.onEventAction).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+    await pause(200);
+    await expect(args.onEventAction).toHaveBeenCalledTimes(1);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};
+const manyBookings: CalendarEvent[] = Array.from({length: 20}, (_, i) => ({...(foldedDay[foldedDay.length - 1] as CalendarEvent), id: `m${i}`, title: `Booking ${i + 1}`}));
+/** The first enabled item is far down: it is on screen when it takes focus. */
+export const MonthFoldedFirstEnabledBelowTheFold: Story = {
+  args: {...foldedArgs(), events: manyBookings, eventActions: (o) => [{name: 'reschedule', label: 'Reschedule', disabled: Number(o.title?.split(' ')[1]) <= 14}]},
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await pause(500);
+    const item = (document.activeElement as HTMLElement).getBoundingClientRect();
+    const view = (canvasElement.querySelector('[data-event-menu]') as HTMLElement).getBoundingClientRect();
+    await expect(item.top).toBeGreaterThanOrEqual(view.top - 0.5);
+    await expect(item.bottom).toBeLessThanOrEqual(view.bottom + 0.5);
+  },
+};
+/** The event holding focus is removed: focus stays in the menu and Escape still closes it. */
+export const MonthFoldedFocusedEventRemoved: Story = {
+  args: foldedArgs(),
+  render: Synced,
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    const title = document.activeElement?.closest('[role="group"]')?.getAttribute('aria-label')?.split(',')[0];
+    changeEvents((all) => all.filter((e) => e.title !== title));
+    await waitFor(() => expect(within(menu).queryByRole('group', {name: new RegExp(`^${title},`)})).toBeNull());
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+  },
+};
+/** A click on a group heading keeps focus in the menu, so Escape still closes it. */
+export const MonthFoldedHeadingClick: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    const group = within(menu).getAllByRole('group')[0] as HTMLElement;
+    await userEvent.click(group.firstElementChild as HTMLElement);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+  },
+};
+/** A Space still held when focus is back on the day does not press it. */
+export const MonthFoldedHeldSpace: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup({delay: 80});
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{ >5/}');
+    await pause(200);
+    await expect(args.onEventAction).toHaveBeenCalledTimes(1);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};
+/** The same with Enter. */
+export const MonthFoldedHeldEnter: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup({delay: 80});
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{Enter>5/}');
+    await pause(200);
+    await expect(args.onEventAction).toHaveBeenCalledTimes(1);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
   },
 };

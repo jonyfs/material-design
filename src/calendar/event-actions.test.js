@@ -47,3 +47,27 @@ test('the menu sits under the event, above it when there is no room, and inside 
   /* taller than both sides: pinned inside */
   assert.deepEqual(menuPosition({left: 0, top: 200, width: 100, height: 40}, {width: 400, height: 320}, 6, false), {left: 8, top: 8});
 });
+
+const {foldGroups} = require('./event-actions.js');
+const folded = [
+  {key: 'a', heading: 'Booking 1, 9:00', actions: [{name: 'move', label: 'Reschedule'}, {name: 'off', label: 'Cancel', disabled: true}]},
+  {key: 'b', heading: 'Booking 2, 9:00', actions: []},
+  {key: 'c', heading: 'Booking 3, 9:00', actions: [{name: 'move', label: 'Reschedule'}]},
+];
+
+test('folded events become one labelled group each, and one without actions none', () => {
+  assert.deepEqual(foldGroups(folded, false), [
+    {key: 'a', label: 'Booking 1, 9:00', items: [{key: 'move', label: 'Reschedule', disabled: false}, {key: 'off', label: 'Cancel', disabled: true}]},
+    {key: 'c', label: 'Booking 3, 9:00', items: [{key: 'move', label: 'Reschedule', disabled: false}]},
+  ]);
+  assert.deepEqual(foldGroups([folded[1]], false), []);
+});
+
+test('on a device, where a group name is not said, each item names its event', () => {
+  assert.equal(foldGroups(folded, true)[1].items[0].label, 'Reschedule, Booking 3, 9:00');
+});
+
+test('a wider menu still stays inside the calendar', () => {
+  const box = {width: 400, height: 600};
+  assert.equal(menuPosition({left: 390, top: 0, width: 10, height: 10}, box, 2, false, 240).left, 152);
+});

@@ -86,4 +86,13 @@ function monthDayName({num, full, events, holiday, holidayShown, hidden, shownMo
   return [...(shown.length ? [num, ...shown] : []), full, events, holidayShown ? '' : holiday].filter(Boolean).join(', ');
 }
 
-module.exports = {monthDayName, mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName, moreLabel};
+/** `dayList` and `dayGo` are newer than `dayView`: an app that names only the latter keeps its own words for all
+    three. `base` is what `mergeLabels` started from. */
+function fillDayNames(merged, base) {
+  if (merged.dayView === base.dayView) return merged;
+  const out = {...merged};
+  for (const k of ['dayList', 'dayGo']) if (out[k] === base[k]) out[k] = merged.dayView;
+  return out;
+}
+
+module.exports = {fillDayNames, monthDayName, mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName, moreLabel};

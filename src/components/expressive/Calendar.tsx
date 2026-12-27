@@ -1,6 +1,6 @@
 import React from 'react';
 import * as RN from '../../rn';
-import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Easing, Dimensions, Platform, PanResponder, useWindowDimensions} from '../../rn';
+import {View, Text, Pressable, ScrollView, TextInput, StyleSheet, I18nManager, Animated, Easing, Dimensions, Platform, PanResponder, useWindowDimensions, AccessibilityInfo, findNodeHandle} from '../../rn';
 import {easing} from '../../theme/easing.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
@@ -8,6 +8,8 @@ import {elementDirection} from '../../rtl';
 import {IconButton} from '../buttons/IconButton';
 import {StateLayer} from '../StateLayer';
 import {Menu} from '../navigation/Menu';
+import {GroupedMenu, type GroupedMenuGroup} from '../navigation/GroupedMenu';
+import {moveFocus} from '../navigation/screenReader';
 /* The engine is the web Calendar's own: `components/src/calendar/calendar-core.js`, imported, never
    copied. It has no React and no DOM (dates, zones, RRULE, layout, natural language, edits), and it
    exports through `module.exports`, which Metro, webpack and Vite hand to a default import. A second
@@ -21,6 +23,7 @@ type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{sh
 const VC = ((ViewsModule as unknown as {default?: unknown}).default ?? ViewsModule) as {chooseViews(o: {views?: CalendarView[] | undefined; current: CalendarView; compact: boolean; hasResources: boolean}): ViewChoice; dayTarget(o: {from: CalendarView; fold: boolean; compact: boolean; allows: (v: CalendarView) => boolean; shows: (v: CalendarView) => boolean}): CalendarView | undefined};
 import CopyModule from '../../calendar/calendar-copy';
 const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule) as {
+  fillDayNames(merged: Record<string, unknown>, base: Record<string, unknown>): Record<string, unknown>;
   mergeLabels(base: Record<string, unknown>, ...src: Array<Record<string, unknown> | undefined>): Record<string, unknown>;
   compactTitle(locale: string, options: Intl.DateTimeFormatOptions, start: Date, end: Date | undefined, year: number): string;
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
@@ -35,9 +38,10 @@ const EA = ((ActionsModule as unknown as {default?: unknown}).default ?? Actions
   mergeActions(own: A11yAction[], actions: CalendarEventAction[]): A11yAction[];
   consumerName(actionName: string, actions: CalendarEventAction[]): string | null;
   isMenuKey(e: {key: string; shiftKey?: boolean}): boolean;
-  menuPosition(at: Box, box: {width: number; height: number}, rows: number, rtl: boolean): {left: number; top: number};
+  menuPosition(at: Box, box: {width: number; height: number}, rows: number, rtl: boolean, width?: number): {left: number; top: number};
+  foldGroups(entries: Array<{key: string; heading: string; actions: CalendarEventAction[]}>, native: boolean): GroupedMenuGroup[];
 };
-const {monthDayName, mergeLabels, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
+const {monthDayName, mergeLabels, fillDayNames, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
 
 /** A new period arrives, so it decelerates. */
 const ARRIVE = easing('standardDecelerate', Easing);
@@ -356,6 +360,11 @@ const ROLES = ['primary', 'secondary', 'tertiary', 'error'];
 const DEFAULT_ROLES = ['primary', 'tertiary', 'secondary'];
 const TARGET = 48;
 const MIN_EVENT_W = 52;
+/* the menu of the events folded into "+N": wide enough for `GroupedMenu`, and as tall as `Menu` before it scrolls */
+const FOLD_MENU_W = 240;
+const FOLD_MENU_H = 320;
+/* `useModalFocus` acts on a document only: on a device the folded menu moves the screen reader itself */
+const screenReader = {findNodeHandle, setAccessibilityFocus: (tag: number) => AccessibilityInfo.setAccessibilityFocus(tag)};
 let idSeq = 0;
 const newId = () => `n${Date.now().toString(36)}${(idSeq++).toString(36)}`;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -394,7 +403,10 @@ export function Calendar(props: CalendarProps) {
   const mode: 'light' | 'dark' = theme.mode === 'dark' ? 'dark' : 'light';
   const tz = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const pt = /^pt/i.test(locale);
-  const S = React.useMemo(() => mergeLabels({...CAL_STRINGS[pt ? 'pt-BR' : 'en'], ...NATIVE_STRINGS[pt ? 'pt-BR' : 'en']}, labels, strings) as Strings, [pt, labels, strings]);
+  const S = React.useMemo(() => {
+    const base = {...CAL_STRINGS[pt ? 'pt-BR' : 'en'], ...NATIVE_STRINGS[pt ? 'pt-BR' : 'en']};
+    return fillDayNames(mergeLabels(base, labels, strings), base) as Strings;
+  }, [pt, labels, strings]);
   const ws = React.useMemo(() => {
     const given = weekStart ?? firstDayOfWeek;
     if (given != null) return ((Math.trunc(given) % 7) + 7) % 7;
@@ -645,7 +657,9 @@ export function Calendar(props: CalendarProps) {
   /* ── the consumer's actions on an event (#396) ── */
   const actionsOf = (o: Occ) => eventActions?.(o) ?? [];
   const hintId = React.useId();
-  const [menu, setMenu] = React.useState<{occ: Occ; left: number; top: number; open: boolean} | null>(null);
+  /* one event's actions, or those of the events a month day folds into "+N" (#450) */
+  type Fold = {day: string; keys: string[]; cell: HTMLElement | null};
+  const [menu, setMenu] = React.useState<({left: number; top: number; open: boolean} & ({occ: Occ; fold?: undefined} | {occ?: undefined; fold: Fold})) | null>(null);
   const [hint, setHint] = React.useState(false);
   /* what an event target adds: nothing when it has neither built-in nor consumer actions */
   const actionProps = (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable): Record<string, unknown> => {
@@ -666,46 +680,102 @@ export function Calendar(props: CalendarProps) {
   /* The menu remembers which event, not the object: `events` may change while it is open. */
   const current = (key: string) => idx.all.find((o) => o.key === key && visible(o));
   const currentRef = React.useRef(current); currentRef.current = current;
-  const menuOcc = menu ? current(menu.occ.key) : undefined;
+  const menuOcc = menu?.occ ? current(menu.occ.key) : undefined;
+  const foldGroups = (keys: string[], native: boolean) => EA.foldGroups(keys.flatMap((key) => {
+    const o = current(key);
+    return o ? [{key, heading: `${titleOf(o, S)}, ${whenParts(o, fmt, S).time}`, actions: actionsOf(o)}] : [];
+  }), native);
+  const menuGroups = menu?.fold ? foldGroups(menu.fold.keys, Platform.OS !== 'web') : [];
+  const menuGone = menu?.fold ? !menuGroups.length : !menuOcc;
   React.useEffect(() => {
-    if (!menu?.open || menuOcc) return;
+    if (!menu?.open || !menuGone) return;
     closeMenu();
-    const gone = menu.occ;
-    setTimeout(() => refocus(gone), 0); // the event that opened it can no longer take focus back
-  }, [menu?.open, menuOcc]); // eslint-disable-line react-hooks/exhaustive-deps
-  const eventNode = (target: unknown) => (target as HTMLElement | null)?.closest?.('[data-event-key]') as HTMLElement | null | undefined;
+    const {occ, fold} = menu;
+    setTimeout(() => (fold ? refocusCell(fold.cell) : refocus(occ)), 0); // what opened it may not take focus back
+  }, [menu?.open, menuGone]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* what the menu opens from: an event, or a day with folded actions */
+  const foldTitle = React.useRef<React.ComponentRef<typeof Text>>(null);
+  React.useEffect(() => {
+    if (Platform.OS === 'web' || !menu?.open || !menu.fold) return undefined;
+    const t = setTimeout(() => moveFocus(Platform.OS, foldTitle.current, screenReader), 100); // once it is drawn
+    return () => clearTimeout(t);
+  }, [menu?.open, menu?.fold]);
+  /* web: the focused event left the folded menu (a sync), and focus fell to the page */
+  const foldShown = menuGroups.map((g) => g.key).join('\n');
+  React.useEffect(() => {
+    if (Platform.OS !== 'web' || !menu?.open || !menu.fold || !foldShown) return;
+    const at = document.activeElement;
+    if (at && at !== document.body) return;
+    const box = (rootNode.current as HTMLElement | null)?.querySelector<HTMLElement>('[data-event-menu]');
+    (box?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? box?.querySelector<HTMLElement>('[role="menuitem"]'))?.focus();
+  }, [foldShown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const eventNode = (target: unknown) => (target as HTMLElement | null)?.closest?.('[data-event-key], [data-fold-keys]') as HTMLElement | null | undefined;
   /* web only: a device's screen reader reads the custom actions, so nothing there opens a menu */
   const openMenu = (target: unknown): boolean => {
     const el = eventNode(target);
     const host = rootNode.current as HTMLElement | null;
-    const occ = el && idx.all.find((o) => o.key === el.dataset.eventKey);
-    if (!el || !host || !occ) return false;
+    if (!el || !host) return false;
     const at = el.getBoundingClientRect(); const box = host.getBoundingClientRect();
+    const place = (rows: number, width?: number) => EA.menuPosition({left: at.left - box.left, top: at.top - box.top, width: at.width, height: at.height}, box, rows, rtl, width);
+    const keys = el.dataset.foldKeys ? (JSON.parse(el.dataset.foldKeys) as string[]) : null;
+    const occ = keys ? undefined : idx.all.find((o) => o.key === el.dataset.eventKey);
+    if (!keys && !occ) return false;
     el.focus(); // the menu hands focus back to whatever had it, and a right click may not have focused the event
-    setMenu({occ, open: true, ...EA.menuPosition({left: at.left - box.left, top: at.top - box.top, width: at.width, height: at.height}, box, actionsOf(occ).length, rtl)});
+    if (occ) setMenu({occ, open: true, ...place(actionsOf(occ).length)});
+    else if (keys) {
+      /* a heading takes about a row of its own */
+      const rows = foldGroups(keys, false).reduce((n, g) => n + g.items.length + 1, 0);
+      setMenu({fold: {day: el.dataset.foldDay ?? '', keys, cell: el}, open: true, ...place(rows, FOLD_MENU_W)});
+    }
     return true;
   };
   const openMenuRef = React.useRef(openMenu); openMenuRef.current = openMenu;
-  const closeMenu = () => setMenu((m) => (m ? {...m, open: false} : m));
+  const closeMenu = () => {
+    /* back to the day before an action runs, so what the action opens takes the screen reader from there */
+    if (Platform.OS !== 'web' && menu?.open && menu.fold) moveFocus(Platform.OS, menu.fold.cell, screenReader);
+    setMenu((m) => (m ? {...m, open: false} : m));
+  };
   /* An action may redraw its event elsewhere, or remove it. Only focus that fell to the page, or is left in the
      closing menu, is moved: a dialog the action opened keeps it. */
+  const focusLost = () => {
+    if (Platform.OS !== 'web') return false; // a device has no `document`, and its screen reader keeps its own place
+    const at = document.activeElement;
+    return !at || at === document.body || !!at.closest('[data-event-menu]');
+  };
   const refocus = (o: Occ) => {
     const host = rootNode.current as HTMLElement | null;
-    const at = document.activeElement;
-    if (!host || (at && at !== document.body && !at.closest('[data-event-menu]'))) return;
+    if (!host || !focusLost()) return;
     const nodes = Array.from(host.querySelectorAll<HTMLElement>('[data-event-key]'));
     const node = nodes.find((n) => n.dataset.eventKey === o.key) ?? nodes.find((n) => n.dataset.eventId === String(o.id));
     (node ?? todayBtn.current)?.focus?.();
   };
-  const chooseAction = (name: string) => {
-    const o = menu?.occ;
+  /* a day with folded actions keeps the focus, even when the action unfolds its event */
+  const refocusCell = (cell: HTMLElement | null) => {
+    if (focusLost()) ((cell?.isConnected ? cell : todayBtn.current) as HTMLElement | null)?.focus?.();
+  };
+  const chooseAction = (name: string, key = menu?.occ?.key) => {
+    const o = key === undefined ? undefined : menu?.occ ?? current(key);
+    const fold = menu?.fold;
     closeMenu();
     /* after the menu has handed focus back, so a dialog opened by the action returns it to the event */
     if (o) setTimeout(() => {
       const now = currentRef.current(o.key);
       if (now && actionsOf(now).some((a) => a.name === name && !a.disabled)) onEventAction?.(now, name);
-      setTimeout(() => refocus(o), 0);
+      setTimeout(() => (fold ? refocusCell(fold.cell) : refocus(o)), 0);
     }, 0);
+  };
+  /* what a month day adds when events folded into its "+N" have actions; the press on the day is unchanged */
+  const foldProps = (day: string, folded: Occ[], press: () => void, from: () => Focusable | undefined): Record<string, unknown> => {
+    const keys = folded.filter((o) => actionsOf(o).length).map((o) => o.key);
+    if (!keys.length) return {};
+    if (Platform.OS === 'web') return {dataSet: {foldDay: day, foldKeys: JSON.stringify(keys)}, 'aria-keyshortcuts': 'Shift+F10', 'aria-describedby': hintId};
+    return {
+      accessibilityActions: [{name: 'activate'}, {name: 'eventActions', label: str(S, 'eventActions')}],
+      onAccessibilityAction: (e: {nativeEvent: {actionName: string}}) => {
+        if (e.nativeEvent.actionName === 'activate') press();
+        else if (e.nativeEvent.actionName === 'eventActions') setMenu({fold: {day, keys, cell: (from() ?? null) as HTMLElement | null}, open: true, left: Math.max(8, (width - FOLD_MENU_W) / 2), top: 64});
+      },
+    };
   };
   React.useEffect(() => {
     const host = rootNode.current as HTMLElement | null;
@@ -714,15 +784,23 @@ export function Calendar(props: CalendarProps) {
     /* Chrome on Windows sends `contextmenu` for the Menu key on keyup, when focus is already in the event menu */
     const onContext = (e: Event) => { if (openMenuRef.current(e.target) || (e.target as HTMLElement).closest?.('[data-event-menu]')) e.preventDefault(); };
     /* a sighted keyboard user sees the shortcut while such an event has focus */
-    const onFocusIn = (e: Event) => { const t = e.target as HTMLElement; setHint(eventNode(t) === t && t.matches(':focus-visible')); };
+    const onFocusIn = (e: Event) => {
+      const t = e.target as HTMLElement;
+      /* the menu focuses its first item without scrolling, and that item may be below the fold */
+      if (t.closest('[data-event-menu]')) t.scrollIntoView?.({block: 'nearest'});
+      setHint(eventNode(t) === t && t.matches(':focus-visible'));
+    };
     const onFocusOut = () => setHint(false);
     /* a press outside the calendar never reaches the menu's backdrop; the path also holds under a shadow root */
     const onPressOutside = (e: Event) => { if (!e.composedPath().includes(host)) closeMenu(); };
+    /* a press on a heading or the menu's padding leaves focus on the item, where Escape is heard */
+    const onMenuDown = (e: Event) => { const t = e.target as HTMLElement; if (t.closest('[role="menu"]') && !t.closest('[role="menuitem"]')) e.preventDefault(); };
+    host.addEventListener('mousedown', onMenuDown);
     document.addEventListener('pointerdown', onPressOutside, true);
     host.addEventListener('contextmenu', onContext);
     host.addEventListener('focusin', onFocusIn);
     host.addEventListener('focusout', onFocusOut);
-    return () => { document.removeEventListener('pointerdown', onPressOutside, true); host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
+    return () => { host.removeEventListener('mousedown', onMenuDown); document.removeEventListener('pointerdown', onPressOutside, true); host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openQuick = (startMs: number, endMs: number, allDay = false, resourceId?: string | number) => {
     if (readOnly) return;
@@ -775,9 +853,9 @@ export function Calendar(props: CalendarProps) {
     setDate(k);
     if (v) setView(v);
   };
-  /* a "+N" is named for what its press does: opens the list, opens a day, or only moves the date */
-  const foldName = (k: string) => {
-    const v = dayTarget(k, true);
+  /* a "+N" or a day header is named for what its press does: opens the list, opens a day, or only moves the date */
+  const dayName = (k: string, fold?: boolean) => {
+    const v = dayTarget(k, fold);
     return (v === 'list' ? S.dayList : v ? S.dayView : S.dayGo)(fmt.full(k));
   };
   /* only focus that fell to the page is moved; without a node it goes to Today, as after an event action */
@@ -878,7 +956,7 @@ export function Calendar(props: CalendarProps) {
   const SIDEBAR_W = 256;
   const shared: Shared = {
     S, fmt, tz, today, nowMs, idx, visible, colorsFor, calMap, selected, density, holidayMap, renderEvent, readOnly, locale, rtl, fabShown,
-    canEdit, openEvent, actionProps, hasActions: (o: Occ) => actionsOf(o).length > 0, openQuick, openDay, foldName, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
+    canEdit, openEvent, actionProps, foldProps, hasActions: (o: Occ) => actionsOf(o).length > 0, openQuick, openDay, dayName, nudge, requestDelete, setSelected, slotMinutes, defaultDuration, size,
     /* the width a view draws in: the component's, less the sidebar beside it */
     width: width - (showSidebar ? SIDEBAR_W : 0),
     inset: bottomInset(fabShown),
@@ -1028,11 +1106,21 @@ export function Calendar(props: CalendarProps) {
       {menu ? (
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.menuLayer]}>
           {menu.open ? <Pressable testID="event-menu-dismiss" accessible={false} {...web({tabIndex: -1})} onPress={closeMenu} style={StyleSheet.absoluteFill} /> : null}
-          <View {...web({dataSet: {eventMenu: ''}})} style={{position: 'absolute', left: menu.left, top: menu.top}}
+          <View {...web({dataSet: {eventMenu: ''}})} onAccessibilityEscape={closeMenu} style={{position: 'absolute', left: menu.left, top: menu.top}}
             {...web({onKeyDown: (e: KeyEvent) => { if (e.key === 'Tab') { e.preventDefault(); closeMenu(); } }})}>
-            <Menu key={menu.occ.key} open={menu.open} onDismiss={closeMenu} onSelect={chooseAction}
-              accessibilityLabel={`${str(S, 'eventActions')}: ${titleOf(menuOcc ?? menu.occ, S)}`}
-              options={actionsOf(menuOcc ?? menu.occ).map((a) => ({key: a.name, label: a.label, disabled: !!a.disabled}))} />
+            {menu.fold ? (
+              <ScrollView style={{width: FOLD_MENU_W, maxHeight: FOLD_MENU_H, borderRadius: shape.large}}>
+                {Platform.OS !== 'web' && menu.open ? (
+                  <Text ref={foldTitle} accessibilityRole="header" style={[typescale.titleSmall, {padding: 12, color: colors.onSurface, backgroundColor: colors.surfaceContainer}]}>{str(S, 'eventActions')}</Text>
+                ) : null}
+                <GroupedMenu key={menu.fold.day} open={menu.open} groups={menuGroups} onDismiss={closeMenu}
+                  onAction={(name, key) => chooseAction(name, key)} labels={{menu: str(S, 'eventActions')}} />
+              </ScrollView>
+            ) : (
+              <Menu key={menu.occ.key} open={menu.open} onDismiss={closeMenu} onSelect={(name) => chooseAction(name)}
+                accessibilityLabel={`${str(S, 'eventActions')}: ${titleOf(menuOcc ?? menu.occ, S)}`}
+                options={actionsOf(menuOcc ?? menu.occ).map((a) => ({key: a.name, label: a.label, disabled: !!a.disabled}))} />
+            )}
           </View>
         </View>
       ) : null}
@@ -1070,8 +1158,8 @@ interface Shared {
   calMap: Record<string, {name: string; color: string}>; selected: string | null; density: 'comfortable' | 'compact';
   holidayMap: Map<string, {name: string; type?: string}> | null; renderEvent?: CalendarProps['renderEvent']; readOnly: boolean; locale: string; rtl: boolean; fabShown: boolean;
   canEdit: (o: Occ | null) => boolean; openEvent: (o: Occ, from?: Focusable) => void; openQuick: (s: number, e: number, allDay?: boolean, resourceId?: string | number) => void;
-  openDay: (k: string, fold?: boolean) => void; foldName: (k: string) => string; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
-  actionProps: (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable) => Record<string, unknown>; hasActions: (o: Occ) => boolean;
+  openDay: (k: string, fold?: boolean) => void; dayName: (k: string, fold?: boolean) => string; nudge: (o: Occ, kind: 'move' | 'resize', steps: number, unit?: 'slot' | 'day') => void; requestDelete: (o: Occ) => void;
+  actionProps: (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable) => Record<string, unknown>; foldProps: (day: string, folded: Occ[], press: () => void, from: () => Focusable | undefined) => Record<string, unknown>; hasActions: (o: Occ) => boolean;
   setSelected: (k: string | null) => void; inset: number; slotMinutes: number; defaultDuration: number; width: number; size: 'compact' | 'medium' | 'expanded';
 }
 
@@ -1260,7 +1348,7 @@ function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
 /* ── day / N days / week / work week ─────────────────────────────────────────────────────────── */
 function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
   const sh = props;
-  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, foldName, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
+  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, dayName, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
   const {fontScale} = useWindowDimensions();
   const gutter = (size === 'compact' ? 48 : 56) + (secondaryTimeZone ? 48 : 0);
@@ -1346,7 +1434,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
           const isToday = k === today;
           const hol = holidayMap?.get(k);
           return (
-            <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.wd(k)} ${fmt.dnum(k)}, ${S.dayView(fmt.full(k))}` + (hol ? `, ${hol.name}` : '')}
+            <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.wd(k)} ${fmt.dnum(k)}, ${dayName(k)}` + (hol ? `, ${hol.name}` : '')}
               {...web({'aria-current': isToday ? 'date' : undefined, tabIndex: -1})}
               style={[styles.dayHead, {width: colW, minHeight: TARGET}]}>
               {({pressed, hovered, focused}: PressState) => (
@@ -1441,7 +1529,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               );
             })}
             {[...folded.values()].map((f, i) => (
-              <Pressable key={'f' + i} onPress={() => openDay(k, true)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${foldName(k)}`}
+              <Pressable key={'f' + i} onPress={() => openDay(k, true)} accessibilityRole="button" accessibilityLabel={`${S.more(f.n)}, ${dayName(k, true)}`}
                 style={[styles.more, {top: (f.top / 60) * hourHeight + 1, left: 2 + ((maxCols - 1) * (colW - 4)) / maxCols, width: moreW,
                   backgroundColor: colors.surfaceContainerHighest, borderRadius: shape.small}]}>
                 {({pressed, hovered, focused}: PressState) => (<>
@@ -1508,7 +1596,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
         {rows.map((row) => {
           const occs = CC.queryKeys(idx, row).filter(visible);
           const bars = CC.layoutBars(occs, row);
-          const hiddenPer = row.map((_, c) => bars.filter((b) => b.lane >= maxLanes && b.start <= c && c < b.start + b.span).length);
+          const foldedPer = row.map((_, c) => bars.filter((b) => b.lane >= maxLanes && b.start <= c && c < b.start + b.span).map((b) => b.occ));
           return (
             <View key={row[0]} style={[styles.row, {height: cellH, borderTopColor: colors.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth}]}>
               {showWeekNumbers ? (
@@ -1524,10 +1612,12 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                     const n = (idx.byDay.get(k) || []).filter(visible).length;
                     const hol = holidayMap?.get(k);
                     const holidayShown = Boolean(hol) && width >= 600;
-                    const hidden = hiddenPer[c] ?? 0;
+                    const folded = foldedPer[c] ?? [];
+                    const hidden = folded.length;
+                    const press = () => { setFocusKey(k); openDay(k); };
                     const shownMore = hidden ? moreLabel(cellW, hidden, S.more, fontScale) : '';
                     return (
-                      <Pressable key={k} ref={(nd: unknown) => { refs.current[k] = nd as Focusable; }} onPress={() => { setFocusKey(k); openDay(k); }}
+                      <Pressable key={k} ref={(nd: unknown) => { refs.current[k] = nd as Focusable; }} onPress={press} {...props.foldProps(k, folded, press, () => refs.current[k])}
                         accessibilityRole="button" accessibilityLabel={monthDayName({num: fmt.dnum(k), full: fmt.full(k), events: S.events(n), holiday: hol?.name, holidayShown, hidden, shownMore, more: S.more})}
                         {...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: onKey(k), 'aria-current': isToday ? 'date' : undefined})}
                         style={({pressed}: PressState) => [styles.cell, {width: cellW, height: cellH, borderStartColor: colors.outlineVariant, borderStartWidth: c ? StyleSheet.hairlineWidth : 0,
