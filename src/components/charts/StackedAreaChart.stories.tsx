@@ -8,6 +8,8 @@ import {stackedSeries, stackedLabels, rangeBand, months, calendarValues, manyPoi
 import U from './chartUtils';
 import T from './chartText';
 
+import {ThemeProvider} from '../../theme/ThemeProvider';
+
 const meta = {
   title: 'Charts/StackedAreaChart',
   tags: ['autodocs'],
@@ -166,5 +168,33 @@ export const RangeAreaOneSample: Story = {
     await waitFor(() => expect(c.getByText('Jan')).toBeVisible());
     await expect(c.queryByText('Feb')).toBeNull();
     await expectFiniteChart(canvasElement);
+  },
+};
+
+/** A larger `labelSmall` widens the y-axis gutter, so no tick is cut. */
+export const LargerLabelSmall: Story = {
+  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {fontSize: 22, lineHeight: 28}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
+  play: async ({canvas}) => {
+    const ticks = await waitFor(async () => {
+      const found = canvas.getAllByText(/^[0-9.]+k$/);
+      await expect(found.length).toBeGreaterThan(1);
+      return found;
+    });
+    await waitFor(async () => { for (const t of ticks) await expect(t.scrollWidth, `"${t.textContent}" is cut`).toBeLessThanOrEqual(t.clientWidth); });
+  },
+};
+
+/** With the shipped type the gutter stays 38dp; "100%" takes at most a dp or two more, and is not cut. */
+export const DefaultGutter: Story = {
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(canvasElement.querySelector('line')).toHaveAttribute('x1', '38'));
+  },
+};
+export const NormalisedGutter: Story = {
+  args: {normalise: true},
+  play: async ({canvas, canvasElement}) => {
+    const full = await waitFor(() => canvas.getByText('100%'));
+    await expect(full.scrollWidth).toBeLessThanOrEqual(full.clientWidth);
+    await expect(Number(canvasElement.querySelector('line')!.getAttribute('x1'))).toBeLessThanOrEqual(40);
   },
 };

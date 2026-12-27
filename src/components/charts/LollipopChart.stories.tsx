@@ -1,9 +1,12 @@
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import {contrastRatio} from './chartText';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {LollipopChart, DumbbellChart, SlopeChart, BumpChart, ParetoChart, PopulationPyramidChart, TornadoChart} from './LollipopChart';
 import {rankRows, longRankRows, manyRankRows, lollipopChangeRows, slopeSeries, paretoRows, pyramidRows, accentControl} from './sampleData';
+
+import {ThemeProvider} from '../../theme/ThemeProvider';
+import {View} from '../../rn';
 
 const meta = {
   title: 'Charts/LollipopChart',
@@ -130,3 +133,13 @@ export const PyramidFixedHeight: Story = {
 };
 export const PyramidEmpty: Story = {render: () => <PopulationPyramidChart rows={[]} />};
 export const Tornado: Story = {render: () => <TornadoChart rows={[{label: 'Price', left: 12, right: 18}, {label: 'Volume', left: 9, right: 14}, {label: 'Churn', left: 16, right: 6}]} leftLabel="Downside" rightLabel="Upside" title="Sensitivity" />};
+
+/** The value column is measured with the `labelMedium` it is drawn in, so a larger one cuts no value. */
+export const LargerLabelMedium: Story = {
+  args: {rows: [{label: 'North', value: 1234.5}, {label: 'South', value: 80}], unit: '%'},
+  decorators: [(Frame) => <ThemeProvider typescale={{labelMedium: {fontSize: 22, lineHeight: 28}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
+  play: async ({canvas}) => {
+    const value = await canvas.findByText('1234.5%');
+    await waitFor(() => expect(value.scrollWidth, 'value is cut').toBeLessThanOrEqual(value.clientWidth));
+  },
+};

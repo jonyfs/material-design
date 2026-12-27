@@ -1062,3 +1062,268 @@ export const ControlledOwnTitle: Story = {
     await waitFor(() => expect(c.getByRole('button', {name: 'Open mail 5'})).toHaveFocus());
   },
 };
+
+/** An accepted move is over: the app going back to it later, from outside the shell, leaves focus where it is. */
+export const ControlledKeepsOutsideFocusAfterAccept: Story = {
+  parameters: {controls: {disable: true}},
+  beforeEach: resetSpies,
+  render: () => <ControlledShell />,
+  play: async ({canvas: c}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await press('Link to the list');
+    await gone('Mail 3 screen');
+    await press('Open mail 1');
+    await shows('Mail 1 screen');
+    await press('Link to the list');
+    await gone('Mail 1 screen');
+    await press('Link to mail 1');
+    await shows('Mail 1 screen');
+    await expect(c.getByRole('button', {name: 'Link to mail 1'})).toHaveFocus();
+  },
+};
+
+/** A move the app refused and then moved past is over too: its route shown later does not take focus. */
+export const ControlledKeepsOutsideFocusAfterSupersede: Story = {
+  parameters: {controls: {disable: true}},
+  beforeEach: resetSpies,
+  render: () => <ControlledShell reject />,
+  play: async ({canvas: c}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await press('Link to the list');
+    await gone('Mail 3 screen');
+    await press('Open mail 2');
+    await expect(routeSpy).toHaveBeenLastCalledWith(mail(2), 'inbox');
+    await press('Link to mail 1');
+    await shows('Mail 1 screen');
+    await press('Link to the list');
+    await gone('Mail 1 screen');
+    await press('Link to mail 2');
+    await shows('Mail 2 screen');
+    await expect(c.getByRole('button', {name: 'Link to mail 2'})).toHaveFocus();
+  },
+};
+
+/** Going to another section moves past a refused move too. */
+export const ControlledKeepsOutsideFocusAfterSectionSupersede: Story = {
+  parameters: {controls: {disable: true}},
+  beforeEach: resetSpies,
+  render: () => <ControlledShell reject />,
+  play: async ({canvas: c}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await press('Link to the list');
+    await gone('Mail 3 screen');
+    await press('Open mail 2');
+    await expect(routeSpy).toHaveBeenLastCalledWith(mail(2), 'inbox');
+    await press('Link to sent');
+    await shows('Sent screen');
+    await press('Link to mail 2');
+    await shows('Mail 2 screen');
+    await expect(c.getByRole('button', {name: 'Link to mail 2'})).toHaveFocus();
+  },
+};
+
+/** A section that opens a detail as soon as it mounts, as a list that selects its first row. */
+function AutoOpen() {
+  const nav = useAppNav();
+  React.useEffect(() => { nav.push(mail(7)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Screen label="Sent" />;
+}
+const autoSections: AppSection[] = [mailSections[0], {...sections[1], screen: AutoOpen}];
+
+/** A push made while the shell is mounting a section is still the shell's move: Back returns to what opened it. */
+export const PushOnMountKeepsOpener: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <AppFrame device="tablet"><AppShell name="Mail" sections={autoSections} screens={{mail: MailDetail}} /></AppFrame>,
+  play: async ({canvas}) => {
+    await settleLayout();
+    await userEvent.click(await canvas.findByRole('button', {name: 'Sent'}));
+    await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', {name: 'Back'}));
+    await waitFor(() => expect(canvas.queryByText('Mail 7 screen')).toBeNull());
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Sent'})).toHaveFocus());
+  },
+};
+
+const navHandle: {current: ReturnType<typeof useAppNav> | null} = {current: null};
+function HandleList() {
+  navHandle.current = useAppNav();
+  return <Screen label="Inbox" />;
+}
+const handleSections: AppSection[] = [{...mailSections[0], screen: HandleList}, ...sections.slice(1)];
+
+/** An app that takes the section of a move at once and its route a tick later. */
+function SplitShell() {
+  const [section, setSection] = React.useState('inbox');
+  const [route, setRoute] = React.useState<Route | null>(null);
+  return (
+    <View style={{height: 700, width: 390}}>
+      <Button variant="text" onPress={() => { navHandle.current!.select('sent'); navHandle.current!.push(mail(7)); }}>Open sent mail</Button>
+      <View style={{flex: 1}}>
+        <AppShell name="Mail" sections={handleSections} screens={{mail: MailDetail}} section={section} onSectionChange={setSection}
+          route={route} onRouteChange={(r) => { setTimeout(() => setRoute(r), 50); }} />
+      </View>
+    </View>
+  );
+}
+
+/** The section arriving first is not the answer: the move is still the shell's when its route follows, and takes focus. */
+export const ControlledMoveAnsweredInTwoSteps: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <SplitShell />,
+  play: async ({canvas}) => {
+    await settleLayout();
+    const open = await canvas.findByRole('button', {name: 'Open sent mail'});
+    await userEvent.click(open);
+    await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
+    await waitFor(() => expect(open).not.toHaveFocus());
+  },
+};
+
+function HandleMail({route}: {route: {params?: Record<string, unknown>}}) {
+  navHandle.current = useAppNav();
+  return <MailDetail route={route} />;
+}
+const fabSections: AppSection[] = [
+  handleSections[0]!,
+  {...sections[1]!, fab: {icon: 'edit', label: 'Write', onPress: (nav) => nav.push(mail(3))}},
+];
+
+/** An app with outer controls. It takes a section at once, and each route reported to it in a tick of its own; a section
+ * root comes with its section. `refuse` takes nothing the shell reports. */
+function LaggingShell({start = null, refuse = false, outer}: {start?: Route | null; refuse?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
+  const [section, setSection] = React.useState('inbox');
+  const [route, setRoute] = React.useState<Route | null>(start);
+  const moved = React.useRef(false);
+  const queued = React.useRef(0);
+  return (
+    <View style={{height: 700, width: 768}}>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
+        {Object.entries(outer({section: setSection, route: setRoute})).map(([name, press]) => <Button key={name} variant="text" onPress={press}>{name}</Button>)}
+      </View>
+      <View style={{flex: 1}}>
+        <AppShell name="Mail" width={768} sections={fabSections} screens={{mail: HandleMail}} section={section} route={route}
+          onSectionChange={(id) => { if (refuse) return; moved.current = true; setSection(id); }}
+          onRouteChange={(r) => {
+            if (refuse) return;
+            const together = moved.current && !r;
+            moved.current = false;
+            if (together) setRoute(r); else setTimeout(() => { queued.current--; setRoute(r); }, ++queued.current * 50);
+          }} />
+      </View>
+    </View>
+  );
+}
+
+const rememberSentDetail = async (canvas: Parameters<NonNullable<Story['play']>>[0]['canvas']) => {
+  await settleLayout();
+  await userEvent.click(await canvas.findByRole('button', {name: 'Sent'}));
+  await userEvent.click(await canvas.findByRole('button', {name: 'Write'}));
+  await expect(await canvas.findByText('Mail 3 screen')).toBeVisible();
+  await userEvent.click(canvas.getByRole('button', {name: 'Inbox'}));
+  await waitFor(() => expect(canvas.queryByText('Mail 3 screen')).toBeNull());
+};
+
+/** A section that arrives before its remembered detail shows its root for a tick: the opener of the detail is kept. */
+export const ControlledSectionBeforeDetailKeepsOpener: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LaggingShell outer={() => ({})} />,
+  play: async ({canvas}) => {
+    await rememberSentDetail(canvas);
+    await userEvent.click(canvas.getByRole('button', {name: 'Sent'}));
+    await expect(await canvas.findByText('Mail 3 screen')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', {name: 'Back'}));
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Write'})).toHaveFocus());
+  },
+};
+
+/** The same move asked from outside the shell is still the shell's: its detail takes focus. */
+export const ControlledSectionBeforeDetailTakesFocus: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LaggingShell outer={() => ({'Show sent': () => navHandle.current!.select('sent')})} />,
+  play: async ({canvas}) => {
+    await rememberSentDetail(canvas);
+    // Inbox is shown: its screen renders the handle.
+    const show = canvas.getByRole('button', {name: 'Show sent'});
+    await userEvent.click(show);
+    await expect(await canvas.findByText('Mail 3 screen')).toBeVisible();
+    await waitFor(() => expect(show).not.toHaveFocus());
+  },
+};
+
+/** Two moves in one press, taken one at a time: the step between is part of the answer. */
+export const ControlledTwoMovesTakenInTurn: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LaggingShell start={mail(3)} outer={() => ({'Swap mail': () => { navHandle.current!.back(); navHandle.current!.push(mail(7)); }})} />,
+  play: async ({canvas}) => {
+    await settleLayout();
+    await expect(await canvas.findByText('Mail 3 screen')).toBeVisible();
+    const swap = canvas.getByRole('button', {name: 'Swap mail'});
+    await userEvent.click(swap);
+    await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
+    await waitFor(() => expect(swap).not.toHaveFocus());
+  },
+};
+
+/** A refused move to another section is over once the app moves on where it is: that place set later takes no focus. */
+export const ControlledKeepsOutsideFocusAfterRefusedSectionMove: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <LaggingShell refuse outer={({section, route}) => ({
+      'Ask sent mail': () => { navHandle.current!.select('sent'); navHandle.current!.push(mail(7)); },
+      'Link to inbox mail': () => route(mail(1)),
+      'Link to sent': () => { section('sent'); route(null); },
+      'Link to mail 7': () => route(mail(7)),
+    })} />
+  ),
+  play: async ({canvas}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await canvas.findByRole('button', {name}));
+    await press('Ask sent mail');
+    await press('Link to inbox mail');
+    await expect(await canvas.findByText('Mail 1 screen')).toBeVisible();
+    await press('Link to sent');
+    await expect(await canvas.findByText('Sent screen')).toBeVisible();
+    await press('Link to mail 7');
+    await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
+    await expect(canvas.getByRole('button', {name: 'Link to mail 7'})).toHaveFocus();
+  },
+};
+
+/** An app that takes the route of a move at once and its section a tick later. */
+function RouteFirstShell() {
+  const [section, setSection] = React.useState('inbox');
+  const [route, setRoute] = React.useState<Route | null>(null);
+  return (
+    <View style={{height: 700, width: 390}}>
+      <Button variant="text" onPress={() => { navHandle.current!.select('sent'); navHandle.current!.push(mail(7)); }}>Open sent mail</Button>
+      <View style={{flex: 1}}>
+        <AppShell name="Mail" sections={handleSections} screens={{mail: MailDetail}} section={section} route={route}
+          onSectionChange={(id) => { setTimeout(() => setSection(id), 50); }} onRouteChange={setRoute} />
+      </View>
+    </View>
+  );
+}
+
+/** The route arriving before its section is the shell's move too: its detail takes focus. */
+export const ControlledRouteBeforeSectionTakesFocus: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <RouteFirstShell />,
+  play: async ({canvas}) => {
+    await settleLayout();
+    const open = await canvas.findByRole('button', {name: 'Open sent mail'});
+    await userEvent.click(open);
+    // Past the tick the section takes.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await expect(canvas.getByText('Mail 7 screen')).toBeVisible();
+    await expect(open).not.toHaveFocus();
+  },
+};

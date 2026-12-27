@@ -13,6 +13,8 @@ import {screenReaderAction} from '../../testing/screenReaderAction';
 import {FALLBACK_THEME} from '../../theme/ThemeContext';
 import {contrastRatio} from '../stateLayer-core.js';
 import {expectTrackGap} from '../../testing/expectTrackGap';
+import {Platform} from '../../rn';
+import {hitSlopOf} from '../../testing/expectDeviceSlop';
 
 const meta = {
   title: 'Forms/RangeSlider',
@@ -243,6 +245,34 @@ export const RailTakesNoTouch: Story = {
       const hit = document.elementFromPoint(clientX, clientY)!;
       await expect(hit.getAttribute('data-testid')).not.toBe('slider-track');
       await expect(hit.getBoundingClientRect().left).toBe(track.getBoundingClientRect().left);
+    }
+  },
+};
+/** On device a press on a thumb, or on anything drawn in it, reaches the track, which is where `locationX` counts from.
+ * The thumbs stay accessibility elements. On the web they keep the pointer, so a click still focuses one. */
+export const ThumbsTakeNoTouchOnDevice: Story = {
+  args: {value: [30, 70]},
+  play: async ({canvas}) => {
+    const thumbs = (await canvas.findAllByRole('slider')) as [HTMLElement, HTMLElement];
+    const track = thumbs[0].parentElement!;
+    for (const thumb of thumbs) await expect(getComputedStyle(thumb).pointerEvents).not.toBe('none');
+    const {OS} = Platform;
+    try {
+      /* The seam's platform, so the component draws its device branch; a key press renders it again. */
+      Platform.OS = 'ios' as typeof OS;
+      thumbs[0].focus();
+      await userEvent.keyboard('{ArrowRight}');
+      await waitFor(() => expect(getComputedStyle(thumbs[1]).pointerEvents).toBe('none'));
+      for (const thumb of thumbs) {
+        const {clientX, clientY} = pointAt(thumb, 0.5);
+        const hit = document.elementFromPoint(clientX, clientY)!;
+        await expect(thumb.contains(hit)).toBe(false);
+        await expect(track.contains(hit)).toBe(true);
+      }
+      /* Half of a thumb at either end lies outside the track. */
+      await expect(hitSlopOf(track)).toEqual({left: 10, right: 10});
+    } finally {
+      Platform.OS = OS;
     }
   },
 };

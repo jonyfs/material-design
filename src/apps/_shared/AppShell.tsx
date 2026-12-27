@@ -207,6 +207,12 @@ class LeavingGuard extends React.Component<{leaving: boolean; children: React.Re
   }
 }
 
+/** Same depth and same top route, by screen and params: an app may answer with its own title. */
+function samePlaceInStack(a: Route[], b: Route[]) {
+  const place = (r: Route | undefined) => (r ? {screen: r.screen, ...(r.params ? {params: r.params} : null)} : null);
+  return a.length === b.length && nav.sameRoute(place(a[a.length - 1]), place(b[b.length - 1]));
+}
+
 const englishBadge = (section: string, hasCount: boolean) => (hasCount ? `in ${section}` : `New in ${section}`);
 
 function badgeNode(b: AppSection['badge'], label: string, name: NonNullable<AppShellLabels['badge']>) {
@@ -240,7 +246,7 @@ export function AppShell({
 
   // Latest state and screens for the stable callbacks below, and the elements that invoked each pushed route.
   /* `state` is the place as last asked for, `kept` what the shell stores; both restart from the screen on every render. */
-  const props = {state, kept: state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
+  const props = {state, shown: state, kept: state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
   const live = React.useRef(props);
   live.current = props;
 
@@ -255,7 +261,10 @@ export function AppShell({
     const base = now.kept;
     const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
     if (now.routeProp !== undefined) kept.pending = {section: next.section, stack: next.stacks[next.section]!};
-    askedStack.current = next.stacks[next.section]!;
+    const prev = askedStack.current;
+    // Moves of one press share what was rendered: the app may take their routes one at a time.
+    const passed = prev && prev.shown === now.shown ? prev.routes : [now.routeProp ?? null];
+    askedStack.current = {section: next.section, stack: next.stacks[next.section]!, shown: now.shown, routes: [...passed, to]};
     // A second move in the same press starts from what this one asked for.
     now.state = next;
     now.kept = kept;
@@ -267,7 +276,9 @@ export function AppShell({
   };
   const invokers = React.useRef(new Map<string, unknown>());
   const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
-  const askedStack = React.useRef<Route[] | null>(null); // the stack the last move in the shell asked for
+  // The stack the last move in the shell asked for, until the app answers. `shown` is what was rendered when it asked, and
+  // `routes` the app's `route` then, followed by every route asked for from it.
+  const askedStack = React.useRef<{section: string; stack: Route[]; shown: NavState; routes: (Route | null)[]} | null>(null);
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
   const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -294,10 +305,10 @@ export function AppShell({
     seen.current = {section: state.section, depth};
     // A refused move never becomes the stack shown, so it counts for nothing later.
     const stack = state.stacks[state.section]!;
+    // As asked for in its section, or its route there ahead of the section.
     const last = askedStack.current;
-    // By screen and params: an app may answer with its own title.
-    const place = (r: Route | undefined) => (r ? {screen: r.screen, ...(r.params ? {params: r.params} : null)} : null);
-    const asked = !!last && last.length === stack.length && nav.sameRoute(place(last[last.length - 1]), place(stack[stack.length - 1]));
+    const asked = !!last && (state.section === last.section ? samePlaceInStack(last.stack, stack)
+      : state.section === last.shown.section && routeProp !== undefined && samePlaceInStack(last.stack.slice(-1), routeProp ? [routeProp] : []));
     if (p.section !== state.section) return;
     // A screen the app opened has no opener here: one kept from a refused push is not it.
     if (!asked && depth > p.depth) invokers.current.delete(`${state.section}:${p.depth}`);
@@ -320,6 +331,20 @@ export function AppShell({
       if (!back && focusIsLost() && !focusHeading(barRef.current)) focusNode(sectionRef.current);
     }
   }, [state.section, depth]);
+
+  // The app has answered the last move once it shows the place asked for, goes to a third section, or gives a `route`
+  // the move did not pass through. Its sections and stacks say less: a section may arrive before its route, and shows its
+  // root or the old route until then. Forgotten after the effect above has read it, so the same place set by the app later
+  // is the app's move. On every render: a replace changes no section or depth.
+  React.useEffect(() => {
+    const last = askedStack.current;
+    if (!last) return;
+    const taken = state.section === last.section && samePlaceInStack(last.stack, state.stacks[last.section]!);
+    const third = state.section !== last.shown.section && state.section !== last.section;
+    const top = (r: Route | null) => (r ? [r] : []);
+    const another = routeProp !== undefined && !last.routes.some((r) => samePlaceInStack(top(r), top(routeProp)));
+    if (taken || third || another) askedStack.current = null;
+  });
 
   // The layout changed under an open detail: what stood for the detail (the pane's title, or the pushed screen) may have
   // had focus and be gone, or be only a box around the new one. Focus inside the detail stays where it is.
