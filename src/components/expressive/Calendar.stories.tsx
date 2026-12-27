@@ -1924,14 +1924,29 @@ export const UnavailableDays: Story = {
 
 /** `isDayDisabled` alone: the other days still open as they did, and none is a toggle. */
 export const UnavailableWithoutPicking: Story = {
-  args: {events: [], defaultView: 'month', views: ['month', 'day'], isDayDisabled: closed, sidebar: false, onViewChange: fn()},
+  args: {events: [], defaultView: 'month', views: ['month', 'day'], isDayDisabled: closed, sidebar: false, onViewChange: fn(), onDateChange: fn()},
   play: async ({canvasElement, args, userEvent}) => {
     const full = await waitFor(() => pickCell(canvasElement, 'Wednesday, November 18'));
     await expect(full).not.toHaveAttribute('aria-pressed');
     full.click();
+    full.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
     await expect(args.onViewChange).not.toHaveBeenCalled();
+    await expect(args.onDateChange).not.toHaveBeenCalled();
     await userEvent.click(pickCell(canvasElement, 'Tuesday, November 17'));
     await expect(args.onViewChange).toHaveBeenCalledWith('day');
+  },
+};
+
+/** An unavailable today is outlined, not filled: its faded number would be lost on the fill. */
+export const UnavailableToday: Story = {
+  args: {events: [], defaultView: 'month', views: ['month'], isDayDisabled: (d: string) => d === '2026-11-12', sidebar: false},
+  play: async ({canvasElement}) => {
+    const today = await waitFor(() => pickCell(canvasElement, 'Thursday, November 12'));
+    const badge = [...today.querySelectorAll<HTMLElement>('div')].find((n) => !n.children.length && n.textContent === '12')!.parentElement!;
+    await expect(getComputedStyle(badge).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await expect(getComputedStyle(badge).borderTopWidth).toBe('1px');
   },
 };
 

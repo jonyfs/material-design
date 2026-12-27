@@ -1664,7 +1664,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
       /* a pick is left to the button's own click: picking here too would pick twice where `preventDefault` on
          keydown does not stop the click a Space sends on keyup. A held key picks once. */
       if (onDaySelect) { if (e.repeat) e.preventDefault(); return; }
-      e.preventDefault(); openDay(k);
+      e.preventDefault(); pressDay(k);
     }
   };
   return (
@@ -1706,7 +1706,8 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                     const note = dayDescription?.(k) || undefined;
                     /* a cell too short for both lines keeps the description; the name still counts the folded events */
                     const shownMore = hidden && (!note || cellH >= headH + noteH) ? moreLabel(cellW, hidden, S.more, fontScale) : '';
-                    const filledNum = on || (isToday && !selecting);
+                    /* an unavailable today is outlined: its faded number would be lost on the fill */
+                    const filledNum = on || (isToday && !selecting && !off);
                     return (
                       <Pressable key={k} ref={(nd: unknown) => { refs.current[k] = nd as Focusable; markDisabled(nd, off); }} onPress={press} {...props.foldProps(k, folded, press, () => refs.current[k])}
                         accessibilityRole="button" accessibilityLabel={monthDayName({num: fmt.dnum(k), full: fmt.full(k), events: S.events(n), count: n, picking: onDaySelect != null, note,
