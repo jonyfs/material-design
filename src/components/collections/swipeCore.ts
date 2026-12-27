@@ -28,6 +28,14 @@ export function swipeDrag(dx: number, open: boolean, reveal: number, rtl: boolea
   return at + (rtl ? stretch : -stretch);
 }
 
+/** The unstretched drag from the closed edge that puts the row at `x`: `swipeDrag` undone. */
+function dragAt(x: number, reveal: number, rtl: boolean): number {
+  const past = Math.min(Math.abs(x) - reveal, STRETCH - 1); // a spring may overshoot further than a finger can pull
+  if (past <= 0) return x;
+  const over = (past * STRETCH) / (GIVE * (STRETCH - past));
+  return rtl ? reveal + over : -(reveal + over);
+}
+
 /** Release speed, in px/ms, from which a gesture is a flick and its direction decides, not its distance. */
 const FLICK = 0.11;
 
@@ -64,28 +72,41 @@ export interface SwipeResponderOptions {
   reveal: number;
   rtl: boolean;
   setValue: (x: number) => void;
+  /** Stops a running spring and reports where the row is. The native driver answers later. */
+  stop: (at: (x: number) => void) => void;
   /** `velocity` is the release speed in px/s, for the spring. */
   snap: (to: number, velocity: number) => void;
 }
 
 /**
  * The PanResponder config for a row. A claimed horizontal swipe is kept (a parent ScrollView asking for it
- * mid-swipe is refused), and if the system takes it anyway the row settles by distance, since the user did not let go,
+ * mid-swipe is refused), a row caught while it still moves is dragged from where it is, and if the system takes it anyway the row settles by distance, since the user did not let go,
  * so it is never left at a partial offset with `open` out of sync.
  */
-export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeResponderOptions) {
+export function swipeResponder({open, reveal, rtl, setValue, stop, snap}: SwipeResponderOptions) {
   let movedAt: number | undefined;
+  /* Where the drag counts from, as a drag from the closed edge: the resting position, unless the row was caught. */
+  const rest = swipeOffset(0, open, reveal, rtl);
+  let from = rest;
+  let pending = false;
   const settle = (g: Gesture, vx: number) => {
-    const to = swipeSettle(g.dx, open, reveal, rtl, vx);
+    const dx = from + g.dx;
+    const to = swipeSettle(dx, false, reveal, rtl, vx);
     // A spring from the closed edge to the closed edge is not held by `overshootClamping`, so it must have no speed.
-    const atWall = to === 0 && swipeDrag(g.dx, open, reveal, rtl) === 0;
+    const atWall = to === 0 && swipeDrag(dx, false, reveal, rtl) === 0;
     snap(to, atWall ? 0 : springVelocity(vx));
   };
   return {
     onMoveShouldSetPanResponder: (_: unknown, g: Gesture) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy ?? 0),
+    onPanResponderGrant: () => {
+      from = rest;
+      pending = true;
+      /* The answer moves nothing by itself: one that came after the release would cut the settle spring. */
+      stop((x) => { from = dragAt(x, reveal, rtl); pending = false; });
+    },
     onPanResponderMove: (e: TouchEventLike, g: Gesture) => {
       movedAt = timeOf(e);
-      setValue(swipeDrag(g.dx, open, reveal, rtl));
+      if (!pending) setValue(swipeDrag(from + g.dx, false, reveal, rtl));
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderRelease: (e: TouchEventLike, g: Gesture) => {
