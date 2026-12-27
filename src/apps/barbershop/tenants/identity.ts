@@ -8,6 +8,7 @@
  */
 import type {TextStyle} from '../../../rn';
 import {tenants} from '../features/engine/engine';
+import type {HeroKind} from '../../../components/core/Hero';
 import type {ShapeScale} from './identity-helpers';
 import oldMill from './old-mill/identity';
 import neonFade from './neon-fade/identity';
@@ -17,7 +18,7 @@ import beardBladeLab from './beard-blade-lab/identity';
 import studioNine from './studio-nine/identity';
 
 export type {ShapeScale} from './identity-helpers';
-export type HeroKind = 'masthead' | 'numerals' | 'monogram' | 'greeting' | 'shelf' | 'collage';
+export type {HeroKind};
 export interface Motion { /** Spring stiffness, damping and mass for morphs and the re-skin curtain. */ stiffness: number; damping: number; mass: number; /** Curtain length in ms. */ curtainMs: number }
 export interface Identity {
   slug: string; name: string; short: string; tagline: string; city: string;

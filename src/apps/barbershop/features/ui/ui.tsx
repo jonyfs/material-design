@@ -1,8 +1,10 @@
 import React from 'react';
 import {View, Text, Pressable, Platform, StyleSheet, I18nManager, Animated, useReducedMotion, type TextStyle} from '../../../../rn';
-import {Svg, Path, Line, Rect, Defs, LinearGradient, Stop, G} from '../../../../svg';
 import {useTheme} from '../../../../theme/ThemeContext';
 import {MaterialShape} from '../../../../components/expressive/MaterialShape';
+import {Crest as LibraryCrest} from '../../../../components/core/Crest';
+import {crestInk} from '../../../../components/core/crestInk.js';
+import {Hero as LibraryHero} from '../../../../components/core/Hero';
 import {LinearWavyProgress} from '../../../../components/expressive/LinearWavyProgress';
 import {StatusPill} from '../../../../components/core/StatusPill';
 import {EmptyState} from '../../../../components/collections/EmptyState';
@@ -13,7 +15,7 @@ import {Deco, SectionTitle} from '../../../_shared';
 import {StateLayer} from '../../../../components/StateLayer';
 import type {PressState} from '../../../../components/pressState';
 import type {Membership} from '../engine/generate';
-import {identityOf, type HeroKind} from '../../tenants/identity';
+import {identityOf} from '../../tenants/identity';
 import {useIdentity} from '../../tenants/theme';
 import {tenants} from '../engine/engine';
 
@@ -25,29 +27,17 @@ export function DecoFill({children}: {children: React.ReactNode}) {
   return <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>;
 }
 
-/** Black or white, whichever reads better on a hex fill. Used on crests, which sit on a raw seed colour. */
-export function onHex(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return L > 0.3 ? '#1B1B1F' : '#FFFFFF';
-}
+/** Black or white on a hex fill; also used by the role gate. */
+export const onHex = crestInk;
 
 /** Initials from a name or a code. */
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
-/** A shape with a monogram inside: the crest of a tenant on the raw seed colour, so it reads before the tenant is applied. */
+/** The crest of a tenant: the library `Crest` with the identity looked up by slug. */
 export function Crest({slug, size = 56, shapeIndex = 0}: {slug: string; size?: number; shapeIndex?: number}) {
   const id = identityOf(slug);
   const code = tenants.bySlug(slug)?.code.toUpperCase() ?? initials(id.name);
-  return (
-    <Deco>
-      <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
-        <MaterialShape name={id.shapes[shapeIndex % id.shapes.length]} size={size} color={id.seed} />
-        <Text style={{position: 'absolute', color: onHex(id.seed), fontWeight: '700', fontSize: Math.round(size * 0.3)}}>{code}</Text>
-      </View>
-    </Deco>
-  );
+  return <LibraryCrest code={code} seed={id.seed} shapes={id.shapes} shapeIndex={shapeIndex} size={size} />;
 }
 
 /** Round-ish portrait of a barber: the member's shape from the dataset, in container colours, with initials. Decorative. */
@@ -102,97 +92,10 @@ export function Tonal({children, level = 'surfaceContainerLow', pad = 16, style}
   return <View style={[{backgroundColor: colors[level], borderRadius: shape.large, padding: pad}, style]}>{children}</View>;
 }
 
-/** Generated artwork of a hero. Only shapes, gradients and lines: no photo, no external file. */
-function HeroArt({kind, w, h}: {kind: HeroKind; w: number; h: number}) {
-  /* Per instance: `url(#id)` takes the first element with that id on the page. */
-  const fade = 'fade' + React.useId().replace(/[^\w-]/g, '');
-  const {colors} = useTheme();
-  const id = useIdentity();
-  const [a, b, c, d, e] = id.shapes;
-  const shape = (name: string | undefined, size: number, color: string, style: object, opacity = 1) => (
-    <View style={[{position: 'absolute', opacity}, style]}><MaterialShape name={name} size={size} color={color} /></View>
-  );
-  const line = colors.outline;
-  if (kind === 'masthead') {
-    return (
-      <>
-        <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
-          <G transform="rotate(18 300 110)">
-            {Array.from({length: 14}, (_, i) => <Rect key={i} x={170 + i * 26} y={-80} width={13} height={400} fill={[colors.primary, colors.tertiary, colors.secondary][i % 3]} opacity={0.2} />)}
-          </G>
-        </Svg>
-        {shape(c, 72, colors.primary, {end: 14, bottom: 14}, 0.22)}
-      </>
-    );
-  }
-  if (kind === 'numerals') {
-    return (
-      <>
-        <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="none">
-          <Defs><LinearGradient id={fade} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={colors.primaryContainer} /><Stop offset="1" stopColor={colors.tertiaryContainer} /></LinearGradient></Defs>
-          <Rect width="400" height="220" fill={`url(#${fade})`} />
-        </Svg>
-        {shape(b, 120, colors.tertiary, {end: -24, top: -20}, 0.22)}
-        {shape(a, 76, colors.primary, {end: 70, bottom: -18}, 0.2)}
-        {shape(d, 54, colors.secondary, {end: 24, bottom: 40}, 0.24)}
-      </>
-    );
-  }
-  if (kind === 'monogram') {
-    return (
-      <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="none">
-        <Line x1="20" y1="14" x2="380" y2="14" stroke={colors.primary} strokeWidth="1" />
-        <Line x1="20" y1="18" x2="380" y2="18" stroke={colors.primary} strokeWidth="0.5" opacity={0.6} />
-        <Line x1="20" y1="202" x2="380" y2="202" stroke={colors.primary} strokeWidth="0.5" opacity={0.6} />
-        <Line x1="20" y1="206" x2="380" y2="206" stroke={colors.primary} strokeWidth="1" />
-      </Svg>
-    );
-  }
-  if (kind === 'greeting') {
-    return (
-      <>
-        {shape(a, 110, colors.tertiary, {end: -26, top: -22}, 0.26)}
-        {shape(b, 84, colors.primary, {end: 56, bottom: -26}, 0.2)}
-        {shape(c, 64, colors.secondary, {end: 14, bottom: 34}, 0.3)}
-        {shape(e, 48, colors.tertiary, {end: 118, top: 10}, 0.22)}
-      </>
-    );
-  }
-  if (kind === 'shelf') {
-    return (
-      <>
-        <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
-          {Array.from({length: 9}, (_, i) => <Line key={`v${i}`} x1={i * 50} y1="0" x2={i * 50} y2="220" stroke={line} strokeWidth="0.5" opacity={0.16} />)}
-          {Array.from({length: 5}, (_, i) => <Line key={`h${i}`} x1="0" y1={i * 55} x2="400" y2={i * 55} stroke={line} strokeWidth="0.5" opacity={0.16} />)}
-          <Path d="M300 40 C330 40 350 62 350 96 C350 138 330 170 300 176 C270 170 250 138 250 96 C250 62 270 40 300 40 Z M268 118 L332 118 M286 96 L286 100 M314 96 L314 100" fill="none" stroke={colors.primary} strokeWidth="1.4" opacity={0.3} />
-        </Svg>
-        {shape(a, 40, colors.primary, {end: 20, bottom: 18}, 0.3)}
-        {shape(b, 34, colors.tertiary, {end: 78, top: 18}, 0.3)}
-      </>
-    );
-  }
-  return (
-    <>
-      {shape(a, 150, colors.primary, {end: -34, top: -30}, 0.18)}
-      {shape(b, 120, colors.tertiary, {end: 40, bottom: -36}, 0.22)}
-      {shape(c, 90, colors.secondary, {end: 96, top: 20}, 0.22)}
-      {shape(d, 70, colors.primary, {end: 4, bottom: 40}, 0.2)}
-      {shape(e, 56, colors.tertiary, {end: 150, bottom: 8}, 0.2)}
-    </>
-  );
-}
-
-/** The bold hero area of a tenant: a tonal container, generated art behind, content on top. The art differs per tenant. */
+/** The library `Hero` with the art of the tenant above. */
 export function Hero({children, minHeight = 220}: {children: React.ReactNode; minHeight?: number}) {
-  const {colors, shape} = useTheme();
   const id = useIdentity();
-  const [box, setBox] = React.useState({w: 0, h: 0});
-  return (
-    <View onLayout={(e) => setBox({w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height)})} style={{backgroundColor: colors.primaryContainer, borderRadius: shape.extraLarge, overflow: 'hidden', minHeight}}>
-      <DecoFill>{box.w > 0 ? <HeroArt kind={id.hero} w={box.w} h={box.h} /> : null}</DecoFill>
-      <View style={{padding: 20, gap: 12, flex: 1, justifyContent: 'flex-end'}}>{children}</View>
-    </View>
-  );
+  return <LibraryHero kind={id.hero} shapes={id.shapes} minHeight={minHeight}>{children}</LibraryHero>;
 }
 
 /** Loading placeholder shaped like a screen. */
