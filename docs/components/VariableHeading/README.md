@@ -11,6 +11,11 @@ Needs a genuinely variable face: this ships Roboto Flex. Google Sans and static 
 On web the axes are set through `font-variation-settings` with a 350ms transition. On native only
 `wght` is honoured, snapped to one of the nine weights.
 
+On web a `fontFamily` you write on `style` wins over Roboto Flex, and the heading then has no axes unless your face
+has them. The brand face that `useTheme()` puts on a `typescale` entry does not win, so `style={typescale.displaySmall}`
+keeps the axes. A copy of an entry that lost its symbol keys (`StyleSheet.flatten` of an array, JSON) counts as written
+by you.
+
 Display sizes only. Axis motion on body copy makes text unreadable while it moves.
 
 ## Theme contract
