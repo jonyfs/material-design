@@ -4,6 +4,8 @@
    either side (a phone number). Failing that, the first stretch of whole parts that adds up, so that any other
    separator still joins. */
 const spaced = separator => /^\s+$/.test(separator ?? '');
+// a neighbour on another line is not part of the number
+const spacedOnLine = separator => /^[^\S\r\n]+$/.test(separator ?? '');
 
 function evenRun(parts, separators, i, length) {
   const size = parts[i].length;
@@ -13,8 +15,8 @@ function evenRun(parts, separators, i, length) {
   if (run.length < count || run.some(part => part.length !== size)) return undefined;
   if (count > 2 && size < 3) {
     if (!separators.slice(i, i + count - 1).every(spaced)) return undefined;
-    if (spaced(separators[i - 1]) && parts[i - 1].length === size) return undefined;
-    if (spaced(separators[i + count - 1]) && parts[i + count]?.length === size) return undefined;
+    if (spacedOnLine(separators[i - 1]) && parts[i - 1].length === size) return undefined;
+    if (spacedOnLine(separators[i + count - 1]) && parts[i + count]?.length === size) return undefined;
   }
   return run.join('');
 }
@@ -49,9 +51,10 @@ function findRun(raw, length) {
  * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code a run of exactly `length`
  * digits is looked for (whole parts only). One written whole or in parts of one size wins over one split any other way
  * (three or more parts of 1 or 2 digits must be split by spaces only, unlike a date), so a full date before the code is
- * passed over at 6 and 8 digits; among equals the first wins, because a reference number or a date usually follows
- * the code. A 4-digit code after a date or a year stays ambiguous: the year is a
- * run of 4 itself. Without any such run, and for alphanumeric codes (where any word of that length would match), the
+ * passed over at 6 and 8 digits; among equals the first wins, because a reference number or a date usually follows the
+ * code. Still ambiguous: a 4 digit code after a date or a year (the year is a run of 4 itself), and an 8 digit code in
+ * two halves of 4 right after a date ending in its year ("25/12/2026 1234 5678"). Without any such run, and for
+ * alphanumeric codes (where any word of that length would match), the
  * text is cleaned and cut as above.
  */
 export function cleanCode(text, length, alphanumeric = false) {

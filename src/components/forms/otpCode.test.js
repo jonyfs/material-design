@@ -77,6 +77,9 @@ test('a code grouped evenly in any group size is not beaten by a later whole num
   assert.equal(cleanCode('1 2 3 4 5 6 is your code. Ref 103377', 6, false), '123456');
   assert.equal(cleanCode('12 34 56 78 is your code. Sent 20261225', 8, false), '12345678');
   assert.equal(cleanCode('123-456-789 is your code. Ref 103377123', 9, false), '123456789');
+  // a number on the next line is not part of the spaced group
+  assert.equal(cleanCode('Your code: 12 34 56\n10 minutes left. Ref 103377', 6, false), '123456');
+  assert.equal(cleanCode('10\n12 34 56 is your code. Ref 103377', 6, false), '123456');
 });
 test('dates, times and longer spaced numbers still do not beat a whole code', () => {
   for (const text of [
