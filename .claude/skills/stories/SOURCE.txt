@@ -1,6 +1,10 @@
-Vendored verbatim from https://github.com/storybookjs/storybook
+Vendored, with local changes, from https://github.com/storybookjs/storybook
 Path: code/lib/claude-plugin/skills/stories/SKILL.md
 Tag: v10.6.9
 Commit: deb929b1e1a943a37da82946fa11b42b983d704e
 License: MIT (see LICENSE in this folder)
 Update only by re-vendoring from a pinned tag; never from the default branch, which carries the Storybook 11 skills.
+Local changes to SKILL.md:
+- The `npx storybook skills stories` step runs `component-docs`, `write-stories` and `ui-review` instead: Storybook 11 has no `stories` skill.
+- The launch entry uses fixed port 6006 with `--exact-port` instead of `autoPort: true`.
+Re-apply these when re-vendoring.

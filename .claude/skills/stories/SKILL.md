@@ -13,11 +13,11 @@ Run the Storybook dev server and every Storybook CLI command from the same worki
 
 For docs, props, or usage questions, use `npx storybook tools docs list` followed by `npx storybook tools docs show` before inspecting source files. Fall back to source inspection only when the documentation commands are unavailable or return no relevant documentation.
 
-Run `npx storybook skills stories` and read the output in its **entirety** to get the **mandatory, ordered workflow** for working on UI changes, writing stories, and keeping stories in sync with every frontend component you create, modify, or delete. This workflow explains how to write stories, preview stories, and display a curated Storybook review.
+Run `pnpm exec storybook skills component-docs` and `pnpm exec storybook skills write-stories`, each in a command of its own, and read each output in its **entirety**: together they are the **mandatory, ordered workflow** for working on UI changes, writing stories, and keeping stories in sync with every frontend component you create, modify, or delete. Follow each one at its step. When the user asks for a review, run `pnpm exec storybook skills ui-review`. (`storybook skills stories` only prints a redirect to these and exits 1.)
 
 Before invoking any `npx storybook tools` command for the first time in a session, run it with `--help` appended and read the output fully. The workflow only names the commands; each command's argument shape and usage rules (which fields to include when) live in its own help output. Never guess a command's arguments from its name — a validation error only reports missing required fields, not the optional fields the workflow expects you to provide.
 
 Some commands require a running Storybook dev server. When Claude preview tooling is available, start the dev server through that tooling:
 
-1. Ensure there is a Storybook launch entry in `.claude/launch.json` (the `preview_start` tool description documents the file format) with `autoPort: true` and `port: 6006`. Use the project's preferred package manager and existing `package.json` Storybook script instead of inventing a new command whenever possible.
+1. Ensure there is a Storybook launch entry in `.claude/launch.json` (the `preview_start` tool description documents the file format) with `port: 6006` that runs the existing `pnpm storybook` script, which passes `--exact-port`. Never set `autoPort: true` and never drop `--exact-port`: `.mcp.json` points at port 6006. If 6006 is busy, free it.
 2. Start the Storybook launch entry with the `preview_start` tool.
