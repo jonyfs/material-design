@@ -109,11 +109,12 @@ function HeroArt({kind, shapes, w, h}: {kind: HeroKind; shapes: string[]; w: num
 }
 
 export function Hero({kind, shapes, children, minHeight = 220, style}: HeroProps) {
-  const {colors, shape} = useTheme();
+  const {colors, shape, mode} = useTheme() as ReturnType<typeof useTheme> & {mode?: 'light' | 'dark'};
   const [box, setBox] = React.useState({w: 0, h: 0});
   return (
     <View onLayout={(e) => setBox({w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height)})} style={[{backgroundColor: colors.primaryContainer, borderRadius: shape.extraLarge, overflow: 'hidden', minHeight}, style]}>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* Light shapes on a dark container eat the contrast of the text on top (3.5:1), so the art is dimmed there. */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, mode === 'dark' && {opacity: 0.6}]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {box.w > 0 ? <HeroArt kind={kind} shapes={shapes} w={box.w} h={box.h} /> : null}
       </View>
       <View style={{padding: 20, gap: 12, flex: 1, justifyContent: 'flex-end'}}>{children}</View>

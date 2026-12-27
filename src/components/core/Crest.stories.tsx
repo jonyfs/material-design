@@ -42,7 +42,21 @@ export const Labelled: Story = {
 export const LightSeed: Story = {
   args: {seed: '#FFD54F', code: 'SF'},
   play: async ({canvas}) => {
-    await expect(getComputedStyle(canvas.getByText('SF')).color).toBe('rgb(27, 27, 31)');
+    await expect(getComputedStyle(canvas.getByText('SF')).color).toBe('rgb(0, 0, 0)');
+  },
+};
+
+/** `shapeIndex` wraps around the list, both ways. */
+export const Wraps: Story = {
+  parameters: {controls: {disable: true}},
+  render: (args) => (
+    <View style={{flexDirection: 'row', gap: 12}}>
+      {[-1, 2, 5].map((i) => <Crest key={i} {...args} shapeIndex={i} />)}
+    </View>
+  ),
+  play: async ({canvas}) => {
+    const [last, ...others] = canvas.getAllByText('NW').map((code) => code.parentElement!.querySelector('svg')!.innerHTML);
+    await expect(others).toEqual([last, last]);
   },
 };
 

@@ -19,4 +19,4 @@ external file. It opens a screen; for the one thing that matters now use `Highli
 | `collage` | Five scattered shapes |
 
 The art takes its colours from the theme, so wrap the brand in a `ThemeProvider` with its seed colour. Color your own
-content with `onPrimaryContainer`. The art is hidden from assistive tech.
+content with `onPrimaryContainer`; in a dark theme the art is dimmed to keep that text readable. The art is hidden from assistive tech.

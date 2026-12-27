@@ -4,14 +4,15 @@
  * The leader takes the eye from the name to its value across a wide gap. A long label wraps and the value stays whole
  * at the end. For a row with an icon, supporting text or a control use `ListItem`.
  *
- * Pressable only with `onPress`; it is then a button named "label, value", with at least 48dp of height.
+ * Assistive tech reads the row as one item, "label, value". Pressable only with `onPress`; it is then a button with at
+ * least 48dp of height.
  */
 export interface LeaderRowProps {
   label: string;
   /** At the end of the row, in tabular figures. Already formatted: "$24", "45 min". */
   value: string;
   onPress?: () => void;
-  /** Replaces the default name of a pressable row, "label, value". */
+  /** Replaces what assistive tech says for the row, "label, value". */
   accessibilityLabel?: string;
   /** Corner radius of the state layer and focus ring of a pressable row. Default `shape.medium`. */
   radius?: number;

@@ -22,10 +22,27 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Without onPress: one item for assistive tech, and no tab stop. */
 export const Default: Story = {
-  play: async ({canvas}) => {
+  /* `radius` shapes the state layer and focus ring, which only a pressable row has. */
+  parameters: {controls: {exclude: ['radius']}},
+  play: async ({canvas, canvasElement}) => {
     await expect(canvas.queryByRole('button')).toBeNull();
-    await expect(canvas.getByText('$32')).toBeVisible();
+    await expect(canvasElement.querySelector('[tabindex]')).toBeNull();
+    await expect(canvas.getByText('Cut and finish, $32')).toBeInTheDocument();
+    await expect(canvas.getByText('$32').closest('[aria-hidden="true"]')).not.toBeNull();
+    await expect(canvas.getByText('Cut and finish').closest('[aria-hidden="true"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('div[aria-label]:not([role])')).toBeNull();
+  },
+};
+
+/** `accessibilityLabel` replaces what a static row says too. */
+export const SpokenName: Story = {
+  args: {value: '45 min', accessibilityLabel: 'Cut and finish takes 45 minutes'},
+  parameters: {controls: {exclude: ['radius']}},
+  play: async ({canvas, canvasElement}) => {
+    await expect(canvas.getByText('Cut and finish takes 45 minutes')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('div[aria-label]:not([role])')).toBeNull();
   },
 };
 
@@ -42,11 +59,27 @@ export const Pressable: Story = {
 /** A long label wraps; the value stays whole inside the row. */
 export const LongLabel: Story = {
   args: {label: 'Full colour, cut, beard trim and a hot towel finish', value: '$128'},
+  parameters: {controls: {exclude: ['radius']}},
   play: async ({canvas}) => {
     const value = canvas.getByText('$128');
+    const label = canvas.getByText('Full colour, cut, beard trim and a hot towel finish').getBoundingClientRect();
     const row = value.parentElement!.getBoundingClientRect();
     await expect(value.getBoundingClientRect().right).toBeLessThanOrEqual(row.right);
-    await expect(canvas.getByText(/^Full colour/).getBoundingClientRect().height).toBeGreaterThan(value.getBoundingClientRect().height);
+    await expect(label.height).toBeGreaterThan(value.getBoundingClientRect().height);
+    /* Wrapped lines keep clear of the rows above and below. */
+    await expect(row.height).toBeGreaterThanOrEqual(label.height + 16);
+  },
+};
+
+/** A word or a value with no break in it still stays inside the row. */
+export const Unbroken: Story = {
+  args: {label: 'Extraordinarilylongservicenamewithoutanyspaceinit', value: '$1,000,000.00 per year'},
+  parameters: {controls: {exclude: ['radius']}},
+  play: async ({args, canvas}) => {
+    const value = canvas.getByText(args.value);
+    const row = value.parentElement!;
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    await expect(value.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
   },
 };
 

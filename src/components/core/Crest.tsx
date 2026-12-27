@@ -32,7 +32,7 @@ export function Crest({code, seed, shapes, shapeIndex = 0, size = 56, accessibil
     : {'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const};
   return (
     <View {...a11y} style={[{width: size, height: size, alignItems: 'center', justifyContent: 'center'}, style]}>
-      <MaterialShape name={shapes[shapeIndex % shapes.length] ?? 'circle'} size={size} color={seed} />
+      <MaterialShape name={shapes[((shapeIndex % shapes.length) + shapes.length) % shapes.length] ?? 'circle'} size={size} color={seed} />
       <Text style={{position: 'absolute', color: crestInk(seed), fontWeight: '700', fontSize: Math.round(size * 0.3)}}>{code}</Text>
     </View>
   );
