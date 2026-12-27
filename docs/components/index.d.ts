@@ -2938,7 +2938,7 @@ export interface CalendarProps {
   slotMinutes?: number;
   /** Duration of a click-created event (60). */
   defaultDuration?: number;
-  /** Pixels per hour (48); +/−, Ctrl+wheel and the toolbar zoom it between 24 and 144. */
+  /** Pixels per hour (48); +/−, Ctrl+wheel and the toolbar zoom it between 24 and 144. On React Native the time grid grows its hour with the font scale. */
   hourHeight?: number;
   /** React Native only. Shortest event block of a time grid, in dp (48), grown with the font scale. Events too close for it sit side by side; a column with no room for that keeps the title-line height. */
   minEventHeight?: number;
