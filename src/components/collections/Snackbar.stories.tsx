@@ -4,7 +4,7 @@ import {holdExit} from '../../testing/holdExit';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Button} from '../buttons/Button';
 import {Snackbar} from './Snackbar';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, spyOn, userEvent, waitFor, within} from 'storybook/test';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {asIOS} from '../../testing/asIOS';
 import {expectStateLayers} from '../../testing/expectStateLayer';
@@ -208,6 +208,22 @@ export const MountedOpenFillsTheRegion: Story = {
     await waitFor(() => expect(atFirstFrame).toBe(''));
     await waitFor(() => expect(canvas.getByRole('status').textContent).toBe('Draft discarded'));
     await expect(canvas.getByRole('status')).toBe(first);
+  },
+};
+
+/** A hidden tab runs no animation frame until it is shown; a timer fills the region then, so the bar is not left empty. */
+export const MountedOpenInAHiddenTab: Story = {
+  tags: ['!autodocs'],
+  render: () => <MountsOpen />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const frames = spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+    try {
+      await userEvent.click(canvas.getByRole('button', {name: 'Mount'}));
+      await waitFor(() => expect(canvas.getByRole('status').textContent).toBe('Draft discarded'));
+    } finally {
+      frames.mockRestore();
+    }
   },
 };
 

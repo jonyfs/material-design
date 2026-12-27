@@ -31,7 +31,7 @@ import {textOf} from '../navigation/screenReader.js';
  * accessibility failure, and whether this message should persist is something only the caller knows.
  *
  * Android and the web announce the message through the live region. A bar that mounts already open brings the region up
- * empty and fills it a frame later, because many screen readers skip a region that appears with its text. iOS has no
+ * empty and fills it a frame later (or after 500ms where no frame runs, as in a hidden tab), because many screen readers skip a region that appears with its text. iOS has no
  * live regions, so the message is spoken there each time the bar opens. It can read text children (strings, numbers,
  * `Text`); with any other element inside them, pass `announcement`, or the bar stays silent on iOS.
  */
@@ -91,8 +91,11 @@ export function Snackbar({
   React.useEffect(() => {
     if (filled) return undefined;
     let timer: ReturnType<typeof setTimeout>;
-    const frame = requestAnimationFrame(() => { timer = setTimeout(() => setFilled(true), 0); });
-    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+    const fill = () => setFilled(true);
+    const frame = requestAnimationFrame(() => { timer = setTimeout(fill, 0); });
+    /* A hidden tab runs no frame until it is shown; the bar must not stay empty until then. */
+    const fallback = setTimeout(fill, 500);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); clearTimeout(fallback); };
   }, [filled]);
   if (!mounted || !filled) return <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="none" />;
 

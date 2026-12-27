@@ -74,15 +74,20 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const atMax = multiple && max != null && picked.length >= max;
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
-  /* Spoken when the limit is reached, not when the list opens already there. */
+  /* Spoken when the limit is reached, not when the list opens already there, which for services that load late is when they
+     first arrive. The sentence is built each render, so it follows `max` and `labels` while it shows. */
+  const hasRows = services.length > 0;
+  const listed = React.useRef(hasRows);
   const wasAtMax = React.useRef(atMax);
-  const [said, setSaid] = React.useState('');
+  const [reached, setReached] = React.useState(false);
   React.useEffect(() => {
+    const opening = !listed.current && hasRows;
+    if (hasRows) listed.current = true;
     if (atMax === wasAtMax.current) return;
     wasAtMax.current = atMax;
-    setSaid(atMax && max != null ? L.maxReached(max) : '');
-    // Only crossing the limit is news: `labels` is often a new object on every render.
-  }, [atMax]);
+    setReached(atMax && !opening);
+  }, [atMax, hasRows]);
+  const said = reached && atMax && max != null ? L.maxReached(max) : '';
   useAnnounce(said);
   const toggle = (id: string) => {
     const s = services.find((x) => x.id === id);

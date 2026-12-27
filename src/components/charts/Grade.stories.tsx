@@ -1,9 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from '../../rn';
-import {expect, fn, userEvent} from 'storybook/test';
+import {expect, fn, userEvent, waitFor} from 'storybook/test';
 import {Grade} from './Grade';
 import {gradeColumns, gradeRows} from './sampleData';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {state} from '../../theme/tokens.js';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Charts/Grade',
@@ -79,3 +80,41 @@ export const PressableStateLayers: Story = {
   },
 };
 export const PressableStateLayersDark: Story = {...PressableStateLayers, globals: {mode: 'dark'}};
+
+/** Heat and bar cells paint above the row's state layer, so their tint, track and number are not washed by it. */
+export const StateLayerUnderHeatAndBar: Story = {
+  args: {onRowPress: fn()},
+  parameters: {a11y: {test: 'error'}},
+  play: async ({canvasElement}) => {
+    const row = canvasElement.querySelectorAll<HTMLElement>('[role="row"]')[1]!;
+    /* The heat tint looks like a layer to `findStateLayers`, so the row's layer is the one hovering adds. */
+    const atRest = findStateLayers(row);
+    await userEvent.hover(row);
+    await waitFor(() => expect(findStateLayers(row)).toHaveLength(atRest.length + 1));
+    const layer = findStateLayers(row).find((n) => !atRest.includes(n)) as HTMLElement;
+    await waitFor(() => expect(Number(getComputedStyle(layer).opacity)).toBeCloseTo(state.hover, 2));
+    /* Hit testing follows paint order but skips click-through nodes, so the layer and the tint are made hittable to ask what is on top. */
+    const through = [row, ...row.querySelectorAll<HTMLElement>('*')].filter((n) => getComputedStyle(n).pointerEvents === 'none');
+    const styles = through.map((n) => n.style.cssText);
+    /* react-native-web sets `pointer-events: none !important`. */
+    through.forEach((n) => { n.style.setProperty('pointer-events', 'auto', 'important'); });
+    try {
+      const drawn = gradeColumns.flatMap((c, i) => (c.render === 'bar' || c.render === 'heat' ? [row.querySelectorAll('[role="cell"]')[i]!] : []));
+      expect(drawn).toHaveLength(2);
+      for (const cell of drawn) {
+        cell.scrollIntoView({block: 'center', inline: 'center'});
+        for (const part of cell.querySelectorAll('*')) {
+          const r = part.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          expect(top).not.toBe(layer);
+          expect(cell.contains(top)).toBe(true);
+          /* The layer is under the point as well, so the check above is about paint order. */
+          expect(document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)).toContain(layer);
+        }
+      }
+    } finally {
+      through.forEach((n, i) => { n.style.cssText = styles[i]!; });
+    }
+    await userEvent.unhover(row);
+  },
+};

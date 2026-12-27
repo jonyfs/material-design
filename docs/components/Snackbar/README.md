@@ -25,6 +25,6 @@ goes to 68dp. Both are M3 metrics rather than free choices, so pick by how long 
 for a real app, where a snackbar belongs at the bottom of the screen above any bottom bar.
 
 The message is announced politely by the live region on Android and the web. A bar that mounts already open
-brings the region up empty and fills it a frame later, so that it is still announced. iOS has no live regions,
+brings the region up empty and fills it a frame later (after 500ms where no frame runs, as in a hidden tab), so that it is still announced. iOS has no live regions,
 so the message is spoken there each time the bar opens. The bar can read text children (a string, numbers,
 `Text`); with any other element inside, pass `announcement`, or the bar stays silent on iOS.
