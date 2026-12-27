@@ -110,7 +110,8 @@ test('every entry names an existing story, and a pending story names its rules',
 
 test('no story is left out of the test run', async () => {
   assert.deepEqual(leftOut(await storyEntries()), [], 'a story without the test tag is not checked for accessibility');
-  /* The index keeps `test` on a story that only spreads the tag in from another object, so the source is read too. */
+  /* A stricter guard: a tag only spread in from another object is seen by neither the index nor Vitest's selection, so that
+     story still runs, but `!test` is not allowed in source at all. */
   for (const file of [...globSync('src/**/*.{ts,tsx}'), '.storybook/preview.tsx']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /(['"`])!test\1/, `${file}: the !test tag takes stories out of the accessibility check`);
   }

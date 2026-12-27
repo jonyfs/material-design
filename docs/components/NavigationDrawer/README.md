@@ -17,5 +17,5 @@ The active item is a full-width pill, the same indicator language as the bar str
 Group with section headers rather than dividers; headers say what the group is, dividers only that
 there is one.
 
-`accessibilityLabel` names the navigation landmark. It defaults to `headline`, else "Navigation". Pass one when another
+`accessibilityLabel` names the navigation landmark. On the web it defaults to `headline`, else "Navigation". Pass one when another
 landmark on the screen would have the same name.

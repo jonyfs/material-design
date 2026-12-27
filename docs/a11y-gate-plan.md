@@ -17,7 +17,7 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
   `selector` or `reviewOnFail`, ...) and a global that makes the addon skip axe (`a11y.manual`, `ghostStories`).
 - `scripts/a11y-gate.test.mjs` runs in `pnpm test`, so in CI. It takes ids, titles and tags from the index Storybook builds.
   It fails when an entry names a story that does not exist, when a story file has no story in the index, when a story
-  lacks the `test` tag or a source file spells out `!test` (either takes stories out of the run), and when either part of
+  lacks the `test` tag (it would be left out of the run) or a source file spells out `!test` (not allowed at all), and when either part of
   the list has an entry, or a pending story a rule, that the base commit does not have.
 - The base is the merge base with `origin/main` on a laptop. In CI it is the commit before a push, and the first parent of
   the checked-out commit for a pull request or a new branch; it is fetched when the checkout is shallow. A base without
