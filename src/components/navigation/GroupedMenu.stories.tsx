@@ -183,3 +183,14 @@ export const FirstItemDisabled: Story = {
     await waitFor(() => expect(within(canvasElement).getByRole('menuitem', {name: 'Share'})).toHaveFocus());
   },
 };
+
+/** Space chooses a plain action too, not only a checkbox or radio item. */
+export const SpaceRunsAnAction: Story = {
+  args: {onAction: fn()},
+  play: async ({canvasElement, args}) => {
+    within(canvasElement).getByRole('menuitem', {name: /Refresh/}).focus();
+    await userEvent.keyboard(' ');
+    await expect(args.onAction).toHaveBeenCalledTimes(1);
+    await expect(args.onAction).toHaveBeenCalledWith('refresh', 'actions');
+  },
+};

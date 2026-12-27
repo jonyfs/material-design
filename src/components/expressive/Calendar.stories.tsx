@@ -1505,3 +1505,67 @@ export const MonthFoldedManyActions: Story = {
 const jumpTo = {strings: {dayView: (d: string) => `Jump to ${d}`}};
 export const MoreInListKeepsOwnDayName: Story = moreNamed({views: ['week', 'list'], ...jumpTo}, /^\+\d+ more, Jump to Thursday, November 12, 2026$/);
 export const MoreDateOnlyKeepsOwnDayName: Story = moreNamed({views: ['week'], ...jumpTo}, /^\+\d+ more, Jump to Thursday, November 12, 2026$/);
+
+/* ── #455 review: keyboard inside the folded menu ─────────────────────────────────────────────── */
+/** Space chooses an item, once, and neither presses the day nor leaves the menu open. */
+export const MonthFoldedSpaceChooses: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(args.onEventAction).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+    await pause(200);
+    await expect(args.onEventAction).toHaveBeenCalledTimes(1);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};
+const manyBookings: CalendarEvent[] = Array.from({length: 20}, (_, i) => ({...(foldedDay[foldedDay.length - 1] as CalendarEvent), id: `m${i}`, title: `Booking ${i + 1}`}));
+/** The first enabled item is far down: it is on screen when it takes focus. */
+export const MonthFoldedFirstEnabledBelowTheFold: Story = {
+  args: {...foldedArgs(), events: manyBookings, eventActions: (o) => [{name: 'reschedule', label: 'Reschedule', disabled: Number(o.title?.split(' ')[1]) <= 14}]},
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await pause(500);
+    const item = (document.activeElement as HTMLElement).getBoundingClientRect();
+    const view = (canvasElement.querySelector('[data-event-menu]') as HTMLElement).getBoundingClientRect();
+    await expect(item.top).toBeGreaterThanOrEqual(view.top - 0.5);
+    await expect(item.bottom).toBeLessThanOrEqual(view.bottom + 0.5);
+  },
+};
+/** The event holding focus is removed: focus stays in the menu and Escape still closes it. */
+export const MonthFoldedFocusedEventRemoved: Story = {
+  args: foldedArgs(),
+  render: Synced,
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    const title = document.activeElement?.closest('[role="group"]')?.getAttribute('aria-label')?.split(',')[0];
+    changeEvents((all) => all.filter((e) => e.title !== title));
+    await waitFor(() => expect(within(menu).queryByRole('group', {name: new RegExp(`^${title},`)})).toBeNull());
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+  },
+};
+/** A click on a group heading keeps focus in the menu, so Escape still closes it. */
+export const MonthFoldedHeadingClick: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    const group = within(menu).getAllByRole('group')[0] as HTMLElement;
+    await userEvent.click(group.firstElementChild as HTMLElement);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+  },
+};

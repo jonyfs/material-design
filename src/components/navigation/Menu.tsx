@@ -5,6 +5,8 @@ import {StateLayer} from '../StateLayer';
 import {tintIcon} from '../tintIcon';
 import type {PressState} from '../pressState';
 import {useMenuPresence} from './useMenuPresence';
+import {webProps} from '../../webStyle';
+import {spaceKeyHandler} from '../forms/space-key.js';
 
 /**
  * A menu surface — a rounded elevated container of items, with optional leading icons, trailing
@@ -46,12 +48,17 @@ export function Menu({open = true, options: liveOptions = [], onSelect, onDismis
         {options.map((o, i) => {
           /* Disabled follows the M3 tones (#210): the content is onSurface at 38%, faded once, and the row is not. */
           const ink = o.disabled ? colors.onSurface : colors.onSurfaceVariant;
+          const press = () => { if (open && !o.disabled) onSelect?.(o.key); };
+          const rv = roving(i);
+          /* react-native-web presses on Space only for role=button, so a menu item needs it added. */
+          const onKeyDown = (e: {key: string; repeat?: boolean; preventDefault: () => void}) => { rv.onKeyDown(e); spaceKeyHandler(press)(e); };
           return (
           <View key={o.key} role="none">
             <Pressable
-              {...roving(i)}
+              {...rv}
+              {...webProps({onKeyDown})}
               {...(open ? {} : {tabIndex: -1 as const})}
-              onPress={() => open && !o.disabled && onSelect?.(o.key)}
+              onPress={press}
               disabled={open && !!o.disabled}
               accessibilityRole="menuitem"
               style={styles.item}>

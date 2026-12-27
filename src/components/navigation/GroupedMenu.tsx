@@ -104,8 +104,8 @@ export function GroupedMenu({open = true, groups: liveGroups, onSelectionChange,
                 else onSelectionChange?.(g.key, nextSelection(mode, selected, it.key));
               };
               const rv = roving(idx);
-              /* react-native-web activates on Space only for role=button, so checkbox and radio items need it added. */
-              const onKeyDown = mode === 'none' ? rv.onKeyDown : (e: {key: string; repeat?: boolean; preventDefault?: () => void}) => { rv.onKeyDown(e); spaceKeyHandler(press)(e); };
+              /* react-native-web activates on Space only for role=button, so every menu item role needs it added. */
+              const onKeyDown = (e: {key: string; repeat?: boolean; preventDefault: () => void}) => { rv.onKeyDown(e); spaceKeyHandler(press)(e); };
               /* Disabled follows the M3 tones (#210): content onSurface at 38% and a checked item's container onSurface at
                  12%, as sibling layers, so neither multiplies the other and the row itself is not faded. */
               const ink = it.disabled ? colors.onSurface : checked ? colors.onSecondaryContainer : colors.onSurface;

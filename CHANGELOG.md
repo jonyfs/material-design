@@ -41,6 +41,7 @@ All notable changes are listed here. The format follows
 - `Calendar`: on the web, when a day or "+N" press changes the view, focus no longer falls to the page. In the list it goes to the first event of that day; otherwise to Today (#353).
 - `Calendar`: a "+N" button is named for what it does: it says it shows the day in the list when that is what opens, and "Go to" when it only moves the date. New `strings` keys `dayList` and `dayGo` (#353).
 - Calendar (#450): in the month view, the actions of events folded into "+N" can be reached: Shift+F10, the Menu key or a right click on the day on the web, and an "Event actions" custom action on a device, open a menu grouped by event. Pressing the day is unchanged.
+- `Menu` and `GroupedMenu` (web): Space chooses the focused item. It did nothing on a `menuitem`, so only Enter worked.
 - Calendar (#451): an app that overrides only `strings.dayView` keeps its wording where the press opens the list or only moves the date, instead of the English default. A day header is now named for what its press does ("Show <date> in the list", "Go to <date>"), not always "Open <date>".
 - `Calendar`: on the web, opening a month from its title in the year view no longer drops focus to the page; it goes to Today (#353).
 - `docs/vendoring.md`: the `src/theme` copy leaves out stories, and `ButtonGroup`, `ToggleButton` and `groupItem` are copied together.
