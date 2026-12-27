@@ -13,3 +13,27 @@ export function spaceKeyHandler(activate) {
     activate();
   };
 }
+
+/**
+ * For an item whose press closes its surface and moves focus, such as a menu item: Space acts when it is released,
+ * like a native button, so a held key cannot go on to press whatever takes focus next. `held` is a ref shared by
+ * the items and `id` this one's, so a release counts only where the press began.
+ * @param {() => void} activate
+ * @param {{current: string | null}} held
+ * @param {string} id
+ */
+export function spaceReleaseHandlers(activate, held, id) {
+  return {
+    onKeyDown: (e) => {
+      if (e.key !== ' ') return;
+      e.preventDefault(); // the page must not scroll
+      if (!e.repeat) held.current = id;
+    },
+    onKeyUp: (e) => {
+      if (e.key !== ' ' || held.current !== id) return;
+      e.preventDefault();
+      held.current = null;
+      activate();
+    },
+  };
+}

@@ -14,3 +14,7 @@ test('and gives it back to the day when it closes', () => {
   assert.match(src, /moveFocus\(Platform\.OS, menu\.fold\.cell, screenReader\)/);
   assert.match(src, /props\.foldProps\(k, folded, press, \(\) => refs\.current\[k\]/);
 });
+
+test('the heading goes away with the menu, which stays mounted to fade out', () => {
+  assert.match(src, /Platform\.OS !== 'web' && menu\.open \? \(\s*<Text ref=\{foldTitle\}/);
+});

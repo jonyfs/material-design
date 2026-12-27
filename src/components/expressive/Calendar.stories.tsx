@@ -1569,3 +1569,31 @@ export const MonthFoldedHeadingClick: Story = {
     await waitFor(() => expect(cell).toHaveFocus());
   },
 };
+/** A Space still held when focus is back on the day does not press it. */
+export const MonthFoldedHeldSpace: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup({delay: 80});
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{ >5/}');
+    await pause(200);
+    await expect(args.onEventAction).toHaveBeenCalledTimes(1);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};
+/** The same with Enter. */
+export const MonthFoldedHeldEnter: Story = {
+  args: foldedArgs(),
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup({delay: 80});
+    await pause(400);
+    const {menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{Enter>5/}');
+    await pause(200);
+    await expect(args.onEventAction).toHaveBeenCalledTimes(1);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};

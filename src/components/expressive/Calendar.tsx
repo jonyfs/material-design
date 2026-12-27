@@ -1110,7 +1110,7 @@ export function Calendar(props: CalendarProps) {
             {...web({onKeyDown: (e: KeyEvent) => { if (e.key === 'Tab') { e.preventDefault(); closeMenu(); } }})}>
             {menu.fold ? (
               <ScrollView style={{width: FOLD_MENU_W, maxHeight: FOLD_MENU_H, borderRadius: shape.large}}>
-                {Platform.OS !== 'web' ? (
+                {Platform.OS !== 'web' && menu.open ? (
                   <Text ref={foldTitle} accessibilityRole="header" style={[typescale.titleSmall, {padding: 12, color: colors.onSurface, backgroundColor: colors.surfaceContainer}]}>{str(S, 'eventActions')}</Text>
                 ) : null}
                 <GroupedMenu key={menu.fold.day} open={menu.open} groups={menuGroups} onDismiss={closeMenu}

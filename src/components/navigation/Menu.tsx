@@ -6,7 +6,7 @@ import {tintIcon} from '../tintIcon';
 import type {PressState} from '../pressState';
 import {useMenuPresence} from './useMenuPresence';
 import {webProps} from '../../webStyle';
-import {spaceKeyHandler} from '../forms/space-key.js';
+import {spaceReleaseHandlers} from '../forms/space-key.js';
 
 /**
  * A menu surface — a rounded elevated container of items, with optional leading icons, trailing
@@ -40,6 +40,7 @@ export function Menu({open = true, options: liveOptions = [], onSelect, onDismis
   const {colors, elevation, shape, state, typescale} = useTheme();
   const {mounted, content: options, motion, surfaceProps} = useMenuPresence(open, onDismiss, liveOptions);
   const roving = useRovingFocus(options.length, {orientation: 'vertical', active: options.findIndex((o) => !o.disabled), isDisabled: (i) => !!options[i]?.disabled});
+  const spaceHeld = React.useRef<string | null>(null);
   if (!mounted) return null;
   return (
     <Animated.View {...surfaceProps} accessibilityRole={'menu' as any} accessibilityLabel={accessibilityLabel}
@@ -51,12 +52,13 @@ export function Menu({open = true, options: liveOptions = [], onSelect, onDismis
           const press = () => { if (open && !o.disabled) onSelect?.(o.key); };
           const rv = roving(i);
           /* react-native-web presses on Space only for role=button, so a menu item needs it added. */
-          const onKeyDown = (e: {key: string; repeat?: boolean; preventDefault: () => void}) => { rv.onKeyDown(e); spaceKeyHandler(press)(e); };
+          const space = spaceReleaseHandlers(press, spaceHeld, o.key);
+          const onKeyDown = (e: {key: string; repeat?: boolean; preventDefault: () => void}) => { rv.onKeyDown(e); space.onKeyDown(e); };
           return (
           <View key={o.key} role="none">
             <Pressable
               {...rv}
-              {...webProps({onKeyDown})}
+              {...webProps({onKeyDown, onKeyUp: space.onKeyUp})}
               {...(open ? {} : {tabIndex: -1 as const})}
               onPress={press}
               disabled={open && !!o.disabled}
