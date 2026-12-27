@@ -35,6 +35,20 @@ Para ver o que há no tema, abra as páginas de fundamentos: `Theme/Color roles`
 `Theme/Shape`, `Theme/Elevation` e `Theme/Motion`. Elas leem todos os valores do tema ativo e, por isso,
 acompanham a barra de ferramentas. `Theme/Motion` também desenha as curvas de easing de `src/theme/easing.js`, que não fazem parte do tema.
 
+## Forma e tipografia de uma subárvore
+
+`shape` substitui os raios de canto informados, e `typescale` é mesclado em cada papel tipográfico informado:
+
+```jsx
+<ThemeProvider shape={{medium: 4}} typescale={{titleLarge: {fontFamily: 'Acme-Display'}}}>
+  <BrandArea />
+</ThemeProvider>
+```
+
+Os dois valem para um único provider: um provider aninhado que não os informe usa os valores da biblioteca, como
+acontece com `theme`. Declare os objetos fora do render, ou memoize-os, para a subárvore não renderizar de novo a
+cada render do pai. Os eixos dos gráficos são medidos com o `labelSmall` do provider; outras caixas fixas dentro dos gráficos ainda seguem o tamanho padrão.
+
 ## No Storybook
 
 A barra de ferramentas define theme, mode e contrast globalmente, e a superfície da story é pintada

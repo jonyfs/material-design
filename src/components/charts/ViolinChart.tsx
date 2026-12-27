@@ -1,13 +1,13 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace, type LabelFace} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
 
 /** Width of a y gutter that fits these tick labels. */
-const gutterFor = (ticks: number[], face: string | undefined) => Math.max(28, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W, face));
+const gutterFor = (ticks: number[], face: LabelFace) => Math.max(28, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W, face));
 
 /** Category labels under the slots. The row starts and ends where the plot does, so each label sits under its mark. */
 function SlotLabels({labels, padL, padR}: {labels: string[]; padL: number; padR: number}) {

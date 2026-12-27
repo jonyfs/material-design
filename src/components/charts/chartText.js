@@ -137,26 +137,58 @@ export function labelWidth(text, {fontSize = 11, letterSpacing = 0.5, fontWeight
 }
 
 /**
+ * The font the width helpers measure with: a family name, or the metrics of a `labelSmall` that is not the token's.
+ * @typedef {{fontSize?: number, letterSpacing?: number, fontWeight?: string, fontFamily?: string}} LabelFont
+ */
+
+/**
+ * `font` as the options `labelWidth` takes.
+ * @param {string | LabelFont | undefined} font
+ * @returns {LabelFont | undefined}
+ */
+export function toFont(font) {
+  return typeof font === 'string' ? {fontFamily: font} : font;
+}
+
+/**
+ * Room one label needs: the wider of the average glyph (`charW`, given for 11px and 0.5 tracking, scaled to the
+ * font) and `labelWidth`.
+ * @param {string} text
+ * @param {number} charW
+ * @param {string | LabelFont} [font]
+ */
+export function labelRoom(text, charW, font) {
+  const options = toFont(font);
+  const {fontSize = 11, letterSpacing = 0.5} = options ?? {};
+  return Math.max(String(text).length * (charW * fontSize / 11 + letterSpacing - 0.5), labelWidth(String(text), options));
+}
+
+/**
  * Width in px of the y-axis gutter needed for these tick strings, plus a 12px gap to the plot: the wider of
  * `charW` per character and the label's `labelWidth` (an average glyph cut "100%" and "1kMW").
- * `fontFamily` is the face the labels are drawn in (the theme's plain face); left out, the shipped face.
+ * `font` is what the labels are drawn in (see `LabelFont`); left out, the shipped `labelSmall`.
+ * @param {string[]} strings
+ * @param {number} charW
+ * @param {string | LabelFont} [font]
  */
-export function tickLabelWidth(strings, charW, fontFamily) {
-  const font = fontFamily ? {fontFamily} : undefined;
-  const widest = strings.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s), font)), 0);
+export function tickLabelWidth(strings, charW, font) {
+  const widest = strings.reduce((m, s) => Math.max(m, labelRoom(s, charW, font)), 0);
   return Math.ceil(widest) + 12;
 }
 
 /**
  * Indexes of the labels to show so none overlap. Keeps the first and the last, and spaces the rest
- * evenly. `width` is the room the labels share, in px; `fontFamily` the face they are drawn in.
+ * evenly. `width` is the room the labels share, in px; `font` what they are drawn in.
+ * @param {string[]} labels
+ * @param {number} width
+ * @param {number} charW
+ * @param {string | LabelFont} [font]
  */
-export function thinLabels(labels, width, charW, fontFamily) {
+export function thinLabels(labels, width, charW, font) {
   const n = labels.length;
   if (n === 0) return [];
   if (n === 1) return [0];
-  const font = fontFamily ? {fontFamily} : undefined;
-  const widest = labels.reduce((m, s) => Math.max(m, String(s).length * charW, labelWidth(String(s), font)), 0) + 6;
+  const widest = labels.reduce((m, s) => Math.max(m, labelRoom(s, charW, font)), 0) + 6;
   const fit = Math.max(2, Math.floor(width / widest));
   if (fit >= n) return labels.map((_, i) => i);
   const step = Math.ceil((n - 1) / (fit - 1));
@@ -165,6 +197,31 @@ export function thinLabels(labels, width, charW, fontFamily) {
   // drop the last regular slot if it would sit on top of the final label
   if (out.length > 1 && n - 1 - out[out.length - 1] < step * 0.6) out.pop();
   out.push(n - 1);
+  return out;
+}
+
+/**
+ * Boxes for axis labels that are wider than the thinning planned for: each as wide as its text, centred on its
+ * mark, kept inside `total`, and left out where it would touch the one before it or the last one, which stays.
+ * @param {{i: number, center: number, width: number}[]} items in axis order
+ * @param {number} total
+ * @returns {{i: number, left: number, width: number}[]}
+ */
+export function fitLabels(items, total) {
+  const boxes = items.map(({i, center, width}) => {
+    const w = Math.min(Math.ceil(width), total);
+    return {i, left: Math.max(0, Math.min(total - w, center - w / 2)), width: w};
+  });
+  const last = boxes.pop();
+  if (!last) return boxes;
+  const out = [];
+  let right = -Infinity;
+  for (const box of boxes) {
+    if (box.left < right + 4 || box.left + box.width + 4 > last.left) continue;
+    out.push(box);
+    right = box.left + box.width;
+  }
+  out.push(last);
   return out;
 }
 
@@ -310,4 +367,4 @@ export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} 
   return parts.join(' ');
 }
 
-export default {comboAriaLabel, parseColor, comboLegendSeries, legendSlices, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};
+export default {toFont, labelRoom, fitLabels, comboAriaLabel, parseColor, comboLegendSeries, legendSlices, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};
