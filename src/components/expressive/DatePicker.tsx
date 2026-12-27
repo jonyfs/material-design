@@ -10,7 +10,7 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import type {PressState} from '../pressState';
 import {CELL_BASIS} from './dateGrid';
-import {inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
+import {blockedReason, inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
 
 /**
  * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
@@ -41,6 +41,8 @@ export interface DatePickerLabels {
   inputSupporting?: string;
   /** Error under the keyboard field when the typed text is not a real date. */
   invalid: string;
+  /** Error under the typed-entry field when `isDayDisabled` blocks the date and gives no reason. */
+  unavailable?: string;
   cancel: string;
   confirm: string;
 }
@@ -64,9 +66,13 @@ export interface DatePickerProps {
   errorText?: string;
   /** Called once, with the typed text, when it becomes a full-length date that is not a real one. */
   onInvalid?: (text: string) => void;
-  /** Called with `YYYY-MM-DD`. Truthy disables the day; a string is also the reason, spoken with the date. */
+  /** Called with `YYYY-MM-DD`. Truthy disables the day; a string is also the reason, spoken with the date. A typed date
+   * it blocks shows the reason (or `labels.unavailable`) as the field's error and does not reach `onChange`. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
   onChange?: (selection: DateSelection) => void;
+  /** Called when the user moves the calendar to another month, with the values the `year` and `month` props take
+   * (January is 0). Not called on mount or when the props change. */
+  onMonthChange?: (year: number, month: number) => void;
   /** The footer shows only the actions that have a handler; with neither, there is no footer. */
   onCancel?: () => void;
   onConfirm?: (selection: DateSelection) => void;
@@ -83,6 +89,7 @@ const DEFAULT_LABELS: DatePickerLabels = {
   input: 'Date',
   inputPlaceholder: 'yyyy-mm-dd',
   invalid: 'Not a valid date (yyyy-mm-dd)',
+  unavailable: 'That date is not available',
   cancel: 'Cancel',
   confirm: 'OK',
 };
@@ -129,7 +136,7 @@ const picked0 = (start: string | null, view: {y: number; m: number}) => {
 };
 
 export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', month, year, locale, firstDayOfWeek = 0,
-  labels, error, errorText, onInvalid, isDayDisabled, onChange, onCancel, onConfirm, style}: DatePickerProps) {
+  labels, error, errorText, onInvalid, isDayDisabled, onChange, onMonthChange, onCancel, onConfirm, style}: DatePickerProps) {
   const {colors, shape, typescale} = useTheme();
   const L = {...DEFAULT_LABELS, ...labels};
   /* Typed text lives apart from the selection: only a real date reaches `sel` and `onChange`. Writing
@@ -179,13 +186,21 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   // 4 January 2026 is a Sunday, so day 4 + n of that month is weekday n.
   const dow = Array.from({length: 7}, (_, i) => fmt.weekday.format(new Date(2026, 0, 4 + ((first + i) % 7))));
 
-  const shift = (d: number) => setView(({y, m}) => { const n = m + d; return {y: y + Math.floor(n / 12), m: ((n % 12) + 12) % 12}; });
+  /* Every move the user makes goes through here; prop resyncs set `view` directly, so they are not reported. */
+  const goTo = (y: number, m: number) => {
+    if (y === view.y && m === view.m) return;
+    setView({y, m});
+    onMonthChange?.(y, m);
+  };
+  const shift = (d: number) => { const n = view.m + d; goTo(view.y + Math.floor(n / 12), ((n % 12) + 12) % 12); };
   const pick = (day: number) => {
     const key = iso(view.y, view.m, day);
     let next: DateSelection;
     if (!range) next = {start: key, end: null};
     else if (!sel.start || sel.end) next = {start: key, end: null};
     else next = key < sel.start ? {start: key, end: sel.start} : {start: sel.start, end: key};
+    /* A pick replaces whatever was typed, including a rejected date. */
+    setTyped(null); wasInvalid.current = false;
     setSel(next); onChange?.(next);
   };
 
@@ -198,7 +213,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   React.useEffect(() => { if (pendingFocus.current) { pendingFocus.current = false; cellRefs.current[focusDay]?.focus?.(); } });
   const moveFocus = (y: number, m: number, d: number) => {
     const n = daysInMonth(y, m);
-    if (y !== view.y || m !== view.m) setView({y, m});
+    goTo(y, m);
     setFocusDay(Math.max(1, Math.min(n, d)));
     pendingFocus.current = true;
   };
@@ -324,7 +339,10 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
           {(() => {
             const t = typed ?? sel.start ?? '';
             const state = inputState(t, !!error);
-            const bad = state === 'invalid';
+            /* Only for typed text: a `value` the parent passes is not judged here. */
+            const blocked = typed === null ? null : blockedReason(typed, isDayDisabled);
+            const bad = state === 'invalid' || !!blocked;
+            const message = blocked && !error ? (typeof blocked === 'string' ? blocked : L.unavailable) : errorText ?? L.invalid;
             return (
               <TextField
                 variant="outlined"
@@ -334,7 +352,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                 keyboardType="numbers-and-punctuation"
                 inputProps={{maxLength: 10}}
                 error={bad}
-                {...(bad ? {errorText: errorText ?? L.invalid} : {})}
+                {...(bad ? {errorText: message} : {})}
                 supporting={L.inputSupporting ?? L.inputPlaceholder}
                 onChangeText={(v: string) => {
                   setTyped(v);
@@ -342,7 +360,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   const nowInvalid = !valid && v.length >= 10;
                   if (shouldNotifyInvalid(wasInvalid.current, nowInvalid)) onInvalid?.(v);
                   wasInvalid.current = nowInvalid;
-                  if (valid || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
+                  if ((valid && !blockedReason(v, isDayDisabled)) || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
                 }}
               />
             );

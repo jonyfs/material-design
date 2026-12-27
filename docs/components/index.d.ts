@@ -1710,6 +1710,8 @@ export interface DatePickerLabels {
   inputPlaceholder: string;
   /** Error under the keyboard field when the text is not a real date. */
   invalid: string;
+  /** Error under the typed-entry field when `isDayDisabled` blocks the date and gives no reason. */
+  unavailable?: string;
   cancel: string;
   confirm: string;
 }
@@ -1724,8 +1726,11 @@ export interface DatePickerProps {
   locale?: string;
   firstDayOfWeek?: number;
   labels?: Partial<DatePickerLabels>;
+  /** Truthy disables the day; a string is the reason. A blocked typed date shows it as the error and does not reach `onChange`. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
   onChange?: (selection: DateSelection) => void;
+  /** The user moved the calendar to another month. `month` is 0 to 11, as the prop. Not called on mount or on prop changes. */
+  onMonthChange?: (year: number, month: number) => void;
   onCancel?: () => void;
   onConfirm?: (selection: DateSelection) => void;
   style?: object;

@@ -22,6 +22,7 @@ const meta = {
     onChange: {action: 'change'},
     onCancel: {action: 'cancel'},
     onConfirm: {action: 'confirm'},
+    onMonthChange: {action: 'month change'},
   },
 } satisfies Meta<typeof DatePicker>;
 
@@ -437,5 +438,94 @@ export const Icons: Story = {
       });
       await expect(icons).toHaveLength(1);
     }
+  },
+};
+
+/**
+ * Typed entry obeys `isDayDisabled`, like the grid: a blocked date shows the reason and `onChange` is not called. Picking
+ * another day in the calendar drops the rejected text.
+ */
+export const InputUnavailable: Story = {
+  args: {mode: 'input', onChange: fn(), onInvalid: fn(), isDayDisabled: (d: string) => (d === '2026-06-20' ? 'Fully booked' : d === '2026-06-21')},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const type = async (text: string) => {
+      const field = c.getByRole('textbox');
+      await userEvent.clear(field);
+      (args.onChange as ReturnType<typeof fn>).mockClear();
+      await userEvent.type(field, text);
+    };
+    await type('2026-06-20');
+    await expect(c.getByText('Fully booked')).toBeInTheDocument();
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await type('2026-06-21');
+    await expect(c.getByText('That date is not available')).toBeInTheDocument();
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(args.onInvalid).not.toHaveBeenCalled();
+    await type('2026-06-22');
+    await expect(c.queryByText('That date is not available')).not.toBeInTheDocument();
+    await expect(args.onChange).toHaveBeenCalledWith({start: '2026-06-22', end: null});
+    await type('2026-06-20');
+    await userEvent.click(c.getByRole('button', {name: 'Switch to calendar'}));
+    await userEvent.click(dayNamed(canvasElement, 'Tuesday, June 23'));
+    await userEvent.click(c.getByRole('button', {name: 'Switch to keyboard entry'}));
+    await expect(c.getByRole('textbox')).toHaveValue('2026-06-23');
+    await expect(c.queryByText('Fully booked')).not.toBeInTheDocument();
+  },
+};
+/** In a range, typing edits the start: a blocked start is refused and the end is kept. */
+export const InputUnavailableRange: Story = {
+  args: {mode: 'input', range: true, value: '2026-06-10', rangeEnd: '2026-06-18', onChange: fn(), isDayDisabled: (d: string) => d === '2026-06-12' && 'Closed for a holiday'},
+  play: async ({canvas, args}) => {
+    const field = canvas.getByRole('textbox');
+    await userEvent.clear(field);
+    (args.onChange as ReturnType<typeof fn>).mockClear();
+    await userEvent.type(field, '2026-06-12');
+    await expect(canvas.getByText('Closed for a holiday')).toBeInTheDocument();
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-06-11');
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: '2026-06-11', end: '2026-06-18'});
+  },
+};
+/**
+ * `onMonthChange(year, month)` reports the month the user moves to (`month` is 0 to 11, as the prop), from the chevrons and
+ * the keyboard. It is silent on mount and when the parent changes the props.
+ */
+export const MonthChange: Story = {
+  args: {value: '2026-12-15', month: 11, onMonthChange: fn()},
+  render: (args) => {
+    const [ym, setYm] = React.useState({year: 2026, month: 11});
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <Button variant="outlined" onPress={() => setYm({year: 2027, month: 4})}>Show May</Button>
+        <DatePicker {...args} year={ym.year} month={ym.month} onMonthChange={(year, month) => { setYm({year, month}); args.onMonthChange?.(year, month); }} />
+      </View>
+    );
+  },
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const last = async (year: number, month: number, title: string) => {
+      await waitFor(() => expect(c.getByText(title)).toBeInTheDocument());
+      await expect(args.onMonthChange).toHaveBeenLastCalledWith(year, month);
+    };
+    await waitFor(() => expect(dayButtons(canvasElement).length).toBe(31));
+    await expect(args.onMonthChange).not.toHaveBeenCalled();
+    await userEvent.click(c.getByRole('button', {name: 'Next month'}));
+    await last(2027, 0, 'January 2027');
+    await userEvent.click(c.getByRole('button', {name: 'Previous month'}));
+    await last(2026, 11, 'December 2026');
+    dayNamed(canvasElement, 'Thursday, December 31').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await last(2027, 0, 'January 2027');
+    await waitFor(() => expect(dayNamed(canvasElement, 'Friday, January 1')).toHaveFocus());
+    await userEvent.keyboard('{PageDown}');
+    await last(2027, 1, 'February 2027');
+    await waitFor(() => expect(dayNamed(canvasElement, 'Monday, February 1')).toHaveFocus());
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(args.onMonthChange).toHaveBeenCalledTimes(4);
+    await userEvent.click(c.getByRole('button', {name: 'Show May'}));
+    await waitFor(() => expect(c.getByText('May 2027')).toBeInTheDocument());
+    await expect(args.onMonthChange).toHaveBeenCalledTimes(4);
   },
 };

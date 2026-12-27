@@ -42,6 +42,28 @@ separate because the two are chosen differently.
 string to also give the reason, which is appended to the day's accessible name. Disabled days are
 drawn at the disabled emphasis and do not respond to presses.
 
+`mode="input"` applies the same rule. A typed date that is blocked shows the reason as the field's error
+(`labels.unavailable` when the function returns a value that is not a string) and `onChange` is not called, so
+the previous selection stays, and OK confirms that one. With `range`, typing edits the start only, so only the
+start is checked. A `value` passed by the parent is not checked. A typed date can fall in any month, so
+`isDayDisabled` has to answer for dates outside the month on screen.
+
+## Loading a month at a time
+
+`onMonthChange(year, month)` is called when the user moves the calendar to another month, with the month
+arrows or the keyboard. `month` is 0 to 11 (January is 0), the same as the `month` prop. It is not called on
+mount, when the parent changes `value`, `month` or `year`, or when a date is typed: load the first month from
+the values you pass in, or from today. If you pass `month` and `year` as state, update both.
+
+```tsx
+<DatePicker
+  year={year}
+  month={month}
+  onMonthChange={(y, m) => { setYear(y); setMonth(m); loadAvailability(y, m); }}
+  isDayDisabled={(d) => full.has(d) && 'fully booked'}
+/>
+```
+
 ## Selection state
 
 A day button reports its state through `accessibilityState` on device and as `aria-pressed` on the
