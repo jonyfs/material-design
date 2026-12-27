@@ -147,6 +147,15 @@ export function withBrandTypescale(theme) {
   return out;
 }
 
+/** True when the family that wins in `style` is one `withBrandTypescale` added, not one the caller wrote. */
+function addedFamilyWins(style) {
+  let added = false;
+  for (const entry of [style].flat(Infinity)) {
+    if (entry && entry.fontFamily !== undefined) added = entry[BRAND_FACE] === entry.fontFamily;
+  }
+  return added;
+}
+
 /**
  * The style list of `VariableHeading`. On device the heading draws in the consumer's brand face. On the web the
  * axes need Roboto Flex, so a `typescale` entry passed as `style`, which carries the brand, must not replace it.
@@ -156,12 +165,13 @@ export function withBrandTypescale(theme) {
  * @param {boolean} args.web
  * @param {object} args.base the component's own style, under everything else
  * @param {{fontFamily?: string, [key: string]: unknown}} args.axisStyle
- * @param {object | undefined} args.style the caller's style prop
- * @param {string | undefined} args.styleFamily the `fontFamily` of `style`, flattened
+ * @param {object | undefined} args.style the caller's style prop. A `fontFamily` written there wins; one that
+ * `withBrandTypescale` added does not on the web. A copy that lost its symbol keys (JSON, `StyleSheet.flatten` of
+ * an array) counts as written.
  */
-export function headingStyles({theme, web, base, axisStyle, style, styleFamily}) {
+export function headingStyles({theme, web, base, axisStyle, style}) {
   const brand = textFace(theme, 'brand', 'native').fontFamily;
   const face = !web && brand ? {fontFamily: brand} : null;
-  const keepAxes = web && brand && styleFamily === brand ? {fontFamily: axisStyle.fontFamily} : null;
+  const keepAxes = web && addedFamilyWins(style) ? {fontFamily: axisStyle.fontFamily} : null;
   return [base, face, axisStyle, style, keepAxes];
 }

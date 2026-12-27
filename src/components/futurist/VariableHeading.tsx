@@ -28,6 +28,7 @@ export interface VariableHeadingProps {
   trigger?: 'press' | 'scroll' | 'none';
   /** Drive the axes yourself. On native only `wght` is honoured. */
   axes?: {wght: number; wdth?: number; slnt?: number};
+  /** On web a `fontFamily` written here wins over Roboto Flex; the brand face on a `typescale` entry does not. A flattened or JSON copy of an entry counts as written. */
   style?: object;
 }
 
@@ -102,7 +103,6 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
         base: [styles.heading, {color: colors.onSurface}],
         axisStyle,
         style,
-        styleFamily: (StyleSheet.flatten(style) as {fontFamily?: string} | undefined)?.fontFamily,
       })}>
       {children}
     </Text>
