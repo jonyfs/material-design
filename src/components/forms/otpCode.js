@@ -1,12 +1,32 @@
-/* A group is digit parts with no Latin letter between them. A code is usually written whole or in two equal halves
-   ("482915", "482 915"), a date is neither at 6 or 8 digits, so the first of those wins. Failing that, the first
-   stretch of whole parts that adds up, so that any other separator still joins. */
+/* A group is digit parts with no Latin letter between them. A code is usually written whole or in parts of one size
+   ("482915", "482 915", "12 34 56"), so the first of those wins. A date such as 25/12/26 is three parts of 2, so three
+   or more parts of 1 or 2 digits count only with nothing but spaces between them, and nothing of that size spaced on
+   either side (a phone number). Failing that, the first stretch of whole parts that adds up, so that any other
+   separator still joins. */
+const spaced = separator => /^\s+$/.test(separator ?? '');
+
+function evenRun(parts, separators, i, length) {
+  const size = parts[i].length;
+  const count = length / size;
+  if (!Number.isInteger(count)) return undefined;
+  const run = parts.slice(i, i + count);
+  if (run.length < count || run.some(part => part.length !== size)) return undefined;
+  if (count > 2 && size < 3) {
+    if (!separators.slice(i, i + count - 1).every(spaced)) return undefined;
+    if (spaced(separators[i - 1]) && parts[i - 1].length === size) return undefined;
+    if (spaced(separators[i + count - 1]) && parts[i + count]?.length === size) return undefined;
+  }
+  return run.join('');
+}
+
 function findRun(raw, length) {
-  const groups = (raw.match(/\d+(?:[^0-9A-Za-z]+\d+)*/g) ?? []).map(group => group.match(/\d+/g));
-  for (const parts of groups) {
+  const found = raw.match(/\d+(?:[^0-9A-Za-z]+\d+)*/g) ?? [];
+  const groups = found.map(group => group.match(/\d+/g));
+  const separators = found.map(group => group.split(/\d+/).slice(1, -1));
+  for (const [g, parts] of groups.entries()) {
     for (let i = 0; i < parts.length; i++) {
-      if (parts[i].length === length) return parts[i];
-      if (parts[i].length * 2 === length && parts[i + 1]?.length === parts[i].length) return parts[i] + parts[i + 1];
+      const run = evenRun(parts, separators[g], i, length);
+      if (run) return run;
     }
   }
   for (const parts of groups) {
@@ -27,9 +47,10 @@ function findRun(raw, length) {
  * never fired.
  *
  * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code a run of exactly `length`
- * digits is looked for (whole parts only). One written whole or in two equal halves wins over one split any other way,
- * so a full date before the code is passed over at 6 and 8 digits; among equals the first wins, because a reference
- * number or a date usually follows the code. A 4-digit code after a date or a year stays ambiguous: the year is a
+ * digits is looked for (whole parts only). One written whole or in parts of one size wins over one split any other way
+ * (three or more parts of 1 or 2 digits must be split by spaces only, unlike a date), so a full date before the code is
+ * passed over at 6 and 8 digits; among equals the first wins, because a reference number or a date usually follows
+ * the code. A 4-digit code after a date or a year stays ambiguous: the year is a
  * run of 4 itself. Without any such run, and for alphanumeric codes (where any word of that length would match), the
  * text is cleaned and cut as above.
  */

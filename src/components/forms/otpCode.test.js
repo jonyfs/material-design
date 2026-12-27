@@ -72,3 +72,19 @@ test('a code split some other way is still found when nothing else looks more li
   assert.equal(cleanCode('12-34-56', 6, false), '123456');
   assert.equal(cleanCode('Your code is 12 34 56', 6, false), '123456');
 });
+test('a code grouped evenly in any group size is not beaten by a later whole number', () => {
+  assert.equal(cleanCode('12 34 56 is your code. Ref 103377', 6, false), '123456');
+  assert.equal(cleanCode('1 2 3 4 5 6 is your code. Ref 103377', 6, false), '123456');
+  assert.equal(cleanCode('12 34 56 78 is your code. Sent 20261225', 8, false), '12345678');
+  assert.equal(cleanCode('123-456-789 is your code. Ref 103377123', 9, false), '123456789');
+});
+test('dates, times and longer spaced numbers still do not beat a whole code', () => {
+  for (const text of [
+    'On 25-12-26 your code is 482915',
+    'On 25.12.26 your code is 482915',
+    'At 10:30:45 your code is 482915',
+    'Call 01 23 45 67 89. Your code is 482915',
+  ]) assert.equal(cleanCode(text, 6, false), '482915', text);
+  assert.equal(cleanCode('25/12/26 14:30 code 12345678', 8, false), '12345678');
+  assert.equal(cleanCode('12-34 is your code. Ref 1033', 4, false), '1234');
+});

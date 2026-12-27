@@ -64,7 +64,7 @@ All notable changes are listed here. The format follows
   - A `Snackbar` mounted already open brings its live region up empty and fills it a frame later on Android and the web,
     so screen readers can announce it. It takes a new `announcement` text, which iOS speaks when the children hold other
     elements than `Text`.
-  - `OTPInput`: a pasted sentence with other digits fills the first run that has the code's length, written whole or in two equal halves before one split any other way, so a full date before a 6 or 8 digit code no longer fills the field. A 4-digit code after a date or a year is still ambiguous.
+  - `OTPInput`: a pasted sentence with other digits fills the first run that has the code's length, written whole or in parts of one size before one split any other way (three or more parts of 1 or 2 digits only when spaced), so a full date before a 6 or 8 digit code no longer fills the field. A 4-digit code after a date or a year is still ambiguous.
   - `Autocomplete` keeps the highlighted row in view when the options change under the same text; `Autocomplete` and
     `Select` scroll their lists correctly inside a CSS `scale` or `zoom`.
   - `Select`: the menu's keys scroll its own list, and the page or a Dialog only as far as keeps the focused option in
