@@ -1361,6 +1361,87 @@ export declare function List(props: ListProps): import('react').JSX.Element;
 /** One list row: leading slot, headline + supporting, trailing slot. Pressable only with onPress. */
 export declare function ListItem(props: ListItemProps): import('react').JSX.Element;
 
+// ---- Crest.d.ts
+/**
+ * The mark of a brand: one of its shapes filled with its seed colour, with a short code on top.
+ *
+ * It sits on the raw seed colour, not on a role of the scheme, so it looks the same outside and inside that brand's
+ * theme: a list of shops or workspaces can be read before any of them is applied. For a person use `Avatar`.
+ *
+ * Decorative by default, because the name of the brand is normally written beside it. Alone, give it an
+ * `accessibilityLabel` and it becomes an image with that name.
+ */
+export interface CrestProps {
+  /** Up to about three characters. */
+  code: string;
+  /** The brand colour, as `#rgb` or `#rrggbb`. The code is black or white, whichever reads better on it. */
+  seed: string;
+  /** `MaterialShape` names that carry the brand. A circle when the list is empty. */
+  shapes: string[];
+  /** Which of `shapes` to draw; wraps around the list. */
+  shapeIndex?: number;
+  size?: number;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** A brand's mark: one of its shapes in its seed colour, with a short code. Decorative unless labelled. */
+export declare function Crest(props: CrestProps): import('react').JSX.Element;
+
+// ---- Hero.d.ts
+/**
+ * The bold opening area of a brand: a tonal container, generated art behind, your content on top.
+ *
+ * The art is shapes, gradients and lines only, no photo and no external file. Its colours are the roles of the theme
+ * around it, so a brand's seed colour reaches it through `ThemeProvider`. `kind` picks the composition and `shapes`
+ * the `MaterialShape`s in it. The art is hidden from assistive tech; color your own content with `onPrimaryContainer`.
+ *
+ * It opens a screen. For the one thing that matters now use `HighlightCard`, for anything else `Card`.
+ */
+export type HeroKind = 'masthead' | 'numerals' | 'monogram' | 'greeting' | 'shelf' | 'collage';
+
+export interface HeroProps {
+  /**
+   * The composition: a striped band (`masthead`), a gradient (`numerals`), double rules (`monogram`), a cluster in one
+   * corner (`greeting`), a grid (`shelf`) or scattered shapes (`collage`).
+   */
+  kind: HeroKind;
+  /** `MaterialShape` names, up to five. A missing one is a circle. */
+  shapes: string[];
+  /** Sits at the bottom of the area. */
+  children?: import('react').ReactNode;
+  minHeight?: number;
+  style?: object;
+}
+
+/** The opening area of a brand: tonal container, generated art behind, content on top. */
+export declare function Hero(props: HeroProps): import('react').JSX.Element;
+
+// ---- LeaderRow.d.ts
+/**
+ * A label, a dotted leader and a trailing value on one line: a price on a menu board, a figure in a summary.
+ *
+ * The leader takes the eye from the name to its value across a wide gap. A long label wraps and the value stays whole
+ * at the end, up to 60% of the row. For a row with an icon, supporting text or a control use `ListItem`.
+ *
+ * Assistive tech reads the row as one item, "label, value". Pressable only with `onPress`; it is then a button with at
+ * least 48dp of height.
+ */
+export interface LeaderRowProps {
+  label: string;
+  /** At the end of the row, in tabular figures. Already formatted: "$24", "45 min". */
+  value: string;
+  onPress?: () => void;
+  /** Replaces what assistive tech says for the row, "label, value". */
+  accessibilityLabel?: string;
+  /** Corner radius of the state layer and focus ring of a pressable row. Default `shape.medium`. */
+  radius?: number;
+  style?: object;
+}
+
+/** Label, dotted leader and trailing value on one line. Pressable only with onPress. */
+export declare function LeaderRow(props: LeaderRowProps): import('react').JSX.Element;
+
 // ---- Skeleton.d.ts
 export interface SkeletonProps {
   variant?: 'text' | 'circle' | 'rect';
@@ -2743,6 +2824,10 @@ interface ThemeProviderProps {
   theme?: string;
   /** Pin the mode. Omit to follow the OS setting via useColorScheme. */
   mode?: 'light' | 'dark';
+  /** Corner radius steps to replace for this subtree, in dp. Not inherited by a nested provider. */
+  shape?: Partial<Record<'none' | 'extraSmall' | 'small' | 'medium' | 'large' | 'largeIncreased' | 'extraLarge' | 'extraLargeIncreased' | 'extraExtraLarge' | 'full', number>>;
+  /** Text styles merged into the named type roles for this subtree. Not inherited by a nested provider. */
+  typescale?: Partial<Record<`${'display' | 'headline' | 'title' | 'body' | 'label'}${'Large' | 'Medium' | 'Small'}${'' | 'Emphasized'}`, Omit<import('react-native').TextStyle, 'fontWeight'> & {fontWeight?: import('react-native').TextStyle['fontWeight'] | (string & {})}>>;
   children?: ReactNode;
 }
 
