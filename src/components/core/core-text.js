@@ -36,3 +36,55 @@ export function moreLabel(n) {
 export function peopleLabel(n) {
   return `${n} ${n === 1 ? 'person' : 'people'}`;
 }
+
+/* The container roles an Avatar can be asked for, each with the on-colour M3 pairs it with. */
+const AVATAR_ON = {
+  primary: 'onPrimary',
+  secondary: 'onSecondary',
+  tertiary: 'onTertiary',
+  error: 'onError',
+  primaryContainer: 'onPrimaryContainer',
+  secondaryContainer: 'onSecondaryContainer',
+  tertiaryContainer: 'onTertiaryContainer',
+  errorContainer: 'onErrorContainer',
+  surfaceContainerHighest: 'onSurfaceVariant',
+};
+
+/** @typedef {keyof typeof AVATAR_ON} AvatarColor */
+export const AVATAR_COLORS = /** @type {AvatarColor[]} */ (Object.keys(AVATAR_ON));
+
+/**
+ * `[background role, text role]` for an Avatar `color`, or undefined when there is none or it is not one of the roles.
+ * @param {string | undefined} color
+ * @returns {[AvatarColor, typeof AVATAR_ON[AvatarColor]] | undefined}
+ */
+export function avatarRoles(color) {
+  if (!color || !Object.hasOwn(AVATAR_ON, color)) return undefined;
+  const role = /** @type {AvatarColor} */ (color);
+  return [role, AVATAR_ON[role]];
+}
+
+/**
+ * How much to scale a box of half size `halfW` x `halfH`, centred on a shape, so that its corners and edge middles
+ * stay inside the outline. Initials that run past the fill are drawn in the on-colour over whatever is behind.
+ * Units are the shape's own (-1 to 1).
+ * @param {number[][]} points
+ * @param {number} halfW
+ * @param {number} halfH
+ * @returns {number}
+ */
+export function contentScale(points, halfW, halfH) {
+  const inside = (/** @type {number} */ x, /** @type {number} */ y) => {
+    let hit = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [ax = 0, ay = 0] = points[i] ?? [];
+      const [bx = 0, by = 0] = points[j] ?? [];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
+    }
+    return hit;
+  };
+  const probes = [[1, 1], [1, 0], [1, -1], [0, 1], [0, -1], [-1, 1], [-1, 0], [-1, -1]];
+  let k = 1;
+  while (k > 0.5 && !probes.every(([x = 0, y = 0]) => inside(x * halfW * k * 0.999, y * halfH * k * 0.999))) k -= 0.02;
+  return k;
+}

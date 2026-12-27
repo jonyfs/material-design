@@ -1439,7 +1439,10 @@ export interface AvatarProps {
   /** Material Symbol shown with no image and no name. */
   icon?: string;
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
-  shape?: 'circle' | 'rounded';
+  /** `circle`, `rounded`, or a `MaterialShape` name. A photo takes a named shape on the web only; on a device it is a circle. */
+  shape?: 'circle' | 'rounded' | (string & {});
+  /** A theme colour role for the face, with its on-colour for the initials or icon. Omitted, it is derived from `name`. */
+  color?: 'primary' | 'secondary' | 'tertiary' | 'error' | 'primaryContainer' | 'secondaryContainer' | 'tertiaryContainer' | 'errorContainer' | 'surfaceContainerHighest';
   status?: 'online' | 'away' | 'busy' | 'offline';
   style?: object;
 }

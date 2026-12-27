@@ -1,8 +1,9 @@
 import React from 'react';
-import {View, Text, Image, StyleSheet} from '../../rn';
+import {View, Text, Image, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from './Icon';
-import {initialsFor, avatarName, peopleLabel, moreLabel} from './core-text.js';
+import {MaterialShape, MATERIAL_SHAPES, shapePoints, type ShapeName} from '../expressive/MaterialShape';
+import {initialsFor, avatarName, peopleLabel, moreLabel, avatarRoles, contentScale, type AvatarColor} from './core-text.js';
 
 /**
  * A person or account, as an image, initials or an icon — in that order of preference.
@@ -11,11 +12,12 @@ import {initialsFor, avatarName, peopleLabel, moreLabel} from './core-text.js';
  * container role, size and font. That is the signature of a missing component: the same job done nine
  * slightly different ways, none of them with a name a screen reader could announce.
  *
- * Colour is DERIVED from the name, not chosen per call. A hash of the name picks one of the three
+ * Colour is DERIVED from the name by default. A hash of the name picks one of the three
  * container roles, so the same person is the same colour on every screen and in every theme, and two
  * neighbours in a list are unlikely to collide. All three pairs are M3 container/on-container roles,
  * which is what keeps the initials at AA in every palette and both modes without a contrast check per
- * avatar.
+ * avatar. `color` replaces the derived pair, for a brand mark that must match its theme; it takes a
+ * role name, never a value, so the text colour is still the role's own on-colour.
  *
  * An image that fails to load falls back to initials rather than to a broken-image box: `onError`
  * flips local state, so a dead URL costs the photo and never the identity.
@@ -27,7 +29,10 @@ export interface AvatarProps {
   /** Material Symbols name, shown when there is no image and no name (an anonymous or system account). */
   icon?: string;
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
-  shape?: 'circle' | 'rounded';
+  /** `circle`, `rounded`, or a `MaterialShape` name. A photo takes a named shape on the web only; on a device it is a circle. */
+  shape?: 'circle' | 'rounded' | ShapeName;
+  /** A theme colour role for the face, with its on-colour for the initials or icon. Omitted, it is derived from `name`. */
+  color?: AvatarColor;
   /** A presence dot pinned to the trailing bottom corner. */
   status?: 'online' | 'away' | 'busy' | 'offline';
   /** The spoken word for `status`, for a translated app ("ocupada"). Without it the status key is read. */
@@ -56,26 +61,48 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'circle', status, statusLabel, accessibilityLabel, style}: AvatarProps) {
+export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'circle', color, status, statusLabel, accessibilityLabel, style}: AvatarProps) {
   const {colors} = useTheme();
   /* The URL that failed, not a boolean: a new `src` is tried on its very first render. A boolean reset in an
      effect drew the old initials for one frame before the new image could load. */
   const [failedSrc, setFailedSrc] = React.useState<string | undefined>(undefined);
   const failed = src != null && failedSrc === src;
   const d = SIZES[size];
-  const [bg, fg] = ROLES[hash(name) % ROLES.length] ?? ROLES_FALLBACK;
-  const radius = shape === 'circle' ? d / 2 : Math.round(d * 0.28);
+  const [bg, fg] = avatarRoles(color) ?? ROLES[hash(name) % ROLES.length] ?? ROLES_FALLBACK;
+  const radius = shape === 'rounded' ? Math.round(d * 0.28) : d / 2;
+  /* A MaterialShape name other than `circle`, which stays a plain rounded View. */
+  const named = shape !== 'circle' && Object.hasOwn(MATERIAL_SHAPES, shape) ? shape : undefined;
   const letters = initialsFor(name);
   const dot = Math.max(8, Math.round(d * 0.28));
   const STATUS = {online: colors.tertiary, away: colors.secondary, busy: colors.error, offline: colors.outline};
 
   let body;
+  const photo = !!src && !failed;
+  /* Narrow shapes (a triangle, a burst) cannot hold the text at full size: it shrinks to stay on the fill. */
+  const fit = React.useMemo(() => {
+    if (!named) return 1;
+    const em = (2 * FONT[size]) / SIZES[size];
+    return letters ? contentScale(shapePoints(named), 0.75 * em, 0.36 * em) : contentScale(shapePoints(named), 0.4, 0.4);
+  }, [named, size, letters]);
   if (src && !failed) {
     body = <Image source={{uri: src}} onError={() => setFailedSrc(src)} style={{width: d, height: d}} accessibilityIgnoresInvertColors />;
   } else if (letters) {
-    body = <Text style={{fontSize: FONT[size], lineHeight: d, fontWeight: '500', color: colors[fg]}}>{letters}</Text>;
+    body = <Text style={{fontSize: FONT[size] * fit, lineHeight: d, fontWeight: '500', color: colors[fg]}}>{letters}</Text>;
   } else {
-    body = <Icon name={icon} size={Math.round(d * 0.6)} color={colors[fg]} />;
+    body = <Icon name={icon} size={Math.round(d * 0.6 * fit)} color={colors[fg]} />;
+  }
+
+  let face = <View style={[styles.face, {width: d, height: d, borderRadius: radius, backgroundColor: colors[bg]}]}>{body}</View>;
+  if (named && !photo) {
+    /* The shape is drawn behind the content, not clipping it, so this works on a device too. */
+    face = (
+      <View style={[styles.face, {width: d, height: d}]}>
+        <MaterialShape name={named} size={d} color={colors[bg]} style={styles.shape} />
+        {body}
+      </View>
+    );
+  } else if (named && Platform.OS === 'web') {
+    face = <MaterialShape name={named} size={d} color={colors[bg]}>{body}</MaterialShape>;
   }
 
   return (
@@ -85,7 +112,7 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || avatarName(name, status, {statusLabel})}
       style={[{width: d, height: d}, style]}>
-      <View style={[styles.face, {width: d, height: d, borderRadius: radius, backgroundColor: colors[bg]}]}>{body}</View>
+      {face}
       {status ? (
         <View
           style={[styles.dot, {
@@ -144,6 +171,7 @@ export function AvatarGroup({people = [], max = 4, size = 's', accessibilityLabe
 
 const styles = StyleSheet.create({
   face: {alignItems: 'center', justifyContent: 'center', overflow: 'hidden'},
+  shape: {position: 'absolute', top: 0, start: 0},
   /* `end`, not `right`: the presence dot sits at the TRAILING corner, which is the left one in RTL. */
   dot: {position: 'absolute', bottom: 0, end: 0},
   group: {flexDirection: 'row', alignItems: 'center'},

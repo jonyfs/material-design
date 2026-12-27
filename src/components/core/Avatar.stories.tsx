@@ -3,6 +3,9 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {Button} from '../buttons/Button';
+import {SHAPE_NAMES} from '../expressive/MaterialShape';
+import {useTheme} from '../../theme/ThemeContext';
+import {AVATAR_COLORS} from './core-text.js';
 import {Avatar, AvatarGroup} from './Avatar';
 
 const photo =
@@ -18,7 +21,8 @@ const meta = {
   args: {name: 'Ada Lovelace', size: 'm', shape: 'circle'},
   argTypes: {
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl']},
-    shape: {control: 'select', options: ['circle', 'rounded']},
+    shape: {control: 'select', options: ['circle', 'rounded', ...SHAPE_NAMES.filter((n) => n !== 'circle')]},
+    color: {control: 'select', options: [undefined, ...AVATAR_COLORS]},
     status: {control: 'select', options: [undefined, 'online', 'away', 'busy', 'offline']},
     statusLabel: {control: 'text'},
     accessibilityLabel: {control: 'text'},
@@ -128,5 +132,59 @@ export const CustomLabels: Story = {
     /* `accessible` is for iOS; on the web it must not make the avatar a tab stop. */
     await expect(busy.hasAttribute('tabindex')).toBe(false);
     await expect(canvasElement.querySelectorAll('[tabindex]:not([tabindex="-1"])')).toHaveLength(0);
+  },
+};
+
+/** `color` replaces the colour derived from the name; the initials take the role's on-colour. */
+function ColorRoleRow() {
+  return (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
+      {AVATAR_COLORS.map((c) => <Avatar key={c} name="Ada Lovelace" color={c} accessibilityLabel={c} />)}
+    </View>
+  );
+}
+
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+let themeColors: ReturnType<typeof useTheme>['colors'];
+export const ColorRoles: Story = {
+  decorators: [(Story) => { themeColors = useTheme().colors; return <Story />; }],
+  render: () => <ColorRoleRow />,
+  play: async ({canvas}) => {
+    for (const [role, on] of [['primary', 'onPrimary'], ['errorContainer', 'onErrorContainer']] as const) {
+      const text = within(await canvas.findByRole('img', {name: role})).getByText('AL');
+      await expect(getComputedStyle(text).color).toBe(rgb(themeColors[on]));
+      await expect(getComputedStyle(text.closest('[role="img"]')!.firstElementChild!).backgroundColor).toBe(rgb(themeColors[role]));
+    }
+  },
+};
+
+/** `shape` takes any MaterialShape name; the initials shrink where the shape is too narrow for them. */
+export const MaterialShapes: Story = {
+  args: {color: 'primary', size: 'xl'},
+  render: (args) => (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
+      {SHAPE_NAMES.map((shape) => <Avatar key={shape} {...args} shape={shape} accessibilityLabel={shape} />)}
+    </View>
+  ),
+  play: async ({canvas}) => {
+    const cookie = await canvas.findByRole('img', {name: 'cookie9'});
+    await expect(cookie.querySelector('svg path')).not.toBeNull();
+    await expect(within(cookie).getByText('AL')).toBeVisible();
+    /* `circle` stays a rounded box, with no drawing. */
+    await expect(canvas.getByRole('img', {name: 'circle'}).querySelector('svg')).toBeNull();
+    const size = (name: string) => parseFloat(getComputedStyle(within(canvas.getByRole('img', {name})).getByText('AL')).fontSize);
+    await expect(size('triangle')).toBeLessThan(size('cookie9'));
+  },
+};
+
+/** On the web a photo is clipped to the named shape. */
+export const PhotoInShape: Story = {
+  args: {src: photo, shape: 'clover4', size: 'xl'},
+  play: async ({canvasElement}) => {
+    const img = await waitFor(() => canvasElement.querySelector('img') ?? Promise.reject(new Error('no image')));
+    let clipped: Element | null = img;
+    while (clipped && getComputedStyle(clipped).clipPath === 'none') clipped = clipped.parentElement;
+    await expect(clipped).not.toBeNull();
   },
 };
