@@ -1130,3 +1130,60 @@ export const ControlledKeepsOutsideFocusAfterSectionSupersede: Story = {
     await expect(c.getByRole('button', {name: 'Link to mail 2'})).toHaveFocus();
   },
 };
+
+/** A section that opens a detail as soon as it mounts, as a list that selects its first row. */
+function AutoOpen() {
+  const nav = useAppNav();
+  React.useEffect(() => { nav.push(mail(7)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Screen label="Sent" />;
+}
+const autoSections: AppSection[] = [mailSections[0], {...sections[1], screen: AutoOpen}];
+
+/** A push made while the shell is mounting a section is still the shell's move: Back returns to what opened it. */
+export const PushOnMountKeepsOpener: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <AppFrame device="tablet"><AppShell name="Mail" sections={autoSections} screens={{mail: MailDetail}} /></AppFrame>,
+  play: async ({canvas}) => {
+    await settleLayout();
+    await userEvent.click(await canvas.findByRole('button', {name: 'Sent'}));
+    await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', {name: 'Back'}));
+    await waitFor(() => expect(canvas.queryByText('Mail 7 screen')).toBeNull());
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Sent'})).toHaveFocus());
+  },
+};
+
+const navHandle: {current: ReturnType<typeof useAppNav> | null} = {current: null};
+function HandleList() {
+  navHandle.current = useAppNav();
+  return <Screen label="Inbox" />;
+}
+const handleSections: AppSection[] = [{...mailSections[0], screen: HandleList}, ...sections.slice(1)];
+
+/** An app that takes the section of a move at once and its route a tick later. */
+function SplitShell() {
+  const [section, setSection] = React.useState('inbox');
+  const [route, setRoute] = React.useState<Route | null>(null);
+  return (
+    <View style={{height: 700, width: 390}}>
+      <Button variant="text" onPress={() => { navHandle.current!.select('sent'); navHandle.current!.push(mail(7)); }}>Open sent mail</Button>
+      <View style={{flex: 1}}>
+        <AppShell name="Mail" sections={handleSections} screens={{mail: MailDetail}} section={section} onSectionChange={setSection}
+          route={route} onRouteChange={(r) => { setTimeout(() => setRoute(r), 50); }} />
+      </View>
+    </View>
+  );
+}
+
+/** The section arriving first is not the answer: the move is still the shell's when its route follows, and takes focus. */
+export const ControlledMoveAnsweredInTwoSteps: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <SplitShell />,
+  play: async ({canvas}) => {
+    await settleLayout();
+    const open = await canvas.findByRole('button', {name: 'Open sent mail'});
+    await userEvent.click(open);
+    await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
+    await waitFor(() => expect(open).not.toHaveFocus());
+  },
+};

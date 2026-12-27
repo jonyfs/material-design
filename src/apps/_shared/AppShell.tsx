@@ -246,7 +246,7 @@ export function AppShell({
 
   // Latest state and screens for the stable callbacks below, and the elements that invoked each pushed route.
   /* `state` is the place as last asked for, `kept` what the shell stores; both restart from the screen on every render. */
-  const props = {state, kept: state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
+  const props = {state, shown: state, kept: state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
   const live = React.useRef(props);
   live.current = props;
 
@@ -261,7 +261,7 @@ export function AppShell({
     const base = now.kept;
     const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
     if (now.routeProp !== undefined) kept.pending = {section: next.section, stack: next.stacks[next.section]!};
-    askedStack.current = {section: next.section, stack: next.stacks[next.section]!};
+    askedStack.current = {section: next.section, stack: next.stacks[next.section]!, from: now.shown.section, before: now.shown.stacks[next.section]!};
     // A second move in the same press starts from what this one asked for.
     now.state = next;
     now.kept = kept;
@@ -273,9 +273,9 @@ export function AppShell({
   };
   const invokers = React.useRef(new Map<string, unknown>());
   const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
-  // The stack the last move in the shell asked for, until the app answers: the section or that section's stack changes.
-  const askedStack = React.useRef<{section: string; stack: Route[]} | null>(null);
-  const shownBefore = React.useRef(state);
+  // The stack the last move in the shell asked for, until the app answers. `from` and `before` are what was shown when it
+  // asked: the section, and the stack of the section asked for.
+  const askedStack = React.useRef<{section: string; stack: Route[]; from: string; before: Route[]} | null>(null);
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
   const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -326,14 +326,17 @@ export function AppShell({
     }
   }, [state.section, depth]);
 
-  // The app has answered the last move once the stack shown changes, by taking it or by going elsewhere. Forgotten after
-  // the effect above has read it, so the same place set by the app later is the app's move. On every render: a replace
-  // changes neither section nor depth.
+  // The app has answered the last move once it shows the place asked for, or something else than it showed then. The
+  // asked section alone is not an answer: its route may follow. Forgotten after the effect above has read it, so the same
+  // place set by the app later is the app's move. Against what was shown at the ask, so a move made by a screen's own
+  // mount effect is not forgotten by the commit that mounted it. On every render: a replace changes no section or depth.
   React.useEffect(() => {
-    const before = shownBefore.current;
-    shownBefore.current = state;
     const last = askedStack.current;
-    if (last && (before.section !== state.section || !samePlaceInStack(before.stacks[last.section]!, state.stacks[last.section]!))) askedStack.current = null;
+    if (!last) return;
+    const stack = state.stacks[last.section]!;
+    const taken = state.section === last.section && samePlaceInStack(last.stack, stack);
+    const elsewhere = (state.section !== last.from && state.section !== last.section) || !samePlaceInStack(last.before, stack);
+    if (taken || elsewhere) askedStack.current = null;
   });
 
   // The layout changed under an open detail: what stood for the detail (the pane's title, or the pushed screen) may have
