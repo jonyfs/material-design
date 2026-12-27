@@ -47,7 +47,7 @@ Do not hand-edit files derived from `tokens/themes.json` (the palette files unde
 
 ## Review loop
 
-Every pull request goes through three Agent Skills installed in `.claude/skills/`:
+Every pull request goes through two Agent Skills installed in `.claude/skills/`:
 
 - `pr-reviewer` reads the diff and publishes a `PASSED` or `BLOCKED` verdict.
 - `pr-fixer` fixes the findings, with a failing test first.
