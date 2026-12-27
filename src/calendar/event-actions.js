@@ -25,15 +25,25 @@ function consumerName(actionName, actions) {
 
 const isMenuKey = (e) => e.key === 'ContextMenu' || (e.key === 'F10' && !!e.shiftKey);
 
+/** The `GroupedMenu` of the events folded into one "+N": a group per event that has actions. `native` items name
+    their event too, since a device's screen reader is not told which group an item is in. */
+function foldGroups(entries, native) {
+  return entries.filter((e) => e.actions.length).map((e) => ({
+    key: e.key,
+    label: e.heading,
+    items: e.actions.map((a) => ({key: a.name, label: native ? `${a.label}, ${e.heading}` : a.label, disabled: !!a.disabled})),
+  }));
+}
+
 /** Where the menu goes, in the calendar's own coordinates: `at` is the event, `box` the calendar. */
-function menuPosition(at, box, rows, rtl) {
+function menuPosition(at, box, rows, rtl, width = WIDTH) {
   const h = Math.min(MAX_H, rows * ROW + PAD);
-  const x = rtl ? at.left + at.width - WIDTH : at.left;
-  const left = Math.max(EDGE, Math.min(x, box.width - WIDTH - EDGE));
+  const x = rtl ? at.left + at.width - width : at.left;
+  const left = Math.max(EDGE, Math.min(x, box.width - width - EDGE));
   const below = at.top + at.height;
   const above = at.top - h;
   const top = below + h <= box.height ? below : above >= 0 ? above : Math.max(EDGE, box.height - h - EDGE);
   return {left, top};
 }
 
-module.exports = {mergeActions, consumerName, isMenuKey, menuPosition};
+module.exports = {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};

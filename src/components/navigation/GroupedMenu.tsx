@@ -6,7 +6,7 @@ import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import {tintIcon} from '../tintIcon';
 import type {PressState} from '../pressState';
-import {spaceKeyHandler} from '../forms/space-key.js';
+import {spaceReleaseHandlers} from '../forms/space-key.js';
 import {nextSelection, itemRole, isChecked, flattenGroups, type MenuSelectionMode} from './menuSelection.js';
 import {useMenuPresence} from './useMenuPresence';
 
@@ -76,6 +76,7 @@ export function GroupedMenu({open = true, groups: liveGroups, onSelectionChange,
   const {mounted, content: groups, motion, surfaceProps} = useMenuPresence(open, onDismiss, liveGroups);
   const flat = flattenGroups(groups);
   const roving = useRovingFocus(flat.length, {orientation: 'vertical', active: flat.findIndex((f) => !f.item.disabled), isDisabled: (i) => !!flat[i]?.item.disabled});
+  const spaceHeld = React.useRef<string | null>(null);
   if (!mounted) return null;
 
   return (
@@ -104,8 +105,9 @@ export function GroupedMenu({open = true, groups: liveGroups, onSelectionChange,
                 else onSelectionChange?.(g.key, nextSelection(mode, selected, it.key));
               };
               const rv = roving(idx);
-              /* react-native-web activates on Space only for role=button, so checkbox and radio items need it added. */
-              const onKeyDown = mode === 'none' ? rv.onKeyDown : (e: {key: string; repeat?: boolean; preventDefault?: () => void}) => { rv.onKeyDown(e); spaceKeyHandler(press)(e); };
+              /* react-native-web activates on Space only for role=button, so every menu item role needs it added. */
+              const space = spaceReleaseHandlers(press, spaceHeld, `${g.key}\n${it.key}`);
+              const onKeyDown = (e: {key: string; repeat?: boolean; preventDefault: () => void}) => { rv.onKeyDown(e); space.onKeyDown(e); };
               /* Disabled follows the M3 tones (#210): content onSurface at 38% and a checked item's container onSurface at
                  12%, as sibling layers, so neither multiplies the other and the row itself is not faded. */
               const ink = it.disabled ? colors.onSurface : checked ? colors.onSecondaryContainer : colors.onSurface;
@@ -115,7 +117,7 @@ export function GroupedMenu({open = true, groups: liveGroups, onSelectionChange,
                   key={it.key}
                   {...rv}
                   {...(open ? {} : {tabIndex: -1 as const})}
-                  {...webProps({onKeyDown})}
+                  {...webProps({onKeyDown, onKeyUp: space.onKeyUp})}
                   {...webProps({role: itemRole(mode), 'aria-checked': checked, 'aria-disabled': it.disabled || undefined})}
                   onPress={press}
                   disabled={open && !!it.disabled}

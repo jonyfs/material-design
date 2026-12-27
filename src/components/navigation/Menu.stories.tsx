@@ -369,3 +369,14 @@ export const FirstItemDisabled: Story = {
     await waitFor(() => expect(within(canvasElement).getByRole('menuitem', {name: 'Share'})).toHaveFocus());
   },
 };
+
+/** Space chooses the focused item, as Enter does (react-native-web presses only `role="button"` on Space). */
+export const SpaceChooses: Story = {
+  args: {onSelect: fn(), options: [{key: 'edit', label: 'Edit'}, {key: 'share', label: 'Share'}]},
+  play: async ({canvasElement, args}) => {
+    within(canvasElement).getByRole('menuitem', {name: 'Edit'}).focus();
+    await userEvent.keyboard(' ');
+    await expect(args.onSelect).toHaveBeenCalledTimes(1);
+    await expect(args.onSelect).toHaveBeenCalledWith('edit');
+  },
+};

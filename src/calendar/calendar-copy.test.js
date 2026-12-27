@@ -102,3 +102,15 @@ test('moreLabel: the 72dp threshold grows with the font scale, since the label g
   assert.strictEqual(moreLabel(60, 3, more, 0.8), '+3');
   assert.strictEqual(moreLabel(100, 3, more, NaN), '+3 more');
 });
+
+test('an app that names only dayView names the list and date-only presses with it too', () => {
+  const {mergeLabels, fillDayNames} = require('./calendar-copy.js');
+  const base = {dayView: (d) => `Open ${d}`, dayList: (d) => `Show ${d} in the list`, dayGo: (d) => `Go to ${d}`};
+  const mine = (d) => `Abrir ${d}`;
+  const go = (d) => `Ir ${d}`;
+  const out = fillDayNames(mergeLabels(base, {dayView: mine, dayGo: go}), base);
+  assert.equal(out.dayList, mine);
+  assert.equal(out.dayGo, go);
+  assert.deepEqual(fillDayNames(mergeLabels(base), base), base);
+  assert.deepEqual(fillDayNames(mergeLabels(base, {dayView: 'Open'}), base), base);
+});

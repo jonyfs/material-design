@@ -86,7 +86,8 @@ This repository runs no ESLint and CI does not check any lint rule. Two React Co
   `navigation/CommandPalette`. Exempt the ones you copy.
 
 The copied files carry `eslint-disable` comments for `react-hooks` rules, so register the plugin where you lint
-them: ESLint reports a directive for a rule it does not know as an error.
+them, in a release that defines `react-hooks/set-state-in-effect` (7.1.1 is the one checked here): ESLint reports a
+directive for a rule it does not know as an error.
 
 ## Checking it
 

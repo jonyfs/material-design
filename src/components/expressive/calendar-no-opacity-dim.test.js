@@ -19,7 +19,7 @@ test('the mini month and past agenda rows dim with onSurfaceVariant', () => {
 
 /* label-content-name-mismatch: the week day header shows the weekday and day number, so its name starts with them. */
 test('the day header name starts with the weekday and day number it shows', () => {
-  assert.match(src, /accessibilityLabel=\{`\$\{fmt\.wd\(k\)\} \$\{fmt\.dnum\(k\)\}, \$\{S\.dayView\(fmt\.full\(k\)\)\}`/);
+  assert.match(src, /accessibilityLabel=\{`\$\{fmt\.wd\(k\)\} \$\{fmt\.dnum\(k\)\}, \$\{dayName\(k\)\}`/);
 });
 
 test('on web the weekday text ends with a zero-width absolute space, so a label check reads "Mon 9"', () => {
