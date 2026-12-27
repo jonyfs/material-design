@@ -142,8 +142,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   /* Typed text lives apart from the selection: only a real date reaches `sel` and `onChange`. Writing
      every keystroke into the selection made "2026-13-40" roll over into the header as "Tue, Feb 9". */
   const [typed, setTyped] = React.useState<string | null>(null);
-  /* The typed date `isDayDisabled` last refused, kept so it can be selected if the answer changes. */
-  const refused = React.useRef<string | null>(null);
+  /* What `isDayDisabled` said when it refused the typed date. Kept until the text, the pick or `value` changes: asking
+     again would drop the error once the date opens up, while the selection still held another one. */
+  const [refused, setRefused] = React.useState<string | true | null>(null);
   const today = React.useMemo(() => new Date(), []);
   const init = civil(value) ?? {y: today.getFullYear(), m: today.getMonth(), d: today.getDate()};
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
@@ -162,10 +163,14 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const endKey = keyOf(civil(rangeEnd));
   React.useEffect(() => {
     if (!mounted.current) return;
-    if (valueKey === sel.start && endKey === sel.end) return;
+    if (valueKey === sel.start && endKey === sel.end) {
+      /* The parent moved to the day already selected: a refused entry still gives way to it. */
+      if (refused) { setTyped(null); setRefused(null); }
+      return;
+    }
     const c = civil(valueKey ?? undefined);
     setSel({start: valueKey, end: endKey});
-    setTyped(null); refused.current = null;
+    setTyped(null); setRefused(null);
     if (c) { setView({y: c.y, m: c.m}); setFocusDay(c.d); }
   }, [valueKey, endKey]);
   React.useEffect(() => {
@@ -206,20 +211,13 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     else if (!sel.start || sel.end) next = {start: key, end: null};
     else next = key < sel.start ? {start: key, end: sel.start} : {start: sel.start, end: key};
     /* A pick replaces whatever was typed, including a rejected date. */
-    setTyped(null); wasInvalid.current = false; refused.current = null;
+    setTyped(null); wasInvalid.current = false; setRefused(null);
     setSel(next); onChange?.(next);
   };
 
-  /* Only for typed text: a `value` the parent passes is not judged here. Asked on every render, so the field follows
-     availability that loads or changes after the typing. */
-  const blocked = typed === null ? null : blockedReason(typed, isDayDisabled);
-  /* A refused date that becomes allowed is what the field shows, so it is selected: otherwise OK would confirm another one. */
-  React.useEffect(() => {
-    if (blocked || !typed || refused.current !== typed) return;
-    refused.current = null;
-    const n = {start: typed, end: sel.end};
-    setSel(n); onChange?.(n);
-  }, [typed, !!blocked]);
+  /* Only for typed text: a `value` the parent passes is not judged here. An accepted date is asked about on every render,
+     so the field says when it becomes blocked. `onChange` follows only what the user does, never a change of answer. */
+  const blocked = refused ?? (typed === null ? null : blockedReason(typed, isDayDisabled));
 
   /* The grid was 28–31 separate tab stops with no arrow keys. Now one roving stop: ←/→ day (mirrored
      under RTL), ↑/↓ week, Home/End week edges, PageUp/PageDown month; crossing a month edge turns the
@@ -375,8 +373,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   const nowInvalid = !valid && v.length >= 10;
                   if (shouldNotifyInvalid(wasInvalid.current, nowInvalid)) onInvalid?.(v);
                   wasInvalid.current = nowInvalid;
-                  refused.current = blockedReason(v, isDayDisabled) ? v : null;
-                  if ((valid && !refused.current) || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
+                  const reason = blockedReason(v, isDayDisabled);
+                  setRefused(reason);
+                  if ((valid && !reason) || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
                 }}
               />
             );

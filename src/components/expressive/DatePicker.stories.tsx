@@ -532,8 +532,8 @@ export const MonthChange: Story = {
   },
 };
 /**
- * Availability that changes after typing. A refused date that becomes allowed is selected, once, so OK confirms the date
- * the field shows. Typing never calls `onMonthChange`.
+ * Availability that changes after typing. A refused date stays refused, with its reason, until the person edits the text,
+ * so `onChange` only follows a user action. Typing never calls `onMonthChange`.
  */
 export const InputAvailabilityLoads: Story = {
   args: {mode: 'input', onChange: fn(), onConfirm: fn(), onMonthChange: fn()},
@@ -547,21 +547,47 @@ export const InputAvailabilityLoads: Story = {
     );
   },
   play: async ({canvas, args}) => {
-    const field = canvas.getByRole('textbox');
     const toggle = canvas.getByRole('button', {name: 'Toggle availability'});
-    await userEvent.clear(field);
-    await userEvent.type(field, '2026-08-20');
+    await userEvent.clear(canvas.getByRole('textbox'));
+    await userEvent.type(canvas.getByRole('textbox'), '2026-08-20');
     await expect(canvas.getByText('Fully booked')).toBeInTheDocument();
     (args.onChange as ReturnType<typeof fn>).mockClear();
+    await userEvent.click(canvas.getByRole('button', {name: 'Switch to calendar'}));
     await userEvent.click(toggle);
-    await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({start: '2026-08-20', end: null}));
-    await expect(canvas.queryByText('Fully booked')).not.toBeInTheDocument();
-    await userEvent.click(toggle);
-    await userEvent.click(toggle);
-    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole('button', {name: 'Switch to keyboard entry'}));
+    await expect(canvas.getByRole('textbox')).toHaveValue('2026-08-20');
+    await expect(canvas.getByText('Fully booked')).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
-    await expect(args.onConfirm).toHaveBeenLastCalledWith({start: '2026-08-20', end: null});
+    await expect(args.onConfirm).toHaveBeenLastCalledWith({start: null, end: null});
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await userEvent.type(canvas.getByRole('textbox'), '{Backspace}0');
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: '2026-08-20', end: null});
+    await expect(canvas.queryByText('Fully booked')).not.toBeInTheDocument();
     await expect(args.onMonthChange).not.toHaveBeenCalled();
+  },
+};
+/** A `value` set by the parent replaces a refused entry, also when it is the day already selected. */
+export const InputValueClearsRefusal: Story = {
+  args: {onChange: fn(), isDayDisabled: (d: string) => d === '2026-06-20' && 'Fully booked'},
+  render: (args) => {
+    const [value, setValue] = React.useState('2026-06-15');
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <Button variant="outlined" onPress={() => setValue('2026-06-23')}>Set June 23</Button>
+        <DatePicker {...args} value={value} />
+      </View>
+    );
+  },
+  play: async ({canvasElement, canvas}) => {
+    await userEvent.click(dayNamed(canvasElement, 'Tuesday, June 23'));
+    await userEvent.click(canvas.getByRole('button', {name: 'Switch to keyboard entry'}));
+    /* Edited in place: clearing the field first would empty the selection, and June 23 has to stay selected. */
+    await userEvent.type(canvas.getByRole('textbox'), '{Backspace}{Backspace}20');
+    await expect(canvas.getByText('Fully booked')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', {name: 'Set June 23'}));
+    await waitFor(() => expect(canvas.getByRole('textbox')).toHaveValue('2026-06-23'));
+    await expect(canvas.queryByText('Fully booked')).not.toBeInTheDocument();
   },
 };
 /** `error` without `errorText` keeps the reason for a blocked date: a real date is never called invalid. */
