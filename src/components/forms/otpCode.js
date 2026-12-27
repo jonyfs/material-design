@@ -1,8 +1,15 @@
-/* A group is digit parts with no Latin letter between them; the code is the first stretch of whole parts that adds up.
-   Any other separator joins, so a code that comes first in the text is found however it is split. */
-function firstRun(raw, length) {
-  for (const group of raw.match(/\d+(?:[^0-9A-Za-z]+\d+)*/g) ?? []) {
-    const parts = group.match(/\d+/g);
+/* A group is digit parts with no Latin letter between them. A code is usually written whole or in two equal halves
+   ("482915", "482 915"), a date is neither at 6 or 8 digits, so the first of those wins. Failing that, the first
+   stretch of whole parts that adds up, so that any other separator still joins. */
+function findRun(raw, length) {
+  const groups = (raw.match(/\d+(?:[^0-9A-Za-z]+\d+)*/g) ?? []).map(group => group.match(/\d+/g));
+  for (const parts of groups) {
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].length === length) return parts[i];
+      if (parts[i].length * 2 === length && parts[i + 1]?.length === parts[i].length) return parts[i] + parts[i + 1];
+    }
+  }
+  for (const parts of groups) {
     for (let from = 0; from < parts.length; from++) {
       let run = '';
       for (let i = from; i < parts.length && run.length < length; i++) run += parts[i];
@@ -19,15 +26,17 @@ function firstRun(raw, length) {
  * text before this runs, so a pasted "123 456" arrived as "123 45" and ended up as 12345 and `onComplete`
  * never fired.
  *
- * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code the first run of exactly
- * `length` digits in the text wins, whether unbroken or split by anything but letters (whole parts only). The first,
- * because a reference number or a date usually follows the code. Without such a run, and for alphanumeric codes (where
- * any word of that length would match), the text is cleaned and cut as above.
+ * A pasted sentence has other digits ("Your 2-step code is 482 915"), so for a digit code a run of exactly `length`
+ * digits is looked for (whole parts only). One written whole or in two equal halves wins over one split any other way,
+ * so a full date before the code is passed over at 6 and 8 digits; among equals the first wins, because a reference
+ * number or a date usually follows the code. A 4-digit code after a date or a year stays ambiguous: the year is a
+ * run of 4 itself. Without any such run, and for alphanumeric codes (where any word of that length would match), the
+ * text is cleaned and cut as above.
  */
 export function cleanCode(text, length, alphanumeric = false) {
   const raw = typeof text === 'string' ? text : '';
   if (alphanumeric) return raw.replace(/[^0-9a-z]/gi, '').toUpperCase().slice(0, length);
-  const run = firstRun(raw, length);
+  const run = findRun(raw, length);
   return (run ?? raw.replace(/\D/g, '')).slice(0, length);
 }
 
