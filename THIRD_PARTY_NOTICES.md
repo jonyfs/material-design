@@ -13,7 +13,6 @@ re-check it when dependencies change.
 | react-native | >=0.88.0 | peer (consumer installs) | MIT |
 | react-native-svg | >=15.0.0 | peer (consumer installs) | MIT |
 | @fontsource-variable/roboto-flex | ^5.3.2 | development only (Storybook fonts) | OFL-1.1 |
-| @joshwooding/vite-plugin-react-docgen-typescript | 0.9.1 | development only | MIT |
 | @storybook/addon-a11y | 11.1.0 | development only | MIT |
 | @storybook/addon-docs | 11.1.0 | development only | MIT |
 | @storybook/addon-mcp | 11.1.0 | development only | MIT |
