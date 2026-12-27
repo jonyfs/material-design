@@ -18,3 +18,5 @@ instead of 16dp, so that the icon fits.
 
 A switch takes effect immediately and has no "apply" step. If the change needs confirming, it is a
 checkbox in a form, not a switch.
+
+At reduced contrast the off icon takes `onSurface` or `inverseSurface`, because the M3 token is close to 1:1 on the thumb there.

@@ -8,7 +8,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {useMotionValue} from '../useMotionValue';
 import {spaceKeyHandler} from './space-key.js';
-import {PRESSED_SIZE, restSizes, THUMB} from './switch-motion.js';
+import {offIconColor, PRESSED_SIZE, restSizes, THUMB} from './switch-motion.js';
 
 /**
  * M3 switch — a 52×32 track with a thumb that grows from 16dp (off) to 24dp (on), and to 28dp while
@@ -81,7 +81,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
      with an on-surface outline when off; on, the fill is already on-surface, so no outline) is drawn at 12% on a
      sibling layer under the thumb; RN has no colour-mix(), and
      fading the track itself would fade the thumb inside it too. The thumb is on-surface at 38% off and opaque
-     surface on; the check icon is on-surface at 38%. The close icon (surfaceContainerHighest) sits inside the
+     surface on; the check icon is on-surface at 38%. The disabled close icon (surfaceContainerHighest) sits inside the
      faded off thumb, so it takes that 38% and none of its own. Nothing fades the root, so the focus ring stays full. */
   const off = disabled ? {track: 'transparent', border: 'transparent', thumb: value ? colors.surface : colors.onSurface} : null;
 
@@ -121,7 +121,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
         <Animated.View testID="switch-thumb" style={[styles.thumb, {borderRadius: shape.full, backgroundColor: off ? off.thumb : thumbColor, opacity: off && !value ? state.disabledContent : 1, ...(rtl ? {right: 0} : {left: 0}), transform: [{translateX: rtl ? Animated.multiply(travel, -1) : travel}, {scale: thumbScale}]}]}>
           {icons ? (
             <Animated.View style={[styles.iconScale, {transform: [{scale: iconScale}]}, off && value ? {opacity: state.disabledContent} : null]}>
-              <Icon name={value ? 'check' : 'close'} size={16} color={!value ? colors.surfaceContainerHighest : off ? colors.onSurface : colors.onPrimaryContainer} />
+              <Icon name={value ? 'check' : 'close'} size={16} color={!value ? (off ? colors.surfaceContainerHighest : offIconColor(colors)) : off ? colors.onSurface : colors.onPrimaryContainer} />
             </Animated.View>
           ) : null}
         </Animated.View>
