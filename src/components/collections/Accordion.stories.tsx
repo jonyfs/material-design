@@ -179,46 +179,146 @@ export const PanelFadeReducedMotion: Story = {
   },
 };
 
+/* The Accordion mounts from a button, so its first render happens while the timings are held. */
+function MountedLater({args}: {args: React.ComponentProps<typeof Accordion>}) {
+  const [shown, setShown] = React.useState(false);
+  return (
+    <View>
+      <Button variant="text" onPress={() => setShown(true)}>Show sections</Button>
+      {shown ? <Accordion {...args} defaultOpen={['a']} /> : null}
+    </View>
+  );
+}
+/** A panel open on the first render is just there. */
+export const PanelOpenOnMount: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <MountedLater args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const show = await canvas.findByRole('button', {name: 'Show sections'});
+    const hold = holdTimings(0.5);
+    try {
+      show.click();
+      const shipping = await canvas.findByRole('button', {name: /Shipping/});
+      await expect(look(panelOf(shipping))).toEqual(RESTING);
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
 function OpenedByParent({args}: {args: React.ComponentProps<typeof Accordion>}) {
   const [open, setOpen] = React.useState<string[]>(['a']);
   return (
     <View>
       <Button variant="text" onPress={() => setOpen(['b'])}>Show returns</Button>
+      <Button variant="text" onPress={() => setOpen(['a'])}>Show shipping</Button>
       <Accordion {...args} open={open} onChange={setOpen} />
     </View>
   );
 }
-/** Only the user's own press animates: a panel open at mount, or opened by the parent, is just there. */
-export const PanelOpenWithoutUser: Story = {
+/** A panel the parent opens through `open` fades like one the user opens, also one that was open at mount. */
+export const PanelOpenedByParent: Story = {
   globals: {motion: 'full'},
   render: (args) => <OpenedByParent args={args} />,
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
     const shipping = await canvas.findByRole('button', {name: /Shipping/});
     const returns = canvas.getByRole('button', {name: /Returns/});
-    await step('open on mount', async () => {
-      await expect(look(panelOf(shipping))).toEqual(RESTING);
-    });
     const hold = holdTimings(0.5);
+    const fadesIn = async (head: HTMLElement) => {
+      await waitFor(() => expect(look(panelOf(head))).toEqual({opacity: '0.5', y: -3}));
+      hold.release();
+      await waitFor(() => expect(look(panelOf(head))).toEqual(RESTING));
+    };
     try {
       await step('opened by the parent', async () => {
         canvas.getByRole('button', {name: 'Show returns'}).click();
-        await waitFor(() => expect(panelOf(returns)).not.toBeNull());
-        await expect(look(panelOf(returns))).toEqual(RESTING);
+        await fadesIn(returns);
       });
-      await step('closed by the user, then reopened by the parent', async () => {
-        returns.click(); // close
-        await waitFor(() => expect(panelOf(returns)).toBeNull());
-        returns.click(); // the user opens it: this one fades
-        await waitFor(() => expect(look(panelOf(returns)).opacity).toBe('0.5'));
-        hold.release();
-        shipping.click(); // single open: returns closes
-        await waitFor(() => expect(panelOf(returns)).toBeNull());
-        hold.release();
-        canvas.getByRole('button', {name: 'Show returns'}).click();
-        await waitFor(() => expect(panelOf(returns)).not.toBeNull());
-        await expect(look(panelOf(returns))).toEqual(RESTING);
+      await step('open at mount, closed since, reopened by the parent', async () => {
+        await waitFor(() => expect(panelOf(shipping)).toBeNull());
+        canvas.getByRole('button', {name: 'Show shipping'}).click();
+        await fadesIn(shipping);
       });
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+/** Reduced motion keeps only the fade for a panel the parent opens too. */
+export const PanelOpenedByParentReducedMotion: Story = {
+  globals: {motion: 'reduced'},
+  render: (args) => <OpenedByParent args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const returns = await canvas.findByRole('button', {name: /Returns/});
+    const hold = holdTimings(0.5);
+    try {
+      canvas.getByRole('button', {name: 'Show returns'}).click();
+      await waitFor(() => expect(look(panelOf(returns))).toEqual({opacity: '0.5', y: 0}));
+      hold.release(); // axe reads the text after play: leave it at full opacity
+      await waitFor(() => expect(look(panelOf(returns))).toEqual(RESTING));
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+/* Ignores the presses, then accepts both at once. */
+function AcceptedLater({args}: {args: React.ComponentProps<typeof Accordion>}) {
+  const [open, setOpen] = React.useState<string[]>([]);
+  return (
+    <View>
+      <Button variant="text" onPress={() => setOpen(['a', 'b'])}>Accept</Button>
+      <Accordion {...args} multiple open={open} />
+    </View>
+  );
+}
+/** Two presses accepted together, later: both panels fade. */
+export const PanelsAcceptedLater: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <AcceptedLater args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const shipping = await canvas.findByRole('button', {name: /Shipping/});
+    const returns = canvas.getByRole('button', {name: /Returns/});
+    const hold = holdTimings(0.5);
+    try {
+      shipping.click();
+      returns.click();
+      canvas.getByRole('button', {name: 'Accept'}).click();
+      for (const head of [shipping, returns]) await waitFor(() => expect(look(panelOf(head)).opacity).toBe('0.5'));
+      hold.release();
+      for (const head of [shipping, returns]) await waitFor(() => expect(look(panelOf(head))).toEqual(RESTING));
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+function AddedOpen({args}: {args: React.ComponentProps<typeof Accordion>}) {
+  const [count, setCount] = React.useState(1);
+  return (
+    <View>
+      <Button variant="text" onPress={() => setCount(2)}>Load more</Button>
+      <Accordion {...args} multiple items={items.slice(0, count)} defaultOpen={['b']} />
+    </View>
+  );
+}
+/** An item that arrives already open was never closed, so it does not fade. */
+export const PanelItemAddedOpen: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <AddedOpen args={args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const more = await canvas.findByRole('button', {name: 'Load more'});
+    const hold = holdTimings(0.5);
+    try {
+      more.click();
+      const returns = await canvas.findByRole('button', {name: /Returns/});
+      await expect(look(panelOf(returns))).toEqual(RESTING);
     } finally {
       hold.restore();
     }
