@@ -305,7 +305,10 @@ export function AppShell({
     seen.current = {section: state.section, depth};
     // A refused move never becomes the stack shown, so it counts for nothing later.
     const stack = state.stacks[state.section]!;
-    const asked = !!askedStack.current && askedStack.current.section === state.section && samePlaceInStack(askedStack.current.stack, stack);
+    // As asked for in its section, or its route there ahead of the section.
+    const last = askedStack.current;
+    const asked = !!last && (state.section === last.section ? samePlaceInStack(last.stack, stack)
+      : state.section === last.shown.section && routeProp !== undefined && samePlaceInStack(last.stack.slice(-1), routeProp ? [routeProp] : []));
     if (p.section !== state.section) return;
     // A screen the app opened has no opener here: one kept from a refused push is not it.
     if (!asked && depth > p.depth) invokers.current.delete(`${state.section}:${p.depth}`);
