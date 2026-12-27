@@ -2,7 +2,7 @@ import React from 'react';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {Button} from '../buttons/Button';
 import {View} from '../../rn';
@@ -19,10 +19,11 @@ const meta = {
   title: 'Forms/StaffPicker',
   tags: ['autodocs'],
   component: StaffPicker,
-  args: {staff, selected: null, anyLabel: 'Anyone'},
+  args: {staff, selected: null, anyLabel: 'Anyone', allowAny: true},
   argTypes: {
     selected: {control: 'select', options: [null, ...staff.map((s) => s.id)]},
     lastStaffId: {control: 'select', options: [undefined, ...staff.map((s) => s.id)]},
+    allowAny: {control: 'boolean'},
     anyLabel: {control: 'text'},
     labels: {control: 'object'},
     onSelect: {action: 'select'},
@@ -130,5 +131,65 @@ export const FocusRingOutside: Story = {
     await userEvent.keyboard('{Shift}');
     item.focus();
     await waitFor(() => expect(item.querySelector('[data-focus-ring]')).toHaveAttribute('data-focus-ring', 'outer-visible'));
+  },
+};
+
+const away = (id: string) => staff.map((p) => (p.id === id ? {...p, unavailable: 'On leave'} : p));
+/** `allowAny={false}`: only the staff, for flows where a person has to be picked first. Nothing is checked until one is,
+ *  the tab stop is the first available person, and arrows, Home and End skip whoever is off. */
+export const StaffOnly: Story = {
+  args: {allowAny: false, staff: away('ana'), onSelect: fn()},
+  render: (args) => {
+    const [sel, setSel] = React.useState<string | null>(args.selected ?? null);
+    React.useEffect(() => setSel(args.selected ?? null), [args.selected]);
+    return <StaffPicker {...args} selected={sel} onSelect={(id) => { setSel(id); args.onSelect?.(id); }} />;
+  },
+  play: async ({canvas, args}) => {
+    const radios = canvas.getAllByRole('radio');
+    await expect(radios).toHaveLength(staff.length);
+    await expect(canvas.queryByRole('radio', {name: /Anyone/})).toBeNull();
+    await expect(radios.filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(0);
+    await expect(stopsIn(radios)).toEqual([radios[1]]);
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await userEvent.tab();
+    await expect(radios[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radios[3]).toHaveFocus();
+    await expect(args.onSelect).toHaveBeenLastCalledWith('diego');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radios[1]).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(radios[3]).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect(radios[1]).toHaveFocus();
+    await expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+    await expect(args.onSelect).not.toHaveBeenCalledWith(null);
+  },
+};
+/** Without "Anyone", the tab stop is the selected person. */
+export const StaffOnlySelected: Story = {
+  args: {allowAny: false, selected: 'diego'},
+  play: async ({canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    await expect(radios[3]).toHaveAttribute('aria-checked', 'true');
+    await expect(stopsIn(radios)).toEqual([radios[3]]);
+  },
+};
+/** A chosen person who is off cannot be the tab stop: it goes to the first available one. */
+export const StaffOnlyUnavailableChoice: Story = {
+  args: {allowAny: false, staff: away('ana'), selected: 'carla'},
+  play: async ({canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    await expect(stopsIn(radios)).toEqual([radios[1]]);
+  },
+};
+/** Everyone is off and there is no "Anyone": nothing is checked and the group has no tab stop, so tell the user why nearby. */
+export const StaffOnlyAllUnavailable: Story = {
+  args: {allowAny: false, staff: staff.slice(0, 3).map((p) => ({...p, unavailable: 'Off today'}))},
+  play: async ({canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    await expect(radios).toHaveLength(3);
+    await expect(stopsIn(radios)).toEqual([]);
+    for (const r of radios) await expect(r).toHaveAttribute('aria-checked', 'false');
   },
 };

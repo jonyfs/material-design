@@ -18,6 +18,9 @@ import type {PressState} from '../pressState';
  *
  * A professional who is off today stays visible and disabled with the reason, for the same reason
  * closed days stay in `WeekStrip`.
+ *
+ * `allowAny={false}` drops "Anyone" for flows where the choice of person comes first (each with their own
+ * services or prices). Nobody is picked on the user's behalf.
  */
 export interface StaffMember { id: string; name: string; src?: string; role?: string; unavailable?: string; }
 export interface StaffPickerProps {
@@ -26,20 +29,24 @@ export interface StaffPickerProps {
   selected?: string | null;
   onSelect?: (id: string | null) => void;
   lastStaffId?: string;
+  /** Offer "Anyone" as the first choice. With `false`, `selected={null}` means nobody is picked yet. Default `true`. */
+  allowAny?: boolean;
   anyLabel?: string;
   /** Overrides for the built-in copy, for non-English apps. */
   labels?: {firstFree?: string; yourLast?: string};
   style?: object;
 }
 
-export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId, anyLabel = 'Anyone', labels = {}, style}: StaffPickerProps) {
+export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId, allowAny = true, anyLabel = 'Anyone', labels = {}, style}: StaffPickerProps) {
   const L = {firstFree: 'First free', yourLast: 'Your last', ...labels};
   const {colors, typescale, shape, state} = useTheme();
-  const ids = [null, ...staff.map((p) => p.id)];
-  const isOff = (i: number) => i > 0 && !!staff[i - 1]?.unavailable;
+  const people = staff.map((p) => p.id);
+  const ids = allowAny ? [null, ...people] : people;
+  const isOff = (i: number) => !!staff[i - (allowAny ? 1 : 0)]?.unavailable;
   const chosen = ids.indexOf(selected);
-  /* ARIA radio group: one tab stop (the selected radio, or "anyone" when that person is off), arrows move focus and select. */
-  const roving = useRovingFocus(ids.length, {active: chosen < 0 || isOff(chosen) ? 0 : chosen, isDisabled: isOff, onMove: (i) => onSelect?.(ids[i] ?? null)});
+  /* ARIA radio group: one tab stop (the selected radio, or else the first available one), arrows move focus and select.
+     With everyone off and no "anyone", every item is disabled, so the group has no tab stop. */
+  const roving = useRovingFocus(ids.length, {active: chosen < 0 || isOff(chosen) ? ids.findIndex((_, i) => !isOff(i)) : chosen, isDisabled: isOff, onMove: (i) => onSelect?.(ids[i] ?? null)});
   const item = (id: string | null, name: string, node: React.ReactNode, sub: string | undefined, disabled: boolean) => {
     const on = selected === id;
     const idx = ids.indexOf(id);
@@ -74,9 +81,9 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
   };
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={style} contentContainerStyle={styles.row}>
-      {item(null, anyLabel,
+      {allowAny ? item(null, anyLabel,
         <View style={[styles.any, {backgroundColor: colors.secondaryContainer}]}><Icon name="groups" size={28} color={colors.onSecondaryContainer} /></View>,
-        L.firstFree, false)}
+        L.firstFree, false) : null}
       {staff.map((p) => item(p.id, p.name.split(' ')[0] ?? '', <Avatar name={p.name} src={p.src} size="l" />,
         p.unavailable || (p.id === lastStaffId ? L.yourLast : p.role), !!p.unavailable))}
     </ScrollView>
