@@ -25,3 +25,5 @@ want to truncate it, the right component is rich.
 
 `placement` is a hint, not a guarantee: on a real screen the tooltip flips when it would leave the
 viewport, which is why the specimen shows both and the prop takes the preferred side.
+
+`accessibilityLabel` names the rich tooltip's dialog. It defaults to `subhead`; pass one when there is no subhead.
