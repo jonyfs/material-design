@@ -42,6 +42,7 @@ All notable changes are listed here. The format follows
 - `AppShell`: the tablet rail's navigation landmark is named after the app, as the phone bar is (#353).
 - `Autocomplete`: when new options arrive under the same text, the highlight follows its option, or goes if the option is gone, so Enter no longer chooses another one (#359).
 - `Calendar`: on the web, when a day or "+N" press changes the view, focus no longer falls to the page. In the list it goes to the first event of that day; otherwise to Today (#353).
+- Barber Suite (#471): the commission lists in Money and the Reviews page take keyboard focus when they overflow, so they can be scrolled without a pointer. The booking wizard reads the waitlist state from a flag instead of the English sentence it shows.
 - `Calendar`: a "+N" button is named for what it does: it says it shows the day in the list when that is what opens, and "Go to" when it only moves the date. New `strings` keys `dayList` and `dayGo` (#353).
 - Calendar (#450): in the month view, the actions of events folded into "+N" can be reached: Shift+F10, the Menu key or a right click on the day on the web, and an "Event actions" custom action on a device, open a menu grouped by event. Pressing the day is unchanged.
 - Calendar (#450): where pressing a time grid "+N" opens no other view (`views={['week']}`), the actions of its folded events can be reached the same ways, in the same menu. A chip that opens a day or the list is unchanged.

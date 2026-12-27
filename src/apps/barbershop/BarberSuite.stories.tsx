@@ -196,6 +196,10 @@ export const OwnerTeamInviteSample: Story = desktop.OwnerTeamInviteSample;
 
 export const OwnerMoneyEstimates: Story = desktop.OwnerMoneyEstimates;
 
+export const OwnerMoneyKeyboardScroll: Story = desktop.OwnerMoneyKeyboardScroll;
+
+export const OwnerReviewsKeyboardScroll: Story = desktop.OwnerReviewsKeyboardScroll;
+
 /** Money on a desktop in dark mode: the settled totals and the per-barber estimates are visible. */
 export const OwnerMoneyDesktopDark: Story = {
   args: {persona: 'owner', device: 'desktop'},
