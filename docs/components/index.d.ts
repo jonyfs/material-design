@@ -2226,7 +2226,8 @@ export interface RangeSliderProps { value: [number, number]; onChange?: (v: [num
 export declare function RangeSlider(props: RangeSliderProps): import('react').JSX.Element;
 
 // ---- Rating.d.ts
-export interface RatingProps { value?: number; max?: number; onChange?: (v: number) => void; /** Display only: renders halves, not focusable. Default when no onChange. */ readOnly?: boolean; size?: number; /** Review count shown beside a display. */ count?: number; label?: string; style?: object; }
+export interface RatingProps { value?: number; max?: number; onChange?: (v: number) => void; /** Display only: renders halves, not focusable. Default when no onChange. */ readOnly?: boolean; size?: number; /** Review count shown beside a display. */ count?: number; /** What is rated. Names the radio group ("Rating" by default) and comes before the score of a display. */ label?: string; /** The built-in sentences; each defaults to English. */ labels?: RatingLabels; /** BCP 47 tag for the score, spoken and visible. Without it the decimal separator is a point. */ locale?: string; style?: object; }
+export interface RatingLabels { /** A display's score; `value` is already formatted, with at most one decimal. */ value?: (value: string, max: number, count?: number) => string; /** Each star of an interactive rating. */ star?: (n: number, max: number) => string; }
 /** A score out of N — interactive radio group, or a read-only display with halves. */
 export declare function Rating(props: RatingProps): import('react').JSX.Element;
 

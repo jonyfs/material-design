@@ -31,7 +31,7 @@ const ReviewRow = React.memo(function ReviewRow({r}: {r: Row}) {
     <View style={{paddingVertical: 12, gap: 4}}>
       <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
         <Text style={[typescale.titleSmall, {color: colors.onSurface, flexShrink: 1}]}>{String(r.publicName)}</Text>
-        <Rating value={Number(r.rating)} readOnly size={18} label={`${r.rating} out of 5`} />
+        <Rating value={Number(r.rating)} readOnly size={18} />
       </View>
       {r.comment ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{String(r.comment)}</Text> : null}
     </View>
@@ -56,7 +56,7 @@ export function ShopPage({route}: {route: Route}) {
         <Text accessibilityRole="header" style={[typescale.headlineMedium, {color: colors.onPrimaryContainer}]}>{id.name}</Text>
         <Text style={[typescale.bodyLarge, {color: colors.onPrimaryContainer}]}>{`${id.tagline}. ${id.city}.`}</Text>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Rating value={Math.round(avg)} readOnly size={20} label={`Average ${avg.toFixed(1)} out of 5`} />
+          <Rating value={Math.round(avg)} readOnly size={20} labels={{value: () => `Average ${avg.toFixed(1)} out of 5`}} />
           <Text style={[typescale.labelLarge, {color: colors.onPrimaryContainer}]}>{`${avg.toFixed(1)} from ${reviews.length} reviews`}</Text>
         </View>
       </Hero>

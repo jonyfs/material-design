@@ -55,7 +55,7 @@ export function Shop() {
                   </View>
                 </Pressable>
                 <View style={{paddingHorizontal: 12, paddingBottom: 12, gap: 8}}>
-                  <Rating value={p.rating} readOnly size={16} label={`${p.rating} out of 5`} />
+                  <Rating value={p.rating} readOnly size={16} />
                   <Button variant="tonal" size="m" accessibilityLabel={`Add ${p.name}`} onPress={() => set(addToCart(s, p.id))}>Add</Button>
                 </View>
               </Card>
@@ -100,7 +100,7 @@ export function ProductDetail({route}: {route: Route}) {
       <SectionTitle>{p.name}</SectionTitle>
       <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{p.blurb} For {p.pet.toLowerCase()}s.</Text>
       <Text style={[typescale.headlineSmall, {color: colors.onSurface}]}>{money(p.price)}</Text>
-      <Rating value={p.rating} readOnly label={`${p.rating} out of 5`} />
+      <Rating value={p.rating} readOnly />
       <Button variant="filled" size="m" icon={<Icon name="add_shopping_cart" />} onPress={() => set(addToCart(s, p.id))}>Add to cart</Button>
       <Toast />
     </ScreenScroll>

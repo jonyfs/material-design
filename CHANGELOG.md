@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `Rating` (#485): `labels` replaces the English screen reader sentences and `locale` formats the score. A read-only `Rating` now announces its `label` before the score, so a `label` that already contained the score should drop it. Default text is unchanged. Not device-verified.
 - `AppShell` (#454, #459): `labels` renames the back button, the pane's close button and the badges. `section`/`onSectionChange` and `route`/`onRouteChange`, with `defaultSection` and `defaultRoute`, let an app keep the place, for example in the URL. One section is now allowed and draws no navigation.
 - `SectionTitle` (#466): `level` sets the heading level on the web.
 - `NavigationSuite` and `NavigationDrawer` (#353): `accessibilityLabel` names the navigation landmark.

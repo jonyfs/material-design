@@ -25,7 +25,7 @@ function PlaceCard({p, onOpen}: {p: Place; onOpen: () => void}) {
         </View>
       </Pressable>
       <View style={{paddingHorizontal: 12, paddingBottom: 12}}>
-        <Rating value={p.rating} readOnly size={16} count={p.reviews} label={`${p.rating} out of 5`} />
+        <Rating value={p.rating} readOnly size={16} count={p.reviews} />
       </View>
     </Card>
   );

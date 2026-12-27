@@ -49,7 +49,7 @@ export function Recipes() {
                   <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{r.minutes} min · serves {r.servings}</Text>
                 </View>
               </Pressable>
-              <View style={{paddingHorizontal: 12, paddingBottom: 12}}><Rating value={s.ratings[r.id] ?? r.rating} readOnly size={16} label={`${s.ratings[r.id] ?? r.rating} out of 5`} /></View>
+              <View style={{paddingHorizontal: 12, paddingBottom: 12}}><Rating value={s.ratings[r.id] ?? r.rating} readOnly size={16} /></View>
             </Card>
           ))}
         </Grid>
