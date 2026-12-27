@@ -167,6 +167,28 @@ export const StretchesPastTheActions: Story = {
   },
 };
 
+/** A row caught while it settles is dragged from where it is, not from where it was heading. */
+export const CaughtMidSpring: Story = {
+  globals: {motion: 'full'},
+  play: async ({canvas}) => {
+    const text = await canvas.findByText('Swipe this row to reveal actions');
+    const left = () => text.getBoundingClientRect().left;
+    const rest = left();
+    const probe = holdSprings(Animated, 0.5);
+    try {
+      /* Flicked open (the claim is at 10px, so the row follows 20) and held half way to -72. */
+      drag(text, [-10, -20, -30]).release();
+      await waitFor(() => expect(rest - left()).toBeCloseTo(46));
+      const {release} = drag(text, [10, 20]); // 10px back after the claim
+      await waitFor(() => expect(rest - left()).toBeCloseTo(36));
+      probe.at(1);
+      release();
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
 /** Reduced motion: a flick still decides, and the row is at its end with no spring. */
 export const FlickUnderReducedMotion: Story = {
   globals: {motion: 'reduced'},

@@ -18,7 +18,7 @@ import {actionFit, swipeResponder} from './swipeCore';
  * "More" button when `showMore` is set. The swipe is an accelerator, not the interface.
  *
  * Let go, the row settles by the flick's direction, or by distance when the finger was slow, on the theme's spring
- * from the finger's speed. Dragged past the actions it stretches a little. Under reduced motion it still follows
+ * from the finger's speed. Caught on the way, it is dragged from where it is. Dragged past the actions it stretches a little. Under reduced motion it still follows
  * the finger and settles at once.
  *
  * The row is at least 48dp tall, an action's touch target, and in rows too short for two label lines (under 56dp at
@@ -60,7 +60,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
     setOpen(to !== 0);
   };
   const pan = React.useMemo(() => PanResponder.create(
-    swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), snap}),
+    swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), stop: (at) => x.stopAnimation(at), snap}),
   ), [open, reveal, rtl, reduced, spring]);
   const underRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const moreRef = React.useRef<React.ComponentRef<typeof View>>(null);
