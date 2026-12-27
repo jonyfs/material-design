@@ -266,3 +266,12 @@ export const PressDropsHoverLift: Story = {
     await userEvent.unhover(card);
   },
 };
+
+/** An `accessibilityRole` handed through untyped props (not in `CardProps`) wins over the named card's group role. */
+export const StaticKeepsUntypedRole: Story = {
+  args: {accessibilityLabel: 'Weekly summary', ...({accessibilityRole: 'summary'} as object)},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('region', {name: 'Weekly summary'})).toBeVisible();
+    await expect(canvas.queryByRole('group')).not.toBeInTheDocument();
+  },
+};

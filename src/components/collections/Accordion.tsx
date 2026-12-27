@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, Pressable, Animated, StyleSheet, Easing, Platform, useReducedMotion} from '../../rn';
 import {moveTo} from '../../reducedMotion';
+import {overlayTravel} from '../overlayDurations.js';
 import {easing} from '../../theme/easing.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
@@ -23,8 +24,10 @@ import {Icon} from '../core/Icon';
  * collapsed, button" and can open it without guessing.
  *
  * The chevron rotates; the panel does not animate its height. Animating height means measuring content
- * first, which in RN costs an extra layout pass per open and stutters on long panels. The chevron alone
- * carries the state change, which is all the eye needs to connect header and panel.
+ * first, which in RN costs an extra layout pass per open and stutters on long panels.
+ *
+ * A panel the user opens fades in while it comes down 6dp; one that is open at mount, or opened through `open`
+ * alone, is just there. Reduced motion keeps the fade and drops the movement.
  */
 export interface AccordionItem { key: string; title: string; supporting?: string; content: React.ReactNode; disabled?: boolean; }
 export interface AccordionProps {
@@ -40,6 +43,27 @@ export interface AccordionProps {
 
 let uid = 0;
 const TURN = easing('standard', Easing);
+const ENTER = easing('standardDecelerate', Easing);
+/* react-native-web has no native driver: it warns and falls back to JS. */
+const native = Platform.OS !== 'web';
+
+type PanelProps = React.ComponentProps<typeof View> & {itemKey: string; asked: React.MutableRefObject<string | null>};
+
+/** The open panel. It animates only when mounted by the user's own press, which `asked` records. */
+function Panel({itemKey, asked, style, ...props}: PanelProps) {
+  const {motion} = useTheme();
+  const reduced = useReducedMotion();
+  const [fades] = React.useState(() => asked.current === itemKey);
+  const v = React.useRef(new Animated.Value(fades ? 0 : 1)).current;
+  React.useEffect(() => {
+    if (!fades) return;
+    asked.current = null;
+    Animated.timing(v, {toValue: 1, duration: motion.duration.short3, easing: ENTER, useNativeDriver: native}).start();
+    return () => v.stopAnimation();
+  }, []);
+  const translateY = v.interpolate({inputRange: [0, 1], outputRange: [overlayTravel(-6, reduced), 0]});
+  return <Animated.View {...props} style={[style, {opacity: v, transform: [{translateY}]}]} />;
+}
 
 function Chevron({open, color, faded}: {open: boolean; color: string; faded: boolean}) {
   const {motion, state} = useTheme();
@@ -58,8 +82,10 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
   const id = React.useMemo(() => 'acc' + ++uid, []);
   const [own, setOwn] = React.useState(defaultOpen);
   const current = open ?? own;
+  const asked = React.useRef<string | null>(null);
   const toggle = (k: string) => {
     const isOpen = current.includes(k);
+    asked.current = isOpen ? null : k;
     const next = isOpen ? current.filter((x) => x !== k) : multiple ? [...current, k] : [k];
     if (open === undefined) setOwn(next);
     onChange?.(next);
@@ -98,11 +124,11 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
               </>)}
             </Pressable>
             {on ? (
-              <View nativeID={pid} role="region" aria-labelledby={hid} style={styles.panel}>
+              <Panel itemKey={it.key} asked={asked} nativeID={pid} role="region" aria-labelledby={hid} style={styles.panel}>
                 {typeof it.content === 'string'
                   ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{it.content}</Text>
                   : it.content}
-              </View>
+              </Panel>
             ) : null}
           </View>
         );

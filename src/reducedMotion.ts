@@ -13,11 +13,20 @@ export type MediaHost = {
   };
 };
 
-/** `forced` is `globalThis.__mdReducedMotion`: when set it wins either way. */
-export function readReduced(host: MediaHost | undefined, forced?: unknown): boolean {
+/** The slice of React Native's `AccessibilityInfo` the store reads. */
+export type A11yHost = {
+  isReduceMotionEnabled?: () => Promise<boolean>;
+  addEventListener?: (t: 'reduceMotionChanged', f: (on: boolean) => void) => {remove?: () => void} | undefined;
+};
+
+/**
+ * `forced` is `globalThis.__mdReducedMotion`: when set it wins either way. `fallback` answers for a host without
+ * `matchMedia`.
+ */
+export function readReduced(host: MediaHost | undefined, forced?: unknown, fallback = false): boolean {
   if (forced != null) return !!forced;
   if (host && typeof host.matchMedia === 'function') return host.matchMedia(REDUCED_QUERY).matches;
-  return false;
+  return fallback;
 }
 
 /** Subscribes to live changes of the media query. Returns null when the host has no `matchMedia`. */
@@ -26,6 +35,43 @@ export function subscribeReduced(host: MediaHost | undefined, onChange: () => vo
   const mq = host.matchMedia(REDUCED_QUERY);
   mq.addEventListener('change', onChange);
   return () => mq.removeEventListener('change', onChange);
+}
+
+/**
+ * The preference as a `useSyncExternalStore` store. On the web it is the media query. Without `matchMedia`
+ * (device) `AccessibilityInfo` answers asynchronously, so the last answer is kept for `getSnapshot`; every
+ * subscription asks again, and a change event beats an answer that arrives after it.
+ */
+export function createReducedStore(
+  host: () => MediaHost | undefined,
+  forced: () => unknown,
+  info: () => A11yHost | undefined,
+) {
+  let device = false;
+  return {
+    getSnapshot: (): boolean => readReduced(host(), forced(), device),
+    subscribe(onChange: () => void): () => void {
+      const off = subscribeReduced(host(), onChange);
+      if (off) return off;
+      let stale = false;
+      const answer = (on: boolean) => {
+        device = on;
+        onChange();
+      };
+      const sub = info()?.addEventListener?.('reduceMotionChanged', (on) => {
+        stale = true;
+        answer(on);
+      });
+      info()?.isReduceMotionEnabled?.().then(
+        (on) => { if (!stale) answer(on); },
+        () => {},
+      );
+      return () => {
+        stale = true;
+        sub?.remove?.();
+      };
+    },
+  };
 }
 
 /**

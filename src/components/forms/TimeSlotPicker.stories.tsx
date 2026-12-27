@@ -6,7 +6,10 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {contrastRatio} from '../stateLayer-core.js';
 import {FALLBACK_THEME} from '../../theme/ThemeContext';
-import {TimeSlotPicker} from './TimeSlotPicker';
+import {TimeSlotPicker, type TimeSlotPickerProps} from './TimeSlotPicker';
+import {Text, View} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
+import {Button} from '../buttons/Button';
 
 const slots = ['09:00', '09:30', '10:00', '10:30', '11:30', '13:00', '14:30', '15:00', '17:30', '18:00', '19:30'].map((t, i) => ({
   start: '2030-01-15T' + t + ':00Z',
@@ -18,11 +21,11 @@ const meta = {
   tags: ['autodocs'],
   component: TimeSlotPicker,
   args: {slots, timeZone: 'UTC', locale: 'en-GB'},
-  argTypes: {timeZone: {control: 'select', options: ['UTC', 'America/Sao_Paulo', 'America/New_York']}, locale: {control: 'select', options: ['en-GB', 'en-US', 'pt-BR']}},
+  argTypes: {selectionMode: {control: 'inline-radio', options: ['follow', 'manual']}, timeZone: {control: 'select', options: ['UTC', 'America/Sao_Paulo', 'America/New_York']}, locale: {control: 'select', options: ['en-GB', 'en-US', 'pt-BR']}},
   render: (args) => {
     const [sel, setSel] = React.useState<string | undefined>(args.selected);
     React.useEffect(() => setSel(args.selected), [args.selected]);
-    return <TimeSlotPicker {...args} selected={sel} onSelect={setSel} />;
+    return <TimeSlotPicker {...args} selected={sel} onSelect={(start) => { setSel(start); args.onSelect?.(start); }} />;
   },
 } satisfies Meta<typeof TimeSlotPicker>;
 
@@ -154,5 +157,223 @@ export const OneFreeTime: Story = {
       await expect(free).toHaveFocus();
     }
     await expect(new Set((args.onSelect as ReturnType<typeof fn>).mock.calls.flat())).toEqual(new Set([slots[5]!.start]));
+  },
+};
+
+const at = (t: string) => '2030-01-15T' + t + ':00Z';
+const calls = (f: unknown) => (f as ReturnType<typeof fn>).mock.calls;
+
+function EveningFooter({part}: {part: 'morning' | 'afternoon' | 'evening'}) {
+  const {colors, typescale} = useTheme();
+  return (
+    <View style={{alignItems: 'flex-start', gap: 4}}>
+      <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>The {part} is full.</Text>
+      <Button variant="text">Join the waiting list</Button>
+    </View>
+  );
+}
+/** `renderFooter` draws under a part of the day, inside the one radio group and after its times. */
+export const Footer: Story = {
+  args: {
+    slots: [{start: at('09:00')}, {start: at('10:00')}, {start: at('19:00'), available: false}],
+    renderFooter: (part) => (part === 'evening' ? <EveningFooter part={part} /> : null),
+  },
+  play: async ({canvas, userEvent}) => {
+    await expect(canvas.getAllByRole('radiogroup')).toHaveLength(1);
+    const radios = canvas.getAllByRole('radio');
+    const action = canvas.getByRole('button', {name: 'Join the waiting list'});
+    await expect(canvas.getByRole('radiogroup')).toContainElement(action);
+    await expect(radios.at(-1)!.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvas.getByText('Nothing free').compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(stopsIn(radios)).toHaveLength(1);
+    await userEvent.tab();
+    await expect(radios[0]).toHaveFocus();
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
+  },
+};
+
+const takenSlots = [{start: at('09:00')}, {start: at('10:00'), available: false}, {start: at('11:00')}, {start: at('19:00'), available: false}];
+/** With `onPressTaken` a taken time is a button: reachable by the arrows, pressable, never chosen. A full part of the day shows its times. */
+export const TakenPressable: Story = {
+  args: {slots: takenSlots, selected: at('10:00'), onSelect: fn(), onPressTaken: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    const taken = canvas.getByRole('button', {name: '10:00, taken, notify me'});
+    const late = canvas.getByRole('button', {name: '19:00, taken, notify me'});
+    await expect(taken).not.toHaveAttribute('aria-disabled');
+    await expect(taken).not.toHaveAttribute('aria-checked');
+    await expect(taken).not.toHaveAttribute('disabled');
+    await expect(canvas.getByText('Nothing free')).toBeVisible();
+    const items = [...canvas.getAllByRole('radio'), ...canvas.getAllByRole('button')];
+    await expect(stopsIn(items)).toEqual([canvas.getByRole('radio', {name: '09:00'})]);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(taken).toHaveFocus();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await expect(args.onPressTaken).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    await expect(calls(args.onPressTaken)).toEqual([[at('10:00')]]);
+    await userEvent.keyboard(' ');
+    await expect(calls(args.onPressTaken)).toEqual([[at('10:00')], [at('10:00')]]);
+    await userEvent.click(late);
+    await expect(calls(args.onPressTaken).at(-1)).toEqual([at('19:00')]);
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+/** Every time taken: still one tab stop, a named group and no radio group, since nothing can be chosen. */
+export const AllTakenPressable: Story = {
+  args: {slots: takenSlots.map((s) => ({...s, available: false})), onPressTaken: fn(), labels: {takenAction: 'tell me if it opens', taken: undefined}},
+  play: async ({canvas, userEvent}) => {
+    await expect(canvas.queryByRole('radiogroup')).toBeNull();
+    await expect(canvas.getByRole('group', {name: 'Start time'})).toBeVisible();
+    const buttons = canvas.getAllByRole('button');
+    await expect(buttons).toHaveLength(4);
+    await expect(stopsIn(buttons)).toEqual([buttons[0]]);
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', {name: '09:00, taken, tell me if it opens'})).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect(buttons[3]).toHaveFocus();
+  },
+};
+/** A focused time that becomes taken (the server said no) keeps the focus. */
+export const FocusKeptWhenTaken: Story = {
+  args: {onPressTaken: fn()},
+  render: (args) => {
+    const [gone, setGone] = React.useState<string>();
+    return <TimeSlotPicker {...args} onSelect={setGone} slots={takenSlots.map((s) => (s.start === gone ? {...s, available: false} : s))} />;
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.tab();
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(canvas.getByRole('button', {name: '09:00, taken, notify me'})).toHaveFocus());
+  },
+};
+
+/* Where each time sits inside its picker. */
+const boxes = (group: HTMLElement) => [...group.querySelectorAll('[role="radio"]')].map((r) => {
+  const b = r.getBoundingClientRect(), g = group.getBoundingClientRect();
+  return [b.left - g.left, b.top - g.top, b.width, b.height];
+});
+/** A pending time shows a pulsing bar and says so, without moving anything. Activating a pending time does nothing. */
+export const Pending: Story = {
+  args: {slots: slots.map((s, i) => ({...s, pending: i === 1 || i === 2})), selected: slots[2]!.start, onSelect: fn()},
+  render: (args) => (
+    <View style={{gap: 24}}>
+      <TimeSlotPicker {...args} />
+      <TimeSlotPicker {...args} slots={slots} labels={{group: 'Without pending'}} />
+    </View>
+  ),
+  play: async ({args, canvas, userEvent}) => {
+    const busy = canvas.getByRole('radio', {name: '10:00, pending'});
+    await expect(busy).toHaveAttribute('aria-busy', 'true');
+    await expect(canvas.getByRole('radio', {name: '09:30, pending'})).toHaveAttribute('aria-busy', 'true');
+    await expect(busy.querySelector('[data-testid="pending"]')).not.toBeNull();
+    const [a, b] = canvas.getAllByRole('radiogroup');
+    await expect(boxes(a!)).toEqual(boxes(b!));
+    await userEvent.click(busy);
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole('radio', {name: '09:30, pending'}));
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+/** `selectionMode="manual"`: arrows only move the focus; Space, Enter or a press chooses. */
+export const Manual: Story = {
+  args: {selectionMode: 'manual', onSelect: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.tab();
+    for (const key of ['{ArrowRight}', '{ArrowDown}', '{ArrowLeft}', '{ArrowUp}', '{End}', '{Home}', '{ArrowRight}']) await userEvent.keyboard(key);
+    await expect(canvas.getByRole('radio', {name: '09:30'})).toHaveFocus();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    await expect(calls(args.onSelect)).toEqual([[slots[1]!.start], [slots[2]!.start]]);
+    await expect(canvas.getByRole('radio', {name: '10:00'})).toHaveAttribute('aria-checked', 'true');
+  },
+};
+
+/** Text at 200%, as a device's font setting scales it: the time keeps clear space from the outline. At 100% the time is still 48dp. */
+export const LargeTextClearance: Story = {
+  play: async ({canvas}) => {
+    const slot = canvas.getByRole('radio', {name: '09:00'});
+    const text = canvas.getByText('09:00');
+    await expect(slot.getBoundingClientRect().height).toBe(48);
+    const cs = getComputedStyle(text);
+    const [size, line] = [parseFloat(cs.fontSize), parseFloat(cs.lineHeight)];
+    text.style.fontSize = `${size * 2}px`;
+    text.style.lineHeight = `${line * 2}px`;
+    const b = slot.getBoundingClientRect(), t = text.getBoundingClientRect();
+    await expect(t.top - b.top).toBeGreaterThanOrEqual(8);
+    await expect(b.bottom - t.bottom).toBeGreaterThanOrEqual(8);
+  },
+};
+
+/* Lets a play test change the slots without clicking anything, which would move the focus by itself. */
+let refresh: (gone: boolean) => void;
+/** A time that leaves the list and comes back later does not pull the focus from wherever it went. */
+export const FocusNotStolenByRefresh: Story = {
+  args: {onPressTaken: fn()},
+  render: (args) => {
+    const [gone, setGone] = React.useState(false);
+    refresh = setGone;
+    return (
+      <View style={{gap: 16, alignItems: 'flex-start'}}>
+        <TimeSlotPicker {...args} slots={gone ? takenSlots.slice(1) : takenSlots} />
+        <Button variant="text">Elsewhere</Button>
+      </View>
+    );
+  },
+  play: async ({canvas, userEvent}) => {
+    await userEvent.tab();
+    await expect(canvas.getByRole('radio', {name: '09:00'})).toHaveFocus();
+    refresh(true);
+    await waitFor(() => expect(canvas.queryByRole('radio', {name: '09:00'})).toBeNull());
+    const elsewhere = canvas.getByRole('button', {name: 'Elsewhere'});
+    elsewhere.focus();
+    refresh(false);
+    await waitFor(() => expect(canvas.getByRole('radio', {name: '09:00'})).toBeVisible());
+    await expect(elsewhere).toHaveFocus();
+  },
+};
+/** The arrows do not ask again for the chosen time that is still pending. */
+export const PendingOnlyFreeTime: Story = {
+  args: {slots: [{start: at('09:00'), pending: true}, {start: at('10:00'), available: false}], selected: at('09:00'), onSelect: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.tab();
+    for (const key of ['{ArrowRight}', '{ArrowLeft}', '{Home}', '{End}', ' ', '{Enter}']) await userEvent.keyboard(key);
+    await expect(canvas.getByRole('radio', {name: '09:00, pending'})).toHaveFocus();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+/** A pending time that is not chosen yet asks for nothing either, by press, key or arrow. */
+export const PendingNotChosen: Story = {
+  args: {slots: [{start: at('09:00')}, {start: at('10:00'), pending: true}], onSelect: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    const busy = canvas.getByRole('radio', {name: '10:00, pending'});
+    await expect(busy).toHaveFocus();
+    await userEvent.keyboard(' {Enter}');
+    await userEvent.click(busy);
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await expect(busy).toHaveAttribute('aria-checked', 'false');
+  },
+};
+/** A time held for this user may arrive as `available: false`: pending wins, so it is not taken and offers no taken action. */
+export const PendingHeld: Story = {
+  args: {slots: [{start: at('09:00'), available: false, pending: true}, {start: at('10:00')}], selected: at('09:00'), onSelect: fn(), onPressTaken: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    const held = canvas.getByRole('radio', {name: '09:00, pending'});
+    await expect(held).toHaveAttribute('aria-checked', 'true');
+    await expect(held).not.toHaveAttribute('aria-disabled');
+    await expect(canvas.queryByRole('button')).toBeNull();
+    await expect(canvas.queryByText('Nothing free')).toBeNull();
+    await expect(getComputedStyle(canvas.getByText('09:00')).textDecorationLine).toBe('none');
+    await userEvent.tab();
+    await expect(held).toHaveFocus();
+    await userEvent.keyboard(' {Enter}');
+    await userEvent.click(held);
+    await expect(args.onPressTaken).not.toHaveBeenCalled();
+    await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };

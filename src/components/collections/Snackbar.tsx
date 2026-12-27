@@ -30,15 +30,16 @@ import {textOf} from '../navigation/screenReader.js';
  * Timing is the caller's. No internal timer: an auto-dismiss that a screen reader cannot outrun is an
  * accessibility failure, and whether this message should persist is something only the caller knows.
  *
- * Android and the web announce the message through the live region. iOS has none, so the message is spoken there each
- * time the bar opens, also when it mounts open. That works for text children (strings, numbers, `Text`); any other
- * element inside them keeps the bar silent on iOS, because its text cannot be known.
- * Keep the component mounted and toggle `open` (or use `SnackbarHost`): on Android and the web a bar that mounts already open
- * brings its live region and its text together, which many screen readers do not announce.
+ * Android and the web announce the message through the live region. A bar that mounts already open brings the region up
+ * empty and fills it a frame later, because many screen readers skip a region that appears with its text. iOS has no
+ * live regions, so the message is spoken there each time the bar opens. It can read text children (strings, numbers,
+ * `Text`); with any other element inside them, pass `announcement`, or the bar stays silent on iOS.
  */
 export interface SnackbarProps {
   open?: boolean;
   children?: React.ReactNode;
+  /** What iOS speaks in place of the children's text. Needed when they hold anything but strings, numbers and `Text`. */
+  announcement?: string | undefined;
   action?: {label: string; onPress?: () => void} | undefined;
   showClose?: boolean;
   /** Accessible name of the close button. */
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
 });
 
 export function Snackbar({
-  open = true, children: liveChildren, action: liveAction, showClose: liveShowClose = false, closeLabel = 'Close', onDismiss, multiline: liveMultiline = false, inline = false, style,
+  open = true, children: liveChildren, announcement, action: liveAction, showClose: liveShowClose = false, closeLabel = 'Close', onDismiss, multiline: liveMultiline = false, inline = false, style,
 }: SnackbarProps) {
   const {colors, elevation, shape, typescale} = useTheme();
   const corner = shape.extraSmall;
@@ -83,8 +84,17 @@ export function Snackbar({
      element that mounts already holding its message is not a change. Closed, the same node stays as an
      empty status region. */
   const {mounted, rise} = useOverlayMotion(open);
-  useAnnounce(open ? textOf(liveChildren, [Text]) : '', {onMount: true});
-  if (!mounted) return <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="none" />;
+  useAnnounce(open ? announcement || textOf(liveChildren, [Text]) : '', {onMount: true});
+  /* Mounted already open: one frame with the region empty, then its content. Not a plain effect, which React may run
+     before the browser has seen the empty region at all. */
+  const [filled, setFilled] = React.useState(!open || Platform.OS === 'ios');
+  React.useEffect(() => {
+    if (filled) return undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    const frame = requestAnimationFrame(() => { timer = setTimeout(() => setFilled(true), 0); });
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [filled]);
+  if (!mounted || !filled) return <View role="status" accessibilityLiveRegion="polite" style={inline ? null : styles.anchor} pointerEvents="none" />;
 
   const trailing = (action || showClose) ? (
     <View style={multiline ? styles.multiTrailing : styles.trailing}>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {motion, palette} from './tokens.js';
+import {motion, palette} from '../theme/tokens.js';
 import {colorRoleGroups, contrastVerdict, formatRatio, isolate, settleTime, springCurve, tokenLabel, unpairedRoles} from './foundations.js';
 
 const pairsOf = (colors) => colorRoleGroups(colors).flatMap((g) => g.pairs);

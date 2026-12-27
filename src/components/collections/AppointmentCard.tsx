@@ -37,6 +37,12 @@ export interface AppointmentCardProps {
   style?: object;
 }
 
+/* Narrower than this the time column, rule, avatar and status column leave the name no room (#374). */
+const COMPACT_BELOW = 360;
+/* A stacked card returns to the row only from here. The gap is wider than a scrollbar: the shorter stacked card
+   can remove the scrollbar that pushed it under COMPACT_BELOW, and with one threshold it then flips forever. */
+const ROW_FROM = 384;
+
 const LABEL = {scheduled: 'Scheduled', confirmed: 'Confirmed', inService: 'In progress', done: 'Done', noShow: 'No-show', cancelled: 'Cancelled'};
 
 export function AppointmentCard({
@@ -45,6 +51,7 @@ export function AppointmentCard({
 }: AppointmentCardProps) {
   const LB = {...LABEL, to: 'to', with: 'with', min: '{n} min', ...labels};
   const {colors, typescale, shape} = useTheme();
+  const [compact, setCompact] = React.useState(false);
   const s = new Date(start), e = new Date(s.getTime() + minutes * 60000);
   const live = status === 'inService';
   const lost = status === 'noShow' || status === 'cancelled';
@@ -66,8 +73,26 @@ export function AppointmentCard({
      the visible pieces are hidden from accessibility, so the name and the visible text cannot disagree (axe
      label-content-name-mismatch). The trailing slot stays on top and reachable, so its own controls still work. */
   const hidden = {'aria-hidden': true, importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true} as const;
+  const statusChip = (
+    <View style={[styles.chip, {backgroundColor: chip[0], borderRadius: shape.small}]}>
+      <Text numberOfLines={1} style={[typescale.labelMedium, {color: chip[1]}]}>{LB[status]}</Text>
+    </View>
+  );
+  const amount = money ? <Text style={[typescale.labelLarge, {color: fg, fontVariant: ['tabular-nums']}]}>{money}</Text> : null;
+  const name = <Text numberOfLines={compact ? 1 : undefined} style={[typescale.titleSmall, {color: fg, textDecorationLine: lost ? 'line-through' : 'none'}]}>{client.name}</Text>;
+  const what = <Text numberOfLines={compact ? 1 : undefined} style={[typescale.bodyMedium, {color: sub}]}>{services.join(' · ')}</Text>;
+  const who = staff ? (
+    <View style={styles.meta}>
+      <Icon name="content_cut" size={14} color={sub} />
+      <Text numberOfLines={compact ? 1 : undefined} style={[typescale.bodySmall, styles.shrink, {color: sub}]}>{staff}</Text>
+    </View>
+  ) : null;
   return (
     <View
+      onLayout={(event) => {
+        const {width} = event.nativeEvent.layout;
+        setCompact((was) => width < (was ? ROW_FROM : COMPACT_BELOW));
+      }}
       {...(onPress ? {} : {accessibilityRole: 'summary' as const, accessibilityLabel: label})}
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, style]}>
       {onPress ? (
@@ -77,31 +102,32 @@ export function AppointmentCard({
           )}
         </Pressable>
       ) : null}
-      <View {...hidden} pointerEvents="none" style={styles.group}>
-        <View style={styles.time}>
-          <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{formatTime(locale, timeZone, s)}</Text>
-          <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{LB.min.replace('{n}', String(minutes))}</Text>
+      {compact ? (
+        <View {...hidden} pointerEvents="none" style={styles.stack}>
+          <Text numberOfLines={1} style={[typescale.labelLarge, {color: fg, fontVariant: ['tabular-nums']}]}>{formatTime(locale, timeZone, s) + ' · ' + LB.min.replace('{n}', String(minutes))}</Text>
+          {name}
+          {what}
+          {who}
+          <View style={styles.foot}>{statusChip}{amount}</View>
         </View>
-        <View style={[styles.rule, {backgroundColor: live ? colors.primary : colors.outlineVariant}]} />
-        <Avatar name={client.name} src={client.src} size="m" />
-        <View style={styles.text}>
-          <Text style={[typescale.titleSmall, {color: fg, textDecorationLine: lost ? 'line-through' : 'none'}]}>{client.name}</Text>
-          <Text style={[typescale.bodyMedium, {color: sub}]}>{services.join(' · ')}</Text>
-          {staff ? (
-            <View style={styles.meta}>
-              <Icon name="content_cut" size={14} color={sub} />
-              <Text style={[typescale.bodySmall, {color: sub}]}>{staff}</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-      <View style={styles.end} pointerEvents="box-none">
-        <View {...hidden} pointerEvents="none" style={{alignItems: 'flex-end', gap: 6}}>
-          <View style={[styles.chip, {backgroundColor: chip[0], borderRadius: shape.small}]}>
-            <Text numberOfLines={1} style={[typescale.labelMedium, {color: chip[1]}]}>{LB[status]}</Text>
+      ) : (
+        <View {...hidden} pointerEvents="none" style={styles.group}>
+          <View style={styles.time}>
+            <Text style={[typescale.titleMedium, {color: fg, fontVariant: ['tabular-nums']}]}>{formatTime(locale, timeZone, s)}</Text>
+            <Text style={[typescale.bodySmall, {color: sub, fontVariant: ['tabular-nums']}]}>{LB.min.replace('{n}', String(minutes))}</Text>
           </View>
-          {money ? <Text style={[typescale.labelLarge, {color: fg, fontVariant: ['tabular-nums']}]}>{money}</Text> : null}
+          <View style={[styles.rule, {backgroundColor: live ? colors.primary : colors.outlineVariant}]} />
+          <Avatar name={client.name} src={client.src} size="m" />
+          <View style={styles.text}>{name}{what}{who}</View>
         </View>
+      )}
+      <View style={[styles.end, compact ? styles.endCompact : null]} pointerEvents="box-none">
+        {compact ? null : (
+          <View {...hidden} pointerEvents="none" style={{alignItems: 'flex-end', gap: 6}}>
+            {statusChip}
+            {amount}
+          </View>
+        )}
         {trailing}
       </View>
     </View>
@@ -109,7 +135,9 @@ export function AppointmentCard({
 }
 
 const styles = StyleSheet.create({
-  root: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingStart: 14, paddingEnd: 12, minHeight: 72},
+  /* alignSelf: the measured width must be the parent's offer. A card sized by its own content would measure
+     the stacked content it just drew and stay stacked. A row parent or horizontal scroller offers no width. */
+  root: {alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingStart: 14, paddingEnd: 12, minHeight: 72},
   group: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12},
   /* A floor, not a fixed width: a 12-hour time ("03:30 PM") in titleMedium is wider than 52dp and wrapped. */
   time: {minWidth: 52, flexShrink: 0, alignItems: 'flex-start'},
@@ -119,4 +147,8 @@ const styles = StyleSheet.create({
   /* zIndex: the focus ring raises the tap target to 1, which would otherwise cover the trailing slot's own controls. */
   end: {zIndex: 1, alignItems: 'flex-end', gap: 6, flexShrink: 0, maxWidth: '32%'},
   chip: {paddingHorizontal: 8, paddingVertical: 3},
+  stack: {flex: 1, minWidth: 0, gap: 2},
+  foot: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6},
+  shrink: {flexShrink: 1},
+  endCompact: {maxWidth: '40%'},
 });

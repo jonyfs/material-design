@@ -30,6 +30,8 @@ export interface WideNavigationRailProps {
   expanded?: boolean;
   header?: React.ReactNode;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -39,7 +41,7 @@ const styles = StyleSheet.create({
   items: {gap: 4},
 });
 
-export function WideNavigationRail({items = [], activeKey, expanded = false, header, onChange, style}: WideNavigationRailProps) {
+export function WideNavigationRail({items = [], activeKey, expanded = false, header, onChange, style, accessibilityLabel}: WideNavigationRailProps) {
   const {colors, shape, typescale} = useTheme();
   const active = activeKey ?? items[0]?.key;
   /* Roving focus: one Tab stop, Up and Down move between destinations, Home and End jump to the ends. Focus only
@@ -51,7 +53,7 @@ export function WideNavigationRail({items = [], activeKey, expanded = false, hea
   return (
     <View style={[styles.rail, {width: expanded ? 260 : 96, backgroundColor: colors.surface}, style]}>
       {header ? <View style={styles.header}>{header}</View> : null}
-      <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} style={styles.items}>
+      <View accessibilityRole="tablist" {...webProps({role: 'navigation'})} accessibilityLabel={accessibilityLabel} style={styles.items}>
         {items.map((it, i) => {
           const on = it.key === active;
           const r = roving(i);

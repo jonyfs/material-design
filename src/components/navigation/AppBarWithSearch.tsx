@@ -5,6 +5,8 @@ import {webProps} from '../../webStyle';
 import {useDismissOnBack} from '../useDismissOnBack';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Search app bar and its expanded full-screen view (M3 Expressive "contained" search).
@@ -53,11 +55,11 @@ const styles = StyleSheet.create({
   pill: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingStart: 16, paddingEnd: 16, borderRadius: 9999},
   full: {position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, zIndex: 20},
   head: {flexDirection: 'row', alignItems: 'center', gap: 4, height: 72, paddingHorizontal: 4},
-  field: {flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, alignSelf: 'stretch'},
+  field: {flex: 1, minWidth: 0, alignSelf: 'stretch'},
 });
 
 export function AppBarWithSearch({placeholder = 'Search', query = '', leading, trailing, onExpand, style}: AppBarWithSearchProps) {
-  const {colors, typescale} = useTheme();
+  const {colors, shape, typescale} = useTheme();
   const text = query || placeholder;
   return (
     <View style={[styles.bar, {backgroundColor: colors.surface}, style]}>
@@ -66,9 +68,12 @@ export function AppBarWithSearch({placeholder = 'Search', query = '', leading, t
         accessibilityLabel={text}
         {...webProps({'aria-haspopup': 'dialog'})}
         onPress={onExpand}
-        style={({hovered}: {pressed: boolean; hovered?: boolean}) => [styles.pill, {backgroundColor: colors.surfaceContainerHigh}, hovered ? {backgroundColor: colors.surfaceContainerHighest} : null]}>
-        {leading ?? <Icon name="search" size={24} color={colors.onSurfaceVariant} />}
-        <Text numberOfLines={1} style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: query ? colors.onSurface : colors.onSurfaceVariant}]}>{text}</Text>
+        style={[styles.pill, {backgroundColor: colors.surfaceContainerHigh}]}>
+        {({pressed, hovered, focused}: PressState) => (<>
+          <StateLayer color={colors.onSurface} radius={shape.full} pressed={pressed} hovered={hovered} focused={focused} />
+          {leading ?? <Icon name="search" size={24} color={colors.onSurfaceVariant} />}
+          <Text numberOfLines={1} style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: query ? colors.onSurface : colors.onSurfaceVariant}]}>{text}</Text>
+        </>)}
       </Pressable>
       {trailing}
     </View>
@@ -78,7 +83,8 @@ export function AppBarWithSearch({placeholder = 'Search', query = '', leading, t
 export function ExpandedFullScreenSearchBar({
   open = false, query = '', placeholder, onQueryChange, onSubmit, onClose, children, labels, style,
 }: ExpandedFullScreenSearchBarProps) {
-  const {colors} = useTheme();
+  const {colors, typescale} = useTheme();
+  const {fontSize, lineHeight, letterSpacing} = typescale.bodyLarge;
   const l = {...DEFAULT_LABELS, ...labels};
   const surface = React.useRef(null);
   const input = React.useRef(null);
@@ -103,7 +109,7 @@ export function ExpandedFullScreenSearchBar({
           onSubmitEditing={() => onSubmit?.(query)}
           accessibilityLabel={l.search}
           cursorColor={colors.primary}
-          style={[styles.field, {color: colors.onSurface}]}
+          style={[styles.field, {fontSize, lineHeight, letterSpacing, color: colors.onSurface}]}
         />
         {query ? <IconButton size={48} accessibilityLabel={l.clear} icon={<Icon name="close" />} onPress={() => onQueryChange?.('')} /> : null}
       </View>

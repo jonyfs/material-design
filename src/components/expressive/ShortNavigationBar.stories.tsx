@@ -60,3 +60,11 @@ export const StateLayers: Story = {
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1]);
   },
 };
+
+/** `accessibilityLabel` names the landmark, so two navigation landmarks on a screen can be told apart. */
+export const Named: Story = {
+  args: {accessibilityLabel: 'Sections'},
+  play: async ({canvasElement}) => {
+    await expect(canvasElement.querySelector('[role="navigation"]')).toHaveAccessibleName('Sections');
+  },
+};

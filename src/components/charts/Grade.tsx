@@ -3,6 +3,8 @@ import {View, Text, Pressable, ScrollView, StyleSheet, Platform} from '../../rn'
 import {useTheme} from '../../theme/ThemeProvider';
 import {blend, readableOn} from './chartText.js';
 import {webStyle} from '../../webStyle';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Grade — a data grid with charts inside its cells.
@@ -207,7 +209,10 @@ export function Grade({
             /* Native has no table roles, so there the row stays a button (the cue that it acts) with a name of the
                formatted values it shows. */
             accessibilityRole={Platform.OS === 'web' ? 'row' : 'button'} accessibilityLabel={Platform.OS === 'web' ? undefined : spokenRow(r)}>
-            {inner}
+            {({pressed, hovered, focused}: PressState) => (<>
+              <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
+              {inner}
+            </>)}
           </Pressable>
         ) : <View key={ri} accessibilityRole="row" style={rowStyle}>{inner}</View>;
       })}
@@ -238,7 +243,10 @@ export function Grade({
               accessibilityLabel={`${c.label || c.key}, ${sorted ? (sortDir === 'desc' ? 'sorted descending' : 'sorted ascending') : 'not sorted'}`}
               hitSlop={{top: 8, bottom: 8, left: 0, right: 0}}
               style={[styles.cell, {width: c.width, flex: c.width ? undefined : 1, minWidth: colMin(c)}]}>
-              {label}
+              {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={colors.onSurface} pressed={pressed} hovered={hovered} focused={focused} />
+                {label}
+              </>)}
             </Pressable>
           ) : (
             <View key={c.key} accessibilityRole="columnheader" style={[styles.cell, {width: c.width, flex: c.width ? undefined : 1, minWidth: colMin(c)}]}>

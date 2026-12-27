@@ -47,13 +47,13 @@ Do not hand-edit files derived from `tokens/themes.json` (the palette files unde
 
 ## Review loop
 
-Every pull request goes through three Agent Skills installed in `.claude/skills/`:
+Every pull request goes through two Agent Skills installed in `.claude/skills/`:
 
 - `pr-reviewer` reads the diff and publishes a `PASSED` or `BLOCKED` verdict.
 - `pr-fixer` fixes the findings, with a failing test first.
 - `pr-fixer` also resolves conflicts with `main` (`pr-merge-fixer` is a retired stub since 0.31.0).
 
-They never merge. A maintainer makes the merge decision.
+The skills never merge. A maintainer merges contributors' pull requests. An agent session started by a maintainer may merge a pull request it opened, or one the maintainer told it to merge, only under the conditions and exceptions in the Merging section of [CLAUDE.md](CLAUDE.md).
 
 ## Licensing of contributions
 

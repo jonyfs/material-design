@@ -54,6 +54,8 @@ The library does not import or ship any font. Load them in your app:
 
 Storybook loads both from `.storybook/fonts.css`, imported by `.storybook/preview.tsx`.
 
+Your own faces: set `typeface` in the theme. `brand` draws the display, headline and title large roles, `plain` the rest of the text. With `ThemeProvider` mounted, override it with `<ThemeContext.Provider value={{...theme, typeface: {...theme.typeface, brand: 'MyFont-Regular'}}}>`, where `theme` is `useTheme()`. On device the name must be the PostScript name of a font linked into the app.
+
 ## License and notices
 
 | File | What it is |

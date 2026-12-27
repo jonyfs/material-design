@@ -175,3 +175,11 @@ export const EscapeGesture: Story = {
   render: (args) => <InDialog>{(open, close) => <GroupedMenu {...args} open={open} onDismiss={close} />}</InDialog>,
   play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'menu', name: 'Menu'}),
 };
+
+/** A disabled first item: focus still lands in the menu, on the first item that works. */
+export const FirstItemDisabled: Story = {
+  args: {onDismiss: fn(), groups: [{key: 'a', items: [{key: 'x', label: 'Unavailable', disabled: true}, {key: 'y', label: 'Share'}]}]},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(within(canvasElement).getByRole('menuitem', {name: 'Share'})).toHaveFocus());
+  },
+};

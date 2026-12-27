@@ -27,6 +27,8 @@ export interface NavigationSuiteProps {
   drawerWhenExpanded?: boolean;
   /** Drawer heading, when shown. */
   drawerHeadline?: string;
+  /** Names the navigation landmark in all three forms. Needed where the page has another navigation. */
+  accessibilityLabel?: string;
   /** Override the measured width, in dp. */
   width?: number;
   /** Override the measured height, in dp. */
@@ -43,7 +45,7 @@ const styles = StyleSheet.create({
 });
 
 export function NavigationSuite({
-  destinations, activeKey, onChange, drawerWhenExpanded = false, drawerHeadline, width, height, children, style,
+  destinations, activeKey, onChange, drawerWhenExpanded = false, drawerHeadline, width, height, children, style, accessibilityLabel,
 }: NavigationSuiteProps) {
   const {colors} = useTheme();
   const win = useWindowDimensions();
@@ -52,6 +54,7 @@ export function NavigationSuite({
   const navState = {
     ...(activeKey !== undefined ? {activeKey} : {}),
     ...(onChange ? {onChange} : {}),
+    ...(accessibilityLabel !== undefined ? {accessibilityLabel} : {}),
   };
 
   const nav =

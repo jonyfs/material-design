@@ -2,7 +2,10 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {sampleApart} from '../../testing/motionProbe';
+import {expectNoPulse, expectSoftPulse} from '../../testing/pulseProbe';
+import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
 import {LinearWavyProgress, CircularWavyProgress} from './LinearWavyProgress';
+import {hydrate} from '../../testing/hydrate';
 
 const meta = {
   title: 'Expressive/LinearWavyProgress',
@@ -38,6 +41,27 @@ export const ReducedMotion: Story = {
     const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
     await expect(a).not.toBe('');
     await expect(a).toBe(b);
+    /* The active segment sits inside the track, where it can be seen. */
+    const clip = canvasElement.querySelector('clipPath rect')!;
+    const x = Number(clip.getAttribute('x')), w = Number(clip.getAttribute('width'));
+    await expect(x).toBeGreaterThan(0);
+    await expect(x + w).toBeLessThan(280);
+    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!, REDUCED_PULSE_FLOOR);
+  },
+};
+
+export const ReducedCircular: Story = {
+  render: () => <CircularWavyProgress />,
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    await expectSoftPulse(canvasElement.querySelector('[role="progressbar"]')!, REDUCED_PULSE_FLOOR);
+  },
+};
+
+export const ReducedDeterminateHoldsStill: Story = {
+  globals: {motion: 'reduced'},
+  play: async ({canvasElement}) => {
+    await expectNoPulse(canvasElement.querySelector('[role="progressbar"]')!);
   },
 };
 
@@ -48,5 +72,29 @@ export const ScrollsUnderFullMotion: Story = {
   play: async ({canvasElement}) => {
     const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
     await expect(a).not.toBe(b);
+    /* The fade belongs to reduced motion only. */
+    await expectNoPulse(canvasElement.querySelector('[role="progressbar"]')!);
+  },
+};
+
+/* #407: hydration renders with "full motion" first. The scroll that the first effects start must be stopped again, and
+   the reduced pulse must reach the DOM (React leaves a mismatched server attribute as it was). */
+export const HydratedUnderReducedMotion: Story = {
+  tags: ['!autodocs'],
+  play: async () => {
+    for (const reduced of [false, true]) {
+      const page = await hydrate(<LinearWavyProgress accessibilityLabel="Uploading" />, reduced);
+      try {
+        const bar = page.container.querySelector<HTMLElement>('[role="progressbar"]')!;
+        if (reduced) await expectSoftPulse(bar, REDUCED_PULSE_FLOOR);
+        else await expectNoPulse(bar);
+        const [first, later] = await sampleApart(() => bar.querySelector('clipPath rect')!.getAttribute('x'));
+        if (reduced) await expect(later).toBe(first);
+        else await expect(later).not.toBe(first);
+        await expect(page.errors).toEqual([]);
+      } finally {
+        page.unmount();
+      }
+    }
   },
 };

@@ -56,6 +56,7 @@ test('the clean-project fixture holds the seams, theme and sample components, wi
     buildCleanProject(dir);
     for (const f of SEAMS) assert.ok(existsSync(join(dir, f)), `${f} not copied`);
     assert.ok(existsSync(join(dir, 'src/theme/ThemeContext.jsx')));
+    for (const f of ['src/theme/foundations.js', 'src/theme/FoundationLayout.tsx']) assert.ok(!existsSync(join(dir, f)), `${f} only serves Storybook: keep it out of src/theme`);
     assert.ok(existsSync(join(dir, 'src/components/buttons/Button.tsx')));
     assert.ok(!existsSync(join(dir, 'tsconfig.json')), 'must not reuse the repo tsconfig');
     assert.deepEqual(VARIANTS.map((v) => v.name), ['strict', 'strict+allowImportingTsExtensions']);

@@ -1,14 +1,17 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectTextInside} from '../../testing/expectTextInside';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
 import {View} from '../../rn';
 import {AppFrame, appArgTypes, appParameters} from '../_shared';
 import {BarberSuiteApp} from './features/shell/App';
+import {Hero} from './features/ui/ui';
+import {TenantTheme} from './tenants/theme';
 import * as phone from './stories/phone';
 import * as tablet from './stories/tablet';
 import * as desktop from './stories/desktop';
-import {Args, TENANTS, defaultArgs, weekStripGap, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './stories/support';
+import {Args, TENANTS, defaultArgs, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './stories/support';
 
 const meta = {
   title: 'Apps/Barber Suite',
@@ -59,7 +62,7 @@ export const BeardBladeLab: Story = phone.BeardBladeLab;
 export const StudioNine: Story = phone.StudioNine;
 
 export const Dark: Story = {
-  parameters: weekStripGap, args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
+  args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
 
 export const HighContrast: Story = {args: {device: 'phone', tenant: 'gilded-chair'}, globals: {contrast: 'high'}};
 
@@ -89,6 +92,39 @@ export const FrontDeskNarrow: Story = {
     const actions = await c.findAllByRole('button', {name: /as no-show$/}, {timeout: 15000});
     const edge = c.getByTestId('narrow').getBoundingClientRect().right - 28; // the page gutter plus the card's padding
     for (const action of actions) await expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5);
+  },
+};
+
+/** 320dp wide with the section labels at twice their size: each label stays inside its own tab, on more rows. */
+export const FrontDeskNarrowLargeText: Story = {
+  ...FrontDeskNarrow,
+  args: {...frontArgs, device: 'phone', tenant: 'old-mill'},
+  play: async ({canvasElement}) => {
+    const tabs = await within(canvasElement).findByRole('radiogroup', {name: 'Front desk sections'}, {timeout: 15000});
+    await document.fonts.ready;
+    /* Doubled font sizes, not the toolbar's zoom: zoom also scales the 320dp box, so nothing would run out of it. */
+    for (const label of tabs.querySelectorAll<HTMLElement>('[role="radio"] *')) {
+      if (label.children.length || !label.textContent) continue;
+      const {fontSize, lineHeight} = getComputedStyle(label);
+      Object.assign(label.style, {fontSize: `${parseFloat(fontSize) * 2}px`, lineHeight: `${parseFloat(lineHeight) * 2}px`});
+    }
+    await expectTextInside(tabs, '[role="radio"]');
+  },
+};
+
+/** 320dp wide at normal text size: Floor, Calendar and Checkout share one row in equal parts, also with wide uppercase labels. */
+export const FrontDeskNarrowTabs: Story = {
+  ...FrontDeskNarrow,
+  args: {...frontArgs, device: 'phone', tenant: 'gilded-chair'},
+  play: async ({canvasElement}) => {
+    const tabs = await within(canvasElement).findByRole('radiogroup', {name: 'Front desk sections'}, {timeout: 15000});
+    await document.fonts.ready;
+    const [floor, calendar, checkout] = within(tabs).getAllByRole('radio').map((tab) => tab.getBoundingClientRect());
+    for (const tab of [calendar, checkout]) {
+      await expect(tab.top).toBe(floor.top);
+      await expect(Math.abs(tab.width - floor.width)).toBeLessThan(0.5);
+    }
+    await expectTextInside(tabs, '[role="radio"]');
   },
 };
 
@@ -300,3 +336,27 @@ export const BarberFocusRingsInShell: Story = desktop.BarberFocusRingsInShell;
 export const BarberLoading: Story = phone.BarberLoading;
 
 export const BarberError: Story = phone.BarberError;
+
+/** Mode `Both` puts two heroes on one page. `url(#id)` takes the first element with that id, so each needs its own gradient. */
+export const HeroGradientsLightAndDark: Story = {
+  tags: ['!autodocs'],
+  globals: {mode: 'both'},
+  parameters: {controls: {disable: true}},
+  /* The hero with a gradient is the `numerals` art, Neon Fade's. */
+  render: () => (
+    <TenantTheme slug="neon-fade">
+      <Hero><View /></Hero>
+    </TenantTheme>
+  ),
+  play: async ({canvasElement}) => {
+    const rects = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('rect[fill^="url("]');
+      expect(found).toHaveLength(2);
+      return Array.from(found);
+    }, {timeout: 5000});
+    for (const rect of rects) {
+      const id = /url\(["']?#([^"')]+)/.exec(rect.getAttribute('fill')!)![1]!;
+      await expect(rect.closest('svg')!.contains(document.getElementById(id))).toBe(true);
+    }
+  },
+};

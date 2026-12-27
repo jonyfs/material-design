@@ -7,6 +7,8 @@ export interface NavigationSuiteProps {
   drawerWhenExpanded?: boolean;
   /** Drawer heading, when shown. */
   drawerHeadline?: string;
+  /** Names the navigation landmark in all three forms. Needed where the page has another navigation. */
+  accessibilityLabel?: string;
   /** Override the measured width, in dp. */
   width?: number;
   /** Override the measured height, in dp. */

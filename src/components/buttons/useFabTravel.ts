@@ -52,6 +52,8 @@ export function useFabTravel(expanded: boolean, canCollapse: boolean) {
     if (phase === 'probe') {
       trip.current.delta = (left() ?? wide) - wide;
       if (!midway) x.setValue(expanded ? trip.current.delta : 0);
+      /* Deliberate: the narrow layout was measured just above, and the flight has to start before it is painted. */
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- second layout pass of a measurement, see above
       setPhase('moving');
     } else if (phase === 'moving') {
       const toValue = expanded ? 0 : trip.current.delta;

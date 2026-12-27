@@ -29,7 +29,7 @@ import {loadPhase, untilSlow, loadAnnouncement, DEFAULT_SLOW_AFTER_MS, type Load
  * phase ("Loading", "Still loading...", "Could not load this page."). It is silent for `ready` unless you
  * set `labels.ready`, because the content arriving is the announcement. The skeleton is one busy region
  * with the same "Loading" name and the individual bars are hidden. Reduced motion is handled by the
- * skeleton: its pulse stops when the user asks for less motion. The clock needs no per-second tick.
+ * skeleton: its pulse only fades, so it keeps running. The clock needs no per-second tick.
  *
  * Focus: the Retry button is unmounted by the state change it causes, which would drop keyboard focus to
  * the page. After a Retry, focus moves to the labelled region that holds the page (`labels.region`, default

@@ -4,6 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {progressValue, ariaValue} from './progressValue';
+import {SoftPulse} from '../SoftPulse';
 
 /**
  * Circular progress. This is the component with NO honest pure-RN implementation of the determinate
@@ -48,7 +49,7 @@ export function CircularProgress({
 
   React.useEffect(() => {
     if (!indeterminate) return;
-    /* Reduced motion: the arc holds still. The label still says what is loading. */
+    /* Reduced motion: the arc does not turn; the ring fades instead (`SoftPulse`). */
     if (reduced) { spin.setValue(0); return; }
     const loop = Animated.loop(Animated.timing(spin, {toValue: 1, duration: 900, easing: Easing?.linear, useNativeDriver: Platform.OS !== 'web'}));
     loop.start();
@@ -77,13 +78,15 @@ export function CircularProgress({
     <View style={[{width: size, height: size}, style]} accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel ?? 'Loading'}
       accessibilityValue={valueA11y}
       {...webProps({...webAria({busy: indeterminate || undefined}), ...ariaValue(valueA11y)})}>
-      <Animated.View
-        style={{
-          width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth,
-          borderColor: colors.secondaryContainer, borderTopColor: colors.primary,
-          transform: [{rotate}],
-        }}
-      />
+      <SoftPulse on={indeterminate && reduced}>
+        <Animated.View
+          style={{
+            width: size, height: size, borderRadius: size / 2, borderWidth: strokeWidth,
+            borderColor: colors.secondaryContainer, borderTopColor: colors.primary,
+            transform: [{rotate}],
+          }}
+        />
+      </SoftPulse>
     </View>
   );
 }

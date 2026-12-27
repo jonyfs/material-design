@@ -3,6 +3,7 @@ import {View} from '../../rn';
 import {expect, fn, userEvent} from 'storybook/test';
 import {Grade} from './Grade';
 import {gradeColumns, gradeRows} from './sampleData';
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Charts/Grade',
@@ -67,3 +68,14 @@ export const Untitled: Story = {
     expect(table?.getAttribute('aria-label')).toBeTruthy();
   },
 };
+
+/** Web: a pressable row and a sortable column header show hover, keyboard focus with the ring, and pressed (light and dark). Plain columns: a tinted cell is not a state layer. */
+export const PressableStateLayers: Story = {
+  args: {onRowPress: fn(), onSort: fn(), columns: [{key: 'name', label: 'Account'}, {key: 'revenue', label: 'Revenue'}]},
+  parameters: {a11y: {test: 'error'}},
+  play: async ({canvasElement}) => {
+    await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="row"]')[1]!);
+    await expectStateLayers(canvasElement.querySelector<HTMLElement>('[role="columnheader"]')!);
+  },
+};
+export const PressableStateLayersDark: Story = {...PressableStateLayers, globals: {mode: 'dark'}};

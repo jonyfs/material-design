@@ -7,7 +7,7 @@ import {useTheme} from '../theme/ThemeContext';
  * state layer uses, so a play test compares a rendered colour with the active theme's role instead of a literal
  * (the toolbar can switch themes). Read one with `toneOf(canvasElement, 'onSurface')`.
  */
-const ROLES = ['onSurface', 'surface', 'surfaceContainerHighest', 'onSecondaryContainer', 'onError'] as const;
+const ROLES = ['onSurface', 'surface', 'surfaceContainerHighest', 'onSecondaryContainer', 'onError', 'onErrorContainer'] as const;
 type Role = (typeof ROLES)[number];
 
 function Probes() {

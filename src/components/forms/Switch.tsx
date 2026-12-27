@@ -61,7 +61,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
   /* Colour is its own value: reduced motion snaps the thumb and keeps this one. */
   const tint = useMotionValue(value ? 1 : 0, {spring: motion.spring.standardDefaultEffects, kind: 'effects'});
 
-  // The thumb grows around its centre, which runs from 14 (off) to 32 (on) inside the track's padding box.
+  // The thumb grows around its centre, which runs from 14 (off) to 34 (on) inside the track's padding box.
   // Pressed it is 28 from either end (see `thumbSizeAt`): rest size fades out as the pressed size fades in.
   const rest = anim.interpolate({inputRange: [0, 1], outputRange: restSizes(icons), ...clamp});
   const size = Animated.add(
@@ -69,7 +69,7 @@ export function Switch({value = false, disabled = false, icons = false, onValueC
     press.interpolate({inputRange: [0, 1], outputRange: [0, PRESSED_SIZE], ...clamp}),
   );
   const centre = anim.interpolate({inputRange: [0, 1], outputRange: [THUMB.offCentre, THUMB.offCentre + THUMB.travel]});
-  // Thumb travel from its off position (0) to its on position (18dp), and its size as a scale over the 28dp box.
+  // Thumb travel from its off position (0) to its on position (20dp), and its size as a scale over the 28dp box.
   const travel = anim.interpolate({inputRange: [0, 1], outputRange: [0, THUMB.travel]});
   const thumbScale = Animated.divide(size, PRESSED_SIZE);
   // The icon is drawn at its own size, so it counter-scales the thumb.

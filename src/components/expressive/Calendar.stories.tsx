@@ -1,13 +1,16 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated, Easing, View} from '../../rn';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectKeyboardFocusLayer, expectPointerLayers, expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
+import {hydrate} from '../../testing/hydrate';
 import type {CalendarEvent} from './Calendar';
+import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeProvider';
 
 const events: CalendarEvent[] = [
   {id: 'standup', title: 'Team standup', start: '2026-11-02T09:00:00', end: '2026-11-02T09:30:00', rrule: 'FREQ=WEEKLY;COUNT=8', calendarId: 'work'},
@@ -46,10 +49,16 @@ const meta = {
     readOnly: {control: 'boolean'},
     sidebar: {control: 'boolean'},
     fab: {control: 'boolean'},
+    views: {control: 'check', options: ['day', 'days', 'week', 'workweek', 'month', 'year', 'list', 'timeline']},
+    showEventDetails: {control: 'boolean'},
+    searchable: {control: 'boolean'},
     weekStart: {control: 'select', options: [0, 1]},
+    minEventHeight: {control: {type: 'number', min: 24, step: 4}},
     onEventClick: {action: 'eventClick'},
     onViewChange: {action: 'viewChange'},
     onDateChange: {action: 'dateChange'},
+    eventActions: {control: false},
+    onEventAction: {action: 'eventAction'},
   },
 } satisfies Meta<typeof Calendar>;
 
@@ -128,6 +137,45 @@ const narrow = (Story: React.ComponentType) => (
   <View style={{width: 320, height: '100vh'} as never}><Story /></View>
 );
 
+/* ── #369: the empty-slot target sits beside the events, never around them ─────────────────────── */
+/* react-native-web writes `aria-disabled` on a disabled Pressable, so an event inside one is announced as unavailable.
+   `[tabindex]` catches the slot target itself in either mode: a Pressable has one even when it has no role. */
+const nestingProblems = (root: HTMLElement, targets: HTMLElement[]) => targets
+  .filter((el) => el.parentElement?.closest('[aria-disabled="true"], [role="button"], button, [tabindex]'))
+  .map((el) => `${el.getAttribute('aria-label')} is nested in a pressable or disabled ancestor`);
+const gridTargets = (root: HTMLElement, names: string[]) => [
+  ...[...root.querySelectorAll<HTMLElement>('[role="button"][aria-label]')].filter((n) => names.some((name) => (n.getAttribute('aria-label') ?? '').startsWith(name))),
+  ...root.querySelectorAll<HTMLElement>('[role="button"][aria-label^="+"]'),
+];
+const unnestedPlay = (names: string[], folded = false): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => {
+    /* the first paint uses the window width; judge only the narrow layout, three days */
+    if (folded) expect(canvasElement.querySelectorAll('[role="button"][aria-label*=", Open "]:not([aria-label^="+"])')).toHaveLength(3);
+    for (const name of names) expect(gridTargets(canvasElement, [name]).some((n) => (n.getAttribute('aria-label') ?? '').startsWith(name))).toBe(true);
+    if (folded) expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeTruthy();
+  }, {timeout: 5000});
+  await expect(nestingProblems(canvasElement, gridTargets(canvasElement, names))).toEqual([]);
+};
+/* 8 events at one hour of a 400dp week: one is drawn, the rest fold into a "+N" button */
+const foldedDay: CalendarEvent[] = [...events, ...Array.from({length: 8}, (_, i) => ({id: `f${i}`, title: `Booking ${i + 1}`, start: '2026-11-12T09:00:00', end: '2026-11-12T10:00:00', calendarId: 'work'}))];
+const narrowFrame = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+/* 400dp shows three days from the anchor date */
+const weekNames = ['Launch call', 'Booking'];
+const roomArgs = {defaultView: 'timeline' as const, resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))};
+
+export const EventsNotNested: Story = {args: {events: foldedDay}, decorators: [narrowFrame], play: unnestedPlay(weekNames, true)};
+export const ReadOnlyEventsNotNested: Story = {args: {events: foldedDay, readOnly: true}, decorators: [narrowFrame], play: unnestedPlay(weekNames, true)};
+export const TimelineEventsNotNested: Story = {args: roomArgs, play: unnestedPlay(['Launch call'])};
+export const ReadOnlyTimelineEventsNotNested: Story = {args: {...roomArgs, readOnly: true}, play: unnestedPlay(['Launch call'])};
+/** The `c` key still opens quick add when the grid is not read-only. */
+export const QuickAddByKey: Story = {
+  play: async ({canvasElement}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')))).focus();
+    await userEvent.keyboard('c');
+    await within(canvasElement).findByRole('dialog');
+  },
+};
+
 /** Long titles wrap inside their block and the toolbar title keeps its own space. */
 export const LongTitles: Story = {args: {height: '100%', events: longEvents, defaultView: 'day'}, decorators: [fill], ...viewport('phone')};
 /** Many overlapping events share the column, and month shows "+N more" instead of overflowing. */
@@ -152,6 +200,107 @@ export const FabStateLayers: Story = {
 };
 /** No create control (`fab={false}`): the empty state does not point at one. */
 export const EmptyStateNoFab: Story = {args: {height: '100%', events: [], defaultView: 'list', fab: false}, decorators: [fill], ...viewport('phone')};
+/* ── #370, #373, #375: what an app can take away from the toolbar and the events ──────────────── */
+const radios = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="radio"]')].map((r) => `${r.getAttribute('aria-label')}${r.getAttribute('aria-checked') === 'true' ? ' *' : ''}`);
+const radiosAre = (root: HTMLElement, expected: string[]) => waitFor(() => expect(radios(root)).toEqual(expected));
+const periodTitle = (root: HTMLElement) => within(root).getAllByRole('heading')[0]!.getAttribute('aria-label');
+/* the agenda row names the time first */
+const launchCall = (root: HTMLElement) => waitFor(() => buttonLabelled(root, (l) => l.includes('Launch call')));
+const expandedFrame = (Story: React.ComponentType) => <View style={{width: 900} as never}><Story /></View>;
+const compactWide = (Story: React.ComponentType) => <View style={{width: 400} as never}><Story /></View>;
+
+/** `views` limits the picker and the keyboard shortcuts. A view that is not listed (here the default `week`) shows the first one. */
+export const LimitedViews: Story = {
+  args: {views: ['month', 'day'], onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    await radiosAre(canvasElement, ['Month *', 'Day']);
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    buttonLabelled(canvasElement, (l) => l.startsWith('Today')).focus();
+    await userEvent.keyboard('wyl');
+    await radiosAre(canvasElement, ['Month *', 'Day']);
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('d');
+    await radiosAre(canvasElement, ['Month', 'Day *']);
+  },
+};
+/** Without a day view, a press on a month day only moves the date: it does not jump to a view the app left out. */
+export const LimitedViewsOpenDay: Story = {
+  args: {views: ['month', 'year'], defaultView: 'month', sidebar: false, onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l.includes('Friday, November 13')))).click();
+    await waitFor(() => expect(args.onDateChange).toHaveBeenCalledWith('2026-11-13'));
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+  },
+};
+/** One view leaves nothing to pick, so there is no picker. */
+export const SingleView: Story = {
+  args: {views: ['month']},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(periodTitle(canvasElement)).toBe('November 2026'));
+    await expect(within(canvasElement).queryByRole('radiogroup')).toBeNull();
+  },
+};
+/** A phone hides the week and work week it cannot draw, and checks the three days it draws in their place. */
+export const CompactViewPicker: Story = {
+  decorators: [compactWide],
+  play: async ({canvasElement}) => radiosAre(canvasElement, ['Day', '3 days *', 'Month', 'Year', 'List']),
+};
+/** A week-only choice keeps the three-day grid on a phone, and hands `week` back to the app. */
+export const CompactWeekOnly: Story = {
+  args: {views: ['week', 'month'], onViewChange: fn()},
+  decorators: [compactWide],
+  play: async ({canvasElement, args}) => {
+    await radiosAre(canvasElement, ['3 days *', 'Month']);
+    buttonLabelled(canvasElement, (l) => l === 'Month', 'radio').click();
+    await radiosAre(canvasElement, ['3 days', 'Month *']);
+    buttonLabelled(canvasElement, (l) => l === '3 days', 'radio').click();
+    await radiosAre(canvasElement, ['3 days *', 'Month']);
+    await expect(args.onViewChange).toHaveBeenLastCalledWith('week');
+  },
+};
+
+/* a press, Enter and Space each open an event once; with the sheet off nothing else happens */
+const detailsOffPlay = (find: (root: HTMLElement) => Promise<HTMLElement>): Story['play'] => async ({canvasElement, args}) => {
+  await find(canvasElement);
+  await pause(400); /* the first layout pass can rebuild the chips: take the event once it is stable */
+  const ev = await find(canvasElement);
+  await userEvent.click(ev);
+  await expect(args.onEventClick).toHaveBeenCalledTimes(1);
+  ev.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect(args.onEventClick).toHaveBeenCalledTimes(2);
+  await userEvent.keyboard(' ');
+  await expect(args.onEventClick).toHaveBeenCalledTimes(3);
+  await expect(within(canvasElement).queryByRole('dialog')).toBeNull();
+  await expect(within(canvasElement).getByRole('button', {name: 'New event'})).toBeInTheDocument();
+};
+const detailsOff = {showEventDetails: false, onEventClick: fn()};
+export const NoDetailsSheetWeek: Story = {args: detailsOff, play: detailsOffPlay(launchCall)};
+export const NoDetailsSheetMonth: Story = {args: {...detailsOff, defaultView: 'month', height: 900, sidebar: false}, play: detailsOffPlay(launchCall)};
+export const NoDetailsSheetList: Story = {args: {...detailsOff, defaultView: 'list'}, play: detailsOffPlay(launchCall)};
+export const NoDetailsSheetResources: Story = {
+  args: {...detailsOff, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: detailsOffPlay(launchCall),
+};
+export const NoDetailsSheetAllDay: Story = {
+  args: {...detailsOff, defaultDate: '2026-11-16'},
+  play: detailsOffPlay((root) => waitFor(() => buttonLabelled(root, (l) => l.startsWith('Company offsite')))),
+};
+
+/** `searchable={false}` removes the search button, and `/` opens nothing. */
+export const NotSearchable: Story = {
+  args: {searchable: false},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await launchCall(canvasElement)).focus();
+    await userEvent.keyboard('/');
+    await expect(c.queryByRole('textbox')).toBeNull();
+    await expect(c.queryByRole('button', {name: 'Search events'})).toBeNull();
+  },
+};
+
 /** Dark mode: text takes its color from the theme. */
 export const DarkMode: Story = {args: {height: '100%', defaultView: 'week'}, decorators: [fill], ...viewport('phone'), globals: {mode: 'dark', viewport: {value: 'mobile1', isRotated: false}}};
 /** Empty state: says what is missing and what to do next. */
@@ -257,6 +406,64 @@ export const StateLayersMiniMonthDay: Story = {args: {defaultView: 'week', sideb
 /** A view picker option: rounded to the chip, not to the 48dp row. */
 export const StateLayersViewOption: Story = {play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Month', 'radio'), true)};
 
+/* ── #353: the remaining cells and actions have the same layers ─────────────────────────────────── */
+/** An event block of the time grid (one roving tab stop, so it is focused by script after a key). */
+export const StateLayersEventBlock: Story = {args: detailsOff, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Launch call')), true)};
+/** An all-day bar above the time grid. */
+export const StateLayersAllDayBar: Story = {args: {...detailsOff, defaultDate: '2026-11-16'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Company offsite')))};
+/** The "+N" chip of a crowded column. The view is controlled, so a press does not swap it. */
+export const StateLayersMore: Story = {args: {events: foldedDay, view: 'week'}, decorators: [narrowFrame], play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('+')))};
+/** A row of the agenda list. */
+export const StateLayersListRow: Story = {args: {...detailsOff, defaultView: 'list'}, play: layersPlay((r) => buttonLabelled(r, (l) => l.includes('Launch call')), false, true)};
+/** A bar of the resource timeline. */
+export const StateLayersResourceBar: Story = {
+  args: {...detailsOff, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: layersPlay((r) => buttonLabelled(r, (l) => l.startsWith('Launch call'))),
+};
+/** A calendar's checkbox in the sidebar. */
+export const StateLayersCalendarToggle: Story = {args: {sidebar: true}, play: layersPlay((r) => buttonLabelled(r, (l) => l === 'Work', 'checkbox'), false, true)};
+/** An event chip of the month grid: not a tab stop, so it has hover and pressed only. */
+export const StateLayersMonthChip: Story = {
+  args: {...detailsOff, defaultView: 'month', height: 900, sidebar: false},
+  play: async ({canvasElement}) => {
+    const find = () => buttonLabelled(canvasElement, (l) => l.includes('Launch call'));
+    await waitFor(() => expect(find()).toBeTruthy());
+    await pause(400);
+    await expectPointerLayers(find());
+  },
+};
+
+/* A press on these closes what holds them, so hover and keyboard focus are checked without one. */
+const expectActionLayers = async (action: HTMLElement) => {
+  await userEvent.hover(action);
+  await waitFor(() => expect(findStateLayers(action)).toHaveLength(1));
+  await userEvent.unhover(action);
+  await waitFor(() => expect(findStateLayers(action)).toHaveLength(0));
+  await userEvent.keyboard('{Shift}');
+  action.focus();
+  await expectKeyboardFocusLayer(action, {radius: innerRadius(action)});
+  action.blur();
+};
+
+/** The text and filled buttons of the calendar's sheets. */
+export const StateLayersSheetActions: Story = {
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'New event'}));
+    await pause(400);
+    for (const name of ['Cancel', 'Save']) await expectActionLayers(await c.findByRole('button', {name}));
+  },
+};
+/** Undo in the snackbar. */
+export const StateLayersUndo: Story = {
+  play: async ({canvasElement}) => {
+    const launch = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    launch.focus();
+    await userEvent.keyboard('{Delete}');
+    await expectActionLayers(await within(canvasElement).findByRole('button', {name: 'Undo'}));
+  },
+};
+
 /* ── #233: layout and timing checks for the deferred Calendar review items ────────────────────────── */
 /* A line of text is fully shown when its box is at least one line tall and sits inside its container. */
 const inside = (inner: HTMLElement, outer: HTMLElement) => {
@@ -309,7 +516,7 @@ export const TimelineRtlTapCreates: Story = {
     const c = within(canvasElement);
     const track = (await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Board sync')))).parentElement!;
     /* 9:06 sits 9.1 hours from the row's right edge under RTL (14:54 if the tap were read left to right) */
-    await clickAt(track, 1 - 9.1 / 24);
+    await clickAt(track.firstElementChild as HTMLElement, 1 - 9.1 / 24);
     const dialog = await c.findByRole('dialog');
     await expect(dialog.textContent).toMatch(/9:00\sAM/);
   },
@@ -387,10 +594,10 @@ export const YearPhoneTargets: Story = {
   },
 };
 
-/** Back-to-back 30-minute meetings stack in one column at the default zoom; the short-event minimum does not push them apart. */
+/** With `minEventHeight={24}`, back-to-back 30-minute meetings stack in one column at the default zoom. */
 export const BackToBackStack: Story = {
   args: {
-    height: 640, defaultView: 'day', defaultDate: '2026-11-12',
+    height: 640, defaultView: 'day', defaultDate: '2026-11-12', minEventHeight: 24,
     events: [
       {id: 'b1', title: 'Planning', start: '2026-11-12T09:00:00', end: '2026-11-12T09:30:00', calendarId: 'work'},
       {id: 'b2', title: 'Retro', start: '2026-11-12T09:30:00', end: '2026-11-12T10:00:00', calendarId: 'work'},
@@ -573,5 +780,618 @@ export const PeriodChangeEasing: Story = {
     } finally {
       animated.timing = original;
     }
+  },
+};
+
+/* ── #371: a short event is still a 48dp target, and blocks are packed by the height they are drawn at ─ */
+const at = (id: string, title: string, start: string, end: string): CalendarEvent => ({id, title, start: `2026-11-12T${start}`, end, calendarId: 'work'});
+const shortEvents: CalendarEvent[] = [
+  at('s1', 'Check in', '09:00:00', '2026-11-12T09:15:00'),
+  at('s2', 'Coffee', '09:15:00', '2026-11-12T09:30:00'),
+  at('s3', 'Night handover', '23:45:00', '2026-11-13T00:00:00'),
+];
+const block = (root: HTMLElement, name: string) => buttonLabelled(root, (l) => l.startsWith(name));
+const shortPlay = (min: number): Story['play'] => async ({canvasElement}) => {
+  await waitFor(() => expect(block(canvasElement, 'Night handover')).toBeTruthy());
+  const [a, b, last] = ['Check in', 'Coffee', 'Night handover'].map((n) => block(canvasElement, n).getBoundingClientRect());
+  for (const r of [a!, b!, last!]) await expect(r.height).toBeGreaterThanOrEqual(min - 0.5);
+  const apart = a!.right <= b!.left + 0.5 || a!.bottom <= b!.top + 0.5;
+  await expect(apart).toBe(true);
+  /* the column is 24 hours tall: the block that ends at midnight does not hang below it */
+  const column = block(canvasElement, 'Night handover').parentElement!.getBoundingClientRect();
+  await expect(last!.bottom).toBeLessThanOrEqual(column.bottom + 1.5);
+};
+const shortArgs = {height: 640, defaultView: 'day', events: shortEvents} as const;
+export const ShortEventTargets: Story = {args: {...shortArgs, events: shortEvents}, play: shortPlay(48)};
+export const ShortEventTargetsZoomedOut: Story = {args: {...shortArgs, events: shortEvents, hourHeight: 24}, play: shortPlay(48)};
+export const CustomMinEventHeight: Story = {args: {...shortArgs, events: shortEvents, minEventHeight: 72}, play: shortPlay(72)};
+
+/* ── #372: `renderEvent` in the agenda and the resource timeline ────────────────────────────────── */
+/* A marker drawn as a shape: text the event's spoken name does not contain would fail label-in-name. */
+function Flag({id, title}: {id: string; title: string}) {
+  const {colors} = useTheme();
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+      <Text style={{fontSize: 12, color: colors.onSurface}}>{title}</Text>
+      <View testID={`flag-${id}`} style={{width: 8, height: 8, backgroundColor: colors.onSurface}} />
+    </View>
+  );
+}
+const flag: Story['args'] = {
+  renderEvent: (o) => <Flag id={String(o.id)} title={o.title ?? ''} />,
+};
+export const RenderEventList: Story = {
+  args: {...flag, defaultView: 'list'},
+  play: async ({canvasElement}) => {
+    const row = await waitFor(() => buttonLabelled(canvasElement, (l) => l.includes('Launch call')));
+    await expect(row.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
+    await expect(row.textContent).toContain('Launch call');
+    /* the row keeps its time, and the name still starts with it */
+    await expect(row.textContent).toMatch(/4:00\sPM/);
+    await expect(row.getAttribute('aria-label')).toMatch(/^4:00\sPM/);
+  },
+};
+export const RenderEventResources: Story = {
+  args: {...flag, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: async ({canvasElement}) => {
+    const bar = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('Launch call')));
+    await expect(bar.querySelector('[data-testid="flag-launch"]')).toBeTruthy();
+  },
+};
+
+/* Where a column has no room for two blocks (the week on a phone or a small tablet), the 48dp minimum gives way to the
+   title line, so half hours in a row stay stacked instead of folding into "+N". */
+const halfHours: CalendarEvent[] = [at('n1', 'Planning', '09:00:00', '2026-11-12T09:30:00'), at('n2', 'Retro', '09:30:00', '2026-11-12T10:00:00')];
+const stackedPlay: Story['play'] = async ({canvasElement}) => {
+  await pause(600); /* judge the measured width, not the first paint at the window width */
+  await waitFor(() => expect(block(canvasElement, 'Retro')).toBeTruthy());
+  const a = block(canvasElement, 'Planning').getBoundingClientRect(); const b = block(canvasElement, 'Retro').getBoundingClientRect();
+  await expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeNull();
+  await expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+  await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
+};
+const framed = (width: number) => [(Frame: React.ComponentType) => <View style={{width} as never}><Frame /></View>];
+export const NarrowWeekShortEventsPhone: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(360), play: stackedPlay};
+export const NarrowWeekShortEventsTablet: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(700), play: stackedPlay};
+
+/* A meeting that crosses midnight is judged by the part each day draws: 30 minutes here, stretched to 48dp, so the title
+   keeps to one line and the time stays inside the block. */
+export const OvernightShortSegments: Story = {
+  args: {height: 640, defaultView: 'days', defaultDate: '2026-11-12', events: [at('o1', 'Overnight maintenance window for the payments database cluster', '23:30:00', '2026-11-13T00:30:00')]},
+  decorators: framed(700),
+  play: async ({canvasElement}) => {
+    await pause(600);
+    const blocks = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('[role="button"][aria-label^="Overnight maintenance"]');
+      expect(found.length).toBe(2);
+      return [...found];
+    });
+    for (const b of blocks) {
+      const time = [...b.querySelectorAll('*')].find((n) => !n.children.length && /^11:30/.test(n.textContent ?? ''))!;
+      await expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(b.getBoundingClientRect().bottom + 0.5);
+    }
+  },
+};
+
+/* a "+N" or a day press never resolves to the view already on screen: what it folds away must become reachable */
+const pressMore = async (root: HTMLElement) => (await waitFor(() => buttonLabelled(root, (l) => l.startsWith('+')), {timeout: 5000})).click();
+const morePlay = (view: string): Story['play'] => async ({canvasElement, args}) => {
+  await pause(400);
+  await pressMore(canvasElement);
+  await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith(view));
+};
+/** Folded events of the week open in the list when the app offers no day view. */
+export const MoreWithoutDayView: Story = {args: {views: ['week', 'list'], events: foldedDay, onViewChange: fn()}, decorators: [narrowFrame], play: morePlay('list')};
+/** A day view that still folds opens the list. */
+export const MoreInDayView: Story = {args: {defaultView: 'day', events: [...foldedDay, ...foldedDay.filter((e) => String(e.id).startsWith('f')).map((e) => ({...e, id: `g${e.id}`}))], onViewChange: fn()}, decorators: framed(360), play: morePlay('list')};
+/* enough earlier rows that the pressed day is not drawn until the list has scrolled to it */
+const olderEvents: CalendarEvent[] = Array.from({length: 30}, (_, i) => ({id: `o${i}`, title: `Older ${i + 1}`, start: `2026-10-${String(i + 1).padStart(2, '0')}T09:00:00`, end: `2026-10-${String(i + 1).padStart(2, '0')}T10:00:00`, calendarId: 'work'}));
+const focusedName = () => document.activeElement?.getAttribute('aria-label') ?? '';
+const pressByKey = async (find: () => HTMLElement, key = '{Enter}') => {
+  await pause(400);
+  const target = await waitFor(find, {timeout: 5000});
+  target.focus();
+  await userEvent.keyboard(key);
+};
+/** "+N" by keyboard: focus goes to the first row of the pressed day in the list. */
+export const MoreByKeyFocusesTheDay: Story = {
+  args: {views: ['week', 'list'], events: [...olderEvents, ...foldedDay], onViewChange: fn(), onEventClick: fn()},
+  decorators: [narrowFrame],
+  play: async ({canvasElement, args}) => {
+    await pressByKey(() => buttonLabelled(canvasElement, (l) => l.startsWith('+')));
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+    await waitFor(() => expect(focusedName()).toMatch(/ Booking 1, Thursday, November 12/), {timeout: 5000});
+    await expect(args.onEventClick).not.toHaveBeenCalled(); // the key that pressed "+N" opens nothing else
+  },
+};
+/* "+N" is named for what its press does: the list, a day, or only a move of the date (#447 N2) */
+const moreNamed = (args: NonNullable<Story['args']>, name: RegExp): Story => ({
+  args: {events: foldedDay, ...args},
+  decorators: [narrowFrame],
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(buttonLabelled(canvasElement, (l) => l.startsWith('+')).getAttribute('aria-label')).toMatch(name), {timeout: 5000});
+  },
+});
+/** With no day view the press opens the list, and the name says so. */
+export const MoreNamesTheList: Story = moreNamed({views: ['week', 'list']}, /^\+\d+ more, Show Thursday, November 12, 2026 in the list$/);
+export const MoreNamesTheDay: Story = moreNamed({views: ['week', 'day', 'list']}, /^\+\d+ more, Open Thursday, November 12, 2026$/);
+/** With no other view listed the press only moves the date. */
+export const MoreWithoutAnotherView: Story = {
+  args: {views: ['week'], events: foldedDay, onViewChange: fn(), onDateChange: fn()},
+  decorators: [narrowFrame],
+  play: async ({canvasElement, args}) => {
+    await pause(400);
+    const more = await waitFor(() => buttonLabelled(canvasElement, (l) => l.startsWith('+')), {timeout: 5000});
+    await expect(more.getAttribute('aria-label')).toMatch(/^\+\d+ more, Go to Thursday, November 12, 2026$/);
+    more.click();
+    await waitFor(() => expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-12'));
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+  },
+};
+/* October, not the current month, so a key that also pressed Today would show as a second date change */
+const monthTitleByKey = (keys: string): Story => ({
+  args: {defaultView: 'year', sidebar: false, onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup();
+    await pause(400);
+    const title = await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'October 2026'), {timeout: 5000});
+    title.focus();
+    await user.keyboard(keys);
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('month'));
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-10-01');
+  },
+});
+/** A month opened from its title in the year view: focus goes to Today, not to the page. */
+export const MonthTitleByKeyKeepsFocus: Story = monthTitleByKey('{Enter}');
+export const MonthTitleBySpaceKeepsFocus: Story = monthTitleByKey(' ');
+/** A held Enter does not go on to press Today. */
+export const HeldEnterOnAMonthTitle: Story = monthTitleByKey('{Enter>2/}');
+/* a day other than today, so a key that also pressed Today would show as a second date change */
+const monthDayByKey = (key: string): Story => ({
+  args: {defaultView: 'month', onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    await pressByKey(() => {
+      /* the month cell's name goes on after the date, unlike the sidebar's Today button */
+      const cell = [...canvasElement.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Tuesday, November 10, 2026, "]')].pop();
+      if (!cell) throw new globalThis.Error('No day cell');
+      return cell;
+    }, key);
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('day'));
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-10');
+  },
+});
+/** A month day opened by keyboard: its grid is gone, so focus goes to Today, not to the page. */
+export const MonthDayByKeyKeepsFocus: Story = monthDayByKey('{Enter}');
+/** The same with Space, which a button acts on when it is released. */
+export const MonthDayBySpaceKeepsFocus: Story = monthDayByKey(' ');
+/** A day header in the week opens the list when there is no narrower view. */
+export const DayHeaderWithoutDayView: Story = {
+  args: {views: ['week', 'list'], onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+  },
+};
+/** Seven `days` are as wide as the week, so they are no way into one of its days. */
+export const DayHeaderWithWideDays: Story = {
+  args: {views: ['week', 'days', 'list'], days: 7, onViewChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'Thu 12, Open Thursday, November 12, 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('list'));
+  },
+};
+/** November 2026 starts on a Sunday, so its title opens the first work week of the month. */
+export const MonthTitleOpensWorkWeek: Story = {
+  args: {views: ['workweek', 'year'], defaultView: 'year', sidebar: false, onViewChange: fn(), onDateChange: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    (await waitFor(() => buttonLabelled(canvasElement, (l) => l === 'November 2026'))).click();
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('workweek'));
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-02');
+  },
+};
+
+/* A one-hour block is 48dp: two title lines and the time do not fit, so a long title keeps to one. */
+const longTitle = 'Quarterly planning review for the payments and identity platform teams';
+const timeInside = (name: string, time: RegExp, count: number): Story['play'] => async ({canvasElement}) => {
+  await pause(600);
+  const blocks = await waitFor(() => {
+    const found = canvasElement.querySelectorAll(`[role="button"][aria-label^="${name}"]`);
+    expect(found.length).toBe(count);
+    return [...found];
+  });
+  for (const b of blocks) {
+    const t = [...b.querySelectorAll('*')].find((n) => !n.children.length && time.test(n.textContent ?? ''))!;
+    await expect(t.getBoundingClientRect().bottom).toBeLessThanOrEqual(b.getBoundingClientRect().bottom + 0.5);
+  }
+};
+export const OneHourLongTitle: Story = {
+  args: {height: 640, defaultView: 'days', events: [at('l1', longTitle, '09:00:00', '2026-11-12T10:00:00')]},
+  decorators: framed(700),
+  play: timeInside('Quarterly', /^9:00/, 1),
+};
+export const OvernightLongTitle: Story = {
+  args: {height: 640, defaultView: 'days', events: [at('l2', longTitle, '23:00:00', '2026-11-13T01:00:00')]},
+  decorators: framed(700),
+  play: timeInside('Quarterly', /^11:00/, 2),
+};
+
+/* #434 N1: an opaque `renderEvent` must not hide the focus ring, so the layer is drawn after it */
+const opaque: Story['args'] = {
+  renderEvent: (o) => <View testID={`opaque-${o.id}`} style={{position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'gray'}} />,
+};
+const ringAbove = (label: string): Story['play'] => async ({canvasElement}) => {
+  await pause(600);
+  const find = () => buttonLabelled(canvasElement, (l) => l.includes(label));
+  const host = await waitFor(find);
+  await userEvent.keyboard('{Shift}');
+  host.focus();
+  await waitFor(() => expect(host.querySelector('[data-focus-ring]')).toBeTruthy());
+  const content = host.querySelector('[data-testid="opaque-launch"]')!;
+  await expect(content.compareDocumentPosition(host.querySelector('[data-focus-ring]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+};
+export const RenderEventBlockRing: Story = {args: opaque, play: ringAbove('Launch call')};
+export const RenderEventListRing: Story = {args: {...opaque, defaultView: 'list'}, play: ringAbove('Launch call')};
+export const RenderEventResourcesRing: Story = {
+  args: {...opaque, defaultView: 'timeline', resources: [{id: 'r1', name: 'Room 4B'}], events: events.map((e) => ({...e, resourceId: 'r1'}))},
+  play: ringAbove('Launch call'),
+};
+
+/* #407: the fade and slide belong to a change of view or period, so a mount starts none. The animation is held, so the
+   main view keeps whatever opacity the component leaves it with. */
+let transitions = 0;
+let release = () => {};
+const holdTransitions = () => {
+  const animated = Animated as {parallel: (list: unknown) => {start: () => void}};
+  const real = animated.parallel;
+  transitions = 0;
+  animated.parallel = (list) => ({start: () => { transitions += 1; release = () => real(list).start(); }, stop: () => {}, reset: () => {}});
+  return () => { animated.parallel = real; };
+};
+/** The opacity of the view that slides and fades. There is exactly one, or a check on it would pass on nothing. */
+const viewOpacity = async (root: HTMLElement) => {
+  const views = Array.from(root.querySelectorAll<HTMLElement>('[style*="translateX"]')).filter((el) => el.style.opacity !== '');
+  await expect(views).toHaveLength(1);
+  return views[0]!.style.opacity;
+};
+
+export const HydratedUnderReducedMotion: Story = {
+  tags: ['!autodocs'],
+  beforeEach: holdTransitions,
+  play: async ({args}) => {
+    const page = await hydrate(<Calendar {...args} />, true);
+    try {
+      await expect(await viewOpacity(page.container)).toBe('1');
+      await expect(transitions).toBe(0);
+      await expect(page.errors).toEqual([]);
+    } finally {
+      page.unmount();
+    }
+  },
+};
+
+export const FadesOnChangeNotOnMount: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false},
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    const next = await canvas.findByRole('button', {name: 'Next period'});
+    await expect(await viewOpacity(canvasElement)).toBe('1');
+    await expect(transitions).toBe(0);
+    await userEvent.click(next);
+    await waitFor(() => expect(transitions).toBe(1));
+    await expect(await viewOpacity(canvasElement)).toBe('0.4');
+    /* Let it finish: the accessibility check reads the page at rest. */
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+    /* So does another view. */
+    await userEvent.click(canvas.getByRole('radio', {name: /month/i}));
+    await waitFor(() => expect(transitions).toBe(2));
+    await expect(await viewOpacity(canvasElement)).toBe('0.6');
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
+
+/* #407: the first layout can change what a week is drawn as (the whole week on a window-sized first guess, three days
+   once a narrow container is measured). Nobody asked for another view, so it starts no transition. */
+export const NoFadeWhenLayoutSettles: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false, defaultView: 'week'},
+  decorators: framed(400),
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    /* A window wide enough for a week, or there is no change to settle. */
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(600);
+    const threeDays = await canvas.findByRole('radio', {name: /days/i});
+    /* Checked means the container was measured: the radio itself is there at any width. */
+    await waitFor(() => expect(threeDays).toBeChecked());
+    await pause(300);
+    await expect(transitions).toBe(0);
+    await expect(await viewOpacity(canvasElement)).toBe('1');
+  },
+};
+
+/* #407: `days` is not listed, so the window-sized first guess draws the first listed view (month) and the narrow layout
+   then draws three days, standing for the listed week. The layout asked for that, so it starts no transition either. */
+export const NoFadeWhenLayoutSwapsTheView: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false, views: ['month', 'week'], defaultView: 'days'},
+  decorators: framed(400),
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    /* A window wide enough to draw the month first, or there is no swap. */
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(600);
+    const threeDays = await canvas.findByRole('radio', {name: /days/i});
+    await waitFor(() => expect(threeDays).toBeChecked());
+    await pause(300);
+    await expect(transitions).toBe(0);
+    await expect(await viewOpacity(canvasElement)).toBe('1');
+    /* A view someone picks still fades. */
+    await userEvent.click(canvas.getByRole('radio', {name: /month/i}));
+    await waitFor(() => expect(transitions).toBe(1));
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
+
+/* ── #396: actions per event ──────────────────────────────────────────────────────────────────── */
+const eventActions = () => [{name: 'reschedule', label: 'Reschedule'}, {name: 'delete', label: 'Archive'}, {name: 'cancel', label: 'Cancel booking', disabled: true}];
+const eventNamed = (root: HTMLElement, title: string) => waitFor(() => {
+  const found = [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label]')].find((n) => (n.getAttribute('aria-label') ?? '').includes(title));
+  expect(found).toBeTruthy();
+  return found as HTMLElement;
+}, {timeout: 5000});
+const rightClick = (el: HTMLElement) => el.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+
+/** Opens the menu on one event by keyboard and checks every way out of it. */
+const actionsPlay = (title: string): Story['play'] => async ({canvasElement, args}) => {
+  const c = within(canvasElement);
+  const onAction = args.onEventAction as ReturnType<typeof fn>;
+  const onClick = args.onEventClick as ReturnType<typeof fn>;
+  const event = await eventNamed(canvasElement, title);
+  event.focus();
+  await expect(event).toHaveFocus();
+
+  /* discoverable: said to a screen reader and shown to a sighted keyboard user */
+  await expect(event).toHaveAttribute('aria-keyshortcuts', 'Shift+F10');
+  await expect(document.getElementById(event.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/Shift\+F10/);
+  /* shown to a sighted keyboard user while the event has keyboard focus, gone once focus leaves or the menu opens */
+  event.blur();
+  await waitFor(() => expect(c.queryByTestId('event-actions-hint')).toBeNull());
+  await userEvent.keyboard('{Shift}');
+  event.focus();
+  await expect(await c.findByTestId('event-actions-hint')).toHaveTextContent('Shift+F10');
+  await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+  let menu = await c.findByRole('menu');
+  await waitFor(() => expect(c.queryByTestId('event-actions-hint')).toBeNull());
+  /* the browser's own context menu stays shut inside this one (Windows fires it on keyup of the Menu key) */
+  const item = within(menu).getByRole('menuitem', {name: 'Reschedule'});
+  await expect(item.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))).toBe(false);
+  await expect(menu.closest('[role="button"], button')).toBeNull();
+  await expect(within(menu).getAllByRole('menuitem').map((n) => n.textContent)).toEqual(['Reschedule', 'Archive', 'Cancel booking']);
+  await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Reschedule'})).toHaveFocus());
+
+  /* calendar shortcuts stay quiet while the menu has focus, and Escape returns to the event */
+  await userEvent.keyboard('c');
+  await expect(c.queryByRole('dialog')).toBeNull();
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+
+  /* a disabled action does nothing; an enabled one reports the consumer's own name once */
+  await userEvent.keyboard('{ContextMenu}');
+  menu = await c.findByRole('menu');
+  within(menu).getByRole('menuitem', {name: 'Cancel booking'}).click();
+  await expect(onAction).not.toHaveBeenCalled();
+  await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Reschedule'})).toHaveFocus());
+  await userEvent.keyboard('{ArrowDown}{Enter}');
+  await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+  await expect(onAction.mock.calls[0]?.[1]).toBe('delete');
+  await expect(onAction.mock.calls[0]?.[0]).toHaveProperty('key');
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+  await expect(onClick).not.toHaveBeenCalled();
+
+  /* Tab and a press outside close it too; a right click opens it */
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.tab();
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.click(c.getByTestId('event-menu-dismiss'));
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await waitFor(() => expect(event).toHaveFocus());
+  /* a press outside the calendar closes it as well, and focus stays where the press put it */
+  const outside = document.body.appendChild(Object.assign(document.createElement('button'), {textContent: 'Outside'}));
+  rightClick(event);
+  await c.findByRole('menu');
+  await userEvent.click(outside);
+  await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+  await expect(outside).toHaveFocus();
+  outside.remove();
+  event.focus();
+
+  /* Enter still opens the event, and only the event */
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(onClick).toHaveBeenCalledTimes(1));
+  await expect(c.queryByRole('menu')).toBeNull();
+};
+const actionArgs = () => ({eventActions, onEventAction: fn(), onEventClick: fn(), showEventDetails: false});
+
+/** Shift+F10, the Menu key or a right click on an event opens its actions; a screen reader on a device gets them as custom actions. */
+export const EventActions: Story = {args: actionArgs(), play: actionsPlay('Launch call')};
+export const EventActionsReadOnly: Story = {args: {...actionArgs(), readOnly: true}, play: actionsPlay('Launch call')};
+export const EventActionsAllDay: Story = {args: {...actionArgs(), defaultDate: '2026-11-16'}, play: actionsPlay('Company offsite')};
+export const EventActionsAgenda: Story = {args: {...actionArgs(), defaultView: 'list'}, play: actionsPlay('Launch call')};
+export const EventActionsTimeline: Story = {args: {...actionArgs(), ...roomArgs}, play: actionsPlay('Launch call')};
+export const EventActionsMonth: Story = {
+  /* tall enough for a week row to fit one chip beside the FAB's inset */
+  args: {...actionArgs(), defaultView: 'month', height: 800},
+  play: async (context) => {
+    /* a month chip is a tab stop when it has actions, so the keyboard can reach it */
+    const chip = await eventNamed(context.canvasElement, 'Launch call');
+    await expect(chip.tabIndex).toBe(0);
+    await actionsPlay('Launch call')?.(context);
+  },
+};
+export const EventActionsAllDisabled: Story = {
+  args: {...actionArgs(), eventActions: () => [{name: 'a', label: 'Reschedule', disabled: true}]},
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const event = await eventNamed(canvasElement, 'Launch call');
+    event.focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    const menu = await c.findByRole('menu');
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onEventAction).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(event).toHaveFocus());
+  },
+};
+/** The first action disabled: focus lands on the first one that works. */
+export const EventActionsFirstDisabled: Story = {
+  args: {...actionArgs(), eventActions: () => [{name: 'a', label: 'Reschedule', disabled: true}, {name: 'b', label: 'Share'}]},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await eventNamed(canvasElement, 'Launch call')).focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    const menu = await c.findByRole('menu');
+    await waitFor(() => expect(within(menu).getByRole('menuitem', {name: 'Share'})).toHaveFocus());
+  },
+};
+/** An action that moves the event: focus follows it to where it was drawn again. */
+export const EventActionsMovesEvent: Story = {
+  args: {events, showEventDetails: false},
+  render: (args) => {
+    const [list, setList] = React.useState(args.events ?? []);
+    React.useEffect(() => { setList(args.events ?? []); }, [args.events]);
+    return <Calendar {...args} events={list} eventActions={() => [{name: 'next', label: 'Move to Friday'}]}
+      onEventAction={(o) => setList((all) => all.map((e) => (e.id === o.id ? {...e, start: '2026-11-13T16:00:00', end: '2026-11-13T17:00:00'} : e)))} />;
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await eventNamed(canvasElement, 'Launch call')).focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await c.findByRole('menu');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('aria-label')).toMatch(/Launch call.*November 13/);
+    });
+  },
+};
+
+/* The events change under an open menu, from outside the calendar (a sync, another person). */
+let changeEvents: (next: (all: CalendarEvent[]) => CalendarEvent[]) => void = () => {};
+const Synced: Story['render'] = (args) => {
+  const [list, setList] = React.useState(args.events ?? []);
+  React.useEffect(() => { setList(args.events ?? []); }, [args.events]);
+  changeEvents = setList;
+  return <Calendar {...args} events={list} />;
+};
+const openOnLaunch = async (root: HTMLElement) => {
+  (await eventNamed(root, 'Launch call')).focus();
+  await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+  await within(root).findByRole('menu');
+};
+/** An action reports the event as it is when the action runs, not as it was when the menu opened. */
+export const EventActionsEventChanges: Story = {
+  args: actionArgs(),
+  render: Synced,
+  play: async ({canvasElement, args}) => {
+    await openOnLaunch(canvasElement);
+    changeEvents((all) => all.map((e) => (e.id === 'launch' ? {...e, title: 'Launch party'} : e)));
+    await eventNamed(canvasElement, 'Launch party');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(args.onEventAction).toHaveBeenCalledTimes(1));
+    await expect((args.onEventAction as ReturnType<typeof fn>).mock.calls[0]?.[0]).toHaveProperty('title', 'Launch party');
+  },
+};
+/** The event is removed: its menu closes and focus goes to Today. */
+export const EventActionsEventRemoved: Story = {
+  args: actionArgs(),
+  render: Synced,
+  play: async ({canvasElement, args}) => {
+    await openOnLaunch(canvasElement);
+    changeEvents((all) => all.filter((e) => e.id !== 'launch'));
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Today/));
+    await expect(args.onEventAction).not.toHaveBeenCalled();
+  },
+};
+
+/* November 10, not today: a key that also pressed Today, or the list's first row, would show */
+const dayTen = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Tuesday, November 10, 2026, "]')].pop();
+/* a month day opened by a key that is still held when the focus has moved */
+const heldDayKey = (key: string, views?: ('month' | 'list')[]): Story => ({
+  args: {defaultView: 'month', ...(views ? {views} : {}), events: [{...at('h1', 'Held', '10:00:00', '11:00:00'), start: '2026-11-10T10:00:00', end: '2026-11-10T11:00:00'}], onViewChange: fn(), onDateChange: fn(), onEventClick: fn()},
+  decorators: [expandedFrame],
+  play: async ({canvasElement, args}) => {
+    const user = userEvent.setup();
+    await pause(400);
+    const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+    cell.focus();
+    /* two keydowns of one held key: the second is a repeat, and lands where the focus went */
+    await user.keyboard(`{${key}>2/}`);
+    await waitFor(() => expect(focusedName()).toMatch(views ? /Held, Tuesday, November 10/ : /^Today/));
+    await pause(200);
+    await expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-10');
+    await expect(args.onEventClick).not.toHaveBeenCalled();
+  },
+});
+/** A held Enter does not go on to press Today. */
+export const HeldEnterOnAMonthDay: Story = heldDayKey('Enter');
+/** Nor the first row of the list. */
+export const HeldEnterInTheList: Story = heldDayKey('Enter', ['month', 'list']);
+
+let renderAgain = () => {};
+/** An app that keeps its view and date: a later render must not take the focus. */
+export const KeptViewLeavesFocusAlone: Story = {
+  args: {view: 'month', date: '2026-11-10'},
+  decorators: [expandedFrame],
+  render: (args) => {
+    const [, setRenders] = React.useState(0);
+    renderAgain = () => setRenders((n) => n + 1);
+    return <Calendar {...args} />;
+  },
+  play: async ({canvasElement}) => {
+    await pause(400);
+    await pressByKey(() => dayTen(canvasElement)!);
+    await pause(200);
+    (document.activeElement as HTMLElement).blur();
+    renderAgain();
+    await pause(300);
+    await expect(document.activeElement).toBe(document.body);
+  },
+};
+
+/** A pointer press in a month lower than the toolbar leaves the page where it is. */
+export const DayPressDoesNotScrollThePage: Story = {
+  args: {defaultView: 'month', height: 640},
+  decorators: [(Frame: React.ComponentType) => <View style={{width: 900, paddingBottom: 1500} as never}><Frame /></View>],
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+    cell.scrollIntoView({block: 'start'});
+    const y = window.scrollY;
+    await expect(y).toBeGreaterThan(0);
+    await userEvent.click(cell);
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await expect(window.scrollY).toBe(y);
+    window.scrollTo(0, 0);
   },
 };

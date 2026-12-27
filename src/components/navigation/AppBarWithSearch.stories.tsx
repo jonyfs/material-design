@@ -1,7 +1,8 @@
 import React from 'react';
+import {expect, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View, Text} from '../../rn';
-import {useTheme} from '../../theme/ThemeContext';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {AppBarWithSearch, ExpandedFullScreenSearchBar} from './AppBarWithSearch';
@@ -10,6 +11,7 @@ import {InDialog, expectBackClosesInnerFirst, expectEscapeGestureCloses} from '.
 import {narrow, narrowRtl} from './storyFrames';
 
 const trailing = <IconButton size={48} accessibilityLabel="Account" icon={<Icon name="account_circle" />} onPress={() => {}} />;
+import {expectStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Navigation/AppBarWithSearch',
@@ -76,4 +78,28 @@ export const EscapeGesture: StoryObj<FlowArgs> = {
   parameters: {controls: {disable: true}},
   render: () => <InDialog>{(open, close) => <ExpandedFullScreenSearchBar open={open} onClose={close} />}</InDialog>,
   play: ({canvasElement}) => expectEscapeGestureCloses(canvasElement, {role: 'dialog', name: 'Search'}),
+};
+
+/** Web: the search pill shows hover, keyboard focus with the ring, and pressed (light and dark). */
+export const PillStateLayers: Story = {
+  play: async ({canvas}) => {
+    await expectStateLayers(await canvas.findByRole('button', {name: 'Search mail'}));
+  },
+};
+export const PillStateLayersDark: Story = {...PillStateLayers, globals: {mode: 'dark'}};
+
+function LargeType({children}: {children: React.ReactNode}) {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={{...theme, typescale: {...theme.typescale, bodyLarge: {...theme.typescale.bodyLarge, fontSize: 22, lineHeight: 32}}}}>{children}</ThemeContext.Provider>;
+}
+/** The expanded search field takes its type from the theme's `bodyLarge` (22/32 here). */
+export const ThemeTypeScaleInput: StoryObj<FlowArgs> = {
+  ...Expanded,
+  tags: ['!autodocs'],
+  decorators: [(Story) => <LargeType><Story /></LargeType>],
+  play: async ({canvasElement}) => {
+    const input = getComputedStyle(await within(canvasElement).findByRole('textbox'));
+    await expect(input.fontSize).toBe('22px');
+    await expect(input.lineHeight).toBe('32px');
+  },
 };

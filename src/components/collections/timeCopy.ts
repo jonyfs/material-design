@@ -39,8 +39,24 @@ export function timelineItemLabel(
   return [e.time, e.title, word].filter(Boolean).join(', ');
 }
 
-export interface CountdownLabels { timeUp: string; }
-export const COUNTDOWN_LABELS: CountdownLabels = {timeUp: 'Time is up'};
+export interface CountdownLabels {
+  /** Announced at zero. */
+  timeUp: string;
+  /** Accessible name of the progress bar. */
+  timeLeft: string;
+  /** Announced by a count-up: `Countdown since` and `ElapsedTimer`. */
+  elapsed: (minutes: number) => string;
+}
+export const COUNTDOWN_LABELS: CountdownLabels = {timeUp: 'Time is up', timeLeft: 'Time left', elapsed: elapsedAnnouncement};
+
+/** The labels with the English default for each one not given. */
+export function countdownLabels(labels?: Partial<CountdownLabels>): CountdownLabels {
+  return {
+    timeUp: labels?.timeUp ?? COUNTDOWN_LABELS.timeUp,
+    timeLeft: labels?.timeLeft ?? COUNTDOWN_LABELS.timeLeft,
+    elapsed: labels?.elapsed ?? COUNTDOWN_LABELS.elapsed,
+  };
+}
 
 /** Text for the polite live region: the announcement for the crossed mark, the time-up words at zero, else empty. */
 export function countdownLive(

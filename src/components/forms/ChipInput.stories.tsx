@@ -6,8 +6,9 @@ import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {useTheme} from '../../theme/ThemeContext';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {asIOS} from '../../testing/asIOS';
+import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 
 const meta = {
   title: 'Forms/ChipInput',
@@ -149,3 +150,19 @@ export const RemoveButtonStateLayers: Story = {
   },
 };
 export const RemoveButtonStateLayersDark: Story = {...RemoveButtonStateLayers, globals: {mode: 'dark'}};
+
+/** The layer takes the chip's content colour: on-surface on a valid entry, on-error-container on one that fails `validate`. */
+export const RemoveButtonLayerColour: Story = {
+  args: {value: ['ana@example.com', 'not-an-email'], validate: (t: string) => t.includes('@')},
+  decorators: [withToneProbes],
+  play: async ({canvas, canvasElement, userEvent: user}) => {
+    for (const [name, role] of [[/remove ana/i, 'onSurface'], [/remove not/i, 'onErrorContainer']] as const) {
+      const button = await canvas.findByRole('button', {name});
+      await user.hover(button);
+      await waitFor(() => expect(findStateLayers(button)).toHaveLength(1));
+      await expect(getComputedStyle(findStateLayers(button)[0]!).backgroundColor).toBe(toneOf(canvasElement, role));
+      await user.unhover(button);
+    }
+  },
+};
+export const RemoveButtonLayerColourDark: Story = {...RemoveButtonLayerColour, globals: {mode: 'dark'}};

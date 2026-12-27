@@ -1,13 +1,5 @@
 {
-  "pending": {
-    "src/apps/homes/Homes.stories.tsx": {
-      "apps-real-estate--phone": ["landmark-unique"],
-      "apps-real-estate--tablet": ["landmark-unique"]
-    },
-    "src/apps/ledgerline/Ledgerline.stories.tsx": {
-      "apps-ledgerline-erp--brand-colour-swatches": ["landmark-unique"]
-    }
-  },
+  "pending": {},
   "exceptions": {
     "buttons-button--warns-once-under-strict-mode": {
       "rulesOff": ["button-name"]

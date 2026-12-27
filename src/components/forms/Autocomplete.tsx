@@ -11,6 +11,7 @@ import {useOverlayMotion} from '../useOverlayMotion';
 import {useDismissOnBack} from '../useDismissOnBack';
 import {leavingProps} from './leavingList';
 import {showRow} from './showRow';
+import {useAnnounce} from '../navigation/useAnnounce';
 
 /**
  * A text field that suggests as you type — the WAI-ARIA combobox pattern on top of `TextField`.
@@ -46,6 +47,8 @@ export interface AutocompleteProps {
   /** Replaces the built-in filter, e.g. for a server-side search. Receives the query, returns options. */
   filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
   emptyText?: string;
+  /** Spoken count of suggestions. Default "1 suggestion", "2 suggestions"; pass a translation. */
+  countText?: (count: number) => string;
   /** Name of the clear button. Default "Clear". */
   clearLabel?: string;
   supporting?: string;
@@ -71,24 +74,39 @@ export function defaultFilter(q: string, options: AutocompleteOption[]) {
   return starts.concat(contains);
 }
 
+const defaultCountText = (n: number) => n + (n === 1 ? ' suggestion' : ' suggestions');
+
 let uid = 0;
 
 export function Autocomplete({
   label, value = '', options = [], onChangeText, onSelect, freeSolo = true, minChars = 1, maxResults = 8,
-  filter = defaultFilter, emptyText = 'No matches', clearLabel = 'Clear', supporting, error, errorText, disabled, variant = 'outlined', style,
+  filter = defaultFilter, emptyText = 'No matches', countText = defaultCountText, clearLabel = 'Clear', supporting, error, errorText, disabled, variant = 'outlined', style,
 }: AutocompleteProps) {
   const {colors, typescale, elevation, shape} = useTheme();
   /* A 24dp clear icon in a 56dp field: 12dp above and below reach 48dp inside the field; 4dp a side keeps off the input. */
   const clearSlop = useSlop(24, 24, {x: 4, y: 12});
   const id = React.useMemo(() => 'ac' + ++uid, []);
   const [open, setOpen] = React.useState(false);
-  const [hi, setHi] = React.useState(-1);
+  /* The highlighted row: its place, and which option is there. */
+  const [mark, setMark] = React.useState<{i: number; value: string} | null>(null);
+  const hi = mark ? mark.i : -1;
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
   const [byKey, setByKey] = React.useState(true);
   /* Memoised: hovering an option sets state, and a long option list (cities, SKUs) was refiltered on every hover (#234). */
   const results = React.useMemo(() => (value.length >= minChars ? filter(value, options).slice(0, maxResults) : []), [value, options, filter, minChars, maxResults]);
   /* On the web a disabled field is read-only, so it still takes focus and keys: it must not offer or choose anything. */
   const showList = open && !disabled && value.length >= minChars;
+  const setHi = (next: number | ((h: number) => number)) => setMark((m) => {
+    const i = typeof next === 'function' ? next(m ? m.i : -1) : next;
+    const o = results[i];
+    return o ? {i, value: o.value} : null;
+  });
+  /* The options can change under the same text (a server-side search): the highlight follows its option to its new place,
+     or is dropped at once with it, so Enter never chooses another option and the arrows do not count from a stale place. */
+  if (mark && results[mark.i]?.value !== mark.value) {
+    const i = results.findIndex((o) => o.value === mark.value);
+    setMark(i < 0 ? null : {i, value: mark.value});
+  }
 
   /* No match shows a line of text, which is no listbox: the field then says it is collapsed and controls nothing. */
   const hasOptions = showList && results.length > 0;
@@ -99,6 +117,9 @@ export function Autocomplete({
   const last = React.useRef({results, query: value, hi});
   if (showList) last.current = {results, query: value, hi};
   const shown = last.current;
+  /* What a screen reader hears as the list changes. iOS has no live regions: useAnnounce speaks the same text there. */
+  const said = showList ? (results.length ? countText(results.length) : emptyText) : '';
+  useAnnounce(said);
 
   React.useEffect(() => { setHi(-1); }, [value]);
   const blurTimer = React.useRef<any>(null);
@@ -106,10 +127,20 @@ export function Autocomplete({
 
   const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const active = React.useRef<React.ComponentRef<typeof View>>(null);
-  /* New text brings new matches, the best ones first: not from where the arrows had scrolled the old ones. */
-  React.useLayoutEffect(() => { if (showList) scroller.current?.scrollTo?.({y: 0, animated: false}); }, [value]);
-  /* The focus stays in the field, so the browser does not scroll the list to the highlighted option. Not for the pointer: the option is under it. */
-  React.useLayoutEffect(() => { if (showList && byKey && hi >= 0) showRow(scroller.current, active.current); }, [showList, byKey, hi]);
+  /* The focus stays in the field, so the browser does not scroll the list to the highlighted option. Not for the pointer:
+     the option is under it. New options under the same text move the rows too; they are compared by what is drawn, because
+     `results` is a new array on every render of a caller that builds `options` inline, and that must not undo the user's
+     own scrolling. New text brings new matches, the best ones first: not from where the arrows had scrolled the old ones,
+     and `hi` still counts in the old ones in that render. */
+  const drawn = JSON.stringify(results.map((o) => [o.value, o.label, o.supporting]));
+  const typed = React.useRef(value);
+  React.useLayoutEffect(() => {
+    const retyped = typed.current !== value;
+    typed.current = value;
+    if (!showList) return;
+    if (retyped) scroller.current?.scrollTo?.({y: 0, animated: false});
+    else if (byKey && hi >= 0) showRow(scroller.current, active.current);
+  }, [value, showList, byKey, hi, drawn]);
   /* Where the pointer last was over the list. An option that the scrolling list brings under a pointer at rest is hovered too. */
   const pointer = React.useRef('');
   const placeOf = (e?: {screenX?: number; screenY?: number}) => `${Math.floor(e?.screenX ?? NaN)},${Math.floor(e?.screenY ?? NaN)}`;
@@ -246,7 +277,7 @@ export function Autocomplete({
       {/* The result count is announced politely, because a sighted user sees the list grow and shrink
           while a screen-reader user otherwise gets no signal that typing changed anything. */}
       <Text accessibilityLiveRegion="polite" style={styles.sr}>
-        {showList ? (results.length ? results.length + (results.length === 1 ? ' suggestion' : ' suggestions') : emptyText) : ''}
+        {said}
       </Text>
     </View>
   );

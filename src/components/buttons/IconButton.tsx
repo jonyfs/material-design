@@ -6,7 +6,8 @@ import {TouchTarget, useSlop} from '../TouchTarget';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {outlineStyles} from '../outlineTone.js';
-import {iconButtonCap} from './buttonSizes';
+import {BUTTON_SIZES, iconButtonCap} from './buttonSizes';
+import type {ButtonSize} from './buttonSizes';
 
 /**
  * A single-icon action in a 40dp container, with an optional selected state.
@@ -31,7 +32,8 @@ export interface IconButtonProps {
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
-  size?: number;
+  /** A size name (32, 40, 56, 96 or 136dp, with 20, 24, 24, 32 or 40dp icons) or any number of dp. 40 by default. */
+  size?: number | ButtonSize;
   onPress?: () => void;
   accessibilityLabel: string;
   /** Passed through to the underlying element. Web-era call sites rely on it for positioning. */
@@ -47,16 +49,23 @@ type PressState = {pressed: boolean; hovered?: boolean; focused?: boolean};
 /* The icon node is cloned with `color` and `size`, so it is read as an element that takes both. */
 type IconElement = React.ReactElement<{color?: string; size?: number}>;
 
+/* M3's icon button icons. The containers are Button's heights, but its icons are smaller up to `m`. */
+const ICON_SIZES: Record<ButtonSize, number> = {xs: 20, s: 24, m: 24, l: 32, xl: 40};
+
 const styles = StyleSheet.create({
   root: {alignItems: 'center', justifyContent: 'center'},
 });
 
 export function IconButton({
   variant = 'standard', icon, selectedIcon, selected = false, disabled = false,
-  size = 40, onPress, accessibilityLabel, style, ...rest
+  size: sizeProp = 40, onPress, accessibilityLabel, style, ...rest
 }: IconButtonProps) {
   const {colors, shape, state} = useTheme();
   const radius = shape.full;
+  /* A number keeps its own glyph ratio; a token takes Button's height and the icon button's icon. */
+  const token = typeof sizeProp === 'string' ? BUTTON_SIZES[sizeProp] : undefined;
+  const size = token?.height ?? (typeof sizeProp === 'number' ? sizeProp : 40);
+  const iconSize = typeof sizeProp === 'string' && token ? ICON_SIZES[sizeProp] : Math.round(size * 0.6);
 
   /* Each variant resolves its own selected/unselected pair. The earlier version folded a
      `selected || variant === 'filled'` test into the filled entry, which made the unselected branch
@@ -95,7 +104,7 @@ export function IconButton({
   const tinted = React.isValidElement(glyph)
     ? React.cloneElement(glyph as IconElement, {
         color: disabled ? colors.onSurface : content,
-        size: (glyph as IconElement).props.size ?? Math.round(size * 0.6),
+        size: (glyph as IconElement).props.size ?? iconSize,
       })
     : glyph;
 

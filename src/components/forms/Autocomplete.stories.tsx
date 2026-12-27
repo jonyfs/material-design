@@ -2,14 +2,16 @@ import React from 'react';
 import {Animated, View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Autocomplete, type AutocompleteOption} from './Autocomplete';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, expectPointerLayers, expectActiveRow, expectNoActiveIndicator} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {holdExit} from '../../testing/holdExit';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectRowInView} from '../../testing/expectRowInView';
+import {asIOS} from '../../testing/asIOS';
 import {Dialog} from '../collections/Dialog';
+import {Button} from '../buttons/Button';
 
 const options = [
   {label: 'Apple', value: 'apple', supporting: 'Fruit'},
@@ -561,5 +563,233 @@ export const PointerAtRestKeepsHighlight: Story = {
     await highlighted('Apple 7');
     enter('Apple 6', 51); // the pointer moved
     await highlighted('Apple 6');
+  },
+};
+
+/** iOS has no live regions, so the count and "No matches" are spoken through `AccessibilityInfo`. */
+export const SaysCountOnIOS: Story = {
+  play: async ({canvasElement}) => {
+    const input = within(canvasElement).getByRole('combobox');
+    await asIOS(async (said) => {
+      await userEvent.type(input, 'ap');
+      await waitFor(() => expect(said.at(-1)).toBe('2 suggestions'));
+      await userEvent.type(input, 'zz');
+      await waitFor(() => expect(said.at(-1)).toBe('No matches'));
+    });
+  },
+};
+
+/** `countText` replaces the spoken count, for a translation. */
+export const TranslatedCount: Story = {
+  args: {countText: (n: number) => `${n} matching fruits`},
+  play: async ({canvasElement}) => {
+    await userEvent.type(within(canvasElement).getByRole('combobox'), 'ap');
+    await waitFor(() => expect(within(canvasElement).getByText('2 matching fruits')).toBeInTheDocument());
+  },
+};
+
+const eight: AutocompleteOption[] = Array.from({length: 8}, (_, i) => ({label: `Apple ${i + 1}`, value: `a${i + 1}`}));
+const inList = async (row: HTMLElement) => {
+  const list = row.closest('[role="listbox"]')!.getBoundingClientRect();
+  const r = row.getBoundingClientRect();
+  await expect(r.top).toBeGreaterThanOrEqual(list.top - 1);
+  await expect(r.bottom).toBeLessThanOrEqual(list.bottom + 1);
+};
+const arrowsToRow = async (canvasElement: HTMLElement, presses: number) => {
+  const canvas = within(canvasElement);
+  await userEvent.type(canvas.getByRole('combobox'), 'a');
+  for (let i = 0; i < presses; i++) await userEvent.keyboard('{ArrowDown}');
+  return () => canvas.getAllByRole('option')[presses - 1]!;
+};
+
+function Grows(args: React.ComponentProps<typeof Autocomplete>) {
+  const [value, setValue] = React.useState('');
+  const [grown, setGrown] = React.useState(false);
+  const [, rerender] = React.useState(0);
+  React.useEffect(() => {
+    const grow = () => setGrown(true);
+    const again = () => rerender((n) => n + 1);
+    window.addEventListener('grow-options', grow);
+    window.addEventListener('render-again', again);
+    return () => { window.removeEventListener('grow-options', grow); window.removeEventListener('render-again', again); };
+  }, []);
+  /* A new array on every render, as an app that maps its results inline passes. */
+  return <Autocomplete {...args} value={value} onChangeText={setValue} options={eight.map((o) => (grown ? {...o, supporting: 'In season'} : {...o}))} />;
+}
+/** Options that change under the same text keep the highlighted row in view, and a re-render with the same ones leaves the list where it was scrolled. */
+export const NewOptionsKeepHighlightInView: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <Grows {...args} />,
+  decorators: [(Story) => <View style={{height: 420}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const row = await arrowsToRow(canvasElement, 6);
+    await inList(row());
+    window.dispatchEvent(new Event('grow-options'));
+    await waitFor(() => expect(row().textContent).toContain('In season'));
+    await inList(row());
+    const scroller = row().closest('[role="listbox"]') as HTMLElement;
+    scroller.scrollTop = 0;
+    window.dispatchEvent(new Event('render-again'));
+    await new Promise((r) => setTimeout(r, 50));
+    await expect(scroller.scrollTop).toBe(0);
+  },
+};
+
+function Typed(args: React.ComponentProps<typeof Autocomplete>) {
+  const [value, setValue] = React.useState('');
+  return <Autocomplete {...args} value={value} onChangeText={setValue} options={eight} />;
+}
+const scrollsUnder = (style: object): Story => ({
+  tags: ['!autodocs'],
+  render: (args) => <Typed {...args} />,
+  decorators: [(Story) => <View style={[{height: 420}, style]}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const row = await arrowsToRow(canvasElement, 8);
+    await inList(row());
+    for (let i = 7; i >= 1; i--) {
+      await userEvent.keyboard('{ArrowUp}');
+      await inList(within(canvasElement).getAllByRole('option')[i - 1]!);
+    }
+  },
+});
+/** The arrows keep the row in view inside a scaled ancestor, where the measured boxes are not in the list's own pixels. */
+export const ArrowsScrollInScaledAncestor: Story = scrollsUnder({transform: [{scale: 0.5}]});
+/** The same inside an enlarged one (CSS `zoom`). */
+export const ArrowsScrollInZoomedAncestor: Story = {
+  ...scrollsUnder({}),
+  decorators: [(Story) => <div style={{zoom: 0.5, display: 'flex', flexDirection: 'column', height: 420}}><Story /></div>],
+};
+
+/** New text that brings other matches shows them from the top, also after the arrows had scrolled the old ones. */
+function Other(args: React.ComponentProps<typeof Autocomplete>) {
+  const [value, setValue] = React.useState('');
+  const prefix = value.length > 1 ? 'Apricot' : 'Apple';
+  return <Autocomplete {...args} value={value} onChangeText={setValue} filter={(_q, all) => all}
+    options={eight.map((o, i) => ({label: `${prefix} ${i + 1}`, value: prefix + i}))} />;
+}
+export const OtherMatchesStartAtTheTop: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <Other {...args} />,
+  decorators: [(Story) => <View style={{height: 420}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const row = await arrowsToRow(canvasElement, 8);
+    const scroller = row().closest('[role="listbox"]') as HTMLElement;
+    await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0));
+    await userEvent.keyboard('p');
+    await waitFor(() => expect(within(canvasElement).getAllByRole('option')[0]!.textContent).toBe('Apricot 1'));
+    await expect(scroller.scrollTop).toBe(0);
+  },
+};
+
+/* The options change under the field while it keeps the focus and its text, as with a server-side search. The two
+   buttons are pressed from the script: a pointer press would blur the field and close the list. */
+const changingOptions: Story = {
+  args: {value: 'a'},
+  parameters: {controls: {disable: true}},
+  render: (args) => {
+    const [list, setList] = React.useState(options);
+    return (
+      <View style={{gap: 8, minHeight: 360}}>
+        <Autocomplete {...args} options={list} />
+        <View style={{flexDirection: 'row', gap: 8, position: 'absolute', bottom: 0}}>
+          <Button onPress={() => setList([])}>Empty options</Button>
+          <Button onPress={() => setList(options.slice(0, 2))}>Two options</Button>
+        </View>
+      </View>
+    );
+  },
+};
+
+/** Presses the named button without moving the focus. */
+const press = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole('button', {name}).click();
+
+/** No options left: the highlight goes, so the field points at no option. */
+export const OptionsEmptyWhileHighlighted: Story = {
+  ...changingOptions,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant');
+    press(canvasElement, 'Empty options');
+    await waitFor(() => expect(canvas.queryAllByRole('option')).toHaveLength(0));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+  },
+};
+
+/** Fewer options than the highlighted row's place: nothing is highlighted, and the arrows start again from the top. */
+export const OptionsShrinkWhileHighlighted: Story = {
+  ...changingOptions,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getAllByRole('option')[2]!.id);
+    press(canvasElement, 'Two options');
+    await waitFor(() => expect(canvas.getAllByRole('option')).toHaveLength(2));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getAllByRole('option')[0]!.id);
+  },
+};
+
+/* As many or more rows under the same text: the highlight follows the option, not its place. */
+const replacedOptions: Story = {
+  args: {value: 'a', onSelect: fn()},
+  parameters: {controls: {disable: true}},
+  render: (args) => {
+    const [list, setList] = React.useState(options);
+    const fig = {label: 'Fig and date', value: 'fig', supporting: 'Fruit'};
+    return (
+      <View style={{gap: 8, minHeight: 360}}>
+        <Autocomplete {...args} options={list} />
+        <View style={{flexDirection: 'row', gap: 8, position: 'absolute', bottom: 0}}>
+          <Button onPress={() => setList([...options].reverse())}>Reorder options</Button>
+          <Button onPress={() => setList([fig, ...options.slice(1)])}>Replace first</Button>
+          <Button onPress={() => setList(options)}>Restore options</Button>
+        </View>
+      </View>
+    );
+  },
+};
+
+const highlighted = (canvasElement: HTMLElement) =>
+  within(canvasElement).queryAllByRole('option').find((o) => o.id === within(canvasElement).getByRole('combobox').getAttribute('aria-activedescendant'));
+
+/** The options are reordered: the same option stays highlighted, and Enter chooses it. */
+export const OptionsReorderedWhileHighlighted: Story = {
+  ...replacedOptions,
+  play: async ({canvasElement, args}) => {
+    const input = within(canvasElement).getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(highlighted(canvasElement)).toHaveTextContent('Apple');
+    press(canvasElement, 'Reorder options');
+    await waitFor(() => expect(within(canvasElement).getAllByRole('option')[0]).toHaveTextContent('Apricot'));
+    await expect(highlighted(canvasElement)).toHaveTextContent('Apple');
+    await expect(highlighted(canvasElement)).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelect).toHaveBeenCalledWith(options[0]);
+  },
+};
+
+/** The highlighted option is replaced by another: nothing is highlighted, also when it comes back. */
+export const OptionsReplacedWhileHighlighted: Story = {
+  ...replacedOptions,
+  play: async ({canvasElement, args}) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    press(canvasElement, 'Replace first');
+    await waitFor(() => expect(canvas.getByText('Fig', {exact: false})).toBeTruthy());
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    press(canvasElement, 'Restore options');
+    await waitFor(() => expect(canvas.getAllByRole('option')[0]).toHaveTextContent('Apple'));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };

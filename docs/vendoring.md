@@ -19,10 +19,14 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | `rtl.ts` | `isRtlElement(el, flag)` and `elementDirection(el)`: the computed `direction` of a DOM element, so arrow keys mirror under `dir="rtl"` even with the React Native flag off; the flag is the fallback without a DOM |
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
 
-Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` file): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
+Also copy `src/theme/` (`ThemeContext.jsx` at minimum, plus `tokens.js` and `typeface.js`), except `src/theme/catalogue-node.js` (and every `*.test.*` and `*.stories.*` file; stories need Storybook packages): it reads the colour catalogue with `node:fs`, `node:crypto` and `node:url` for tests and scripts, the app never imports it, and without Node types it fails to compile and any shared helper the component
 imports, such as `src/components/StateLayer.jsx`, `src/isDev.js` (the development flag the warn-once messages
 use; it reads `process.env.NODE_ENV`, then `__DEV__`, and needs no Node types) and `src/fontScale.js`. Follow its imports; there are no deep imports into anything
 that is not listed here or sits beside the component.
+
+Copy, and update, `components/expressive/ButtonGroup.tsx`, `components/expressive/ToggleButton.tsx` and
+`components/buttons/groupItem.ts` together. They share the context that carries a group's size, corners and
+selection, so an older copy of one does not work fully with newer copies of the others.
 
 ### Files a consumer copies besides components and theme
 
@@ -30,7 +34,7 @@ The complete set the resolver copies besides `src/components` and `src/theme` (a
 resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/catalogue-node.js`, see above.
 
 - Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
-- Shared helpers: `src/rtl.ts`, `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/size-class.js`
+- Shared helpers: `src/rtl.ts`, `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/event-actions.js`, `src/calendar/size-class.js`, `src/calendar/view-choice.js`
 - Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
 
 `rn-web.d.ts` is an ambient declaration file: nothing imports it, so a consumer who copies it must also list it in the `include` (or `files`) of their tsconfig, or props such as `focusRing`, `onHoverIn` and `onClick` do not type-check. The check does the same: it is a root of the clean project. Other `.d.ts` files next to components are typings of a sibling `.js` file and are found through the import, so they are not roots.
@@ -67,6 +71,22 @@ cleanly with all of these on (see `tsconfig.vendoring.json` and `tsconfig.vendor
 
 Every copied component and theme file passes these flags: the `KNOWN_FAILING` allowlist (issue #99) is empty.
 If your app turns these flags on and a file you copied fails, report it.
+
+## Lint rules
+
+This repository runs no ESLint and CI does not check any lint rule. Two React Compiler rules of
+`eslint-plugin-react-hooks` (checked by hand with 7.1.1), `react-hooks/set-state-in-effect` and
+`react-hooks/static-components`, have this state in the copied files:
+
+- `StateLayer.jsx`, `forms/SelectionMark.tsx`, `useMotionValue.ts` and `buttons/useFabTravel.ts` pass both.
+  `useFabTravel.ts` does so with one inline exemption, with its reason: it measures a second layout before paint.
+- These still fail `set-state-in-effect`: `a11y.ts`, `components/useOverlayMotion.ts`, `collections/SnackbarHost`,
+  `expressive/Calendar`, `expressive/DatePicker`, `expressive/LinearWavyProgress`, `expressive/TimePicker`,
+  `forms/Autocomplete`, `forms/MaskedField`, `futurist/DataReadout`, `navigation/AppBarRow` and
+  `navigation/CommandPalette`. Exempt the ones you copy.
+
+The copied files carry `eslint-disable` comments for `react-hooks` rules, so register the plugin where you lint
+them: ESLint reports a directive for a rule it does not know as an error.
 
 ## Checking it
 

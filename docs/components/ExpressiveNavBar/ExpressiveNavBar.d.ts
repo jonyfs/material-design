@@ -4,6 +4,8 @@ export interface ExpressiveNavBarProps {
   destinations?: ExpressiveNavItem[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 

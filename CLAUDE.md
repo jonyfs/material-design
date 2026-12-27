@@ -21,8 +21,8 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 
 | When | Skill |
 | --- | --- |
-| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, pinned to 10.6; it runs `pnpm exec storybook skills stories` and follows that workflow) |
-| Looking up a component's props or usage | `pnpm exec storybook tools docs list` then `docs show` (needs the dev server and the MCP addon) |
+| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, vendored from 10.6). The installed Storybook 11 answers `pnpm exec storybook skills stories` with a redirect: run `skills component-docs`, then `skills write-stories`, and `skills ui-review` when a review is asked for. Two overrides: keep `--exact-port` on 6006 (never `autoPort: true`), and use `pnpm exec` wherever the skill or its output says `npx` |
+| Looking up a component's props or usage | `pnpm exec storybook tools docs list` then `docs show` (works without the dev server) |
 | Building or changing UI | `agent-skills:frontend-ui-engineering` |
 | Changing logic (calendar core, theme resolution, contrast) or fixing a bug | `agent-skills:test-driven-development`: write the failing test first |
 | Verifying a story really renders (console errors, accessibility, layout) | `agent-skills:browser-testing-with-devtools`, against the running Storybook |
@@ -30,12 +30,31 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 | Checking tokens, color roles, shape, motion or a11y against the spec | `anthropic-skills:material-3` |
 | Visual polish and spacing review | `design-review` |
 | Dependencies, licenses, secrets, workflows | `agent-skills:security-and-hardening` |
-| Any pull request | `pr-reviewer`, then `pr-fixer`; conflicts go to `pr-merge-fixer`. They never merge. |
+| Any pull request | `pr-reviewer`, then `pr-fixer`, which also resolves conflicts (`pr-merge-fixer` is retired). These skills never merge; see Merging below |
+
+## Merging
+
+A session that a maintainer started merges a pull request without asking only if it opened that pull request itself, or the maintainer told it to merge that pull request by number. Reviewing, fixing or sweeping a pull request does not count; if in doubt, do not merge. All of these must also hold:
+
+- the `pr-reviewer` verdict marker for the current head commit is PASSED (the `review:passed` label alone is not evidence; never add it by hand), and each WARNING is fixed or declared as debt in the description;
+- every check on that commit is green, including `vendoring`, which GitHub does not require;
+- there is no conflict, no open change request and no comment from a person asking to wait.
+
+Use `gh pr merge <number> --merge --match-head-commit <reviewed sha>`, never with `--admin` or `--auto`.
+
+A person merges everything else, including:
+
+- #412, #413 and #414, which are the owner's to merge;
+- pull requests from forks, from other contributors, or driven by another session or person;
+- pull requests labelled `needs-owner-merge`;
+- pull requests that change `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/**`, `.github/**`, `.mcp.json` or `scripts/issue-runner/**`.
+
+Sub-agents, sweeps, scheduled runs and `issue-runner` never merge. This section is what lets the session itself merge after a review loop ends; the loop and its skills still do not.
 
 ## Rules that came out of reviews
 
 - Import platform primitives from `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
-- Every story file has a Default story and argTypes for enums and booleans. The `autodocs` tag is set once in `.storybook/preview.tsx`; do not repeat it per file (opt out with `tags: ['!autodocs']`).
+- Every story file has a Default story and argTypes for enums and booleans. Each story file sets `tags: ['autodocs']`; `pnpm check:stories` requires it.
 - A control that changes nothing is a bug: if a story keeps its own state, resync it from args or drop the control.
 - Text inside a story must take its color from `useTheme()`, or it is unreadable in dark mode.
 - Do not put non-English text in stories or sample data.

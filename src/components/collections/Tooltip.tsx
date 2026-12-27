@@ -5,6 +5,8 @@ import {useOverlayMotion} from '../useOverlayMotion';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {CLOSED, tooltipReduce, isOpen} from './tooltipCore.js';
+import {StateLayer} from '../StateLayer';
+import type {PressState} from '../pressState';
 
 /**
  * Tooltip — plain and rich.
@@ -30,6 +32,8 @@ export interface TooltipProps {
   variant?: 'plain' | 'rich';
   /** Rich only — a short title above the body. */
   subhead?: string;
+  /** Names the rich tooltip's dialog. Defaults to `subhead`; pass one when there is no subhead. */
+  accessibilityLabel?: string;
   children?: React.ReactNode;
   /** Rich only — up to two text actions; a plain tooltip cannot hold anything reachable. */
   actions?: {label: string; onPress?: () => void}[];
@@ -166,7 +170,7 @@ const styles = StyleSheet.create({
 });
 
 export function Tooltip({
-  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, onHoverIn, onHoverOut, onFocusIn, onFocusOut, style,
+  open = true, variant = 'plain', subhead, children, actions, placement = 'top', onDismiss, id, onHoverIn, onHoverOut, onFocusIn, onFocusOut, style, accessibilityLabel,
 }: TooltipProps) {
   const {colors, elevation, shape, typescale} = useTheme();
   const {mounted, fade} = useOverlayMotion(open, 'hint');
@@ -209,7 +213,7 @@ export function Tooltip({
   return (
     <Animated.View
       accessibilityRole="dialog"
-      accessibilityLabel={subhead || undefined}
+      accessibilityLabel={accessibilityLabel || subhead || undefined}
       {...webProps({id})}
       {...hover}
       {...webProps({
@@ -234,7 +238,10 @@ export function Tooltip({
               accessibilityRole="button"
               accessibilityLabel={a.label}
               style={[styles.actionHit, {borderRadius: shape.extraSmall}]}>
-              <Text style={[typescale.labelLarge, {color: colors.primary}]}>{a.label}</Text>
+              {({pressed, hovered, focused}: PressState) => (<>
+                <StateLayer color={colors.primary} radius={shape.extraSmall} pressed={pressed} hovered={hovered} focused={focused} />
+                <Text style={[typescale.labelLarge, {color: colors.primary}]}>{a.label}</Text>
+              </>)}
             </Pressable>
           ))}
         </View>

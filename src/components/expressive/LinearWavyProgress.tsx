@@ -2,6 +2,7 @@ import React from 'react';
 import {View, StyleSheet, useReducedMotion} from '../../rn';
 import {Svg, Path, Line, Rect, ClipPath, Defs, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
+import {SoftPulse} from '../SoftPulse';
 
 /**
  * Wavy progress indicators (M3 Expressive).
@@ -13,7 +14,7 @@ import {useTheme} from '../../theme/ThemeContext';
  *
  * Both take `react-native-svg` through the SVG seam — RN cannot stroke a path without it. Both honour
  * reduced motion by holding the wave still; the shape still communicates progress, only the scroll
- * stops.
+ * stops, and an indeterminate indicator fades instead.
  */
 
 function sinePath(width: number, height: number, amplitude: number, wavelength: number, phase: number) {
@@ -68,13 +69,15 @@ export function LinearWavyProgress({
   const indeterminate = value === undefined || value === null;
   const height = amplitude * 2 + thickness * 2;
   const phase = usePhase(wavelength);
+  const reduced = useReducedMotion();
 
   /* The wave settles flat as the bar completes — that flattening IS the arrival cue. */
   const amp = indeterminate ? amplitude : amplitude * (1 - (value as number));
   const activeW = indeterminate ? width * 0.4 : width * (value as number);
-  const offset = indeterminate
-    ? ((phase / wavelength) * (width * 1.4)) % (width * 1.4) - width * 0.4
-    : 0;
+  /* Held at phase 0 the sweep sits wholly left of the track, so the still form is centred. */
+  const offset = !indeterminate ? 0
+    : reduced ? width * 0.3
+    : ((phase / wavelength) * (width * 1.4)) % (width * 1.4) - width * 0.4;
   /* `useId`, not `Math.random()` in a memo: stable across renders and between server and client, and
      pure (the React Compiler lint rejects the random). React's ids carry `:` or `«»`, which break a
      `url(#…)` reference, so only word characters and `-` are kept. */
@@ -86,28 +89,30 @@ export function LinearWavyProgress({
       accessibilityLabel={accessibilityLabel || (indeterminate ? 'Loading' : 'Progress')}
       accessibilityValue={indeterminate ? undefined : {min: 0, max: 100, now: Math.round((value as number) * 100)}}
       style={style}>
-      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-        <Defs>
-          <ClipPath id={clipId}>
-            <Rect x={offset} y="0" width={activeW} height={height} />
-          </ClipPath>
-        </Defs>
-        <Line
-          x1="0" y1={height / 2} x2={width} y2={height / 2}
-          stroke={colors.surfaceContainerHighest}
-          strokeWidth={thickness}
-          strokeLinecap="round"
-        />
-        <G clipPath={`url(#${clipId})`}>
-          <Path
-            d={sinePath(width, height, amp, wavelength, phase)}
-            fill="none"
-            stroke={colors.primary}
+      <SoftPulse on={indeterminate && reduced}>
+        <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+          <Defs>
+            <ClipPath id={clipId}>
+              <Rect x={offset} y="0" width={activeW} height={height} />
+            </ClipPath>
+          </Defs>
+          <Line
+            x1="0" y1={height / 2} x2={width} y2={height / 2}
+            stroke={colors.surfaceContainerHighest}
             strokeWidth={thickness}
             strokeLinecap="round"
           />
-        </G>
-      </Svg>
+          <G clipPath={`url(#${clipId})`}>
+            <Path
+              d={sinePath(width, height, amp, wavelength, phase)}
+              fill="none"
+              stroke={colors.primary}
+              strokeWidth={thickness}
+              strokeLinecap="round"
+            />
+          </G>
+        </Svg>
+      </SoftPulse>
     </View>
   );
 }
@@ -134,6 +139,7 @@ export function CircularWavyProgress({
   const c = size / 2;
   const amp = indeterminate ? amplitude : amplitude * (1 - (value as number));
   const phase = usePhase(Math.PI * 2, 0.0018);
+  const reduced = useReducedMotion();
 
   let d = '';
   const steps = 240;
@@ -153,20 +159,22 @@ export function CircularWavyProgress({
       accessibilityLabel={accessibilityLabel || (indeterminate ? 'Loading' : 'Progress')}
       accessibilityValue={indeterminate ? undefined : {min: 0, max: 100, now: Math.round((value as number) * 100)}}
       style={[{width: size, height: size}, style]}>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Path
-          d={d}
-          fill="none"
-          stroke={colors.primary}
-          strokeWidth={thickness}
-          strokeLinecap="round"
-          strokeDasharray={
-            indeterminate
-              ? `${circumference * 0.7} ${circumference}`
-              : `${circumference * (value as number)} ${circumference}`
-          }
-        />
-      </Svg>
+      <SoftPulse on={indeterminate && reduced}>
+        <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          <Path
+            d={d}
+            fill="none"
+            stroke={colors.primary}
+            strokeWidth={thickness}
+            strokeLinecap="round"
+            strokeDasharray={
+              indeterminate
+                ? `${circumference * 0.7} ${circumference}`
+                : `${circumference * (value as number)} ${circumference}`
+            }
+          />
+        </Svg>
+      </SoftPulse>
     </View>
   );
 }

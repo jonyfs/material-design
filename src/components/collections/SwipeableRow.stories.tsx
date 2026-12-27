@@ -2,7 +2,7 @@ import React from 'react';
 import {View} from 'react-native';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated} from 'react-native';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {holdSprings} from '../../testing/holdSprings';
 import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
@@ -167,6 +167,28 @@ export const StretchesPastTheActions: Story = {
   },
 };
 
+/** A row caught while it settles is dragged from where it is, not from where it was heading. */
+export const CaughtMidSpring: Story = {
+  globals: {motion: 'full'},
+  play: async ({canvas}) => {
+    const text = await canvas.findByText('Swipe this row to reveal actions');
+    const left = () => text.getBoundingClientRect().left;
+    const rest = left();
+    const probe = holdSprings(Animated, 0.5);
+    try {
+      /* Flicked open (the claim is at 10px, so the row follows 20) and held half way to -72. */
+      drag(text, [-10, -20, -30]).release();
+      await waitFor(() => expect(rest - left()).toBeCloseTo(46));
+      const {release} = drag(text, [10, 20]); // 10px back after the claim
+      await waitFor(() => expect(rest - left()).toBeCloseTo(36));
+      probe.at(1);
+      release();
+    } finally {
+      probe.restore();
+    }
+  },
+};
+
 /** Reduced motion: a flick still decides, and the row is at its end with no spring. */
 export const FlickUnderReducedMotion: Story = {
   globals: {motion: 'reduced'},
@@ -197,8 +219,108 @@ export const ActionStateLayers: Story = {
       await waitFor(() => expect(findStateLayers(action)).toHaveLength(1));
       await expect(getComputedStyle(findStateLayers(action)[0]!).backgroundColor).toBe(toneOf(canvasElement, role));
       await user.unhover(action);
-      await expectStateLayers(action, {radius: 0});
+      /* The press closes the row and moves focus to More. */
+      await expectStateLayers(action, {radius: 0, focusAfterClick: false});
     }
   },
 };
 export const ActionStateLayersDark: Story = {...ActionStateLayers, globals: {motion: 'reduced', mode: 'dark'}};
+
+/** Running an action from the keyboard closes the row, so focus goes to the More button, not to the hidden action. */
+export const FocusReturnsToMore: Story = {
+  args: {showMore: true},
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const more = await c.findByRole('button', {name: 'More actions'});
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    const action = await c.findByRole('button', {name: 'Archive'});
+    await waitFor(() => expect(action).toHaveAttribute('tabindex', '0'));
+    action.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(action).toHaveAttribute('tabindex', '-1'));
+    await expect(more).toHaveFocus();
+  },
+};
+
+/** An action that moves focus itself (to a dialog, a field) keeps it there. */
+export const ActionKeepsItsOwnFocus: Story = {
+  tags: ['!autodocs'],
+  args: {showMore: true},
+  argTypes: {actions: {control: false}},
+  render: (args) => {
+    const target = React.useRef<HTMLButtonElement>(null);
+    return (
+      <View style={{gap: 16}}>
+        <SwipeableRow {...args} actions={[{key: 'edit', label: 'Edit', icon: 'edit', onPress: () => target.current?.focus()}]} />
+        <button type="button" ref={target}>Name field</button>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    (await c.findByRole('button', {name: 'More actions'})).click();
+    const action = await c.findByRole('button', {name: 'Edit'});
+    await waitFor(() => expect(action).toHaveAttribute('tabindex', '0'));
+    action.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(c.getByText('Name field')).toHaveFocus();
+  },
+};
+
+/* Short rows: the keyboard ring is inset there, so it must be whole (inside the row) and clear of the icon and the label. */
+const shortRow = (height: number): Story => ({
+  args: {
+    showMore: false,
+    children: <View style={{height, justifyContent: 'center', paddingHorizontal: 16}}><ThemedText>Short row</ThemedText></View>,
+    actions: [{key: 'done', label: 'Mark as done', icon: 'check'}, {key: 'delete', label: 'Delete forever', icon: 'delete', destructive: true}],
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    for (const name of ['Mark as done', 'Delete forever']) {
+      const action = await c.findByRole('button', {name, hidden: true});
+      action.tabIndex = 0;
+      await userEvent.keyboard('{Shift}');
+      action.focus();
+      await waitFor(() => expect(action.querySelector('[data-focus-ring="inset"]')).not.toBeNull());
+      await waitFor(() => {
+        const ring = action.querySelector('[data-focus-ring]')!.getBoundingClientRect();
+        const root = action.parentElement!.parentElement!.getBoundingClientRect();
+        expect(ring.top).toBeGreaterThanOrEqual(root.top - 0.5);
+        expect(ring.bottom).toBeLessThanOrEqual(root.bottom + 0.5);
+        /* The ring is 3dp of border inside that box. */
+        for (const part of [within(action).getByText(name), within(action).getByText(name).previousElementSibling!]) {
+          const r = part.getBoundingClientRect();
+          expect(r.top).toBeGreaterThanOrEqual(ring.top + 2.5);
+          expect(r.bottom).toBeLessThanOrEqual(ring.bottom - 2.5);
+        }
+      });
+      action.blur();
+    }
+  },
+});
+export const ShortRowFocusRing: Story = shortRow(40);
+export const TwoLineRowFocusRing: Story = shortRow(52);
+
+/* From 56dp two label lines fit the row, so neither is ellipsized. The row clips, and may take 1dp of each end. */
+export const TwoLineLabels: Story = {
+  args: {
+    ...shortRow(56).args,
+    actions: [{key: 'spam', label: 'Mark as spam', icon: 'report'}, {key: 'delete', label: 'Delete forever', icon: 'delete', destructive: true}],
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await c.findByRole('button', {name: 'Mark as spam', hidden: true});
+    await wait(300); // the row draws two lines until it is measured
+    for (const name of ['Mark as spam', 'Delete forever']) {
+      const action = c.getByRole('button', {name, hidden: true});
+      const label = within(action).getByText(name);
+      const root = action.parentElement!.parentElement!.getBoundingClientRect();
+      await expect(root.height).toBe(56);
+      await expect(label.clientHeight).toBe(32);
+      await expect(label.scrollHeight).toBeLessThanOrEqual(label.clientHeight);
+      await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(root.bottom + 1);
+      await expect(label.previousElementSibling!.getBoundingClientRect().top).toBeGreaterThanOrEqual(root.top - 1);
+    }
+  },
+};

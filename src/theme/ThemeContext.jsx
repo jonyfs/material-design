@@ -1,11 +1,12 @@
 import React from 'react';
 import tokens, {palette} from './tokens';
+import {withBrandTypescale} from './typeface.js';
 
 /**
  * The theme context, without the catalogue.
  *
- * Components read the theme through this module and nothing else. It imports only `tokens.js`, so an
- * app that ships ONE brand can take the components and hand them a resolved scheme without its
+ * Components read the theme through this module and nothing else. It imports only `tokens.js` and
+ * `typeface.js`, so an app that ships ONE brand can take the components and hand them a resolved scheme without its
  * bundler pulling the hundred schemes of `theme-schemes.js` or the colour engine behind
  * `contrast.js`. Those stay with `ThemeProvider.jsx`, which resolves a slug and a contrast level and
  * then provides through this same context — so every consumer of `ThemeProvider` keeps working, and
@@ -60,8 +61,11 @@ export const FALLBACK_THEME = Object.freeze({
  * Falls back to the baseline light scheme when no provider is mounted, so a component rendered in
  * isolation (a test, a storybook entry) still paints rather than throwing.
  *
+ * A consumer's own `typeface.brand` is already on the display, headline and title large entries of
+ * `typescale` (see `withBrandTypescale`).
+ *
  * @returns {Theme}
  */
 export function useTheme() {
-  return React.useContext(ThemeContext) || FALLBACK_THEME;
+  return withBrandTypescale(React.useContext(ThemeContext) || FALLBACK_THEME);
 }

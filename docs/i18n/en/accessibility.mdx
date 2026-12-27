@@ -19,6 +19,14 @@ Accessibility is part of the definition of done for every component.
 - Helpers for modal focus and roving focus live in `src/a11y.ts`. They act on the web only, because
   the platform handles this on device.
 
+Two cases read the preference too late, or not at all, and can show motion to someone who asked for less:
+
+- **On device**, `AccessibilityInfo` answers asynchronously, so the first mount in an app session, before it
+  answers, is treated as motion allowed. Not verified on a device.
+- **CSS animations in server-rendered HTML** run before React has read anything and cannot see
+  `globalThis.__mdReducedMotion`. `LoadingIndicator` follows the operating system setting there, but a value
+  forced through that global applies only after hydration.
+
 ## Checking in Storybook
 
 The accessibility addon runs on every story and reports in the Accessibility panel. It only sees the
@@ -26,6 +34,7 @@ combination on screen, so go through the toolbar and check:
 
 - **Theme**: text and icons stay readable in the brand palettes you ship, not only in the baseline one.
 - **Mode**: nothing disappears in dark. Look at borders, disabled states and shadows, which are faint there.
+  Check both modes at once with **Both**, which draws the story in two columns.
 - **Contrast**: medium and high make text and outlines stronger, while containers keep their color. Text that
   is hard to read and never changes probably has a hard-coded color.
 - **Variant**: selected, error and status states are still told apart when the palette changes. In
