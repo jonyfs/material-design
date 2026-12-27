@@ -47,7 +47,7 @@ acompanham a barra de ferramentas. `Theme/Motion` também desenha as curvas de e
 
 Os dois valem para um único provider: um provider aninhado que não os informe usa os valores da biblioteca, como
 acontece com `theme`. Declare os objetos fora do render, ou memoize-os, para a subárvore não renderizar de novo a
-cada render do pai. Os eixos dos gráficos ainda medem os rótulos no tamanho padrão de `labelSmall`.
+cada render do pai. Os eixos dos gráficos são medidos com o `labelSmall` do provider; outras caixas fixas dentro dos gráficos ainda seguem o tamanho padrão.
 
 ## No Storybook
 

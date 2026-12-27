@@ -1,7 +1,8 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect} from 'storybook/test';
+import {expect, waitFor} from 'storybook/test';
 import {Text, View} from '../rn';
+import {BarChart} from '../components/charts/BarChart';
 import {ThemeProvider} from './ThemeProvider';
 import {ThemeContext, useTheme} from './ThemeContext';
 
@@ -118,5 +119,48 @@ export const BrandFace: Story = {
     await expect(family('Copied')).not.toContain('Georgia');
     await expect(font(canvas.getByTestId('Copied-title')).fontSize).toBe('30px');
     await expect(family('Written')).toContain('Courier New');
+  },
+};
+
+const LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/* The size alone: the line height stays the token's 16, the likely way a consumer writes it. */
+const BIG_LABELS = {labelSmall: {fontSize: 22}};
+
+function BigLabelsDemo() {
+  const {mode} = useTheme();
+  const series = [{label: 'Share', data: LABELS.map((_, i) => 1000 * (i + 1))}];
+  return (
+    <ThemeProvider mode={mode} typescale={BIG_LABELS}>
+      <View style={{width: 360, gap: 16}}>
+        <View testID="vertical">
+          <BarChart series={series} labels={LABELS} unit="MW" title="Vertical" />
+        </View>
+        <View testID="horizontal">
+          <BarChart series={[{label: 'Share', data: [3, 2]}]} labels={['North', 'South']} orientation="horizontal" title="Horizontal" />
+        </View>
+      </View>
+    </ThemeProvider>
+  );
+}
+
+/** Chart gutters, label thinning and label rows are measured with the provider's `labelSmall`, so a larger one is not cut. */
+export const ChartLabels: Story = {
+  render: () => <BigLabelsDemo />,
+  play: async ({canvas}) => {
+    await waitFor(() => expect(canvas.getByText('Jan')).toBeVisible());
+    const labels = ['vertical', 'horizontal'].flatMap((id) =>
+      [...canvas.getByTestId(id).querySelectorAll<HTMLElement>('[dir]')].filter((el) => el.childElementCount === 0 && getComputedStyle(el).fontSize === '22px'),
+    );
+    await expect(labels.length).toBeGreaterThan(5);
+    const clipped = labels.filter((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight).map((el) => el.textContent);
+    await expect(clipped).toEqual([]);
+    /* The painted text, not its slot: neighbouring slots may touch at the clamped ends. */
+    const painted = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    };
+    const boxes = LABELS.flatMap((l) => canvas.queryByText(l) ?? []).map(painted);
+    boxes.slice(1).forEach((box, i) => expect(box.left).toBeGreaterThanOrEqual(boxes[i]!.right - 1));
   },
 };

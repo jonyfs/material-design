@@ -46,8 +46,8 @@ size and line height you leave out stay. Both apply to one provider: a nested `T
 leaves them out has the library's values, not the outer ones, as with `theme` and `variant`.
 
 A component follows these only where it reads `useTheme()`. A radius or text size written into a
-component stays as it is, and chart axes still measure their labels at the default `labelSmall`
-size. Declare the objects outside the render, or memoise them: a new object on every render
+component stays as it is. Chart y-axis gutters, label thinning and label rows are measured with the
+provider's `labelSmall`; other fixed boxes inside charts are still sized for the default one. Declare the objects outside the render, or memoise them: a new object on every render
 re-renders the whole subtree.
 
 All 101 palette slugs from the web side are available, both modes. `themeGroups` in

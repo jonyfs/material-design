@@ -59,7 +59,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
   const labelW = 104, rowH = height ? Math.max(MIN_ROW, height / data.length) : 26;
   const hi = Math.max(1, ...data.map(r => r.value));
   /* The value column fits the widest value on one line: a fixed 40dp wrapped "1234.5%" onto two. */
-  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, {fontSize: 12, ...(face ? {fontFamily: face} : {})})))) + 2);
+  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, {fontSize: 12, ...(T.toFont(face)?.fontFamily ? {fontFamily: T.toFont(face)!.fontFamily!} : {})})))) + 2);
   const iw = Math.max(0, w - labelW - valueW - 4);
   const sx = (v: number) => (Math.max(0, v) / hi) * iw;
 

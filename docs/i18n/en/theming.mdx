@@ -47,7 +47,7 @@ follow the toolbar. `Theme/Motion` also draws the easing curves of `src/theme/ea
 
 Both apply to one provider: a nested one that leaves them out has the library's values, as with `theme`. Declare
 the objects outside the render, or memoise them, so the subtree does not re-render with every render of the parent.
-Chart axes still measure their labels at the default `labelSmall` size.
+Chart axes are measured with the provider's `labelSmall`; other fixed boxes inside charts are still sized for the default.
 
 ## In Storybook
 

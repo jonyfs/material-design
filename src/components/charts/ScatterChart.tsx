@@ -1,13 +1,13 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W, useLabelFace, type LabelFace} from './ChartAxis';
 import {Svg, Circle, Path, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
 import T from './chartText';
 
 /** Width of a y gutter that fits these tick labels (at least `min`). */
-const gutterFor = (ticks: number[], face: string | undefined, min = 28) => Math.max(min, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W, face));
+const gutterFor = (ticks: number[], face: LabelFace, min = 28) => Math.max(min, T.tickLabelWidth(T.formatTicks(ticks), LABEL_CHAR_W, face));
 /** Raw min and max of finite values, for the accessible name (the axis domain is padded). */
 const rawRange = (v: number[]) => [Math.min(...v), Math.max(...v)] as const;
 

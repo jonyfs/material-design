@@ -39,3 +39,15 @@ test('a fontFamily written in an override wins over the brand, in the typescale 
   const list = headingStyles({theme, web: true, base: {}, axisStyle: {fontFamily: 'Flex'}, style: theme.typescale.titleLarge});
   assert.equal(Object.assign({}, ...list.flat(Infinity).filter(Boolean)).fontFamily, 'Mine');
 });
+
+test('a shape step given as undefined keeps the token, so an optional brand value cannot square the corners', () => {
+  assert.deepEqual(overrideShape(tokens.shape, {medium: undefined, large: 2}), {...tokens.shape, large: 2});
+});
+
+test('a type style property given as undefined keeps the token and the brand marker', () => {
+  const out = overrideTypescale(tokens.typescale, {titleLarge: {fontSize: undefined}, bodyLarge: {fontFamily: undefined}});
+  assert.deepEqual(out.titleLarge, tokens.typescale.titleLarge);
+  assert.equal('fontFamily' in out.bodyLarge, false);
+  const copied = overrideTypescale(tokens.typescale, {titleLarge: {...branded, fontSize: undefined}});
+  assert.equal('fontFamily' in withBrandTypescale(themeWith(tokens.typeface.brand, copied)).typescale.titleLarge, false);
+});
