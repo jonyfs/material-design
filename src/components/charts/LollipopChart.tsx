@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
 import {ChartEmpty, YAxisLabels, XAxisLabels, LABEL_CHAR_W, useLabelFace} from './ChartAxis';
 import T from './chartText';
+import {textFace} from '../../theme/typeface.js';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -44,8 +45,8 @@ export interface LollipopChartProps {
  * do the sorting.
  */
 export function LollipopChart({rows = [], height, unit = '', sort = true, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: LollipopChartProps) {
-  const {colors, typescale} = useTheme();
-  const face = useLabelFace();
+  const theme = useTheme();
+  const {colors, typescale} = theme;
   /* ONE role for every row, not one per row. These rows are five values of the SAME measure, so
      colouring them differently encodes a distinction that does not exist — and with six roles in the
      series palette the fourth row landed on `error`, which in M3 means error. Per-category colour is
@@ -58,8 +59,11 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
      A row never drops below MIN_ROW, so a short height with many rows grows past it instead of overlapping. */
   const labelW = 104, rowH = height ? Math.max(MIN_ROW, height / data.length) : 26;
   const hi = Math.max(1, ...data.map(r => r.value));
+  /* Measured in the `labelMedium` the values are drawn in, with the family the `src/rn` Text seam gives it. */
+  const {fontSize = 12, letterSpacing = 0.5, fontWeight = '500', fontFamily = textFace(theme as {typeface?: Record<string, string>}).fontFamily} = typescale.labelMedium;
+  const valueFace = {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {})};
   /* The value column fits the widest value on one line: a fixed 40dp wrapped "1234.5%" onto two. */
-  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, {fontSize: 12, ...(T.toFont(face)?.fontFamily ? {fontFamily: T.toFont(face)!.fontFamily!} : {})})))) + 2);
+  const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, valueFace)))) + 2);
   const iw = Math.max(0, w - labelW - valueW - 4);
   const sx = (v: number) => (Math.max(0, v) / hi) * iw;
 

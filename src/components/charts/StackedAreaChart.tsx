@@ -44,9 +44,9 @@ export interface StackedAreaChartProps {
  */
 export function StackedAreaChart({series = [], labels = [], height = 180, normalise = false, curve = 'smooth', title, unit = '', emptyText = 'No data to show', seriesLabel = 'Series', accessibilityLabel, style}: StackedAreaChartProps) {
   const {colors, typescale} = useTheme();
+  const face = useLabelFace();
   const [w, setW] = React.useState(0);
-  const padL = 38, padR = 8, padT = 10, padB = 4;
-  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
+  const padR = 8, padT = 10, padB = 4;
   const n = series[0]?.data.length || 0;
 
   const stacks: number[][] = [];
@@ -57,6 +57,10 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
     stacks.push(col.map(v => (acc += normalise ? (v / sum) * 100 : v)));
   }
   const hi = normalise ? 100 : Math.max(1, ...stacks.map(c => c[c.length - 1] || 0));
+  /* 38, or what the widest tick in the theme's `labelSmall` needs before the labels' 6dp gap (`need` has 12). */
+  const need = T.tickLabelWidth(T.formatTicks(U.ticks(0, hi, 4), {unit: normalise ? '%' : unit}), LABEL_CHAR_W, face);
+  const padL = Math.max(38, need - 6);
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(0, hi, padT + ih, padT);
   const path = (pts: number[][]) => (curve === 'smooth' ? U.smoothPath(pts) : U.linePath(pts));
