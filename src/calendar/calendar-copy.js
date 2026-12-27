@@ -95,4 +95,5 @@ function fillDayNames(merged, base) {
   return out;
 }
 
-module.exports = {fillDayNames, monthDayName, mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName, moreLabel};
+export {fillDayNames, monthDayName, mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName, moreLabel};
+export default {fillDayNames, monthDayName, mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, eventName, moreLabel};

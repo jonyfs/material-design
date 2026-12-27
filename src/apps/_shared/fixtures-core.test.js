@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const f = require('./fixtures-core');
+import test from 'node:test';
+import assert from 'node:assert';
+import f from './fixtures-core.js';
 
 test('rng is deterministic per seed and differs across seeds', () => {
   const a = f.rng('x'), b = f.rng('x'), c = f.rng('y');

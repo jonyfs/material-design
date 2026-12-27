@@ -100,4 +100,5 @@ function tonePair(name) {
   return {role: ROLES[hash(String(name)) % ROLES.length]};
 }
 
-module.exports = {ANCHOR, rng, pick, int, amount, money, person, people, company, address, daysFromAnchor, formatDay, formatTime, relativeDay, tonePair, hash};
+export {ANCHOR, rng, pick, int, amount, money, person, people, company, address, daysFromAnchor, formatDay, formatTime, relativeDay, tonePair, hash};
+export default {ANCHOR, rng, pick, int, amount, money, person, people, company, address, daysFromAnchor, formatDay, formatTime, relativeDay, tonePair, hash};

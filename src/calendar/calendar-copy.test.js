@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, moreLabel, monthDayName} = require('./calendar-copy');
+import test from 'node:test';
+import assert from 'node:assert';
+import {mergeLabels, compactTitle, bottomInset, DEFAULT_LOCALE, showEmptyHint, moreLabel, monthDayName, fillDayNames} from './calendar-copy.js';
 
 test('mergeLabels: later sources win, null and wrong types are ignored', () => {
   const base = {save: 'Save', more: (n) => `+${n} more`};
@@ -104,7 +104,6 @@ test('moreLabel: the 72dp threshold grows with the font scale, since the label g
 });
 
 test('an app that names only dayView names the list and date-only presses with it too', () => {
-  const {mergeLabels, fillDayNames} = require('./calendar-copy.js');
   const base = {dayView: (d) => `Open ${d}`, dayList: (d) => `Show ${d} in the list`, dayGo: (d) => `Go to ${d}`};
   const mine = (d) => `Abrir ${d}`;
   const go = (d) => `Ir ${d}`;
