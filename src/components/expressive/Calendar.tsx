@@ -16,8 +16,8 @@ import {moveFocus} from '../navigation/screenReader';
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
-const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number};
-const {sizeClass, swipeDirection, chevronNames, arrowStep} = SZ;
+const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}};
+const {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes} = SZ;
 import ViewsModule from '../../calendar/view-choice';
 type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{show: CalendarView; value: CalendarView}>; allows: (v: CalendarView) => boolean};
 const VC = ((ViewsModule as unknown as {default?: unknown}).default ?? ViewsModule) as {chooseViews(o: {views?: CalendarView[] | undefined; current: CalendarView; compact: boolean; hasResources: boolean}): ViewChoice; dayTarget(o: {from: CalendarView; fold: boolean; compact: boolean; allows: (v: CalendarView) => boolean; shows: (v: CalendarView) => boolean}): CalendarView | undefined};
@@ -38,7 +38,7 @@ const EA = ((ActionsModule as unknown as {default?: unknown}).default ?? Actions
   mergeActions(own: A11yAction[], actions: CalendarEventAction[]): A11yAction[];
   consumerName(actionName: string, actions: CalendarEventAction[]): string | null;
   isMenuKey(e: {key: string; shiftKey?: boolean}): boolean;
-  menuPosition(at: Box, box: {width: number; height: number}, rows: number, rtl: boolean, width?: number): {left: number; top: number};
+  menuPosition(at: Box, box: {width: number; height: number}, rows: number, rtl: boolean, width?: number, height?: number): {left: number; top: number};
   foldGroups(entries: Array<{key: string; heading: string; actions: CalendarEventAction[]}>, native: boolean): GroupedMenuGroup[];
 };
 const {monthDayName, mergeLabels, fillDayNames, compactTitle, bottomInset, showEmptyHint, DEFAULT_LOCALE, eventName, moreLabel} = CP;
@@ -140,7 +140,7 @@ export interface CalendarProps {
   defaultDuration?: number;
   /** dp per hour (48), between 24 and 144; the toolbar zoom moves it in steps of 12. */
   hourHeight?: number;
-  /** Shortest event block of a time grid, in dp (48, the touch target). Events too close for it sit side by side. */
+  /** Shortest event block of a time grid, in dp (48, the touch target), grown with the font scale. Events too close for it sit side by side. */
   minEventHeight?: number;
   scrollToHour?: number;
   holidays?: 'BR' | false | Map<string, {name: string; type?: string}>;
@@ -659,7 +659,9 @@ export function Calendar(props: CalendarProps) {
   const hintId = React.useId();
   /* one event's actions, or those of the events a month day folds into "+N" (#450) */
   type Fold = {day: string; keys: string[]; cell: HTMLElement | null; back?: () => Focusable | undefined};
-  const [menu, setMenu] = React.useState<({left: number; top: number; open: boolean} & ({occ: Occ; fold?: undefined} | {occ?: undefined; fold: Fold})) | null>(null);
+  /* `anchor` is what the menu was placed against (web), kept to place it again once it is drawn */
+  type Anchor = {at: {left: number; top: number; width: number; height: number}; box: {width: number; height: number}};
+  const [menu, setMenu] = React.useState<({left: number; top: number; open: boolean; anchor?: Anchor} & ({occ: Occ; node?: HTMLElement; fold?: undefined} | {occ?: undefined; fold: Fold})) | null>(null);
   const [hint, setHint] = React.useState(false);
   /* what an event target adds: nothing when it has neither built-in nor consumer actions */
   const actionProps = (o: Occ, own?: A11yAction[], onOwn?: (name: string) => void, from?: () => Focusable): Record<string, unknown> => {
@@ -686,12 +688,14 @@ export function Calendar(props: CalendarProps) {
     return o ? [{key, heading: `${titleOf(o, S)}, ${whenParts(o, fmt, S).time}`, actions: actionsOf(o)}] : [];
   }), native);
   const menuGroups = menu?.fold ? foldGroups(menu.fold.keys, Platform.OS !== 'web') : [];
-  const menuGone = menu?.fold ? !menuGroups.length : !menuOcc;
+  const menuGone = menu?.fold ? !menuGroups.length : !menuOcc || !actionsOf(menuOcc).length;
   React.useEffect(() => {
     if (!menu?.open || !menuGone) return;
     closeMenu();
     const {occ, fold} = menu;
-    setTimeout(() => (fold ? refocusCell(fold.cell) : refocus(occ)), 0); // what opened it may not take focus back
+    /* an event left with no actions is no longer marked as one `refocus` can find: it is the node that was pressed */
+    const stayed = menuOcc && !menu.fold ? menu.node : undefined;
+    setTimeout(() => (fold ? refocusCell(fold.cell) : stayed ? refocusCell(stayed) : refocus(occ)), 0); // what opened it may not take focus back
   }, [menu?.open, menuGone]); // eslint-disable-line react-hooks/exhaustive-deps
   /* web: a sync can remove the "+N" the menu opened from while other events keep the menu open. However it is then
      closed, focus has no chip to go back to */
@@ -707,15 +711,16 @@ export function Calendar(props: CalendarProps) {
     const t = setTimeout(() => moveFocus(Platform.OS, foldTitle.current, screenReader), 100); // once it is drawn
     return () => clearTimeout(t);
   }, [menu?.open, menu?.fold]);
-  /* web: the focused event or action left the folded menu (a sync), and focus fell to the page */
-  const foldShown = menuGroups.map((g) => [g.key, ...g.items.map((i) => i.key)].join('\t')).join('\n');
+  /* web: the focused event or action left the menu (a sync), and focus fell to the page */
+  const menuShown = menu?.fold ? menuGroups.map((g) => [g.key, ...g.items.map((i) => i.key)].join('\t')).join('\n')
+    : menuOcc ? actionsOf(menuOcc).map((a) => a.name).join('\t') : '';
   React.useEffect(() => {
-    if (Platform.OS !== 'web' || !menu?.open || !menu.fold || !foldShown) return;
+    if (Platform.OS !== 'web' || !menu?.open || !menuShown) return;
     const at = document.activeElement;
     if (at && at !== document.body) return;
     const box = (rootNode.current as HTMLElement | null)?.querySelector<HTMLElement>('[data-event-menu]');
     (box?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? box?.querySelector<HTMLElement>('[role="menuitem"]'))?.focus();
-  }, [foldShown]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [menuShown]); // eslint-disable-line react-hooks/exhaustive-deps
   const eventNode = (target: unknown) => (target as HTMLElement | null)?.closest?.('[data-event-key], [data-fold-keys]') as HTMLElement | null | undefined;
   /* web only: a device's screen reader reads the custom actions, so nothing there opens a menu */
   const openMenu = (target: unknown): boolean => {
@@ -723,12 +728,13 @@ export function Calendar(props: CalendarProps) {
     const host = rootNode.current as HTMLElement | null;
     if (!el || !host) return false;
     const at = el.getBoundingClientRect(); const box = host.getBoundingClientRect();
-    const place = (rows: number, width?: number) => EA.menuPosition({left: at.left - box.left, top: at.top - box.top, width: at.width, height: at.height}, box, rows, rtl, width);
+    const anchor = {at: {left: at.left - box.left, top: at.top - box.top, width: at.width, height: at.height}, box: {width: box.width, height: box.height}};
+    const place = (rows: number, width?: number) => ({anchor, ...EA.menuPosition(anchor.at, anchor.box, rows, rtl, width)});
     const keys = el.dataset.foldKeys ? (JSON.parse(el.dataset.foldKeys) as string[]) : null;
     const occ = keys ? undefined : idx.all.find((o) => o.key === el.dataset.eventKey);
     if (!keys && !occ) return false;
     el.focus(); // the menu hands focus back to whatever had it, and a right click may not have focused the event
-    if (occ) setMenu({occ, open: true, ...place(actionsOf(occ).length)});
+    if (occ) setMenu({occ, node: el, open: true, ...place(actionsOf(occ).length)});
     else if (keys) {
       /* a heading takes about a row of its own */
       const rows = foldGroups(keys, false).reduce((n, g) => n + g.items.length + 1, 0);
@@ -737,6 +743,13 @@ export function Calendar(props: CalendarProps) {
     return true;
   };
   const openMenuRef = React.useRef(openMenu); openMenuRef.current = openMenu;
+  /* Wrapped labels make the drawn menu taller than its rows. Only `top` follows: moving `left` would change how the
+     labels wrap, and so the height again. */
+  const placeDrawnMenu = (height: number) => setMenu((m) => {
+    if (!m?.open || !m.anchor || !height) return m;
+    const {top} = EA.menuPosition(m.anchor.at, m.anchor.box, 0, rtl, undefined, height);
+    return top === m.top ? m : {...m, top};
+  });
   const closeMenu = () => {
     /* back to the day before an action runs, so what the action opens takes the screen reader from there */
     if (Platform.OS !== 'web' && menu?.open && menu.fold) moveFocus(Platform.OS, menu.fold.back?.() ?? todayBtn.current, screenReader);
@@ -758,7 +771,10 @@ export function Calendar(props: CalendarProps) {
   };
   /* a day with folded actions keeps the focus, even when the action unfolds its event */
   const refocusCell = (cell: HTMLElement | null) => {
-    if (focusLost()) ((cell?.isConnected ? cell : todayBtn.current) as HTMLElement | null)?.focus?.();
+    if (!focusLost()) return;
+    if (cell?.isConnected) cell.focus();
+    /* gone, or (a month chip that lost its actions) no longer focusable */
+    if (focusLost()) (todayBtn.current as HTMLElement | null)?.focus?.();
   };
   const chooseAction = (name: string, key = menu?.occ?.key) => {
     const o = key === undefined ? undefined : menu?.occ ?? current(key);
@@ -802,12 +818,16 @@ export function Calendar(props: CalendarProps) {
     const onPressOutside = (e: Event) => { if (!e.composedPath().includes(host)) closeMenu(); };
     /* a press on a heading or the menu's padding leaves focus on the item, where Escape is heard */
     const onMenuDown = (e: Event) => { const t = e.target as HTMLElement; if (t.closest('[role="menu"]') && !t.closest('[role="menuitem"]')) e.preventDefault(); };
+    const onKey = () => { keyInput.current = true; };
+    const onPointer = () => { keyInput.current = false; };
+    host.addEventListener('keydown', onKey, true);
+    host.addEventListener('pointerdown', onPointer, true);
     host.addEventListener('mousedown', onMenuDown);
     document.addEventListener('pointerdown', onPressOutside, true);
     host.addEventListener('contextmenu', onContext);
     host.addEventListener('focusin', onFocusIn);
     host.addEventListener('focusout', onFocusOut);
-    return () => { host.removeEventListener('mousedown', onMenuDown); document.removeEventListener('pointerdown', onPressOutside, true); host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
+    return () => { host.removeEventListener('keydown', onKey, true); host.removeEventListener('pointerdown', onPointer, true); host.removeEventListener('mousedown', onMenuDown); document.removeEventListener('pointerdown', onPressOutside, true); host.removeEventListener('contextmenu', onContext); host.removeEventListener('focusin', onFocusIn); host.removeEventListener('focusout', onFocusOut); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openQuick = (startMs: number, endMs: number, allDay = false, resourceId?: string | number) => {
     if (readOnly) return;
@@ -848,11 +868,14 @@ export function Calendar(props: CalendarProps) {
   }});
   /* Web: the view that opens takes away what was pressed. The day it was is remembered, to give the focus a place. */
   const focusDay = React.useRef<string | null>(null);
+  /* whether the last input was a key: a key press brings the restored focus into view, a pointer press does not scroll */
+  const keyInput = React.useRef(false);
+  const keyPressed = React.useRef(false);
   /* one render after every such press, so a view the app keeps does not leave the day remembered for a later render */
   const [, setDayPresses] = React.useState(0);
   const rememberFocus = (k: string) => {
     const host = rootNode.current as HTMLElement | null;
-    if (Platform.OS === 'web' && host?.contains(document.activeElement)) { focusDay.current = k; setDayPresses((n) => n + 1); }
+    if (Platform.OS === 'web' && host?.contains(document.activeElement)) { focusDay.current = k; keyPressed.current = keyInput.current; setDayPresses((n) => n + 1); }
   };
   const openDay = (k: string, fold?: boolean) => {
     const v = dayTarget(k, fold);
@@ -872,8 +895,9 @@ export function Calendar(props: CalendarProps) {
     if (at && at !== document.body) return;
     const to = (node ?? todayBtn.current) as HTMLElement | null;
     if (!to?.focus) return;
-    /* a pointer press must not scroll the page to where the focus goes */
+    /* a pointer press must not scroll the page to where the focus goes; after a key press it has to be seen */
     to.focus({preventScroll: true});
+    if (keyPressed.current) to.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
     /* a key still held from the press must not press the new place too */
     const held = new AbortController();
     to.addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); } }, {signal: held.signal});
@@ -1114,6 +1138,7 @@ export function Calendar(props: CalendarProps) {
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.menuLayer]}>
           {menu.open ? <Pressable testID="event-menu-dismiss" accessible={false} {...web({tabIndex: -1})} onPress={closeMenu} style={StyleSheet.absoluteFill} /> : null}
           <View {...web({dataSet: {eventMenu: ''}})} onAccessibilityEscape={closeMenu} style={{position: 'absolute', left: menu.left, top: menu.top}}
+            onLayout={(e: {nativeEvent: {layout: {height: number}}}) => placeDrawnMenu(e.nativeEvent.layout.height)}
             {...web({onKeyDown: (e: KeyEvent) => { if (e.key === 'Tab') { e.preventDefault(); closeMenu(); } }})}>
             {menu.fold ? (
               <ScrollView style={{width: FOLD_MENU_W, maxHeight: FOLD_MENU_H, borderRadius: shape.large}}>
@@ -1290,18 +1315,14 @@ function WordGap() {
   return <Text style={styles.wordGap}>{' '}</Text>;
 }
 
-function EventBlock({o, sh, box, past, short, onKey, register, tab}: {
-  o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean;
+function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
+  o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean; twoLines: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
 }) {
   const {colors, typescale, shape} = useTheme();
   const {S, fmt, colorsFor, calMap, selected, canEdit, openEvent, actionProps, nudge, requestDelete, renderEvent} = sh;
   const c = colorsFor(o);
   const on = selected === o.key;
-  const {fontScale} = useWindowDimensions();
-  /* A second title line only where it leaves the time in the block: two titles, one time, 2dp padding and 2dp border
-     above and below. The border of a selected event is always counted, so selecting never rewraps the title. */
-  const twoLines = box.height >= (2 * Number(typescale.labelLarge.lineHeight ?? 20) + Number(typescale.labelSmall.lineHeight ?? 16)) * fontScale + 8;
   const ref = React.useRef<Focusable>(null);
   const editable = canEdit(o);
   const actions = editable ? [
@@ -1378,12 +1399,13 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
   const bars = CC.layoutBars(allDay, keys);
   const lanes = bars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
 
-  /* The shortest block is `minEventHeight`, and never less than its title line (labelLarge and 2dp padding above and
-     below). The packing uses the same minimum in minutes, so a shorter event drawn taller than its time moves beside
-     the next one instead of covering it. A cluster that would then need more columns than fit is packed again at the
-     title line: stacked shorter blocks can be read and pressed, events folded into "+N" cannot. */
-  const linePx = Number(typescale.labelLarge.lineHeight ?? 20) + 2 * 2;
-  const tallPx = Math.max(linePx, minEventHeight);
+  /* The shortest block is `minEventHeight`, grown with the font scale, and never less than its title line (labelLarge
+     and 2dp padding above and below). The packing uses the same minimum in minutes, so a shorter event drawn taller than
+     its time moves beside the next one instead of covering it. A cluster that would then need more columns than fit is
+     packed again at the title line: stacked shorter blocks can be read and pressed, events folded into "+N" cannot.
+     A second title line is drawn only where it leaves the time in the block; the border of a selected event is always
+     counted, so selecting never rewraps the title. */
+  const {linePx, tallPx, shortBelow, twoLinesFrom} = blockSizes(Number(typescale.labelLarge.lineHeight ?? 20), Number(typescale.labelSmall.lineHeight ?? 16), minEventHeight, fontScale);
   const minutesFor = (px: number) => Math.max(20, Math.ceil((px * 60) / hourHeight));
   /* timed events per column, folded past `maxCols` into a "+N" that opens the day */
   const cols = keys.map((k) => {
@@ -1531,7 +1553,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               const per = b.cols > maxCols ? maxCols : b.cols;
               const id = b.occ.key + '@' + k;
               return (
-                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < 36}
+                <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < shortBelow} twoLines={h >= twoLinesFrom}
                   box={{top: (b.top / 60) * hourHeight + 1, height: h, left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
                   tab={id === tabId} onKey={keyFor(b.occ, k)} register={(n) => { refs.current[id] = n; }} />
               );
