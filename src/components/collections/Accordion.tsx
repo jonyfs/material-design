@@ -26,8 +26,9 @@ import {Icon} from '../core/Icon';
  * The chevron rotates; the panel does not animate its height. Animating height means measuring content
  * first, which in RN costs an extra layout pass per open and stutters on long panels.
  *
- * A panel the user opens fades in while it comes down 6dp; one that is open at mount, or opened through `open`
- * alone, is just there. Reduced motion keeps the fade and drops the movement.
+ * A panel that opens after its item's first render fades in while it comes down 6dp, whether a press or the `open`
+ * prop opened it; one that is open at that first render is just there. Reduced motion keeps the fade and drops the
+ * movement.
  */
 export interface AccordionItem { key: string; title: string; supporting?: string; content: React.ReactNode; disabled?: boolean; }
 export interface AccordionProps {
@@ -47,22 +48,28 @@ const ENTER = easing('standardDecelerate', Easing);
 /* react-native-web has no native driver: it warns and falls back to JS. */
 const native = Platform.OS !== 'web';
 
-type PanelProps = React.ComponentProps<typeof View> & {itemKey: string; asked: React.MutableRefObject<string | null>};
+type PanelProps = React.ComponentProps<typeof View>;
 
-/** The open panel. It animates only when mounted by the user's own press, which `asked` records. */
-function Panel({itemKey, asked, style, ...props}: PanelProps) {
+/** The open panel. `fades` is read once, at mount. */
+function Panel({fades: fadesNow, style, ...props}: PanelProps & {fades: boolean}) {
   const {motion} = useTheme();
   const reduced = useReducedMotion();
-  const [fades] = React.useState(() => asked.current === itemKey);
+  const [fades] = React.useState(fadesNow);
   const v = React.useRef(new Animated.Value(fades ? 0 : 1)).current;
   React.useEffect(() => {
     if (!fades) return;
-    asked.current = null;
     Animated.timing(v, {toValue: 1, duration: motion.duration.short3, easing: ENTER, useNativeDriver: native}).start();
     return () => v.stopAnimation();
   }, []);
   const translateY = v.interpolate({inputRange: [0, 1], outputRange: [overlayTravel(-6, reduced), 0]});
   return <Animated.View {...props} style={[style, {opacity: v, transform: [{translateY}]}]} />;
+}
+
+/** Stays mounted while its item is closed, so it knows whether the panel now opening was ever closed. */
+function PanelSlot({open, ...props}: PanelProps & {open: boolean}) {
+  const wasClosed = React.useRef(false);
+  React.useEffect(() => { if (!open) wasClosed.current = true; }, [open]);
+  return open ? <Panel {...props} fades={wasClosed.current} /> : null;
 }
 
 function Chevron({open, color, faded}: {open: boolean; color: string; faded: boolean}) {
@@ -82,11 +89,8 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
   const id = React.useMemo(() => 'acc' + ++uid, []);
   const [own, setOwn] = React.useState(defaultOpen);
   const current = open ?? own;
-  const asked = React.useRef<string | null>(null);
   const toggle = (k: string) => {
-    const isOpen = current.includes(k);
-    asked.current = isOpen ? null : k;
-    const next = isOpen ? current.filter((x) => x !== k) : multiple ? [...current, k] : [k];
+    const next = current.includes(k) ? current.filter((x) => x !== k) : multiple ? [...current, k] : [k];
     if (open === undefined) setOwn(next);
     onChange?.(next);
   };
@@ -123,13 +127,11 @@ export function Accordion({items = [], multiple = false, open, defaultOpen = [],
               <Chevron open={on} color={soft} faded={!!it.disabled} />
               </>)}
             </Pressable>
-            {on ? (
-              <Panel itemKey={it.key} asked={asked} nativeID={pid} role="region" aria-labelledby={hid} style={styles.panel}>
-                {typeof it.content === 'string'
-                  ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{it.content}</Text>
-                  : it.content}
-              </Panel>
-            ) : null}
+            <PanelSlot open={on} nativeID={pid} role="region" aria-labelledby={hid} style={styles.panel}>
+              {typeof it.content === 'string'
+                ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{it.content}</Text>
+                : it.content}
+            </PanelSlot>
           </View>
         );
       })}
