@@ -20,3 +20,5 @@ padding past three items, but that only buys headroom; it cannot create width th
 Four or more destinations on a phone is the STACKED case: use `NavigationBar`, which puts the label
 under the icon and is M3's compact-width default. Its `destinations`/`activeKey` API is the same
 shape, so the swap is a rename. Five or more wants a rail.
+
+`accessibilityLabel` names the navigation landmark. Pass one when a screen has more than one.

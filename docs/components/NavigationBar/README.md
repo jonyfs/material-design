@@ -17,3 +17,5 @@ filled variant; RN cannot derive it from the FILL axis, so the caller owns the p
 **It is not self-positioning.** Wrap it with the safe-area bottom inset (`useSafeAreaInsets().bottom`)
 or it sits under the home indicator — RN has no `env(safe-area-inset-bottom)` in the base library.
 Keep it outside any ScrollView.
+
+`accessibilityLabel` names the navigation landmark. Pass one when a screen has more than one.

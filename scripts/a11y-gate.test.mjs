@@ -3,8 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {globSync, readFileSync} from 'node:fs';
-import {storyNameFromExport, toId} from 'storybook/internal/csf';
+import {globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {resolveA11y, weakened} from '../.storybook/a11y-gate.ts';
 
 const LIST = '.storybook/a11y-gate.json';
@@ -66,17 +68,35 @@ test('weakened reports every way the lists can grow, and nothing when they shrin
   assert.equal(change((g) => { g.exceptions['a--one-rule'].off = true; }), 1);
 });
 
-test('every entry names an existing story, and a pending story names its rules', () => {
-  const titles = new Set();
+/** The index Storybook builds, from which the story test run takes its ids, titles and tags. Built once, for both tests below. */
+let index;
+const storyEntries = () => (index ??= (async () => {
+  process.env.STORYBOOK_DISABLE_TELEMETRY = '1';
+  const {buildIndex} = await import('storybook/internal/core-server');
+  const {entries} = await buildIndex({configDir: '.storybook'});
+  return Object.values(entries).filter((e) => e.type === 'story').map((e) => ({...e, file: e.importPath.replace(/^\.\//, '')}));
+})());
+
+/** Stories the run leaves out: Vitest takes the stories that have the `test` tag in the index, which every story inherits. */
+const leftOut = (entries) => entries.filter((e) => !e.tags.includes('test')).map((e) => e.id);
+
+test('a story without the test tag is left out of the run', () => {
+  assert.deepEqual(leftOut([{id: 'a--on', tags: ['dev', 'test']}, {id: 'a--off', tags: ['dev']}]), ['a--off']);
+});
+
+test('every entry names an existing story, and a pending story names its rules', async () => {
+  const entries = await storyEntries();
+  const titles = new Map();
   const ids = new Map();
+  for (const {id, title, file} of entries) {
+    assert.ok(!titles.has(title) || titles.get(title) === file, `${file}: the title ${title} is used by another file, so both would share story ids`);
+    titles.set(title, file);
+    ids.set(id, file);
+  }
+  const indexed = new Set(ids.values());
   for (const path of globSync('src/**/*.stories.{ts,tsx}')) {
     const file = path.replaceAll('\\', '/');
-    const source = readFileSync(file, 'utf8');
-    const title = source.match(/^\s*(?:const meta\b.*)?\btitle:\s*(['"])(.+?)\1/m)?.[2];
-    assert.ok(title, `${file}: no literal title`);
-    assert.ok(!titles.has(title), `${file}: the title ${title} is used by another file, so both would share story ids`);
-    titles.add(title);
-    for (const [, name] of source.matchAll(/^export const (\w+)/gm)) ids.set(toId(title, storyNameFromExport(name)), file);
+    assert.ok(indexed.has(file), `${file}: has no story in the Storybook index, so none of it is checked`);
   }
   for (const [file, stories] of Object.entries(gate.pending)) {
     assert.ok(Object.keys(stories).length, `${file}: empty, remove it`);
@@ -88,29 +108,87 @@ test('every entry names an existing story, and a pending story names its rules',
   for (const key of Object.keys(gate.exceptions)) assert.ok(titles.has(key) || ids.has(key), `${key}: no such story, remove it`);
 });
 
-test('no story is left out of the test run', () => {
-  /* Vitest runs the stories that have the `test` tag, which every story inherits. Without it nothing runs, so nothing would fail. */
+test('no story is left out of the test run', async () => {
+  assert.deepEqual(leftOut(await storyEntries()), [], 'a story without the test tag is not checked for accessibility');
+  /* A stricter guard: a tag only spread in from another object is seen by neither the index nor Vitest's selection, so that
+     story still runs, but `!test` is not allowed in source at all. */
   for (const file of [...globSync('src/**/*.{ts,tsx}'), '.storybook/preview.tsx']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /(['"`])!test\1/, `${file}: the !test tag takes stories out of the accessibility check`);
   }
 });
 
-const git = (...args) => execFileSync('git', args, {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+const gitIn = (cwd) => (...args) => execFileSync('git', args, {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
 
-/** The commit this change starts from: in CI the first parent of the checked-out commit, else the merge base with origin/main. */
-function baseCommit() {
-  if (!process.env.CI) {
+/**
+ * The commit this change starts from. On a laptop, the merge base with origin/main. In CI, the commit before the push, so
+ * that every commit of a push is compared; else (a pull request, or a new branch) the first parent of the checked-out commit.
+ */
+function baseCommit(git, env) {
+  if (!env.CI) {
     try { return git('merge-base', 'HEAD', 'origin/main').trim(); } catch { return undefined; }
   }
-  // CI checks out one commit, so its parent is known by name but has to be fetched.
-  const parent = git('cat-file', '-p', 'HEAD').match(/^parent (\w+)$/m)[1];
-  try { git('cat-file', '-e', `${parent}^{commit}`); } catch { git('fetch', '--quiet', '--no-tags', '--depth=1', 'origin', parent); }
-  return parent;
+  const before = env.GITHUB_EVENT_NAME === 'push' ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')).before : undefined;
+  // CI checks out one commit, so an earlier one is known by name but has to be fetched.
+  const base = before && !/^0+$/.test(before) ? before : git('cat-file', '-p', 'HEAD').match(/^parent (\w+)$/m)[1];
+  try { git('cat-file', '-e', `${base}^{commit}`); } catch { git('fetch', '--quiet', '--no-tags', '--depth=1', 'origin', base); }
+  return base;
 }
 
+/** The list as `base` has it. The list is on main, so a base without it at `LIST` means it was moved, and nothing to compare with. */
+function baseList(git, base) {
+  assert.ok(git('ls-tree', '--name-only', base, '--', LIST).trim(), `${base.slice(0, 7)} has no ${LIST}: the list was moved or renamed, so it cannot be compared`);
+  return JSON.parse(git('show', `${base}:${LIST}`));
+}
+
+/** A throwaway repository; `commit` writes the files and returns the new commit. */
+function repo(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'a11y-gate-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const git = gitIn(dir);
+  git('init', '--quiet');
+  const commit = (files) => {
+    for (const [file, value] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, file)), {recursive: true});
+      writeFileSync(join(dir, file), JSON.stringify(value));
+    }
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '--no-verify', '-m', 'c');
+    return git('rev-parse', 'HEAD').trim();
+  };
+  return {dir, git, commit};
+}
+
+test('in CI a push is compared with the commit before it, not only the last parent', (t) => {
+  const {dir, git, commit} = repo(t);
+  const before = commit({[LIST]: sample});
+  const grown = commit({[LIST]: {...sample, exceptions: {...sample.exceptions, 'a--new': {off: true}}}});
+  commit({other: 1});
+  const env = (name, event) => {
+    writeFileSync(join(dir, '.git/event.json'), JSON.stringify(event));
+    return {CI: 'true', GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: join(dir, '.git/event.json')};
+  };
+  assert.equal(baseCommit(git, env('push', {before})), before);
+  assert.equal(baseCommit(git, env('push', {before: '0'.repeat(40)})), grown, 'a new branch');
+  assert.equal(baseCommit(git, env('pull_request', {before})), grown);
+
+  // As CI checks out: one commit, so the base is fetched.
+  const clone = `${dir}-shallow`;
+  t.after(() => rmSync(clone, {recursive: true, force: true}));
+  git('clone', '--quiet', '--depth=1', pathToFileURL(dir).href, clone);
+  const shallow = gitIn(clone);
+  assert.deepEqual(baseList(shallow, baseCommit(shallow, env('push', {before}))), sample);
+});
+
+test('a base that has the list under another path fails the comparison', (t) => {
+  const {git, commit} = repo(t);
+  const moved = commit({'elsewhere/gate.json': sample});
+  assert.throws(() => baseList(git, moved), /moved or renamed/);
+  assert.deepEqual(baseList(git, commit({[LIST]: sample})), sample);
+});
+
 test('the gate only grows', (t) => {
-  const base = baseCommit();
+  const git = gitIn('.');
+  const base = baseCommit(git, process.env);
   if (!base) return t.skip('no origin/main to compare with');
-  if (!git('ls-tree', '--name-only', base, '--', LIST).trim()) return t.skip(`${base.slice(0, 7)} has no ${LIST} yet`);
-  assert.deepEqual(weakened(JSON.parse(git('show', `${base}:${LIST}`)), gate), [], 'fix the violation instead of listing it');
+  assert.deepEqual(weakened(baseList(git, base), gate), [], 'fix the violation instead of listing it');
 });
