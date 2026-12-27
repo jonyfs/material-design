@@ -43,7 +43,7 @@ export type DetailScreen = React.ComponentType<{route: Route}>;
 export interface AppShellProps {
   /** App name: drawer headline and accessible name of the app region. */
   name: string;
-  /** 2 to 5 sections with unique ids; anything else throws a clear error. Every section is a destination. */
+  /** 1 to 5 sections with unique ids; anything else throws a clear error. Every section is a destination; with one, there is no navigation (nor badge). */
   sections: AppSection[];
   /** Detail screens by `route.screen`, opened with `useAppNav().push({screen, params, title})`. Pushing an unregistered screen throws. */
   screens?: Record<string, DetailScreen>;
@@ -51,6 +51,35 @@ export interface AppShellProps {
   initialState?: object;
   /** First-paint width before the shell measures itself (story frames pass the device width). */
   width?: number;
+  /** The active section id, when the app keeps it (a URL, permissions). An id that is not in `sections` shows the first. */
+  section?: string;
+  /** Where an uncontrolled shell starts; the first section when omitted. */
+  defaultSection?: string;
+  /** A press in the shell or `useAppNav().select` asks for another section. A change of `section` does not call it. */
+  onSectionChange?: (section: string) => void;
+  /**
+   * The open detail of the active section, when the app keeps it; `null` for the section itself. Params are plain data,
+   * compared by value. A screen that `screens` does not register shows the section.
+   */
+  route?: Route | null;
+  /** The detail an uncontrolled shell opens first, in the starting section. */
+  defaultRoute?: Route | null;
+  /**
+   * Push, replace, back or a change of section by the person asks for another route. A change of `route` does not call it.
+   * Set `section` and `route` in the same update.
+   */
+  onRouteChange?: (route: Route | null) => void;
+  /** The shell's own accessible names; each defaults to English. */
+  labels?: AppShellLabels;
+}
+
+export interface AppShellLabels {
+  /** The back button over a pushed detail. */
+  back?: string;
+  /** The close button of the detail pane. */
+  closeDetail?: string;
+  /** Name of a section's badge: `hasCount` is false for a dot. */
+  badge?: (section: string, hasCount: boolean) => string;
 }
 
 export interface AppNav {
@@ -177,12 +206,17 @@ class LeavingGuard extends React.Component<{leaving: boolean; children: React.Re
   }
 }
 
-function badgeNode(b: AppSection['badge'], label: string) {
+const englishBadge = (section: string, hasCount: boolean) => (hasCount ? `in ${section}` : `New in ${section}`);
+
+function badgeNode(b: AppSection['badge'], label: string, name: NonNullable<AppShellLabels['badge']>) {
   if (b === undefined || b === false) return undefined;
-  return <Badge count={b === true ? undefined : b} label={b === true ? `New in ${label}` : `in ${label}`} />;
+  return <Badge count={b === true ? undefined : b} label={name(label, b !== true)} />;
 }
 
-export function AppShell({name, sections, screens = {}, initialState = {}, width}: AppShellProps) {
+export function AppShell({
+  name, sections, screens = {}, initialState = {}, width, section, defaultSection, onSectionChange, route: routeProp, defaultRoute, onRouteChange, labels = {},
+}: AppShellProps) {
+  const {back: backLabel = 'Back', closeDetail = 'Close detail', badge = englishBadge} = labels;
   const problems = validate.validateShell(sections);
   if (problems.length) throw new Error(`AppShell "${name}": ${problems.join(' ')}`);
   const {colors, typescale} = useTheme();
@@ -190,11 +224,13 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   const [measured, setMeasured] = React.useState<number | undefined>(undefined);
   const w = measured ?? width ?? win.width;
   const lay = layout.appLayout(w);
-  const [state, dispatch] = React.useReducer(
-    (s: NavState, a: NavAction) => nav.navReducer(s, a),
-    sections.map((s) => s.id),
-    nav.initNav,
-  );
+  const ids = sections.map((s) => s.id);
+  /* A route that no screen draws (a stale or mistyped URL) is the section itself. */
+  const known = (r: Route | null | undefined) => (r && !screens[r.screen] ? null : r);
+  const [stored, setStored] = React.useState(() => nav.syncNav(nav.initNav(ids), {ids, section: section ?? defaultSection, route: known(routeProp ?? defaultRoute)}));
+  // Laid over what the shell keeps while rendering, so no frame shows the old place.
+  const state = nav.syncNav(stored, {ids, section, route: known(routeProp)});
+  if (state !== stored) setStored(state);
   const route = nav.currentRoute(state);
   const active = sections.find((s) => s.id === state.section) ?? sections[0];
   const Section = active.screen;
@@ -202,8 +238,29 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
   const showDetail = !!route && !!Detail;
 
   // Latest state and screens for the stable callbacks below, and the elements that invoked each pushed route.
-  const live = React.useRef({state, screens});
-  live.current = {state, screens};
+  const props = {state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
+  const live = React.useRef(props);
+  live.current = props;
+
+  /* One move asked for in the shell: tell the app, and keep only the parts it does not control. */
+  const move = (action: NavAction) => {
+    const now = live.current;
+    const cur = now.state;
+    const next = nav.navReducer(cur, action);
+    if (next === cur) return;
+    const sectionMoved = next.section !== cur.section;
+    const to = nav.currentRoute(next);
+    let kept = next;
+    if (now.routeProp !== undefined) {
+      kept = {...cur, section: next.section};
+      if (action.type === 'push' || action.type === 'replace') kept.pending = action;
+    }
+    if (now.section !== undefined && sectionMoved) kept = cur;
+    now.state = kept; // a second move in the same press starts from here
+    setStored(kept);
+    if (sectionMoved) now.onSectionChange?.(next.section);
+    if (!nav.sameRoute(nav.currentRoute(cur), to)) now.onRouteChange?.(to);
+  };
   const invokers = React.useRef(new Map<string, unknown>());
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
@@ -213,15 +270,15 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
 
   const api = React.useMemo<AppNav>(() => ({
     section: state.section, route, layout: lay, canGoBack: showDetail,
-    select: (id) => dispatch({type: 'select', section: id}),
+    select: (id) => { if (live.current.ids.includes(id)) move({type: 'select', section: id}); },
     push: (r) => {
       validate.assertRegistered(r, live.current.screens);
       const cur = live.current.state;
       invokers.current.set(`${cur.section}:${cur.stacks[cur.section].length}`, activeNode());
-      dispatch({type: 'push', route: r});
+      move({type: 'push', route: r});
     },
-    replace: (r) => { validate.assertRegistered(r, live.current.screens); dispatch({type: 'replace', route: r}); },
-    back: () => dispatch({type: 'back'}),
+    replace: (r) => { validate.assertRegistered(r, live.current.screens); move({type: 'replace', route: r}); },
+    back: () => move({type: 'back'}),
   }), [state, route, showDetail, lay.sizeClass]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Focus: on push move it to the detail; on back return it to the element that opened it. Section switches are not managed.
@@ -254,7 +311,9 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
     if (detailRef.current && (focusIsLost() || at?.contains(detailRef.current as Node))) focusNode(detailRef.current);
   }, [lay.detail]);
 
-  const destinations = sections.slice(0, 5).map((s) => ({key: s.id, label: s.label, icon: <Icon name={s.icon} />, badge: badgeNode(s.badge, s.label)}));
+  const destinations = sections.slice(0, 5).map((s) => ({key: s.id, label: s.label, icon: <Icon name={s.icon} />, badge: badgeNode(s.badge, s.label, badge)}));
+  // One destination is not a navigation: no bar, rail or drawer, and the FAB floats over the content.
+  const navKind = sections.length === 1 ? null : lay.nav;
 
   // Web only: Escape or Alt+ArrowLeft goes back, unless the key comes from a text field or an open overlay,
   // or another widget already handled it. Focus order is DOM order: navigation first, then content.
@@ -283,7 +342,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
     <View ref={barRef}><TopAppBar
       variant="small"
       title={title}
-      leading={pushed ? <IconButton icon={<Icon name="arrow_back" />} accessibilityLabel="Back" onPress={api.back} /> : undefined}
+      leading={pushed ? <IconButton icon={<Icon name="arrow_back" />} accessibilityLabel={backLabel} onPress={api.back} /> : undefined}
       /* Hidden under a pushed detail, like the section, and not unmounted: focus returns to the action that opened it. */
       trailing={<View style={pushed ? styles.hidden : styles.actions}>{actions.map((a) => (
         <IconButton key={a.icon} icon={<Icon name={a.icon} />} accessibilityLabel={a.label} onPress={a.onPress ? () => a.onPress!(api) : undefined} />
@@ -320,7 +379,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
             {paneMode ? (
               <View style={[styles.paneHeader, {borderBottomColor: colors.outlineVariant}]}>
                 <Text ref={detailRef as never} accessibilityRole="header" style={[typescale.titleMedium, styles.flex, {color: colors.onSurface}]}>{d.route.title ?? ''}</Text>
-                <IconButton icon={<Icon name="close" />} accessibilityLabel="Close detail" onPress={api.back} />
+                <IconButton icon={<Icon name="close" />} accessibilityLabel={closeDetail} onPress={api.back} />
               </View>
             ) : null}
             {/* A leaving detail keeps seeing its own route, not the one it left for. */}
@@ -344,29 +403,29 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
           {...webKeys}
           style={[styles.root, {backgroundColor: colors.surface}, webStyle(safeInsets)]}>
           <View style={styles.row}>
-            {lay.nav === 'drawer' ? (
+            {navKind === 'drawer' ? (
               <View style={[styles.drawer, {backgroundColor: colors.surfaceContainerLow}]}>
                 <NavigationDrawer
                   headline={name}
                   activeKey={state.section}
                   onChange={api.select}
-                  sections={[{items: sections.map((s) => ({key: s.id, label: s.label, icon: <Icon name={s.icon} />, badge: badgeNode(s.badge, s.label)}))}]}
+                  sections={[{items: sections.map((s) => ({key: s.id, label: s.label, icon: <Icon name={s.icon} />, badge: badgeNode(s.badge, s.label, badge)}))}]}
                 />
                 {fabButton ? <View style={styles.drawerFab}>{fabButton}</View> : null}
               </View>
             ) : null}
-            {lay.nav === 'rail' ? (
+            {navKind === 'rail' ? (
               <WideNavigationRail accessibilityLabel={name} items={destinations} activeKey={state.section} onChange={api.select} header={fabButton ?? undefined} style={{alignSelf: 'stretch', width: 96}} />
             ) : null}
             <View style={[styles.flex, {backgroundColor: colors.surface}]}>
               {topBar}
               <View style={styles.flex}>
                 {content}
-                {lay.nav === 'bar' && fabButton ? <View style={styles.fab}>{fabButton}</View> : null}
+                {(navKind === 'bar' || !navKind) && fabButton ? <View style={styles.fab}>{fabButton}</View> : null}
               </View>
             </View>
           </View>
-          {lay.nav === 'bar' ? (
+          {navKind === 'bar' ? (
             <View style={webStyle(safeBottom)}>
               <NavigationBar accessibilityLabel={name} destinations={destinations} activeKey={state.section} onChange={api.select} />
             </View>

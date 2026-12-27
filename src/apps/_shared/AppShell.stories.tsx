@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {Animated, ScrollView, Text, View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Button} from '../../components/buttons/Button';
@@ -9,8 +9,9 @@ import {TextField} from '../../components/forms/TextField';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {AppShell, useAppNav, type AppSection} from './AppShell';
 import {useAppState} from './useAppState';
+import {SectionTitle} from './ui';
 import {AppFrame, appArgs, appArgTypes, appParameters} from './AppStory';
-import type {Device} from './core';
+import type {Device, Route} from './core';
 
 function Screen({label}: {label: string}) {
   const {colors, typescale} = useTheme();
@@ -625,5 +626,175 @@ export const NextDetailStartsFresh: Story = {
     c.getByText('Turn').click();
     await waitFor(() => expect(c.getByRole('region', {name: 'Second draft'})).toBeVisible());
     await expect(c.getByRole('textbox', {name: 'Note'})).toHaveValue('');
+  },
+};
+
+const translated = {
+  back: 'Go back',
+  closeDetail: 'Dismiss detail',
+  badge: (section: string, hasCount: boolean) => (hasCount ? `unread in ${section}` : `news in ${section}`),
+};
+const badgedSections: AppSection[] = [{...mailSections[0], badge: 3}, {...sections[1], badge: true}, sections[2]];
+const labelled = (back: string): Story['play'] => async ({canvasElement}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await expect(await c.findByRole('button', {name: /unread in Inbox/})).toBeVisible();
+  await expect(c.getByRole('button', {name: /news in Sent/})).toBeVisible();
+  await userEvent.click(c.getByRole('button', {name: 'Open mail 1'}));
+  await expect(await c.findByRole('button', {name: back})).toBeVisible();
+};
+const labelledRender = (args: {device: Device}) => (
+  <AppFrame device={args.device}><AppShell name="Mail" sections={badgedSections} screens={{mail: MailDetail}} labels={translated} /></AppFrame>
+);
+/** `labels` replaces the built-in names of the back button, the pane's close button and the badges. */
+export const OwnLabelsPhone: Story = {args: {device: 'phone'}, render: labelledRender, play: labelled('Go back')};
+export const OwnLabelsPane: Story = {args: {device: 'desktop'}, render: labelledRender, play: labelled('Dismiss detail')};
+
+const mail = (n: number): Route => ({screen: 'mail', title: `Mail ${n}`, params: {n}});
+const sectionSpy = fn();
+const routeSpy = fn();
+const resetSpies = () => { sectionSpy.mockClear(); routeSpy.mockClear(); };
+
+/** An app that owns the place, as one that keeps it in the URL: the outer buttons stand for a link and the browser. */
+function ControlledShell({reject = false}: {reject?: boolean}) {
+  const [section, setSection] = React.useState('inbox');
+  const [route, setRoute] = React.useState<Route | null>(mail(3));
+  return (
+    <View style={{height: 700, width: 390}}>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
+        <Button variant="text" onPress={() => { setSection('sent'); setRoute(null); }}>Link to sent</Button>
+        <Button variant="text" onPress={() => { setSection('inbox'); setRoute(mail(1)); }}>Link to mail 1</Button>
+        <Button variant="text" onPress={() => setRoute(mail(2))}>Link to mail 2</Button>
+        <Button variant="text" onPress={() => setRoute(null)}>Link to the list</Button>
+      </View>
+      <View style={{flex: 1}}>
+        <AppShell name="Mail" sections={mailSections} screens={{mail: MailDetail}}
+          section={section} onSectionChange={(id) => { sectionSpy(id); if (!reject) setSection(id); }}
+          route={route} onRouteChange={(r) => { routeSpy(r); if (!reject) setRoute(r); }} />
+      </View>
+    </View>
+  );
+}
+
+/** `section` and `route` show what the app says, and the callbacks report only what the person does in the shell. */
+export const Controlled: Story = {
+  beforeEach: resetSpies,
+  render: () => <ControlledShell />,
+  play: async ({canvasElement, step}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    const press1 = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await step('a deep link opens on its detail, and prop changes report nothing', async () => {
+      await shows('Mail 3 screen');
+      await press1('Link to mail 2');
+      await shows('Mail 2 screen');
+      await press1('Link to the list');
+      await gone('Mail 2 screen');
+      await press1('Link to sent');
+      await shows('Sent screen');
+      await press1('Link to mail 1');
+      await shows('Mail 1 screen');
+      await expect(sectionSpy).not.toHaveBeenCalled();
+      await expect(routeSpy).not.toHaveBeenCalled();
+    });
+    await step('push and back report the new route', async () => {
+      await press1('Next mail');
+      await shows('Mail 2 screen');
+      await expect(routeSpy).toHaveBeenLastCalledWith(mail(2));
+      await press1('Back');
+      await shows('Mail 1 screen');
+      await expect(routeSpy).toHaveBeenLastCalledWith(mail(1));
+      await press1('Back');
+      await gone('Mail 1 screen');
+      await expect(routeSpy).toHaveBeenLastCalledWith(null);
+      await expect(routeSpy).toHaveBeenCalledTimes(3);
+    });
+    await step('a press on a destination reports the section, and a re-tap the reset route', async () => {
+      await press1('Sent');
+      await shows('Sent screen');
+      await expect(sectionSpy).toHaveBeenCalledTimes(1);
+      await expect(sectionSpy).toHaveBeenLastCalledWith('sent');
+      await press1('Inbox');
+      await press1('Open mail 2');
+      await shows('Mail 2 screen');
+      routeSpy.mockClear();
+      await press1('Inbox');
+      await gone('Mail 2 screen');
+      await expect(routeSpy).toHaveBeenCalledTimes(1);
+      await expect(routeSpy).toHaveBeenLastCalledWith(null);
+    });
+  },
+};
+
+/** An app that does not take a change keeps the shell where its props put it. */
+export const ControlledRejects: Story = {
+  beforeEach: resetSpies,
+  render: () => <ControlledShell reject />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await userEvent.click(await c.findByRole('button', {name: 'Back'}));
+    await expect(routeSpy).toHaveBeenLastCalledWith(null);
+    await userEvent.click(c.getByRole('button', {name: 'Sent'}));
+    await expect(sectionSpy).toHaveBeenLastCalledWith('sent');
+    await expect(c.getByText('Mail 3 screen')).toBeVisible();
+    await expect(c.queryByText('Sent screen')).toBeNull();
+  },
+};
+
+/** Without `section` and `route` the shell keeps the place; the defaults set where it starts and the callbacks still report. */
+export const UncontrolledDefaults: Story = {
+  args: {device: 'phone'},
+  beforeEach: resetSpies,
+  render: (args) => (
+    <AppFrame device={args.device}>
+      <AppShell name="Mail" sections={mailSections} screens={{mail: MailDetail}} defaultSection="inbox" defaultRoute={mail(4)}
+        onSectionChange={sectionSpy} onRouteChange={routeSpy} />
+    </AppFrame>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await expect(await c.findByText('Mail 4 screen')).toBeVisible();
+    await expect(routeSpy).not.toHaveBeenCalled();
+    await userEvent.click(c.getByRole('button', {name: 'Back'}));
+    await expect(routeSpy).toHaveBeenLastCalledWith(null);
+    await userEvent.click(c.getByRole('button', {name: 'Sent'}));
+    await expect(await c.findByText('Sent screen')).toBeVisible();
+    await expect(sectionSpy).toHaveBeenLastCalledWith('sent');
+  },
+};
+
+const oneSection: Story['play'] = async ({canvasElement}) => {
+  const c = within(canvasElement);
+  await settleLayout();
+  await expect(await c.findByRole('button', {name: 'Compose'})).toBeVisible();
+  await expect(c.getByText('Inbox screen')).toBeVisible();
+  await expect(c.queryByRole('navigation')).toBeNull();
+  await expect(c.queryByRole('button', {name: 'Inbox'})).toBeNull();
+};
+const oneRender = (args: {device: Device}) => (
+  <AppFrame device={args.device}><AppShell name="Mail" sections={sections.slice(0, 1)} /></AppFrame>
+);
+/** One section (a role that may open only one): the top bar, the screen and its action, with no navigation. */
+export const OneSection: Story = {args: {device: 'phone'}, render: oneRender, play: oneSection};
+export const OneSectionDesktop: Story = {args: {device: 'desktop'}, render: oneRender, play: oneSection};
+
+/** `level` places a `SectionTitle` in the page's heading outline; without it the web heading stays level 1. */
+export const SectionTitleLevels: Story = {
+  render: () => (
+    <View style={{padding: 16}}>
+      <SectionTitle>Overview</SectionTitle>
+      <SectionTitle level={2}>Activity</SectionTitle>
+      <SectionTitle level={3}>This week</SectionTitle>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('heading', {level: 1, name: 'Overview'})).toBeVisible();
+    await expect(c.getByRole('heading', {level: 2, name: 'Activity'})).toBeVisible();
+    await expect(c.getByRole('heading', {level: 3, name: 'This week'})).toBeVisible();
   },
 };

@@ -7,6 +7,8 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `AppShell` (#454, #459): `labels` renames the back button, the pane's close button and the badges. `section`/`onSectionChange` and `route`/`onRouteChange`, with `defaultSection` and `defaultRoute`, let an app keep the place, for example in the URL. One section is now allowed and draws no navigation.
+- `SectionTitle` (#466): `level` sets the heading level on the web.
 - `NavigationSuite` and `NavigationDrawer` (#353): `accessibilityLabel` names the navigation landmark.
 - `ButtonGroup` and `IconButton` (#354): `selectionMode="single" | "multiple"` with `selected` and `onChange` makes the `ToggleButton`s that have a `value` one choice (radios with arrow keys, or checkboxes), and `IconButton` `size` also takes `'xs'`…`'xl'`, with Button's container sizes and 20, 24, 24, 32 and 40dp icons. Groups without `selectionMode` and numeric sizes behave as before. Not device-verified.
 - `TimeSlotPicker` (#404): `renderFooter` draws under a part of the day, `onPressTaken` makes taken times reachable and pressable, a slot takes `pending`, and `selectionMode="manual"` keeps the arrows from selecting. New labels: `takenAction` and `pending`. Times have 8dp of vertical padding, so large text stays clear of the outline; the size at 100% does not change. Native behaviour is not device-verified.

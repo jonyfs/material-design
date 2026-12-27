@@ -62,3 +62,49 @@ test('replace on an empty stack pushes; select of an unknown section is ignored;
   assert.strictEqual(canGoBack(s), false);
   assert.strictEqual(navReducer(s, {type: 'reset'}), s);
 });
+
+const {syncNav, sameRoute} = require('./nav-core');
+const m = (n) => ({screen: 'mail', params: {n}, title: `Mail ${n}`});
+const ids = ['inbox', 'sent'];
+const at = (stack, extra) => ({section: 'inbox', stacks: {inbox: stack, sent: []}, ...extra});
+
+test('sameRoute compares screen, params and title by value', () => {
+  assert.ok(sameRoute(m(1), m(1)));
+  assert.ok(sameRoute(null, null));
+  assert.ok(sameRoute({screen: 'a', params: {d: new Date(5), f: () => 1}}, {screen: 'a', params: {d: new Date(5), f: () => 1}}));
+  assert.ok(!sameRoute(m(1), m(2)));
+  assert.ok(!sameRoute(m(1), null));
+  assert.ok(!sameRoute(m(1), {...m(1), title: 'Other'}));
+  assert.ok(!sameRoute({screen: 'a', params: {d: new Date(5)}}, {screen: 'a', params: {d: new Date(6)}}));
+});
+test('syncNav keeps the state object when nothing differs', () => {
+  const s = at([m(1)]);
+  assert.strictEqual(syncNav(s, {ids}), s);
+  assert.strictEqual(syncNav(s, {ids, section: 'inbox', route: m(1)}), s);
+});
+test('syncNav follows a controlled section, and falls back to the first for an unknown one', () => {
+  assert.strictEqual(syncNav(at([]), {ids, section: 'sent'}).section, 'sent');
+  assert.strictEqual(syncNav(at([]), {ids, section: 'nope'}).section, 'inbox');
+});
+test('syncNav survives sections that appear and disappear', () => {
+  const s = syncNav(at([]), {ids: ['sent', 'new']});
+  assert.strictEqual(s.section, 'sent');
+  assert.deepStrictEqual(s.stacks.new, []);
+});
+test('syncNav makes the controlled route the top of the stack', () => {
+  assert.deepStrictEqual(syncNav(at([]), {ids, route: m(1)}).stacks.inbox, [m(1)]);
+  assert.deepStrictEqual(syncNav(at([m(1)]), {ids, route: m(2)}).stacks.inbox, [m(1), m(2)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)]), {ids, route: m(1)}).stacks.inbox, [m(1)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)]), {ids, route: null}).stacks.inbox, []);
+});
+test('syncNav applies the push or replace the shell asked for', () => {
+  const push = at([m(1), m(2)], {pending: {type: 'push', route: m(1)}});
+  assert.strictEqual(syncNav(push, {ids, route: m(2)}), push, 'not taken yet: nothing moves');
+  const again = at([m(1), m(2)], {pending: {type: 'push', route: m(1)}});
+  again.stacks.inbox = [m(1), m(2), m(3)];
+  const pushed = syncNav(again, {ids, route: m(1)});
+  assert.deepStrictEqual(pushed.stacks.inbox, [m(1), m(2), m(3), m(1)]);
+  assert.strictEqual(pushed.pending, undefined);
+  const replaced = syncNav(at([m(1), m(2)], {pending: {type: 'replace', route: m(3)}}), {ids, route: m(3)});
+  assert.deepStrictEqual(replaced.stacks.inbox, [m(1), m(3)]);
+});

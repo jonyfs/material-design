@@ -3,10 +3,9 @@
 /** @returns {string[]} one message per problem; empty when the sections are usable. */
 function validateShell(sections) {
   if (!Array.isArray(sections) || sections.length === 0) {
-    return ['AppShell needs at least 2 sections (got none).'];
+    return ['AppShell needs at least 1 section (got none).'];
   }
   const errors = [];
-  if (sections.length < 2) errors.push('AppShell needs 2 to 5 sections; one destination is not a navigation.');
   if (sections.length > 5) errors.push(`AppShell shows at most 5 sections (got ${sections.length}); move the rest into a section.`);
   const seen = new Set();
   sections.forEach((s, i) => {
