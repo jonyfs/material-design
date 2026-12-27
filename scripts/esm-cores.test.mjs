@@ -4,9 +4,10 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {globSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 // calendar-ui.js is a classic script with no exports.
 const cores = globSync(['src/apps/_shared/*.js', 'src/calendar/*.js'], {cwd: root})
   .map((f) => f.replaceAll('\\', '/'))
