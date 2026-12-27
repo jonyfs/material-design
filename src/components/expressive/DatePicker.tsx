@@ -142,6 +142,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   /* Typed text lives apart from the selection: only a real date reaches `sel` and `onChange`. Writing
      every keystroke into the selection made "2026-13-40" roll over into the header as "Tue, Feb 9". */
   const [typed, setTyped] = React.useState<string | null>(null);
+  /* The typed date `isDayDisabled` last refused, kept so it can be selected if the answer changes. */
+  const refused = React.useRef<string | null>(null);
   const today = React.useMemo(() => new Date(), []);
   const init = civil(value) ?? {y: today.getFullYear(), m: today.getMonth(), d: today.getDate()};
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
@@ -163,7 +165,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     if (valueKey === sel.start && endKey === sel.end) return;
     const c = civil(valueKey ?? undefined);
     setSel({start: valueKey, end: endKey});
-    setTyped(null);
+    setTyped(null); refused.current = null;
     if (c) { setView({y: c.y, m: c.m}); setFocusDay(c.d); }
   }, [valueKey, endKey]);
   React.useEffect(() => {
@@ -187,12 +189,16 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const dow = Array.from({length: 7}, (_, i) => fmt.weekday.format(new Date(2026, 0, 4 + ((first + i) % 7))));
 
   /* Every move the user makes goes through here; prop resyncs set `view` directly, so they are not reported. */
+  /* Read through a ref: two activations before a render must move two months. */
+  const viewRef = React.useRef(view);
+  viewRef.current = view;
   const goTo = (y: number, m: number) => {
-    if (y === view.y && m === view.m) return;
+    if (y === viewRef.current.y && m === viewRef.current.m) return;
+    viewRef.current = {y, m};
     setView({y, m});
     onMonthChange?.(y, m);
   };
-  const shift = (d: number) => { const n = view.m + d; goTo(view.y + Math.floor(n / 12), ((n % 12) + 12) % 12); };
+  const shift = (d: number) => { const {y, m} = viewRef.current; const n = m + d; goTo(y + Math.floor(n / 12), ((n % 12) + 12) % 12); };
   const pick = (day: number) => {
     const key = iso(view.y, view.m, day);
     let next: DateSelection;
@@ -200,9 +206,20 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     else if (!sel.start || sel.end) next = {start: key, end: null};
     else next = key < sel.start ? {start: key, end: sel.start} : {start: sel.start, end: key};
     /* A pick replaces whatever was typed, including a rejected date. */
-    setTyped(null); wasInvalid.current = false;
+    setTyped(null); wasInvalid.current = false; refused.current = null;
     setSel(next); onChange?.(next);
   };
+
+  /* Only for typed text: a `value` the parent passes is not judged here. Asked on every render, so the field follows
+     availability that loads or changes after the typing. */
+  const blocked = typed === null ? null : blockedReason(typed, isDayDisabled);
+  /* A refused date that becomes allowed is what the field shows, so it is selected: otherwise OK would confirm another one. */
+  React.useEffect(() => {
+    if (blocked || !typed || refused.current !== typed) return;
+    refused.current = null;
+    const n = {start: typed, end: sel.end};
+    setSel(n); onChange?.(n);
+  }, [typed, !!blocked]);
 
   /* The grid was 28–31 separate tab stops with no arrow keys. Now one roving stop: ←/→ day (mirrored
      under RTL), ↑/↓ week, Home/End week edges, PageUp/PageDown month; crossing a month edge turns the
@@ -339,10 +356,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
           {(() => {
             const t = typed ?? sel.start ?? '';
             const state = inputState(t, !!error);
-            /* Only for typed text: a `value` the parent passes is not judged here. */
-            const blocked = typed === null ? null : blockedReason(typed, isDayDisabled);
             const bad = state === 'invalid' || !!blocked;
-            const message = blocked && !error ? (typeof blocked === 'string' ? blocked : L.unavailable) : errorText ?? L.invalid;
+            const message = blocked && !(error && errorText) ? (typeof blocked === 'string' ? blocked : L.unavailable) : errorText ?? L.invalid;
             return (
               <TextField
                 variant="outlined"
@@ -360,7 +375,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   const nowInvalid = !valid && v.length >= 10;
                   if (shouldNotifyInvalid(wasInvalid.current, nowInvalid)) onInvalid?.(v);
                   wasInvalid.current = nowInvalid;
-                  if ((valid && !blockedReason(v, isDayDisabled)) || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
+                  refused.current = blockedReason(v, isDayDisabled) ? v : null;
+                  if ((valid && !refused.current) || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
                 }}
               />
             );

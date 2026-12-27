@@ -44,7 +44,10 @@ drawn at the disabled emphasis and do not respond to presses.
 
 `mode="input"` applies the same rule. A typed date that is blocked shows the reason as the field's error
 (`labels.unavailable` when the function returns a value that is not a string) and `onChange` is not called, so
-the previous selection stays, and OK confirms that one. With `range`, typing edits the start only, so only the
+the previous selection stays, and OK confirms that one. An explicit `errorText` with `error` replaces the reason.
+The field follows `isDayDisabled` when its answer changes: a refused date that becomes allowed is selected and sent to
+`onChange`. A date already selected stays selected if it becomes blocked later; the field shows the reason, and the app
+decides what to do. With `range`, typing edits the start only, so only the
 start is checked. A `value` passed by the parent is not checked. A typed date can fall in any month, so
 `isDayDisabled` has to answer for dates outside the month on screen.
 

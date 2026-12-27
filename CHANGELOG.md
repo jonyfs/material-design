@@ -55,7 +55,7 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
-- DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field.
+- DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field. A refused date that becomes allowed (availability loaded late) is then selected.
 - `StackedAreaChart` and `LollipopChart` (#353): a larger `labelSmall` or `labelMedium` from `ThemeProvider` no longer cuts the y-axis ticks or the values.
 - `RangeSlider` (#353): on iOS and Android, pressing a thumb no longer moves the other one towards `min`. The thumbs take no touch there and the track reaches 10dp past each end. Not device-verified.
 - `AppShell` (#353): a controlled `route` that returns to a place the shell once asked for no longer takes focus from outside the shell, once the app has taken that move or gone elsewhere.

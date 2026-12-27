@@ -494,6 +494,8 @@ export const InputUnavailableRange: Story = {
  */
 export const MonthChange: Story = {
   args: {value: '2026-12-15', month: 11, onMonthChange: fn()},
+  /* The story holds `month` and `year` as state, so their controls would change nothing. */
+  parameters: {controls: {exclude: ['month', 'year']}},
   render: (args) => {
     const [ym, setYm] = React.useState({year: 2026, month: 11});
     return (
@@ -527,5 +529,60 @@ export const MonthChange: Story = {
     await userEvent.click(c.getByRole('button', {name: 'Show May'}));
     await waitFor(() => expect(c.getByText('May 2027')).toBeInTheDocument());
     await expect(args.onMonthChange).toHaveBeenCalledTimes(4);
+  },
+};
+/**
+ * Availability that changes after typing. A refused date that becomes allowed is selected, once, so OK confirms the date
+ * the field shows. Typing never calls `onMonthChange`.
+ */
+export const InputAvailabilityLoads: Story = {
+  args: {mode: 'input', onChange: fn(), onConfirm: fn(), onMonthChange: fn()},
+  render: (args) => {
+    const [full, setFull] = React.useState(true);
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <Button variant="outlined" onPress={() => setFull(!full)}>Toggle availability</Button>
+        <DatePicker {...args} isDayDisabled={(d) => full && d === '2026-08-20' && 'Fully booked'} />
+      </View>
+    );
+  },
+  play: async ({canvas, args}) => {
+    const field = canvas.getByRole('textbox');
+    const toggle = canvas.getByRole('button', {name: 'Toggle availability'});
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-08-20');
+    await expect(canvas.getByText('Fully booked')).toBeInTheDocument();
+    (args.onChange as ReturnType<typeof fn>).mockClear();
+    await userEvent.click(toggle);
+    await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({start: '2026-08-20', end: null}));
+    await expect(canvas.queryByText('Fully booked')).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    await userEvent.click(toggle);
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenLastCalledWith({start: '2026-08-20', end: null});
+    await expect(args.onMonthChange).not.toHaveBeenCalled();
+  },
+};
+/** `error` without `errorText` keeps the reason for a blocked date: a real date is never called invalid. */
+export const InputUnavailableForcedError: Story = {
+  args: {mode: 'input', error: true, isDayDisabled: (d: string) => d === '2026-06-20' && 'Fully booked'},
+  play: async ({canvas}) => {
+    const field = canvas.getByRole('textbox');
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-06-20');
+    await expect(canvas.getByText('Fully booked')).toBeInTheDocument();
+  },
+};
+/** Two activations before a render move two months and report each one. */
+export const MonthChangeBatched: Story = {
+  args: {onMonthChange: fn()},
+  play: async ({canvas, args}) => {
+    const next = canvas.getByRole('button', {name: 'Next month'});
+    next.click();
+    next.click();
+    await waitFor(() => expect(canvas.getByText('August 2026')).toBeInTheDocument());
+    await expect(args.onMonthChange).toHaveBeenCalledTimes(2);
+    await expect(args.onMonthChange).toHaveBeenLastCalledWith(2026, 7);
   },
 };
