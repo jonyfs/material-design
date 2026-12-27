@@ -38,7 +38,7 @@ interface ThemeProviderProps {
   /** Corner radius steps to replace for this subtree, in dp. Not inherited by a nested provider. */
   shape?: Partial<Record<'none' | 'extraSmall' | 'small' | 'medium' | 'large' | 'largeIncreased' | 'extraLarge' | 'extraLargeIncreased' | 'extraExtraLarge' | 'full', number>>;
   /** Text styles merged into the named type roles for this subtree. Not inherited by a nested provider. */
-  typescale?: Partial<Record<`${'display' | 'headline' | 'title' | 'body' | 'label'}${'Large' | 'Medium' | 'Small'}${'' | 'Emphasized'}`, import('react-native').TextStyle>>;
+  typescale?: Partial<Record<`${'display' | 'headline' | 'title' | 'body' | 'label'}${'Large' | 'Medium' | 'Small'}${'' | 'Emphasized'}`, Omit<import('react-native').TextStyle, 'fontWeight'> & {fontWeight?: import('react-native').TextStyle['fontWeight'] | (string & {})}>>;
   children?: ReactNode;
 }
 

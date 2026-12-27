@@ -209,7 +209,7 @@ function useCascadeMode() {
  * @property {'tonalSpot'|'neutral'|'vibrant'|'expressive'|'fidelity'|'content'|'monochrome'|'rainbow'|'fruitSalad'|string|undefined} [variant] scheme variant, default tonalSpot
  * @property {string|undefined} [seed] seed colour for a variant (#rgb or #rrggbb); defaults to the theme's own seed
  * @property {Partial<typeof tokens.shape>|undefined} [shape] corner radius steps to replace, in dp
- * @property {Partial<Record<keyof typeof tokens.typescale, import('react-native').TextStyle>>|undefined} [typescale] text styles merged into the named type roles
+ * @property {Partial<Record<keyof typeof tokens.typescale, Omit<import('react-native').TextStyle, 'fontWeight'> & {fontWeight?: import('react-native').TextStyle['fontWeight'] | (string & {})}>>|undefined} [typescale] text styles merged into the named type roles
  * @property {import('react').ReactNode|undefined} [children]
  */
 
