@@ -9,9 +9,10 @@ import {expectHitTarget} from '../../testing/expectHitTarget';
 import {View} from '../../rn';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {pointAt, clickAt, dragAcross, pause} from '../../testing/pointerAt';
+import {screenReaderAction} from '../../testing/screenReaderAction';
 import {FALLBACK_THEME} from '../../theme/ThemeContext';
 import {contrastRatio} from '../stateLayer-core.js';
-import {screenReaderAction} from '../../testing/screenReaderAction';
+import {expectTrackGap} from '../../testing/expectTrackGap';
 
 const meta = {
   title: 'Forms/RangeSlider',
@@ -178,8 +179,8 @@ export const ScreenReaderActions: Story = {
   },
 };
 
-/* Not `expectFocusRing`: it reads the ring against the worst of its four sides, and left and right of a thumb the ring crosses
-   the 4dp rail, where nothing outside it can reach 3:1. The rest of the ring lies on the page's surface, checked here above it. */
+/* Not `expectFocusRing`: it also samples 1.5px outside the ring, which is where the rail begins again, 1px clear of the ring.
+   `TrackGap` holds the rail out from under the ring; here the ring is read against the page's surface. */
 const expectThumbRing = (thumb: HTMLElement) => {
   const ring = thumb.querySelector<HTMLElement>('[data-focus-ring]');
   expect(ring).not.toBeNull();
@@ -204,3 +205,46 @@ export const KeyboardFocus: Story = {
     await expect(low.querySelector('[data-focus-ring]')).toBeNull();
   },
 };
+
+/** The rail stops short of each thumb, so a thumb's keyboard ring lies on the page, not across the rail. */
+export const TrackGap: Story = {
+  args: {value: [30, 70]},
+  play: async ({canvas}) => {
+    const [low, high] = await canvas.findAllByRole('slider');
+    const track = low!.parentElement!;
+    for (const thumb of [low!, high!]) await waitFor(async () => { await expect(await expectTrackGap(track, thumb)).toHaveLength(3); });
+  },
+};
+/** Thumbs close together and at an end: the pieces with no room are not drawn, and none turns up under a ring. */
+export const TrackGapNarrow: Story = {
+  args: {value: [0, 4]},
+  decorators: [(Frame) => <View style={{width: 320, padding: 16}}><Frame /></View>],
+  play: async ({canvas}) => {
+    const [low, high] = await canvas.findAllByRole('slider');
+    const track = low!.parentElement!;
+    for (const thumb of [low!, high!]) await waitFor(async () => { await expect(await expectTrackGap(track, thumb)).toHaveLength(1); });
+  },
+};
+
+/** A device reads `locationX` from the view that was touched, so a press on the rail has to reach the track itself. */
+export const RailTakesNoTouch: Story = {
+  args: {value: [30, 70]},
+  play: async ({canvas}) => {
+    const [low] = await canvas.findAllByRole('slider');
+    const track = low!.parentElement!;
+    const pieces = await waitFor(async () => {
+      const drawn = [...track.querySelectorAll<HTMLElement>('[data-testid="slider-track"]')].filter((p) => p.getBoundingClientRect().width > 0.5);
+      await expect(drawn).toHaveLength(3);
+      return drawn;
+    });
+    for (const piece of pieces) {
+      const {clientX, clientY} = pointAt(piece, 0.5);
+      /* The track, or the touch target that spans it: either way `locationX` counts from the track's left edge. */
+      const hit = document.elementFromPoint(clientX, clientY)!;
+      await expect(hit.getAttribute('data-testid')).not.toBe('slider-track');
+      await expect(hit.getBoundingClientRect().left).toBe(track.getBoundingClientRect().left);
+    }
+  },
+};
+/** The same gap in RTL, where the low thumb is on the right. */
+export const TrackGapRtl: Story = {args: {value: [30, 70]}, decorators: [rtlDirAndFlag], play: TrackGap.play};

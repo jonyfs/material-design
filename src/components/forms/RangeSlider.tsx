@@ -7,7 +7,7 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {StateLayer} from '../StateLayer';
 import {thumbBounds} from './rangeSliderBounds';
-import {nudgeValue, sliderActions} from './sliderValue.js';
+import {nudgeValue, sliderActions, TRACK_GAP} from './sliderValue.js';
 
 /**
  * Two thumbs on one track — a price range, an age range, opening hours.
@@ -90,6 +90,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   };
   const [focusedThumb, setFocusedThumb] = React.useState<0 | 1 | null>(null);
   const pct = (n: number) => ((n - min) / (max - min)) * 100;
+  const inactiveRail = disabled ? {backgroundColor: colors.onSurface, opacity: state.disabledContainer} : {backgroundColor: colors.surfaceContainerHighest};
   const keys = (i: 0 | 1) => (e: KeyEvt) => {
     const k = e.key || e.nativeEvent?.key, rtl = isRtlElement(e.currentTarget, I18nManager.isRTL);
     const d = k === 'ArrowUp' || k === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 1 : k === 'ArrowDown' || k === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -1 : 0;
@@ -100,14 +101,13 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
       <Text style={[typescale.titleSmall, {color: colors.onSurface, marginBottom: 12}]}>{format(value[0])} – {format(value[1])}</Text>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={styles.track} {...pan.panHandlers}>
         <TouchTarget slop={slop} />
-        {/* Disabled is the M3 tone, not a faded track (#210): the active rail and thumbs are on-surface at 38%, the
-            inactive rail on-surface at 12%. Disabled, the inactive rail is drawn only either side of the range, so
-            the 12% and 38% never stack. */}
-        {disabled ? (<>
-          <View style={[styles.rail, {backgroundColor: colors.onSurface, opacity: state.disabledContainer, end: 100 - pct(value[0]) + '%'}]} />
-          <View style={[styles.rail, {backgroundColor: colors.onSurface, opacity: state.disabledContainer, start: pct(value[1]) + '%'}]} />
-        </>) : <View style={[styles.rail, {backgroundColor: colors.surfaceContainerHighest}]} />}
-        <View style={[styles.rail, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
+        {/* The rail stops short of each thumb (the M3 handle gap), so a thumb's focus ring lies on the page and not across
+            the rail. Thumbs close together leave a piece with no width.
+            Disabled is the M3 tone, not a faded track (#210): the active rail and thumbs are on-surface at 38%, the
+            inactive rail on-surface at 12%. The pieces take no touch: a device reads `locationX` from the view touched. */}
+        <View testID="slider-track" pointerEvents="none" style={[styles.rail, styles.beforeThumb, inactiveRail, {end: 100 - pct(value[0]) + '%'}]} />
+        <View testID="slider-track" pointerEvents="none" style={[styles.rail, styles.beforeThumb, styles.afterThumb, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
+        <View testID="slider-track" pointerEvents="none" style={[styles.rail, styles.afterThumb, inactiveRail, {start: pct(value[1]) + '%'}]} />
         {THUMBS.map((i) => (
           <View
             key={i}
@@ -125,7 +125,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
             {...webProps({role: 'slider', 'aria-valuemin': bounds(i).min, 'aria-valuemax': bounds(i).max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
             style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: disabled ? colors.onSurface : colors.primary, borderColor: colors.surface}, disabled ? {opacity: state.disabledContent} : null]}>
             {/* StateLayer shows the ring after keyboard input only, so a mouse press on a thumb draws none. */}
-            {disabled ? null : <StateLayer color={colors.primary} radius={10} focused={focusedThumb === i} />}
+            {disabled ? null : <StateLayer color={colors.primary} radius={10} focused={focusedThumb === i} ringOutward={2} />}
           </View>
         ))}
       </View>
@@ -136,5 +136,8 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
 const styles = StyleSheet.create({
   track: {height: 44, justifyContent: 'center'},
   rail: {position: 'absolute', start: 0, end: 0, height: 4, borderRadius: 2},
+  /* From a thumb's centre: its 10dp radius and the gap. */
+  beforeThumb: {marginEnd: 10 + TRACK_GAP},
+  afterThumb: {marginStart: 10 + TRACK_GAP},
   thumb: {position: 'absolute', width: 20, height: 20, marginStart: -10, borderRadius: 10, borderWidth: 2},
 });

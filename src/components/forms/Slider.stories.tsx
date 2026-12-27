@@ -11,6 +11,7 @@ import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {pointAt, clickAt, dragAcross, pause} from '../../testing/pointerAt';
 import {screenReaderAction} from '../../testing/screenReaderAction';
 import {expectFocusRing} from '../../testing/expectStateLayer';
+import {expectTrackGap, nearestSegment} from '../../testing/expectTrackGap';
 
 const meta = {
   title: 'Forms/Slider',
@@ -269,3 +270,39 @@ export const DragRendersOncePerValue: Story = {
     await expect(drawn.mock.calls.length).toBeLessThanOrEqual(values + 2);
   },
 };
+
+/** M3 leaves 6dp between the handle and the track, so the keyboard ring lies on the page, not across the active track. */
+export const TrackGap: Story = {
+  args: {value: 40}, decorators: [padded],
+  play: async ({canvas, userEvent: user}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    const handle = slider.lastElementChild as HTMLElement;
+    await thumbSettled(slider, false);
+    await user.tab();
+    await waitFor(async () => {
+      const segments = await expectTrackGap(slider, handle);
+      await expect(segments).toHaveLength(2);
+      await expect(Math.round(nearestSegment(handle, segments))).toBe(6);
+    });
+  },
+};
+
+/* At each end one side has no room left and is not drawn; the other keeps its gap. */
+const gapAtTheEnds: Story['play'] = async ({canvas, userEvent: user}) => {
+  const slider = await canvas.findByRole('slider', {name: 'Volume'});
+  const handle = slider.lastElementChild as HTMLElement;
+  await user.tab();
+  for (const [key, value] of [['{Home}', '0'], ['{End}', '100']] as const) {
+    await user.keyboard(key);
+    await waitFor(async () => {
+      await expect(slider).toHaveAttribute('aria-valuenow', value);
+      await expect(await expectTrackGap(slider, handle)).toHaveLength(1);
+    });
+  }
+};
+const Held = (args: React.ComponentProps<typeof Slider>) => {
+  const [value, setValue] = React.useState(args.value);
+  return <Slider {...args} value={value} onValueChange={setValue} />;
+};
+export const TrackGapAtTheEnds: Story = {args: {value: 40}, decorators: [padded], render: (args) => <Held {...args} />, play: gapAtTheEnds};
+export const TrackGapRtl: Story = {args: {value: 40}, decorators: [padded, rtlDirAndFlag], render: (args) => <Held {...args} />, play: gapAtTheEnds};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nudgeValue, sliderActions, valueLabelText, labelOffset} from './sliderValue.js';
+import {nudgeValue, sliderActions, valueLabelText, labelOffset, trackGap} from './sliderValue.js';
 
 test('nudgeValue moves by whole steps and stops at the ends', () => {
   assert.equal(nudgeValue(50, 1, 0, 100, 5), 55);
@@ -51,4 +51,11 @@ test('labelOffset centres the label on the handle and keeps it inside the track'
   assert.equal(labelOffset(0, 40, 200), 0);
   assert.equal(labelOffset(200, 40, 200), 160);
   assert.equal(labelOffset(10, 60, 40), -10);
+});
+
+test('track gap: 6dp of room on both sides of the handle, never a negative segment', () => {
+  assert.deepEqual(trackGap(98, 4, 200), {activeEnd: 92, inactiveStart: 108});
+  assert.deepEqual(trackGap(0, 4, 200), {activeEnd: 0, inactiveStart: 10});
+  assert.deepEqual(trackGap(198, 4, 200), {activeEnd: 192, inactiveStart: 200});
+  assert.deepEqual(trackGap(0, 4, 0), {activeEnd: 0, inactiveStart: 0});
 });

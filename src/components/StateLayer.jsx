@@ -1,11 +1,11 @@
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import {View, Animated, StyleSheet, Platform} from '../rn';
 import {useTheme} from '../theme/ThemeContext';
-import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, pickRingColorAcross, ringBackdrops, cornerStyle, compositeOver, parseColor, ringFitsInClip, isTranslationOnly, clipRadii, clipsByMaskOrRect} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, pickRingColor, pickRingColorAcross, ringBackdrops, cornerStyle, compositeOver, parseColor, ringFitsInClip, nativeRingColor, isTranslationOnly, clipRadii, clipsByMaskOrRect} from './stateLayer-core.js';
 
 /* Last input modality, tracked once for the page (capture phase, so it is set before the focus event it explains).
    react-native-web reports `focused` for mouse focus as well; the layer shows focus only after keyboard input,
-   which is what `:focus-visible` does. Native has no document, and no focus layer. */
+   which is what `:focus-visible` does. Native has no document and needs none: see `rnPressable.tsx`. */
 const modality = createModality();
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const opts = {capture: true, passive: true};
@@ -25,14 +25,16 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
 const RING_WIDTH = 3;
 const RING_OFFSET = 2;
 const RING_EXTENT = RING_WIDTH + RING_OFFSET;
+/* On device the inset ring stands this far inside its host. */
+const NATIVE_INSET = 2;
 /* When the focused day has a selected day directly above or below it, the ring hugs the day (offset 0) and a 1dp surface band follows it, so the
    ring never touches that day's fill: the gap is 4dp between day shapes, and 3dp of ring plus 1dp of band fill it exactly. */
 const GAP_WIDTH = 1;
 
 const radiiOf = (cs) => clipRadii([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]);
 
-/** `radius` plus `by`, for a number and for an Animated node alike. A percentage string cannot grow and stays as it is. */
-const plus = (by) => (r) => (typeof r === 'number' ? r + by : typeof r === 'object' ? Animated.add(r, by) : r);
+/** `radius` plus `by` (never below 0), for a number and for an Animated node alike. A percentage string stays as it is. */
+const plus = (by) => (r) => (typeof r === 'number' ? Math.max(0, r + by) : typeof r === 'object' ? Animated.add(r, by) : r);
 
 /**
  * An Animated.View only when a radius in `radii` is an Animated node: a number renders the plain View it always did.
@@ -204,6 +206,47 @@ function FocusRing({colors, radius, corners, gap = false}) {
 }
 
 /**
+ * The keyboard focus ring on device: 3dp, 2dp inside the host, so no ancestor can clip it, in the host's content colour
+ * (see `nativeRingColor`). `outward` is for a host too small or too thin to hold a ring, such as a slider handle: then it
+ * is the web's ring, `secondary` and 2dp outside. A number is that host's border width: absolute children are placed
+ * inside a border, so the ring has to step over it.
+ *
+ * @param {{color?: string | undefined, secondary: string, radius: number | import('react-native').Animated.Value | import('react-native').Animated.AnimatedInterpolation<number>,
+ *   corners?: import('react-native').ViewStyle | undefined, outward?: boolean | number | undefined}} props
+ */
+export function NativeFocusRing({color, secondary, radius, corners, outward = false}) {
+  const [small, setSmall] = useState(false);
+  if (outward !== false) {
+    const by = -(RING_EXTENT + (typeof outward === 'number' ? outward : 0));
+    const shape = cornerStyle(radius, corners, plus(RING_EXTENT));
+    return (
+      <Box
+        radii={shape}
+        pointerEvents="none"
+        testID="native-focus-ring"
+        style={{position: 'absolute', top: by, right: by, bottom: by, left: by, borderWidth: RING_WIDTH, borderColor: secondary, ...shape}}
+      />
+    );
+  }
+  /* The host's fill shows on both sides of the ring, or a ring in the content colour merges with the page around a filled
+     host. A host under 32dp has no room for that and takes the ring at its edge. */
+  const inset = small ? 0 : NATIVE_INSET;
+  const shape = cornerStyle(radius, corners, plus(-inset));
+  return (
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => setSmall(Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height) < 32)}>
+      <Box
+        radii={shape}
+        testID="native-focus-ring"
+        style={{position: 'absolute', top: inset, right: inset, bottom: inset, left: inset, borderWidth: RING_WIDTH, borderColor: nativeRingColor(color, secondary), ...shape}}
+      />
+    </View>
+  );
+}
+
+/**
  * The M3 state layer, as an overlay View.
  *
  * On the web this is a `::before` tinting the container at 8% on hover and 10% on press. React
@@ -222,17 +265,20 @@ function FocusRing({colors, radius, corners, gap = false}) {
  * sets them, for example `corners={{borderTopEndRadius: 8, borderBottomEndRadius: 8}}` or the host's whole `style`. Any corner radius in
  * it wins over `radius`, as it does on the host, and everything else in it is ignored.
  *
+ * `ringOutward` is for a host too small or thin for an inset ring on device (a slider handle). The web decides that by
+ * measuring, and ignores it. Pass the host's border width where it has one.
+ *
  * Not exported as a design-system component (it is machinery, not a primitive), just shared.
  *
  * Typed here, in JSDoc, so TypeScript callers see the real contract: every prop is optional — the
- * hosts pass no `style`, and `hovered`/`focused` are undefined off the web.
+ * hosts pass no `style`, and `hovered` is undefined off the web.
  *
- * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, ringGap?: boolean,
+ * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, ringGap?: boolean, ringOutward?: boolean | number,
  *   radius?: number | import('react-native').Animated.Value | import('react-native').Animated.AnimatedInterpolation<number>,
  *   corners?: import('react-native').StyleProp<import('react-native').ViewStyle>,
  *   style?: import('react-native').StyleProp<import('react-native').ViewStyle>}} props
  */
-export function StateLayer({color, pressed, hovered, focused, radius = 0, corners, style, ringGap = false}) {
+export function StateLayer({color, pressed, hovered, focused, radius = 0, corners, style, ringGap = false, ringOutward = false}) {
   const {colors, state} = useTheme();
   const mode = {isWeb: Platform.OS === 'web', keyboard: modality.keyboard};
   const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, mode);
@@ -260,7 +306,9 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, corner
   return (
     <>
       {layer}
-      <FocusRing colors={colors} radius={radius} corners={uneven} gap={ringGap} />
+      {mode.isWeb
+        ? <FocusRing colors={colors} radius={radius} corners={uneven} gap={ringGap} />
+        : <NativeFocusRing color={color} secondary={colors.secondary} radius={radius} corners={uneven} outward={ringOutward} />}
     </>
   );
 }
