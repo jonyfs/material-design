@@ -225,3 +225,26 @@ export const TrackGapNarrow: Story = {
     for (const thumb of [low!, high!]) await waitFor(async () => { await expect(await expectTrackGap(track, thumb)).toHaveLength(1); });
   },
 };
+
+/** A device reads `locationX` from the view that was touched, so a press on the rail has to reach the track itself. */
+export const RailTakesNoTouch: Story = {
+  args: {value: [30, 70]},
+  play: async ({canvas}) => {
+    const [low] = await canvas.findAllByRole('slider');
+    const track = low!.parentElement!;
+    const pieces = await waitFor(async () => {
+      const drawn = [...track.querySelectorAll<HTMLElement>('[data-testid="slider-track"]')].filter((p) => p.getBoundingClientRect().width > 0.5);
+      await expect(drawn).toHaveLength(3);
+      return drawn;
+    });
+    for (const piece of pieces) {
+      const {clientX, clientY} = pointAt(piece, 0.5);
+      /* The track, or the touch target that spans it: either way `locationX` counts from the track's left edge. */
+      const hit = document.elementFromPoint(clientX, clientY)!;
+      await expect(hit.getAttribute('data-testid')).not.toBe('slider-track');
+      await expect(hit.getBoundingClientRect().left).toBe(track.getBoundingClientRect().left);
+    }
+  },
+};
+/** The same gap in RTL, where the low thumb is on the right. */
+export const TrackGapRtl: Story = {args: {value: [30, 70]}, decorators: [rtlDirAndFlag], play: TrackGap.play};

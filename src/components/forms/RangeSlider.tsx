@@ -104,10 +104,10 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
         {/* The rail stops short of each thumb (the M3 handle gap), so a thumb's focus ring lies on the page and not across
             the rail. Thumbs close together leave a piece with no width.
             Disabled is the M3 tone, not a faded track (#210): the active rail and thumbs are on-surface at 38%, the
-            inactive rail on-surface at 12%. */}
-        <View testID="slider-track" style={[styles.rail, styles.beforeThumb, inactiveRail, {end: 100 - pct(value[0]) + '%'}]} />
-        <View testID="slider-track" style={[styles.rail, styles.beforeThumb, styles.afterThumb, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
-        <View testID="slider-track" style={[styles.rail, styles.afterThumb, inactiveRail, {start: pct(value[1]) + '%'}]} />
+            inactive rail on-surface at 12%. The pieces take no touch: a device reads `locationX` from the view touched. */}
+        <View testID="slider-track" pointerEvents="none" style={[styles.rail, styles.beforeThumb, inactiveRail, {end: 100 - pct(value[0]) + '%'}]} />
+        <View testID="slider-track" pointerEvents="none" style={[styles.rail, styles.beforeThumb, styles.afterThumb, {backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: pct(value[0]) + '%', end: 100 - pct(value[1]) + '%'}]} />
+        <View testID="slider-track" pointerEvents="none" style={[styles.rail, styles.afterThumb, inactiveRail, {start: pct(value[1]) + '%'}]} />
         {THUMBS.map((i) => (
           <View
             key={i}
