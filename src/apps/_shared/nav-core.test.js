@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import {initNav, navReducer, currentRoute, canGoBack} from './nav-core.js';
+import {initNav, navReducer, currentRoute, canGoBack, syncNav, sameRoute} from './nav-core.js';
 
 const init = () => initNav(['home', 'orders', 'profile']);
 
@@ -61,4 +61,58 @@ test('replace on an empty stack pushes; select of an unknown section is ignored;
   s = navReducer(s, {type: 'reset'});
   assert.strictEqual(canGoBack(s), false);
   assert.strictEqual(navReducer(s, {type: 'reset'}), s);
+});
+
+const m = (n) => ({screen: 'mail', params: {n}, title: `Mail ${n}`});
+const ids = ['inbox', 'sent'];
+const at = (stack, extra) => ({section: 'inbox', stacks: {inbox: stack, sent: []}, ...extra});
+
+test('sameRoute compares screen, params and title by value', () => {
+  assert.ok(sameRoute(m(1), m(1)));
+  assert.ok(sameRoute(null, null));
+  assert.ok(sameRoute({screen: 'a', params: {d: new Date(5), f: () => 1}}, {screen: 'a', params: {d: new Date(5), f: () => 1}}));
+  assert.ok(!sameRoute(m(1), m(2)));
+  assert.ok(!sameRoute(m(1), null));
+  assert.ok(!sameRoute(m(1), {...m(1), title: 'Other'}));
+  assert.ok(!sameRoute({screen: 'a', params: {d: new Date(5)}}, {screen: 'a', params: {d: new Date(6)}}));
+});
+test('syncNav keeps the state object when nothing differs', () => {
+  const s = at([m(1)]);
+  assert.strictEqual(syncNav(s, {ids}), s);
+  assert.strictEqual(syncNav(s, {ids, section: 'inbox', route: m(1)}), s);
+});
+test('syncNav follows a controlled section, and falls back to the first for an unknown one', () => {
+  assert.strictEqual(syncNav(at([]), {ids, section: 'sent'}).section, 'sent');
+  assert.strictEqual(syncNav(at([]), {ids, section: 'nope'}).section, 'inbox');
+});
+test('syncNav survives sections that appear and disappear', () => {
+  const s = syncNav(at([]), {ids: ['sent', 'new']});
+  assert.strictEqual(s.section, 'sent');
+  assert.deepStrictEqual(s.stacks.new, []);
+});
+test('syncNav makes the controlled route the top of the stack', () => {
+  assert.deepStrictEqual(syncNav(at([]), {ids, route: m(1)}).stacks.inbox, [m(1)]);
+  assert.deepStrictEqual(syncNav(at([m(1)]), {ids, route: m(2)}).stacks.inbox, [m(1), m(2)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)]), {ids, route: m(1)}).stacks.inbox, [m(1)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)]), {ids, route: null}).stacks.inbox, []);
+});
+test('syncNav takes the stack the shell asked for once the app shows its top', () => {
+  const asked = (stack) => ({pending: {section: 'inbox', stack}});
+  const push = at([m(1), m(2)], asked([m(1), m(2), m(1)]));
+  assert.strictEqual(syncNav(push, {ids, route: m(2)}), push, 'not taken yet: nothing moves');
+  const pushed = syncNav(push, {ids, route: m(1)});
+  assert.deepStrictEqual(pushed.stacks.inbox, [m(1), m(2), m(1)]);
+  assert.strictEqual(pushed.pending, undefined);
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)], asked([m(1), m(3)])), {ids, route: m(3)}).stacks.inbox, [m(1), m(3)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(1)], asked([m(1)])), {ids, route: m(1)}).stacks.inbox, [m(1)], 'back over the same route');
+  const renamed = {...m(3), title: 'New'};
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)], asked([m(1), m(3)])), {ids, route: renamed}).stacks.inbox, [m(1), renamed]);
+});
+test('syncNav keeps the asked stack to the section it was asked in', () => {
+  const s = {section: 'sent', stacks: {inbox: [], sent: []}, pending: {section: 'inbox', stack: [m(1), m(2)]}};
+  assert.deepStrictEqual(syncNav(s, {ids, route: m(2)}).stacks.sent, [m(2)]);
+});
+test('syncNav does not open a route in the section it falls back to', () => {
+  const s = at([]);
+  assert.strictEqual(syncNav(s, {ids, section: 'admin', route: m(1)}), s);
 });

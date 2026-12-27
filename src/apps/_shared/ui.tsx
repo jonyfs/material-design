@@ -2,14 +2,15 @@ import React from 'react';
 import {View, Text, Platform, type ViewStyle} from '../../rn';
 import {Svg, Rect, Circle, Defs, LinearGradient, Stop} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
+import {webProps} from '../../webStyle';
 import {fixtures, grid} from './core';
 
-/** Section heading inside a screen. */
-export function SectionTitle({children, action}: {children: string; action?: React.ReactNode}) {
+/** Section heading inside a screen. `level` is the heading level on the web (1 when omitted). */
+export function SectionTitle({children, action, level}: {children: string; action?: React.ReactNode; level?: 1 | 2 | 3 | 4 | 5 | 6}) {
   const {colors, typescale} = useTheme();
   return (
     <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40}}>
-      <Text accessibilityRole="header" style={[typescale.titleMedium, {color: colors.onSurface}]}>{children}</Text>
+      <Text accessibilityRole="header" {...webProps({'aria-level': level})} style={[typescale.titleMedium, {color: colors.onSurface}]}>{children}</Text>
       {action}
     </View>
   );

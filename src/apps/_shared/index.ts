@@ -1,5 +1,5 @@
 export {AppShell, ScreenScroll, useAppNav} from './AppShell';
-export type {AppSection, AppShellProps, AppNav, DetailScreen} from './AppShell';
+export type {AppSection, AppShellProps, AppShellLabels, AppNav, DetailScreen} from './AppShell';
 export {AppStateProvider, useAppState} from './useAppState';
 export {AppFrame, appArgs, appArgTypes, appParameters} from './AppStory';
 export {SectionTitle, Grid, Placeholder} from './ui';

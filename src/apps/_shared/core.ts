@@ -15,7 +15,12 @@ export type SizeClass = 'compact' | 'medium' | 'expanded';
 export type Device = 'phone' | 'tablet' | 'desktop' | 'auto';
 export interface AppLayout { sizeClass: SizeClass; nav: 'bar' | 'rail' | 'drawer'; detail: 'push' | 'pane'; }
 export interface Route { screen: string; params?: Record<string, unknown>; title?: string; }
-export interface NavState { section: string; stacks: Record<string, Route[]>; }
+export interface NavState {
+  section: string;
+  stacks: Record<string, Route[]>;
+  /** The stack the shell's last move asked a controlling app for. */
+  pending?: {section: string; stack: Route[]} | undefined;
+}
 export type NavAction =
   | {type: 'select'; section: string}
   | {type: 'push'; route: Route}
@@ -34,6 +39,8 @@ export const nav = unwrap<{
   navReducer(s: NavState, a: NavAction): NavState;
   currentRoute(s: NavState): Route | null;
   canGoBack(s: NavState): boolean;
+  sameRoute(a: Route | null, b: Route | null): boolean;
+  syncNav(s: NavState, controlled: {ids: string[]; section?: string | undefined; route?: Route | null | undefined}): NavState;
 }>(NavModule);
 export interface Store<S extends object> {
   getState(): S;

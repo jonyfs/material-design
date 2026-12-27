@@ -8,11 +8,11 @@ test('valid sections pass', () => {
   assert.deepStrictEqual(validateShell([S('a'), S('b')], {}), []);
 });
 test('empty or non-array sections are reported', () => {
-  assert.match(validateShell([], {})[0], /at least 2 sections/);
-  assert.match(validateShell(undefined, {})[0], /at least 2 sections/);
+  assert.match(validateShell([], {})[0], /at least 1 section/);
+  assert.match(validateShell(undefined, {})[0], /at least 1 section/);
 });
-test('a single section is reported (a navigation needs 2 to 5)', () => {
-  assert.match(validateShell([S('a')], {})[0], /2 to 5 sections/);
+test('a single section is usable: the shell draws it without a navigation', () => {
+  assert.deepStrictEqual(validateShell([S('a')], {}), []);
 });
 test('more than 5 sections are reported', () => {
   const six = ['a', 'b', 'c', 'd', 'e', 'f'].map(S);

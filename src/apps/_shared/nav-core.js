@@ -47,5 +47,51 @@ function navReducer(state, action) {
   }
 }
 
-export {initNav, navReducer, currentRoute, canGoBack};
-export default {initNav, navReducer, currentRoute, canGoBack};
+/* Route params are plain data: compared by value, so an app may build a new route object on every render. */
+function sameValue(a, b) {
+  if (Object.is(a, b)) return true;
+  if (typeof a === 'function') return typeof b === 'function';
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (a instanceof Date) return b instanceof Date && Object.is(a.getTime(), b.getTime());
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => k in b && sameValue(a[k], b[k]));
+}
+
+const samePlace = (a, b) => (a && b ? a.screen === b.screen && sameValue(a.params, b.params) : !a === !b);
+const sameRoute = (a, b) => samePlace(a, b) && (!a || a.title === b.title);
+
+/**
+ * The state with what the app controls laid over it. `ids` are the sections on screen now; `section` and `route` are the
+ * controlled values (undefined when the shell keeps them, a null route for the section root). `state.pending` is the stack
+ * the shell's last move asked a controlling app for, taken once the app's route is its top. An unknown section shows the
+ * first one as the shell keeps it, without the route. Returns `state` itself when nothing differs.
+ */
+function syncNav(state, {ids, section, route}) {
+  let next = state;
+  const added = ids.filter((id) => !next.stacks[id]);
+  if (added.length) next = {...next, stacks: {...next.stacks, ...Object.fromEntries(added.map((id) => [id, []]))}};
+  const wanted = section === undefined ? next.section : section;
+  const shown = ids.includes(wanted) ? wanted : ids[0];
+  if (shown !== next.section) next = {...next, section: shown};
+  if (route === undefined || (section !== undefined && !ids.includes(section))) return next;
+  const st = next.stacks[next.section];
+  const top = currentRoute(next);
+  const asked = next.pending && next.pending.section === next.section ? next.pending.stack : undefined;
+  const askedTop = asked ? asked[asked.length - 1] || null : undefined;
+  let stack;
+  /* Exact first: two entries may show alike, so the move shows even when the route on screen stays. */
+  if (asked && sameRoute(askedTop, route)) stack = asked;
+  else if (sameRoute(top, route)) return next;
+  else if (!route) stack = [];
+  /* The app took the move and named the screen its own way. */
+  else if (asked && samePlace(askedTop, route)) stack = [...asked.slice(0, -1), route];
+  else {
+    const exact = st.map((r) => sameRoute(r, route)).lastIndexOf(true);
+    const at = exact >= 0 ? exact : samePlace(top, route) ? st.length - 1 : st.map((r) => samePlace(r, route)).lastIndexOf(true);
+    stack = at < 0 ? [...st, route] : [...st.slice(0, at), route];
+  }
+  return {...withStack(next, stack), pending: undefined};
+}
+
+export {initNav, navReducer, currentRoute, canGoBack, sameRoute, syncNav};
+export default {initNav, navReducer, currentRoute, canGoBack, sameRoute, syncNav};
