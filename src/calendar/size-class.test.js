@@ -67,3 +67,46 @@ test('smaller text never takes the block under the touch target, and the old 24d
   assert.strictEqual(blockSizes(20, 16, 24, 1).tallPx, 24);
   assert.strictEqual(blockSizes(20, 16, 24, 2).tallPx, 48);
 });
+
+const {scaledHourHeight, slotMinutesFor, gapCut} = require('./size-class');
+const {layoutDay} = require('./calendar-core');
+
+const run = (count, minutes) => Array.from({length: count}, (_, i) => ({key: String(i), startMs: (540 + i * minutes) * 60000, endMs: (540 + (i + 1) * minutes) * 60000}));
+/* columns the time grid needs for back-to-back events whose blocks are at least `px` tall */
+const columns = (events, px, hourHeight) => Math.max(...layoutDay(events, 0, 86400000, slotMinutesFor(px, hourHeight), true).map((b) => b.cols));
+const scales = [0.85, 1, 1.15, 1.3, ...Array.from({length: 231}, (_, i) => 1 + i / 100)];
+
+test('large text grows the hour, so back-to-back events take no more columns than at the default size', () => {
+  for (const hh of [24, 48, 64]) for (const scale of scales) {
+    const s = blockSizes(20, 16, 48, scale);
+    const base = blockSizes(20, 16, 48, 1);
+    const h = scaledHourHeight(hh, scale);
+    for (const [count, minutes] of [[6, 30], [6, 60]]) for (const px of ['tallPx', 'linePx']) {
+      assert.ok(columns(run(count, minutes), s[px], h) <= columns(run(count, minutes), base[px], hh), `${px} ${minutes}min ${hh} x${scale}`);
+    }
+  }
+});
+
+test('short back-to-back events stay stacked at large text, each as tall as its title line', () => {
+  for (const scale of [1.5, 2, 3]) {
+    const {linePx} = blockSizes(20, 16, 48, scale);
+    const h = scaledHourHeight(48, scale);
+    assert.strictEqual(columns(run(6, 30), linePx, h), 1);
+    assert.ok(h / 2 >= linePx, `a half hour holds the title line at ${scale}`);
+  }
+});
+
+test('the hour height does not shrink with smaller text, and is unchanged at the default size', () => {
+  assert.strictEqual(scaledHourHeight(48, 1), 48);
+  assert.strictEqual(scaledHourHeight(48, 0.85), 48);
+  assert.strictEqual(scaledHourHeight(48, 2), 96);
+  assert.strictEqual(slotMinutesFor(48, 48), 60);
+  assert.strictEqual(slotMinutesFor(24, 48), 30);
+});
+
+test('a block that fills its slot is painted 2dp short of it, so the next one does not touch it', () => {
+  assert.strictEqual(gapCut(48, 48), 2); // one hour at 48dp per hour, drawn at the 48dp minimum
+  assert.strictEqual(gapCut(96, 94), 0); // the usual gap is already there
+  assert.strictEqual(gapCut(48, 47), 1);
+  assert.strictEqual(gapCut(30, 48), 2);
+});

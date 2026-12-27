@@ -16,7 +16,7 @@ import {moveFocus} from '../navigation/screenReader';
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
-const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}};
+const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}; scaledHourHeight(hourHeight: number, fontScale: number): number; slotMinutesFor(px: number, hourHeight: number): number; gapCut(slotPx: number, heightPx: number): number};
 const {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes} = SZ;
 import ViewsModule from '../../calendar/view-choice';
 type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{show: CalendarView; value: CalendarView}>; allows: (v: CalendarView) => boolean};
@@ -138,7 +138,7 @@ export interface CalendarProps {
   businessHours?: {days: number[]; start: number; end: number};
   slotMinutes?: number;
   defaultDuration?: number;
-  /** dp per hour (48), between 24 and 144; the toolbar zoom moves it in steps of 12. */
+  /** dp per hour (48), between 24 and 144; the toolbar zoom moves it in steps of 12. The time grid grows it with the font scale. */
   hourHeight?: number;
   /** Shortest event block of a time grid, in dp (48, the touch target), grown with the font scale. Events too close for it sit side by side. */
   minEventHeight?: number;
@@ -1316,7 +1316,7 @@ function WordGap() {
 }
 
 function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
-  o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number}; past: boolean; short: boolean; twoLines: boolean;
+  o: Occ; sh: Shared; box: {top: number; left: number; width: number; height: number; cut: number}; past: boolean; short: boolean; twoLines: boolean;
   onKey: (e: KeyEvent) => void; register: (n: Focusable) => void; tab: boolean;
 }) {
   const {colors, typescale, shape} = useTheme();
@@ -1325,6 +1325,8 @@ function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
   const on = selected === o.key;
   const ref = React.useRef<Focusable>(null);
   const editable = canEdit(o);
+  /* The border of a selected or tentative event already sets it apart, and its bottom side is part of that outline. */
+  const cut = on || o.status === 'tentative' ? 0 : box.cut;
   const actions = editable ? [
     {name: 'activate'}, {name: 'moveLater', label: str(S, 'moveLater')}, {name: 'moveEarlier', label: str(S, 'moveEarlier')},
     {name: 'longer', label: str(S, 'longer')}, {name: 'shorter', label: str(S, 'shorter')}, {name: 'delete', label: str(S, 'delete')},
@@ -1353,6 +1355,8 @@ function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
         borderColor: on ? colors.primary : o.status === 'tentative' ? c.accent : 'transparent',
         borderWidth: on ? 2 : o.status === 'tentative' ? 1 : 0,
         borderStyle: o.status === 'tentative' && !on ? 'dashed' : 'solid',
+        /* A line of surface at the bottom: the gap to the next event. The padding gives the text its room back. */
+        ...(cut ? {borderBottomWidth: cut, borderBottomColor: colors.surface, paddingBottom: Math.max(0, styles.event.paddingVertical - cut)} : null),
       }]}>
       {({pressed, hovered, focused}: PressState) => {
         const layer = <StateLayer color={c.fg} radius={on ? shape.large : shape.small} pressed={pressed} hovered={hovered} focused={focused} />;
@@ -1376,9 +1380,11 @@ function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
 /* ── day / N days / week / work week ─────────────────────────────────────────────────────────── */
 function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
   const sh = props;
-  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, opensView, dayName, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
+  const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight: zoomHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, opensView, dayName, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
   const {fontScale} = useWindowDimensions();
+  /* everything the grid places by time uses this, the zoom level grown with the text */
+  const hourHeight = SZ.scaledHourHeight(zoomHeight, fontScale);
   const gutter = (size === 'compact' ? 48 : 56) + (secondaryTimeZone ? 48 : 0);
   const colW = Math.max(40, (width - gutter) / keys.length);
   /* The web's caps (3 in a week, 4 in three days, 8 in a day), tightened by the width a column really has:
@@ -1401,12 +1407,13 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
 
   /* The shortest block is `minEventHeight`, grown with the font scale, and never less than its title line (labelLarge
      and 2dp padding above and below). The packing uses the same minimum in minutes, so a shorter event drawn taller than
-     its time moves beside the next one instead of covering it. A cluster that would then need more columns than fit is
+     its time moves beside the next one instead of covering it. The hour grows with the font scale as the blocks do, so
+     large text moves no more events aside than the default size does. A cluster that would then need more columns than fit is
      packed again at the title line: stacked shorter blocks can be read and pressed, events folded into "+N" cannot.
      A second title line is drawn only where it leaves the time in the block; the border of a selected event is always
      counted, so selecting never rewraps the title. */
   const {linePx, tallPx, shortBelow, twoLinesFrom} = blockSizes(Number(typescale.labelLarge.lineHeight ?? 20), Number(typescale.labelSmall.lineHeight ?? 16), minEventHeight, fontScale);
-  const minutesFor = (px: number) => Math.max(20, Math.ceil((px * 60) / hourHeight));
+  const minutesFor = (px: number) => SZ.slotMinutesFor(px, hourHeight);
   /* timed events per column, folded past `maxCols` into a "+N" that opens the day */
   const cols = keys.map((k) => {
     const s = CC.dayStart(k, tz); const e = CC.dayStart(CC.addDays(k, 1), tz);
@@ -1554,7 +1561,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
               const id = b.occ.key + '@' + k;
               return (
                 <EventBlock key={id} o={b.occ} sh={sh} past={b.occ.endMs < nowMs} short={h < shortBelow} twoLines={h >= twoLinesFrom}
-                  box={{top: (b.top / 60) * hourHeight + 1, height: h, left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
+                  box={{top: (b.top / 60) * hourHeight + 1, height: h, cut: SZ.gapCut((b.height / 60) * hourHeight, h), left: 2 + (b.col * inner) / per, width: (span * inner) / per - 2}}
                   tab={id === tabId} onKey={keyFor(b.occ, k)} register={(n) => { refs.current[id] = n; }} />
               );
             })}

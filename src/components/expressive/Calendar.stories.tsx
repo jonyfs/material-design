@@ -849,10 +849,28 @@ const stackedPlay: Story['play'] = async ({canvasElement}) => {
   await expect(canvasElement.querySelector('[role="button"][aria-label^="+"]')).toBeNull();
   await expect(Math.abs(a.left - b.left)).toBeLessThan(1);
   await expect(a.bottom).toBeLessThanOrEqual(b.top + 0.5);
+  await gapBetween(canvasElement, 'Planning', 'Retro');
 };
 const framed = (width: number) => [(Frame: React.ComponentType) => <View style={{width} as never}><Frame /></View>];
 export const NarrowWeekShortEventsPhone: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(360), play: stackedPlay};
 export const NarrowWeekShortEventsTablet: Story = {args: {height: 640, defaultView: 'week', events: halfHours}, decorators: framed(700), play: stackedPlay};
+
+/* #420: one-hour events in a row fill their slots at the default zoom. A strip of surface parts them, and both keep the
+   whole 48dp as their target. */
+const gapBetween = async (root: HTMLElement, first: string, second: string) => {
+  const a = block(root, first); const b = block(root, second);
+  const painted = a.getBoundingClientRect().bottom - parseFloat(getComputedStyle(a).borderBottomWidth);
+  await expect(b.getBoundingClientRect().top - painted).toBeGreaterThanOrEqual(1.9);
+  await expect(getComputedStyle(a).borderBottomColor).not.toBe(getComputedStyle(a).backgroundColor);
+};
+export const BackToBackHoursGap: Story = {
+  args: {height: 640, defaultView: 'day', events: [at('h1', 'Design review', '09:00:00', '2026-11-12T10:00:00'), at('h2', 'Sprint planning', '10:00:00', '2026-11-12T11:00:00')]},
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(block(canvasElement, 'Sprint planning')).toBeTruthy());
+    for (const name of ['Design review', 'Sprint planning']) await expect(block(canvasElement, name).getBoundingClientRect().height).toBeGreaterThanOrEqual(47.5);
+    await gapBetween(canvasElement, 'Design review', 'Sprint planning');
+  },
+};
 
 /* A meeting that crosses midnight is judged by the part each day draws: 30 minutes here, stretched to 48dp, so the title
    keeps to one line and the time stays inside the block. */

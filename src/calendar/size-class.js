@@ -40,4 +40,16 @@ function blockSizes(titleLine, timeLine, minEventHeight, fontScale) {
   };
 }
 
-module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes};
+/** Height of an hour in the time grid. It grows with the text, so a title line still fits in the time it stands for and
+ *  large text packs events as the default size does. Smaller text does not shrink it. */
+const scaledHourHeight = (hourHeight, fontScale) => hourHeight * Math.max(1, fontScale);
+
+/** Minutes a block `px` tall covers, never under 20. The margin absorbs float error, which would otherwise turn
+ *  exactly one hour into 61 minutes and push back-to-back events beside each other. */
+const slotMinutesFor = (px, hourHeight) => Math.max(20, Math.ceil((px * 60) / hourHeight - 1e-6));
+
+/** How much of the bottom of a block to leave unpainted so 2dp separate it from the event that follows: a block drawn
+ *  at its minimum can fill its whole slot. The block itself, the touch target, keeps its height. */
+const gapCut = (slotPx, heightPx) => Math.min(2, Math.max(0, 2 - (slotPx - heightPx)));
+
+module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
