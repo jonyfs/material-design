@@ -4,10 +4,9 @@ Recommended repository ruleset for `main`. These settings are not applied by any
 repository owner decides and applies them in Settings > Rules > Rulesets.
 
 - Target: the default branch (`main`).
-- Require a pull request before merging. No approval count: the `pr-reviewer` verdict is the review gate, and one account cannot approve its own pull request.
-- Require status checks to pass: the `check` job from the CI workflow (`.github/workflows/ci.yml`) and the review gate (`pr-reviewer` verdict `PASSED` at the head commit).
+- Require a pull request before merging. No approval count while there is one maintainer: an account cannot approve its own pull request. With a second maintainer, require one approval and dismiss stale approvals.
+- Require status checks to pass: `check`, `storybook-tests (1/2)` and `storybook-tests (2/2)` from the CI workflow (`.github/workflows/ci.yml`). The `pr-reviewer` verdict is not enforced by GitHub until a `review-gate` workflow is installed (template in `.claude/skills/pr-reviewer/templates/review-gate.yml`); add its check here then.
 - Require branches to be up to date before merging.
 - Allow merge commits: the Merging section of `CLAUDE.md` uses them, so do not require linear history.
 - Block force pushes and branch deletion.
 - Do not allow bypass, except for the owner in emergencies.
-- Story tests: once the proposed non-required `storybook-tests` job (see `docs/testing.md`) has been green for about two weeks, add its check names to the required status checks. This needs a repository admin; no automation does it.
