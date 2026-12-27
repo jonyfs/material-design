@@ -183,13 +183,52 @@ export const StaffOnlyUnavailableChoice: Story = {
     await expect(stopsIn(radios)).toEqual([radios[1]]);
   },
 };
-/** Everyone is off and there is no "Anyone": nothing is checked and the group has no tab stop, so tell the user why nearby. */
+/** Everyone is off and there is no "Anyone": nothing is checked and no radio is a tab stop, so tell the user why nearby.
+ *  The row fits here, so it is not a tab stop either. */
 export const StaffOnlyAllUnavailable: Story = {
   args: {allowAny: false, staff: staff.slice(0, 3).map((p) => ({...p, unavailable: 'Off today'}))},
   play: async ({canvas}) => {
     const radios = canvas.getAllByRole('radio');
     await expect(radios).toHaveLength(3);
     await expect(stopsIn(radios)).toEqual([]);
+    await expect(canvas.getByRole('radiogroup')).not.toHaveAttribute('tabindex');
     for (const r of radios) await expect(r).toHaveAttribute('aria-checked', 'false');
+  },
+};
+/** Everyone is off in a row too narrow for them: no radio can take focus, so the row itself does, and can be scrolled. */
+export const StaffOnlyAllUnavailableScrolls: Story = {
+  args: {allowAny: false, staff: staff.concat(staff.map((p) => ({...p, id: p.id + '-2'}))).map((p) => ({...p, unavailable: 'Off today'}))},
+  decorators: [(S) => <View style={{width: 240}}><S /></View>],
+  play: async ({canvas}) => {
+    const group = canvas.getByRole('radiogroup');
+    await expect(group.scrollWidth - group.clientWidth).toBeGreaterThan(15);
+    await waitFor(() => expect(group).toHaveAttribute('tabindex', '0'));
+    await expect(group).toHaveAccessibleName('Professionals');
+    await userEvent.tab();
+    await expect(group).toHaveFocus();
+    await expect(getComputedStyle(group).outlineStyle).not.toBe('none');
+  },
+};
+/** A row that overflows but has someone to pick keeps its single tab stop, on a radio. */
+export const StaffOnlyScrollsWithAChoice: Story = {
+  args: {allowAny: false, staff: away('ana')},
+  decorators: [(S) => <View style={{width: 240}}><S /></View>],
+  play: async ({canvas}) => {
+    const group = canvas.getByRole('radiogroup');
+    await expect(group.scrollWidth - group.clientWidth).toBeGreaterThan(15);
+    await userEvent.tab();
+    await expect(canvas.getAllByRole('radio')[1]).toHaveFocus();
+    await expect(group).not.toHaveAttribute('tabindex');
+    await expect(group).not.toHaveAttribute('aria-label');
+  },
+};
+/** The chosen person has left the list: nothing is checked and the tab stop is the first available person. */
+export const StaffOnlyRemovedChoice: Story = {
+  args: {allowAny: false, staff: away('ana'), selected: 'gone', onSelect: fn()},
+  play: async ({canvas, args}) => {
+    const radios = canvas.getAllByRole('radio');
+    await expect(radios.filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(0);
+    await expect(stopsIn(radios)).toEqual([radios[1]]);
+    await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };
