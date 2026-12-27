@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, ScrollView} from '../../../../../rn';
 import {useTheme} from '../../../../../theme/ThemeContext';
 import {Button} from '../../../../../components/buttons/Button';
+import {useScrollableBody} from '../../../../../components/useScrollableBody';
 import {useSuite} from '../../../features/suite/suite';
 import {money} from '../../../features/ui/fmt';
 import {Block, Tonal} from '../../../features/ui/ui';
@@ -18,6 +19,8 @@ export function Money() {
   const payout = React.useMemo(() => (s.viewState === 'empty' ? null : ownerModel.payoutSummary(s.ds)), [s.ds, s.viewState]);
   const commission = React.useMemo(() => (s.viewState === 'empty' ? null : ownerModel.commissionRows(s.ds, win)), [s.ds, s.viewState, win]);
   const byBarber = React.useMemo(() => (s.viewState === 'empty' ? null : ownerModel.commissionByBarber(s.ds, win)), [s.ds, s.viewState, win]);
+  const barberScroll = useScrollableBody('Commission by barber');
+  const visitScroll = useScrollableBody('Commission per visit');
   if (!payout || !commission || !byBarber || payout.grossCents === 0) {
     return (
       <View style={{padding: 16, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
@@ -53,7 +56,7 @@ export function Money() {
       </Block>
       <Block title="Commission by barber (estimate)">
         <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Estimate, not paid. Base ${money(commission.baseCents, s.currency)}, commission ${money(commission.commissionCents, s.currency)}.`}</Text>
-        <ScrollView style={{maxHeight: 360}} contentContainerStyle={{gap: 8}} accessibilityLabel="Commission by barber">
+        <ScrollView style={{maxHeight: 360}} contentContainerStyle={{gap: 8}} accessibilityLabel="Commission by barber" {...barberScroll}>
           {byBarber.rows.map((r) => (
             <Tonal key={r.membershipId} level="surfaceContainer" style={{gap: 2}}>
               <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{r.barber}</Text>
@@ -63,7 +66,7 @@ export function Money() {
         </ScrollView>
         <Button variant="text" size="m" onPress={() => setDetail((d) => !d)}>{detail ? 'Hide each visit' : `Show each visit (${commission.lines.length})`}</Button>
         {detail ? (
-          <ScrollView style={{maxHeight: 360}} contentContainerStyle={{gap: 8}} accessibilityLabel="Commission per visit">
+          <ScrollView style={{maxHeight: 360}} contentContainerStyle={{gap: 8}} accessibilityLabel="Commission per visit" {...visitScroll}>
             {commission.lines.map((l) => (
               <Tonal key={l.appointmentId} style={{gap: 2}} level="surfaceContainer">
                 <Text style={[typescale.titleSmall, {color: colors.onSurface}]}>{l.barber}</Text>

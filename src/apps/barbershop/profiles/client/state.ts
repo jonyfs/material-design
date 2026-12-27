@@ -17,7 +17,7 @@ export type Phase = 'edit' | 'confirming' | 'done' | 'taken';
 export interface BookState {
   step: number; serviceIds: string[]; /** `null` = anyone. */ barberId: string | null; day: string | null;
   slot: {membershipId: string; startMs: number} | null; /** Epoch ms the 5 minute hold ends, set by the press that enters the review step. */ holdEndsAt: number | null;
-  phase: Phase; bookingId: string | null; anyBarber: boolean; message: string | null;
+  phase: Phase; bookingId: string | null; anyBarber: boolean; message: string | null; /** Set by joining the waitlist for a taken time; `message` is only the sentence shown. */ onWaitlist: boolean;
 }
 
 /** What the client changes in a session. The dataset itself never changes (queries memoise on it): this is the overlay. */
@@ -41,7 +41,7 @@ export interface ClientState {
   seq: number;
   book: BookState;
 }
-export const initialBook: BookState = {step: 0, serviceIds: [], barberId: null, day: null, slot: null, holdEndsAt: null, phase: 'edit', bookingId: null, anyBarber: true, message: null};
+export const initialBook: BookState = {step: 0, serviceIds: [], barberId: null, day: null, slot: null, holdEndsAt: null, phase: 'edit', bookingId: null, anyBarber: true, message: null, onWaitlist: false};
 export const initialClientState: ClientState = {
   cancelled: [], toast: null, prefs: {reminders: true, offers: true, news: false}, favourite: null, filter: 'all',
   mine: [], rivals: [], rivalUsed: false, waitlist: [], offer: null, joinedPlan: null, tab: 'upcoming', seq: 0, book: initialBook,
@@ -59,5 +59,5 @@ export function undoToast(s: ClientState, set: (p: Partial<ClientState>) => void
   const u = s.toast?.undo;
   if (!u) return set({toast: null});
   if (u.kind === 'cancel') set({cancelled: s.cancelled.filter((id) => id !== u.id), toast: null});
-  else set({mine: s.mine.filter((b) => b.id !== u.id), book: {...s.book, phase: 'edit', step: 0, slot: null, bookingId: null}, toast: null});
+  else set({mine: s.mine.filter((b) => b.id !== u.id), book: {...s.book, phase: 'edit', step: 0, slot: null, bookingId: null, onWaitlist: false}, toast: null});
 }
