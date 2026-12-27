@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {catalogueSlugs, loadScheme, loadBaseline} from '../../theme/catalogue-node.js';
 import {resolveColors, BASELINE_SEED, loadVariantEngine} from '../../theme/resolve.js';
 import {themeMeta} from '../../theme/themes.js';
-import {colorRoleGroups} from '../../theme/foundations.js';
+import {colorRoleGroups} from '../../foundations/foundations.js';
 import {palette} from '../../theme/tokens.js';
 import {contrastRatio} from '../stateLayer-core.js';
 import {inverseAccent, inverseColors} from './inverseTheme.js';
