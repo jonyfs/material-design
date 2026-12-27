@@ -30,4 +30,5 @@ function itemLayout(width, minItem, gap) {
   return {ready, columns, itemWidth: ready ? (width - gap * (columns - 1)) / columns : null};
 }
 
-module.exports = {keepWidth, columnsForWidth, itemLayout};
+export {keepWidth, columnsForWidth, itemLayout};
+export default {keepWidth, columnsForWidth, itemLayout};

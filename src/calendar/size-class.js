@@ -52,4 +52,5 @@ const slotMinutesFor = (px, hourHeight) => Math.max(20, Math.ceil((px * 60) / ho
  *  at its minimum can fill its whole slot. The block itself, the touch target, keeps its height. */
 const gapCut = (slotPx, heightPx) => Math.min(2, Math.max(0, 2 - (slotPx - heightPx)));
 
-module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
+export {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
+export default {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};

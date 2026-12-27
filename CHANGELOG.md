@@ -39,6 +39,7 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `vite dev` (#460): the pure cores in `src/apps/_shared` and `src/calendar` are ES modules, so `AppShell` and `Calendar` load in a consumer's dev server, not only in a build, and `schemeFromSeed` no longer throws there. Each core has a default export and the same names as named exports. `calendar-core.js` can no longer be loaded as a classic `<script>`. If you copied these folders before, delete the `package.json` (`{"type": "commonjs"}`) in `src/apps/_shared` and `src/calendar`, or Node reads the new files as CommonJS.
 - `AppShell`: the tablet rail's navigation landmark is named after the app, as the phone bar is (#353).
 - `Autocomplete`: when new options arrive under the same text, the highlight follows its option, or goes if the option is gone, so Enter no longer chooses another one (#359).
 - `Calendar`: on the web, when a day or "+N" press changes the view, focus no longer falls to the page. In the list it goes to the first event of that day; otherwise to Today (#353).

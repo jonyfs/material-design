@@ -12,7 +12,7 @@ import {GroupedMenu, type GroupedMenuGroup} from '../navigation/GroupedMenu';
 import {moveFocus} from '../navigation/screenReader';
 /* The engine is the web Calendar's own: `components/src/calendar/calendar-core.js`, imported, never
    copied. It has no React and no DOM (dates, zones, RRULE, layout, natural language, edits), and it
-   exports through `module.exports`, which Metro, webpack and Vite hand to a default import. A second
+   is an ES module whose default export is the engine. A second
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
@@ -212,8 +212,8 @@ interface CoreApi {
   listRows(groups: Array<{key: string; items: Occ[]}>, h?: {header: number; row: number}): ListRow[] & {total: number};
   visibleRange(rows: ListRow[], scrollTop: number, viewport: number, overscan?: number): [number, number];
 }
-/* `module.exports` reaches an ES import as the default, but a bundler that wraps CommonJS twice hands
-   back `{default: …}`; both shapes are accepted, so the component never paints with an undefined engine. */
+/* The default import is the engine. A bundler that rewrites modules to CommonJS can hand back
+   `{default: …}`; both shapes are accepted, so the component never paints with an undefined engine. */
 const CoreRaw = CalendarCoreModule as unknown as (CoreApi & {default?: CoreApi}) | undefined;
 /* Last resort: the web bundle concatenates the core as a classic script, which leaves `CalendarCore` on the
    global in a page that also loads it. A missing engine fails loudly here, not as a blank calendar. */

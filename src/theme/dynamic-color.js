@@ -18,12 +18,13 @@
  * catalogue scheme are the same kind of object built the same way — not two colour systems that happen
  * to agree.
  *
- * `_hct.js` and `dynamic-color.js` are CommonJS on purpose: the specimen cards load them as plain
- * `<script>` tags, and a file with an `export` statement is a syntax error in a classic script. They are
- * therefore resolved at CALL time — from the global they publish if already loaded, otherwise through
- * `require`, which Metro provides. A static `import` would look tidier and fails in the browser
- * preview, where an unresolved import is silently `undefined` rather than an error.
+ * `tokens/_hct.js` and `tokens/dynamic-color.js` have no `export` on purpose: the specimen cards load them
+ * as plain `<script>` tags, and an `export` statement is a syntax error there. Each publishes a global, so
+ * they are imported here for that side effect. `require` does not exist where source files are served as
+ * ES modules (`vite dev`), so looking the engine up through it used to throw.
  */
+import '../../tokens/_hct.js';
+import '../../tokens/dynamic-color.js';
 
 const engine = () => {
   const g = typeof globalThis !== 'undefined' ? globalThis : {};
