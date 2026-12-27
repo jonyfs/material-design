@@ -40,4 +40,5 @@ function settle(scene, id) {
   return scene.id === id && scene.leaving ? {...scene, leaving: null} : scene;
 }
 
-module.exports = {firstScene, nextScene, settle};
+export {firstScene, nextScene, settle};
+export default {firstScene, nextScene, settle};

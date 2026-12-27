@@ -35,9 +35,10 @@ function foldGroups(entries, native) {
   }));
 }
 
-/** Where the menu goes, in the calendar's own coordinates: `at` is the event, `box` the calendar. */
-function menuPosition(at, box, rows, rtl, width = WIDTH) {
-  const h = Math.min(MAX_H, rows * ROW + PAD);
+/** Where the menu goes, in the calendar's own coordinates: `at` is the event, `box` the calendar. `height` is the
+    drawn menu's, which wrapped labels make taller than its rows; without it the rows are counted. */
+function menuPosition(at, box, rows, rtl, width = WIDTH, height) {
+  const h = height ?? Math.min(MAX_H, rows * ROW + PAD);
   const x = rtl ? at.left + at.width - width : at.left;
   const left = Math.max(EDGE, Math.min(x, box.width - width - EDGE));
   const below = at.top + at.height;
@@ -46,4 +47,5 @@ function menuPosition(at, box, rows, rtl, width = WIDTH) {
   return {left, top};
 }
 
-module.exports = {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};
+export {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};
+export default {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};

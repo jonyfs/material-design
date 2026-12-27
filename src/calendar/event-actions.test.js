@@ -1,7 +1,6 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {mergeActions, consumerName, isMenuKey, menuPosition} = require('./event-actions.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups} from './event-actions.js';
 const own = [{name: 'activate'}, {name: 'delete', label: 'Delete'}];
 
 test('consumer actions are added after the built-in ones, without replacing them', () => {
@@ -48,7 +47,6 @@ test('the menu sits under the event, above it when there is no room, and inside 
   assert.deepEqual(menuPosition({left: 0, top: 200, width: 100, height: 40}, {width: 400, height: 320}, 6, false), {left: 8, top: 8});
 });
 
-const {foldGroups} = require('./event-actions.js');
 const folded = [
   {key: 'a', heading: 'Booking 1, 9:00', actions: [{name: 'move', label: 'Reschedule'}, {name: 'off', label: 'Cancel', disabled: true}]},
   {key: 'b', heading: 'Booking 2, 9:00', actions: []},
@@ -70,4 +68,15 @@ test('on a device, where a group name is not said, each item names its event', (
 test('a wider menu still stays inside the calendar', () => {
   const box = {width: 400, height: 600};
   assert.equal(menuPosition({left: 390, top: 0, width: 10, height: 10}, box, 2, false, 240).left, 152);
+});
+
+test('a measured menu height places it: wrapped labels are taller than 48dp rows', () => {
+  const box = {width: 320, height: 500};
+  const at = {left: 20, top: 300, width: 100, height: 40};
+  assert.equal(menuPosition(at, box, 2, false).top, 340, 'two 48dp rows fit below');
+  assert.equal(menuPosition(at, box, 2, false, 200, 200).top, 100, '200dp of menu does not: above');
+  /* past the estimate's cap too: the surface adds its padding around a 320dp scroller */
+  const low = {left: 20, top: 400, width: 100, height: 40};
+  assert.equal(menuPosition(low, box, 9, false).top, 80);
+  assert.equal(menuPosition(low, box, 9, false, 200, 336).top, 64);
 });

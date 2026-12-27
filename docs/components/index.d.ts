@@ -1499,6 +1499,41 @@ export interface CardProps {
 /** Surface container for related content — elevated, filled or outlined. */
 export declare function Card(props: CardProps): import('react').JSX.Element;
 
+// ---- Type.d.ts
+export type TypeVariant =
+  | 'displayLarge' | 'displayMedium' | 'displaySmall' | 'headlineLarge' | 'headlineMedium' | 'headlineSmall'
+  | 'titleLarge' | 'titleMedium' | 'titleSmall' | 'bodyLarge' | 'bodyMedium' | 'bodySmall' | 'labelLarge'
+  | 'labelMedium' | 'labelSmall' | 'displayLargeEmphasized' | 'displayMediumEmphasized'
+  | 'displaySmallEmphasized' | 'headlineLargeEmphasized' | 'headlineMediumEmphasized'
+  | 'headlineSmallEmphasized' | 'titleLargeEmphasized' | 'titleMediumEmphasized' | 'titleSmallEmphasized'
+  | 'bodyLargeEmphasized' | 'bodyMediumEmphasized' | 'bodySmallEmphasized' | 'labelLargeEmphasized'
+  | 'labelMediumEmphasized' | 'labelSmallEmphasized';
+export type TypeColorRole =
+  | 'primary' | 'onPrimary' | 'primaryContainer' | 'onPrimaryContainer' | 'primaryFixed' | 'primaryFixedDim'
+  | 'onPrimaryFixed' | 'onPrimaryFixedVariant' | 'inversePrimary' | 'secondary' | 'onSecondary'
+  | 'secondaryContainer' | 'onSecondaryContainer' | 'secondaryFixed' | 'secondaryFixedDim'
+  | 'onSecondaryFixed' | 'onSecondaryFixedVariant' | 'tertiary' | 'onTertiary' | 'tertiaryContainer'
+  | 'onTertiaryContainer' | 'tertiaryFixed' | 'tertiaryFixedDim' | 'onTertiaryFixed'
+  | 'onTertiaryFixedVariant' | 'error' | 'onError' | 'errorContainer' | 'onErrorContainer' | 'background'
+  | 'onBackground' | 'surface' | 'onSurface' | 'surfaceVariant' | 'onSurfaceVariant' | 'surfaceBright'
+  | 'surfaceDim' | 'surfaceContainerLowest' | 'surfaceContainerLow' | 'surfaceContainer'
+  | 'surfaceContainerHigh' | 'surfaceContainerHighest' | 'surfaceTint' | 'inverseSurface' | 'inverseOnSurface'
+  | 'outline' | 'outlineVariant' | 'shadow' | 'scrim' | 'success' | 'onSuccess' | 'successContainer'
+  | 'onSuccessContainer' | 'warning' | 'onWarning' | 'warningContainer' | 'onWarningContainer' | 'info'
+  | 'onInfo' | 'infoContainer' | 'onInfoContainer';
+export type TypeProps = import('react-native').TextProps & {
+  /** The typescale role that sets size, line height, weight and tracking. Default 'bodyLarge'. */
+  variant?: TypeVariant;
+  /** The scheme color role of the text. Default 'onSurface'. A color outside the scheme goes in `style`. */
+  color?: TypeColorRole;
+  /** Makes the text a heading. The web keeps the level; a device announces a heading without one. Wins over `role` and `accessibilityRole`. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  ref?: import('react').Ref<any>;
+};
+
+/** Text in a typescale role and a scheme color. Other React Native `Text` props pass through. */
+export declare function Type(props: TypeProps): import('react').JSX.Element;
+
 // ---- Divider.d.ts
 export interface DividerProps {
   /** 'full' spans the container; 'inset' indents both sides 16dp; 'middle-inset' indents the start. */
@@ -2764,6 +2799,8 @@ export interface CalendarOccurrence extends CalendarEvent {
 export type CalendarOp = { op: 'put'; event: CalendarEvent } | { op: 'del'; id: string | number };
 export type CalendarView = 'day' | 'days' | 'week' | 'workweek' | 'month' | 'year' | 'list' | 'timeline';
 
+export interface CalendarEventAction { name: string; label: string; disabled?: boolean; }
+
 export interface CalendarProps {
   /** Controlled list. Pair with `onEventsChange`. */
   events?: CalendarEvent[];
@@ -2776,6 +2813,16 @@ export interface CalendarProps {
   onEventChange?: (event: CalendarEvent, info: { previous: CalendarEvent; label: string }) => void | Promise<unknown>;
   onEventDelete?: (event: CalendarEvent) => void | Promise<unknown>;
   onEventClick?: (occurrence: CalendarOccurrence) => void;
+  /**
+   * React Native only. The actions of one event, e.g. "Reschedule". A screen reader gets the enabled ones as custom
+   * actions on the event. Under react-native-web, Shift+F10, the Menu key or a right click on the event opens a menu,
+   * which shows disabled ones as disabled. Works with `readOnly`; the consumer handles the action.
+   * A month day whose "+N" folds events with actions opens them the same ways (on a device, through one "Event actions"
+   * custom action), in a menu grouped by event. So does a time grid "+N" whose press opens no other view.
+   */
+  eventActions?: (occurrence: CalendarOccurrence) => CalendarEventAction[];
+  /** React Native only. An action of `eventActions` was chosen. */
+  onEventAction?: (occurrence: CalendarOccurrence, name: string) => void;
   /** Veto before a move/resize/edit is applied: return false (or a promise of false) to refuse. */
   onBeforeEventChange?: (change: { event: CalendarOccurrence; patch: Partial<CalendarEvent>; scope: 'this' | 'following' | 'all' }) => boolean | void | Promise<boolean | void>;
   /** Lazy loading by visible range; results are cached and the neighbouring periods prefetched. */
@@ -2784,11 +2831,15 @@ export interface CalendarProps {
   /** Rows for the 'timeline' view; consecutive rows with the same `group` share a header. */
   resources?: Array<{ id: string | number; name: string; group?: string; capacity?: string }>;
   view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void;
+  /** React Native only. The views the picker and the keyboard shortcuts offer, in this order (all of them). A `view` not listed shows the first one. A press on a day or "+N" opens a listed view that shows the day with wider columns, or `list`. */
+  views?: CalendarView[];
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
   onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
-  /** BCP 47. 'pt-BR' (default) and 'en' strings ship; others format dates natively with English UI text unless `strings` is given. */
+  /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; others format dates natively with English UI text unless `strings` is given. */
   locale?: string;
+  /** Mirror the previous/next chevrons, swipe direction and horizontal arrow keys. Defaults to `I18nManager.isRTL`. On the web also set `dir="rtl"` on a parent so the layout mirrors. */
+  rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the browser's. */
   timeZone?: string;
   /** A second hour column, e.g. 'Europe/Lisbon'. Hidden on compact widths. */
@@ -2807,20 +2858,26 @@ export interface CalendarProps {
   defaultDuration?: number;
   /** Pixels per hour (48); +/−, Ctrl+wheel and the toolbar zoom it between 24 and 144. */
   hourHeight?: number;
+  /** React Native only. Shortest event block of a time grid, in dp (48), grown with the font scale. Events too close for it sit side by side; a column with no room for that keeps the title-line height. */
+  minEventHeight?: number;
   /** Where the grid opens when today is not in view (8). */
   scrollToHour?: number;
   /** 'BR' (default for pt-BR) computes Brazilian national holidays, Easter-based ones included; a Map<dayKey, {name}> supplies your own; false hides them. */
   holidays?: 'BR' | false | Map<string, { name: string; type?: string }>;
   readOnly?: boolean;
+  /** React Native only. `false` never opens the built-in details sheet (true). `onEventClick` still fires. */
+  showEventDetails?: boolean;
+  /** React Native only. `false` removes the search button and the `/` shortcut (true). */
+  searchable?: boolean;
   sidebar?: boolean;
   fab?: boolean;
   /** Height of the whole component (720). */
   height?: number | string;
   density?: 'comfortable' | 'compact';
   hour12?: boolean;
-  /** Override any UI string (see CAL_STRINGS in the source). */
+  /** Override any UI string (see CAL_STRINGS in the source). React Native: `dayView` alone also names `dayList` and `dayGo`. */
   strings?: Record<string, unknown>;
-  /** Replace the inside of a time-grid event. */
+  /** Replace the inside of a time-grid event. React Native also uses it for agenda rows (beside the time) and resource bars, and draws its pressed, hover and focus layer over it. */
   renderEvent?: (occurrence: CalendarOccurrence, info: { short: boolean }) => React.ReactNode;
   /** Remember view, zoom, density, sidebar and hidden calendars in localStorage under this key. */
   persistKey?: string;

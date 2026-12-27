@@ -50,4 +50,5 @@ function scrubPer(count, per, width, min = 48) {
   return Math.max(asked, Math.ceil(count / fit));
 }
 
-module.exports = {appLayout, DEVICE_WIDTHS, DEVICE_HEIGHTS, deviceWidth, deviceHeight, scrubPer};
+export {appLayout, DEVICE_WIDTHS, DEVICE_HEIGHTS, deviceWidth, deviceHeight, scrubPer};
+export default {appLayout, DEVICE_WIDTHS, DEVICE_HEIGHTS, deviceWidth, deviceHeight, scrubPer};

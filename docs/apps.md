@@ -32,7 +32,7 @@ Shell rules worth knowing:
 - The `fab` is hidden while any route is open (`route` is set), in every layout, so it never floats over a detail.
 - `validateShell` throws in production builds too, not only in development. A bad `sections` array (0 or 1 sections, more than 5, empty or duplicate ids, missing `screen`) cannot be rendered into a coherent navigation, so failing at once with a clear message beats a blank or half-working app that only a release build would show.
 
-Pure logic (`layout.js`, `nav-core.js`, `store-core.js`, `fixtures-core.js`, `keys.js`, `validate.js`, `select-core.js`, `grid-core.js`, `count-core.js`) is CommonJS with `node:test` tests next to it. Add new pure helpers the same way, test first: `pnpm test` discovers every `src/**/*.test.js` by glob, so no `package.json` edit is needed.
+Pure logic (`layout.js`, `nav-core.js`, `store-core.js`, `fixtures-core.js`, `keys.js`, `validate.js`, `select-core.js`, `grid-core.js`, `count-core.js`) is ES modules (a default export and named exports, so `vite dev` can serve them) with `node:test` tests next to it. Add new pure helpers the same way, test first: `pnpm test` discovers every `src/**/*.test.js` by glob, so no `package.json` edit is needed.
 
 ## Web-first, native-ready status
 

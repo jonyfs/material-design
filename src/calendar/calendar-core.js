@@ -2,8 +2,8 @@
  * Calendar core — pure date, recurrence, layout and parsing logic behind `Calendar`.
  *
  * No React, no DOM: everything here is a function of its arguments, so it runs in a Web Worker, in
- * Node for tests, or on a server that pre-computes a range. The component imports it by concatenation
- * (one classic script), tests import it through `module.exports`.
+ * Node for tests, or on a server that pre-computes a range. It is an ES module: the default export is the
+ * whole engine and every member is also a named export. It cannot be loaded as a classic `<script>`.
  *
  * Model. A DAY KEY is 'YYYY-MM-DD' — a calendar date with no time zone, used for all-day events,
  * grid columns and buckets. An INSTANT is epoch ms. `zoned` / `fromZoned` move between the two in an
@@ -932,4 +932,11 @@ const CalendarCore = (() => {
     contrast, mix, eventColors, listRows, visibleRange, applyOps, editOccurrence, deleteOccurrence, rawOf,
   };
 })();
-if (typeof module !== 'undefined' && module.exports) module.exports = CalendarCore;
+export const {
+  MIN, HOUR, DAY, pad, keyFromParts, parseKey, addDays, addMonths, diffDays, weekday, startOfWeek, daysInMonth, isoWeek, isKey,
+  tzOffset, zoned, fromZoned, keyOf, dayStart, minutesIntoDay, viewDays, shiftDate, toMs, normalize,
+  parseRRule, expand, describeRRule, buildIndex, prepare, rangeIndex, queryKeys, countByDay, byStart, layoutDay, layoutBars,
+  fold, parseQuick, parseGoTo, nextFreeSlot, holidaysBR, easter, matchQuery, toICS, parseICS,
+  contrast, mix, eventColors, listRows, visibleRange, applyOps, editOccurrence, deleteOccurrence, rawOf,
+} = CalendarCore;
+export default CalendarCore;
