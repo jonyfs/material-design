@@ -6,7 +6,7 @@ type Fiber = {memoizedProps?: Record<string, unknown> | null; return?: Fiber | n
 
 /** The `hitSlop` the component gave its Pressable. react-native-web drops the prop before the DOM, so it is read from
  * the nearest React fiber above the control that carries it. This is the value a device would use. */
-function hitSlopOf(control: HTMLElement): unknown {
+export function hitSlopOf(control: HTMLElement): unknown {
   const key = Object.keys(control).find((k) => k.startsWith('__reactFiber$'));
   let f = key ? (control as unknown as Record<string, Fiber>)[key] : null;
   for (; f; f = f.return ?? null) {

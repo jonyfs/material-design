@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, PanResponder, I18nManager, StyleSheet} from '../../rn';
+import {View, Text, PanResponder, I18nManager, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {isRtlElement} from '../../rtl';
@@ -35,6 +35,7 @@ export interface RangeSliderProps {
 }
 
 const THUMBS = [0, 1] as const;
+const THUMB_REACH = {left: 10, right: 10};
 type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
@@ -99,7 +100,8 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
   return (
     <View style={style}>
       <Text style={[typescale.titleSmall, {color: colors.onSurface, marginBottom: 12}]}>{format(value[0])} – {format(value[1])}</Text>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={styles.track} {...pan.panHandlers}>
+      {/* The end thumbs reach 10dp past the track, and they take no touch on device, so the track does there. */}
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} hitSlop={THUMB_REACH} style={styles.track} {...pan.panHandlers}>
         <TouchTarget slop={slop} />
         {/* The rail stops short of each thumb (the M3 handle gap), so a thumb's focus ring lies on the page and not across
             the rail. Thumbs close together leave a piece with no width.
@@ -111,6 +113,9 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
         {THUMBS.map((i) => (
           <View
             key={i}
+            /* A device reads `locationX` from the view touched, so neither a thumb nor its ring may be it. `box-none`
+               keeps the thumb an accessibility element. The web measures from the track, and a click focuses the thumb. */
+            pointerEvents={Platform.OS === 'web' ? undefined : 'box-none'}
             focusable={!disabled}
             tabIndex={disabled ? -1 : 0}
             onKeyDown={keys(i)}
