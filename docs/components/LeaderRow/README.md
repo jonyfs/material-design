@@ -5,7 +5,7 @@
 ```
 
 **A label, a dotted leader and a trailing value:** a price on a menu board, a figure in a summary. Format `value`
-yourself. A long label wraps and the value stays whole. For an icon, supporting text or a control use `ListItem`.
+yourself. A long label wraps and the value stays whole, up to 60% of the row. For an icon, supporting text or a control use `ListItem`.
 
 Assistive tech reads the row as one item, "label, value", or `accessibilityLabel` if given. With `onPress` the row is a
 button at least 48dp high, and `radius` sets the corners of its state layer and focus ring.

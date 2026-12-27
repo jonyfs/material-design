@@ -9,7 +9,7 @@ import type {PressState} from '../pressState';
  * A label, a dotted leader and a trailing value on one line: a price on a menu board, a figure in a summary.
  *
  * The leader takes the eye from the name to its value across a wide gap. A long label wraps and the value stays whole
- * at the end. For a row with an icon, supporting text or a control use `ListItem`.
+ * at the end, up to 60% of the row. For a row with an icon, supporting text or a control use `ListItem`.
  *
  * Assistive tech reads the row as one item, "label, value". Pressable only with `onPress`; it is then a button with at
  * least 48dp of height.
@@ -61,7 +61,7 @@ export function LeaderRow({label, value, onPress, accessibilityLabel, radius, st
   }
   const r = radius ?? shape.medium;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? `${label}, ${value}`} onPress={onPress} style={[styles.row, {borderRadius: r}, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={[styles.row, {borderRadius: r}, style]}>
       {({pressed, hovered, focused}: PressState) => (<>
         <StateLayer color={colors.onSurface} radius={r} pressed={pressed} hovered={hovered} focused={focused} />
         {body}
