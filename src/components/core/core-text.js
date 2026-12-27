@@ -91,8 +91,9 @@ export function contentScale(points, halfW, halfH) {
 }
 
 /**
- * `contentScale` for what an Avatar draws in a shape. The initials box is as wide as the widest capitals ("WM"),
- * and `em` is the font size in the shape's units; an icon takes a square box.
+ * `contentScale` for what an Avatar draws in a shape. The initials box is as wide as the widest capitals ("WM"), or
+ * a full `em` per glyph and taller for full-width scripts (CJK, kana, Hangul), and `em` is the font size in the
+ * shape's units; an icon takes a square box.
  * @param {number[][]} points
  * @param {string} letters
  * @param {number} em
@@ -101,5 +102,7 @@ export function contentScale(points, halfW, halfH) {
 export function avatarFit(points, letters, em) {
   const glyphs = Array.from(letters).length;
   if (!glyphs) return contentScale(points, 0.5, 0.5);
-  return contentScale(points, (glyphs > 1 ? 0.9 : 0.5) * em, 0.36 * em);
+  const full = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60\u{20000}-\u{3fffd}]/u.test(letters);
+  const halfW = glyphs > 1 ? (full ? 1 : 0.9) : 0.5;
+  return contentScale(points, halfW * em, (full ? 0.46 : 0.36) * em);
 }

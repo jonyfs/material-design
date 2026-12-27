@@ -8,11 +8,10 @@ import {useTheme} from '../../theme/ThemeContext';
 import {AVATAR_COLORS, avatarFit} from './core-text.js';
 import {Avatar, AvatarGroup} from './Avatar';
 
+/* Not percent-encoded here: react-native-web encodes the body of a `;utf8,` SVG itself, and encoding it twice breaks it. */
 const photo =
   'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#6750a4"/><circle cx="48" cy="38" r="18" fill="#eaddff"/><rect x="18" y="62" width="60" height="40" rx="20" fill="#eaddff"/></svg>',
-  );
+  '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#6750a4"/><circle cx="48" cy="38" r="18" fill="#eaddff"/><rect x="18" y="62" width="60" height="40" rx="20" fill="#eaddff"/></svg>';
 
 const meta = {
   title: 'Core/Avatar',
@@ -186,8 +185,14 @@ export const MaterialShapes: Story = {
 /** On the web a photo is clipped to the named shape. */
 export const PhotoInShape: Story = {
   args: {src: photo, shape: 'clover4', size: 'xl'},
+  argTypes: {color: {control: false}},
   play: async ({canvasElement}) => {
-    const img = await waitFor(() => canvasElement.querySelector('img') ?? Promise.reject(new Error('no image')));
+    /* The photo must really load: a broken one is replaced by the initials a moment after its `img` appears. */
+    const img = await waitFor(async () => {
+      const found = canvasElement.querySelector('img');
+      await expect(found?.naturalWidth ?? 0).toBeGreaterThan(0);
+      return found!;
+    });
     let clipped: Element | null = img;
     while (clipped && getComputedStyle(clipped).clipPath === 'none') clipped = clipped.parentElement;
     await expect(clipped).not.toBeNull();

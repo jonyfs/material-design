@@ -85,7 +85,8 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
   if (src && !failed) {
     body = <Image source={{uri: src}} onError={() => setFailedSrc(src)} style={{width: d, height: d}} accessibilityIgnoresInvertColors />;
   } else if (letters) {
-    body = <Text style={{fontSize: FONT[size] * fit, lineHeight: d, fontWeight: '500', color: colors[fg]}}>{letters}</Text>;
+    /* In a named shape the text size is fitted to the outline, so the system text size must not enlarge it past it. */
+    body = <Text allowFontScaling={!named} style={{fontSize: FONT[size] * fit, lineHeight: d, fontWeight: '500', color: colors[fg]}}>{letters}</Text>;
   } else {
     body = <Icon name={icon} size={Math.round(d * 0.6 * fit)} color={colors[fg]} />;
   }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {AVATAR_COLORS, avatarRoles, contentScale, avatarFit} from './core-text.js';
 import {catalogueSlugs, loadScheme, loadBaseline} from '../../theme/catalogue-node.js';
 import {contrastAdjust} from '../../theme/contrast.js';
@@ -55,4 +56,17 @@ test('avatarFit gives two wide capitals more room than one letter', () => {
   assert.ok(two <= 1 / 1.008 && two > 0.96, String(two));
   assert.equal(one, 1);
   assert.ok(avatarFit(diamond, '', 0.8) <= 1);
+});
+
+test('avatarFit gives full-width glyphs (CJK) a wider and taller box than capitals', () => {
+  /* Each is 1em wide and about 0.9em tall: in the diamond that is a 0.8 + 0.368 half box at em 0.8. */
+  const two = avatarFit(diamond, '李明', 0.8);
+  assert.ok(two <= 1 / 1.168 && two > 0.82, String(two));
+  assert.ok(avatarFit(diamond, 'WM', 0.8) > two);
+});
+
+/* Web text has a font scale of 1, so no story reaches a larger one: the wiring is checked from the source. */
+test('initials in a named shape do not scale with the system text size, which would take them off the fill', () => {
+  const src = readFileSync(new URL('./Avatar.tsx', import.meta.url), 'utf8');
+  assert.match(src, /<Text allowFontScaling=\{!named\}/);
 });
