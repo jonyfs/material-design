@@ -59,8 +59,9 @@ export interface IconButtonProps {
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
-  /** Visual size in dp. The touch target is extended to 48dp with hitSlop regardless. */
-  size?: number;
+  /** A size name (32, 40, 56, 96 or 136dp, with 20, 24, 24, 32 or 40dp icons) or any number of dp. 40 by default.
+   *  The touch target is extended to 48dp with hitSlop regardless. */
+  size?: number | 'xs' | 's' | 'm' | 'l' | 'xl';
   onPress?: () => void;
   /** Required — RN announces nothing for an unlabelled icon button. */
   accessibilityLabel: string;
@@ -893,6 +894,50 @@ export interface CalendarHeatmapProps {
 /** Takes DATES and does the calendar arithmetic. Five intensity buckets, the most legible at 12px. */
 export declare function CalendarHeatmap(props: CalendarHeatmapProps): import('react').JSX.Element;
 
+// ---- DayTape.d.ts
+export type DayTapeState = 'done' | 'current' | 'next' | 'booked' | 'break' | 'free';
+
+export interface DayTapeSpan { start: string | number; end: string | number; state: DayTapeState; }
+
+export interface DayTapeLabels {
+  day: (from: string, to: string) => string;
+  done: (count: number) => string;
+  current: (from: string, to: string) => string;
+  next: (from: string, to: string) => string;
+  booked: (count: number) => string;
+  break: (from: string, to: string) => string;
+  free: (from: string, to: string) => string;
+  now: (time: string) => string;
+}
+
+export interface DayTapeProps {
+  /** When the day opens: an ISO datetime with its offset or `Z`, or epoch milliseconds. */
+  start: string | number;
+  end: string | number;
+  /** In any order. A span is cut at the edges of the day. */
+  spans: DayTapeSpan[];
+  /** IANA zone of the place, e.g. "Europe/Paris". */
+  timeZone: string;
+  /** BCP 47 locale for the hours, e.g. "en-GB". */
+  locale: string;
+  /** `inverse` for a tape on an `inverseSurface`. */
+  tone?: 'surface' | 'inverse';
+  /** The line for the current time, drawn only while the day is open. Default true. */
+  showNow?: boolean;
+  /** Clock in epoch ms. Defaults to `Date.now`. */
+  now?: () => number;
+  /** Writes an hour of the scale and a time of the summary. */
+  formatTime?: (ms: number, where: 'scale' | 'summary') => string;
+  /** The words of the summary. A function that returns '' drops its part. */
+  labels?: Partial<DayTapeLabels>;
+  /** Replaces the whole summary. */
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** One working day to scale: done, current, next, booked, breaks, free gaps and a now line. One image, one sentence, nothing to press. */
+export declare function DayTape(props: DayTapeProps): import('react').JSX.Element | null;
+
 // ---- TimelineChart.d.ts
 export interface TimelineEvent { label?: string; at: number; kind?: 'milestone' | 'note'; }
 
@@ -1174,7 +1219,10 @@ export declare function Banner(props: BannerProps): import('react').JSX.Element;
 export interface ChipProps {
   variant?: 'assist' | 'filter' | 'input' | 'suggestion';
   label: string;
-  icon?: string;
+  /** A Material Symbols name, or your own element; an element without `color` or `size` gets the chip's tint and 18dp. */
+  icon?: import('react').ReactNode;
+  /** M3 elevated style, for assist, filter and suggestion chips. Ignored on input chips. */
+  elevated?: boolean;
   selected?: boolean;
   disabled?: boolean;
   onPress?: () => void;
@@ -1182,7 +1230,7 @@ export interface ChipProps {
   style?: object;
 }
 
-/** Chip — assist, filter, input or suggestion. Filter shows a leading check when selected. */
+/** Chip — assist, filter, input or suggestion, optionally elevated. Filter shows a leading check when selected. */
 export declare function Chip(props: ChipProps): import('react').JSX.Element;
 /** A wrapping row of chips. */
 export declare function ChipSet(props: {children?: React.ReactNode; style?: object}): import('react').JSX.Element;
@@ -1202,10 +1250,18 @@ export interface CircularProgressProps {
 export declare function CircularProgress(props: CircularProgressProps): import('react').JSX.Element;
 
 // ---- Countdown.d.ts
+export interface CountdownLabels {
+  /** Announced at zero. Default "Time is up". */
+  timeUp: string;
+  /** Accessible name of the progress bar. Default "Time left". */
+  timeLeft: string;
+  /** Announced by a count-up. Default "N minutes elapsed". */
+  elapsed: (minutes: number) => string;
+}
 export interface CountdownProps {
-  /** Count down to this time. Mutually exclusive with `since`. */
+  /** ISO datetime or epoch ms the countdown ends at. Mutually exclusive with `since`. */
   endsAt?: string | number;
-  /** Count UP from this time (elapsed), same format and icon, live region once a minute, no onExpired. Mutually exclusive with `endsAt`. */
+  /** ISO datetime or epoch ms to count up from. Mutually exclusive with `endsAt`. */
   since?: string | number;
   duration?: number;
   format?: (mmss: string) => string;
@@ -1213,13 +1269,23 @@ export interface CountdownProps {
   announceAt?: number[];
   announce?: (secondsLeft: number) => string;
   warnBelow?: number;
+  labels?: Partial<CountdownLabels>;
   onExpired?: () => void;
   icon?: string | null;
-  /** Clock in epoch ms. Defaults to `Date.now`; inject a fixed one in tests. */
+  /** Clock in epoch ms. Defaults to `Date.now`. */
   now?: () => number;
   style?: object;
 }
-export interface ElapsedTimerProps { since: string | number; format?: (minutes: number) => string; announceEvery?: number; style?: object; }
+export interface ElapsedTimerProps {
+  since: string | number;
+  format?: (minutes: number) => string;
+  /** Minutes between announcements. Default 5. */
+  announceEvery?: number;
+  labels?: Partial<Pick<CountdownLabels, 'elapsed'>>;
+  /** Clock in epoch ms. Defaults to `Date.now`. */
+  now?: () => number;
+  style?: object;
+}
 /** Time running out, announced at thresholds rather than every second. */
 export declare function Countdown(props: CountdownProps): import('react').JSX.Element;
 /** Time elapsed in whole minutes, announced every N minutes. */
@@ -1311,7 +1377,7 @@ export interface SkeletonGroupProps {
   children?: React.ReactNode;
   style?: object;
 }
-/** Placeholder geometry shaped like the content on its way. Pulse stops under reduced motion. */
+/** Placeholder geometry shaped like the content on its way. The pulse only fades, so it keeps running under reduced motion. */
 export declare function Skeleton(props: SkeletonProps): import('react').JSX.Element;
 /** The single busy region a screen reader hears; children share one pulse. */
 export declare function SkeletonGroup(props: SkeletonGroupProps): import('react').JSX.Element;
@@ -1352,6 +1418,8 @@ export interface TooltipProps {
   variant?: 'plain' | 'rich';
   /** Rich only — a short title above the body. */
   subhead?: string;
+  /** Names the rich tooltip's dialog. Defaults to `subhead`; pass one when there is no subhead. */
+  accessibilityLabel?: string;
   children?: React.ReactNode;
   /** Rich only — up to two text actions; a plain tooltip cannot hold anything reachable. */
   actions?: {label: string; onPress?: () => void}[];
@@ -1477,6 +1545,13 @@ export interface ButtonGroupProps {
   connected?: boolean;
   /** For every Button and ToggleButton in the group that names no `size` of its own. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** Makes the ToggleButtons with a `value` one choice: one of them (`single`) or any number (`multiple`). */
+  selectionMode?: 'single' | 'multiple';
+  /** The `value`s that are on. */
+  selected?: string[];
+  onChange?: (selected: string[]) => void;
+  /** Accessible name of the group, read when `selectionMode` is set. */
+  accessibilityLabel?: string;
   children?: React.ReactNode;
   style?: object;
 }
@@ -1561,6 +1636,8 @@ export interface ExpressiveNavBarProps {
   destinations?: ExpressiveNavItem[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -1743,6 +1820,8 @@ export interface ShortNavigationBarProps {
   activeKey?: string;
   arrangement?: 'equal-weight' | 'centered';
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -1789,6 +1868,8 @@ export interface ToggleButtonProps {
   shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
+  /** Names the button to a ButtonGroup with a `selectionMode`, which then owns `selected`. */
+  value?: string;
   accessibilityLabel?: string;
   style?: object;
 }
@@ -1819,6 +1900,8 @@ export interface WideNavigationRailProps {
   expanded?: boolean;
   header?: React.ReactNode;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -1839,6 +1922,8 @@ export interface AutocompleteProps {
   maxResults?: number;
   filter?: (query: string, options: AutocompleteOption[]) => AutocompleteOption[];
   emptyText?: string;
+  /** Spoken count of suggestions. Default "1 suggestion", "2 suggestions"; pass a translation. */
+  countText?: (count: number) => string;
   supporting?: string;
   error?: boolean;
   errorText?: string;
@@ -2049,7 +2134,18 @@ export interface SelectProps {
 export declare function Select(props: SelectProps): import('react').JSX.Element;
 
 // ---- ServiceSelect.d.ts
-export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string; }
+export interface Service { id: string; name: string; minutes: number; price?: number; priceFrom?: boolean; description?: string;
+  /** The row cannot be toggled. With `multiple`, a chosen one stays chosen; a single choice moves to the row picked instead. */
+  disabled?: boolean;
+  /** Why, shown under the row and spoken with it. */
+  disabledReason?: string;
+}
+/** Overrides for the built-in copy. Functions, because word order and plurals differ between languages. */
+export interface ServiceSelectLabels {
+  from?: (price: string) => string;
+  count?: (n: number) => string;
+  maxReached?: (max: number) => string;
+}
 export interface ServiceSelectProps {
   services: Service[];
   selected?: string[];
@@ -2059,6 +2155,12 @@ export interface ServiceSelectProps {
   currency?: string;
   locale?: string;
   showTotal?: boolean;
+  /** Default: Intl with the currency's own decimals, dropped only when every price is whole. */
+  formatPrice?: (amount: number) => string;
+  formatDuration?: (minutes: number) => string;
+  labels?: ServiceSelectLabels;
+  /** With `multiple`, rows that are not chosen are disabled once this many are. */
+  max?: number;
   style?: object;
 }
 /** Service picker with a running duration and price total. */
@@ -2193,7 +2295,13 @@ export interface TextFieldProps {
 export declare function TextField(props: TextFieldProps): import('react').JSX.Element;
 
 // ---- TimeSlotPicker.d.ts
-export interface TimeSlot { start: string; available?: boolean; }
+export interface TimeSlot {
+  start: string;
+  available?: boolean;
+  /** The choice is on its way to the server: a pulsing bar, announced as pending and busy, and pressing it does nothing. It wins over `available: false`. */
+  pending?: boolean;
+}
+export type DayPart = 'morning' | 'afternoon' | 'evening';
 export interface TimeSlotPickerProps {
   slots: TimeSlot[];
   selected?: string;
@@ -2201,17 +2309,24 @@ export interface TimeSlotPickerProps {
   /** IANA zone of the SHOP, not the device. */
   timeZone?: string;
   locale?: string;
-  /** `group` names the whole picker ("Start time"); `taken` is added to the name of a taken time. */
-  labels?: {group?: string; morning?: string; afternoon?: string; evening?: string; none?: string; taken?: string};
+  /** Drawn under that part of the day, after its times and outside the radio group's items. Return `null` for none. */
+  renderFooter?: (part: DayPart) => import('react').ReactNode;
+  /** When set, a taken time can be focused and pressed. */
+  onPressTaken?: (start: string) => void;
+  /** `follow` (default): arrows move and select. `manual`: arrows move focus; Space, Enter or a press selects. */
+  selectionMode?: 'follow' | 'manual';
+  /** `group` names the whole picker ("Start time"); `taken` and `pending` are added to the name of such a time, and
+   *  `takenAction` ("notify me") says what pressing a taken one does, with `onPressTaken`. */
+  labels?: {group?: string; morning?: string; afternoon?: string; evening?: string; none?: string; taken?: string; takenAction?: string; pending?: string};
   style?: object;
 }
-/** Start times grouped by part of day; taken slots stay visible and disabled. */
+/** Start times grouped by part of day; taken slots stay visible, disabled unless `onPressTaken` is set. */
 export declare function TimeSlotPicker(props: TimeSlotPickerProps): import('react').JSX.Element;
 
 // ---- WeekStrip.d.ts
-export interface WeekStripDay { date: string; availability?: 'open' | 'few' | 'full' | 'closed'; }
-export interface WeekStripProps { days: WeekStripDay[]; selected?: string; onSelect?: (date: string) => void; locale?: string; style?: object; }
-/** A horizontal strip of the next N days with an availability dot under each. */
+export interface WeekStripDay { date: string; availability?: 'open' | 'few' | 'full' | 'closed' | 'none' | 'unknown'; caption?: string; selectable?: boolean; }
+export interface WeekStripProps { days: WeekStripDay[]; selected?: string; onSelect?: (date: string) => void; locale?: string; labels?: Partial<Record<'few' | 'full' | 'closed' | 'none' | 'unknown', string | undefined>>; layout?: 'scroll' | 'fit'; accessibilityLabel?: string; style?: object; }
+/** A horizontal strip of the next N days with an availability mark under each. */
 export declare function WeekStrip(props: WeekStripProps): import('react').JSX.Element;
 
 // ---- ChamferPanel.d.ts
@@ -2310,6 +2425,7 @@ export interface VariableHeadingProps {
   trigger?: 'press' | 'scroll' | 'none';
   /** Drive the axes yourself. On native only `wght` is honoured. */
   axes?: {wght: number; wdth?: number; slnt?: number};
+  /** On web a `fontFamily` written here wins over Roboto Flex; the brand face on a `typescale` entry does not. A flattened or JSON copy of an entry counts as written. */
   style?: object;
 }
 
@@ -2389,6 +2505,8 @@ export interface NavigationBarProps {
   destinations?: NavDestination[];
   activeKey?: string;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -2403,6 +2521,8 @@ export interface NavigationDrawerProps {
   activeKey?: string;
   onChange?: (key: string) => void;
   headline?: string;
+  /** Names the navigation landmark. Defaults to the headline, else "Navigation". */
+  accessibilityLabel?: string;
   style?: object;
 }
 
@@ -2541,10 +2661,11 @@ export interface MdTheme {
   /** The resolved role map for the active brand and mode. */
   colors: MdColorScheme;
   shape: Record<string, number>;
-  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number}>;
+  typescale: Record<string, {fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number; fontFamily?: string}>;
   elevation: Record<string, object>;
   motion: {spring: Record<string, {damping: number; stiffness: number; mass: number}>; duration: Record<string, number>};
   state: Record<string, number>;
+  /** `brand` is the face of the display, headline and title large roles (their `typescale` entries carry it once you set your own); `plain` is running text. */
   typeface: {brand: string; plain: string; mono: string; variable: string};
   mode: 'light' | 'dark';
   themeSlug: string | null;
@@ -2864,6 +2985,8 @@ export interface NavigationSuiteProps {
   drawerWhenExpanded?: boolean;
   /** Drawer heading, when shown. */
   drawerHeadline?: string;
+  /** Names the navigation landmark in all three forms. Needed where the page has another navigation. */
+  accessibilityLabel?: string;
   /** Override the measured width, in dp. */
   width?: number;
   /** Override the measured height, in dp. */

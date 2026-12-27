@@ -75,7 +75,7 @@ export function GroupedMenu({open = true, groups: liveGroups, onSelectionChange,
   const l = {...DEFAULT_LABELS, ...labels};
   const {mounted, content: groups, motion, surfaceProps} = useMenuPresence(open, onDismiss, liveGroups);
   const flat = flattenGroups(groups);
-  const roving = useRovingFocus(flat.length, {orientation: 'vertical', isDisabled: (i) => !!flat[i]?.item.disabled});
+  const roving = useRovingFocus(flat.length, {orientation: 'vertical', active: flat.findIndex((f) => !f.item.disabled), isDisabled: (i) => !!flat[i]?.item.disabled});
   if (!mounted) return null;
 
   return (

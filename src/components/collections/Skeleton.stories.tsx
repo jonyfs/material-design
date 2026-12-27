@@ -27,19 +27,19 @@ const spyLoop = () => { spy = countAnimated(Animated, ['loop']); return spy.rest
 const bars = (canvas: HTMLElement) => Array.from(canvas.querySelectorAll<HTMLElement>('[aria-hidden="true"] > div'));
 const opacities = (canvas: HTMLElement) => bars(canvas).map((b) => getComputedStyle(b).opacity);
 
-/* The Motion toolbar global forces the shared `useReducedMotion` on; no pulse loop starts and the bars hold at a static 75%. */
+/* The Motion toolbar global forces the shared `useReducedMotion` on. The pulse is opacity only, so it keeps running: a still block reads as a stopped app. */
 export const ReducedMotion: Story = {
   globals: {motion: 'reduced'},
   beforeEach: spyLoop,
   play: async ({canvasElement}) => {
     await expect(bars(canvasElement).length).toBeGreaterThan(0);
     await wait(200);
-    await expect(spy.calls.loop).toBe(0);
-    for (const o of opacities(canvasElement)) await expect(Number(o)).toBeCloseTo(0.75, 2);
+    await expect(spy.calls.loop).toBeGreaterThan(0);
+    for (const o of opacities(canvasElement)) await expect(Number(o)).not.toBeCloseTo(0.75, 2);
   },
 };
 
-/* Control: under full motion the same bars start their pulse loop and are not parked at 75%. */
+/* The same bars pulse under full motion. */
 export const PulsesUnderFullMotion: Story = {
   globals: {motion: 'full'},
   beforeEach: spyLoop,

@@ -17,6 +17,8 @@ export type MotionValueOptions = {
    * style on the native driver throws. Fixed for the life of the value.
    */
   native?: boolean;
+  /** Where the value is at mount, to spring from there to `target`. Read once: a later change does nothing. */
+  from?: number;
 };
 
 /**
@@ -26,7 +28,7 @@ export type MotionValueOptions = {
  *     const scale = useMotionValue(pressed ? 0.9 : 1, {spring: motion.spring.expressiveFastSpatial, kind: 'spatial'});
  *     <Animated.View style={{transform: [{scale}]}} />
  *
- * - It starts at `target`: nothing animates on mount.
+ * - It starts at `target`, so nothing animates on mount, unless `from` says where to start.
  * - A new `target` mid-flight carries on from the current position, and on the JS driver from the current velocity.
  *   A new `spring` alone does not restart it; the next move uses it.
  * - Reduced motion: `spatial` jumps to the target, `effects` keep their spring. A component that both moves and
@@ -34,13 +36,13 @@ export type MotionValueOptions = {
  *
  * It moves only when `target` changes. A value a gesture drags is set by hand, so use `moveTo` for that.
  */
-export function useMotionValue(target: number, {spring, kind, native = false}: MotionValueOptions): Animated.Value {
+export function useMotionValue(target: number, {spring, kind, native = false, from = target}: MotionValueOptions): Animated.Value {
   const snap = snaps(kind, useReducedMotion());
-  const value = React.useRef(new Animated.Value(target)).current;
+  const value = React.useRef(new Animated.Value(from)).current;
   const latest = React.useRef(spring);
   latest.current = spring;
   /** Where the value is, or is heading. */
-  const goal = React.useRef<number | null>(target);
+  const goal = React.useRef<number | null>(from);
   React.useEffect(() => {
     if (goal.current === target && !snap) return;
     goal.current = target;

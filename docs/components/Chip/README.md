@@ -15,6 +15,20 @@ touch, so the close target and the chip body report separately.
 Wrap chips in `ChipSet` for the wrapping row with correct gaps; a bare row of chips will not wrap and
 overflows on a narrow screen.
 
+## Icon and elevation
+
+`icon` is a Material Symbols name or your own element. An element that sets no `color` or `size` gets
+the chip's tint and 18dp. A selected filter chip shows the check instead.
+
+```tsx
+<Chip label="Favourite" icon={<Icon name="star" filled />} />
+<Chip elevated label="Nearby" icon="near_me" />
+```
+
+`elevated` gives an assist, filter or suggestion chip a `surfaceContainerLow` container with a level 1
+shadow instead of the outline, for chips that sit over images or busy surfaces. M3 has no elevated
+input chip, so the prop does nothing there.
+
 ## Touch target
 
 The chip is drawn 32dp tall. Its pressable reaches 4dp above and below (40dp) by default, the most

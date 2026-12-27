@@ -19,3 +19,6 @@ settings, where comparing two groups is the point.
 dividers. Use `separated` on a plain background and `divided` inside a card that already has edges.
 
 String `content` is styled for you. Pass a node for anything richer.
+
+A panel the user opens fades in with a short downward movement. Panels open at mount, or opened through `open`
+without a press, appear at once. Reduced motion keeps only the fade. The height is not animated.

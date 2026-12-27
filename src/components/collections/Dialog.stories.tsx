@@ -4,7 +4,7 @@ import {Animated} from '../../rn';
 import {holdExit} from '../../testing/holdExit';
 import {expectModalKeyboard} from '../../testing/expectModalKeyboard';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {useTheme, ThemeContext, type Theme} from '../../theme/ThemeContext';
+import {useTheme, ThemeContext, FALLBACK_THEME, type Theme} from '../../theme/ThemeContext';
 import {withHardwareBack, pressHardwareBack} from '../../testing/hardwareBack';
 import {expectSurfaceFocusRing, surfaceRing} from '../../testing/expectSurfaceFocusRing';
 import {accessibilityEscape} from '../../testing/accessibilityEscape';
@@ -933,5 +933,20 @@ export const FullscreenLongTitleLargeText: Story = {
     await expect(body.bottom).toBeLessThanOrEqual(box.bottom + 1);
     await expect(body.height).toBeGreaterThanOrEqual(200);
     await expect(canvas.getByRole('button', {name: 'Save'}).getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+  },
+};
+
+const brandFaces = {...FALLBACK_THEME.typeface, brand: 'Acme Display', plain: 'Acme Sans'};
+
+/** A theme's own `typeface.brand` goes on the headline; the body keeps `typeface.plain` (#357). */
+export const BrandTypeface: Story = {
+  render: () => (
+    <ThemeContext.Provider value={{...FALLBACK_THEME, typeface: brandFaces} as Theme}>
+      <Demo headline="Discard draft?" initialOpen />
+    </ThemeContext.Provider>
+  ),
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByText('Discard draft?')).fontFamily).toContain('Acme Display');
+    await expect(getComputedStyle(canvas.getByText('Your unsaved changes will be lost.')).fontFamily).not.toContain('Acme Display');
   },
 };

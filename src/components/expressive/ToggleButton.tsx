@@ -35,6 +35,8 @@ export interface ToggleButtonProps {
   shape?: 'round' | 'square';
   disabled?: boolean;
   onChange?: (selected: boolean) => void;
+  /** Names the button to a ButtonGroup with a `selectionMode`, which then owns `selected`. */
+  value?: string;
   accessibilityLabel?: string;
   style?: object;
 }
@@ -47,12 +49,24 @@ const styles = StyleSheet.create({
 });
 
 export function ToggleButton({
-  children, icon, selected = false, variant = 'filled', size, shape = 'round', disabled = false,
-  onChange, accessibilityLabel, style,
+  children, icon, selected: ownSelected = false, variant = 'filled', size, shape = 'round', disabled = false,
+  onChange, value, accessibilityLabel, style,
 }: ToggleButtonProps) {
   const theme = useTheme();
   const {colors, elevation, state} = theme;
-  const groupSize = React.useContext(GroupItemContext)?.size;
+  const group = React.useContext(GroupItemContext);
+  const groupSize = group?.size;
+  /* A group with a selection counts the toggles that register, wherever they are drawn inside it. Two effects: a change
+     of `disabled` or `value` updates the entry where it is, and only unmounting takes it out. */
+  const id = React.useId();
+  const register = group?.register;
+  const item = group?.item;
+  React.useLayoutEffect(() => () => register?.(id, null), [register, id]);
+  React.useLayoutEffect(() => {
+    register?.(id, value === undefined || item === undefined ? null : {item, value, disabled});
+  }, [register, id, item, value, disabled]);
+  const choice = value === undefined ? undefined : group?.choose?.(id, value);
+  const selected = choice ? choice.checked : ownSelected;
   const s = BUTTON_SIZES[size ?? groupSize ?? 'm'] || BUTTON_SIZES.m;
   const {radius, corners, box: shapeBox, handlers} = useButtonShape({spec: s, shape, selected, disabled, style});
   /* xs 32dp and s 40dp are visual sizes: reach 48dp vertically, as Button does; horizontal reach would steal a neighbour in a row. */
@@ -114,11 +128,14 @@ export function ToggleButton({
 
   return (
     <Pressable
-      onPress={() => onChange?.(!selected)}
+      onPress={() => (choice ? choice.press() : onChange?.(!selected))}
       disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{selected, disabled}}
-      {...webProps(webAria({pressed: selected, disabled: disabled || undefined}))}
+      accessibilityRole={choice?.role ?? 'button'}
+      accessibilityState={choice ? {checked: selected, disabled} : {selected, disabled}}
+      {...webProps(webAria({pressed: choice ? undefined : selected, disabled: disabled || undefined}))}
+      /* A radio or checkbox takes aria-checked, never aria-pressed. react-native-web emits neither from the state. */
+      {...(choice ? {role: choice.role, 'aria-checked': selected} : null)}
+      {...(choice && !disabled ? choice.focusProps : null)}
       accessibilityLabel={accessibilityLabel}
       hitSlop={disabled ? undefined : slop}
       {...handlers}

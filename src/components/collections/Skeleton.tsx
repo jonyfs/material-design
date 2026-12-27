@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Animated, Easing, StyleSheet, useReducedMotion} from '../../rn';
+import {View, Animated, Easing, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 
 /**
@@ -11,8 +11,8 @@ import {useTheme} from '../../theme/ThemeContext';
  * of a reflow. So the primitives here are shaped like content — `text`, `circle`, `rect` — rather than
  * offered as a generic box.
  *
- * The pulse is opacity only, 0.5 ↔ 1 over 1.6s, and it STOPS under reduced motion: an indefinitely
- * looping animation is exactly what that preference exists to turn off. A shimmer sweep was the other
+ * The pulse is opacity only, 0.5 ↔ 1 over 1.6s, and it keeps running under reduced motion: it moves
+ * nothing, and a still block reads as a stopped app. A shimmer sweep was the other
  * option and was rejected because its gradient has to be tuned per surface colour, while an opacity pulse
  * over `surfaceContainerHighest` is correct in every palette and both modes.
  *
@@ -34,11 +34,9 @@ export interface SkeletonProps {
 /** `enabled: false` starts nothing: a Skeleton inside a SkeletonGroup renders the group's pulse, so its own
  *  loop would only burn a frame callback per bar. */
 function usePulse(enabled = true) {
-  const reduced = useReducedMotion();
   const v = React.useRef(new Animated.Value(1)).current;
   React.useEffect(() => {
     if (!enabled) return;
-    if (reduced) { v.setValue(0.75); return; }
     const ease = Easing.inOut(Easing.ease);
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(v, {toValue: 0.5, duration: 800, easing: ease, useNativeDriver: true}),
@@ -46,7 +44,7 @@ function usePulse(enabled = true) {
     ]));
     loop.start();
     return () => loop.stop();
-  }, [reduced, enabled]);
+  }, [enabled]);
   return v;
 }
 

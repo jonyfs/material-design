@@ -28,6 +28,16 @@ export function swipeDrag(dx: number, open: boolean, reveal: number, rtl: boolea
   return at + (rtl ? stretch : -stretch);
 }
 
+/** The unstretched drag from the closed edge that puts the row at `x`: `swipeDrag` undone. */
+function dragAt(x: number, reveal: number, rtl: boolean): number {
+  const past = Math.abs(x) - reveal;
+  if (past <= 0) return x;
+  // No finger pulls this far (actions removed while open, or a deep overshoot): count from the actions' edge.
+  if (past >= STRETCH) return rtl ? reveal : -reveal;
+  const over = (past * STRETCH) / (GIVE * (STRETCH - past));
+  return rtl ? reveal + over : -(reveal + over);
+}
+
 /** Release speed, in px/ms, from which a gesture is a flick and its direction decides, not its distance. */
 const FLICK = 0.11;
 
@@ -64,28 +74,41 @@ export interface SwipeResponderOptions {
   reveal: number;
   rtl: boolean;
   setValue: (x: number) => void;
+  /** Stops a running spring and reports where the row is. The native driver answers later. */
+  stop: (at: (x: number) => void) => void;
   /** `velocity` is the release speed in px/s, for the spring. */
   snap: (to: number, velocity: number) => void;
 }
 
 /**
  * The PanResponder config for a row. A claimed horizontal swipe is kept (a parent ScrollView asking for it
- * mid-swipe is refused), and if the system takes it anyway the row settles by distance, since the user did not let go,
+ * mid-swipe is refused), a row caught while it still moves is dragged from where it is, and if the system takes it anyway the row settles by distance, since the user did not let go,
  * so it is never left at a partial offset with `open` out of sync.
  */
-export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeResponderOptions) {
+export function swipeResponder({open, reveal, rtl, setValue, stop, snap}: SwipeResponderOptions) {
   let movedAt: number | undefined;
+  /* Where the drag counts from, as a drag from the closed edge: the resting position, unless the row was caught. */
+  const rest = swipeOffset(0, open, reveal, rtl);
+  let from = rest;
+  let pending = false;
   const settle = (g: Gesture, vx: number) => {
-    const to = swipeSettle(g.dx, open, reveal, rtl, vx);
+    const dx = from + g.dx;
+    const to = swipeSettle(dx, false, reveal, rtl, vx);
     // A spring from the closed edge to the closed edge is not held by `overshootClamping`, so it must have no speed.
-    const atWall = to === 0 && swipeDrag(g.dx, open, reveal, rtl) === 0;
+    const atWall = to === 0 && swipeDrag(dx, false, reveal, rtl) === 0;
     snap(to, atWall ? 0 : springVelocity(vx));
   };
   return {
     onMoveShouldSetPanResponder: (_: unknown, g: Gesture) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy ?? 0),
+    onPanResponderGrant: () => {
+      from = rest;
+      pending = true;
+      /* The answer moves nothing by itself: one that came after the release would cut the settle spring. */
+      stop((x) => { from = dragAt(x, reveal, rtl); pending = false; });
+    },
     onPanResponderMove: (e: TouchEventLike, g: Gesture) => {
       movedAt = timeOf(e);
-      setValue(swipeDrag(g.dx, open, reveal, rtl));
+      if (!pending) setValue(swipeDrag(from + g.dx, false, reveal, rtl));
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderRelease: (e: TouchEventLike, g: Gesture) => {
@@ -94,5 +117,21 @@ export function swipeResponder({open, reveal, rtl, setValue, snap}: SwipeRespond
       settle(g, rested ? 0 : g.vx ?? 0);
     },
     onPanResponderTerminate: (_: unknown, g: Gesture) => settle(g, 0),
+  };
+}
+
+/* What a revealed action stacks: a 22dp icon, a 4dp gap and the label, inside the 3dp keyboard ring (inset, since
+   the row clips). */
+const ICON_AND_GAP = 22 + 4;
+const ACTION_CHROME = ICON_AND_GAP + 2 * 3;
+
+/** The row height that holds an action, and how many label lines fit a row of `height` (0: not measured yet). */
+export function actionFit(height: number, lineHeight: number, fontScale: number) {
+  const line = lineHeight * fontScale;
+  /* Two label lines fit with 1dp clipped at each end, which is empty icon box and line space: 56dp at 100% text. The
+     ring is not counted here, so under 64dp it can touch the label. */
+  return {
+    minHeight: Math.max(48, Math.ceil(ACTION_CHROME + line)),
+    lines: height > 0 && height < ICON_AND_GAP + 2 * line - 2 ? 1 : 2,
   };
 }

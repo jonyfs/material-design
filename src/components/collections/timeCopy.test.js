@@ -63,3 +63,14 @@ test('elapsed clock with a fixed clock: m:ss counting up, floored, never negativ
   assert.equal(elapsedClock(since + 3_600_000, since), '60:00');
   assert.equal(elapsedClock(since - 5000, since), '0:00');
 });
+
+import {countdownLabels} from './timeCopy.ts';
+
+test('countdownLabels keeps the English default for each label that is not given', () => {
+  const L = countdownLabels({timeLeft: 'Restant', elapsed: undefined});
+  assert.equal(L.timeLeft, 'Restant');
+  assert.equal(L.timeUp, 'Time is up');
+  assert.equal(L.elapsed(1), '1 minute elapsed');
+  assert.equal(L.elapsed(5), '5 minutes elapsed');
+  assert.equal(countdownLabels().timeLeft, 'Time left');
+});

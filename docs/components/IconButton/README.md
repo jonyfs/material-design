@@ -15,3 +15,5 @@ close the gap without changing layout, and the vertical reach grows with the sys
 
 Only for actions whose icon is unambiguous. If it needs a tooltip to be understood, it needs a label,
 which means it is a Button.
+
+`size` takes a size name, `xs` to `xl` (Button's 32, 40, 56, 96 and 136dp containers with the M3 icon button icons of 20, 24, 24, 32 and 40dp), or any number of dp. The default is 40, the same as `s`. The touch target is at least 48dp at every size.

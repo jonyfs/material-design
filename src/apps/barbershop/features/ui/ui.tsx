@@ -104,6 +104,8 @@ export function Tonal({children, level = 'surfaceContainerLow', pad = 16, style}
 
 /** Generated artwork of a hero. Only shapes, gradients and lines: no photo, no external file. */
 function HeroArt({kind, w, h}: {kind: HeroKind; w: number; h: number}) {
+  /* Per instance: `url(#id)` takes the first element with that id on the page. */
+  const fade = 'fade' + React.useId().replace(/[^\w-]/g, '');
   const {colors} = useTheme();
   const id = useIdentity();
   const [a, b, c, d, e] = id.shapes;
@@ -127,8 +129,8 @@ function HeroArt({kind, w, h}: {kind: HeroKind; w: number; h: number}) {
     return (
       <>
         <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="none">
-          <Defs><LinearGradient id="fade" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={colors.primaryContainer} /><Stop offset="1" stopColor={colors.tertiaryContainer} /></LinearGradient></Defs>
-          <Rect width="400" height="220" fill="url(#fade)" />
+          <Defs><LinearGradient id={fade} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={colors.primaryContainer} /><Stop offset="1" stopColor={colors.tertiaryContainer} /></LinearGradient></Defs>
+          <Rect width="400" height="220" fill={`url(#${fade})`} />
         </Svg>
         {shape(b, 120, colors.tertiary, {end: -24, top: -20}, 0.22)}
         {shape(a, 76, colors.primary, {end: 70, bottom: -18}, 0.2)}

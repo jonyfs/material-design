@@ -3,8 +3,8 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
 import {Text, View, type TextStyle} from '../rn';
 import {useTheme} from './ThemeContext';
-import {FoundationPage, FoundationSection, TokenCaption} from './FoundationLayout';
-import {isolate, tokenLabel} from './foundations.js';
+import {FoundationPage, FoundationSection, TokenCaption} from '../foundations/FoundationLayout';
+import {isolate, tokenLabel} from '../foundations/foundations.js';
 
 const EMPHASIZED = /Emphasized$/;
 

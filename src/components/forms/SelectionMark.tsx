@@ -13,11 +13,9 @@ interface MarkProps {
 
 function Mark({appear, children, style}: MarkProps & {appear: boolean}) {
   const {motion} = useTheme();
-  /* `useMotionValue` never animates on mount, so an appearing mark mounts at its start and moves right after. */
-  const [shown, setShown] = React.useState(!appear);
-  React.useEffect(() => setShown(true), []);
-  const scale = useMotionValue(shown ? 1 : FROM, {spring: motion.spring.standardFastSpatial, kind: 'spatial', native: true});
-  const opacity = useMotionValue(shown ? 1 : 0, {spring: motion.spring.standardFastEffects, kind: 'effects', native: true});
+  /* `from` is read at mount: an appearing mark starts small and clear there and springs to rest. */
+  const scale = useMotionValue(1, {spring: motion.spring.standardFastSpatial, kind: 'spatial', native: true, from: appear ? FROM : 1});
+  const opacity = useMotionValue(1, {spring: motion.spring.standardFastEffects, kind: 'effects', native: true, from: appear ? 0 : 1});
   return <Animated.View testID="selection-mark" style={[style, {opacity, transform: [{scale}]}]}>{children}</Animated.View>;
 }
 

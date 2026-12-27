@@ -35,7 +35,7 @@ export function MenuScreen() {
       <Txt t="labelSmall" c="onSurfaceVariant">Demo data: invented dishes and prices.</Txt>
       <Select label="Add to order" value={target ? target.id : ''} placeholder={open.length ? 'Choose an order' : 'No open orders'}
         options={open.map((o) => ({label: `${tableOf(o.tableId).name} (${countLabel(o.lines.reduce((a, l) => a + l.qty, 0), 'item')})`, value: o.id}))} onChange={(v) => set({menuOrder: v})} />
-      <ExpressiveNavBar activeKey={s.menuCat} onChange={(k) => set({menuCat: k})} destinations={CATS.map((c) => ({key: c, label: c, icon: <Icon name={CAT_ICON[c]} />}))} />
+      <ExpressiveNavBar accessibilityLabel="Menu categories" activeKey={s.menuCat} onChange={(k) => set({menuCat: k})} destinations={CATS.map((c) => ({key: c, label: c, icon: <Icon name={CAT_ICON[c]} />}))} />
       {items.map((m) => {
         const off = !!s.off[m.id];
         const inOrder = target?.lines.find((l) => l.itemId === m.id)?.qty ?? 0;

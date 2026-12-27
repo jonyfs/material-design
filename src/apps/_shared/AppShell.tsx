@@ -356,7 +356,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
               </View>
             ) : null}
             {lay.nav === 'rail' ? (
-              <WideNavigationRail items={destinations} activeKey={state.section} onChange={api.select} header={fabButton ?? undefined} style={{alignSelf: 'stretch', width: 96}} />
+              <WideNavigationRail accessibilityLabel={name} items={destinations} activeKey={state.section} onChange={api.select} header={fabButton ?? undefined} style={{alignSelf: 'stretch', width: 96}} />
             ) : null}
             <View style={[styles.flex, {backgroundColor: colors.surface}]}>
               {topBar}
@@ -368,7 +368,7 @@ export function AppShell({name, sections, screens = {}, initialState = {}, width
           </View>
           {lay.nav === 'bar' ? (
             <View style={webStyle(safeBottom)}>
-              <NavigationBar destinations={destinations} activeKey={state.section} onChange={api.select} />
+              <NavigationBar accessibilityLabel={name} destinations={destinations} activeKey={state.section} onChange={api.select} />
             </View>
           ) : null}
         </View>

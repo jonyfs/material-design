@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Pressable, Animated, PanResponder, StyleSheet, I18nManager, Platform, useReducedMotion} from '../../rn';
+import {View, Text, Pressable, Animated, PanResponder, StyleSheet, I18nManager, Platform, useReducedMotion, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
@@ -7,7 +7,7 @@ import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
 import {moveTo} from '../../reducedMotion';
 import {toRNSpring} from '../../theme/spring.js';
-import {swipeResponder} from './swipeCore';
+import {actionFit, swipeResponder} from './swipeCore';
 
 /**
  * A list row that reveals actions when swiped — archive, cancel, mark as done.
@@ -18,8 +18,11 @@ import {swipeResponder} from './swipeCore';
  * "More" button when `showMore` is set. The swipe is an accelerator, not the interface.
  *
  * Let go, the row settles by the flick's direction, or by distance when the finger was slow, on the theme's spring
- * from the finger's speed. Dragged past the actions it stretches a little. Under reduced motion it still follows
+ * from the finger's speed. Caught on the way, it is dragged from where it is. Dragged past the actions it stretches a little. Under reduced motion it still follows
  * the finger and settles at once.
+ *
+ * The row is at least 48dp tall, an action's touch target, and in rows too short for two label lines (under 56dp at
+ * the default text size) the visible label keeps to one.
  *
  * A `destructive` action needs a second step: the first full swipe reveals it in the error colour, a tap
  * confirms. Swipe-to-delete with no confirmation is how users lose things by scrolling.
@@ -46,6 +49,9 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
   const x = React.useRef(new Animated.Value(0)).current;
   const [open, setOpen] = React.useState(false);
   const reveal = actions.length * W;
+  const {fontScale} = useWindowDimensions();
+  const [height, setHeight] = React.useState(0);
+  const fit = actionFit(height, typescale.labelSmall.lineHeight, fontScale);
   const snap = (to: number, velocity = 0) => {
     moveTo(x, to, reduced, () => Animated.spring(x, {
       toValue: to, velocity, ...toRNSpring(spring), useNativeDriver: Platform.OS !== 'web',
@@ -54,15 +60,25 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
     setOpen(to !== 0);
   };
   const pan = React.useMemo(() => PanResponder.create(
-    swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), snap}),
+    swipeResponder({open, reveal, rtl, setValue: (v) => x.setValue(v), stop: (at) => x.stopAnimation(at), snap}),
   ), [open, reveal, rtl, reduced, spring]);
-  const run = (a: SwipeAction) => { snap(0); a.onPress?.(); };
+  const underRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const moreRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const run = (a: SwipeAction) => {
+    snap(0);
+    a.onPress?.();
+    /* The row is closing over the action that has focus. Unless `onPress` moved it, focus goes to the More button. */
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const under = underRef.current as unknown as HTMLElement | null;
+    if (!under?.contains(document.activeElement)) return;
+    (moreRef.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role="button"]')?.focus({preventScroll: true});
+  };
   return (
     <View
       accessibilityActions={actions.map((a) => ({name: a.key, label: a.label}))}
       onAccessibilityAction={(e) => { const a = actions.find((x) => x.key === e.nativeEvent.actionName); if (a) a.onPress?.(); }}
-      style={[styles.root, style]}>
-      <View style={styles.under}>
+      style={[styles.root, {minHeight: fit.minHeight}, style]}>
+      <View ref={underRef} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={styles.under}>
         {actions.map((a) => (
           <Pressable key={a.key} onPress={() => run(a)} accessibilityRole="button" accessibilityLabel={a.label}
             tabIndex={open ? 0 : -1} accessibilityElementsHidden={!open}
@@ -70,7 +86,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
             {({pressed, hovered, focused}: PressState) => (<>
               <StateLayer color={a.destructive ? colors.onError : colors.onSecondaryContainer} pressed={pressed} hovered={hovered} focused={focused} />
               <Icon name={a.icon} size={22} color={a.destructive ? colors.onError : colors.onSecondaryContainer} />
-              <Text numberOfLines={2} style={[typescale.labelSmall, {textAlign: 'center', paddingHorizontal: 4, color: a.destructive ? colors.onError : colors.onSecondaryContainer}]}>{a.label}</Text>
+              <Text numberOfLines={fit.lines} style={[typescale.labelSmall, {textAlign: 'center', paddingHorizontal: 4, color: a.destructive ? colors.onError : colors.onSecondaryContainer}]}>{a.label}</Text>
             </>)}
           </Pressable>
         ))}
@@ -78,7 +94,9 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
       <Animated.View {...pan.panHandlers} style={[styles.front, {backgroundColor: colors.surface, transform: [{translateX: x}]}]}>
         <View style={styles.content}>{children}</View>
         {showMore ? (
-          <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+          <View ref={moreRef}>
+            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+          </View>
         ) : null}
       </Animated.View>
     </View>
@@ -89,6 +107,6 @@ const styles = StyleSheet.create({
   root: {overflow: 'hidden'},
   under: {position: 'absolute', top: 0, bottom: 0, end: 0, flexDirection: 'row'},
   action: {width: W, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4},
-  front: {flexDirection: 'row', alignItems: 'center'},
+  front: {flexGrow: 1, flexDirection: 'row', alignItems: 'center'},
   content: {flex: 1, minWidth: 0},
 });

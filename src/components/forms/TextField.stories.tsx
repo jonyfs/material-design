@@ -14,6 +14,8 @@ import {holdSprings} from '../../testing/holdSprings';
 import {rtlDirAndFlag, rtlDirOnly} from '../../testing/rtlFrames';
 import {expectHitTarget} from '../../testing/expectHitTarget';
 import {expectStateLayers} from '../../testing/expectStateLayer';
+import {useReducedMotion} from '../../rn';
+import {hydrate, mount} from '../../testing/hydrate';
 
 const meta = {
   title: 'Forms/TextField',
@@ -540,6 +542,45 @@ export const NotchFitsLabel: Story = {
         const at = rtl === (page === 'rtl') ? (icon ? -36 : 0) : 4;
         await expect(Math.abs(inset(`${name}, up`, rtl) - at), 'the floating label keeps its side').toBeLessThanOrEqual(0.6);
       });
+    }
+  },
+};
+
+/** Reduced motion draws the label twice (#407); a server cannot know the preference, so hydration must not mismatch. */
+export const HydratesUnderReducedMotion: Story = {
+  tags: ['!autodocs'],
+  play: async () => {
+    const field = <TextField label="Full name" />;
+    const copies = (el: Element) => (el.textContent ?? '').split('Full name').length - 1;
+    for (const reduced of [false, true]) {
+      const page = await hydrate(field, reduced);
+      try {
+        await waitFor(() => expect(copies(page.container)).toBe(reduced ? 2 : 1));
+        await expect(page.errors).toEqual([]);
+      } finally {
+        page.unmount();
+      }
+    }
+  },
+};
+
+/** A client-only mount knows the preference from its first render, and follows it live. */
+export const ReducedMotionOnClientMount: Story = {
+  tags: ['!autodocs'],
+  play: async () => {
+    const seen: boolean[] = [];
+    const Probe = () => {
+      seen.push(useReducedMotion());
+      return null;
+    };
+    const page = mount(<Probe />, true);
+    try {
+      await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+      await expect(seen).not.toContain(false);
+      page.media.set(false);
+      await waitFor(() => expect(seen.at(-1)).toBe(false));
+    } finally {
+      page.unmount();
     }
   },
 };

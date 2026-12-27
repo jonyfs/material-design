@@ -71,3 +71,56 @@ test('moveTo starts the animation when motion is allowed', async () => {
   assert.equal(started, 1);
   assert.equal(value, 0);
 });
+
+/* Off the web there is no media query: the store caches AccessibilityInfo's asynchronous answer. */
+function fakeInfo(answer) {
+  const listeners = new Set();
+  return {
+    info: {
+      isReduceMotionEnabled: () => answer,
+      addEventListener: (_e, f) => { listeners.add(f); return {remove: () => listeners.delete(f)}; },
+    },
+    emit: (v) => listeners.forEach((f) => f(v)),
+    listeners,
+  };
+}
+const nativeStore = async (info, forced = () => undefined) => {
+  const {createReducedStore} = await import('./reducedMotion.ts');
+  return createReducedStore(() => ({}), forced, () => info);
+};
+
+test('native: false until AccessibilityInfo answers, then cached for later first renders', async () => {
+  const {info, listeners} = fakeInfo(Promise.resolve(true));
+  const store = await nativeStore(info);
+  assert.equal(store.getSnapshot(), false);
+  let told = 0;
+  const off = store.subscribe(() => { told++; });
+  await null;
+  assert.equal(store.getSnapshot(), true);
+  assert.equal(told, 1);
+  off();
+  assert.equal(listeners.size, 0);
+  assert.equal(store.getSnapshot(), true);
+});
+
+test('native: a change event beats an answer that arrives after it', async () => {
+  let answer;
+  const {info, emit} = fakeInfo(new Promise((r) => { answer = r; }));
+  const store = await nativeStore(info);
+  store.subscribe(() => {});
+  emit(true);
+  answer(false);
+  await null;
+  assert.equal(store.getSnapshot(), true);
+});
+
+test('native: the forced global wins over the device, and a rejected query is swallowed', async () => {
+  const {info} = fakeInfo(Promise.reject(new Error('no module')));
+  let forced = true;
+  const store = await nativeStore(info, () => forced);
+  store.subscribe(() => {});
+  await null;
+  assert.equal(store.getSnapshot(), true);
+  forced = undefined;
+  assert.equal(store.getSnapshot(), false);
+});

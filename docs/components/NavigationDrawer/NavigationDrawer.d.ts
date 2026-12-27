@@ -5,6 +5,8 @@ export interface NavigationDrawerProps {
   activeKey?: string;
   onChange?: (key: string) => void;
   headline?: string;
+  /** Names the navigation landmark. Defaults to the headline, else "Navigation". */
+  accessibilityLabel?: string;
   style?: object;
 }
 

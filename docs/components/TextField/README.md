@@ -17,3 +17,7 @@ phone, which is the whole reason to set them.
 Error state needs both `error` and `errorText` — the boolean recolours, the text explains. One
 without the other is half a message. An error that appears while the field is on screen is announced
 (live region on Android and the web, spoken on iOS); one that is there from the start is not.
+
+On Android and the web, `supporting` sits in the same polite live region, so every change to it is
+announced. Text that you update on each keystroke (`12 characters left`) is read each time. For a
+character count use `maxLength`: its counter is outside the live region.

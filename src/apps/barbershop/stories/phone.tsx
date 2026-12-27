@@ -1,7 +1,7 @@
 /* Phone story objects of the Barber Suite (story IDs stay under the title Apps/Barber Suite in BarberSuite.stories.tsx). */
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import type {Args} from './support';
-import {SLOW, weekStripGap, ready, skin, ownerArgs, bookToReview, barberReady, barberArgs, barberTabArgs, screenReady, expectVisible, frontArgs, frontSmoke} from './support';
+import {SLOW, ready, skin, ownerArgs, bookToReview, barberReady, barberArgs, barberTabArgs, screenReady, expectVisible, frontArgs, frontSmoke} from './support';
 import type {StoryObj} from '@storybook/react-native-web-vite';
 
 type Story = StoryObj<Args>;
@@ -27,7 +27,7 @@ export const StudioNine: Story = {args: {tenant: 'studio-nine', device: 'phone'}
 export const Loading: Story = {args: {device: 'phone', viewState: 'loading'}};
 
 export const NewClient: Story = {
-  parameters: weekStripGap, args: {device: 'phone', viewState: 'empty'}};
+  args: {device: 'phone', viewState: 'empty'}};
 
 export const ErrorState: Story = {args: {device: 'phone', viewState: 'error'}};
 
@@ -54,7 +54,6 @@ export const PersonaSwitch: Story = {
 
 /** Tenant switch: colour variable and corner radius really change, the curtain lifts, the new shop is on screen. */
 export const TenantSwitch: Story = {
-  parameters: weekStripGap,
   args: {device: 'phone'},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
@@ -116,7 +115,6 @@ export const BookingHappyPath: Story = {
 
 /** Slot conflict: a rival takes the time first, the wizard says so, and the client joins the waitlist, then accepts an offer. */
 export const SlotConflictThenWaitlist: Story = {
-  parameters: weekStripGap,
   args: {device: 'phone', contested: true},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
@@ -135,11 +133,10 @@ export const SlotConflictThenWaitlist: Story = {
 
 /** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
 export const LiveChair: Story = {
-  parameters: weekStripGap, args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
+  args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
 
 /** An offer for a time that another client takes before the answer: accepting must not book it, and the sheet says so. */
 export const OfferTakenBeforeAccept: Story = {
-  parameters: weekStripGap,
   args: {device: 'phone', contested: true},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
@@ -162,7 +159,6 @@ export const OfferTakenBeforeAccept: Story = {
 
 /** After a taken offer the client asks for the next free time: a new offer for a later time opens and can be booked. */
 export const OfferNextFreeTime: Story = {
-  parameters: weekStripGap,
   args: {device: 'phone', contested: true},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
@@ -185,7 +181,6 @@ export const OfferNextFreeTime: Story = {
 
 /** A regression guard (it passes on the head before the guard: the first press re-renders at once and removes the button). The gate itself is unit-tested in `ui-core.test.js`, including a throw. Pressing Confirm twice books once. */
 export const DoubleConfirmBooksOnce: Story = {
-  parameters: weekStripGap,
   args: {device: 'phone'},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);

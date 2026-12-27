@@ -1,6 +1,7 @@
 import React from 'react';
 import {Text, Animated, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import {headingStyles} from '../../theme/typeface.js';
 
 /**
  * A display heading whose weight responds to interaction or to scroll position.
@@ -27,6 +28,7 @@ export interface VariableHeadingProps {
   trigger?: 'press' | 'scroll' | 'none';
   /** Drive the axes yourself. On native only `wght` is honoured. */
   axes?: {wght: number; wdth?: number; slnt?: number};
+  /** On web a `fontFamily` written here wins over Roboto Flex; the brand face on a `typescale` entry does not. A flattened or JSON copy of an entry counts as written. */
   style?: object;
 }
 
@@ -43,7 +45,8 @@ const styles = StyleSheet.create({
 });
 
 export function VariableHeading({children, trigger = 'press', axes, style}: VariableHeadingProps) {
-  const {colors, typescale} = useTheme();
+  const theme = useTheme();
+  const {colors, typescale} = theme;
   const web = Platform.OS === 'web';
   /* Reduced motion keeps the axis change but drops the 350 ms morph, as native already snaps. */
   const reduced = useReducedMotion();
@@ -94,7 +97,13 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
       onPointerLeave={trigger === 'press' && web ? () => setActive(false) : undefined}
       onPressIn={trigger === 'press' && !web ? () => setActive(true) : undefined}
       onPressOut={trigger === 'press' && !web ? () => setActive(false) : undefined}
-      style={[styles.heading, {color: colors.onSurface}, axisStyle, style]}>
+      style={headingStyles({
+        theme,
+        web,
+        base: [styles.heading, {color: colors.onSurface}],
+        axisStyle,
+        style,
+      })}>
       {children}
     </Text>
   );

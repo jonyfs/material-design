@@ -3,6 +3,13 @@ export interface ButtonGroupProps {
   connected?: boolean;
   /** For every Button and ToggleButton in the group that names no `size` of its own. */
   size?: 'xs' | 's' | 'm' | 'l' | 'xl';
+  /** Makes the ToggleButtons with a `value` one choice: one of them (`single`) or any number (`multiple`). */
+  selectionMode?: 'single' | 'multiple';
+  /** The `value`s that are on. */
+  selected?: string[];
+  onChange?: (selected: string[]) => void;
+  /** Accessible name of the group, read when `selectionMode` is set. */
+  accessibilityLabel?: string;
   children?: React.ReactNode;
   style?: object;
 }

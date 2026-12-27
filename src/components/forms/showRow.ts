@@ -14,8 +14,10 @@ export function showRow(scroller: Scroller | null, row: Row | null) {
   const box: unknown = scroller.getScrollableNode?.();
   if (typeof HTMLElement !== 'undefined' && box instanceof HTMLElement) {
     const [r, b] = [(row as unknown as HTMLElement).getBoundingClientRect(), box.getBoundingClientRect()];
-    const above = r.top - b.top;
-    const below = r.bottom - b.bottom;
+    /* Under a CSS `scale` or `zoom` the rects are in screen pixels and `scrollTop` is in the list's own. */
+    const ratio = box.offsetHeight && b.height ? b.height / box.offsetHeight : 1;
+    const above = (r.top - b.top) / ratio;
+    const below = (r.bottom - b.bottom) / ratio;
     if (above < 0) box.scrollTop += above;
     else if (below > 0) box.scrollTop += Math.min(below, above); // a row taller than the list shows from its top
     return;

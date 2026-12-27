@@ -6,6 +6,8 @@ export interface WideNavigationRailProps {
   expanded?: boolean;
   header?: React.ReactNode;
   onChange?: (key: string) => void;
+  /** Names the navigation landmark. Needed when a screen has more than one. */
+  accessibilityLabel?: string;
   style?: object;
 }
 

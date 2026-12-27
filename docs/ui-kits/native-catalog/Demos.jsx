@@ -76,6 +76,7 @@ const GROUPS = [
       {key: 'fittedtext', label: 'Fitted text', supporting: 'Steps down the type scale'},
       {key: 'spokentext', label: 'Spoken text', supporting: 'Shown differs from announced'},
       {key: 'statuspill', label: 'Status pill', supporting: 'Tone and optional icon'},
+      {key: 'daytape', label: 'Day tape', supporting: 'One working day to scale'},
     ],
   },
   {
@@ -354,6 +355,7 @@ function Demo({id}) {
     case 'fittedtext':
     case 'spokentext':
     case 'statuspill':
+    case 'daytape':
       return <NotInBundle id={id} />;
     default:
       return null;
@@ -367,6 +369,7 @@ const BUNDLE_NAMES = {
   verticalslider: 'VerticalSlider', groupedmenu: 'GroupedMenu', verticaltoolbar: 'VerticalFloatingToolbar',
   draghandle: 'VerticalDragHandle', navsuite: 'NavigationSuite',
   snackbarhost: 'SnackbarHost',
+  daytape: 'DayTape',
   loadingstate: 'LoadingState',
   copyabletext: 'CopyableText',
   highlightcard: 'HighlightCard',

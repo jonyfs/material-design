@@ -4,7 +4,7 @@ import {View, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
-import {withAlpha} from '../forms/TextField';
+import {metrics, withAlpha} from '../forms/TextField';
 import type {PressState} from '../pressState';
 import {StateLayer} from '../StateLayer';
 import {TouchTarget, useSlop} from '../TouchTarget';
@@ -34,7 +34,8 @@ const styles = StyleSheet.create({
   bar: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingStart: 16, paddingEnd: 8, borderRadius: 9999, position: 'relative'},
   fill: {position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 9999},
   ring: {position: 'absolute', top: -5, bottom: -5, left: -5, right: -5, borderRadius: 9999, borderWidth: 3},
-  input: {flex: 1, fontSize: 16, lineHeight: 24, alignSelf: 'stretch'},
+  /* Text sizes come from the theme's `bodyLarge` in the component. */
+  input: {flex: 1, alignSelf: 'stretch'},
   clear: {width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center'},
   slot: {flexDirection: 'row', alignItems: 'center'},
 });
@@ -63,7 +64,7 @@ function Slot({disabled, children}: {disabled: boolean; children: React.ReactNod
    layer, and a clear button appears once there is something to clear. Enter shows the keyboard's
    search key. */
 export function SearchBar({value = '', placeholder = 'Search', leading, trailing, onChangeText, onSubmit, clearLabel = 'Clear search', accessibilityLabel, disabled = false, autoFocus, style}: SearchBarProps) {
-  const {colors, elevation} = useTheme();
+  const {colors, elevation, typescale} = useTheme();
   const [focused, setFocused] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
   const ref = React.useRef<any>(null);
@@ -97,7 +98,7 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityLabel={accessibilityLabel ?? placeholder}
-        style={[styles.input, {color: disabled ? dim : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
+        style={[styles.input, metrics(typescale.bodyLarge), {color: disabled ? dim : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
       />
       {value && onChangeText && !disabled ? (
         <Pressable

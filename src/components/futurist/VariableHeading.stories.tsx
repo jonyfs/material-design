@@ -1,7 +1,9 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
+import {Platform} from '../../rn';
 import {expect, within} from 'storybook/test';
+import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {VariableHeading} from './VariableHeading';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
@@ -69,5 +71,66 @@ export const ReducedMotion: Story = {
     const heading = await within(canvasElement).findByRole('heading', {name: 'Signal and noise'});
     const s = getComputedStyle(heading);
     await expect(s.transitionDuration.split(',').every((d) => parseFloat(d) === 0), `transition ${s.transition}`).toBe(true);
+  },
+};
+
+function BrandedHeading(props: React.ComponentProps<typeof VariableHeading>) {
+  return <VariableHeading {...props} style={useTheme().typescale.headlineMedium as object} />;
+}
+
+/** A theme's own `typeface.brand` does not take over a heading styled with a type role: the axes need Roboto Flex. */
+export const BrandTypeface: Story = {
+  argTypes: {trigger: {control: false}, axes: {control: false}},
+  render: function Render(args) {
+    const base = useTheme();
+    return (
+      <ThemeContext.Provider value={{...base, typeface: {...base.typeface, brand: 'Acme Display'}} as Theme}>
+        <BrandedHeading {...args} />
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByRole('heading')).fontFamily).toContain('Roboto Flex');
+  },
+};
+
+/** A theme with its own brand face around `children`. */
+function WithBrand({children}: {children: React.ReactNode}) {
+  const base = useTheme();
+  return (
+    <ThemeContext.Provider value={{...base, typeface: {...base.typeface, brand: 'Acme Display'}} as Theme}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+/** The brand name written by hand on `style` is the caller's own choice, so it wins over Roboto Flex. */
+export const OwnFamilyNamedAsBrand: Story = {
+  args: {style: {fontFamily: 'Acme Display'}},
+  argTypes: {trigger: {control: false}, axes: {control: false}},
+  render: (args) => <WithBrand><VariableHeading {...args} /></WithBrand>,
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByRole('heading')).fontFamily).toBe('"Acme Display"');
+  },
+};
+
+/**
+ * The device branch, run on the web by renaming the platform: the heading draws in the brand face at a snapped
+ * weight. Not a device test. Kept off the docs page, where the renamed platform would reach the other stories.
+ */
+export const NativeBranch: Story = {
+  tags: ['!autodocs'],
+  args: {trigger: 'none', axes: {wght: 690}},
+  parameters: {controls: {disable: true}},
+  beforeEach: () => {
+    const {OS} = Platform;
+    Platform.OS = 'ios' as typeof OS;
+    return () => { Platform.OS = OS; };
+  },
+  render: (args) => <WithBrand><VariableHeading {...args} /></WithBrand>,
+  play: async ({canvas}) => {
+    const s = getComputedStyle(await canvas.findByRole('heading'));
+    await expect(s.fontFamily).toBe('"Acme Display"');
+    await expect(s.fontWeight).toBe('700');
   },
 };

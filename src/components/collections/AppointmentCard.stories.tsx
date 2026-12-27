@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, fn, waitFor} from 'storybook/test';
+import {View} from '../../rn';
+import {expect, fn, waitFor, within} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {Icon} from '../core/Icon';
 import {IconButton} from '../buttons/IconButton';
@@ -74,5 +75,79 @@ export const TrailingWhileFocused: Story = {
     const r = more.getBoundingClientRect();
     await expect(more.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBe(true);
     await expect(args.onPress).not.toHaveBeenCalled();
+  },
+};
+
+const box = (width: number) => (Story: React.ComponentType) => <View style={{width}}><Story /></View>;
+
+/** Every visible piece has a width and lies inside the card: nothing is squeezed to nothing (#374). */
+const readable = (width: number) => async ({canvas}: {canvas: ReturnType<typeof within>}) => {
+  const card = canvas.getByRole('button', {name: /Maria Lopez/}).parentElement as HTMLElement;
+  for (const text of ['Maria Lopez', 'Haircut · Blow dry', 'Scheduled']) {
+    await waitFor(() => {
+      const r = canvas.getByText(text).getBoundingClientRect(), c = card.getBoundingClientRect();
+      expect(r.width).toBeGreaterThan(Math.min(60, width / 3));
+      expect(r.left).toBeGreaterThanOrEqual(c.left);
+      expect(r.right).toBeLessThanOrEqual(c.right + 0.5);
+    });
+  }
+  /* One line each: a squeezed column wraps a name letter by letter. */
+  await expect(canvas.getByText('Maria Lopez').getBoundingClientRect().height).toBeLessThan(30);
+};
+
+/** Below 360dp the card stacks: time, client, services, then status and price. */
+export const Narrow: Story = {args: {onPress: () => {}}, decorators: [box(280)], play: readable(280)};
+/** As narrow as a calendar column. */
+export const VeryNarrow: Story = {args: {onPress: () => {}}, decorators: [box(160)], play: readable(160)};
+/** Narrow with a control in the trailing slot. */
+export const NarrowWithTrailing: Story = {
+  args: {onPress: () => {}, trailing: <IconButton icon={<Icon name="more_vert" />} accessibilityLabel="More" onPress={() => {}} />},
+  decorators: [box(240)], play: readable(160),
+};
+/** At 600dp the card keeps the row layout with the avatar. */
+export const Wide: Story = {
+  args: {onPress: () => {}}, decorators: [box(600)],
+  play: async ({canvas}) => {
+    const name = canvas.getByText('Maria Lopez').getBoundingClientRect();
+    const time = canvas.getByText(/3:30/).getBoundingClientRect();
+    await expect(name.left).toBeGreaterThan(time.right);
+  },
+};
+
+const isRow = (canvas: ReturnType<typeof within>) =>
+  canvas.getByText(/Maria/).getBoundingClientRect().left > canvas.getByText(/3:30/).getBoundingClientRect().right;
+
+/** The layout follows the width the parent offers, not the width of the card's own content. */
+export const FollowsOfferedWidth: Story = {
+  args: {onPress: () => {}},
+  decorators: [(Story) => <View testID="box" style={{width: 800, alignItems: 'flex-start'}}><Story /></View>],
+  play: async ({canvas}) => {
+    const el = canvas.getByTestId('box');
+    for (const [width, row] of [[800, true], [300, false], [800, true]] as const) {
+      el.style.width = `${width}px`;
+      await waitFor(() => expect(isRow(canvas)).toBe(row));
+    }
+  },
+};
+
+/** A scrollbar that appears with the row layout and goes with the stacked one does not make the card flip forever. */
+export const SettlesBesideAScrollbar: Story = {
+  args: {...LongText.args},
+  decorators: [(Story) => <View testID="box" style={{width: 370}}><Story /></View>],
+  play: async ({canvas}) => {
+    const el = canvas.getByTestId('box'), card = el.firstElementChild as HTMLElement;
+    /* Headless browsers hide scrollbars, so stand in for one: a card taller than 195px costs the parent 15px. */
+    const bar = new ResizeObserver(() => { requestAnimationFrame(() => { el.style.width = card.offsetHeight > 195 ? '355px' : '370px'; }); });
+    bar.observe(card);
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    await pause(300);
+    /* Each switch of layout swaps the content nodes, which frame sampling can miss. */
+    let flips = 0;
+    const seen = new MutationObserver(() => { flips++; });
+    seen.observe(el, {childList: true, subtree: true});
+    await pause(500);
+    seen.disconnect();
+    bar.disconnect();
+    await expect(flips).toBe(0);
   },
 };

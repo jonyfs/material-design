@@ -17,7 +17,7 @@ user nothing a spinner wouldn't, and the content arriving then reflows instead o
 **Always wrap in one `SkeletonGroup`.** The group is the busy region a screen reader announces once; the
 bars themselves are hidden. Twelve bars each saying "loading" is noise.
 
-The pulse stops under reduced motion. Don't add a shimmer on top: its gradient needs tuning per surface
+The pulse keeps running under reduced motion: it only fades. Don't add a shimmer on top: its gradient needs tuning per surface
 colour, while the opacity pulse is correct in every palette and both modes.
 
 If loading usually takes under ~300ms, show nothing. A skeleton that flashes for 150ms reads as a glitch.
