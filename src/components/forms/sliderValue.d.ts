@@ -11,3 +11,5 @@ export function valueLabelText(o: {
   step?: number | undefined; valueText?: string | undefined; formatValue?: ((value: number) => string) | undefined;
 }): string;
 export function labelOffset(center: number, labelLength: number, trackLength: number): number;
+export const TRACK_GAP: number;
+export function trackGap(handleStart: number, thickness: number, length: number): {activeEnd: number; inactiveStart: number};
