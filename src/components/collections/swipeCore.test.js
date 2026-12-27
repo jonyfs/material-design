@@ -264,3 +264,42 @@ test('responder: a row left out past actions that are gone still closes with a s
     assert.deepEqual(seen.snap, [0]);
   }
 });
+
+/* #457 N1: undoing a deep stretch is a drag of thousands of px, so a row caught there barely came back. */
+test('responder: a row caught stretched comes back with the finger, one to one, without a jump', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    for (const past of [0.1, 5, 20, 39, 41, 47.9]) {
+      const x = -(72 + past) * s;
+      const {cfg, seen} = caught(x, {rtl});
+      for (const dx of [0, 1, past, past + 40, 500]) cfg.onPanResponderMove(null, {dx: dx * s});
+      near(seen.value[0], x, `no jump at ${past}`);
+      near(seen.value[1], x + s, `1px back at ${past}`);
+      near(seen.value[2], -72 * s, `at the actions at ${past}`);
+      near(seen.value[3], -32 * s, `40px inside at ${past}`);
+      near(seen.value[4], 0, `the closed edge is a wall at ${past}`);
+      cfg.onPanResponderRelease(null, {dx: (past + 40) * s});
+      assert.deepEqual(seen.snap, [0], `settles by where it is at ${past}`);
+    }
+  }
+});
+
+test('responder: moving back and then out past the catch point stays continuous, and a new grant forgets it', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    const x = -112 * s;
+    const {cfg, seen} = caught(x, {rtl});
+    for (const dx of [10, 0, -0.001]) cfg.onPanResponderMove(null, {dx: dx * s});
+    near(seen.value[0], -102 * s);
+    near(seen.value[1], x);
+    assert.ok(Math.abs(seen.value[2] - x) < 0.01, 'no jump going out');
+  }
+  let at = -112;
+  const seen = [];
+  const cfg = swipeResponder({open: true, reveal: 72, rtl: false, setValue: (v) => seen.push(v), stop: (cb) => cb(at), snap: () => {}});
+  cfg.onPanResponderGrant();
+  at = -72;
+  cfg.onPanResponderGrant();
+  cfg.onPanResponderMove(null, {dx: 10});
+  near(seen[0], -62);
+});
