@@ -1,7 +1,7 @@
 // Calendar core — unit tests (node:test). Run: node --test test/
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const C = require('./calendar-core.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import C from './calendar-core.js';
 
 const SP = 'America/Sao_Paulo';
 const NY = 'America/New_York';
