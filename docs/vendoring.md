@@ -14,7 +14,7 @@ keeping the relative layout (`src/components/<group>/X.tsx` reaches them as `'..
 | --- | --- |
 | `rn.ts` | `export * from 'react-native'` plus the five hooks React Native lacks: `prefersReducedMotion`, `useReducedMotion`, `useModalFocus`, `useParentBackground`, `useRovingFocus` |
 | `a11y.ts` | Implementation of those hooks (imported by `rn.ts`) |
-| `svg.ts` | `react-native-svg` re-exports used by `MaterialShape`, `LinearWavyProgress`, `LoadingIndicator` |
+| `svg.ts` | `react-native-svg` re-exports used by `MaterialShape` (and `Avatar` through it), `LinearWavyProgress`, `LoadingIndicator` |
 | `blur.tsx` | `BlurView` and `hasNativeBlur` for `GlassSurface`; a translucent `View` by default, replace it to use a native blur |
 | `rtl.ts` | `isRtlElement(el, flag)` and `elementDirection(el)`: the computed `direction` of a DOM element, so arrow keys mirror under `dir="rtl"` even with the React Native flag off; the flag is the fallback without a DOM |
 | `webStyle.ts` | `webStyle`, `webProps`, `WebStyle`, `KeyEvent`: the one place web-only style keys and props are widened |
