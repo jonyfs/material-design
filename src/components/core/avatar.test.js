@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AVATAR_COLORS, avatarRoles, contentScale} from './core-text.js';
+import {AVATAR_COLORS, avatarRoles, contentScale, avatarFit} from './core-text.js';
 import {catalogueSlugs, loadScheme, loadBaseline} from '../../theme/catalogue-node.js';
 import {contrastAdjust} from '../../theme/contrast.js';
 import {contrastRatio} from '../stateLayer-core.js';
@@ -46,4 +46,13 @@ test('contentScale shrinks a box until its corners are inside the shape', () => 
   /* In a diamond |x| + |y| <= 1, so a 0.8 x 0.8 half box fits at 1 / 1.6. */
   const k = contentScale(diamond, 0.8, 0.8);
   assert.ok(k <= 0.625 && k > 0.6, String(k));
+});
+
+test('avatarFit gives two wide capitals more room than one letter', () => {
+  const two = avatarFit(diamond, 'WM', 0.8);
+  const one = avatarFit(diamond, 'W', 0.8);
+  /* |x| + |y| <= 1 against half boxes of 0.72 + 0.288 and 0.4 + 0.288. */
+  assert.ok(two <= 1 / 1.008 && two > 0.96, String(two));
+  assert.equal(one, 1);
+  assert.ok(avatarFit(diamond, '', 0.8) <= 1);
 });

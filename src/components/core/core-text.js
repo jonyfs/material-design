@@ -65,7 +65,7 @@ export function avatarRoles(color) {
 }
 
 /**
- * How much to scale a box of half size `halfW` x `halfH`, centred on a shape, so that its corners and edge middles
+ * How much to scale a box of half size `halfW` x `halfH`, centred on a shape, so that its edges
  * stay inside the outline. Initials that run past the fill are drawn in the on-colour over whatever is behind.
  * Units are the shape's own (-1 to 1).
  * @param {number[][]} points
@@ -83,8 +83,23 @@ export function contentScale(points, halfW, halfH) {
     }
     return hit;
   };
-  const probes = [[1, 1], [1, 0], [1, -1], [0, 1], [0, -1], [-1, 1], [-1, 0], [-1, -1]];
+  /* Points all along the edges, not only the corners: a star has notches that fall between them. */
+  const probes = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((t) => [[t, 1], [t, -1], [1, t], [-1, t]]);
   let k = 1;
-  while (k > 0.5 && !probes.every(([x = 0, y = 0]) => inside(x * halfW * k * 0.999, y * halfH * k * 0.999))) k -= 0.02;
+  while (k > 0.3 && !probes.every(([x = 0, y = 0]) => inside(x * halfW * k * 0.999, y * halfH * k * 0.999))) k -= 0.02;
   return k;
+}
+
+/**
+ * `contentScale` for what an Avatar draws in a shape. The initials box is as wide as the widest capitals ("WM"),
+ * and `em` is the font size in the shape's units; an icon takes a square box.
+ * @param {number[][]} points
+ * @param {string} letters
+ * @param {number} em
+ * @returns {number}
+ */
+export function avatarFit(points, letters, em) {
+  const glyphs = Array.from(letters).length;
+  if (!glyphs) return contentScale(points, 0.5, 0.5);
+  return contentScale(points, (glyphs > 1 ? 0.9 : 0.5) * em, 0.36 * em);
 }

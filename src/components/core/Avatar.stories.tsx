@@ -3,9 +3,9 @@ import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
 import {Button} from '../buttons/Button';
-import {SHAPE_NAMES} from '../expressive/MaterialShape';
+import {SHAPE_NAMES, shapePoints} from '../expressive/MaterialShape';
 import {useTheme} from '../../theme/ThemeContext';
-import {AVATAR_COLORS} from './core-text.js';
+import {AVATAR_COLORS, avatarFit} from './core-text.js';
 import {Avatar, AvatarGroup} from './Avatar';
 
 const photo =
@@ -136,10 +136,10 @@ export const CustomLabels: Story = {
 };
 
 /** `color` replaces the colour derived from the name; the initials take the role's on-colour. */
-function ColorRoleRow() {
+function ColorRoleRow(props: React.ComponentProps<typeof Avatar>) {
   return (
     <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
-      {AVATAR_COLORS.map((c) => <Avatar key={c} name="Ada Lovelace" color={c} accessibilityLabel={c} />)}
+      {AVATAR_COLORS.map((c) => <Avatar key={c} {...props} color={c} accessibilityLabel={c} />)}
     </View>
   );
 }
@@ -149,7 +149,8 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 let themeColors: ReturnType<typeof useTheme>['colors'];
 export const ColorRoles: Story = {
   decorators: [(Story) => { themeColors = useTheme().colors; return <Story />; }],
-  render: () => <ColorRoleRow />,
+  argTypes: {color: {control: false}, accessibilityLabel: {control: false}},
+  render: (args) => <ColorRoleRow {...args} />,
   play: async ({canvas}) => {
     for (const [role, on] of [['primary', 'onPrimary'], ['errorContainer', 'onErrorContainer']] as const) {
       const text = within(await canvas.findByRole('img', {name: role})).getByText('AL');
@@ -162,6 +163,7 @@ export const ColorRoles: Story = {
 /** `shape` takes any MaterialShape name; the initials shrink where the shape is too narrow for them. */
 export const MaterialShapes: Story = {
   args: {color: 'primary', size: 'xl'},
+  argTypes: {shape: {control: false}, accessibilityLabel: {control: false}},
   render: (args) => (
     <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12}}>
       {SHAPE_NAMES.map((shape) => <Avatar key={shape} {...args} shape={shape} accessibilityLabel={shape} />)}
@@ -175,6 +177,9 @@ export const MaterialShapes: Story = {
     await expect(canvas.getByRole('img', {name: 'circle'}).querySelector('svg')).toBeNull();
     const size = (name: string) => parseFloat(getComputedStyle(within(canvas.getByRole('img', {name})).getByText('AL')).fontSize);
     await expect(size('triangle')).toBeLessThan(size('cookie9'));
+    /* Every shape holds wide initials above the smallest scale, at the tightest font to box ratio (`xs`). */
+    const tight = SHAPE_NAMES.filter((n) => avatarFit(shapePoints(n), 'WM', (2 * 10) / 24) <= 0.31);
+    await expect(tight).toEqual([]);
   },
 };
 

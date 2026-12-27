@@ -3,7 +3,7 @@ import {View, Text, Image, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from './Icon';
 import {MaterialShape, MATERIAL_SHAPES, shapePoints, type ShapeName} from '../expressive/MaterialShape';
-import {initialsFor, avatarName, peopleLabel, moreLabel, avatarRoles, contentScale, type AvatarColor} from './core-text.js';
+import {initialsFor, avatarName, peopleLabel, moreLabel, avatarRoles, avatarFit, type AvatarColor} from './core-text.js';
 
 /**
  * A person or account, as an image, initials or an icon — in that order of preference.
@@ -80,9 +80,7 @@ export function Avatar({name = '', src, icon = 'person', size = 'm', shape = 'ci
   const photo = !!src && !failed;
   /* Narrow shapes (a triangle, a burst) cannot hold the text at full size: it shrinks to stay on the fill. */
   const fit = React.useMemo(() => {
-    if (!named) return 1;
-    const em = (2 * FONT[size]) / SIZES[size];
-    return letters ? contentScale(shapePoints(named), 0.75 * em, 0.36 * em) : contentScale(shapePoints(named), 0.4, 0.4);
+    return named ? avatarFit(shapePoints(named), letters, (2 * FONT[size]) / SIZES[size]) : 1;
   }, [named, size, letters]);
   if (src && !failed) {
     body = <Image source={{uri: src}} onError={() => setFailedSrc(src)} style={{width: d, height: d}} accessibilityIgnoresInvertColors />;

@@ -11,3 +11,4 @@ export type AvatarOnColor =
   | 'onSecondaryContainer' | 'onTertiaryContainer' | 'onErrorContainer' | 'onSurfaceVariant';
 export function avatarRoles(color?: string): [AvatarColor, AvatarOnColor] | undefined;
 export function contentScale(points: number[][], halfW: number, halfH: number): number;
+export function avatarFit(points: number[][], letters: string, em: number): number;
