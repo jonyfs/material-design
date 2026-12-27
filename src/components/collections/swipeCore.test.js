@@ -254,3 +254,13 @@ test('responder: the row is not moved until its position is known', () => {
   cfg.onPanResponderRelease(null, {dx: 0});
   assert.deepEqual(seen.snap, [-72]);
 });
+
+/* The actions can change while the row is open: the row then sits further out than any stretch reaches. */
+test('responder: a row left out past actions that are gone still closes with a slow drag', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    const {cfg, seen} = caught(-144 * s, {rtl});
+    cfg.onPanResponderRelease(null, {dx: 60 * s});
+    assert.deepEqual(seen.snap, [0]);
+  }
+});

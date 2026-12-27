@@ -30,8 +30,10 @@ export function swipeDrag(dx: number, open: boolean, reveal: number, rtl: boolea
 
 /** The unstretched drag from the closed edge that puts the row at `x`: `swipeDrag` undone. */
 function dragAt(x: number, reveal: number, rtl: boolean): number {
-  const past = Math.min(Math.abs(x) - reveal, STRETCH - 1); // a spring may overshoot further than a finger can pull
+  const past = Math.abs(x) - reveal;
   if (past <= 0) return x;
+  // No finger pulls this far (actions removed while open, or a deep overshoot): count from the actions' edge.
+  if (past >= STRETCH) return rtl ? reveal : -reveal;
   const over = (past * STRETCH) / (GIVE * (STRETCH - past));
   return rtl ? reveal + over : -(reveal + over);
 }
