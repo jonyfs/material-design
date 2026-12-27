@@ -91,7 +91,8 @@ export function swipeResponder({open, reveal, rtl, setValue, stop, snap}: SwipeR
   const rest = swipeOffset(0, open, reveal, rtl);
   let from = rest;
   /* Where a row was caught stretched. From there back toward closed it follows the finger one to one: undone, a deep
-     stretch is a drag of thousands of px. At `STRETCH` or more no finger put it there, and `dragAt` handles it. */
+     stretch is a drag of thousands of px. At `STRETCH` or more (actions
+   * removed, or a hard flick's spring overshoot) no finger pull matches it, and `dragAt` counts from the edge. */
   let held: number | undefined;
   let pending = false;
   const back = (dx: number) => held !== undefined && (rtl ? dx <= 0 : dx >= 0);
