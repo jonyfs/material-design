@@ -14,7 +14,7 @@ const meta = {
   component: Rating,
   tags: ['autodocs'],
   args: {value: 3, max: 5, size: 24, label: 'Rating'},
-  argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}, label: {control: 'text'}, locale: {control: 'text'}},
+  argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}, label: {control: 'text'}, locale: {control: 'select', options: ['en-US', 'pt-BR', 'de-DE'], if: {arg: 'readOnly', truthy: true}}, labels: {control: false}},
 } satisfies Meta<typeof Rating>;
 
 export default meta;
@@ -184,7 +184,8 @@ export const DefaultNames: Story = {
 export const ReadOnlyLabel: Story = {
   render: () => <Rating value={4.5} label="Neighbourhood rating" />,
   play: async ({canvas}) => {
-    await expect(canvas.getByRole('img', {name: 'Neighbourhood rating, 4.5 out of 5'})).toBeInTheDocument();
+    const display = canvas.getByRole('img', {name: 'Neighbourhood rating, 4.5 out of 5'});
+    await expect(display).not.toHaveAttribute('tabindex');
   },
 };
 

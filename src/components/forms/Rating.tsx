@@ -79,7 +79,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
   if (readOnly) {
     const score = (labels?.value ?? englishValue)(formatScore(value, locale, 0), max, count);
     return (
-      <View accessibilityRole="image" accessibilityLabel={label ? `${label}, ${score}` : score} style={[styles.row, style]}>
+      <View accessible accessibilityRole="image" accessibilityLabel={label ? `${label}, ${score}` : score} style={[styles.row, style]}>
         {Array.from({length: max}, (_, k) => (
           <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outline} />
         ))}
