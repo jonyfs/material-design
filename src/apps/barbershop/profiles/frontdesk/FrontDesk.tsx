@@ -64,7 +64,7 @@ export function FrontDeskView({onSwitch}: {onSwitch: () => void}) {
       <View accessibilityRole="radiogroup" accessibilityLabel="Front desk sections" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16, paddingBottom: 8}}>
         {TABS.map((t) => (
           <Tap key={t.key} role="radio" checked={tab === t.key} label={t.label} onPress={() => setTab(t.key)} radius={999}
-            style={{minHeight: 48, flexGrow: 1, flexBasis: 88, justifyContent: 'center', alignItems: 'center', backgroundColor: tab === t.key ? colors.secondaryContainer : colors.surfaceContainerHigh}}>
+            style={{minHeight: 48, flexGrow: 1, flexBasis: 'auto', minWidth: 88, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center', backgroundColor: tab === t.key ? colors.secondaryContainer : colors.surfaceContainerHigh}}>
             <Text style={[typescale.labelLarge, {color: tab === t.key ? colors.onSecondaryContainer : colors.onSurface}]}>{t.label}</Text>
           </Tap>
         ))}

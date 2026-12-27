@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {expectTextInside} from '../../testing/expectTextInside';
 import {rtlDirAndFlag} from '../../testing/rtlFrames';
 import {View} from '../../rn';
 import {AppFrame, appArgTypes, appParameters} from '../_shared';
@@ -91,6 +92,23 @@ export const FrontDeskNarrow: Story = {
     const actions = await c.findAllByRole('button', {name: /as no-show$/}, {timeout: 15000});
     const edge = c.getByTestId('narrow').getBoundingClientRect().right - 28; // the page gutter plus the card's padding
     for (const action of actions) await expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5);
+  },
+};
+
+/** 320dp wide with the section labels at twice their size: each label stays inside its own tab, on more rows. */
+export const FrontDeskNarrowLargeText: Story = {
+  ...FrontDeskNarrow,
+  args: {...frontArgs, device: 'phone', tenant: 'old-mill'},
+  play: async ({canvasElement}) => {
+    const tabs = await within(canvasElement).findByRole('radiogroup', {name: 'Front desk sections'}, {timeout: 15000});
+    await document.fonts.ready;
+    /* Doubled font sizes, not the toolbar's zoom: zoom also scales the 320dp box, so nothing would run out of it. */
+    for (const label of tabs.querySelectorAll<HTMLElement>('[role="radio"] *')) {
+      if (label.children.length || !label.textContent) continue;
+      const {fontSize, lineHeight} = getComputedStyle(label);
+      Object.assign(label.style, {fontSize: `${parseFloat(fontSize) * 2}px`, lineHeight: `${parseFloat(lineHeight) * 2}px`});
+    }
+    await expectTextInside(tabs, '[role="radio"]');
   },
 };
 

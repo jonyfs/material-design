@@ -102,7 +102,6 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
         base: [styles.heading, {color: colors.onSurface}],
         axisStyle,
         style,
-        styleFamily: (StyleSheet.flatten(style) as {fontFamily?: string} | undefined)?.fontFamily,
       })}>
       {children}
     </Text>

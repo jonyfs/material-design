@@ -134,6 +134,8 @@ All notable changes are listed here. The format follows
 - Sample app copy (#360): counts of one read in the singular ("1 bedroom", "1 shipment needs attention"); one shared `countLabel` in `src/apps/_shared` replaces five per-app plural helpers.
 - `Countdown` and `ElapsedTimer` (#406): the progress bar name "Time left" and the "N minutes elapsed" announcement can be replaced with `labels.timeLeft` and `labels.elapsed`, and `Countdown.d.ts` now lists `since`, `labels` and `now`.
 - Calendar (#353): event blocks, all-day and resource bars, the "+N" and month chips, agenda rows, sidebar calendar toggles, sheet buttons and Undo show the shared state layer, with hover and a keyboard focus ring. Native behaviour is not device-verified.
+- `VariableHeading` (#440): on the web, a `fontFamily` you write on `style` now wins even when it is your brand's name, and a type role branded by an outer provider keeps the Roboto Flex axes. A type role that lost its symbol keys (`StyleSheet.flatten` of an array, JSON) now counts as written by you.
+- Barber Suite front desk (#353): at 200% text on a narrow screen the section tabs no longer run into each other; they take more rows. At 320dp two of the shops now show the tabs two and two at normal text size. Not device-verified.
 
 ### Changed
 - **BottomSheet `variant="standard"`** (#356): it now fills and clips to its container, as the modal one does, so its 92% cap applies. Give it a parent as tall as the screen; a parent as tall as its own content now cuts it. Presses beside the sheet still reach the content behind.

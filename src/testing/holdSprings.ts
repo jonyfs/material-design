@@ -4,7 +4,7 @@ import {onCutShort} from './onCutShort';
  * Holds every spring that starts at a point of its way, so a story can measure the flight. Under Vitest react-native-web
  * swaps `Animated` for its mock, where `spring` lands at once (see `motionProbe.ts`). `at(0)` puts the values back where
  * they started, `at(0.5)` half way, and `release()` lands them and reports their end; a spring that starts later is held at the same point.
- * A held spring that is stopped, or whose view unmounts, ends cut short (`finished: false`).
+ * A held spring that is stopped, replaced by another, or whose view unmounts, ends cut short (`finished: false`).
  * `holdSprings(Animated, 1)` lets every spring land and only records it. Call `restore()` when done.
  */
 export function holdSprings(animated: any, point = 0) {
@@ -20,7 +20,13 @@ export function holdSprings(animated: any, point = 0) {
     start: (done?: (r: {finished: boolean}) => void) => {
       targets.push(config.toValue);
       configs.push(config);
-      held.get(value)?.undo();
+      /* A spring that takes over a value stops the one before it, which reports that it did not finish. */
+      const replaced = held.get(value);
+      if (replaced) {
+        held.delete(value);
+        replaced.undo();
+        replaced.done?.({finished: false});
+      }
       const undo = onCutShort(value, () => {
         held.delete(value);
         done?.({finished: false});
@@ -29,6 +35,7 @@ export function holdSprings(animated: any, point = 0) {
       place(value);
       if (point !== 1) return;
       undo();
+      held.get(value)!.done = undefined; // landed: it has reported its end, but `at()` still moves it
       done?.({finished: true});
     },
     stop: () => {},
