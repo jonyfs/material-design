@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {chooseViews, dayTarget} = require('./view-choice');
+import test from 'node:test';
+import assert from 'node:assert';
+import {chooseViews, dayTarget} from './view-choice.js';
 
 const pick = (o) => chooseViews({current: 'week', compact: false, hasResources: false, ...o});
 const shown = (c) => c.options.map((o) => o.show);
