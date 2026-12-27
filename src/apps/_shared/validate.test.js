@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {validateShell, assertRegistered} = require('./validate');
+import test from 'node:test';
+import assert from 'node:assert';
+import {validateShell, assertRegistered} from './validate.js';
 
 const S = (id) => ({id, label: id, icon: 'home', screen: () => null});
 

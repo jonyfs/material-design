@@ -19,7 +19,7 @@ import {activeNode, focusHeading, focusIsLost, focusNode} from './focus';
 import {AppStateProvider, LeavingContext} from './useAppState';
 import TransitionModule from './AppShell.transition';
 
-/* Same CommonJS interop as `core.ts`. */
+/* Same interop as `core.ts`. */
 const {firstScene, nextScene, settle} = ((TransitionModule as {default?: unknown}).default ?? TransitionModule) as typeof TransitionModule;
 
 export interface AppSection {

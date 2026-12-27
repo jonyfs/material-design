@@ -26,4 +26,5 @@ function assertRegistered(route, screens) {
   }
 }
 
-module.exports = {validateShell, assertRegistered};
+export {validateShell, assertRegistered};
+export default {validateShell, assertRegistered};

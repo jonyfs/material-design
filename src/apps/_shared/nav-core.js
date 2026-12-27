@@ -93,4 +93,5 @@ function syncNav(state, {ids, section, route}) {
   return {...withStack(next, stack), pending: undefined};
 }
 
-module.exports = {initNav, navReducer, currentRoute, canGoBack, sameRoute, syncNav};
+export {initNav, navReducer, currentRoute, canGoBack, sameRoute, syncNav};
+export default {initNav, navReducer, currentRoute, canGoBack, sameRoute, syncNav};

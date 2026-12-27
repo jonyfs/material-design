@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {initNav, navReducer, currentRoute, canGoBack, syncNav, sameRoute} = require('./nav-core');
+import test from 'node:test';
+import assert from 'node:assert';
+import {initNav, navReducer, currentRoute, canGoBack, syncNav, sameRoute} from './nav-core.js';
 
 const init = () => initNav(['home', 'orders', 'profile']);
 

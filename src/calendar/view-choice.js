@@ -38,4 +38,5 @@ function dayTarget({from, fold, compact, allows, shows}) {
   return wanted.find((v) => allows(v) && (v === 'list' || shows(compact && AS_DAYS.includes(v) ? 'days' : v)));
 }
 
-module.exports = {ALL_VIEWS, chooseViews, dayTarget};
+export {ALL_VIEWS, chooseViews, dayTarget};
+export default {ALL_VIEWS, chooseViews, dayTarget};

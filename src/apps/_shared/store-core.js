@@ -24,4 +24,5 @@ function createStore(initial) {
   };
 }
 
-module.exports = {createStore};
+export {createStore};
+export default {createStore};
