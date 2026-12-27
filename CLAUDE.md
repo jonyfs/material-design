@@ -22,7 +22,7 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 | When | Skill |
 | --- | --- |
 | Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, vendored from 10.6). The installed Storybook 11 answers `pnpm exec storybook skills stories` with a redirect: run `skills component-docs`, then `skills write-stories`, and `skills ui-review` when a review is asked for. Two overrides: keep `--exact-port` on 6006 (never `autoPort: true`), and use `pnpm exec` wherever the skill or its output says `npx` |
-| Looking up a component's props or usage | `pnpm exec storybook tools docs list` then `docs show` (needs the dev server and the MCP addon) |
+| Looking up a component's props or usage | `pnpm exec storybook tools docs list` then `docs show` (works without the dev server) |
 | Building or changing UI | `agent-skills:frontend-ui-engineering` |
 | Changing logic (calendar core, theme resolution, contrast) or fixing a bug | `agent-skills:test-driven-development`: write the failing test first |
 | Verifying a story really renders (console errors, accessibility, layout) | `agent-skills:browser-testing-with-devtools`, against the running Storybook |
@@ -54,7 +54,7 @@ Sub-agents, sweeps, scheduled runs and `issue-runner` never merge. This section 
 ## Rules that came out of reviews
 
 - Import platform primitives from `src/rn`, `src/svg` and `src/blur`, never from `react-native` directly in a component.
-- Every story file has a Default story and argTypes for enums and booleans. The `autodocs` tag is set once in `.storybook/preview.tsx`; do not repeat it per file (opt out with `tags: ['!autodocs']`).
+- Every story file has a Default story and argTypes for enums and booleans. Each story file sets `tags: ['autodocs']`; `pnpm check:stories` requires it.
 - A control that changes nothing is a bug: if a story keeps its own state, resync it from args or drop the control.
 - Text inside a story must take its color from `useTheme()`, or it is unreadable in dark mode.
 - Do not put non-English text in stories or sample data.
