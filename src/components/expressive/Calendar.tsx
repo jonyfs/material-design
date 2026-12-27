@@ -1003,10 +1003,13 @@ export function Calendar(props: CalendarProps) {
   };
   /* swipe to the previous / next period on touch widths; the timeline scrolls sideways itself */
   const goRef = React.useRef(go); goRef.current = go;
+  /* A browser still clicks what a drag started and ended on, in the task of the release; a day of the grey weeks is
+     also in the next month's grid. That click is not a pick. */
+  const justSwiped = React.useRef(false);
   const rtlRef = React.useRef(rtl); rtlRef.current = rtl;
   const swipe = React.useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_e: unknown, g: {dx: number; dy: number}) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
-    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, rtlRef.current); if (d) goRef.current(d); },
+    onPanResponderRelease: (_e: unknown, g: {dx: number; dy: number}) => { const d = swipeDirection(g.dx, g.dy, rtlRef.current); if (d) { justSwiped.current = true; setTimeout(() => { justSwiped.current = false; }, 0); goRef.current(d); } },
   }), []);
   const canSwipe = size !== 'expanded' && effView !== 'timeline' && effView !== 'year';
   const pickView = (show: CalendarView) => {
@@ -1087,7 +1090,7 @@ export function Calendar(props: CalendarProps) {
               showWeekNumbers={showWeekNumbers} secondaryTimeZone={size === 'compact' ? undefined : secondaryTimeZone} />
           ) : effView === 'month' ? (
             <MonthView {...shared} keys={keys} date={date} ws={ws} showWeekNumbers={showWeekNumbers} setDate={setDate}
-              selectedDate={selectedDate} onDaySelect={onDaySelect} isDayDisabled={isDayDisabled} dayDescription={dayDescription} />
+              selectedDate={selectedDate} onDaySelect={onDaySelect} justSwiped={justSwiped} isDayDisabled={isDayDisabled} dayDescription={dayDescription} />
           ) : effView === 'year' ? (
             <YearView {...shared} date={date} ws={ws} openMonth={openMonth} />
           ) : effView === 'list' ? (
@@ -1606,9 +1609,9 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
 
 /* ── month ───────────────────────────────────────────────────────────────────────────────────── */
 function MonthView(props: Shared & {keys: string[]; date: string; ws: number; showWeekNumbers: boolean; setDate: (k: string, d?: number) => void;
-  selectedDate?: string | undefined; onDaySelect?: CalendarProps['onDaySelect'] | undefined; isDayDisabled?: CalendarProps['isDayDisabled'] | undefined; dayDescription?: CalendarProps['dayDescription'] | undefined}) {
+  selectedDate?: string | undefined; onDaySelect?: CalendarProps['onDaySelect'] | undefined; justSwiped: {readonly current: boolean}; isDayDisabled?: CalendarProps['isDayDisabled'] | undefined; dayDescription?: CalendarProps['dayDescription'] | undefined}) {
   const {S, fmt, today, idx, visible, keys, date, ws, showWeekNumbers, setDate, holidayMap, width, openDay, openEvent, colorsFor, density, nowMs,
-    selectedDate, onDaySelect, isDayDisabled, dayDescription} = props;
+    selectedDate, onDaySelect, justSwiped, isDayDisabled, dayDescription} = props;
   /* a picker draws the picked day filled, so today gives up the fill and takes an outline, as on `DatePicker` */
   const selecting = onDaySelect != null || selectedDate !== undefined;
   const {colors, typescale, shape} = useTheme();
@@ -1636,6 +1639,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
   };
   /* every way of pressing a day ends here: pointer, Enter or Space, and a screen reader's `activate` */
   const pressDay = (k: string) => {
+    if (onDaySelect && justSwiped.current) return;
     setFocusKey(k);
     if (isDayDisabled?.(k)) return;
     if (!onDaySelect) { openDay(k); return; }
@@ -1656,8 +1660,12 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
     if (step) { e.preventDefault(); e.stopPropagation?.(); moveTo(CC.addDays(k, step)); return; }
     if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const wd = (CC.weekday(k) - ws + 7) % 7; moveTo(CC.addDays(k, e.key === 'Home' ? -wd : 6 - wd)); return; }
     if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); e.stopPropagation?.(); moveTo(CC.shiftDate('month', k, e.key === 'PageUp' ? -1 : 1)); return; }
-    /* a held key picks once */
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!(e.repeat && onDaySelect)) pressDay(k); }
+    if (e.key === 'Enter' || e.key === ' ') {
+      /* a pick is left to the button's own click: picking here too would pick twice where `preventDefault` on
+         keydown does not stop the click a Space sends on keyup. A held key picks once. */
+      if (onDaySelect) { if (e.repeat) e.preventDefault(); return; }
+      e.preventDefault(); openDay(k);
+    }
   };
   return (
     <View style={{flex: 1}}>

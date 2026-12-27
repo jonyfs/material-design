@@ -4,7 +4,7 @@ import {Animated, Easing, View} from '../../rn';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectKeyboardFocusLayer, expectPointerLayers, expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
-import {clickAt, dragAcross, pause} from '../../testing/pointerAt';
+import {clickAt, dragAcross, pause, pointAt} from '../../testing/pointerAt';
 import {easing} from '../../theme/easing.js';
 import {Calendar} from './Calendar';
 import {hydrate} from '../../testing/hydrate';
@@ -1955,5 +1955,56 @@ export const PickADayNarrowDark: Story = {
   render: (args) => <BookingFrame {...args} />,
   play: async ({canvasElement}) => {
     await waitFor(() => expect(pickCell(canvasElement, 'Thursday, November 12').textContent).toContain('4 free'));
+  },
+};
+
+/** A swipe picks nothing. A browser sends the day under a mouse drag a click after the release, in the same task, and a
+    day of the last week of December is also in January's grid, so it is still there to receive it. A synthetic drag on a
+    day does not swipe, so this one drags the weekday header and sends that click itself. */
+export const PickADaySwipe: Story = {
+  args: {...bookingArgs, defaultDate: '2026-12-10'},
+  decorators: [(Story: React.ComponentType) => <View style={{width: 800} as never}><Story /></View>],
+  render: (args) => <BookingFrame {...args} />,
+  play: async ({canvasElement, args, userEvent}) => {
+    const day = await waitFor(() => {
+      const d = pickCell(canvasElement, 'Monday, December 28,');
+      expect(d.getBoundingClientRect().width).toBeLessThan(120);
+      return d;
+    });
+    const header = within(canvasElement).getAllByText('Sun')[0]?.parentElement?.parentElement as HTMLElement;
+    const mouse = (type: string, frac: number) => header.dispatchEvent(new MouseEvent(type, {...pointAt(header, frac), bubbles: true, cancelable: true, button: 0, buttons: type === 'mouseup' ? 0 : 1}));
+    mouse('mousedown', 0.85);
+    await pause(50);
+    mouse('mousemove', 0.5);
+    await pause(50);
+    mouse('mousemove', 0.15);
+    await pause(50);
+    mouse('mouseup', 0.15);
+    day.click();
+    await within(canvasElement).findByRole('heading', {name: 'January 2027'});
+    await expect(args.onDaySelect).not.toHaveBeenCalled();
+    await expect(args.onDateChange).toHaveBeenCalledTimes(1);
+    /* the next press is a pick again */
+    await pause(50);
+    await userEvent.click(pickCell(canvasElement, 'Tuesday, January 12,'));
+    await expect(args.onDaySelect).toHaveBeenCalledWith('2027-01-12');
+  },
+};
+
+/** The description has its own line: event chips start below it and "+N" stays under them. */
+export const PickADayWithEvents: Story = {
+  args: {...bookingArgs, events: manyEvents, height: 720},
+  render: (args) => <BookingFrame {...args} />,
+  play: async ({canvasElement}) => {
+    const cell = await waitFor(() => pickCell(canvasElement, 'Thursday, November 12'));
+    await waitFor(() => {
+      const text = (t: (s: string) => boolean) => [...cell.querySelectorAll<HTMLElement>('div')].find((n) => !n.children.length && t(n.textContent ?? ''));
+      const note = text((s) => s === '4 free')!.getBoundingClientRect();
+      const more = text((s) => /^\+\d+/.test(s))!.getBoundingClientRect();
+      const chips = [...canvasElement.querySelectorAll<HTMLElement>('[role="button"][aria-label^="Event "], [role="button"][aria-label*=", Event "]')]
+        .map((n) => n.getBoundingClientRect()).filter((r) => r.left >= cell.getBoundingClientRect().left - 1 && r.right <= cell.getBoundingClientRect().right + 1 && r.top >= cell.getBoundingClientRect().top && r.bottom <= cell.getBoundingClientRect().bottom);
+      expect(chips.length).toBeGreaterThan(0);
+      for (const r of chips) { expect(r.top).toBeGreaterThanOrEqual(note.bottom - 1); expect(r.bottom).toBeLessThanOrEqual(more.top + 1); }
+    });
   },
 };
