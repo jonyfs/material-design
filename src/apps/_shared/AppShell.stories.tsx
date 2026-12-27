@@ -1062,3 +1062,71 @@ export const ControlledOwnTitle: Story = {
     await waitFor(() => expect(c.getByRole('button', {name: 'Open mail 5'})).toHaveFocus());
   },
 };
+
+/** An accepted move is over: the app going back to it later, from outside the shell, leaves focus where it is. */
+export const ControlledKeepsOutsideFocusAfterAccept: Story = {
+  parameters: {controls: {disable: true}},
+  beforeEach: resetSpies,
+  render: () => <ControlledShell />,
+  play: async ({canvas: c}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await press('Link to the list');
+    await gone('Mail 3 screen');
+    await press('Open mail 1');
+    await shows('Mail 1 screen');
+    await press('Link to the list');
+    await gone('Mail 1 screen');
+    await press('Link to mail 1');
+    await shows('Mail 1 screen');
+    await expect(c.getByRole('button', {name: 'Link to mail 1'})).toHaveFocus();
+  },
+};
+
+/** A move the app refused and then moved past is over too: its route shown later does not take focus. */
+export const ControlledKeepsOutsideFocusAfterSupersede: Story = {
+  parameters: {controls: {disable: true}},
+  beforeEach: resetSpies,
+  render: () => <ControlledShell reject />,
+  play: async ({canvas: c}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await press('Link to the list');
+    await gone('Mail 3 screen');
+    await press('Open mail 2');
+    await expect(routeSpy).toHaveBeenLastCalledWith(mail(2), 'inbox');
+    await press('Link to mail 1');
+    await shows('Mail 1 screen');
+    await press('Link to the list');
+    await gone('Mail 1 screen');
+    await press('Link to mail 2');
+    await shows('Mail 2 screen');
+    await expect(c.getByRole('button', {name: 'Link to mail 2'})).toHaveFocus();
+  },
+};
+
+/** Going to another section moves past a refused move too. */
+export const ControlledKeepsOutsideFocusAfterSectionSupersede: Story = {
+  parameters: {controls: {disable: true}},
+  beforeEach: resetSpies,
+  render: () => <ControlledShell reject />,
+  play: async ({canvas: c}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await c.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(c.getByText(text)).toBeVisible());
+    const gone = (text: string) => waitFor(() => expect(c.queryByText(text)).toBeNull());
+    await press('Link to the list');
+    await gone('Mail 3 screen');
+    await press('Open mail 2');
+    await expect(routeSpy).toHaveBeenLastCalledWith(mail(2), 'inbox');
+    await press('Link to sent');
+    await shows('Sent screen');
+    await press('Link to mail 2');
+    await shows('Mail 2 screen');
+    await expect(c.getByRole('button', {name: 'Link to mail 2'})).toHaveFocus();
+  },
+};
