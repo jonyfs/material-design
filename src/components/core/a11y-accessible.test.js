@@ -34,3 +34,13 @@ test('Badge pill grows with the text instead of a fixed height (#230)', () => {
   assert.match(src, /pill: \{[^}]*minHeight: 16/);
   assert.doesNotMatch(src, /pill: \{[^}]*[^n]height: 16/i);
 });
+
+test('Rating display is one element and its radio group is not (#485)', () => {
+  const tags = labelledTags(read('../forms/Rating.tsx'));
+  const image = tags.filter((t) => /accessibilityRole="image"/.test(t));
+  const group = tags.filter((t) => /accessibilityRole="radiogroup"/.test(t));
+  assert.equal(image.length, 1);
+  assert.match(image[0], /\baccessible\b/);
+  assert.equal(group.length, 1);
+  assert.doesNotMatch(group[0], /\baccessible\b/);
+});

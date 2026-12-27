@@ -14,7 +14,7 @@ const meta = {
   component: Rating,
   tags: ['autodocs'],
   args: {value: 3, max: 5, size: 24, label: 'Rating'},
-  argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}},
+  argTypes: {value: {control: {type: 'range', min: 0, max: 10, step: 0.5}}, max: {control: 'number'}, size: {control: 'number'}, readOnly: {control: 'boolean'}, label: {control: 'text'}, locale: {control: 'select', options: ['en-US', 'pt-BR', 'de-DE'], if: {arg: 'readOnly', truthy: true}}, labels: {control: false}},
 } satisfies Meta<typeof Rating>;
 
 export default meta;
@@ -167,5 +167,37 @@ export const FocusWaitsForValue: Story = {
     await new Promise((r) => setTimeout(r, 50));
     await expect(all[2]).toHaveFocus();
     await expect(all.filter((s) => s.getAttribute('tabindex') === '0')).toEqual([all[2]]);
+  },
+};
+
+/** Without `label`, a display is named by its score alone. */
+export const DefaultNames: Story = {
+  render: () => (<><Rating value={4.5} /><Rating value={4} count={212} /></>),
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('img', {name: '4.5 out of 5'})).toBeInTheDocument();
+    await expect(canvas.getByRole('img', {name: '4 out of 5, 212 reviews'})).toBeInTheDocument();
+    await expect(canvas.getByText('4.0 · 212')).toBeInTheDocument();
+  },
+};
+
+/** A display says what was rated before the score. */
+export const ReadOnlyLabel: Story = {
+  render: () => <Rating value={4.5} label="Neighbourhood rating" />,
+  play: async ({canvas}) => {
+    const display = canvas.getByRole('img', {name: 'Neighbourhood rating, 4.5 out of 5'});
+    await expect(display).not.toHaveAttribute('tabindex');
+  },
+};
+
+/** `locale` formats the score and `labels` replaces the built-in sentences. The other words here are placeholders for a translation. */
+export const Localized: Story = {
+  render: () => (<>
+    <Rating value={3.9} count={212} label="Score" locale="pt-BR" labels={{value: (v, max, count) => `[${v} / ${max} / ${count}]`}} />
+    <Rating value={3} onChange={() => {}} label="Score" labels={{star: (n, max) => `[star ${n} / ${max}]`}} />
+  </>),
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('img', {name: 'Score, [3,9 / 5 / 212]'})).toBeInTheDocument();
+    await expect(canvas.getByText('3,9 · 212')).toBeInTheDocument();
+    await expect(canvas.getByRole('radio', {name: '[star 3 / 5]'})).toBeInTheDocument();
   },
 };

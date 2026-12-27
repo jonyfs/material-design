@@ -13,7 +13,7 @@ import type {PressState} from '../pressState';
  * Give or show a score out of N — a review after a haircut, a product rating.
  *
  * One component, two jobs that must not be confused. `readOnly` is a DISPLAY: it renders halves, carries
- * `role="img"` with "4.5 out of 5", and is not focusable. Interactive is a radio group: whole steps only,
+ * `role="img"` with "4.5 out of 5" (after `label`, when given), and is not focusable. Interactive is a radio group: whole steps only,
  * arrow keys move, and each star announces "3 of 5 stars". A display that looks pressable, or an input
  * that accepts 4.5 from a tap, are the two ways ratings usually go wrong.
  *
@@ -27,13 +27,38 @@ export interface RatingProps {
   readOnly?: boolean;
   size?: number;
   count?: number;
+  /** What is rated. Names the radio group ("Rating" by default) and comes before the score of a display. */
   label?: string;
+  /** The built-in sentences; each defaults to English. */
+  labels?: RatingLabels;
+  /** BCP 47 tag for the score, spoken and visible. Without it the decimal separator is a point. */
+  locale?: string;
   style?: object;
 }
 
+export interface RatingLabels {
+  /** A display's score; `value` is already formatted, with at most one decimal. */
+  value?: (value: string, max: number, count?: number) => string;
+  /** Each star of an interactive rating. */
+  star?: (n: number, max: number) => string;
+}
+
+const formatters = new Map<string, Intl.NumberFormat>();
+/** The score with `min` to one decimals. */
+function formatScore(v: number, locale: string | undefined, min: 0 | 1): string {
+  if (!locale) return min ? v.toFixed(1) : v.toFixed(1).replace('.0', '');
+  const key = `${locale}|${min}`;
+  let f = formatters.get(key);
+  if (!f) { f = new Intl.NumberFormat(locale, {minimumFractionDigits: min, maximumFractionDigits: 1}); formatters.set(key, f); }
+  return f.format(v);
+}
+
+const englishValue = (value: string, max: number, count?: number) => value + ' out of ' + max + (count != null ? ', ' + count + ' reviews' : '');
+const englishStar = (n: number, max: number) => n + ' of ' + max + ' stars';
+
 type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
-export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size = 24, count, label = 'Rating', style}: RatingProps) {
+export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size = 24, count, label, labels, locale, style}: RatingProps) {
   const {colors, typescale} = useTheme();
   /* Stars are 40dp wide and 2dp apart: 1dp a side horizontally (each takes half the gap), 4dp vertically, so a star
      answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
@@ -52,12 +77,13 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
   const star = (i: number) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
   const filled = (i: number) => value >= i - 0.5;
   if (readOnly) {
+    const score = (labels?.value ?? englishValue)(formatScore(value, locale, 0), max, count);
     return (
-      <View accessibilityRole="image" accessibilityLabel={value.toFixed(1).replace('.0', '') + ' out of ' + max + (count != null ? ', ' + count + ' reviews' : '')} style={[styles.row, style]}>
+      <View accessible accessibilityRole="image" accessibilityLabel={label ? `${label}, ${score}` : score} style={[styles.row, style]}>
         {Array.from({length: max}, (_, k) => (
           <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outline} />
         ))}
-        {count != null ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, marginStart: 6}]}>{value.toFixed(1)} · {count}</Text> : null}
+        {count != null ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, marginStart: 6}]}>{formatScore(value, locale, 1)} · {count}</Text> : null}
       </View>
     );
   }
@@ -78,13 +104,13 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     onChange?.(next);
   };
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} onKeyDown={key} style={[styles.row, style]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label ?? 'Rating'} onKeyDown={key} style={[styles.row, style]}>
       {Array.from({length: max}, (_, k) => {
         const n = k + 1, on = Math.round(value) >= n;
         const tabStop = k === Math.max(0, Math.min(max, Math.round(value)) - 1);
         return (
           <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
-            accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={n + ' of ' + max + ' stars'}
+            accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={(labels?.star ?? englishStar)(n, max)}
             {...({ref: (el: unknown) => { refs.current[k] = el; }, tabIndex: tabStop ? 0 : -1} as object)}
             hitSlop={4} style={styles.hit}>
             {({pressed, hovered, focused}: PressState) => (<>
