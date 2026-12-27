@@ -35,6 +35,20 @@ To see what is in the theme, open the foundation pages: `Theme/Color roles`, `Th
 `Theme/Shape`, `Theme/Elevation` and `Theme/Motion`. They read every value from the active theme, so they
 follow the toolbar. `Theme/Motion` also draws the easing curves of `src/theme/easing.js`, which are not part of the theme.
 
+## Shape and type for a subtree
+
+`shape` replaces the corner radius steps it names, and `typescale` is merged into each type role it names:
+
+```jsx
+<ThemeProvider shape={{medium: 4}} typescale={{titleLarge: {fontFamily: 'Acme-Display'}}}>
+  <BrandArea />
+</ThemeProvider>
+```
+
+Both apply to one provider: a nested one that leaves them out has the library's values, as with `theme`. Declare
+the objects outside the render, or memoise them, so the subtree does not re-render with every render of the parent.
+Chart axes are measured with the provider's `labelSmall`; other fixed boxes inside charts are still sized for the default.
+
 ## In Storybook
 
 The toolbar sets theme, mode and contrast globally, and the story surface is painted with the active

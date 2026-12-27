@@ -166,6 +166,44 @@ export const OwnerMoneyEstimates: Story = {
   },
 };
 
+/** A list taller than its box takes a tab stop and keeps its name, so the keyboard can scroll it (#471). */
+const expectKeyboardScroll = async (area: () => HTMLElement) => {
+  await waitFor(() => {
+    expect(area().scrollHeight).toBeGreaterThan(area().clientHeight);
+    expect(area()).toHaveAttribute('tabindex', '0');
+  });
+  await expect(await tabTo((el) => el === area())).toBe(true);
+};
+
+/** Money: the per-visit commission list scrolls inside its own box and the keyboard reaches it. */
+export const OwnerMoneyKeyboardScroll: Story = {
+  args: ownerArgs,
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /^Money$/}));
+    await userEvent.click(await c.findByRole('button', {name: /^Show each visit/}));
+    await expectKeyboardScroll(() => c.getByLabelText('Commission per visit'));
+  },
+};
+
+/** Reviews, pushed from Pulse, holds nothing focusable: the page itself takes the tab stop. */
+export const OwnerReviewsKeyboardScroll: Story = {
+  args: {...ownerArgs, device: 'phone'},
+  play: async ({canvasElement}) => {
+    const c = await ownerReady(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'Open reviews'}));
+    await c.findByRole('heading', {name: 'Latest'});
+    const latest = c.getByRole('heading', {name: 'Latest'});
+    const scroller = () => {
+      let el: HTMLElement | null = latest;
+      while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+      return el!;
+    };
+    await expectKeyboardScroll(scroller);
+    await expect(scroller()).toHaveAccessibleName('Reviews');
+  },
+};
+
 /** Keyboard only: Tab to Visit details, Enter opens it, Escape comes back and focus returns to the opener. */
 export const KeyboardOnly: Story = {
   args: {device: 'desktop'},

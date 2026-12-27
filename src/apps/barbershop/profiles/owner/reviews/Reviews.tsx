@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, ScrollView} from '../../../../../rn';
 import {useTheme} from '../../../../../theme/ThemeContext';
+import {useScrollableBody} from '../../../../../components/useScrollableBody';
 import {useSuite} from '../../../features/suite/suite';
 import {dayOf} from '../../../features/ui/fmt';
 import {Block, Tonal} from '../../../features/ui/ui';
@@ -12,9 +13,10 @@ export function Reviews() {
   const s = useSuite();
   const sum = React.useMemo(() => ownerModel.reviewSummary(s.ds), [s.ds]);
   const rows = React.useMemo(() => (s.viewState === 'empty' ? [] : ownerModel.reviews(s.ds)), [s.ds, s.viewState]);
+  const scroll = useScrollableBody('Reviews');
   if (rows.length === 0) {
     return (
-      <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
+      <ScrollView {...scroll} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center'}}>
         <Tonal style={{gap: 8}}>
           <Text accessibilityRole="header" style={[typescale.titleMedium, {color: colors.onSurface}]}>No reviews yet</Text>
           <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>Reviews appear after a client rates a visit.</Text>
@@ -23,7 +25,7 @@ export function Reviews() {
     );
   }
   return (
-    <ScrollView contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 1120, alignSelf: 'center'}}>
+    <ScrollView {...scroll} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth: 1120, alignSelf: 'center'}}>
       <Text accessibilityRole="header" style={[typescale.displaySmall, {color: colors.onSurface}]}>Reviews</Text>
       <Text accessibilityLabel={`Average ${sum.average} out of 5 from ${sum.total} reviews`} style={[typescale.headlineSmall, {color: colors.onSurface}]}>{`${sum.average} out of 5 from ${sum.total} reviews`}</Text>
       <Block title="Distribution">

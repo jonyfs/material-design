@@ -3,4 +3,5 @@
 /** "1 visit", "3 visits"; pass `plural` for an irregular noun ("person", "people") or a phrase whose verb changes too. */
 function countLabel(n, singular, plural = `${singular}s`) { return `${n} ${n === 1 ? singular : plural}`; }
 
-module.exports = {countLabel};
+export {countLabel};
+export default {countLabel};

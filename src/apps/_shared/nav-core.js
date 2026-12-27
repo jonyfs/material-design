@@ -47,4 +47,5 @@ function navReducer(state, action) {
   }
 }
 
-module.exports = {initNav, navReducer, currentRoute, canGoBack};
+export {initNav, navReducer, currentRoute, canGoBack};
+export default {initNav, navReducer, currentRoute, canGoBack};

@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {countLabel} = require('./count-core');
+import test from 'node:test';
+import assert from 'node:assert';
+import {countLabel} from './count-core.js';
 
 test('countLabel uses the singular for exactly 1 and the plural for everything else', () => {
   assert.equal(countLabel(0, 'deal'), '0 deals');

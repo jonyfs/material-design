@@ -1,7 +1,7 @@
 // Chart text helpers: tick formatting, label thinning and truncation (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatTick, formatTicks, legendSlices, labelWidth, dodgeLabels, thinLabels, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
+import {formatTick, formatTicks, legendSlices, labelWidth, dodgeLabels, thinLabels, fitLabels, labelRoom, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
 
 test('formatTick keeps small numbers plain and compacts large ones', () => {
   assert.equal(formatTick(0), '0');
@@ -279,4 +279,29 @@ test('legendSlices lists only parts that draw something, keeping each colour ind
   assert.deepEqual(legendSlices([{label: 'Done', value: 5}, {label: 'Blocked', value: 0}, {label: 'Open', value: 3}, {value: 2}, {label: 'Neg', value: -1}]),
     [{label: 'Done', index: 0}, {label: 'Open', index: 2}]);
   assert.deepEqual(legendSlices([]), []);
+});
+
+test('gutters and thinning follow a larger labelSmall', () => {
+  const big = {fontSize: 22, letterSpacing: 1};
+  assert.ok(tickLabelWidth(['0', '100%'], 6.4, big) >= labelWidth('100%', big) + 12);
+  assert.ok(tickLabelWidth(['0', '100%'], 6.4, big) >= 4 * (6.4 * 2 + 0.5) + 12);
+  const labels = Array.from({length: 12}, (_, i) => `M${i}`);
+  assert.ok(thinLabels(labels, 300, 6.4, big).length < thinLabels(labels, 300, 6.4).length);
+});
+
+test('a font given as its family name measures as it did', () => {
+  assert.equal(tickLabelWidth(['100%'], 6.4, {fontFamily: 'Acme'}), tickLabelWidth(['100%'], 6.4, 'Acme'));
+});
+
+test('large end labels, pushed inwards by the edges, do not run into their neighbours', () => {
+  const font = {fontSize: 22};
+  const labels = ['Jan', 'Apr', 'Jul', 'Oct', 'Dec'];
+  const centers = [101, 169, 236, 304, 349];
+  const boxes = fitLabels(centers.map((center, i) => ({i, center, width: labelRoom(labels[i], 6.4, font)})), 360);
+  assert.equal(boxes[0].i, 0);
+  assert.equal(boxes.at(-1).i, 4);
+  boxes.forEach((b, k) => {
+    assert.ok(b.left >= 0 && b.left + b.width <= 360);
+    if (k) assert.ok(b.left >= boxes[k - 1].left + boxes[k - 1].width);
+  });
 });
