@@ -2923,6 +2923,14 @@ export interface CalendarProps {
   views?: CalendarView[];
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
+  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected. Today is then outlined. */
+  selectedDate?: string;
+  /** React Native only, month view. A press on a day picks it instead of opening it. Not called when the person only moves between months. */
+  onDaySelect?: (date: string) => void;
+  /** React Native only, month view. `true` or a reason, as on `DatePicker`: the day cannot be pressed, stays reachable by keyboard and screen reader, and the reason is announced. */
+  isDayDisabled?: (date: string) => boolean | string | null | undefined;
+  /** React Native only, month view. A short text drawn in the day's cell and said in its name, e.g. "4 free". */
+  dayDescription?: (date: string) => string | undefined;
   onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
   /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; others format dates natively with English UI text unless `strings` is given. */
   locale?: string;

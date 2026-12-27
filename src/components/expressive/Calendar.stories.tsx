@@ -52,6 +52,10 @@ const meta = {
     views: {control: 'check', options: ['day', 'days', 'week', 'workweek', 'month', 'year', 'list', 'timeline']},
     showEventDetails: {control: 'boolean'},
     searchable: {control: 'boolean'},
+    selectedDate: {control: 'text'},
+    onDaySelect: {control: false},
+    isDayDisabled: {control: false},
+    dayDescription: {control: false},
     weekStart: {control: 'select', options: [0, 1]},
     minEventHeight: {control: {type: 'number', min: 24, step: 4}},
     onEventClick: {action: 'eventClick'},
@@ -1839,5 +1843,117 @@ export const WeekFoldedChipRemoved: Story = {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(buttonLabelled(canvasElement, (l) => l.startsWith('Today, '))));
+  },
+};
+
+/* ── #488: picking a day in the month view ───────────────────────────────────────────────────── */
+const free: Record<string, number> = {'2026-11-12': 4, '2026-11-13': 2, '2026-11-17': 6, '2026-11-19': 1, '2026-12-01': 3};
+const closed = (d: string) => (d === '2026-11-18' || d === '2026-11-20' ? 'Fully booked' : [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay()));
+const describeDay = (d: string) => (closed(d) === 'Fully booked' ? 'Full' : free[d] ? `${free[d]} free` : undefined);
+
+function BookingFrame(args: React.ComponentProps<typeof Calendar>) {
+  const [day, setDay] = React.useState(args.selectedDate);
+  React.useEffect(() => setDay(args.selectedDate), [args.selectedDate]);
+  return <Calendar {...args} {...(day ? {selectedDate: day} : null)} onDaySelect={(d) => { setDay(d); args.onDaySelect?.(d); }} />;
+}
+
+const bookingArgs = {
+  events: [], views: ['month' as const], defaultView: 'month' as const, selectedDate: '2026-11-13', sidebar: false, fab: false, readOnly: true, searchable: false,
+  isDayDisabled: closed, dayDescription: describeDay, onDaySelect: fn(), onDateChange: fn(),
+};
+/* the Today button names a date too */
+const pickCell = (root: HTMLElement, date: string) => buttonLabelled(root, (l) => l.includes(date) && !l.startsWith('Today'));
+
+export const PickADay: Story = {
+  args: bookingArgs,
+  render: (args) => <BookingFrame {...args} />,
+  play: async ({canvasElement, args, userEvent}) => {
+    const picked = await waitFor(() => pickCell(canvasElement, 'Friday, November 13'));
+    await expect(picked).toHaveAttribute('aria-pressed', 'true');
+    await expect(picked.getAttribute('aria-label')).toBe('13, 2 free, Friday, November 13, 2026');
+
+    const day = pickCell(canvasElement, 'Tuesday, November 17');
+    await userEvent.click(day);
+    await expect(args.onDaySelect).toHaveBeenCalledTimes(1);
+    await expect(args.onDaySelect).toHaveBeenLastCalledWith('2026-11-17');
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
+    await expect(pickCell(canvasElement, 'Friday, November 13')).toHaveAttribute('aria-pressed', 'false');
+
+    /* one pick per key, also when it is held */
+    day.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onDaySelect).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard(' ');
+    await expect(args.onDaySelect).toHaveBeenCalledTimes(3);
+    await userEvent.keyboard('{Enter>3/}');
+    await expect(args.onDaySelect).toHaveBeenCalledTimes(4);
+
+    /* moving between months is not a pick */
+    await userEvent.keyboard('{PageDown}');
+    await waitFor(() => expect(args.onDateChange).toHaveBeenCalledTimes(1));
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Previous period'}));
+    await expect(args.onDaySelect).toHaveBeenCalledTimes(4);
+
+    /* a pick in the grey days shows that month */
+    await userEvent.click(await waitFor(() => pickCell(canvasElement, 'Tuesday, December 1,')));
+    await expect(args.onDaySelect).toHaveBeenLastCalledWith('2026-12-01');
+    await within(canvasElement).findByRole('heading', {name: 'December 2026'});
+  },
+};
+
+export const UnavailableDays: Story = {
+  args: bookingArgs,
+  render: (args) => <BookingFrame {...args} />,
+  play: async ({canvasElement, args, userEvent}) => {
+    const before = await waitFor(() => pickCell(canvasElement, 'Tuesday, November 17'));
+    const full = pickCell(canvasElement, 'Wednesday, November 18');
+    await expect(full).toHaveAttribute('aria-disabled', 'true');
+    await expect(full.getAttribute('aria-label')).toBe('18, Full, Wednesday, November 18, 2026, Fully booked');
+    /* reachable by keyboard, but nothing picks it */
+    before.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(document.activeElement).toBe(full));
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    full.click();
+    await expect(args.onDaySelect).not.toHaveBeenCalled();
+    await expect(full).toHaveAttribute('aria-pressed', 'false');
+  },
+};
+
+/** `isDayDisabled` alone: the other days still open as they did, and none is a toggle. */
+export const UnavailableWithoutPicking: Story = {
+  args: {events: [], defaultView: 'month', views: ['month', 'day'], isDayDisabled: closed, sidebar: false, onViewChange: fn()},
+  play: async ({canvasElement, args, userEvent}) => {
+    const full = await waitFor(() => pickCell(canvasElement, 'Wednesday, November 18'));
+    await expect(full).not.toHaveAttribute('aria-pressed');
+    full.click();
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    await userEvent.click(pickCell(canvasElement, 'Tuesday, November 17'));
+    await expect(args.onViewChange).toHaveBeenCalledWith('day');
+  },
+};
+
+export const PickADayRightToLeft: Story = {
+  args: {...bookingArgs, rtl: true},
+  decorators: [rtlDirAndFlag],
+  render: (args) => <BookingFrame {...args} />,
+  play: async ({canvasElement, args, userEvent}) => {
+    (await waitFor(() => pickCell(canvasElement, 'Friday, November 13'))).focus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+    await waitFor(() => expect(document.activeElement).toBe(pickCell(canvasElement, 'Tuesday, November 17')));
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onDaySelect).toHaveBeenCalledWith('2026-11-17');
+  },
+};
+
+export const PickADayNarrowDark: Story = {
+  args: bookingArgs,
+  decorators: [narrow],
+  globals: {mode: 'dark'},
+  render: (args) => <BookingFrame {...args} />,
+  play: async ({canvasElement}) => {
+    await waitFor(() => expect(pickCell(canvasElement, 'Thursday, November 12').textContent).toContain('4 free'));
   },
 };
