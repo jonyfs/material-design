@@ -2,7 +2,7 @@
 
 This project is licensed under the Apache License 2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 This file lists the third-party material it depends on and the license of each item. The package
-table was generated from the license field of each package's registry metadata on 2026-11-29;
+table was generated from the license field of each package's registry metadata on 2026-12-27;
 re-check it when dependencies change.
 
 ## npm packages
@@ -12,21 +12,27 @@ re-check it when dependencies change.
 | react | ^19.3.0 | peer (consumer installs) | MIT |
 | react-native | >=0.88.0 | peer (consumer installs) | MIT |
 | react-native-svg | >=15.0.0 | peer (consumer installs) | MIT |
-| @storybook/addon-a11y | 10.6.9 | development only | MIT |
-| @storybook/addon-docs | 10.6.9 | development only | MIT |
-| @storybook/addon-themes | 10.6.9 | development only | MIT |
-| @storybook/react-native-web-vite | 10.6.9 | development only | MIT |
-| @types/react | 19.3.3 | development only | MIT |
+| @fontsource-variable/roboto-flex | ^5.3.2 | development only (Storybook fonts) | OFL-1.1 |
+| @storybook/addon-a11y | 11.1.0 | development only | MIT |
+| @storybook/addon-docs | 11.1.0 | development only | MIT |
+| @storybook/addon-mcp | 11.1.0 | development only | MIT |
+| @storybook/addon-vitest | 11.1.0 | development only | MIT |
+| @storybook/react-native-web-vite | 11.1.0 | development only | MIT |
+| @types/react | 19.3.4 | development only | MIT |
+| @vitest/browser-playwright | 5.1.2 | development only | MIT |
+| @vitest/coverage-v8 | 5.1.2 | development only | MIT |
+| material-symbols | ^0.51.0 | development only (Storybook fonts) | Apache-2.0 |
+| playwright | 1.66.1 | development only | Apache-2.0 |
 | react | 19.3.1 | development only | MIT |
 | react-dom | 19.3.1 | development only | MIT |
-| react-native | 0.88.1 | development only | MIT |
-| react-native-svg | 15.16.1 | development only | MIT |
+| react-native | 0.89.1 | development only | MIT |
+| react-native-svg | 15.16.2 | development only | MIT |
 | react-native-web | 0.21.4 | development only | MIT |
-| storybook | 10.6.9 | development only | MIT |
-| material-symbols | ^0.49.0 | development only (Storybook fonts) | Apache-2.0 |
-| @fontsource-variable/roboto-flex | ^5.3.0 | development only (Storybook fonts) | OFL-1.1 |
+| storybook | 11.1.0 | development only | MIT |
+| storybook-addon-tag-badges | 4.1.2 | development only | MIT |
 | typescript | 5.9.3 | development only | Apache-2.0 |
-| vite | 8.4.0 | development only | MIT |
+| typescript-7 (alias of typescript) | 7.0.2 | development only | Apache-2.0 |
+| vite | 8.4.6 | development only | MIT |
 | vitest | 5.1.2 | development only | MIT |
 
 Peer packages are installed by the application that uses this library, not shipped with it.
