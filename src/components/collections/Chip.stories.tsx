@@ -208,6 +208,7 @@ function ElevatedChips() {
       <Chip elevated variant="filter" label="Open now" selected />
       <Chip elevated label="Closed" disabled />
       <Chip label="Flat" />
+      <Chip elevated variant="input" label="Ana" onClose={() => {}} />
     </View>
   );
 }
@@ -228,6 +229,10 @@ export const Elevated: Story = {
     await expect(chip('Open now')).toHaveAttribute('aria-pressed', 'true');
     await expect(css('Closed').boxShadow).toBe('none');
     await expect(css('Closed').borderTopWidth).toBe('0px');
+    /* Input chips are not elevated (M3): `elevated` leaves the outline and adds no shadow. The host is the chip, around its two buttons. */
+    const input = getComputedStyle(chip('Ana').parentElement!);
+    await expect(input.borderTopWidth).toBe('1px');
+    await expect(input.boxShadow).toBe('none');
     const rest = css('Nearby').boxShadow;
     await userEvent.hover(chip('Nearby'));
     await waitFor(() => expect(css('Nearby').boxShadow).not.toBe(rest));

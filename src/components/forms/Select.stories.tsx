@@ -542,3 +542,32 @@ export const KeysKeepFocusInSight: Story = {
     });
   },
 };
+
+/** A row that is out of sight is brought just inside the container, not centred in it: what is around the menu moves as little as shows the row. */
+export const KeysMoveAsLittleAsShowsFocus: Story = {
+  tags: ['!autodocs'],
+  args: {options: twelve},
+  decorators: [(Story) => <View testID="around" style={{height: 120, overflow: 'scroll'}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const around = canvas.getByTestId('around');
+    canvas.getByRole('button').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    let moved = 0;
+    for (let i = 1; i <= 6; i++) {
+      if (i > 1) {
+        const before = around.scrollTop;
+        await userEvent.keyboard('{ArrowDown}');
+        const option = canvas.getByRole('option', {name: `Service ${i}`});
+        await waitFor(() => expect(option).toHaveFocus());
+        if (around.scrollTop !== before) {
+          moved++;
+          await expect(Math.abs(option.getBoundingClientRect().bottom - around.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1);
+        }
+      } else {
+        await waitFor(() => expect(canvas.getByRole('option', {name: 'Service 1'})).toHaveFocus());
+      }
+    }
+    await expect(moved).toBeGreaterThan(0);
+  },
+};
