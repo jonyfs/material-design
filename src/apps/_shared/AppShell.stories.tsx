@@ -875,6 +875,7 @@ function OpsShell() {
       <View style={{flexDirection: 'row'}}>
         <Button variant="text" onPress={() => setLocked((v) => !v)}>Lock</Button>
         <Button variant="text" onPress={() => setRoute(mail(2))}>Outside link to mail 2</Button>
+        <Button variant="text" onPress={() => setRoute(mail(3))}>Outside link to mail 3</Button>
       </View>
       <View style={{flex: 1}}>
         <AppShell name="Mail" sections={mailSections} screens={{mail: OpsDetail}} route={route}
@@ -998,5 +999,66 @@ export const OneSectionSafeArea: Story = {
     const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]) as CSSStyleRule[];
     const declared = [root.getAttribute('style') ?? '', ...rules.filter((r) => r.selectorText && root.matches(r.selectorText)).map((r) => r.cssText)].join(' ');
     await expect(declared).toContain('safe-area-inset-bottom');
+  },
+};
+
+/** A refused move leaves nothing that moves focus later: the next change is the app's own. */
+export const ControlledRefusedKeepsOutsideFocus = opsPlay(async (press, shows, _root, c) => {
+  await press('Lock');
+  await press('Push 2');
+  await press('Lock');
+  await press('Outside link to mail 3');
+  await shows('Mail 3');
+  await expect(c.getByRole('button', {name: 'Outside link to mail 3'})).toHaveFocus();
+});
+
+/** After a refused push, Back from a screen the app opened does not go to the button of the refused one. */
+function RefusedOpenerShell() {
+  const [route, setRoute] = React.useState<Route | null>(null);
+  return (
+    <View style={{height: 700, width: 390}}>
+      <Button variant="text" onPress={() => setRoute(mail(2))}>Outside link to mail 2</Button>
+      <View style={{flex: 1}}>
+        <AppShell name="Mail" sections={mailSections} screens={{mail: MailDetail}} route={route}
+          onRouteChange={(r) => { if (!r) setRoute(null); }} />
+      </View>
+    </View>
+  );
+}
+export const ControlledRefusedOpener: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <RefusedOpenerShell />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await userEvent.click(await c.findByRole('button', {name: 'Open mail 5'}));
+    await userEvent.click(c.getByRole('button', {name: 'Outside link to mail 2'}));
+    await waitFor(() => expect(c.getByText('Mail 2 screen')).toBeVisible());
+    await userEvent.click(c.getByRole('button', {name: 'Back'}));
+    await waitFor(() => expect(c.queryByText('Mail 2 screen')).toBeNull());
+    await expect(c.getByRole('button', {name: 'Open mail 5'})).not.toHaveFocus();
+  },
+};
+
+/** An app that rebuilds the route without its title still gets focus back on the button that pushed. */
+function UntitledShell() {
+  const [route, setRoute] = React.useState<Route | null>(null);
+  return (
+    <View style={{height: 700, width: 390}}>
+      <AppShell name="Mail" sections={mailSections} screens={{mail: MailDetail}} route={route}
+        onRouteChange={(r) => setRoute(r ? {screen: r.screen, params: r.params!} : null)} />
+    </View>
+  );
+}
+export const ControlledOwnTitle: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <UntitledShell />,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await userEvent.click(await c.findByRole('button', {name: 'Open mail 5'}));
+    await waitFor(() => expect(c.getByText('Mail 5 screen')).toBeVisible());
+    await userEvent.click(c.getByRole('button', {name: 'Back'}));
+    await waitFor(() => expect(c.getByRole('button', {name: 'Open mail 5'})).toHaveFocus());
   },
 };

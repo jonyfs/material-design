@@ -255,7 +255,7 @@ export function AppShell({
     const base = now.kept;
     const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
     if (now.routeProp !== undefined) kept.pending = {section: next.section, stack: next.stacks[next.section]!};
-    askedHere.current = sectionMoved || next.stacks[next.section]!.length !== cur.stacks[cur.section]!.length;
+    askedStack.current = next.stacks[next.section]!;
     // A second move in the same press starts from what this one asked for.
     now.state = next;
     now.kept = kept;
@@ -267,7 +267,7 @@ export function AppShell({
   };
   const invokers = React.useRef(new Map<string, unknown>());
   const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
-  const askedHere = React.useRef(false); // the next change of place was asked for in the shell
+  const askedStack = React.useRef<Route[] | null>(null); // the stack the last move in the shell asked for
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
   const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -292,9 +292,15 @@ export function AppShell({
   React.useEffect(() => {
     const p = seen.current;
     seen.current = {section: state.section, depth};
-    const asked = askedHere.current;
-    askedHere.current = false;
+    // A refused move never becomes the stack shown, so it counts for nothing later.
+    const stack = state.stacks[state.section]!;
+    const last = askedStack.current;
+    // By screen and params: an app may answer with its own title.
+    const place = (r: Route | undefined) => (r ? {screen: r.screen, ...(r.params ? {params: r.params} : null)} : null);
+    const asked = !!last && last.length === stack.length && nav.sameRoute(place(last[last.length - 1]), place(stack[stack.length - 1]));
     if (p.section !== state.section) return;
+    // A screen the app opened has no opener here: one kept from a refused push is not it.
+    if (!asked && depth > p.depth) invokers.current.delete(`${state.section}:${p.depth}`);
     // The app changed its `route` while the person was elsewhere on the page: their focus stays.
     const root = rootRef.current as unknown as Element | null;
     if (routeProp !== undefined && !asked && !focusIsLost() && root && !root.contains(activeNode() as Node)) return;
