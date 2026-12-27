@@ -1689,3 +1689,21 @@ export const WeekFoldedEventsRemoved: Story = {
     await waitFor(() => expect(document.activeElement).toBe(buttonLabelled(canvasElement, (l) => l.startsWith('Today, '))));
   },
 };
+/** A sync leaves one event of the "+N": the chip goes, the menu stays, and closing it moves focus to Today. */
+export const WeekFoldedChipRemoved: Story = {
+  args: weekFoldedArgs(),
+  decorators: [narrowFrame],
+  render: Synced,
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {chip, menu} = await openChip(canvasElement);
+    const keep = within(menu).getAllByRole('group')[0]?.getAttribute('aria-label')?.split(',')[0];
+    changeEvents((all) => all.filter((e) => e.title === keep));
+    await waitFor(() => expect(chip.isConnected).toBe(false));
+    await waitFor(() => expect(within(menu).getAllByRole('group')).toHaveLength(1));
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(buttonLabelled(canvasElement, (l) => l.startsWith('Today, '))));
+  },
+};

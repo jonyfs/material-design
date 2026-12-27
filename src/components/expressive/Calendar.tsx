@@ -693,6 +693,13 @@ export function Calendar(props: CalendarProps) {
     const {occ, fold} = menu;
     setTimeout(() => (fold ? refocusCell(fold.cell) : refocus(occ)), 0); // what opened it may not take focus back
   }, [menu?.open, menuGone]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* web: a sync can remove the "+N" the menu opened from while other events keep the menu open. However it is then
+     closed, focus has no chip to go back to */
+  React.useEffect(() => {
+    const cell = menu?.fold?.cell;
+    if (Platform.OS !== 'web' || !menu || menu.open || !cell || cell.isConnected) return;
+    setTimeout(() => refocusCell(cell), 0);
+  }, [menu?.open]); // eslint-disable-line react-hooks/exhaustive-deps
   /* what the menu opens from: an event, or a day with folded actions */
   const foldTitle = React.useRef<React.ComponentRef<typeof Text>>(null);
   React.useEffect(() => {
