@@ -131,17 +131,6 @@ export function Chip({variant = 'assist', label, icon, selected = false, disable
           one or two short words by contract and the box can never be compressed below content width,
           so the clamp could only ever fire spuriously. */}
       <Text {...chipLabelProps()} style={[styles.label, typescale.labelLarge, {color: filled ? colors.onSecondaryContainer : colors.onSurface}]}>{label}</Text>
-      {variant === 'input' && onClose ? (
-        /* The glyph is 18dp, so `closeSlop` reaches 15dp each side (48dp wide) and follows the text size. The
-           close affordance is the smallest target in the library. */
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={removeName(label, removeLabel)} hitSlop={closeSlop} style={{borderRadius: 9}}>
-          {({pressed, hovered, focused}: PressState) => (<>
-          <TouchTarget slop={closeSlop} />
-          <StateLayer color={colors.onSurfaceVariant} radius={9} pressed={pressed} hovered={hovered} focused={focused} />
-          <Icon name="close" size={18} color={colors.onSurfaceVariant} />
-          </>)}
-        </Pressable>
-      ) : null}
       </View>
       </>)}
     </Pressable>

@@ -2,6 +2,8 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fireEvent, fn, userEvent, waitFor} from 'storybook/test';
 import {state} from '../../theme/tokens.js';
+import {View} from '../../rn';
+import {Button} from '../buttons/Button';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {ServiceSelect} from './ServiceSelect';
 
@@ -158,6 +160,75 @@ export const OpensAtMaximum: Story = {
   args: {max: 1, labels: {maxReached: (max: number) => 'Only ' + max + ' per visit'}},
   play: async ({canvas, canvasElement}) => {
     await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAccessibleName('Manicure, 30 min, $40, Only 1 per visit');
+    await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};
+
+function LoadsLate(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState<typeof services>([]);
+  const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services)}>Load</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={setSel} />
+    </View>
+  );
+}
+
+/** Services that arrive after mount with the selection already full are how the list opens, so nothing is announced; reaching the limit later is. */
+export const LoadsAtMaximum: Story = {
+  tags: ['!autodocs'],
+  args: {max: 1},
+  render: (args) => <LoadsLate {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Load'}));
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAttribute('aria-disabled', 'true');
+    await expect(status(canvasElement)).toHaveTextContent('');
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Haircut/}));
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 1 reached'));
+  },
+};
+
+function LimitChanges(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [max, setMax] = React.useState(2);
+  const [word, setWord] = React.useState('Maximum');
+  const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setMax(1)}>Lower</Button>
+      <Button onPress={() => setMax(3)}>Raise</Button>
+      <Button onPress={() => setWord('Limit')}>Reword</Button>
+      <ServiceSelect {...args} selected={sel} onChange={setSel} max={max} labels={{maxReached: (n) => word + ' of ' + n}} />
+    </View>
+  );
+}
+
+/** While the limit message is showing it follows `max` and `labels.maxReached`, and it is cleared once there is room. */
+export const MaximumMessageFollowsProps: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <LimitChanges {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const press = (name: string) => userEvent.click(canvas.getByRole('button', {name}));
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2'));
+    await press('Lower');
+    await expect(status(canvasElement)).toHaveTextContent('Maximum of 1');
+    await press('Reword');
+    await expect(status(canvasElement)).toHaveTextContent('Limit of 1');
+    await press('Raise');
+    await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};
+
+/** A list that opened full stays silent when its wording changes. */
+export const OpensAtMaximumThenRewords: Story = {
+  tags: ['!autodocs'],
+  args: {selected: ['cut', 'color']},
+  render: (args) => <LimitChanges {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Reword'}));
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAccessibleName('Manicure, 30 min, $40, Limit of 2');
     await expect(status(canvasElement)).toHaveTextContent('');
   },
 };
