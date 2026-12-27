@@ -11,7 +11,7 @@ export interface TypeProps extends TextProps {
   variant?: keyof typeof tokens.typescale;
   /** The scheme color role of the text. A color outside the scheme goes in `style`. */
   color?: keyof Theme['colors'];
-  /** Makes the text a heading. The web keeps the level; a device announces a heading without one. */
+  /** Makes the text a heading. The web keeps the level; a device announces a heading without one. Wins over `role` and `accessibilityRole`. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
   ref?: React.Ref<any>;
 }
@@ -24,6 +24,8 @@ export interface TypeProps extends TextProps {
  */
 export function Type({variant = 'bodyLarge', color = 'onSurface', level, style, ...rest}: TypeProps) {
   const {colors, typescale} = useTheme();
-  const heading = level ? {accessibilityRole: 'header' as const, ...webProps({'aria-level': level})} : null;
+  /* `role` wins over `accessibilityRole` on the web and on device, so both are set: a `role` passed with `level`
+     must not take the heading away. */
+  const heading = level ? {role: 'heading' as const, accessibilityRole: 'header' as const, ...webProps({'aria-level': level})} : null;
   return <Text {...rest} {...heading} style={[typescale[variant], {color: colors[color]}, style]} />;
 }

@@ -16,4 +16,5 @@ inverse surface such as `HighlightCard` reaches it without extra props.
   `style`, which wins over both `variant` and `color`.
 - `level` makes the text a heading. It is separate from `variant`: choose the level from the outline of the screen
   and the variant from how it should look. Screen readers on a device announce a heading without its level.
+  A `role` or `accessibilityRole` passed with `level` is ignored.
 - `numberOfLines` and the other React Native `Text` props pass through.

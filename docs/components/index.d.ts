@@ -1523,7 +1523,7 @@ export type TypeProps = import('react-native').TextProps & {
   variant?: TypeVariant;
   /** The scheme color role of the text. Default 'onSurface'. A color outside the scheme goes in `style`. */
   color?: TypeColorRole;
-  /** Makes the text a heading. The web keeps the level; a device announces a heading without one. */
+  /** Makes the text a heading. The web keeps the level; a device announces a heading without one. Wins over `role` and `accessibilityRole`. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
   ref?: import('react').Ref<any>;
 };

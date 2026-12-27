@@ -73,6 +73,21 @@ export const Heading: Story = {
   },
 };
 
+/** `level` wins over a `role` passed with it; without `level`, `role` reaches the text as it is. */
+export const HeadingAndRole: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <View>
+      <Type level={2} role="status">Both</Type>
+      <Type role="status">Role only</Type>
+    </View>
+  ),
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('heading', {level: 2})).toHaveTextContent('Both');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Role only');
+  },
+};
+
 export const Clamped: Story = {
   args: {numberOfLines: 2, variant: 'bodyLarge', children: 'The studio is closed on the public holiday. Visits booked for that day move to the next working day, and you can change the new time until the evening before.'},
   play: async ({canvas, args}) => {
