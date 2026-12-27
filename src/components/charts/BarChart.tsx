@@ -61,7 +61,9 @@ export function BarChart({
   const [lo, hi] = U.extent(totals.length ? totals : [{data: [0, 1]}], {baseline: true});
   const gridTicks = U.ticks(lo, hi, 4);
   const padT = 8, padR = 8, padB = 4;
-  const padL = horiz ? (labels.length ? 72 : 8) : Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4, face));
+  /* The category column grows with the label size, up to a third of the chart so the bars keep the rest. */
+  const categoryW = Math.max(72, Math.min(w / 3, 72 * (typescale.labelSmall.fontSize ?? 11) / 11));
+  const padL = horiz ? (labels.length ? categoryW : 8) : Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4, face));
   const innerW = Math.max(0, w - padL - padR);
   const innerH = Math.max(0, height - padT - padB);
   const r = shape.extraSmall ?? 4;

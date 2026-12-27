@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {TouchTarget, useSlop} from '../TouchTarget';
 import {isRtlElement} from '../../rtl';
 import {StateLayer} from '../StateLayer';
-import {nudgeValue, sliderActions, valueLabelText} from './sliderValue.js';
+import {nudgeValue, sliderActions, trackGap, valueLabelText} from './sliderValue.js';
 import {HANDLE_WIDTH, HANDLE_WIDTH_ACTIVE, SliderValueLabel, useSliderStates} from './SliderHandle';
 
 /**
@@ -47,7 +47,10 @@ export interface SliderProps {
 
 const styles = StyleSheet.create({
   root: {height: 44, justifyContent: 'center', alignSelf: 'stretch'},
-  track: {height: 16, borderRadius: 8, overflow: 'hidden', flexDirection: 'row', alignItems: 'center'},
+  track: {height: 16},
+  /* M3: the outer ends are the track's 8dp, the ends that face the handle 2dp. */
+  activeTrack: {position: 'absolute', top: 0, bottom: 0, start: 0, borderTopStartRadius: 8, borderBottomStartRadius: 8, borderTopEndRadius: 2, borderBottomEndRadius: 2},
+  inactiveTrack: {position: 'absolute', top: 0, bottom: 0, end: 0, borderTopStartRadius: 2, borderBottomStartRadius: 2, borderTopEndRadius: 8, borderBottomEndRadius: 8},
   handle: {position: 'absolute', height: 44, borderRadius: 2},
 });
 
@@ -63,6 +66,9 @@ export function Slider({
   const {pressed, focused, active, pressStart, pressEnd, keyUsed, onFocus, onBlur} = useSliderStates();
   const handleWidth = active && !disabled ? HANDLE_WIDTH_ACTIVE : HANDLE_WIDTH;
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
+
+  const handleStart = Math.max(0, width * pct - handleWidth / 2);
+  const gap = trackGap(handleStart, handleWidth, width);
 
   /* Every value the gesture needs, in a ref: PanResponder is created once, so anything it closes over
      directly would be the value from the first render. */
@@ -159,19 +165,19 @@ export function Slider({
       aria-disabled={disabled || undefined}
       style={[styles.root, style]}>
       {disabled ? null : <TouchTarget slop={slop} />}
-      {/* Disabled is the M3 tone, not a faded root (#210): active track and handle are on-surface at 38%, the
-          inactive track on-surface at 12%. The inactive part is its own layer beside the active one, so the
-          two tones never stack and the track itself is never faded. */}
-      <View style={[styles.track, {backgroundColor: disabled ? 'transparent' : colors.secondaryContainer}]} pointerEvents="none">
-        {disabled ? <View style={{position: 'absolute', top: 0, bottom: 0, start: width * pct, end: 0, backgroundColor: colors.onSurface, opacity: state.disabledContainer}} /> : null}
-        <View style={{width: width * pct, height: '100%', backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}} />
+      {/* Two segments with the M3 gap around the handle, so the focus ring lies on the page and not across the track.
+          Disabled is the M3 tone, not a faded root (#210): active track and handle are on-surface at 38%, the
+          inactive track on-surface at 12%. */}
+      <View style={styles.track} pointerEvents="none">
+        <View testID="slider-track" style={[styles.activeTrack, {width: gap.activeEnd, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}]} />
+        <View testID="slider-track" style={[styles.inactiveTrack, {start: gap.inactiveStart, backgroundColor: disabled ? colors.onSurface : colors.secondaryContainer, opacity: disabled ? state.disabledContainer : 1}]} />
       </View>
       {disabled ? null : (
         <SliderValueLabel show={active} center={width * pct} trackLength={width}
           text={valueLabelText({value, min, max, step, valueText, formatValue})} />
       )}
-      <View style={[styles.handle, {width: handleWidth, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: Math.max(0, width * pct - handleWidth / 2)}]} pointerEvents="none">
-        {disabled ? null : <StateLayer color={colors.primary} radius={2} pressed={pressed} focused={focused} />}
+      <View style={[styles.handle, {width: handleWidth, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, start: handleStart}]} pointerEvents="none">
+        {disabled ? null : <StateLayer color={colors.primary} radius={2} pressed={pressed} focused={focused} ringOutward />}
       </View>
     </View>
   );

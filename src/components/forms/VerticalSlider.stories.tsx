@@ -9,6 +9,7 @@ import {VerticalSlider} from './VerticalSlider';
 import {rtl} from '../navigation/storyFrames';
 import {screenReaderAction} from '../../testing/screenReaderAction';
 import {expectFocusRing} from '../../testing/expectStateLayer';
+import {expectTrackGap, nearestSegment} from '../../testing/expectTrackGap';
 
 const meta = {
   title: 'Forms/VerticalSlider',
@@ -123,5 +124,20 @@ export const ValueLabelOverNeighbour: Story = {
     await waitFor(() => expect(labelOnTop()).toBe(true));
     slider.blur();
     await waitFor(() => expect(getComputedStyle(slider).zIndex).toBe('0'));
+  },
+};
+
+/** M3 leaves 6dp between the handle and the track, so the keyboard ring lies on the page, not across the active track. */
+export const TrackGap: Story = {
+  args: {value: 40}, render: (args) => <Live {...args} />,
+  play: async ({canvas, userEvent}) => {
+    const slider = await canvas.findByRole('slider', {name: 'Volume'});
+    const handle = slider.lastElementChild as HTMLElement;
+    await userEvent.tab();
+    await waitFor(async () => {
+      const segments = await expectTrackGap(slider, handle);
+      await expect(segments).toHaveLength(2);
+      await expect(Math.round(nearestSegment(handle, segments))).toBe(6);
+    });
   },
 };

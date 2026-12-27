@@ -1,0 +1,25 @@
+/**
+ * The mark of a brand: one of its shapes filled with its seed colour, with a short code on top.
+ *
+ * It sits on the raw seed colour, not on a role of the scheme, so it looks the same outside and inside that brand's
+ * theme: a list of shops or workspaces can be read before any of them is applied. For a person use `Avatar`.
+ *
+ * Decorative by default, because the name of the brand is normally written beside it. Alone, give it an
+ * `accessibilityLabel` and it becomes an image with that name.
+ */
+export interface CrestProps {
+  /** Up to about three characters. */
+  code: string;
+  /** The brand colour, as `#rgb` or `#rrggbb`. The code is black or white, whichever reads better on it. */
+  seed: string;
+  /** `MaterialShape` names that carry the brand. A circle when the list is empty. */
+  shapes: string[];
+  /** Which of `shapes` to draw; wraps around the list. */
+  shapeIndex?: number;
+  size?: number;
+  accessibilityLabel?: string;
+  style?: object;
+}
+
+/** A brand's mark: one of its shapes in its seed colour, with a short code. Decorative unless labelled. */
+export declare function Crest(props: CrestProps): import('react').JSX.Element;

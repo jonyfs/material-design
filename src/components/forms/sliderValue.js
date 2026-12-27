@@ -45,3 +45,14 @@ export function labelOffset(center, labelLength, trackLength) {
   if (labelLength > trackLength) return (trackLength - labelLength) / 2;
   return clamp(center - labelLength / 2, 0, trackLength - labelLength);
 }
+
+/** M3 SliderTokens: the space between the handle and the track on each side. */
+export const TRACK_GAP = 6;
+
+/**
+ * Where the two track segments stop and start around a handle that begins at `handleStart`: the active one runs from 0 to
+ * `activeEnd`, the inactive one from `inactiveStart` to `length`. Either may have no size.
+ */
+export function trackGap(handleStart, thickness, length) {
+  return {activeEnd: Math.max(0, handleStart - TRACK_GAP), inactiveStart: Math.min(length, handleStart + thickness + TRACK_GAP)};
+}

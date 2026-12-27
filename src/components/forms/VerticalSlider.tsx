@@ -5,7 +5,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
 import {valueFromY, fractionOf, keyToValue} from './sliderVertical.js';
-import {nudgeValue, sliderActions, valueLabelText} from './sliderValue.js';
+import {nudgeValue, trackGap, sliderActions, valueLabelText} from './sliderValue.js';
 import {HANDLE_WIDTH, HANDLE_WIDTH_ACTIVE, SliderValueLabel, useSliderStates} from './SliderHandle';
 
 /**
@@ -45,7 +45,10 @@ export interface VerticalSliderProps {
 
 const styles = StyleSheet.create({
   root: {width: 48, alignItems: 'center', justifyContent: 'flex-end'},
-  track: {position: 'absolute', width: 16, top: 0, bottom: 0, borderRadius: 8, overflow: 'hidden', justifyContent: 'flex-end'},
+  track: {position: 'absolute', width: 16, top: 0, bottom: 0},
+  /* M3: the outer ends are the track's 8dp, the ends that face the handle 2dp. */
+  activeTrack: {position: 'absolute', start: 0, end: 0, bottom: 0, borderBottomStartRadius: 8, borderBottomEndRadius: 8, borderTopStartRadius: 2, borderTopEndRadius: 2},
+  inactiveTrack: {position: 'absolute', start: 0, end: 0, top: 0, borderTopStartRadius: 8, borderTopEndRadius: 8, borderBottomStartRadius: 2, borderBottomEndRadius: 2},
   handle: {position: 'absolute', width: 44, borderRadius: 2, alignSelf: 'center'},
 });
 
@@ -58,6 +61,9 @@ export function VerticalSlider({
   const f = fractionOf(value, min, max);
   const {pressed, focused, active, pressStart, pressEnd, keyUsed, onFocus, onBlur} = useSliderStates();
   const thickness = active && !disabled ? HANDLE_WIDTH_ACTIVE : HANDLE_WIDTH;
+
+  const handleStart = Math.max(0, Math.min(h - thickness, h * f - thickness / 2));
+  const gap = trackGap(handleStart, thickness, h);
 
   /* PanResponder is created once, so everything it reads lives in a ref. */
   const live = React.useRef({h, min, max, step, disabled, value, onValueChange, onSlidingComplete});
@@ -132,11 +138,12 @@ export function VerticalSlider({
       accessibilityValue={{min, max, now: value, text: valueText}}
       /* Raised while the label shows, or whatever sits beside the slider would paint over it. */
       style={[styles.root, {height}, active && !disabled ? {zIndex: 1} : null, style]}>
-      {/* Disabled is the M3 tone, not a faded root (#210): active track and handle on-surface at 38%, the inactive
-          track on-surface at 12% on its own layer above the active part, so the tones never stack. */}
-      <View style={[styles.track, {backgroundColor: disabled ? 'transparent' : colors.secondaryContainer}]} pointerEvents="none">
-        {disabled ? <View style={{position: 'absolute', top: 0, start: 0, end: 0, height: `${(1 - f) * 100}%`, backgroundColor: colors.onSurface, opacity: state.disabledContainer}} /> : null}
-        <View style={{height: `${f * 100}%`, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}} />
+      {/* Two segments with the M3 gap around the handle, so the focus ring lies on the page and not across the track.
+          Disabled is the M3 tone, not a faded root (#210): active track and handle on-surface at 38%, the inactive
+          track on-surface at 12%. */}
+      <View style={styles.track} pointerEvents="none">
+        <View testID="slider-track" style={[styles.activeTrack, {height: gap.activeEnd, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1}]} />
+        <View testID="slider-track" style={[styles.inactiveTrack, {bottom: gap.inactiveStart, backgroundColor: disabled ? colors.onSurface : colors.secondaryContainer, opacity: disabled ? state.disabledContainer : 1}]} />
       </View>
       {disabled ? null : (
         <SliderValueLabel vertical show={active} center={h * f} trackLength={h}
@@ -144,8 +151,8 @@ export function VerticalSlider({
       )}
       <View
         pointerEvents="none"
-        style={[styles.handle, {height: thickness, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, bottom: Math.max(0, Math.min(h - thickness, h * f - thickness / 2))}]}>
-        {disabled ? null : <StateLayer color={colors.primary} radius={2} pressed={pressed} focused={focused} />}
+        style={[styles.handle, {height: thickness, backgroundColor: disabled ? colors.onSurface : colors.primary, opacity: disabled ? state.disabledContent : 1, bottom: handleStart}]}>
+        {disabled ? null : <StateLayer color={colors.primary} radius={2} pressed={pressed} focused={focused} ringOutward />}
       </View>
     </View>
   );

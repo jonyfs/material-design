@@ -7,7 +7,7 @@ import {StateLayer} from './StateLayer';
 /**
  * The keyboard focus ring of a modal surface that holds focus itself (#338). A dialog or sheet with no controls is
  * focused as a container on open, and the browser would draw its own blue outline around it. Render this as the last
- * child of the surface: it watches the element it sits in. Web only, like every focus ring here.
+ * child of the surface: it watches the element it sits in. Web only: a device focuses no dialog surface.
  *
  * The ring is `StateLayer`'s, with a transparent layer: the surface is not a control, so it takes no focus tint. The
  * clipping box makes `StateLayer` choose its inset ring, whose colour is checked against the surface's own fill.

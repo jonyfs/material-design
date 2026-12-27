@@ -18,3 +18,8 @@ test('the time grid sizes its blocks from the font scale', () => {
   assert.match(timeGrid, /short=\{h < shortBelow\}/);
   assert.match(timeGrid, /twoLines=\{h >= twoLinesFrom\}/);
 });
+
+test('the time grid grows its hour with the font scale and reads the zoom level nowhere else', () => {
+  assert.match(timeGrid, /const hourHeight = SZ\.scaledHourHeight\(zoomHeight, fontScale\)/);
+  assert.equal(timeGrid.slice(0, timeGrid.indexOf('function TimelineView(')).match(/zoomHeight/g).length, 2);
+});

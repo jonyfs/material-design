@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, TextInput, Pressable, ScrollView, StyleSheet, useModalFocus} from '../../rn';
+import {View, Text, TextInput, Pressable, ScrollView, StyleSheet, useModalFocus, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {Icon} from '../core/Icon';
@@ -166,8 +166,8 @@ export function CommandPalette({open, onClose, commands = [], labels, placeholde
                 {head ? <Text style={[typescale.labelMedium, styles.group, {color: colors.onSurfaceVariant}]}>{head}</Text> : null}
                 <Pressable nativeID={id + '-' + i} ref={(r: {measure: (cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) => void} | null) => { rowRefs.current[c.id] = r; }} role="option" aria-selected={on} onPress={() => runAt(i)} onHoverIn={() => { setByKey(false); setHi(i); }}
                   style={[styles.row, {borderRadius: shape.medium}, on ? {backgroundColor: colors.secondaryContainer} : null]}>
-                  {({pressed, hovered}: PressState) => (<>
-                  <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={on && byKey} />
+                  {({pressed, hovered, focused}: PressState) => (<>
+                  <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={shape.medium} pressed={pressed} hovered={hovered} focused={Platform.OS === 'web' ? on && byKey : focused} />
                   {c.icon ? <Icon name={c.icon} size={20} color={on ? colors.onSecondaryContainer : colors.onSurfaceVariant} /> : null}
                   <Text style={[typescale.bodyLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{c.label}</Text>
                   {c.shortcut ? <Text style={[typescale.labelSmall, styles.kbd, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{c.shortcut}</Text> : null}

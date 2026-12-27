@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadii, clipsByMaskOrRect, parseColor, cornerStyle, ringBackdrops, pickRingColorAcross} from './stateLayer-core.js';
+import {stateLayerOpacity, showsFocusRing, createModality, ringFitsInClip, isTranslationOnly, clipRadii, clipsByMaskOrRect, parseColor, cornerStyle, ringBackdrops, pickRingColorAcross, nativeRingColor} from './stateLayer-core.js';
 
 test('clipRadii: the px radius of each corner, or null when a corner is a percentage or elliptical (not safe to reduce to one number)', () => {
   assert.deepEqual(clipRadii(['0px', '0px', '0px', '0px']), [0, 0, 0, 0]);
@@ -118,10 +118,11 @@ test('pickRingColorAcross: one colour at 3:1 on every backdrop, or null when no 
 
 const state = {hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16};
 
-test('native: pressed is the pressed token, hovered and focused never draw a layer', () => {
-  assert.equal(stateLayerOpacity(state, {pressed: true}, {isWeb: false}), state.pressed);
+test('native: pressed beats focus, focus draws the focus layer, hover never does', () => {
+  assert.equal(stateLayerOpacity(state, {pressed: true, focused: true}, {isWeb: false}), state.pressed);
   assert.equal(stateLayerOpacity(state, {pressed: false, hovered: true}, {isWeb: false}), 0);
-  assert.equal(stateLayerOpacity(state, {pressed: false, focused: true}, {isWeb: false, keyboard: true}), 0);
+  /* A touch never focuses a View, so there is no input modality to track on a device. */
+  assert.equal(stateLayerOpacity(state, {pressed: false, focused: true}, {isWeb: false, keyboard: false}), state.focus);
   assert.equal(stateLayerOpacity(state, {pressed: false}, {isWeb: false}), 0);
 });
 
@@ -148,12 +149,14 @@ test('modality: starts keyboard, a pointer press switches to pointer, a real key
   assert.equal(m.keyboard, true);
 });
 
-test('focus ring: only for keyboard focus on the web, never while pressed', () => {
+test('focus ring: for keyboard focus, never while pressed', () => {
   assert.equal(showsFocusRing({focused: true}, {isWeb: true, keyboard: true}), true);
   assert.equal(showsFocusRing({focused: true}, {isWeb: true, keyboard: false}), false);
   assert.equal(showsFocusRing({focused: true, pressed: true}, {isWeb: true, keyboard: true}), false);
   assert.equal(showsFocusRing({focused: false}, {isWeb: true, keyboard: true}), false);
-  assert.equal(showsFocusRing({focused: true}, {isWeb: false, keyboard: true}), false);
+  assert.equal(showsFocusRing({focused: true}, {isWeb: false, keyboard: false}), true);
+  assert.equal(showsFocusRing({focused: true, pressed: true}, {isWeb: false}), false);
+  assert.equal(showsFocusRing({focused: false}, {isWeb: false}), false);
 });
 
 test('modality: a screen-reader chord (ctrl+alt) is keyboard input, a lone browser shortcut is not', () => {
@@ -207,4 +210,10 @@ test('parseColor: #rrggbbaa keeps its alpha (it was cut to six digits and read a
   assert.deepEqual(parseColor('#ff000000'), [255, 0, 0, 0]);
   assert.deepEqual(parseColor('#336699'), [51, 102, 153, 1]);
   assert.deepEqual(parseColor('#fff'), [255, 255, 255, 1]);
+});
+
+test('native ring colour: the content colour of the host, else secondary', () => {
+  assert.equal(nativeRingColor('#ffffff', '#625b71'), '#ffffff');
+  assert.equal(nativeRingColor(undefined, '#625b71'), '#625b71');
+  assert.equal(nativeRingColor('transparent', '#625b71'), '#625b71');
 });

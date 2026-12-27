@@ -122,6 +122,7 @@ export const SlotConflictThenWaitlist: Story = {
     await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
     await expect(await c.findByText('That time was just taken', undefined, SLOW)).toBeInTheDocument();
     await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+    await expect(await c.findByText('You are on the waitlist')).toBeInTheDocument();
     await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
     await expect(await c.findByText(/Number \d+ in line/)).toBeInTheDocument();
     await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));

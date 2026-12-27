@@ -6,7 +6,8 @@ import {useTheme} from '../theme/ThemeContext';
 import {expectFocusRing, expectStateLayers, findStateLayers} from '../testing/expectStateLayer';
 import {SplitButton} from './expressive/SplitButton';
 import type {PressState} from './pressState';
-import {StateLayer} from './StateLayer';
+import {withKeyboardFocus} from '../rnPressable';
+import {NativeFocusRing, StateLayer} from './StateLayer';
 
 type HostProps = {
   /** Corner radius of the host, the layer and the ring. */
@@ -196,4 +197,95 @@ export const NothingAtRest: Story = {
   parameters: {controls: {disable: true}},
   render: () => <View testID="idle">{Array.from({length: 50}, (_, i) => <StateLayer key={i} radius={i} corners={END_CORNERS} pressed={false} />)}</View>,
   play: async ({canvas}) => { await expect(canvas.getByTestId('idle').childElementCount).toBe(0); },
+};
+
+/* What React Native's own `Pressable` does on device, which react-native-web's does not: it hands every focus event to
+   `onFocus`, a nested control's included. */
+function PlainPressable({children, style, disabled: _disabled, ...rest}: any) {
+  const state = {pressed: false};
+  return (
+    <View tabIndex={0} {...rest} style={typeof style === 'function' ? style(state) : style}>
+      {typeof children === 'function' ? children(state) : children}
+    </View>
+  );
+}
+const FocusAware = withKeyboardFocus(PlainPressable);
+
+/* The device branch of the seam's `Pressable`, run here on the web: the ring is drawn from the `focused` it reports. */
+function DeviceHost({label = 'Device host', outward = false, nested = false}: {label?: string; outward?: boolean; nested?: boolean}) {
+  const {colors, typescale} = useTheme();
+  const [disabled, setDisabled] = React.useState(false);
+  return (
+    /* With a control inside, the host takes no button role: a button cannot hold another one. */
+    <FocusAware disabled={disabled} testID="device-host" accessibilityRole={nested ? undefined : 'button'} accessibilityLabel={nested ? undefined : label}
+      {...({onKeyDown: (e: {key: string}) => { if (e.key === 'x') setDisabled(true); }} as object)}
+      style={[styles.host, {borderRadius: 24, backgroundColor: colors.primary}]}>
+      {({focused}: PressState) => (
+        <>
+          {focused ? <NativeFocusRing color={colors.onPrimary} secondary={colors.secondary} radius={24} corners={undefined} outward={outward} /> : null}
+          <Text style={[typescale.labelLarge, {color: colors.onPrimary}]}>{label}</Text>
+          {nested ? (
+            <View accessibilityRole="button" {...({tabIndex: 0} as object)}>
+              <Text style={[typescale.labelSmall, {color: colors.onPrimary}]}>Nested control</Text>
+            </View>
+          ) : null}
+        </>
+      )}
+    </FocusAware>
+  );
+}
+
+const nativeRingOf = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-testid="native-focus-ring"]');
+
+/** On a device a focused pressable draws a 3dp ring 2dp inside itself, in its content colour. */
+export const DeviceFocusRing: Story = {
+  render: () => <DeviceHost />,
+  play: async ({canvas}) => {
+    const host = canvas.getByRole('button', {name: 'Device host'});
+    await expect(nativeRingOf(host)).toBeNull();
+    host.focus();
+    await waitFor(() => expect(nativeRingOf(host)).not.toBeNull());
+    const [ring, box] = [nativeRingOf(host)!.getBoundingClientRect(), host.getBoundingClientRect()];
+    await expect(getComputedStyle(nativeRingOf(host)!).borderTopWidth).toBe('3px');
+    await expect([ring.left - box.left, ring.top - box.top, box.right - ring.right, box.bottom - ring.bottom]).toEqual([2, 2, 2, 2]);
+    host.blur();
+    await waitFor(() => expect(nativeRingOf(host)).toBeNull());
+  },
+};
+
+/** Focus on a control inside the pressable is not the pressable's focus: only one ring at a time. */
+export const DeviceNestedFocus: Story = {
+  render: () => <DeviceHost nested />,
+  play: async ({canvas}) => {
+    const host = canvas.getByTestId('device-host');
+    const inner = canvas.getByRole('button', {name: 'Nested control'});
+    inner.focus();
+    await expect(document.activeElement).toBe(inner);
+    await new Promise((done) => requestAnimationFrame(done));
+    await expect(nativeRingOf(host)).toBeNull();
+  },
+};
+
+/** A pressable that is disabled while it holds focus drops its ring. */
+export const DeviceFocusDisabled: Story = {
+  render: () => <DeviceHost />,
+  play: async ({canvas, userEvent: user}) => {
+    const host = canvas.getByRole('button', {name: 'Device host'});
+    host.focus();
+    await waitFor(() => expect(nativeRingOf(host)).not.toBeNull());
+    await user.keyboard('x');
+    await waitFor(() => expect(nativeRingOf(host)).toBeNull());
+    await expect(document.activeElement).toBe(host);
+  },
+};
+
+/** A host too small for an inset ring, such as a slider handle, keeps it outside. */
+export const DeviceFocusRingOutward: Story = {
+  render: () => <DeviceHost outward />,
+  play: async ({canvas}) => {
+    const host = canvas.getByRole('button', {name: 'Device host'});
+    host.focus();
+    await waitFor(() => expect(nativeRingOf(host)).not.toBeNull());
+    await expect(nativeRingOf(host)!.getBoundingClientRect().width).toBe(host.getBoundingClientRect().width + 10);
+  },
 };

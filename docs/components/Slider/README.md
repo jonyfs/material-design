@@ -20,3 +20,5 @@ The label is drawn over whatever sits above the slider, 12dp from the handle. An
 
 Give a stepped slider a `step` and the value snaps; leave it off for a continuous value. Always set
 `accessibilityLabel` — an unlabelled adjustable announces only a number.
+
+The track stops 6dp short of the handle on each side, as in M3, so the keyboard focus ring lies on the surface behind the slider and not across the track.

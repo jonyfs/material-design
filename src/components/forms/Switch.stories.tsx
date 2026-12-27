@@ -11,6 +11,7 @@ import {toRNSpring} from '../../theme/spring.js';
 import {Switch} from './Switch';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
+import {contrastRatio} from '../stateLayer-core.js';
 
 const meta = {
   title: 'Forms/Switch',
@@ -389,5 +390,16 @@ export const ThumbAboveStateLayer: Story = {
       await expect(Boolean(thumb.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_PRECEDING)).toBe(true);
     }
     await userEvent.unhover(sw);
+  },
+};
+
+/** At the reduced contrast level the M3 token is about 1:1 on the off thumb, so the off icon takes a role that reads. */
+export const OffIconAtReducedContrast: Story = {
+  args: {icons: true, value: false},
+  globals: {contrast: 'reduced'},
+  play: async ({canvas}) => {
+    const thumb = await canvas.findByTestId('switch-thumb');
+    const icon = thumb.firstElementChild!.querySelector<HTMLElement>('*:not(:has(*))')!;
+    await waitFor(() => expect(contrastRatio(getComputedStyle(icon).color, getComputedStyle(thumb).backgroundColor)).toBeGreaterThanOrEqual(3));
   },
 };
