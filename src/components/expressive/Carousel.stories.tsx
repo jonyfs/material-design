@@ -21,6 +21,7 @@ const meta = {
   args: {items, variant: 'multi-browse', label: 'Travel ideas'},
   argTypes: {
     variant: {control: 'select', options: ['multi-browse', 'hero', 'uncontained']},
+    layout: {control: 'inline-radio', options: ['fixed', 'keylines'], if: {arg: 'variant', eq: 'multi-browse'}},
     onSelect: {action: 'select'},
   },
 } satisfies Meta<typeof Carousel>;
@@ -103,5 +104,81 @@ export const UncontainedScrollsFreely: Story = {
   args: {variant: 'uncontained'},
   play: async ({canvasElement}) => {
     await expect(getComputedStyle(scroller(canvasElement)).scrollSnapType).toBe('none');
+  },
+};
+
+const width = (el: Element) => Math.round(el.getBoundingClientRect().width);
+
+/**
+ * `layout="keylines"`: one large, one medium and one small item fill a phone width, and their widths follow the
+ * scroll. Tab reveals each item at the large size.
+ */
+export const Keylines: Story = {
+  args: {layout: 'keylines', onSelect: fn()},
+  render: (args) => <View style={{width: 360}}><Carousel {...args} /></View>,
+  play: async ({canvasElement, step}) => {
+    const list = scroller(canvasElement);
+    const tiles = () => [...canvasElement.querySelectorAll<HTMLElement>('[role="listitem"]')];
+    let large = 0;
+    await step('large, medium and small items end at the edge of the strip', async () => {
+      await waitFor(() => expect(width(tiles()[2])).toBe(56));
+      const [a, b] = tiles().map(width);
+      large = a;
+      await expect(a).toBeGreaterThan(b);
+      await expect(b).toBeGreaterThan(56);
+      await expect(Math.round(tiles()[2].getBoundingClientRect().right)).toBe(Math.round(list.getBoundingClientRect().right) - 2);
+      await expect(within(canvasElement).getAllByRole('button', {name: /Golden hour|12 km hike|Night walk|Day trip|Weekend/})).toHaveLength(5);
+    });
+    await step('scrolling one stop grows the next item to large', async () => {
+      list.scrollLeft = large + 8;
+      await waitFor(() => expect(Math.abs(width(tiles()[1]) - large)).toBeLessThanOrEqual(1));
+    });
+    await step('Tab reveals each item, the last included, and Shift+Tab goes back', async () => {
+      list.scrollLeft = 0;
+      await waitFor(() => expect(Math.abs(width(tiles()[0]) - large)).toBeLessThanOrEqual(1));
+      const buttons = within(canvasElement).getAllByRole('button');
+      buttons[0].focus();
+      for (let i = 1; i < 5; i++) {
+        await userEvent.tab();
+        await expect(buttons[i]).toHaveFocus();
+        await waitFor(() => expect(Math.abs(width(tiles()[i]) - large)).toBeLessThanOrEqual(1));
+      }
+      for (let i = 3; i >= 0; i--) {
+        await userEvent.tab({shift: true});
+        await waitFor(() => expect(Math.abs(width(tiles()[i]) - large)).toBeLessThanOrEqual(1));
+      }
+    });
+  },
+};
+
+/** With reduced motion the keyline layout keeps one width, so nothing changes size while the strip scrolls. */
+export const KeylinesReducedMotion: Story = {
+  args: {layout: 'keylines'},
+  globals: {motion: 'reduced'},
+  render: Keylines.render,
+  play: async ({canvasElement}) => {
+    /* Keylines need the measured width, so give the layout time to report it before reading the items. */
+    await new Promise((done) => setTimeout(done, 300));
+    const widths = [...canvasElement.querySelectorAll('[role="listitem"]')].map(width);
+    await expect(new Set(widths).size).toBe(1);
+  },
+};
+
+/** Right to left the strip starts at the right edge, and focus still reveals the last item. */
+export const KeylinesRightToLeft: Story = {
+  args: {layout: 'keylines', onSelect: fn()},
+  globals: {direction: 'rtl'},
+  render: Keylines.render,
+  play: async ({canvasElement}) => {
+    const list = scroller(canvasElement);
+    const tiles = () => [...canvasElement.querySelectorAll<HTMLElement>('[role="listitem"]')];
+    await waitFor(() => expect(width(tiles()[2])).toBe(56));
+    const large = width(tiles()[0]);
+    await expect(Math.round(tiles()[0].getBoundingClientRect().right)).toBe(Math.round(list.getBoundingClientRect().right) - 2);
+    const buttons = within(canvasElement).getAllByRole('button');
+    buttons[3].focus();
+    await userEvent.tab();
+    await waitFor(() => expect(Math.abs(width(tiles()[4]) - large)).toBeLessThanOrEqual(1));
+    await expect(list.scrollLeft).toBeLessThan(0);
   },
 };

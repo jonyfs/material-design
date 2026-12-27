@@ -1,5 +1,7 @@
 import React from 'react';
-import {View, Text, ScrollView, Pressable, StyleSheet, Platform} from '../../rn';
+import {View, Text, ScrollView, Pressable, StyleSheet, Platform, Animated, I18nManager, useReducedMotion} from '../../rn';
+import {elementDirection} from '../../rtl';
+import {keylines, revealState, type Keylines} from './carouselKeylines';
 import {useTheme} from '../../theme/ThemeContext';
 import {webStyle} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
@@ -30,11 +32,18 @@ import type {PressState} from '../pressState';
  * 0.79 × (1 − o) ≤ 0.183 gives o ≥ 0.77. The first version used 0.6 picked by eye and measured 2.82:1
  * over a light tile — a scrim that exists to guarantee legibility over unknown media has to be sized by
  * the worst case it accepts, not by how it looks over the one example in front of you.
+ *
+ * `layout="keylines"` (multi-browse only) is the M3 multi-browse carousel: large, medium and small items fill the
+ * viewport and change width as the strip scrolls (`carouselKeylines.js`). The media keeps the large width and is
+ * masked by its item, so it is not squashed; a small item hides its caption, which stays its accessible name.
+ * With reduced motion, or when every item fits, the strip keeps the fixed widths.
  */
 export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
 export interface CarouselProps {
   items?: CarouselItem[];
   variant?: 'multi-browse' | 'hero' | 'uncontained';
+  /** Multi-browse only: `fixed` (default) gives every item one width; `keylines` sizes them large, medium and small. */
+  layout?: 'fixed' | 'keylines';
   onSelect?: (item: CarouselItem, index: number) => void;
   label?: string;
   style?: object;
@@ -44,10 +53,11 @@ const WIDTH = {'multi-browse': 240, hero: 300, uncontained: 200};
 const GAP = 8;
 /* The row's 2dp padding keeps the focus ring inside the strip; the snap positions skip it on both platforms. */
 const PAD = 2;
+const HEIGHT = 220;
 const IS_WEB = Platform.OS === 'web';
 
 const styles = StyleSheet.create({
-  item: {height: 220, overflow: 'hidden', justifyContent: 'flex-end'},
+  item: {height: HEIGHT, overflow: 'hidden', justifyContent: 'flex-end'},
   media: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0},
   /* Sits between media and caption, sized to the caption rather than the tile, so it darkens only what
      it has to. `scrim` is the M3 role for exactly this and it is #000 in every one of the 100 themes,
@@ -56,50 +66,94 @@ const styles = StyleSheet.create({
   caption: {padding: 16, gap: 2},
 });
 
-export function Carousel({items = [], variant = 'multi-browse', onSelect, label = 'Carousel', style}: CarouselProps) {
+/* One interpolation per item: its value at every scroll stop, with the distance scrolled from the start as input. */
+const track = (scrolled: Animated.Value, k: Keylines, at: (stop: number) => number) =>
+  scrolled.interpolate({inputRange: k.states.map((_, s) => s * k.step), outputRange: k.states.map((_, s) => at(s)), extrapolate: 'clamp'});
+
+export function Carousel({items = [], variant = 'multi-browse', onSelect, layout = 'fixed', label = 'Carousel', style}: CarouselProps) {
   const {colors, typescale, shape} = useTheme();
   const w = WIDTH[variant] || 240;
   const snap = variant !== 'uncontained';
+  const reduced = useReducedMotion();
+  const browse = layout === 'keylines' && variant === 'multi-browse';
+  const [viewport, setViewport] = React.useState(0);
+  const k = browse && !reduced ? keylines(items.length, viewport - PAD * 2) : null;
+  const interval = k ? k.step : w + GAP;
+  const scroller = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrolled = React.useRef(new Animated.Value(0)).current;
+  const distance = React.useRef(0);
+  const maxScroll = k ? (k.states.length - 1) * k.step : 0;
+  const webNode = (): any => (IS_WEB ? (scroller.current as any)?.getScrollableNode?.() : undefined);
+  const isRtl = (node: any) => (node ? elementDirection(node) === 'rtl' : I18nManager.isRTL);
+  /* Right to left, `scrollLeft` runs from 0 to -max on the web; on device the offset counts from the left edge. */
+  const onScroll = (e: any) => {
+    const x = e.nativeEvent.contentOffset.x;
+    distance.current = IS_WEB ? Math.abs(x) : I18nManager.isRTL ? maxScroll - x : x;
+    scrolled.setValue(distance.current);
+  };
+  /* Keyboard focus on a medium, small or off-screen item scrolls until it is large. A pointer press also focuses,
+     and must not move the item from under the pointer, so only visible focus counts on the web. */
+  const reveal = (index: number, e: any) => {
+    if (!k || (IS_WEB && !e?.target?.matches?.(':focus-visible'))) return;
+    const node = webNode();
+    const current = Math.round((node ? Math.abs(node.scrollLeft) : distance.current) / k.step);
+    const to = revealState(k, current, index) * k.step;
+    scroller.current?.scrollTo({x: isRtl(node) ? (node ? -to : maxScroll - to) : to, animated: true});
+  };
   return (
     <ScrollView
+      ref={scroller}
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="list"
       accessibilityLabel={label}
-      snapToInterval={snap && !IS_WEB ? w + GAP : undefined}
+      onLayout={browse ? (e) => setViewport(e.nativeEvent.layout.width) : undefined}
+      onScroll={browse ? onScroll : undefined}
+      scrollEventThrottle={browse ? 16 : undefined}
+      snapToInterval={snap && !IS_WEB ? interval : undefined}
       snapToAlignment={snap && !IS_WEB ? 'start' : undefined}
       decelerationRate={snap && !IS_WEB ? 'fast' : undefined}
       style={[IS_WEB ? webStyle({scrollSnapType: snap ? 'x mandatory' : 'none', scrollPaddingInline: PAD}) : null, style]}>
-      <View style={{flexDirection: 'row', gap: GAP, padding: PAD}}>
+      <View style={k ? {flexDirection: 'row', width: maxScroll + viewport, height: HEIGHT + PAD * 2} : {flexDirection: 'row', gap: GAP, padding: PAD}}>
+        {/* Items move as the strip scrolls, so the web snaps to these fixed stops instead. */}
+        {k && IS_WEB ? k.states.map((_, s) => (
+          <View key={`stop-${s}`} style={[{position: 'absolute', top: 0, start: PAD + s * k.step, width: 1, height: 1}, webStyle({scrollSnapAlign: 'start'})]} />
+        )) : null}
         {items.map((it, i) => (
           /* A list owns listitems, not buttons (axe aria-required-children). The button takes its name from what it
              shows, label and supporting text, so the visible text is in the name. */
-          <View key={it.key ?? i} accessibilityRole="listitem">
+          <Animated.View key={it.key ?? i} accessibilityRole="listitem" style={k ? {
+            position: 'absolute', top: PAD, height: HEIGHT,
+            start: track(scrolled, k, (s) => PAD + s * k.step + k.states[s]![i]!.x),
+            width: track(scrolled, k, (s) => k.states[s]![i]!.width),
+          } : null}>
           {/* Without onSelect a tile is content, not a control: no button role, no Tab stop, no press feedback. */}
           <Pressable
             onPress={onSelect ? () => onSelect(it, i) : undefined}
+            onFocus={k ? (e) => reveal(i, e) : undefined}
             disabled={!onSelect}
             focusable={!!onSelect}
             accessibilityRole={onSelect ? 'button' : undefined}
-            /* The tile is the web snap point (the strip's CSS scroll snap); on device snapToInterval does it. */
-            style={[styles.item, {width: variant === 'uncontained' ? 200 : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh},
-              snap && IS_WEB ? webStyle({scrollSnapAlign: 'start'}) : null]}>
+            /* With fixed widths the tile is the web snap point (the strip's CSS scroll snap); on device snapToInterval does it. */
+            style={[styles.item, {width: k ? '100%' : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh},
+              snap && IS_WEB && !k ? webStyle({scrollSnapAlign: 'start'}) : null]}>
             {({pressed, hovered, focused}: PressState) => (<>
-            {it.media ? <View style={styles.media}>{it.media}</View> : null}
+            {/* In the keyline layout the media keeps the large width, centred, and the tile masks it. */}
+            {it.media ? <View style={[styles.media, k ? {start: '50%', end: undefined, left: undefined, right: undefined, width: k.large, marginStart: -k.large / 2} : null]}>{it.media}</View> : null}
             {/* Between the media and the caption: the press, hover and focus layer tints the tile, and the caption stays on top. */}
             {onSelect ? <StateLayer color={colors.onSurface} radius={shape.extraLarge} pressed={pressed} hovered={hovered} focused={focused} /> : null}
             {it.label ? (
-              <View style={styles.caption}>
+              <Animated.View style={[styles.caption, k ? {opacity: track(scrolled, k, (s) => (k.states[s]![i]!.width > k.small ? 1 : 0))} : null]}>
                 {/* Not click-through: it is inside the Pressable, so a press on it still reaches the item, and the state
                     layer stays the only click-through tint in the tile. */}
                 <View style={[styles.scrim, {backgroundColor: colors.scrim, opacity: 0.8}]} />
-                <Text style={[typescale.titleMedium, {color: '#fff'}]}>{it.label}</Text>
-                {it.supporting ? <Text style={[typescale.bodySmall, {color: 'rgba(255,255,255,0.85)'}]}>{it.supporting}</Text> : null}
-              </View>
+                <Text numberOfLines={k ? 1 : undefined} style={[typescale.titleMedium, {color: '#fff'}]}>{it.label}</Text>
+                {it.supporting ? <Text numberOfLines={k ? 1 : undefined} style={[typescale.bodySmall, {color: 'rgba(255,255,255,0.85)'}]}>{it.supporting}</Text> : null}
+              </Animated.View>
             ) : null}
             </>)}
           </Pressable>
-          </View>
+          </Animated.View>
         ))}
       </View>
     </ScrollView>

@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const src = readFileSync(new URL('./Carousel.tsx', import.meta.url), 'utf8');
 
 test('each carousel item sits in a listitem', () => {
-  assert.match(src, /<View key=\{it\.key \?\? i\} accessibilityRole="listitem">/);
+  assert.match(src, /<Animated\.View key=\{it\.key \?\? i\} accessibilityRole="listitem"/);
 });
 
 test('an item is named by what it shows, not by the label alone', () => {

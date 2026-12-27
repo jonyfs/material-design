@@ -10,6 +10,17 @@ Pick by what the collection means: **multi-browse** (default) when every item is
 strip should say "there is more"; **hero** when one item should dominate; **uncontained** when the
 count matters less than the items and a crop treatment would be fussy.
 
+## Multi-browse keylines
+
+`layout="keylines"` gives multi-browse the M3 arrangement: large items, one medium and one small item fill the
+viewport, and each changes width as the strip scrolls, so the media is masked instead of pushed off the edge.
+The default, `layout="fixed"`, gives every item one width. `layout` has no effect on hero or uncontained.
+
+- Media is drawn at the large width, centred in its item. Make it fill its box (`flex: 1`).
+- A small item hides its caption; the caption is still read by screen readers.
+- Keyboard focus on a medium, small or off-screen item scrolls until it is large.
+- With reduced motion, and when every item fits, the items keep one width.
+
 Always give items real media. A carousel of empty boxes has no reason to exist.
 
 **Give it enough items to overflow.** The crop treatment and the nav arrows are gated on real
