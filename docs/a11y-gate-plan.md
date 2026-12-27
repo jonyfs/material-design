@@ -15,12 +15,14 @@ stories that fail today are named in one list, `.storybook/a11y-gate.json`. That
 - A story cannot relax itself. `test: 'todo'` on a gated story has no effect, and `test: 'off'`, `runOnly` or a disabled rule
   that is not in `exceptions` fails the story test. So does any other axe option (`disable`, `context`, `checks`, a rule's
   `selector` or `reviewOnFail`, ...) and a global that makes the addon skip axe (`a11y.manual`, `ghostStories`).
-- `scripts/a11y-gate.test.mjs` runs in `pnpm test`, so in CI. It fails when an entry names a story that does not exist,
-  when a story file has the `!test` tag, which would take its stories out of the run, and when either part has an entry, or a
-  pending story a rule, that the base commit does not have. The base is the first parent of the checked-out
-  commit in CI (fetched when the checkout is shallow) and the merge base with `origin/main` on a laptop. Moving the list
-  to another path would skip that comparison, so review such a change by hand.
-- Story ids come from the title, so the same test needs a literal `title` in every story file, used by that file only.
+- `scripts/a11y-gate.test.mjs` runs in `pnpm test`, so in CI. It takes ids, titles and tags from the index Storybook builds.
+  It fails when an entry names a story that does not exist, when a story file has no story in the index, when a story
+  lacks the `test` tag or a source file spells out `!test` (either takes stories out of the run), and when either part of
+  the list has an entry, or a pending story a rule, that the base commit does not have.
+- The base is the merge base with `origin/main` on a laptop. In CI it is the commit before a push, and the first parent of
+  the checked-out commit for a pull request or a new branch; it is fetched when the checkout is shallow. A base without
+  `.storybook/a11y-gate.json` fails the test, so moving or renaming the list needs a change to the test that a person reviews.
+- A title belongs to one story file, so that two files never share story ids.
 
 ## Removing a pending entry
 
