@@ -15,6 +15,7 @@ All notable changes are listed here. The format follows
 - `Chip` (#355): `icon` takes your own element as well as a Material Symbols name, and `elevated` gives assist, filter and suggestion chips the M3 elevated style.
 - Calendar (#370, #373, #375): `views` limits the view picker and its keyboard shortcuts, `showEventDetails={false}` turns off the built-in details sheet, and `searchable={false}` removes search. Phones no longer show Week and Work week options that did nothing; they offer "3 days" instead.
 - Accessibility gate (#359): every story fails on an axe violation, except the ones named in `.storybook/a11y-gate.json`. New stories are gated by default and the list may only shrink.
+- DayTape (#409): one working day drawn to scale, with what is done, under way, next and booked, the breaks, the free gaps and a now line. Each state has its own shape, a screen reader gets one sentence whose words can all be replaced, `tone="inverse"` draws it on an `inverseSurface`, and its server markup hydrates.
 - Button shapes (#354): `Button` and `ToggleButton` take `shape` (`round` or `square`) and tighten to the M3 pressed corner on a spring; `ToggleButton` morphs to the square corner of its size, so a selected m is 16dp and l and xl are 28dp, not 12dp. A connected `ButtonGroup` gives its buttons full outer and small inner corners, wraps when it does not fit, and takes `size`.
 - Bottom sheet width and accordion fade (#356): `BottomSheet` is at most 640dp wide and centred on wide windows, and phones are unchanged; side margins in `style` still inset it. An `Accordion` panel the user opens fades in while it comes down 6dp (only the fade under reduced motion); panels open at mount do not animate.
 - Dialog, BottomSheet, List (#356): `Dialog variant="fullscreen"` goes edge to edge with a top bar (close, headline, `actions`), a scrolling body and `insets`. `BottomSheet` slides in from the edge by its measured height instead of rising 48dp and takes `bottomInset`. `ListItem` gains `overline`, `selected` (announced, not only coloured) and `disabled`, and its slots align to the top beside more than two lines of text.
@@ -42,6 +43,7 @@ All notable changes are listed here. The format follows
 - `Calendar`: a "+N" button is named for what it does: it says it shows the day in the list when that is what opens, and "Go to" when it only moves the date. New `strings` keys `dayList` and `dayGo` (#353).
 - `Calendar`: on the web, opening a month from its title in the year view no longer drops focus to the page; it goes to Today (#353).
 - `docs/vendoring.md`: the `src/theme` copy leaves out stories, and `ButtonGroup`, `ToggleButton` and `groupItem` are copied together.
+- `SwipeableRow` (#353): a row caught while it is still settling no longer jumps to where it was heading; the drag starts from where the row is. Native behaviour is not device-verified.
 - `SwipeableRow` (#353): a row is at least 48dp tall, so the inset keyboard ring is whole, and in rows under 56dp (at the default text size) the action label keeps to one line. From 56 to 63dp the label keeps two lines and the ring can touch it, as before. Native behaviour is not device-verified.
 - `Calendar` (#353): content from `renderEvent` no longer hides the pressed layer and the focus ring.
 - `Calendar`: an open event menu acts on the event as it is now, and closes when the event is gone. `GroupedMenu` with a disabled first item gets initial focus again.
@@ -67,7 +69,7 @@ All notable changes are listed here. The format follows
   - A `Snackbar` mounted already open brings its live region up empty and fills it a frame later on Android and the web,
     so screen readers can announce it. It takes a new `announcement` text, which iOS speaks when the children hold other
     elements than `Text`.
-  - `OTPInput`: a pasted sentence with other digits fills the first run that has the code's length.
+  - `OTPInput`: a pasted sentence with other digits fills the first run that has the code's length, written whole or in parts of one size before one split any other way (three or more parts of 1 or 2 digits only when spaced), so a full date before a 6 or 8 digit code no longer fills the field. A 4-digit code after a date or a year is still ambiguous, as is an 8-digit code written 4 and 4 right after a date that ends in the year.
   - `Autocomplete` keeps the highlighted row in view when the options change under the same text; `Autocomplete` and
     `Select` scroll their lists correctly inside a CSS `scale` or `zoom`.
   - `Select`: the menu's keys scroll its own list, and the page or a Dialog only as far as keeps the focused option in
@@ -137,6 +139,8 @@ All notable changes are listed here. The format follows
 - Sample app copy (#360): counts of one read in the singular ("1 bedroom", "1 shipment needs attention"); one shared `countLabel` in `src/apps/_shared` replaces five per-app plural helpers.
 - `Countdown` and `ElapsedTimer` (#406): the progress bar name "Time left" and the "N minutes elapsed" announcement can be replaced with `labels.timeLeft` and `labels.elapsed`, and `Countdown.d.ts` now lists `since`, `labels` and `now`.
 - Calendar (#353): event blocks, all-day and resource bars, the "+N" and month chips, agenda rows, sidebar calendar toggles, sheet buttons and Undo show the shared state layer, with hover and a keyboard focus ring. Native behaviour is not device-verified.
+- `VariableHeading` (#440): on the web, a `fontFamily` you write on `style` now wins even when it is your brand's name, and a type role branded by an outer provider keeps the Roboto Flex axes. A type role that lost its symbol keys (`StyleSheet.flatten` of an array, JSON) now counts as written by you.
+- Barber Suite front desk (#353): at 200% text on a narrow screen the section tabs no longer run into each other; they take more rows. At normal text size they look as before. Not device-verified.
 
 ### Changed
 - **BottomSheet `variant="standard"`** (#356): it now fills and clips to its container, as the modal one does, so its 92% cap applies. Give it a parent as tall as the screen; a parent as tall as its own content now cuts it. Presses beside the sheet still reach the content behind.
