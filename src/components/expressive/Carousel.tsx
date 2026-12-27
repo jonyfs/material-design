@@ -107,9 +107,10 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, layout
       showsHorizontalScrollIndicator={false}
       accessibilityRole="list"
       accessibilityLabel={label}
-      onLayout={browse ? (e) => setViewport(e.nativeEvent.layout.width) : undefined}
-      onScroll={browse ? onScroll : undefined}
-      scrollEventThrottle={browse ? 16 : undefined}
+      /* Both stay attached: react-native-web only observes an `onLayout` present at mount, and `layout` can change later. */
+      onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       snapToInterval={snap && !IS_WEB ? interval : undefined}
       snapToAlignment={snap && !IS_WEB ? 'start' : undefined}
       decelerationRate={snap && !IS_WEB ? 'fast' : undefined}

@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {View} from 'react-native';
+import {Pressable, Text, View} from 'react-native';
+import {useTheme} from '../../theme/ThemeContext';
 import {Carousel, CenteredHeroCarousel, UncontainedCarousel} from './Carousel';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
@@ -180,5 +181,51 @@ export const KeylinesRightToLeft: Story = {
     await userEvent.tab();
     await waitFor(() => expect(Math.abs(width(tiles()[4]) - large)).toBeLessThanOrEqual(1));
     await expect(list.scrollLeft).toBeLessThan(0);
+  },
+};
+
+/* The layout changed by a rerender of the same strip, as the Storybook control does. */
+function Switching(args: React.ComponentProps<typeof Carousel>) {
+  const [on, setOn] = React.useState(false);
+  const {colors} = useTheme();
+  return (
+    <View style={{width: 360}}>
+      <Pressable accessibilityRole="button" onPress={() => setOn(!on)} style={{minHeight: 48, justifyContent: 'center'}}>
+        <Text style={{color: colors.primary}}>Switch layout</Text>
+      </Pressable>
+      <Carousel {...args} items={[...items, ...items.map((it) => ({...it, key: `${it.key}2`}))].slice(0, 8)} layout={on ? 'keylines' : 'fixed'} />
+    </View>
+  );
+}
+
+/** Switching `layout` on a mounted carousel, scrolled or not, sizes the items from where the strip is. */
+export const LayoutSwitch: Story = {
+  argTypes: {layout: {control: false}},
+  render: Switching,
+  play: async ({canvasElement}) => {
+    const list = scroller(canvasElement);
+    const widths = () => [...canvasElement.querySelectorAll('[role="listitem"]')].map(width);
+    const toggle = within(canvasElement).getByRole('button', {name: 'Switch layout'});
+    /* Wherever the strip settles, whole items run from edge to edge, one of them large and one small, and only those
+       three widths are drawn: a fourth would be a point between two stops. */
+    const settled = () => waitFor(() => {
+      const box = list.getBoundingClientRect();
+      const shown = [...canvasElement.querySelectorAll('[role="listitem"]')].map((t) => t.getBoundingClientRect())
+        .filter((r) => r.left > box.left && r.right < box.right);
+      expect(Math.round(shown[0]!.left - box.left)).toBe(2);
+      expect(Math.round(box.right - shown.at(-1)!.right)).toBe(2);
+      expect(Math.max(...shown.map((r) => r.width))).toBeGreaterThan(160);
+      expect(widths()).toContain(56);
+      expect(new Set(widths()).size).toBe(3);
+    });
+    /* Twice: the second switch starts from a strip that has already had keylines. */
+    for (let time = 0; time < 2; time++) {
+      list.scrollLeft = 496;
+      await waitFor(() => expect(list.scrollLeft).toBe(496));
+      await userEvent.click(toggle);
+      await settled();
+      await userEvent.click(toggle);
+      await waitFor(() => expect(widths()).toEqual(Array(8).fill(240)));
+    }
   },
 };
