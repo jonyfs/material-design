@@ -1333,6 +1333,70 @@ export const EventActionsEventRemoved: Story = {
     await expect(args.onEventAction).not.toHaveBeenCalled();
   },
 };
+/* the actions a sync may change under the open menu */
+let syncedActions = ['move', 'call'];
+/** The action holding focus is removed and the event keeps another: focus stays in the menu and Escape still closes it. */
+export const EventActionsFocusedActionRemoved: Story = {
+  args: {...actionArgs(), eventActions: () => syncedActions.map((name) => ({name, label: `Do ${name}`}))},
+  render: Synced,
+  beforeEach: () => { syncedActions = ['move', 'call']; },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await openOnLaunch(canvasElement);
+    await waitFor(() => expect(c.getByRole('menuitem', {name: 'Do move'})).toHaveFocus());
+    syncedActions = ['call'];
+    changeEvents((all) => [...all]);
+    await waitFor(() => expect(c.queryByRole('menuitem', {name: 'Do move'})).toBeNull());
+    await waitFor(() => expect(c.getByRole('menuitem', {name: 'Do call'})).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(focusedName()).toMatch(/^Launch call/));
+  },
+};
+/** Every action is removed: the menu closes and focus goes back to the event. */
+export const EventActionsAllRemoved: Story = {
+  args: {...actionArgs(), eventActions: () => syncedActions.map((name) => ({name, label: `Do ${name}`}))},
+  render: Synced,
+  beforeEach: () => { syncedActions = ['move']; },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await openOnLaunch(canvasElement);
+    await waitFor(() => expect(c.getByRole('menuitem', {name: 'Do move'})).toHaveFocus());
+    syncedActions = [];
+    changeEvents((all) => [...all]);
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(focusedName()).toMatch(/^Launch call/));
+  },
+};
+/** Labels that wrap make the menu taller than its rows: it is placed by its drawn height and stays in the calendar. */
+export const EventActionsLongLabels: Story = {
+  args: {
+    ...actionArgs(), defaultView: 'day',
+    eventActions: () => ['one', 'two', 'three'].map((name) => ({name, label: `Reschedule booking ${name} with the whole team and tell every guest by email`})),
+  },
+  decorators: [(Frame: React.ComponentType) => <View style={{width: 320} as never}><Frame /></View>],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await pause(400);
+    await openOnLaunch(canvasElement);
+    const layer = () => (canvasElement.querySelector('[data-event-menu]') as HTMLElement).parentElement as HTMLElement;
+    const root = layer().parentElement as HTMLElement;
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    const event = await eventNamed(canvasElement, 'Launch call');
+    /* room below for three 48dp rows, not for three wrapped ones */
+    let scroller = event.parentElement as HTMLElement;
+    while (scroller.scrollHeight <= scroller.clientHeight || getComputedStyle(scroller).overflowY === 'hidden') scroller = scroller.parentElement as HTMLElement;
+    scroller.scrollTop += event.getBoundingClientRect().bottom - (root.getBoundingClientRect().bottom - 170);
+    rightClick(event);
+    await c.findByRole('menu');
+    await pause(500);
+    const menu = c.getByRole('menu').getBoundingClientRect();
+    await expect(menu.height).toBeGreaterThan(170);
+    await expect(menu.bottom).toBeLessThanOrEqual(root.getBoundingClientRect().bottom + 0.5);
+    await expect(root.scrollTop).toBe(0);
+  },
+};
 
 /* November 10, not today: a key that also pressed Today, or the list's first row, would show */
 const dayTen = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="button"][aria-label*="Tuesday, November 10, 2026, "]')].pop();
@@ -1389,6 +1453,60 @@ export const DayPressDoesNotScrollThePage: Story = {
     cell.scrollIntoView({block: 'start'});
     const y = window.scrollY;
     await expect(y).toBeGreaterThan(0);
+    await userEvent.click(cell);
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await expect(window.scrollY).toBe(y);
+    window.scrollTo(0, 0);
+  },
+};
+/* the frame of a month lower than the toolbar, in a page that scrolls */
+const scrolledMonth = async (canvasElement: HTMLElement) => {
+  await pause(400);
+  const cell = await waitFor(() => { const c = dayTen(canvasElement); expect(c).toBeTruthy(); return c!; }, {timeout: 5000});
+  cell.scrollIntoView({block: 'start'});
+  await expect(window.scrollY).toBeGreaterThan(0);
+  return cell;
+};
+/** A key press in that month brings the place focus goes to into view. */
+export const DayKeyPressScrollsToFocus: Story = {
+  args: DayPressDoesNotScrollThePage.args!,
+  decorators: DayPressDoesNotScrollThePage.decorators!,
+  play: async ({canvasElement}) => {
+    const cell = await scrolledMonth(canvasElement);
+    cell.focus({preventScroll: true});
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(focusedName()).toMatch(/^Today/));
+    await waitFor(() => expect((document.activeElement as HTMLElement).getBoundingClientRect().top).toBeGreaterThanOrEqual(-0.5));
+    window.scrollTo(0, 0);
+  },
+};
+/** The same where the day opens the list: only the page and the list move, not the clipped calendar around them. */
+export const DayKeyPressScrollsToTheList: Story = {
+  args: {...DayKeyPressScrollsToFocus.args, views: ['month', 'list'], events: [{...at('h1', 'Held', '10:00:00', '11:00:00'), start: '2026-11-10T10:00:00', end: '2026-11-10T11:00:00'}]},
+  decorators: DayPressDoesNotScrollThePage.decorators!,
+  play: async ({canvasElement}) => {
+    const cell = await scrolledMonth(canvasElement);
+    cell.focus({preventScroll: true});
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(focusedName()).toMatch(/Held, Tuesday, November 10/));
+    await pause(600);
+    const row = document.activeElement as HTMLElement;
+    await expect(row.getBoundingClientRect().top).toBeGreaterThanOrEqual(-0.5);
+    for (let up = row.parentElement; up && canvasElement.contains(up); up = up.parentElement) {
+      await expect(up.scrollLeft).toBe(0);
+    }
+    window.scrollTo(0, 0);
+  },
+};
+/** The last input decides: a key typed earlier does not make a later pointer press scroll. */
+export const DayPressAfterAKeyDoesNotScroll: Story = {
+  args: DayPressDoesNotScrollThePage.args!,
+  decorators: DayPressDoesNotScrollThePage.decorators!,
+  play: async ({canvasElement}) => {
+    const cell = await scrolledMonth(canvasElement);
+    cell.focus({preventScroll: true});
+    await userEvent.keyboard('{Shift}');
+    const y = window.scrollY;
     await userEvent.click(cell);
     await waitFor(() => expect(focusedName()).toMatch(/^Today/));
     await expect(window.scrollY).toBe(y);
@@ -1555,8 +1673,6 @@ export const MonthFoldedFocusedEventRemoved: Story = {
     await waitFor(() => expect(cell).toHaveFocus());
   },
 };
-/* the actions a sync may change under the open menu: only one folded booking has any */
-let syncedActions = ['move', 'call'];
 /** The action holding focus is removed and its event keeps another: focus stays in the menu and Escape still closes it. */
 export const MonthFoldedFocusedActionRemoved: Story = {
   args: {...foldedArgs(), eventActions: (o) => (o.title === 'Booking 8' ? syncedActions.map((name) => ({name, label: `Do ${name}`})) : [])},

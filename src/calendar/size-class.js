@@ -24,4 +24,20 @@ function arrowStep(key, rtl) {
   return rtl ? -d : d;
 }
 
-module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep};
+/** Sizes of a time grid block, from the line heights of its title and time. The text grows with `fontScale`, so the
+    minimum does too; a smaller text never takes a block under the touch target. */
+function blockSizes(titleLine, timeLine, minEventHeight, fontScale) {
+  const scale = Math.max(1, fontScale);
+  /* one title line with its 2dp of padding above and below */
+  const linePx = titleLine * scale + 4;
+  return {
+    linePx,
+    tallPx: Math.max(linePx, minEventHeight * scale),
+    /* under this the title and time share a row */
+    shortBelow: 36 * scale,
+    /* two title lines and the time, with 2dp of padding and 2dp of border above and below */
+    twoLinesFrom: (2 * titleLine + timeLine) * fontScale + 8,
+  };
+}
+
+module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes};
