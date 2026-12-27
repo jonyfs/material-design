@@ -66,9 +66,10 @@ export interface AppShellProps {
   defaultRoute?: Route | null;
   /**
    * Push, replace, back or a change of section by the person asks for another route. A change of `route` does not call it.
-   * Set `section` and `route` in the same update.
+   * `section` is the one the route belongs to; one press on a destination can call this and `onSectionChange`, so set
+   * `section` and `route` in the same update.
    */
-  onRouteChange?: (route: Route | null) => void;
+  onRouteChange?: (route: Route | null, section: string) => void;
   /** The shell's own accessible names; each defaults to English. */
   labels?: AppShellLabels;
 }
@@ -238,7 +239,8 @@ export function AppShell({
   const showDetail = !!route && !!Detail;
 
   // Latest state and screens for the stable callbacks below, and the elements that invoked each pushed route.
-  const props = {state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
+  /* `state` is the place as last asked for, `kept` what the shell stores; both restart from the screen on every render. */
+  const props = {state, kept: state, screens, ids, section, routeProp, onSectionChange, onRouteChange};
   const live = React.useRef(props);
   live.current = props;
 
@@ -250,16 +252,16 @@ export function AppShell({
     if (next === cur) return;
     const sectionMoved = next.section !== cur.section;
     const to = nav.currentRoute(next);
-    let kept = next;
-    if (now.routeProp !== undefined) {
-      kept = {...cur, section: next.section};
-      if (action.type === 'push' || action.type === 'replace') kept.pending = action;
-    }
-    if (now.section !== undefined && sectionMoved) kept = cur;
-    now.state = kept; // a second move in the same press starts from here
+    const base = now.kept;
+    const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
+    if (now.routeProp !== undefined && (action.type === 'push' || action.type === 'replace')) kept.pending = action;
+    // A second move in the same press starts from what this one asked for.
+    now.state = next;
+    now.kept = kept;
+    // A new object even when nothing is kept: the render puts `live` back to what the app accepted.
     setStored(kept);
     if (sectionMoved) now.onSectionChange?.(next.section);
-    if (!nav.sameRoute(nav.currentRoute(cur), to)) now.onRouteChange?.(to);
+    if (!nav.sameRoute(nav.currentRoute(cur), to)) now.onRouteChange?.(to, next.section);
   };
   const invokers = React.useRef(new Map<string, unknown>());
   const detailRef = React.useRef<unknown>(null);

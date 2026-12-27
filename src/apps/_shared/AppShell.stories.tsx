@@ -670,7 +670,7 @@ function ControlledShell({reject = false}: {reject?: boolean}) {
       <View style={{flex: 1}}>
         <AppShell name="Mail" sections={mailSections} screens={{mail: MailDetail}}
           section={section} onSectionChange={(id) => { sectionSpy(id); if (!reject) setSection(id); }}
-          route={route} onRouteChange={(r) => { routeSpy(r); if (!reject) setRoute(r); }} />
+          route={route} onRouteChange={(r, id) => { routeSpy(r, id); if (!reject) setRoute(r); }} />
       </View>
     </View>
   );
@@ -702,13 +702,13 @@ export const Controlled: Story = {
     await step('push and back report the new route', async () => {
       await press1('Next mail');
       await shows('Mail 2 screen');
-      await expect(routeSpy).toHaveBeenLastCalledWith(mail(2));
+      await expect(routeSpy).toHaveBeenLastCalledWith(mail(2), 'inbox');
       await press1('Back');
       await shows('Mail 1 screen');
-      await expect(routeSpy).toHaveBeenLastCalledWith(mail(1));
+      await expect(routeSpy).toHaveBeenLastCalledWith(mail(1), 'inbox');
       await press1('Back');
       await gone('Mail 1 screen');
-      await expect(routeSpy).toHaveBeenLastCalledWith(null);
+      await expect(routeSpy).toHaveBeenLastCalledWith(null, 'inbox');
       await expect(routeSpy).toHaveBeenCalledTimes(3);
     });
     await step('a press on a destination reports the section, and a re-tap the reset route', async () => {
@@ -723,7 +723,7 @@ export const Controlled: Story = {
       await press1('Inbox');
       await gone('Mail 2 screen');
       await expect(routeSpy).toHaveBeenCalledTimes(1);
-      await expect(routeSpy).toHaveBeenLastCalledWith(null);
+      await expect(routeSpy).toHaveBeenLastCalledWith(null, 'inbox');
     });
   },
 };
@@ -736,7 +736,7 @@ export const ControlledRejects: Story = {
     const c = within(canvasElement);
     await settleLayout();
     await userEvent.click(await c.findByRole('button', {name: 'Back'}));
-    await expect(routeSpy).toHaveBeenLastCalledWith(null);
+    await expect(routeSpy).toHaveBeenLastCalledWith(null, 'inbox');
     await userEvent.click(c.getByRole('button', {name: 'Sent'}));
     await expect(sectionSpy).toHaveBeenLastCalledWith('sent');
     await expect(c.getByText('Mail 3 screen')).toBeVisible();
@@ -760,7 +760,7 @@ export const UncontrolledDefaults: Story = {
     await expect(await c.findByText('Mail 4 screen')).toBeVisible();
     await expect(routeSpy).not.toHaveBeenCalled();
     await userEvent.click(c.getByRole('button', {name: 'Back'}));
-    await expect(routeSpy).toHaveBeenLastCalledWith(null);
+    await expect(routeSpy).toHaveBeenLastCalledWith(null, 'inbox');
     await userEvent.click(c.getByRole('button', {name: 'Sent'}));
     await expect(await c.findByText('Sent screen')).toBeVisible();
     await expect(sectionSpy).toHaveBeenLastCalledWith('sent');
@@ -796,5 +796,49 @@ export const SectionTitleLevels: Story = {
     await expect(c.getByRole('heading', {level: 1, name: 'Overview'})).toBeVisible();
     await expect(c.getByRole('heading', {level: 2, name: 'Activity'})).toBeVisible();
     await expect(c.getByRole('heading', {level: 3, name: 'This week'})).toBeVisible();
+  },
+};
+
+/** Both values come from one string, as from a URL; each handler writes the whole of it. */
+function UrlShell() {
+  const [url, setUrl] = React.useState('inbox/3');
+  const [section, n] = url.split('/');
+  return (
+    <View style={{height: 700, width: 390}}>
+      <AppShell name="Mail" sections={jumpSections} screens={{mail: MailDetail}}
+        section={section!} onSectionChange={(id) => { sectionSpy(id); setUrl(id); }}
+        route={n ? mail(Number(n)) : null}
+        onRouteChange={(r, id) => { routeSpy(r, id); setUrl(r ? `${id}/${r.params!.n}` : id); }} />
+    </View>
+  );
+}
+/** A screen that moves twice in one press. */
+function JumpScreen() {
+  const nav = useAppNav();
+  return <Button onPress={() => { nav.select('inbox'); nav.push(mail(3)); }}>Jump to mail 3</Button>;
+}
+const jumpSections: AppSection[] = [mailSections[0]!, {...sections[1]!, screen: JumpScreen}];
+
+/** `onRouteChange` names the section of the route, so an app can write both from either callback. */
+export const ControlledFromOneUrl: Story = {
+  beforeEach: resetSpies,
+  render: () => <UrlShell />,
+  play: async ({canvasElement, step}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await step('a section press over an open detail ends on that section', async () => {
+      await userEvent.click(await c.findByRole('button', {name: 'Sent'}));
+      await expect(await c.findByRole('button', {name: 'Jump to mail 3'})).toBeVisible();
+      await expect(sectionSpy).toHaveBeenLastCalledWith('sent');
+      await expect(routeSpy).toHaveBeenLastCalledWith(null, 'sent');
+    });
+    await step('select then push in one press starts the push from the selected section', async () => {
+      sectionSpy.mockClear();
+      routeSpy.mockClear();
+      await userEvent.click(c.getByRole('button', {name: 'Jump to mail 3'}));
+      await waitFor(() => expect(c.getByText('Mail 3 screen')).toBeVisible());
+      await expect(sectionSpy).toHaveBeenLastCalledWith('inbox');
+      await expect(routeSpy).toHaveBeenLastCalledWith(mail(3), 'inbox');
+    });
   },
 };

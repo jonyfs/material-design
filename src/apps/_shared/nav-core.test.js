@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const {initNav, navReducer, currentRoute, canGoBack} = require('./nav-core');
+const {initNav, navReducer, currentRoute, canGoBack, syncNav, sameRoute} = require('./nav-core');
 
 const init = () => initNav(['home', 'orders', 'profile']);
 
@@ -63,7 +63,6 @@ test('replace on an empty stack pushes; select of an unknown section is ignored;
   assert.strictEqual(navReducer(s, {type: 'reset'}), s);
 });
 
-const {syncNav, sameRoute} = require('./nav-core');
 const m = (n) => ({screen: 'mail', params: {n}, title: `Mail ${n}`});
 const ids = ['inbox', 'sent'];
 const at = (stack, extra) => ({section: 'inbox', stacks: {inbox: stack, sent: []}, ...extra});
