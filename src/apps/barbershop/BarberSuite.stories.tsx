@@ -112,6 +112,22 @@ export const FrontDeskNarrowLargeText: Story = {
   },
 };
 
+/** 320dp wide at normal text size: Floor, Calendar and Checkout share one row in equal parts, also with wide uppercase labels. */
+export const FrontDeskNarrowTabs: Story = {
+  ...FrontDeskNarrow,
+  args: {...frontArgs, device: 'phone', tenant: 'gilded-chair'},
+  play: async ({canvasElement}) => {
+    const tabs = await within(canvasElement).findByRole('radiogroup', {name: 'Front desk sections'}, {timeout: 15000});
+    await document.fonts.ready;
+    const [floor, calendar, checkout] = within(tabs).getAllByRole('radio').map((tab) => tab.getBoundingClientRect());
+    for (const tab of [calendar, checkout]) {
+      await expect(tab.top).toBe(floor.top);
+      await expect(Math.abs(tab.width - floor.width)).toBeLessThan(0.5);
+    }
+    await expectTextInside(tabs, '[role="radio"]');
+  },
+};
+
 export const FrontDeskTablet: Story = tablet.FrontDeskTablet;
 
 export const FrontDeskDesktop: Story = desktop.FrontDeskDesktop;

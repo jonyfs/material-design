@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text} from '../../../../rn';
+import {View, Text, Platform, useWindowDimensions} from '../../../../rn';
 import {useTheme} from '../../../../theme/ThemeContext';
 import {Button} from '../../../../components/buttons/Button';
 import {useSuite} from '../../features/suite/suite';
@@ -24,6 +24,10 @@ const reducer = (state: FrontState, action: Action): FrontState => (action.type 
 export function FrontDeskView({onSwitch}: {onSwitch: () => void}) {
   const {colors, typescale} = useTheme();
   const s = useSuite();
+  /* Equal tabs until a label needs more. On the web the label's longest word sets the floor; a device has no such
+     floor, so above the normal text size each tab there is sized from its label. */
+  const largeText = useWindowDimensions().fontScale > 1;
+  const tabSize = {flexBasis: largeText ? 'auto' as const : 88, minWidth: Platform.OS === 'web' ? 'min-content' : 88, paddingHorizontal: largeText ? 8 : 0};
   const [tab, setTab] = React.useState<FrontTab>('floor');
   const [state, dispatch] = React.useReducer(reducer, undefined, () => session.initial());
   const [message, setMessage] = React.useState('');
@@ -64,7 +68,7 @@ export function FrontDeskView({onSwitch}: {onSwitch: () => void}) {
       <View accessibilityRole="radiogroup" accessibilityLabel="Front desk sections" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16, paddingBottom: 8}}>
         {TABS.map((t) => (
           <Tap key={t.key} role="radio" checked={tab === t.key} label={t.label} onPress={() => setTab(t.key)} radius={999}
-            style={{minHeight: 48, flexGrow: 1, flexBasis: 'auto', minWidth: 88, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center', backgroundColor: tab === t.key ? colors.secondaryContainer : colors.surfaceContainerHigh}}>
+            style={{minHeight: 48, flexGrow: 1, ...tabSize, justifyContent: 'center', alignItems: 'center', backgroundColor: tab === t.key ? colors.secondaryContainer : colors.surfaceContainerHigh}}>
             <Text style={[typescale.labelLarge, {color: tab === t.key ? colors.onSecondaryContainer : colors.onSurface}]}>{t.label}</Text>
           </Tap>
         ))}
