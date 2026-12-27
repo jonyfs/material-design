@@ -189,3 +189,78 @@ test('actionFit: the label takes one line only where two lines did not fit', () 
   assert.equal(actionFit(88, 16, 2).lines, 2);
   assert.equal(actionFit(0, 16, 1).lines, 2); // not measured yet
 });
+
+/* #382 N1: a row caught while its spring ran jumped, because the drag counted from the resting target. */
+const caught = (x, {open = true, rtl = false} = {}) => {
+  const seen = {value: [], snap: [], velocity: []};
+  const cfg = swipeResponder({open, reveal: 72, rtl, setValue: (v) => seen.value.push(v), stop: (cb) => cb(x), snap: (v, velocity) => { seen.snap.push(v); seen.velocity.push(velocity); }});
+  cfg.onPanResponderGrant();
+  return {cfg, seen};
+};
+const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message ?? ''} ${actual} != ${expected}`);
+
+test('responder: a row caught mid-spring is dragged from where it is, opening or closing', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    for (const open of [true, false]) {
+      const {cfg, seen} = caught(-30 * s, {open, rtl});
+      cfg.onPanResponderMove(null, {dx: 0});
+      cfg.onPanResponderMove(null, {dx: -10 * s});
+      near(seen.value[0], -30 * s, 'no jump');
+      near(seen.value[1], -40 * s, 'follows the finger');
+    }
+  }
+});
+
+test('responder: a row caught past the actions stays there, the stretch is not applied twice', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    const at = swipeDrag(-130 * s, false, 72, rtl);
+    const {cfg, seen} = caught(at, {rtl});
+    cfg.onPanResponderMove(null, {dx: 0});
+    near(seen.value[0], at);
+    cfg.onPanResponderMove(null, {dx: -10 * s});
+    near(seen.value[1], swipeDrag(-140 * s, false, 72, rtl));
+  }
+});
+
+test('responder: a caught row settles by where it is, on release and on terminate', () => {
+  for (const end of ['onPanResponderRelease', 'onPanResponderTerminate']) {
+    const shut = caught(-20);
+    shut.cfg[end](null, {dx: 0});
+    assert.deepEqual(shut.seen.snap, [0], end);
+    const open = caught(-50, {open: false});
+    open.cfg[end](null, {dx: 0});
+    assert.deepEqual(open.seen.snap, [-72], end);
+  }
+  const moving = caught(-20, {open: false});
+  moving.cfg.onPanResponderRelease(at(110), {dx: 20, vx: 0.6});
+  assert.deepEqual([moving.seen.snap, moving.seen.velocity], [[0], [0]], 'dragged to the wall: no speed into it');
+});
+
+/* With the native driver the position is read back asynchronously. */
+test('responder: the row is not moved until its position is known', () => {
+  let answer;
+  const seen = {value: [], snap: []};
+  const cfg = swipeResponder({open: true, reveal: 72, rtl: false, setValue: (v) => seen.value.push(v), stop: (cb) => { answer = cb; }, snap: (v) => seen.snap.push(v)});
+  cfg.onPanResponderGrant();
+  cfg.onPanResponderMove(null, {dx: -5});
+  assert.deepEqual(seen.value, []);
+  answer(-30);
+  assert.deepEqual(seen.value, [], 'the answer alone moves nothing: after a release it would cut the settle spring');
+  cfg.onPanResponderMove(null, {dx: -10});
+  near(seen.value[0], -40);
+  cfg.onPanResponderGrant(); // released before the answer
+  cfg.onPanResponderRelease(null, {dx: 0});
+  assert.deepEqual(seen.snap, [-72]);
+});
+
+/* The actions can change while the row is open: the row then sits further out than any stretch reaches. */
+test('responder: a row left out past actions that are gone still closes with a slow drag', () => {
+  for (const rtl of [false, true]) {
+    const s = rtl ? -1 : 1;
+    const {cfg, seen} = caught(-144 * s, {rtl});
+    cfg.onPanResponderRelease(null, {dx: 60 * s});
+    assert.deepEqual(seen.snap, [0]);
+  }
+});

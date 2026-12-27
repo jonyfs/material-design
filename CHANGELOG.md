@@ -42,6 +42,7 @@ All notable changes are listed here. The format follows
 - `Calendar`: a "+N" button is named for what it does: it says it shows the day in the list when that is what opens, and "Go to" when it only moves the date. New `strings` keys `dayList` and `dayGo` (#353).
 - `Calendar`: on the web, opening a month from its title in the year view no longer drops focus to the page; it goes to Today (#353).
 - `docs/vendoring.md`: the `src/theme` copy leaves out stories, and `ButtonGroup`, `ToggleButton` and `groupItem` are copied together.
+- `SwipeableRow` (#353): a row caught while it is still settling no longer jumps to where it was heading; the drag starts from where the row is. Native behaviour is not device-verified.
 - `SwipeableRow` (#353): a row is at least 48dp tall, so the inset keyboard ring is whole, and in rows under 56dp (at the default text size) the action label keeps to one line. From 56 to 63dp the label keeps two lines and the ring can touch it, as before. Native behaviour is not device-verified.
 - `Calendar` (#353): content from `renderEvent` no longer hides the pressed layer and the focus ring.
 - `Calendar`: an open event menu acts on the event as it is now, and closes when the event is gone. `GroupedMenu` with a disabled first item gets initial focus again.
