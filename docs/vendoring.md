@@ -33,7 +33,7 @@ selection, so an older copy of one does not work fully with newer copies of the 
 The complete set the resolver copies besides `src/components` and `src/theme` (a test fails when this list and the
 resolver disagree; `pnpm check:vendoring --list` prints it). Skip `src/theme/catalogue-node.js`, see above.
 
-- Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
+- Seams and their helpers: `src/rn.ts`, `src/a11y.ts`, `src/a11y-core.js`, `src/reducedMotion.ts`, `src/rnText.tsx`, `src/rnPressable.tsx`, `src/keyboardFocus.js`, `src/svg.ts`, `src/blur.tsx`, `src/webStyle.ts`, `src/rn-web.d.ts`
 - Shared helpers: `src/rtl.ts`, `src/fontScale.js`, `src/isDev.js`, `src/calendar/calendar-copy.js`, `src/calendar/calendar-core.js`, `src/calendar/event-actions.js`, `src/calendar/size-class.js`, `src/calendar/view-choice.js`
 - Repository files the theme code imports, copied at the same relative path: `tokens/_hct.js`, `tokens/dynamic-color.js`
 

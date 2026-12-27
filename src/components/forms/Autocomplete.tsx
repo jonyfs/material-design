@@ -260,7 +260,7 @@ export function Autocomplete({
                     onHoverIn={(e?: object) => hover(i, e)}
                     style={[styles.item, on ? {backgroundColor: colors.secondaryContainer} : null]}>
                     {({pressed, hovered}: PressState) => (<>
-                    <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} focused={on && byKey} />
+                    <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} pressed={pressed} hovered={hovered} focused={Platform.OS === 'web' && on && byKey} />
                     <Text style={[typescale.bodyLarge, {color: on ? colors.onSecondaryContainer : colors.onSurface}]}>{highlight(o.label)}</Text>
                     {o.supporting ? <Text style={[typescale.bodySmall, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{o.supporting}</Text> : null}
                     </>)}

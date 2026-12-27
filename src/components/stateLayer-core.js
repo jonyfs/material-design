@@ -5,18 +5,28 @@
  * 0.10 layer after release.
  */
 
-/** Which opacity the layer draws. Off the web only `pressed` exists; hover and focus have no meaning there. */
+/**
+ * Which opacity the layer draws. Off the web there is no hover, and no input modality to track: a touch does not focus a
+ * View, so focus there comes from a keyboard or D-pad.
+ */
 export function stateLayerOpacity(state, {pressed, hovered, focused}, {isWeb, keyboard} = {}) {
   if (pressed) return state.pressed;
-  if (!isWeb) return 0;
-  if (focused && keyboard) return state.focus;
-  if (hovered) return state.hover;
+  if (focused && (!isWeb || keyboard)) return state.focus;
+  if (isWeb && hovered) return state.hover;
   return 0;
 }
 
 /** The keyboard focus ring (M3: 3dp, secondary) follows the same rule as the focus layer, and gives way to the press. */
 export function showsFocusRing({focused, pressed}, {isWeb, keyboard} = {}) {
-  return Boolean(isWeb && focused && keyboard && !pressed);
+  return Boolean(focused && (!isWeb || keyboard) && !pressed);
+}
+
+/**
+ * The colour of the ring on device, where the fill under it cannot be measured. The layer's colour is the content colour
+ * of the host, which M3 pairs with the host's fill; `secondary` on a `primary` fill is about 1:1.
+ */
+export function nativeRingColor(color, secondary) {
+  return color && color !== 'transparent' ? color : secondary;
 }
 
 /** `#rrggbb`, `#rgb` or `rgb()/rgba()` to [r, g, b, a]. */
