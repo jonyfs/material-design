@@ -1555,6 +1555,26 @@ export const MonthFoldedFocusedEventRemoved: Story = {
     await waitFor(() => expect(cell).toHaveFocus());
   },
 };
+/* the actions a sync may change under the open menu: only one folded booking has any */
+let syncedActions = ['move', 'call'];
+/** The action holding focus is removed and its event keeps another: focus stays in the menu and Escape still closes it. */
+export const MonthFoldedFocusedActionRemoved: Story = {
+  args: {...foldedArgs(), eventActions: (o) => (o.title === 'Booking 8' ? syncedActions.map((name) => ({name, label: `Do ${name}`})) : [])},
+  render: Synced,
+  beforeEach: () => { syncedActions = ['move', 'call']; },
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {cell, menu} = await openFolded(canvasElement);
+    await waitFor(() => expect(document.activeElement).toBe(within(menu).getByRole('menuitem', {name: 'Do move'})));
+    syncedActions = ['call'];
+    changeEvents((all) => [...all]);
+    await waitFor(() => expect(within(menu).queryByRole('menuitem', {name: 'Do move'})).toBeNull());
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(cell).toHaveFocus());
+  },
+};
 /** A click on a group heading keeps focus in the menu, so Escape still closes it. */
 export const MonthFoldedHeadingClick: Story = {
   args: foldedArgs(),
@@ -1595,5 +1615,95 @@ export const MonthFoldedHeldEnter: Story = {
     await pause(200);
     await expect(args.onEventAction).toHaveBeenCalledTimes(1);
     await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};
+
+/* ── #450: the "+N" chips of the time grid, where the press opens no other view ────────────────── */
+const weekFoldedArgs = () => ({views: ['week' as const], events: foldedDay, height: 800, eventActions: bookingActions, onEventAction: fn(), onDateChange: fn(), onViewChange: fn()});
+const moreChip = (root: HTMLElement) => waitFor(() => buttonLabelled(root, (l) => l.startsWith('+')), {timeout: 5000});
+const openChip = async (root: HTMLElement) => {
+  const chip = await moreChip(root);
+  await waitFor(() => expect(chip).toHaveAttribute('aria-keyshortcuts', 'Shift+F10'));
+  chip.focus();
+  await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+  return {chip, menu: await within(root).findByRole('menu')};
+};
+/** In a week-only calendar, Shift+F10 or a right click on a "+N" opens the folded events' actions. The press still only moves the date. */
+export const WeekFoldedActions: Story = {
+  args: weekFoldedArgs(),
+  decorators: [narrowFrame],
+  play: async ({canvasElement, args}) => {
+    const c = within(canvasElement);
+    const onAction = args.onEventAction as ReturnType<typeof fn>;
+    await pause(400);
+    const {chip, menu} = await openChip(canvasElement);
+    await expect(document.getElementById(chip.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/Shift\+F10/);
+    const groups = within(menu).getAllByRole('group');
+    const hidden = Number(chip.getAttribute('aria-label')?.match(/^\+(\d+)/)?.[1]);
+    await expect(groups.length).toBeGreaterThan(1);
+    await expect(groups.length).toBeLessThanOrEqual(hidden);
+    const title = groups[0]?.getAttribute('aria-label')?.split(',')[0];
+    within(groups[0] as HTMLElement).getByRole('menuitem', {name: 'Reschedule'}).click();
+    await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+    await expect(onAction.mock.calls[0]?.[0]).toHaveProperty('title', title);
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(chip).toHaveFocus());
+    rightClick(chip);
+    await c.findByRole('menu');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(c.queryByRole('menu')).toBeNull());
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+    chip.click();
+    await waitFor(() => expect(args.onDateChange).toHaveBeenLastCalledWith('2026-11-12'));
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    await expect(c.queryByRole('menu')).toBeNull();
+  },
+};
+const noShortcut = (args: NonNullable<Story['args']>): Story => ({
+  args: {...weekFoldedArgs(), ...args},
+  decorators: [narrowFrame],
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const chip = await moreChip(canvasElement);
+    await expect(chip).not.toHaveAttribute('aria-keyshortcuts');
+    rightClick(chip);
+    await pause(200);
+    await expect(within(canvasElement).queryByRole('menu')).toBeNull();
+  },
+});
+/** No actions, no shortcut: the chip is as it was. */
+export const WeekFoldedWithoutActions: Story = noShortcut({eventActions: () => []});
+/** Where the press opens the list, the events are reached there and the chip gets no menu. */
+export const WeekFoldedWithList: Story = noShortcut({views: ['week', 'list']});
+/** The folded events are removed under the open menu: it closes, and with the chip gone focus goes to Today. */
+export const WeekFoldedEventsRemoved: Story = {
+  args: weekFoldedArgs(),
+  decorators: [narrowFrame],
+  render: Synced,
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {chip} = await openChip(canvasElement);
+    changeEvents((all) => all.filter((e) => !e.title?.startsWith('Booking')));
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await expect(chip.isConnected).toBe(false);
+    await waitFor(() => expect(document.activeElement).toBe(buttonLabelled(canvasElement, (l) => l.startsWith('Today, '))));
+  },
+};
+/** A sync leaves one event of the "+N": the chip goes, the menu stays, and closing it moves focus to Today. */
+export const WeekFoldedChipRemoved: Story = {
+  args: weekFoldedArgs(),
+  decorators: [narrowFrame],
+  render: Synced,
+  play: async ({canvasElement}) => {
+    await pause(400);
+    const {chip, menu} = await openChip(canvasElement);
+    const keep = within(menu).getAllByRole('group')[0]?.getAttribute('aria-label')?.split(',')[0];
+    changeEvents((all) => all.filter((e) => e.title === keep));
+    await waitFor(() => expect(chip.isConnected).toBe(false));
+    await waitFor(() => expect(within(menu).getAllByRole('group')).toHaveLength(1));
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(canvasElement).queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(buttonLabelled(canvasElement, (l) => l.startsWith('Today, '))));
   },
 };

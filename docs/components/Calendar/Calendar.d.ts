@@ -61,7 +61,7 @@ export interface CalendarProps {
    * actions on the event. Under react-native-web, Shift+F10, the Menu key or a right click on the event opens a menu,
    * which shows disabled ones as disabled. Works with `readOnly`; the consumer handles the action.
    * A month day whose "+N" folds events with actions opens them the same ways (on a device, through one "Event actions"
-   * custom action), in a menu grouped by event.
+   * custom action), in a menu grouped by event. So does a time grid "+N" whose press opens no other view.
    */
   eventActions?: (occurrence: CalendarOccurrence) => CalendarEventAction[];
   /** React Native only. An action of `eventActions` was chosen. */

@@ -11,8 +11,10 @@ test('on a device the folded menu takes screen reader focus when it opens', () =
 });
 
 test('and gives it back to the day when it closes', () => {
-  assert.match(src, /moveFocus\(Platform\.OS, menu\.fold\.cell, screenReader\)/);
+  /* looked up when the menu closes: what opened it may be gone by then, a "+N" whose events were removed */
+  assert.match(src, /moveFocus\(Platform\.OS, menu\.fold\.back\?\.\(\) \?\? todayBtn\.current, screenReader\)/);
   assert.match(src, /props\.foldProps\(k, folded, press, \(\) => refs\.current\[k\]/);
+  assert.match(src, /sh\.foldProps\(k, f\.occs, press, \(\) => moreRefs\.current\[id\]\)/);
 });
 
 test('the heading goes away with the menu, which stays mounted to fade out', () => {
