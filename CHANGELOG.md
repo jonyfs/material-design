@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- DatePicker (#494): `onMonthChange(year, month)` reports the month the user moves the calendar to (`month` is 0 to 11, as the prop), and `labels.unavailable` is the typed-entry error for a blocked date with no reason.
 - `StaffPicker` (#493): `allowAny={false}` leaves out "Anyone", for flows where a person has to be picked first. `selected={null}` then means nobody is picked, and the tab stop is the selected person or the first available one. With everyone off, a row that overflows takes focus so it can be scrolled, named by `labels.group`. The default is unchanged. Native behaviour is not device-verified.
 - `Rating` (#485): `labels` replaces the English screen reader sentences and `locale` formats the score. A read-only `Rating` now announces its `label` before the score, so a `label` that already contained the score should drop it. Default text is unchanged. On iOS and Android a read-only `Rating` is now one `accessible` element, so its sentence is the name a screen reader reads. Not device-verified.
 - `AppShell` (#454, #459): `labels` renames the back button, the pane's close button and the badges. `section`/`onSectionChange` and `route`/`onRouteChange`, with `defaultSection` and `defaultRoute`, let an app keep the place, for example in the URL. One section is now allowed and draws no navigation.
@@ -55,6 +56,7 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field. A refused entry stays refused until the user or `value` changes it.
 - `StackedAreaChart` and `LollipopChart` (#353): a larger `labelSmall` or `labelMedium` from `ThemeProvider` no longer cuts the y-axis ticks or the values.
 - `RangeSlider` (#353): on iOS and Android, pressing a thumb no longer moves the other one towards `min`. The thumbs take no touch there and the track reaches 10dp past each end. Not device-verified.
 - `AppShell` (#353): a controlled `route` that returns to a place the shell once asked for no longer takes focus from outside the shell, once the app has taken that move or gone elsewhere.

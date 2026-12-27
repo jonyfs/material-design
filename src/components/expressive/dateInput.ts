@@ -18,3 +18,8 @@ export function inputState(t: string, forced = false): 'empty' | 'typing' | 'val
 export function shouldNotifyInvalid(wasInvalid: boolean, isInvalid: boolean): boolean {
   return isInvalid && !wasInvalid;
 }
+
+/** What `isDayDisabled` says about typed text: the reason or `true` for a blocked real date, else `null`. Partial and impossible text is not asked about. */
+export function blockedReason(t: string, isDayDisabled?: (date: string) => boolean | string | null | undefined): string | true | null {
+  return (isIsoDate(t) && isDayDisabled?.(t)) || null;
+}
