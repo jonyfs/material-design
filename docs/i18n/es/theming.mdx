@@ -35,6 +35,20 @@ Para ver qué contiene el tema, abre las páginas de fundamentos: `Theme/Color r
 `Theme/Shape`, `Theme/Elevation` y `Theme/Motion`. Leen todos los valores del tema activo, así que siguen lo
 que elijas en la barra de herramientas. `Theme/Motion` dibuja además las curvas de easing de `src/theme/easing.js`, que no forman parte del tema.
 
+## Forma y tipografía de un subárbol
+
+`shape` sustituye los radios de esquina indicados, y `typescale` se combina con cada rol tipográfico indicado:
+
+```jsx
+<ThemeProvider shape={{medium: 4}} typescale={{titleLarge: {fontFamily: 'Acme-Display'}}}>
+  <BrandArea />
+</ThemeProvider>
+```
+
+Ambos se aplican a un solo provider: un provider anidado que no los indique usa los valores de la biblioteca, igual
+que con `theme`. Declara los objetos fuera del render, o memorízalos, para que el subárbol no se vuelva a renderizar
+con cada render del padre. Los ejes de los gráficos siguen midiendo las etiquetas con el tamaño predeterminado de `labelSmall`.
+
 ## En Storybook
 
 La barra de herramientas define theme, mode y contrast de forma global, y la superficie de la story

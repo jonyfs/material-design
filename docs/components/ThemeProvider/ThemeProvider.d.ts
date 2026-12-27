@@ -35,6 +35,10 @@ interface ThemeProviderProps {
   theme?: string;
   /** Pin the mode. Omit to follow the OS setting via useColorScheme. */
   mode?: 'light' | 'dark';
+  /** Corner radius steps to replace for this subtree, in dp. Not inherited by a nested provider. */
+  shape?: Partial<Record<'none' | 'extraSmall' | 'small' | 'medium' | 'large' | 'largeIncreased' | 'extraLarge' | 'extraLargeIncreased' | 'extraExtraLarge' | 'full', number>>;
+  /** Text styles merged into the named type roles for this subtree. Not inherited by a nested provider. */
+  typescale?: Partial<Record<`${'display' | 'headline' | 'title' | 'body' | 'label'}${'Large' | 'Medium' | 'Small'}${'' | 'Emphasized'}`, import('react-native').TextStyle>>;
   children?: ReactNode;
 }
 

@@ -39,7 +39,7 @@ test('every catalogue scheme carries the full role set, in both modes, as hex', 
 
 test('a hand-built scheme is an extension point: ThemeProvider accepts {light, dark} through the `scheme` prop', () => {
   const provider = src('./ThemeProvider.jsx');
-  assert.match(provider, /export function ThemeProvider\(\{theme, scheme, mode, contrast, variant, seed, children\}\)/);
+  assert.match(provider, /export function ThemeProvider\(\{theme, scheme, mode, contrast, variant, seed, shape, typescale, children\}\)/);
   assert.match(provider, /scheme\s*\?\s*scheme\[resolved\]/);
 });
 

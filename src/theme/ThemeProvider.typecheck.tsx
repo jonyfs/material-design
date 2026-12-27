@@ -17,6 +17,19 @@ export const WithVariant = () => (
     {null}
   </ThemeProvider>
 );
+export const Overrides = () => (
+  <ThemeProvider shape={{medium: 4}} typescale={{titleLarge: {fontFamily: 'Acme', fontWeight: '700'}}}>
+    {null}
+  </ThemeProvider>
+);
+export const BadShape = () => (
+  // @ts-expect-error no such shape step
+  <ThemeProvider shape={{huge: 4}}>{null}</ThemeProvider>
+);
+export const BadRole = () => (
+  // @ts-expect-error no such type role
+  <ThemeProvider typescale={{titleHuge: {fontSize: 40}}}>{null}</ThemeProvider>
+);
 export const NoChildren = () => <ThemeProvider />;
 export const BadMode = () => (
   // @ts-expect-error mode is 'light' | 'dark'
