@@ -24,4 +24,5 @@ function makeSnapshotGetter(store, selector, isEqual = shallowEqual) {
   };
 }
 
-module.exports = {shallowEqual, makeSnapshotGetter};
+export {shallowEqual, makeSnapshotGetter};
+export default {shallowEqual, makeSnapshotGetter};

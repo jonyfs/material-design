@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {appLayout, DEVICE_WIDTHS, deviceWidth} = require('./layout');
+import test from 'node:test';
+import assert from 'node:assert';
+import {appLayout, DEVICE_WIDTHS, deviceWidth, scrubPer} from './layout.js';
 
 test('appLayout maps width to navigation pattern and detail mode', () => {
   assert.deepStrictEqual(appLayout(360), {sizeClass: 'compact', nav: 'bar', detail: 'push'});
@@ -20,7 +20,6 @@ test('device presets land in the matching size class', () => {
 });
 
 test('scrubPer raises the readings per block until every block is at least 48dp wide', () => {
-  const {scrubPer} = require('./layout');
   // 24 hourly readings two per block on a 360dp phone: 12 blocks of 30dp; three per block gives 8 of 45dp, four gives 6 of 60dp.
   assert.strictEqual(scrubPer(24, 2, 360), 4);
   assert.ok(360 / Math.ceil(24 / scrubPer(24, 2, 360)) >= 48);

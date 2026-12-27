@@ -78,6 +78,7 @@ const GROUPS = [
       {key: 'spokentext', label: 'Spoken text', supporting: 'Shown differs from announced'},
       {key: 'statuspill', label: 'Status pill', supporting: 'Tone and optional icon'},
       {key: 'daytape', label: 'Day tape', supporting: 'One working day to scale'},
+      {key: 'type', label: 'Type', supporting: 'Text in a typescale and color role'},
     ],
   },
   {
@@ -358,6 +359,7 @@ function Demo({id}) {
     case 'nowbar':
     case 'statuspill':
     case 'daytape':
+    case 'type':
       return <NotInBundle id={id} />;
     default:
       return null;
@@ -380,6 +382,7 @@ const BUNDLE_NAMES = {
   spokentext: 'SpokenText',
   nowbar: 'NowBar',
   statuspill: 'StatusPill',
+  type: 'Type',
 };
 function NotInBundle({id}) {
   const {colors = {}, typescale = {}} = useTheme();

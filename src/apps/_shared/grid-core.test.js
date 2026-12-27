@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {keepWidth, columnsForWidth, itemLayout} = require('./grid-core');
+import test from 'node:test';
+import assert from 'node:assert';
+import {keepWidth, columnsForWidth, itemLayout} from './grid-core.js';
 
 test('keepWidth keeps the last positive width when a hidden section reports 0', () => {
   assert.strictEqual(keepWidth(0, 360), 360);

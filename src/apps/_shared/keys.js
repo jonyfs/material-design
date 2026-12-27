@@ -28,4 +28,5 @@ function shouldGoBack(e) {
   return !isEditable(e.target) && !insideOverlay(e.target);
 }
 
-module.exports = {shouldGoBack, isEditable, insideOverlay};
+export {shouldGoBack, isEditable, insideOverlay};
+export default {shouldGoBack, isEditable, insideOverlay};

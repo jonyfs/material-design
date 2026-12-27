@@ -1,4 +1,4 @@
-/* Typed bridge to the pure CommonJS cores (testable with node:test). Same interop as the Calendar. */
+/* Typed bridge to the pure JavaScript cores (testable with node:test). Same interop as the Calendar. */
 import LayoutModule from './layout';
 import NavModule from './nav-core';
 import StoreModule from './store-core';

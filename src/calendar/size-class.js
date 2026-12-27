@@ -40,4 +40,5 @@ function blockSizes(titleLine, timeLine, minEventHeight, fontScale) {
   };
 }
 
-module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes};
+export {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes};
+export default {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes};
