@@ -96,14 +96,23 @@ test('syncNav makes the controlled route the top of the stack', () => {
   assert.deepStrictEqual(syncNav(at([m(1), m(2)]), {ids, route: m(1)}).stacks.inbox, [m(1)]);
   assert.deepStrictEqual(syncNav(at([m(1), m(2)]), {ids, route: null}).stacks.inbox, []);
 });
-test('syncNav applies the push or replace the shell asked for', () => {
-  const push = at([m(1), m(2)], {pending: {type: 'push', route: m(1)}});
+test('syncNav takes the stack the shell asked for once the app shows its top', () => {
+  const asked = (stack) => ({pending: {section: 'inbox', stack}});
+  const push = at([m(1), m(2)], asked([m(1), m(2), m(1)]));
   assert.strictEqual(syncNav(push, {ids, route: m(2)}), push, 'not taken yet: nothing moves');
-  const again = at([m(1), m(2)], {pending: {type: 'push', route: m(1)}});
-  again.stacks.inbox = [m(1), m(2), m(3)];
-  const pushed = syncNav(again, {ids, route: m(1)});
-  assert.deepStrictEqual(pushed.stacks.inbox, [m(1), m(2), m(3), m(1)]);
+  const pushed = syncNav(push, {ids, route: m(1)});
+  assert.deepStrictEqual(pushed.stacks.inbox, [m(1), m(2), m(1)]);
   assert.strictEqual(pushed.pending, undefined);
-  const replaced = syncNav(at([m(1), m(2)], {pending: {type: 'replace', route: m(3)}}), {ids, route: m(3)});
-  assert.deepStrictEqual(replaced.stacks.inbox, [m(1), m(3)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)], asked([m(1), m(3)])), {ids, route: m(3)}).stacks.inbox, [m(1), m(3)]);
+  assert.deepStrictEqual(syncNav(at([m(1), m(1)], asked([m(1)])), {ids, route: m(1)}).stacks.inbox, [m(1)], 'back over the same route');
+  const renamed = {...m(3), title: 'New'};
+  assert.deepStrictEqual(syncNav(at([m(1), m(2)], asked([m(1), m(3)])), {ids, route: renamed}).stacks.inbox, [m(1), renamed]);
+});
+test('syncNav keeps the asked stack to the section it was asked in', () => {
+  const s = {section: 'sent', stacks: {inbox: [], sent: []}, pending: {section: 'inbox', stack: [m(1), m(2)]}};
+  assert.deepStrictEqual(syncNav(s, {ids, route: m(2)}).stacks.sent, [m(2)]);
+});
+test('syncNav does not open a route in the section it falls back to', () => {
+  const s = at([]);
+  assert.strictEqual(syncNav(s, {ids, section: 'admin', route: m(1)}), s);
 });

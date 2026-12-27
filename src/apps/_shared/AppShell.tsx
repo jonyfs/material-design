@@ -227,7 +227,7 @@ export function AppShell({
   const lay = layout.appLayout(w);
   const ids = sections.map((s) => s.id);
   /* A route that no screen draws (a stale or mistyped URL) is the section itself. */
-  const known = (r: Route | null | undefined) => (r && !screens[r.screen] ? null : r);
+  const known = (r: Route | null | undefined) => (r && !Object.prototype.hasOwnProperty.call(screens, r.screen) ? null : r);
   const [stored, setStored] = React.useState(() => nav.syncNav(nav.initNav(ids), {ids, section: section ?? defaultSection, route: known(routeProp ?? defaultRoute)}));
   // Laid over what the shell keeps while rendering, so no frame shows the old place.
   const state = nav.syncNav(stored, {ids, section, route: known(routeProp)});
@@ -254,16 +254,20 @@ export function AppShell({
     const to = nav.currentRoute(next);
     const base = now.kept;
     const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
-    if (now.routeProp !== undefined && (action.type === 'push' || action.type === 'replace')) kept.pending = action;
+    if (now.routeProp !== undefined) kept.pending = {section: next.section, stack: next.stacks[next.section]!};
+    askedHere.current = sectionMoved || next.stacks[next.section]!.length !== cur.stacks[cur.section]!.length;
     // A second move in the same press starts from what this one asked for.
     now.state = next;
     now.kept = kept;
     // A new object even when nothing is kept: the render puts `live` back to what the app accepted.
     setStored(kept);
     if (sectionMoved) now.onSectionChange?.(next.section);
-    if (!nav.sameRoute(nav.currentRoute(cur), to)) now.onRouteChange?.(to, next.section);
+    // Two sections may show equal routes: the one gone to is still named, for an app that writes both from here.
+    if (!nav.sameRoute(nav.currentRoute(cur), to) || (sectionMoved && to)) now.onRouteChange?.(to, next.section);
   };
   const invokers = React.useRef(new Map<string, unknown>());
+  const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const askedHere = React.useRef(false); // the next change of place was asked for in the shell
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
   const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -288,7 +292,12 @@ export function AppShell({
   React.useEffect(() => {
     const p = seen.current;
     seen.current = {section: state.section, depth};
+    const asked = askedHere.current;
+    askedHere.current = false;
     if (p.section !== state.section) return;
+    // The app changed its `route` while the person was elsewhere on the page: their focus stays.
+    const root = rootRef.current as unknown as Element | null;
+    if (routeProp !== undefined && !asked && !focusIsLost() && root && !root.contains(activeNode() as Node)) return;
     if (depth > p.depth) {
       // Pushed from a menu or palette that closed in the same press: its item goes away, so remember what opened it.
       const key = `${state.section}:${p.depth}`;
@@ -400,10 +409,11 @@ export function AppShell({
     <AppStateProvider initial={initialState}>
       <NavCtx.Provider value={api}>
         <View
+          ref={rootRef}
           accessibilityLabel={name}
           onLayout={(e) => { const nw = Math.round(e.nativeEvent.layout.width); if (nw > 0 && nw !== measured) setMeasured(nw); }}
           {...webKeys}
-          style={[styles.root, {backgroundColor: colors.surface}, webStyle(safeInsets)]}>
+          style={[styles.root, {backgroundColor: colors.surface}, webStyle(safeInsets), navKind ? null : webStyle(safeBottom)]}>
           <View style={styles.row}>
             {navKind === 'drawer' ? (
               <View style={[styles.drawer, {backgroundColor: colors.surfaceContainerLow}]}>

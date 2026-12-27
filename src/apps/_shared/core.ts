@@ -18,8 +18,8 @@ export interface Route { screen: string; params?: Record<string, unknown>; title
 export interface NavState {
   section: string;
   stacks: Record<string, Route[]>;
-  /** The push or replace the shell last asked a controlling app for. */
-  pending?: {type: 'push' | 'replace'; route: Route};
+  /** The stack the shell's last move asked a controlling app for. */
+  pending?: {section: string; stack: Route[]} | undefined;
 }
 export type NavAction =
   | {type: 'select'; section: string}

@@ -62,8 +62,9 @@ const sameRoute = (a, b) => samePlace(a, b) && (!a || a.title === b.title);
 
 /**
  * The state with what the app controls laid over it. `ids` are the sections on screen now; `section` and `route` are the
- * controlled values (undefined when the shell keeps them, a null route for the section root). `state.pending` is the push
- * or replace the shell last asked a controlling app for. Returns `state` itself when nothing differs.
+ * controlled values (undefined when the shell keeps them, a null route for the section root). `state.pending` is the stack
+ * the shell's last move asked a controlling app for, taken once the app's route is its top. An unknown section shows the
+ * first one as the shell keeps it, without the route. Returns `state` itself when nothing differs.
  */
 function syncNav(state, {ids, section, route}) {
   let next = state;
@@ -72,17 +73,21 @@ function syncNav(state, {ids, section, route}) {
   const wanted = section === undefined ? next.section : section;
   const shown = ids.includes(wanted) ? wanted : ids[0];
   if (shown !== next.section) next = {...next, section: shown};
-  if (route === undefined) return next;
+  if (route === undefined || (section !== undefined && !ids.includes(section))) return next;
   const st = next.stacks[next.section];
   const top = currentRoute(next);
-  if (sameRoute(top, route)) return next;
-  const asked = next.pending && samePlace(next.pending.route, route) ? next.pending.type : undefined;
+  const asked = next.pending && next.pending.section === next.section ? next.pending.stack : undefined;
+  const askedTop = asked ? asked[asked.length - 1] || null : undefined;
   let stack;
-  if (!route) stack = [];
-  else if (asked === 'push') stack = [...st, route];
-  else if (asked === 'replace' || samePlace(top, route)) stack = [...st.slice(0, -1), route];
+  /* Exact first: two entries may show alike, so the move shows even when the route on screen stays. */
+  if (asked && sameRoute(askedTop, route)) stack = asked;
+  else if (sameRoute(top, route)) return next;
+  else if (!route) stack = [];
+  /* The app took the move and named the screen its own way. */
+  else if (asked && samePlace(askedTop, route)) stack = [...asked.slice(0, -1), route];
   else {
-    const at = st.map((r) => samePlace(r, route)).lastIndexOf(true);
+    const exact = st.map((r) => sameRoute(r, route)).lastIndexOf(true);
+    const at = exact >= 0 ? exact : samePlace(top, route) ? st.length - 1 : st.map((r) => samePlace(r, route)).lastIndexOf(true);
     stack = at < 0 ? [...st, route] : [...st.slice(0, at), route];
   }
   return {...withStack(next, stack), pending: undefined};
