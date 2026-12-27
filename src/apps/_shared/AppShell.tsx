@@ -261,7 +261,10 @@ export function AppShell({
     const base = now.kept;
     const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
     if (now.routeProp !== undefined) kept.pending = {section: next.section, stack: next.stacks[next.section]!};
-    askedStack.current = {section: next.section, stack: next.stacks[next.section]!, from: now.shown.section, before: now.shown.stacks[next.section]!};
+    const prev = askedStack.current;
+    // Moves of one press share what was rendered: the app may take their routes one at a time.
+    const passed = prev && prev.shown === now.shown ? prev.routes : [now.routeProp ?? null];
+    askedStack.current = {section: next.section, stack: next.stacks[next.section]!, shown: now.shown, routes: [...passed, to]};
     // A second move in the same press starts from what this one asked for.
     now.state = next;
     now.kept = kept;
@@ -273,9 +276,9 @@ export function AppShell({
   };
   const invokers = React.useRef(new Map<string, unknown>());
   const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
-  // The stack the last move in the shell asked for, until the app answers. `from` and `before` are what was shown when it
-  // asked: the section, and the stack of the section asked for.
-  const askedStack = React.useRef<{section: string; stack: Route[]; from: string; before: Route[]} | null>(null);
+  // The stack the last move in the shell asked for, until the app answers. `shown` is what was rendered when it asked, and
+  // `routes` the app's `route` then, followed by every route asked for from it.
+  const askedStack = React.useRef<{section: string; stack: Route[]; shown: NavState; routes: (Route | null)[]} | null>(null);
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
   const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -326,17 +329,18 @@ export function AppShell({
     }
   }, [state.section, depth]);
 
-  // The app has answered the last move once it shows the place asked for, or something else than it showed then. The
-  // asked section alone is not an answer: its route may follow. Forgotten after the effect above has read it, so the same
-  // place set by the app later is the app's move. Against what was shown at the ask, so a move made by a screen's own
-  // mount effect is not forgotten by the commit that mounted it. On every render: a replace changes no section or depth.
+  // The app has answered the last move once it shows the place asked for, goes to a third section, or gives a `route`
+  // the move did not pass through. Its sections and stacks say less: a section may arrive before its route, and shows its
+  // root or the old route until then. Forgotten after the effect above has read it, so the same place set by the app later
+  // is the app's move. On every render: a replace changes no section or depth.
   React.useEffect(() => {
     const last = askedStack.current;
     if (!last) return;
-    const stack = state.stacks[last.section]!;
-    const taken = state.section === last.section && samePlaceInStack(last.stack, stack);
-    const elsewhere = (state.section !== last.from && state.section !== last.section) || !samePlaceInStack(last.before, stack);
-    if (taken || elsewhere) askedStack.current = null;
+    const taken = state.section === last.section && samePlaceInStack(last.stack, state.stacks[last.section]!);
+    const third = state.section !== last.shown.section && state.section !== last.section;
+    const top = (r: Route | null) => (r ? [r] : []);
+    const another = routeProp !== undefined && !last.routes.some((r) => samePlaceInStack(top(r), top(routeProp)));
+    if (taken || third || another) askedStack.current = null;
   });
 
   // The layout changed under an open detail: what stood for the detail (the pane's title, or the pushed screen) may have
