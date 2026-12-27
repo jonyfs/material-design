@@ -21,7 +21,7 @@ Never enable `autoPort` or drop `--exact-port`: `.mcp.json` points at port 6006,
 
 | When | Skill |
 | --- | --- |
-| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, vendored from 10.6). The installed Storybook 11 answers `pnpm exec storybook skills stories` with a redirect: run `skills component-docs`, then `skills write-stories`, and `skills ui-review` when a review is asked for. Two overrides: keep `--exact-port` on 6006 (never `autoPort: true`), and use `pnpm exec` wherever the skill or its output says `npx` |
+| Before creating, editing or deleting a component, story, style or token | `stories` (official Storybook skill, vendored from 10.6 with local changes). It runs `pnpm exec storybook skills component-docs`, then `skills write-stories`, and `skills ui-review` when a review is asked for (the installed Storybook 11 has no `skills stories`). Use `pnpm exec` wherever the skill or its output says `npx` |
 | Looking up a component's props or usage | `pnpm exec storybook tools docs list` then `docs show` (works without the dev server) |
 | Building or changing UI | `agent-skills:frontend-ui-engineering` |
 | Changing logic (calendar core, theme resolution, contrast) or fixing a bug | `agent-skills:test-driven-development`: write the failing test first |
@@ -44,7 +44,6 @@ Use `gh pr merge <number> --merge --match-head-commit <reviewed sha>`, never wit
 
 A person merges everything else, including:
 
-- #412, #413 and #414, which are the owner's to merge;
 - pull requests from forks, from other contributors, or driven by another session or person;
 - pull requests labelled `needs-owner-merge`;
 - pull requests that change `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/**`, `.github/**`, `.mcp.json` or `scripts/issue-runner/**`.
