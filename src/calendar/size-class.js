@@ -24,4 +24,5 @@ function arrowStep(key, rtl) {
   return rtl ? -d : d;
 }
 
-module.exports = {sizeClass, swipeDirection, chevronNames, arrowStep};
+export {sizeClass, swipeDirection, chevronNames, arrowStep};
+export default {sizeClass, swipeDirection, chevronNames, arrowStep};

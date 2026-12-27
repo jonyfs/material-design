@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {createStore} = require('./store-core');
+import test from 'node:test';
+import assert from 'node:assert';
+import {createStore} from './store-core.js';
 
 test('getState, setState (partial and updater) and subscribe', () => {
   const s = createStore({cart: [], n: 0});

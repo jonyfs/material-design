@@ -1,8 +1,8 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {readFileSync} = require('node:fs');
-const path = require('node:path');
-const {eventName} = require('./calendar-copy');
+import test from 'node:test';
+import assert from 'node:assert';
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {eventName} from './calendar-copy.js';
 
 /* #209, WCAG 2.5.3 Label in Name (axe label-content-name-mismatch): an event's accessible name starts with
    the text the event shows, in the order it shows it. axe drops punctuation and compares words, so
@@ -55,7 +55,7 @@ test('empty parts are skipped, and a shown item is never spoken twice', () => {
 });
 
 test('Calendar.tsx builds every event name from what that view shows', () => {
-  const src = readFileSync(path.join(__dirname, '../components/expressive/Calendar.tsx'), 'utf8');
+  const src = readFileSync(path.join(import.meta.dirname, '../components/expressive/Calendar.tsx'), 'utf8');
   /* the date no longer leads the time: that is what put "Monday, November 2" between title and time */
   assert.doesNotMatch(src, /\$\{fmt\.full\(o\.startKey\)\} · \$\{fmt\.time\(o\.startMs\)\}/);
   assert.match(src, /eventName\(shown, parts, time\)/);
@@ -64,7 +64,7 @@ test('Calendar.tsx builds every event name from what that view shows', () => {
 /* The web docs copy (docs/components/src/calendar/Calendar.jsx) is plain globals concatenated after
    calendar-ui.js, so node cannot import it. Its `eventName` is cut out of the source and run against
    the shared one: the native and web names must stay word for word the same. */
-const webSrc = readFileSync(path.join(__dirname, '../../docs/components/src/calendar/Calendar.jsx'), 'utf8');
+const webSrc = readFileSync(path.join(import.meta.dirname, '../../docs/components/src/calendar/Calendar.jsx'), 'utf8');
 
 test('web Calendar.jsx: its eventName gives the same names as calendar-copy', () => {
   const m = webSrc.match(/function eventName\(shown, parts, time\) \{[\s\S]*?\n\}/);

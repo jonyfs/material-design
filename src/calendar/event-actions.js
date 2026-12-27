@@ -46,4 +46,5 @@ function menuPosition(at, box, rows, rtl, width = WIDTH) {
   return {left, top};
 }
 
-module.exports = {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};
+export {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};
+export default {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups};

@@ -1,7 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const {createStore} = require('./store-core');
-const {shallowEqual, makeSnapshotGetter} = require('./select-core');
+import test from 'node:test';
+import assert from 'node:assert';
+import {createStore} from './store-core.js';
+import {shallowEqual, makeSnapshotGetter} from './select-core.js';
 
 test('shallowEqual compares objects and arrays one level deep', () => {
   assert.ok(shallowEqual({a: 1, b: 'x'}, {a: 1, b: 'x'}));

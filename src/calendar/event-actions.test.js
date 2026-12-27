@@ -1,7 +1,6 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {mergeActions, consumerName, isMenuKey, menuPosition} = require('./event-actions.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mergeActions, consumerName, isMenuKey, menuPosition, foldGroups} from './event-actions.js';
 const own = [{name: 'activate'}, {name: 'delete', label: 'Delete'}];
 
 test('consumer actions are added after the built-in ones, without replacing them', () => {
@@ -48,7 +47,6 @@ test('the menu sits under the event, above it when there is no room, and inside 
   assert.deepEqual(menuPosition({left: 0, top: 200, width: 100, height: 40}, {width: 400, height: 320}, 6, false), {left: 8, top: 8});
 });
 
-const {foldGroups} = require('./event-actions.js');
 const folded = [
   {key: 'a', heading: 'Booking 1, 9:00', actions: [{name: 'move', label: 'Reschedule'}, {name: 'off', label: 'Cancel', disabled: true}]},
   {key: 'b', heading: 'Booking 2, 9:00', actions: []},

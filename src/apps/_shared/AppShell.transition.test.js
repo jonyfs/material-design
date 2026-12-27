@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {firstScene, nextScene, settle} = require('./AppShell.transition');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {firstScene, nextScene, settle} from './AppShell.transition.js';
 
 const at = (section, depth, route = null, push = true) => ({section, depth, route, push});
 const A = {screen: 'a'}, B = {screen: 'b'};
