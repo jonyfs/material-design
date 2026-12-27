@@ -149,7 +149,7 @@ export const AboveNavigation: Story = {
   play: async ({canvas}) => {
     const bar = box(canvas.getByRole('region', {name: 'Now'}));
     await expect(box(canvas.getByRole('navigation')).top).toBeGreaterThanOrEqual(bar.bottom - 0.5);
-    await expect(box(canvas.getByText('Client saved')).bottom).toBeLessThanOrEqual(bar.top);
+    await expect(box(await canvas.findByText('Client saved')).bottom).toBeLessThanOrEqual(bar.top);
   },
 };
 
