@@ -90,9 +90,19 @@ export function swipeResponder({open, reveal, rtl, setValue, stop, snap}: SwipeR
   /* Where the drag counts from, as a drag from the closed edge: the resting position, unless the row was caught. */
   const rest = swipeOffset(0, open, reveal, rtl);
   let from = rest;
+  /* Where a row was caught stretched. From there back toward closed it follows the finger one to one: undone, a deep
+     stretch is a drag of thousands of px. At `STRETCH` or more no finger put it there, and `dragAt` handles it. */
+  let held: number | undefined;
   let pending = false;
+  const back = (dx: number) => held !== undefined && (rtl ? dx <= 0 : dx >= 0);
+  const dragged = (dx: number) => (back(dx) ? held! : from) + dx;
+  const offset = (dx: number) => {
+    const d = dragged(dx);
+    // Still past the actions on the way back: already where the row is, so it is not stretched again.
+    return back(dx) && (rtl ? d > reveal : d < -reveal) ? d : swipeDrag(d, false, reveal, rtl);
+  };
   const settle = (g: Gesture, vx: number) => {
-    const dx = from + g.dx;
+    const dx = dragged(g.dx);
     const to = swipeSettle(dx, false, reveal, rtl, vx);
     // A spring from the closed edge to the closed edge is not held by `overshootClamping`, so it must have no speed.
     const atWall = to === 0 && swipeDrag(dx, false, reveal, rtl) === 0;
@@ -102,13 +112,19 @@ export function swipeResponder({open, reveal, rtl, setValue, stop, snap}: SwipeR
     onMoveShouldSetPanResponder: (_: unknown, g: Gesture) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy ?? 0),
     onPanResponderGrant: () => {
       from = rest;
+      held = undefined;
       pending = true;
       /* The answer moves nothing by itself: one that came after the release would cut the settle spring. */
-      stop((x) => { from = dragAt(x, reveal, rtl); pending = false; });
+      stop((x) => {
+        const past = Math.abs(x) - reveal;
+        from = dragAt(x, reveal, rtl);
+        held = past > 0 && past < STRETCH ? x : undefined;
+        pending = false;
+      });
     },
     onPanResponderMove: (e: TouchEventLike, g: Gesture) => {
       movedAt = timeOf(e);
-      if (!pending) setValue(swipeDrag(from + g.dx, false, reveal, rtl));
+      if (!pending) setValue(offset(g.dx));
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderRelease: (e: TouchEventLike, g: Gesture) => {
