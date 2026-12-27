@@ -97,6 +97,25 @@ import {Calendar} from './native/components/expressive/Calendar.tsx';
 - `showEventDetails={false}` never opens the built-in details sheet, in any view. `onEventClick` still fires, so an app can open its own screen. The sheet is also where Duplicate and Delete live.
 - `searchable={false}` removes the search button and the `/` shortcut.
 
+**Picking a day (React Native only).** For a booking screen, the month view can select a day instead of opening it. All four props apply to the month view only.
+
+```tsx
+<Calendar
+  views={['month']}
+  selectedDate={day}
+  onDaySelect={setDay}
+  isDayDisabled={(d) => (full.has(d) ? 'Fully booked' : false)}
+  dayDescription={(d) => (full.has(d) ? 'Full' : free[d] ? `${free[d]} free` : undefined)}
+  readOnly
+/>
+```
+
+- `onDaySelect(date)` turns a press on a day, Enter, Space and the screen reader's activation into a pick. Without it a press opens the day as before. It is not called by the previous and next buttons, the keyboard moving between months, or the sidebar's mini month; those call `onDateChange` only. A pick in the grey days of another month also shows that month, so it calls both.
+- `selectedDate` is controlled: keep it in your state. The day is drawn filled, today is outlined, and on the web the day buttons carry `aria-pressed`. It does not move the view, so pass `date` or `defaultDate` when the picked day is in another month.
+- `isDayDisabled(date)` returns `true` or a reason, as on `DatePicker`. The day cannot be pressed or picked. It stays reachable with the arrows and the screen reader, which hears the reason. It works with or without `onDaySelect`. An unavailable today is outlined instead of filled. The reason is not drawn; use `dayDescription` for what everyone should see.
+- `dayDescription(date)` is one line under the day number, also said in the day's name. A cell on a 320 dp phone fits about five or six characters, and longer text is cut on screen but not in the name. In a short cell it takes the place of the "+N" text, which the name still says.
+- Events in a selecting month still open their own details, and a day's "+N" is picked like the rest of the cell, so list the picked day's times or events below the calendar.
+
 **Actions on an event (React Native only).** `eventActions` gives each event its own actions and `onEventAction` receives the chosen one. `readOnly` does not remove them, and the event stays a single button: nothing is nested inside it. If `events` changes while the menu is open, the action receives the event as it is when it runs; the menu closes if the event is gone.
 
 ```tsx
@@ -115,7 +134,7 @@ import {Calendar} from './native/components/expressive/Calendar.tsx';
 
 **What works the same.** All eight views (`day`, `days`, `week`, `workweek`, `month`, `year`, `list`, `timeline`). Controlled or uncontrolled `view`, `date` and events, `onRangeChange`, lazy `loadEvents` with neighbours prefetched, and the persistence hooks with optimistic rollback. `onBeforeEventChange` can veto. Recurring events ask "this / this and following / all". Undo comes through the snackbar and Ctrl+Z on the web. Holidays (BR by default for pt-BR), `businessHours` shading, week numbers, `secondaryTimeZone` (hidden on compact, as on the web), `hideWeekends`, `days`, `density`, `hour12`, `renderEvent` (the pressed, hover and focus layer is drawn over what it returns), `readOnly`, `fab`, `sidebar` (mini month and calendar toggles, on expanded widths), search with the core's `matchQuery`, and quick add with the core's natural-language parser. Below 600 dp the week becomes three days. Dense clusters fold into "+N", which opens the day (or the list, see `views`); the fold also tightens when a column is too narrow for a readable event. `reducedMotion`, or the OS setting through the seam, turns the view slide off.
 
-**Accessibility.** Every event is a button whose name starts with the text the event shows, in the order it shows it (WCAG 2.5.3 Label in Name), then the rest: title, time, date, place, calendar, and status as a word. A time grid block reads "Team standup, 9:00 AM – 9:30 AM, Monday, November 2"; an agenda row, which shows the time first, reads "9:00 AM – 9:30 AM, Team standup, …". The month grid has one roving tab stop. Arrows move a day or a week (mirrored under RTL), Home and End go to the week's edges, PageUp and PageDown turn the month and keep the day, and Enter opens the day. In the time grid, arrows move between events, Enter opens one, Alt+arrows move it (`slotMinutes`, or a day), Shift+↑↓ change its duration, and Delete removes it. On a device, where there is no hardware-key event, a screen reader reaches the same edits through custom actions on each event: move later, move earlier, longer, shorter, delete. Moves and creates are announced in a polite live region. Closing the details sheet returns focus to the event. The view picker, the Today button, the sheet actions, Undo and the month's day cells are 48 dp hit areas around a smaller visual, measured in Chrome. They do not rely on `hitSlop`, because react-native-web does not extend the DOM hit area with it. The `IconButton`s (previous, next, zoom, search, close) are the system's own and are 40 dp on the web. They reach 48 only on a device, through `hitSlop`, like every `IconButton` in the library.
+**Accessibility.** Every event is a button whose name starts with the text the event shows, in the order it shows it (WCAG 2.5.3 Label in Name), then the rest: title, time, date, place, calendar, and status as a word. A time grid block reads "Team standup, 9:00 AM – 9:30 AM, Monday, November 2"; an agenda row, which shows the time first, reads "9:00 AM – 9:30 AM, Team standup, …". The month grid has one roving tab stop. Arrows move a day or a week (mirrored under RTL), Home and End go to the week's edges, PageUp and PageDown turn the month and keep the day, and Enter opens the day, or picks it with `onDaySelect`. In the time grid, arrows move between events, Enter opens one, Alt+arrows move it (`slotMinutes`, or a day), Shift+↑↓ change its duration, and Delete removes it. On a device, where there is no hardware-key event, a screen reader reaches the same edits through custom actions on each event: move later, move earlier, longer, shorter, delete. Moves and creates are announced in a polite live region. Closing the details sheet returns focus to the event. The view picker, the Today button, the sheet actions, Undo and the month's day cells are 48 dp hit areas around a smaller visual, measured in Chrome. They do not rely on `hitSlop`, because react-native-web does not extend the DOM hit area with it. The `IconButton`s (previous, next, zoom, search, close) are the system's own and are 40 dp on the web. They reach 48 only on a device, through `hitSlop`, like every `IconButton` in the library.
 
 **Platform differences (React Native cannot do these, so the native component does not pretend to):**
 

@@ -76,14 +76,17 @@ function moreLabel(width, n, more, fontScale = 1) {
 }
 
 /** A month cell's accessible name, for WCAG 2.5.3 Label in Name. A cell that shows only its number is "date, N events"
-    (and the holiday). One that also shows a holiday or the "+N more" text says what it shows first, in that order, because
-    the date's own words depend on the locale: "2, +3 more, Monday, November 2, 2026, 5 events". `shownMore` is the drawn
-    text; a bare "+3" is spoken in full when the label starts with it. */
-function monthDayName({num, full, events, holiday, holidayShown, hidden, shownMore, more}) {
+    (and the holiday). One that also shows a holiday, a description (`note`) or the "+N more" text says what it shows first,
+    in that order, because the date's own words depend on the locale: "2, +3 more, Monday, November 2, 2026, 5 events".
+    `shownMore` is the drawn text; a bare "+3" is spoken in full when the label starts with it. `reason` says why a day
+    cannot be picked and comes last, unless the cell already shows it. A count of zero is noise on a day that is picked
+    (`picking`) or described (`note`), so it is left out there. */
+function monthDayName({num, full, events, count, picking, note, reason, holiday, holidayShown, hidden, shownMore, more}) {
   const label = hidden ? more(hidden) : '';
   const said = hidden ? (label.startsWith(shownMore) ? label : shownMore) : '';
-  const shown = [holidayShown ? holiday : '', said].filter(Boolean);
-  return [...(shown.length ? [num, ...shown] : []), full, events, holidayShown ? '' : holiday].filter(Boolean).join(', ');
+  const shown = [holidayShown ? holiday : '', note, said].filter(Boolean);
+  const counted = count === 0 && (picking || note) ? '' : events;
+  return [...(shown.length ? [num, ...shown] : []), full, counted, holidayShown ? '' : holiday, reason === note ? '' : reason].filter(Boolean).join(', ');
 }
 
 /** `dayList` and `dayGo` are newer than `dayView`: an app that names only the latter keeps its own words for all

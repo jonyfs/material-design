@@ -113,3 +113,18 @@ test('an app that names only dayView names the list and date-only presses with i
   assert.deepEqual(fillDayNames(mergeLabels(base), base), base);
   assert.deepEqual(fillDayNames(mergeLabels(base, {dayView: 'Open'}), base), base);
 });
+
+test('monthDayName: the drawn description follows the holiday, and replaces a count of zero', () => {
+  const free = {...day, events: '0 events', count: 0, note: '4 free times'};
+  assert.strictEqual(monthDayName(free), '2, 4 free times, Monday, November 2, 2026');
+  assert.strictEqual(monthDayName({...free, holiday: 'All Souls', holidayShown: true, hidden: 3, shownMore: '+3 more', count: 3, events: '3 events'}),
+    '2, All Souls, 4 free times, +3 more, Monday, November 2, 2026, 3 events');
+});
+
+test('monthDayName: the reason a day is unavailable comes last, and is not said twice', () => {
+  assert.strictEqual(monthDayName({...day, reason: 'Fully booked'}), 'Monday, November 2, 2026, 5 events, Fully booked');
+  assert.strictEqual(monthDayName({...day, count: 0, events: '0 events', note: 'Full', reason: 'Full'}), '2, Full, Monday, November 2, 2026');
+  /* a picker has no events to count */
+  assert.strictEqual(monthDayName({...day, count: 0, events: '0 events', picking: true}), 'Monday, November 2, 2026');
+  assert.strictEqual(monthDayName({...day, count: 0, events: '0 events'}), 'Monday, November 2, 2026, 0 events');
+});
