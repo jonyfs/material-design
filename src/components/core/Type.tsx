@@ -1,0 +1,29 @@
+import React from 'react';
+import {Text, type TextProps} from '../../rn';
+import {webProps} from '../../webStyle';
+import {useTheme} from '../../theme/ThemeContext';
+import type tokens from '../../theme/tokens.js';
+
+type Theme = ReturnType<typeof useTheme>;
+
+export interface TypeProps extends TextProps {
+  /** The typescale role that sets size, line height, weight and tracking. */
+  variant?: keyof typeof tokens.typescale;
+  /** The scheme color role of the text. A color outside the scheme goes in `style`. */
+  color?: keyof Theme['colors'];
+  /** Makes the text a heading. The web keeps the level; a device announces a heading without one. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  ref?: React.Ref<any>;
+}
+
+/**
+ * Text in a typescale role and a scheme color, both read from the nearest theme.
+ *
+ * The prop for the typescale role is `variant`, not `role`: `role` is React Native's ARIA prop and keeps that meaning.
+ * `level` and `variant` are independent, so the heading outline does not depend on how large a heading looks.
+ */
+export function Type({variant = 'bodyLarge', color = 'onSurface', level, style, ...rest}: TypeProps) {
+  const {colors, typescale} = useTheme();
+  const heading = level ? {accessibilityRole: 'header' as const, ...webProps({'aria-level': level})} : null;
+  return <Text {...rest} {...heading} style={[typescale[variant], {color: colors[color]}, style]} />;
+}
