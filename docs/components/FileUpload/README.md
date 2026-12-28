@@ -33,13 +33,18 @@ knows whether retrying will help.
 `formatSize` replaces the file size, which otherwise uses `formatBytes` and a point for decimals.
 
 ```tsx
-const size = new Intl.NumberFormat(locale, {style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0});
+const format = (n: number, unit: 'byte' | 'kilobyte' | 'megabyte') =>
+  new Intl.NumberFormat(locale, {style: 'unit', unit, maximumFractionDigits: unit === 'megabyte' ? 1 : 0}).format(n);
+const fileSize = (bytes: number) =>
+  bytes < 1024 ? format(bytes, 'byte')
+  : bytes < 1024 * 1024 ? format(bytes / 1024, 'kilobyte')
+  : format(bytes / 1024 / 1024, 'megabyte');
 
 <FileUpload
   label={t('upload.label')}
   accept={t('upload.types')}
   maxSizeMB={10}
-  formatSize={(bytes) => size.format(bytes / 1024)}
+  formatSize={fileSize}
   labels={{
     limit: (mb, multiple) => t(multiple ? 'upload.limitEach' : 'upload.limit', {mb}),
     percent: (percent) => t('upload.percent', {percent}),
