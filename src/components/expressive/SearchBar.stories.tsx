@@ -90,6 +90,22 @@ export const DisabledSlots: Story = {
   },
 };
 
+const atMount: boolean[] = [];
+/* A parent's layout effect runs after its children's layout effects and before any passive one. */
+function ReadAtMount({children}: {children: React.ReactNode}) {
+  const ref = React.useRef<any>(null);
+  React.useLayoutEffect(() => {
+    atMount.splice(0, atMount.length, ...Array.from((ref.current as HTMLElement).querySelectorAll('[role="button"], button'), (b) => b.closest('[inert]') !== null));
+  }, []);
+  return <View ref={ref}>{children}</View>;
+}
+/** Mounted disabled, the slots are inert before the browser can paint or take a key: there is no focusable frame. */
+export const DisabledSlotsAtMount: Story = {
+  args: {...DisabledSlots.args, disabled: true},
+  render: (args) => <ReadAtMount><SearchBar {...args} /></ReadAtMount>,
+  play: async () => { await expect(atMount).toEqual([true, true]); },
+};
+
 /** Enabled, the same slots are ordinary buttons: focusable and pressable. */
 export const EnabledSlots: Story = {
   args: {...DisabledSlots.args, disabled: false},

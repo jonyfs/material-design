@@ -46,7 +46,8 @@ const styles = StyleSheet.create({
    also takes it out of the tab order. react-native-web drops an `inert` prop, so it is set on the node. */
 function Slot({disabled, children}: {disabled: boolean; children: React.ReactNode}) {
   const ref = React.useRef<any>(null);
-  React.useEffect(() => {
+  /* A layout effect: a passive one runs a frame later, and a slot mounted disabled could be tabbed to in between. */
+  React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el?.setAttribute) return;
     if (disabled) el.setAttribute('inert', ''); else el.removeAttribute('inert');

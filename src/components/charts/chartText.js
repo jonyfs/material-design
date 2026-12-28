@@ -117,17 +117,23 @@ function measureOnWeb(text, font) {
 
 const LABEL_FAMILY = textFace({typeface: tokens.typeface}, 'plain', 'web').fontFamily ?? 'sans-serif';
 
+/** `text` in the letters it is painted with: a `textTransform: 'uppercase'` label is wider than the string it is given. */
+function asDrawn(text, textTransform) {
+  const s = String(text ?? '');
+  return textTransform === 'uppercase' ? s.toUpperCase() : s;
+}
+
 /**
  * Width in px of one line of label text. Defaults are the `labelSmall` scale (11px, weight 500, 0.5px
  * tracking) in the theme's plain face. On the web the text is measured with that font (the browser resolves
  * the same family stack the label is drawn in); off the web, or while the font is still loading, the
  * conservative glyph-class estimate is used, and the measurement never goes below it while unloaded.
  * @param {string} text
- * @param {{fontSize?: number, letterSpacing?: number, fontWeight?: string, fontFamily?: string}} [options]
+ * @param {LabelFont} [options]
  * @returns {number}
  */
-export function labelWidth(text, {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = LABEL_FAMILY} = {}) {
-  const s = String(text ?? '');
+export function labelWidth(text, {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = LABEL_FAMILY, textTransform} = {}) {
+  const s = asDrawn(text, textTransform);
   if (!s) return 0;
   const chars = [...s];
   const tracking = letterSpacing * chars.length;
@@ -138,7 +144,7 @@ export function labelWidth(text, {fontSize = 11, letterSpacing = 0.5, fontWeight
 
 /**
  * The font the width helpers measure with: a family name, or the metrics of a `labelSmall` that is not the token's.
- * @typedef {{fontSize?: number, letterSpacing?: number, fontWeight?: string, fontFamily?: string}} LabelFont
+ * @typedef {{fontSize?: number, letterSpacing?: number, fontWeight?: string, fontFamily?: string, textTransform?: string | undefined}} LabelFont
  */
 
 /**
@@ -160,7 +166,7 @@ export function toFont(font) {
 export function labelRoom(text, charW, font) {
   const options = toFont(font);
   const {fontSize = 11, letterSpacing = 0.5} = options ?? {};
-  return Math.max(String(text).length * (charW * fontSize / 11 + letterSpacing - 0.5), labelWidth(String(text), options));
+  return Math.max(asDrawn(text, options?.textTransform).length * (charW * fontSize / 11 + letterSpacing - 0.5), labelWidth(String(text), options));
 }
 
 /**

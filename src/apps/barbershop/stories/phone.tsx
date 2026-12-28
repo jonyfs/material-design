@@ -132,6 +132,47 @@ export const SlotConflictThenWaitlist: Story = {
   },
 };
 
+/** Joins the waitlist from a taken time and goes to Visits. */
+async function joinFromTakenSlot(canvasElement: HTMLElement) {
+  const c = await ready(canvasElement);
+  await bookToReview(c);
+  await userEvent.click(await c.findByRole('button', {name: /Confirm booking/}));
+  await c.findByText('That time was just taken', undefined, SLOW);
+  await userEvent.click(await c.findByRole('button', {name: 'Join the waitlist'}));
+  await expect(await c.findByText(/You are number \d+ in line/)).toBeInTheDocument();
+  await userEvent.click(await c.findByRole('button', {name: 'Visits'}));
+  return c;
+}
+
+/** Back on Book, nothing may still say the client is in line. */
+async function expectNotOnTheList(c: Awaited<ReturnType<typeof joinFromTakenSlot>>) {
+  await userEvent.click(await c.findByRole('button', {name: 'Book'}));
+  await expect(await c.findByText('That time was just taken')).toBeInTheDocument();
+  await expect(c.queryByText('You are on the waitlist')).toBeNull();
+  await expect(c.queryByText(/in line/)).toBeNull();
+  await expect(await c.findByRole('button', {name: 'Join the waitlist'})).toBeInTheDocument();
+}
+
+export const LeaveWaitlistThenBook: Story = {
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await joinFromTakenSlot(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: 'Leave the waitlist'}));
+    await expectNotOnTheList(c);
+  },
+};
+
+export const AcceptOfferThenBook: Story = {
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await joinFromTakenSlot(canvasElement);
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    await c.findByText(/^Booked .* with /);
+    await expectNotOnTheList(c);
+  },
+};
+
 /** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
 export const LiveChair: Story = {
   args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};

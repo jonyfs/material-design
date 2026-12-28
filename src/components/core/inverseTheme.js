@@ -9,6 +9,11 @@ const TRACK = 0.12;
  * reads on it after a small step. At 0.24 nearly every theme would lose its own accent at standard contrast.
  */
 const CONTAINER = 0.18;
+/**
+ * `surfaceContainerHigh`, which draws containers straight on the surface (an `info` Banner, a search bar): enough to see
+ * the edge (1.05:1 or better), and under `TRACK`, so that a track or a skeleton drawn on it still shows.
+ */
+const HIGH = 0.07;
 
 /** @typedef {typeof import('../../theme/tokens.js').palette.light} Colors */
 
@@ -40,8 +45,8 @@ export function inverseAccent({inversePrimary, inverseOnSurface, inverseSurface}
 /**
  * The same roles, for components that sit on `inverseSurface`. M3 has three inverse roles and a component may read any
  * of sixty, so every role is answered from those three: the surfaces are the inverse surface, what is written on them is
- * its on-colour, the accents are the inverse accent, and containers, with the highest surface that
- * tracks and skeletons are drawn in, are the surface with a little ink. Status colours
+ * its on-colour, the accents are the inverse accent, and containers, with the two highest surfaces (what a container,
+ * a track or a skeleton is drawn in), are the surface with a little ink. Status colours
  * have no inverse, so they take the ink: on this surface a warning is its words and its icon.
  * `inverseSurface`, `inverseOnSurface`, `shadow` and `scrim` keep their values, and `inversePrimary` is the readable accent.
  * @param {Colors} colors
@@ -49,12 +54,13 @@ export function inverseAccent({inversePrimary, inverseOnSurface, inverseSurface}
  */
 export function inverseColors(colors) {
   const ground = colors.inverseSurface, ink = colors.inverseOnSurface, accent = inverseAccent(colors);
-  const container = mix(ink, ground, CONTAINER), track = mix(ink, ground, TRACK);
+  const container = mix(ink, ground, CONTAINER), track = mix(ink, ground, TRACK), high = mix(ink, ground, HIGH);
   const answer = (/** @type {string} */ role) => {
     if (/^(inverseSurface|inverseOnSurface|shadow|scrim)$/.test(role)) return undefined;
     if (/^on.+(Container|Fixed|FixedVariant)$/.test(role) || /^on(Surface|Background)/.test(role) || /^outline/.test(role)) return ink;
     if (/^on/.test(role)) return ground;
     if (role === 'surfaceContainerHighest') return track; // skeletons, tracks and filled cards, drawn straight on the surface
+    if (role === 'surfaceContainerHigh') return high;
     if (/^(surface(?!Tint)|background)/.test(role)) return ground;
     if (/(Container|Fixed|FixedDim)$/.test(role)) return container;
     if (/^(primary|secondary|tertiary|surfaceTint|inversePrimary)$/.test(role)) return accent;

@@ -15,7 +15,7 @@ export const LABEL_CHAR_W = 6.4;
 export const labelTextWidth = (text: string, face?: LabelFace) => Math.ceil(T.labelRoom(String(text), LABEL_CHAR_W, face));
 
 /** A family name, or the metrics of a `labelSmall` the theme changed; undefined is the shipped `labelSmall`. */
-export type LabelFace = string | {fontSize: number; letterSpacing: number; fontWeight: string; fontFamily?: string} | undefined;
+export type LabelFace = string | {fontSize: number; letterSpacing: number; fontWeight: string; fontFamily?: string; textTransform?: string} | undefined;
 
 /**
  * What chart labels are drawn in: the theme's plain typeface, as the `src/rn` Text seam applies it, and its
@@ -25,9 +25,9 @@ export type LabelFace = string | {fontSize: number; letterSpacing: number; fontW
 export function useLabelFace(): LabelFace {
   const theme = useTheme();
   const {fontFamily: face} = textFace(theme as {typeface?: Record<string, string>});
-  const {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = face} = theme.typescale.labelSmall;
-  if (fontSize === 11 && letterSpacing === 0.5 && String(fontWeight) === '500' && fontFamily === face) return face;
-  return {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {})};
+  const {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = face, textTransform} = theme.typescale.labelSmall as {fontSize?: number; letterSpacing?: number; fontWeight?: string; fontFamily?: string; textTransform?: string};
+  if (fontSize === 11 && letterSpacing === 0.5 && String(fontWeight) === '500' && fontFamily === face && textTransform !== 'uppercase') return face;
+  return {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {}), ...(textTransform ? {textTransform} : {})};
 }
 
 /** Height of the row one axis label takes: 16 for the token, more for a larger `labelSmall`. */

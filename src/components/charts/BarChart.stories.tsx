@@ -1,7 +1,9 @@
 import {View} from '../../rn';
+import {expect, waitFor} from 'storybook/test';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BarChart} from './BarChart';
+import {ThemeProvider} from '../../theme/ThemeProvider';
 import {quarterSeries, quarters, longLabels, manyPointsSeries, manyLabels} from './sampleData';
 
 const meta = {
@@ -38,4 +40,17 @@ export const LargeValues: Story = {args: {series: quarterSeries.map(s => ({...s,
 /** Right-to-left: the plot keeps its data order while the surrounding layout mirrors. */
 export const RightToLeft: Story = {
   render: (args) => <View style={{direction: 'rtl'}}><BarChart {...args} /></View>,
+};
+/** A `labelSmall` drawn in capitals is measured in capitals, so no category label is cut (PR #473 N4). */
+export const UppercaseLabels: Story = {
+  args: {labels: ['mammoth', 'warmth', 'summer', 'women']},
+  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {textTransform: 'uppercase', letterSpacing: 2}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
+  play: async ({canvas}) => {
+    const shown = await waitFor(async () => {
+      const found = canvas.getAllByText(/^(mammoth|warmth|summer|women)$/);
+      await expect(found.length).toBeGreaterThan(1);
+      return found;
+    });
+    await waitFor(async () => { for (const l of shown) await expect(l.scrollWidth, `"${l.textContent}" is cut`).toBeLessThanOrEqual(l.clientWidth); });
+  },
 };

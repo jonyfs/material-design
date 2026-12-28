@@ -97,6 +97,17 @@ const readable = (width: number) => async ({canvas}: {canvas: ReturnType<typeof 
 
 /** Below 360dp the card stacks: time, client, services, then status and price. */
 export const Narrow: Story = {args: {onPress: () => {}}, decorators: [box(280)], play: readable(280)};
+/** With nothing in the trailing slot a stacked card keeps no column or gap for it (PR #415 N2). */
+export const NarrowWithoutTrailing: Story = {
+  args: {onPress: () => {}},
+  decorators: [box(280)],
+  play: async ({canvas}) => {
+    const card = canvas.getByRole('button', {name: /Maria Lopez/}).parentElement as HTMLElement;
+    await waitFor(() => expect(canvas.getByText(/3:30/).textContent).toContain('45 min'));
+    const stack = canvas.getByText('Maria Lopez').parentElement as HTMLElement;
+    await expect(card.getBoundingClientRect().right - stack.getBoundingClientRect().right).toBeCloseTo(12, 0);
+  },
+};
 /** As narrow as a calendar column. */
 export const VeryNarrow: Story = {args: {onPress: () => {}}, decorators: [box(160)], play: readable(160)};
 /** Narrow with a control in the trailing slot. */

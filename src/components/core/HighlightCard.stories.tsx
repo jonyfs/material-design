@@ -105,6 +105,8 @@ export const WithBanners: Story = {
       const words = canvas.getByText(`Title, ${tone}`);
       const banner = words.closest('[role="status"], [role="alert"]')!;
       const ground = getComputedStyle(banner).backgroundColor;
+      /* The banner's own container shows on the card (#413). */
+      await expect(ground, tone).not.toBe(getComputedStyle(canvas.getByRole('heading').parentElement!.parentElement!).backgroundColor);
       for (const text of [words, canvas.getByText(`Try again, ${tone}`)]) {
         await expect(contrastRatio(getComputedStyle(text).color, ground), `${text.textContent}`).toBeGreaterThanOrEqual(4.5);
       }

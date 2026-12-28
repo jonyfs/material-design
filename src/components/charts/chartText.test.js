@@ -305,3 +305,13 @@ test('large end labels, pushed inwards by the edges, do not run into their neigh
     if (k) assert.ok(b.left >= boxes[k - 1].left + boxes[k - 1].width);
   });
 });
+
+/* PR #473 N4: a theme may draw its labels in capitals, which are wider than what was passed in. */
+test('an uppercase label is measured in capitals', () => {
+  const font = {textTransform: 'uppercase'};
+  assert.equal(labelWidth('revenue', font), labelWidth('REVENUE'));
+  assert.equal(labelRoom('revenue', 6.4, font), labelRoom('REVENUE', 6.4));
+  /* Capitals can also be more characters than what was passed in. */
+  assert.equal(labelRoom('straße', 6.4, font), labelRoom('STRASSE', 6.4));
+  assert.equal(labelWidth('revenue', {textTransform: 'none'}), labelWidth('revenue'));
+});
