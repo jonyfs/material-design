@@ -46,11 +46,18 @@ export const SpokenName: Story = {
   },
 };
 
+/** The drawn words stay part of the button's name (WCAG 2.5.3). */
 export const Pressable: Story = {
-  args: {onPress: fn()},
+  args: {label: 'Haircut', value: 'R$55.00', onPress: fn()},
+  /* axe tags this rule experimental, so it is off unless a story asks for it. */
+  parameters: {a11y: {config: {rules: [{id: 'label-content-name-mismatch', enabled: true}]}}},
   play: async ({args, canvas, userEvent}) => {
-    const row = canvas.getByRole('button', {name: 'Cut and finish, $32'});
+    const row = canvas.getByRole('button', {name: 'Haircut, R$55.00'});
     await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
+    /* The leader still starts one gap after the label. */
+    const label = canvas.getByText('Haircut');
+    const leader = canvas.getByText('R$55.00').previousElementSibling!;
+    await expect(leader.getBoundingClientRect().left - label.getBoundingClientRect().right).toBeCloseTo(8, 0);
     await userEvent.click(row);
     await expect(args.onPress).toHaveBeenCalledOnce();
   },
