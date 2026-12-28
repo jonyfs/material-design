@@ -224,6 +224,24 @@ export const RefusedArrowThenOutsideChange: Story = {
   },
 };
 
+const Toggling = () => {
+  const [v, setV] = React.useState(5);
+  return ratingBox(v, (n) => setV(n === v ? 0 : n));
+};
+
+/** A parent may answer with another score (here the same one again clears it): focus still follows to the tab stop. */
+export const AdjustedScoreKeepsFocus: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <Toggling />,
+  play: async ({canvasElement}) => {
+    starAt(canvasElement, 4).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(0));
+    await expect(starAt(canvasElement, 0)).toHaveFocus();
+  },
+};
+
 /** 4.35 reads the same with and without `locale`, spoken and visible. */
 export const ScoreRounding: Story = {
   tags: ['!autodocs'],
