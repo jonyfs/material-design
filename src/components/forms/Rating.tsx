@@ -8,13 +8,14 @@ import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
+import {spaceKeyHandler} from './space-key.js';
 
 /**
  * Give or show a score out of N — a review after a haircut, a product rating.
  *
  * One component, two jobs that must not be confused. `readOnly` is a DISPLAY: it renders halves, carries
  * `role="img"` with "4.5 out of 5" (after `label`, when given), and is not focusable. Interactive is a radio group: whole steps only,
- * arrow keys move, and each star announces "3 of 5 stars". A display that looks pressable, or an input
+ * arrow keys move, Enter and Space pick the focused star, and each star announces "3 of 5 stars". A display that looks pressable, or an input
  * that accepts 4.5 from a tap, are the two ways ratings usually go wrong.
  *
  * `count` beside a display ("4.8 · 212") is what makes the number trustworthy; a lone 5.0 from two
@@ -64,7 +65,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
      answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
   const slop = useSlop(40, 40, {x: 1, y: 4});
   const refs = React.useRef<any[]>([]);
-  /* The score an arrow key asked for; the focus moves only once the parent has answered (#296). An answer in the same
+  /* The score an arrow key or a press asked for; the focus moves only once the parent has answered (#296). An answer in the same
      update as the key is followed whatever the score, since a parent may adjust it. A later one is followed only if it is
      the score asked for, so a refusal does not pull the focus on some later change. */
   const pendingFocus = React.useRef<{score: number; sameUpdate: boolean} | null>(null);
@@ -90,6 +91,16 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
       </View>
     );
   }
+  const ask = (score: number) => {
+    const asked = {score, sameUpdate: true};
+    pendingFocus.current = asked;
+    onChange?.(score);
+    /* React has rendered an answer given during the key or press by the time this runs. */
+    setTimeout(() => { asked.sameUpdate = false; }, 0);
+  };
+  /* A press can clear the score, which moves the tab stop away from the pressed star. Only the web has focus to keep:
+     without a document the effect could not tell that focus is elsewhere. */
+  const pick = (n: number) => (typeof document === 'undefined' ? onChange?.(n) : ask(n));
   const key = (e: KeyEvt) => {
     const k = e.nativeEvent?.key || e.key;
     /* The row mirrors in RTL (the first star sits at the right), so Right/Left follow the VISUAL direction: toward the
@@ -103,11 +114,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     /* Roving tabindex (#234): focus follows the value, so the group stays one tab stop and the arrows are found
        where the user is. It follows the value the parent sets, in the effect above: a parent that refuses the change
        keeps focus on the checked star, the only tab stop. */
-    const asked = {score: next, sameUpdate: true};
-    pendingFocus.current = asked;
-    onChange?.(next);
-    /* React has rendered an answer given during the key press by the time this runs. */
-    setTimeout(() => { asked.sameUpdate = false; }, 0);
+    ask(next);
   };
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label ?? 'Rating'} onKeyDown={key} style={[styles.row, style]}>
@@ -115,9 +122,11 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
         const n = k + 1, on = Math.round(value) >= n;
         const tabStop = k === Math.max(0, Math.min(max, Math.round(value)) - 1);
         return (
-          <Pressable key={n} onPress={() => onChange?.(n)} accessibilityRole="radio"
+          <Pressable key={n} onPress={() => pick(n)} accessibilityRole="radio"
             accessibilityState={{checked: Math.round(value) === n}} {...webProps(webAria({checked: Math.round(value) === n}))} accessibilityLabel={(labels?.star ?? englishStar)(n, max)}
             {...({ref: (el: unknown) => { refs.current[k] = el; }, tabIndex: tabStop ? 0 : -1} as object)}
+            /* Pressable does Enter for a radio, not Space. A held Space picks once, and its repeats must not scroll. */
+            {...({onKeyDown: (e: any) => { if (e.key === ' ') e.preventDefault(); spaceKeyHandler(() => pick(n))(e); }} as object)}
             hitSlop={4} style={styles.hit}>
             {({pressed, hovered, focused}: PressState) => (<>
               <TouchTarget slop={slop} />

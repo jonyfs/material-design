@@ -58,6 +58,7 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 - `LeaderRow` (#503): a pressable row keeps a space between the label and the value, so its visible text is part of its accessible name (WCAG 2.5.3). The layout does not change.
+- `Rating`: Space picks the focused star without scrolling the page, and clearing the score with a click, Enter or Space moves focus to the group's tab stop.
 - `AppointmentCard` (#415): the widths where the card stacks now grow with the system text size, so at 200% text a 360dp card no longer crushes the name. A stacked card without `trailing` drops the empty column and its 12dp gap. The text size behaviour is not device-verified.
 - `HighlightCard` (#413): an `info` `Banner`, and anything else drawn in `surfaceContainerHigh`, now has a visible container inside the card.
 - `SearchBar` (#344): a slot mounted disabled is inert from its first frame on the web.
