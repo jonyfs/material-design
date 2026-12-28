@@ -346,6 +346,7 @@ function DaysLater(args: React.ComponentProps<typeof WeekStrip>) {
 /** Days that arrive after the strip was laid out are how it opens: it jumps to the chosen day, also after a reload. */
 export const DaysArriveLate: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {days: [], selected: '2030-01-27'},
   render: (args) => <DaysLater {...args} />,
   play: async ({canvas, userEvent}) => {
@@ -367,6 +368,7 @@ let closeDay: (date: string) => void;
 /** A focused day that closes hands the tab stop to the chosen day, and the arrows still leave it. */
 export const FocusedDayCloses: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {selected: '2030-01-14'},
   render: (args) => {
     const [closed, setClosed] = React.useState<string>();

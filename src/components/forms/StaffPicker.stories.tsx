@@ -246,6 +246,7 @@ let takeOff: (id: string) => void;
 /** A focused professional who goes off hands the tab stop on, and the arrows still leave them. */
 export const FocusedPersonGoesOff: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {onSelect: fn()},
   render: (args) => {
     const [off, setOff] = React.useState<string>();

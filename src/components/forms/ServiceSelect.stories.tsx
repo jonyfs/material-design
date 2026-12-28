@@ -258,6 +258,7 @@ function Filtered(args: React.ComponentProps<typeof ServiceSelect>) {
 /** The limit counts every chosen id, also the ones a filtered list does not show. */
 export const FilteredAtMaximum: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {max: 2, selected: ['cut', 'color']},
   render: (args) => <Filtered {...args} />,
   play: async ({canvas, args}) => {
@@ -272,6 +273,7 @@ export const FilteredAtMaximum: Story = {
 /** A list that empties and refills while full does not announce the limit again. */
 export const RefillsAtMaximum: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {max: 2},
   render: (args) => <Filtered {...args} />,
   play: async ({canvas, canvasElement}) => {
@@ -304,6 +306,7 @@ function SelectionThenServices(args: React.ComponentProps<typeof ServiceSelect>)
 /** A saved choice that arrives before the services is how the list opens, so nothing is announced. */
 export const ChoiceArrivesBeforeServices: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {max: 1},
   render: (args) => <SelectionThenServices {...args} />,
   play: async ({canvas, canvasElement}) => {

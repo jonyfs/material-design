@@ -12,7 +12,7 @@ test('thumbBounds: never leaves [min, max] when the gap exceeds the room', () =>
   assert.deepEqual(thumbBounds(0, [0, 5], 0, 100, 20), {min: 0, max: 0});
 });
 
-test('trackHitSlop: the 44dp track reaches 48dp from above, since a touch never passes the root below it', () => {
+test('trackHitSlop: the 44dp track reaches 48dp from above, since only the space above it is inside the root', () => {
   assert.deepEqual(trackHitSlop(10, {top: 2, bottom: 2, left: 0, right: 0}), {left: 10, right: 10, top: 4, bottom: 0});
 });
 

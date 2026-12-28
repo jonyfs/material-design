@@ -213,6 +213,7 @@ const Refusing = ({start}: {start: number}) => {
 /** After an arrow the parent refused, a later change from outside does not pull the focus along. */
 export const RefusedArrowThenOutsideChange: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   render: () => <Refusing start={3} />,
   play: async ({canvasElement}) => {
     starAt(canvasElement, 2).focus();
@@ -226,6 +227,7 @@ export const RefusedArrowThenOutsideChange: Story = {
 /** 4.35 reads the same with and without `locale`, spoken and visible. */
 export const ScoreRounding: Story = {
   tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
   args: {value: 4.35, count: 12, readOnly: true},
   render: (args) => (
     <View style={{gap: 8}}>
