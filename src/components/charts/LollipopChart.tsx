@@ -60,8 +60,8 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
   const labelW = 104, rowH = height ? Math.max(MIN_ROW, height / data.length) : 26;
   const hi = Math.max(1, ...data.map(r => r.value));
   /* Measured in the `labelMedium` the values are drawn in, with the family the `src/rn` Text seam gives it. */
-  const {fontSize = 12, letterSpacing = 0.5, fontWeight = '500', fontFamily = textFace(theme as {typeface?: Record<string, string>}).fontFamily} = typescale.labelMedium;
-  const valueFace = {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {})};
+  const {fontSize = 12, letterSpacing = 0.5, fontWeight = '500', fontFamily = textFace(theme as {typeface?: Record<string, string>}).fontFamily, textTransform} = typescale.labelMedium as {fontSize?: number; letterSpacing?: number; fontWeight?: string; fontFamily?: string; textTransform?: string};
+  const valueFace = {fontSize, letterSpacing, fontWeight: String(fontWeight), textTransform, ...(fontFamily ? {fontFamily} : {})};
   /* The value column fits the widest value on one line: a fixed 40dp wrapped "1234.5%" onto two. */
   const valueW = Math.max(40, Math.ceil(Math.max(...data.map(r => T.labelWidth(`${r.value}${unit}`, valueFace)))) + 2);
   const iw = Math.max(0, w - labelW - valueW - 4);

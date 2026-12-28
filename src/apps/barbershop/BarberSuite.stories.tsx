@@ -233,6 +233,10 @@ export const LiveChair: Story = phone.LiveChair;
 export const OfferTakenBeforeAccept: Story = phone.OfferTakenBeforeAccept;
 
 export const OfferNextFreeTime: Story = phone.OfferNextFreeTime;
+/** Leaving the waitlist: Book no longer says the client is on it. */
+export const LeaveWaitlistThenBook: Story = phone.LeaveWaitlistThenBook;
+/** Accepting an offer takes the client off the list: Book no longer says they are on it. */
+export const AcceptOfferThenBook: Story = phone.AcceptOfferThenBook;
 
 export const DoubleConfirmBooksOnce: Story = phone.DoubleConfirmBooksOnce;
 

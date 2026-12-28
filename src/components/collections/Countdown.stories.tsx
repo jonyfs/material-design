@@ -12,7 +12,8 @@ const meta = {
   args: {endsAt: 0, duration: 120000, warnBelow: 30},
   argTypes: {
     warnBelow: {control: 'number'},
-    duration: {control: 'number'},
+    /* Every story that draws a bar fixes its own length, to match the deadline it makes. */
+    duration: {control: false},
   },
 } satisfies Meta<typeof Countdown>;
 
@@ -32,12 +33,13 @@ function Running({ms, ...rest}: {ms: number} & Partial<React.ComponentProps<type
 export const Default: Story = {render: (args) => <Running {...args} ms={120000} />};
 export const Warning: Story = {render: (args) => <Running {...args} ms={20000} />};
 export const Expiring: Story = {render: (args) => <Running {...args} ms={5000} />};
-export const Elapsed: Story = {render: () => <ElapsedTimer since={Date.now() - 7 * 60000} />};
+export const Elapsed: Story = {parameters: {controls: {disable: true}}, render: () => <ElapsedTimer since={Date.now() - 7 * 60000} />};
 /** `labels.timeUp` replaces the words announced when the countdown reaches zero. */
 export const CustomLabels: Story = {render: (args) => <Running {...args} ms={3000} labels={{timeUp: 'Hold released'}} />};
 /** `since` counts UP from a start time with the same format and icon. It says "N minutes elapsed" once a minute and has no expiry. */
 export const CountUp: Story = {
   args: {endsAt: undefined},
+  argTypes: {warnBelow: {control: false}},
   render: (args) => {
     const [start] = React.useState(() => Date.now() - 125000);
     return <Countdown {...args} since={start} />;
@@ -49,6 +51,7 @@ const FIXED = Date.UTC(2026, 10, 30, 12, 0, 0);
 /** With an injected clock the output is exact: 125 s after the start reads 2:05 and says "2 minutes elapsed". */
 export const CountUpFixedClock: Story = {
   args: {endsAt: undefined},
+  argTypes: {warnBelow: {control: false}},
   render: (args) => <Countdown {...args} since={FIXED - 125000} now={() => FIXED} />,
   play: async ({canvasElement, step}) => {
     const canvas = within(canvasElement);
@@ -66,6 +69,7 @@ export const CountUpFixedClock: Story = {
 /** An unusable `since` shows 0:00, never NaN, and warns once in the console. */
 export const CountUpInvalidStart: Story = {
   args: {endsAt: undefined},
+  argTypes: {warnBelow: {control: false}},
   render: (args) => <Countdown {...args} since={0} now={() => FIXED} />,
   // The component warns once about the bad `since`; capture it here so the deliberate warning does not land in
   // the console of every page that loads this story, and assert it happened.
@@ -114,6 +118,7 @@ function AllReplaced() {
 
 /** With every label replaced nothing on screen or announced is left in English. A new literal fails here. */
 export const EveryStringReplaceable: Story = {
+  parameters: {controls: {disable: true}},
   render: () => <AllReplaced />,
   play: async ({canvas, canvasElement, userEvent}) => {
     await userEvent.click(canvas.getByRole('button'));

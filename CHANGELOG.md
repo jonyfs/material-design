@@ -56,6 +56,12 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `AppointmentCard` (#415): the widths where the card stacks now grow with the system text size, so at 200% text a 360dp card no longer crushes the name. A stacked card without `trailing` drops the empty column and its 12dp gap. The text size behaviour is not device-verified.
+- `HighlightCard` (#413): an `info` `Banner`, and anything else drawn in `surfaceContainerHigh`, now has a visible container inside the card.
+- `SearchBar` (#344): a slot mounted disabled is inert from its first frame on the web.
+- Charts (#473): the y-axis name of `QuadrantChart` is no longer clipped under a larger `labelSmall`, and labels with `textTransform: 'uppercase'` are measured in capitals.
+- Barber Suite (#475): after leaving the waitlist or accepting an offer, Book no longer says you are on the waitlist.
+- `Countdown` stories (#426): controls that changed nothing are disabled.
 - DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field. A refused entry stays refused until the user or `value` changes it.
 - `StackedAreaChart` and `LollipopChart` (#353): a larger `labelSmall` or `labelMedium` from `ThemeProvider` no longer cuts the y-axis ticks or the values.
 - `RangeSlider` (#353): on iOS and Android, pressing a thumb no longer moves the other one towards `min`. The thumbs take no touch there and the track reaches 10dp past each end. Not device-verified.

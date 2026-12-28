@@ -3,6 +3,7 @@ import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import {expectFiniteChart} from '../../testing/expectFiniteChart';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {HexbinChart, ContourChart, QuadrantChart, VoronoiChart, MatrixChart} from './HexbinChart';
+import {ThemeProvider} from '../../theme/ThemeProvider';
 import {clusterPoints, quadrantPoints, people, chordLinks, accentControl} from './sampleData';
 
 const meta = {
@@ -42,6 +43,24 @@ export const QuadrantAxisLabels: Story = {
   play: async ({canvasElement}) => {
     await expect(await within(canvasElement).findByText('Effort')).toBeVisible();
     await expect(await within(canvasElement).findByText('Impact')).toBeVisible();
+  },
+};
+/** A larger `labelSmall` (16/24): the turned axis title gets a box of its line height, inside its gutter (PR #473 N1). */
+export const QuadrantLargeAxisLabels: Story = {
+  render: () => (
+    <ThemeProvider typescale={{labelSmall: {fontSize: 16, lineHeight: 24}}}>
+      <QuadrantChart points={quadrantPoints} xLabel="Effort" yLabel="Impact" midX={50} midY={50} />
+    </ThemeProvider>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(canvasElement.querySelector('svg rect')).not.toBeNull());
+    const y = await c.findByText('Impact'), x = c.getByText('Effort');
+    const chart = y.parentElement!.getBoundingClientRect(), plot = canvasElement.querySelector('svg rect')!.getBoundingClientRect();
+    await expect(y.offsetHeight).toBe(24);
+    await expect(y.getBoundingClientRect().left).toBeGreaterThanOrEqual(chart.left);
+    await expect(y.getBoundingClientRect().right).toBeLessThanOrEqual(plot.left);
+    await expect(x.getBoundingClientRect().top).toBeGreaterThanOrEqual(plot.bottom);
   },
 };
 const spread = (el: HTMLElement, a: 'cx' | 'cy') => { const v = [...el.querySelectorAll('circle')].map(c => Number(c.getAttribute(a))); return Math.max(...v) - Math.min(...v); };
