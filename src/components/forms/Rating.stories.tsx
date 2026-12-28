@@ -201,3 +201,61 @@ export const Localized: Story = {
     await expect(canvas.getByRole('radio', {name: '[star 3 / 5]'})).toBeInTheDocument();
   },
 };
+
+/* Lets a play test set the value without clicking anything, which would move the focus by itself. */
+let setOutside: (v: number) => void;
+const Refusing = ({start}: {start: number}) => {
+  const [v, setV] = React.useState(start);
+  setOutside = setV;
+  return ratingBox(v, () => {});
+};
+
+/** After an arrow the parent refused, a later change from outside does not pull the focus along. */
+export const RefusedArrowThenOutsideChange: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <Refusing start={3} />,
+  play: async ({canvasElement}) => {
+    starAt(canvasElement, 2).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    setOutside(1);
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(1));
+    await expect(starAt(canvasElement, 2)).toHaveFocus();
+  },
+};
+
+const Toggling = () => {
+  const [v, setV] = React.useState(5);
+  return ratingBox(v, (n) => setV(n === v ? 0 : n));
+};
+
+/** A parent may answer with another score (here the same one again clears it): focus still follows to the tab stop. */
+export const AdjustedScoreKeepsFocus: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <Toggling />,
+  play: async ({canvasElement}) => {
+    starAt(canvasElement, 4).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(0));
+    await expect(starAt(canvasElement, 0)).toHaveFocus();
+  },
+};
+
+/** 4.35 reads the same with and without `locale`, spoken and visible. */
+export const ScoreRounding: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {value: 4.35, count: 12, readOnly: true},
+  render: (args) => (
+    <View style={{gap: 8}}>
+      <Rating {...args} label="Plain" />
+      <Rating {...args} label="Tagged" locale="en-US" />
+    </View>
+  ),
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('img', {name: 'Plain, 4.4 out of 5, 12 reviews'})).toBeVisible();
+    await expect(canvas.getByRole('img', {name: 'Tagged, 4.4 out of 5, 12 reviews'})).toBeVisible();
+    await expect(canvas.getAllByText('4.4 · 12')).toHaveLength(2);
+  },
+};

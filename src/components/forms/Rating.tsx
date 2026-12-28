@@ -46,10 +46,10 @@ export interface RatingLabels {
 const formatters = new Map<string, Intl.NumberFormat>();
 /** The score with `min` to one decimals. */
 function formatScore(v: number, locale: string | undefined, min: 0 | 1): string {
-  if (!locale) return min ? v.toFixed(1) : v.toFixed(1).replace('.0', '');
-  const key = `${locale}|${min}`;
+  const key = `${locale ?? ''}|${min}`;
   let f = formatters.get(key);
-  if (!f) { f = new Intl.NumberFormat(locale, {minimumFractionDigits: min, maximumFractionDigits: 1}); formatters.set(key, f); }
+  if (!f) { /* Without a locale: a point and no grouping, rounded the same way as with one (`toFixed` turns 4.35 into "4.3"). */
+    f = new Intl.NumberFormat(locale || 'en-US', {minimumFractionDigits: min, maximumFractionDigits: 1, useGrouping: !!locale}); formatters.set(key, f); }
   return f.format(v);
 }
 
@@ -64,12 +64,15 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
      answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
   const slop = useSlop(40, 40, {x: 1, y: 4});
   const refs = React.useRef<any[]>([]);
-  /* Set by an arrow key; the focus moves only once the parent has confirmed the new value (#296). */
-  const pendingFocus = React.useRef(false);
+  /* The score an arrow key asked for; the focus moves only once the parent has answered (#296). An answer in the same
+     update as the key is followed whatever the score, since a parent may adjust it. A later one is followed only if it is
+     the score asked for, so a refusal does not pull the focus on some later change. */
+  const pendingFocus = React.useRef<{score: number; sameUpdate: boolean} | null>(null);
   /* A layout effect, so focus lands on the new tab stop in the same commit that makes it one. */
   React.useLayoutEffect(() => {
-    if (!pendingFocus.current) return;
-    pendingFocus.current = false;
+    const asked = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!asked || !(asked.sameUpdate || asked.score === Math.round(value))) return;
     const doc = typeof document === 'undefined' ? null : document;
     if (doc && !refs.current.includes(doc.activeElement)) return;
     refs.current[Math.max(0, Math.min(max, Math.round(value)) - 1)]?.focus?.();
@@ -100,8 +103,11 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
     /* Roving tabindex (#234): focus follows the value, so the group stays one tab stop and the arrows are found
        where the user is. It follows the value the parent sets, in the effect above: a parent that refuses the change
        keeps focus on the checked star, the only tab stop. */
-    pendingFocus.current = true;
+    const asked = {score: next, sameUpdate: true};
+    pendingFocus.current = asked;
     onChange?.(next);
+    /* React has rendered an answer given during the key press by the time this runs. */
+    setTimeout(() => { asked.sameUpdate = false; }, 0);
   };
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label ?? 'Rating'} onKeyDown={key} style={[styles.row, style]}>

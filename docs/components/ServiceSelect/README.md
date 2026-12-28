@@ -19,7 +19,8 @@ wording.
 
 A service with `disabled: true` shows `disabledReason` and cannot be toggled; with `multiple` an already
 chosen one stays chosen, and a single choice moves to whichever other row is picked. `max` limits a multiple selection: at the limit the other rows are disabled and the limit is
-announced, and chosen rows can still be removed. A list that opens already full, including one whose services load after mount,
+announced, and chosen rows can still be removed. Every id in `selected` counts, also one that `services` does not
+currently show. A list that opens already full, including one whose services load after mount,
 is not announced.
 
 ```tsx

@@ -49,7 +49,7 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
   const firstOpen = ids.findIndex((_, i) => !isOff(i));
   /* `tabIndex` is there only while the row overflows. The hook's role is not used: this stays a radio group. */
   const {onLayout, onContentSizeChange, tabIndex} = useScrollableBody(L.group, true);
-  const rowStop = firstOpen < 0 && tabIndex === 0 ? {tabIndex, accessibilityLabel: L.group} : null;
+  const rowStop = firstOpen < 0 && tabIndex === 0 ? {tabIndex} : null;
   /* ARIA radio group: one tab stop (the selected radio, or else the first available one), arrows move focus and select.
      With everyone off and no "anyone", every item is disabled, so no radio is a tab stop. */
   const roving = useRovingFocus(ids.length, {active: chosen < 0 || isOff(chosen) ? firstOpen : chosen, isDisabled: isOff, onMove: (i) => onSelect?.(ids[i] ?? null)});
@@ -66,7 +66,8 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
         {...({ref: rv.ref, tabIndex: disabled ? -1 : rv.tabIndex,
           /* A person who is off never takes the roving index: a pointer focus on them would leave the group with no tab stop. */
           onFocus: disabled ? undefined : rv.onFocus, onBlur: rv.onBlur,
-          onKeyDown: (e: RovingKeyEvent) => { if (disabled) return; spaceKeyHandler(() => onSelect?.(id))(e); rv.onKeyDown(e); }} as object)}
+          /* A person who went off while focused still takes the arrows, to leave them. */
+          onKeyDown: (e: RovingKeyEvent) => { if (!disabled) spaceKeyHandler(() => onSelect?.(id))(e); rv.onKeyDown(e); }} as object)}
         accessibilityRole="radio"
         role="radio"
         aria-checked={on}
@@ -86,7 +87,7 @@ export function StaffPicker({staff = [], selected = null, onSelect, lastStaffId,
     );
   };
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={style} contentContainerStyle={styles.row}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={L.group} style={style} contentContainerStyle={styles.row}
       onLayout={onLayout} onContentSizeChange={onContentSizeChange} {...rowStop}>
       {allowAny ? item(null, anyLabel,
         <View style={[styles.any, {backgroundColor: colors.secondaryContainer}]}><Icon name="groups" size={28} color={colors.onSecondaryContainer} /></View>,

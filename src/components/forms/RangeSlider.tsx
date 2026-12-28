@@ -6,7 +6,7 @@ import {isRtlElement} from '../../rtl';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {StateLayer} from '../StateLayer';
-import {thumbBounds} from './rangeSliderBounds';
+import {thumbBounds, trackHitSlop} from './rangeSliderBounds';
 import {nudgeValue, sliderActions, TRACK_GAP} from './sliderValue.js';
 
 /**
@@ -35,13 +35,13 @@ export interface RangeSliderProps {
 }
 
 const THUMBS = [0, 1] as const;
-const THUMB_REACH = {left: 10, right: 10};
+const THUMB_REACH = 10;
 type KeyEvt = {currentTarget?: unknown; key?: string; nativeEvent?: {key?: string}; preventDefault?: () => void};
 
 export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minGap = 0, format = String, labels = ['Minimum', 'Maximum'], disabled = false, style}: RangeSliderProps) {
   const {colors, typescale, state} = useTheme();
   /* The 20dp thumbs are dragged through this 44dp track (its pan handlers pick the nearer thumb), so the track is the
-     target: 2dp above and below reach 48dp. */
+     target and has to reach 48dp: 2dp above and below on the web, 4dp above on device (`trackHitSlop`). */
   const slop = useSlop(48, 44, {y: 2});
   const [w, setW] = React.useState(0);
   /* The pan responder is created once, so it must never close over props or state: everything it needs
@@ -101,7 +101,7 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     <View style={style}>
       <Text style={[typescale.titleSmall, {color: colors.onSurface, marginBottom: 12}]}>{format(value[0])} – {format(value[1])}</Text>
       {/* The end thumbs reach 10dp past the track, and they take no touch on device, so the track does there. */}
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} hitSlop={THUMB_REACH} style={styles.track} {...pan.panHandlers}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} hitSlop={trackHitSlop(THUMB_REACH, slop)} style={styles.track} {...pan.panHandlers}>
         <TouchTarget slop={slop} />
         {/* The rail stops short of each thumb (the M3 handle gap), so a thumb's focus ring lies on the page and not across
             the rail. Thumbs close together leave a piece with no width.

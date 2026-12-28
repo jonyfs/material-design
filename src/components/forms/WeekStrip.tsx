@@ -73,7 +73,8 @@ export function WeekStrip({days = [], selected, onSelect, locale, labels, layout
   const count = days.length;
   const first = days[0]?.date;
   React.useEffect(() => {
-    if (fit) { revealed.current = undefined; return; }
+    /* With no days there is nothing laid out: whatever arrives next is how the strip opens, so it jumps. */
+    if (fit || !count) { revealed.current = undefined; scrolledTo.current = undefined; return; }
     const key = `${selected} ${index} ${count} ${first}`;
     if (!viewport || revealed.current === key) return;
     const initial = revealed.current === undefined;
@@ -118,7 +119,8 @@ export function WeekStrip({days = [], selected, onSelect, locale, labels, layout
         {...({ref: rv.ref, tabIndex: blocked ? -1 : rv.tabIndex,
           /* A blocked day never takes the roving index: a pointer focus on it would leave the group with no tab stop. */
           onFocus: blocked ? undefined : rv.onFocus, onBlur: rv.onBlur,
-          onKeyDown: (e: any) => { if (blocked) return; spaceKeyHandler(() => onSelect?.(d.date))(e); rv.onKeyDown(e); }} as object)}
+          /* A day that closed while focused still takes the arrows, to leave it. */
+          onKeyDown: (e: any) => { if (!blocked) spaceKeyHandler(() => onSelect?.(d.date))(e); rv.onKeyDown(e); }} as object)}
         accessibilityLabel={`${wd.format(dt).replace('.', '')} ${dt.getDate()} ${monthLong.format(dt)}${d.caption ? `, ${d.caption}` : ''}${dayNote(availability, labels)}`}
         style={({focused}: PressState) => [styles.day, fit ? [styles.fitDay, {minWidth: FIT_MIN}] : null, {borderRadius: shape.large},
           sel ? {backgroundColor: colors.primary} : null,

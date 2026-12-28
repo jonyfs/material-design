@@ -71,17 +71,18 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const amount = formatPrice ?? ((n: number) => money.format(n));
   const priceText = (n: number, startsAt?: boolean) => (startsAt ? L.from(amount(n)) : amount(n));
   const picked = services.filter((s) => selected.includes(s.id));
-  const atMax = multiple && max != null && picked.length >= max;
+  /* Every chosen id counts, also one that a filtered or still loading `services` does not show. */
+  const atMax = multiple && max != null && selected.length >= max;
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
-  /* Spoken when the limit is reached, not when the list opens already there, which for services that load late is when they
-     first arrive. The sentence is built each render, so it follows `max` and `labels` while it shows. */
+  /* Spoken when the limit is reached, not when the list opens already there: with no rows yet, or in the render that first
+     brings them. The sentence is built each render, so it follows `max` and `labels` while it shows. */
   const hasRows = services.length > 0;
   const listed = React.useRef(hasRows);
   const wasAtMax = React.useRef(atMax);
   const [reached, setReached] = React.useState(false);
   React.useEffect(() => {
-    const opening = !listed.current && hasRows;
+    const opening = !listed.current;
     if (hasRows) listed.current = true;
     if (atMax === wasAtMax.current) return;
     wasAtMax.current = atMax;
