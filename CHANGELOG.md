@@ -62,6 +62,9 @@ All notable changes are listed here. The format follows
 - Charts (#473): the y-axis name of `QuadrantChart` is no longer clipped under a larger `labelSmall`, and labels with `textTransform: 'uppercase'` are measured in capitals.
 - Barber Suite (#475): after leaving the waitlist or accepting an offer, Book no longer says you are on the waitlist.
 - `Countdown` stories (#426): controls that changed nothing are disabled.
+- DatePicker (#496): in a range, a typed start later than the end drops the end instead of reporting and confirming a reversed range, and `docs/components/index.d.ts` declares `error`, `errorText`, `onInvalid` and `labels.inputSupporting`.
+- Calendar (#492): with `selectedDate` and no `onDaySelect`, month days are no longer toggle buttons, and the picked day's name says "selected" (the new `selected` string). Native behaviour is not device-verified.
+- Calendar (#433): the slide follows the way the dates moved, so a controlled `date` that goes back after Next no longer slides forward. A controlled `date` change, and a press that moves the date without changing the view, now slide too instead of only fading.
 - DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field. A refused entry stays refused until the user or `value` changes it.
 - `StackedAreaChart` and `LollipopChart` (#353): a larger `labelSmall` or `labelMedium` from `ThemeProvider` no longer cuts the y-axis ticks or the values.
 - `RangeSlider` (#353): on iOS and Android, pressing a thumb no longer moves the other one towards `min`. The thumbs take no touch there and the track reaches 10dp past each end. Not device-verified.
