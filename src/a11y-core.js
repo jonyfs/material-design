@@ -40,3 +40,21 @@ export function focusLeftGroup(next, items) {
   if (!next) return true;
   return !items.some((el) => el && (el === next || (typeof el.contains === 'function' && el.contains(next))));
 }
+
+/**
+ * The index that holds a roving group's tab stop: the last focused item, else `active`, else the first item. A disabled
+ * item never holds it (it may have become disabled while focused); with none enabled the index only stays in range.
+ * @param {number} focused the last focused index, or -1
+ * @param {number} active
+ * @param {number} count
+ * @param {((i: number) => boolean) | undefined} isDisabled
+ * @returns {number}
+ */
+export function rovingStop(focused, active, count, isDisabled) {
+  const ok = (i) => i >= 0 && i < count && !isDisabled?.(i);
+  if (ok(focused)) return focused;
+  const wanted = Math.max(0, Math.min(count - 1, active));
+  if (ok(wanted)) return wanted;
+  for (let i = 0; i < count; i++) if (ok(i)) return i;
+  return wanted;
+}

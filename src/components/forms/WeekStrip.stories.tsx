@@ -331,3 +331,57 @@ export const ScrollsWithoutMotion: Story = {
   render: Chooser,
   play: expectBehavior('auto'),
 };
+
+function DaysLater(args: React.ComponentProps<typeof WeekStrip>) {
+  const [list, setList] = React.useState<WeekStripDay[]>([]);
+  return (
+    <View style={{width: 272, gap: 8}}>
+      <WeekStrip {...args} days={list} />
+      <button onClick={() => setList(fortnight)}>Load days</button>
+      <button onClick={() => setList([])}>Clear days</button>
+    </View>
+  );
+}
+
+/** Days that arrive after the strip was laid out are how it opens: it jumps to the chosen day, also after a reload. */
+export const DaysArriveLate: Story = {
+  tags: ['!autodocs'],
+  args: {days: [], selected: '2030-01-27'},
+  render: (args) => <DaysLater {...args} />,
+  play: async ({canvas, userEvent}) => {
+    const box = canvas.getByRole('radiogroup');
+    await new Promise((r) => setTimeout(r, 200));
+    const asked: (string | undefined)[] = [];
+    const scroll = box.scroll.bind(box);
+    box.scroll = ((o: ScrollToOptions) => { asked.push(o.behavior); scroll(o); }) as typeof box.scroll;
+    await userEvent.click(canvas.getByRole('button', {name: 'Load days'}));
+    await waitFor(() => expect(asked).toEqual(['auto']));
+    await userEvent.click(canvas.getByRole('button', {name: 'Clear days'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Load days'}));
+    await waitFor(() => expect(asked).toEqual(['auto', 'auto']));
+  },
+};
+
+/* Lets a play test close a day without clicking anything, which would move the focus by itself. */
+let closeDay: (date: string) => void;
+/** A focused day that closes hands the tab stop to the chosen day, and the arrows still leave it. */
+export const FocusedDayCloses: Story = {
+  tags: ['!autodocs'],
+  args: {selected: '2030-01-14'},
+  render: (args) => {
+    const [closed, setClosed] = React.useState<string>();
+    const [sel, setSel] = React.useState(args.selected);
+    closeDay = setClosed;
+    return <WeekStrip {...args} selected={sel} onSelect={setSel} days={days.map((d) => (d.date === closed ? {...d, availability: 'closed' as const} : d))} />;
+  },
+  play: async ({canvas, userEvent}) => {
+    const radios = canvas.getAllByRole('radio');
+    radios[4]!.focus();
+    closeDay('2030-01-18');
+    await waitFor(() => expect(radios[4]).toHaveAttribute('aria-disabled', 'true'));
+    await expect(radios.filter((r) => r.getAttribute('tabindex') === '0')).toEqual([radios[0]]);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radios[5]).toHaveFocus();
+    await expect(radios[5]).toHaveAttribute('aria-checked', 'true');
+  },
+};

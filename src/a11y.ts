@@ -10,7 +10,7 @@ import {AccessibilityInfo, I18nManager} from 'react-native';
 import {createReducedStore} from './reducedMotion';
 import {useTheme} from './theme/ThemeContext';
 import {isRtlElement} from './rtl';
-import {opaqueColor, pickParentBackground, focusLeftGroup} from './a11y-core.js';
+import {opaqueColor, pickParentBackground, focusLeftGroup, rovingStop} from './a11y-core.js';
 
 type AnyRef = {current: any};
 
@@ -264,8 +264,7 @@ export function useRovingFocus(
 ) {
   const refs = React.useRef<any[]>([]);
   const [focusIdx, setFocusIdx] = React.useState(-1);
-  const current =
-    focusIdx >= 0 && focusIdx < count ? focusIdx : Math.max(0, Math.min(count - 1, active < 0 ? 0 : active));
+  const current = rovingStop(focusIdx, active, count, isDisabled);
   const focusItem = (i: number) => refs.current[i]?.focus?.(preventScroll ? {preventScroll: true} : undefined);
   const go = (from: number, d: number) => {
     let i = from;
@@ -275,6 +274,8 @@ export function useRovingFocus(
       else if (i < 0 || i >= count) return;
       if (!isDisabled || !isDisabled(i)) break;
     }
+    /* Every item is disabled (the arrows can still be pressed on one that became so): nowhere to go. */
+    if (isDisabled?.(i)) return;
     setFocusIdx(i);
     focusItem(i);
     onMove?.(i);

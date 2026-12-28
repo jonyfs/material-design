@@ -219,7 +219,7 @@ export const StaffOnlyScrollsWithAChoice: Story = {
     await userEvent.tab();
     await expect(canvas.getAllByRole('radio')[1]).toHaveFocus();
     await expect(group).not.toHaveAttribute('tabindex');
-    await expect(group).not.toHaveAttribute('aria-label');
+    await expect(group).toHaveAccessibleName('Professionals');
   },
 };
 /** The chosen person has left the list: nothing is checked and the tab stop is the first available person. */
@@ -230,5 +230,38 @@ export const StaffOnlyRemovedChoice: Story = {
     await expect(radios.filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(0);
     await expect(stopsIn(radios)).toEqual([radios[1]]);
     await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+/** The radio group is named whether or not the row takes focus. */
+export const GroupName: Story = {
+  tags: ['!autodocs'],
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('radiogroup', {name: 'Professionals'})).not.toHaveAttribute('tabindex');
+  },
+};
+
+/* Lets a play test mark someone off without clicking anything, which would move the focus by itself. */
+let takeOff: (id: string) => void;
+/** A focused professional who goes off hands the tab stop on, and the arrows still leave them. */
+export const FocusedPersonGoesOff: Story = {
+  tags: ['!autodocs'],
+  args: {onSelect: fn()},
+  render: (args) => {
+    const [off, setOff] = React.useState<string>();
+    takeOff = setOff;
+    return <StaffPicker {...args} staff={staff.map((p) => (p.id === off ? {...p, unavailable: 'Just left'} : p))} />;
+  },
+  play: async ({args, canvas}) => {
+    const radios = canvas.getAllByRole('radio');
+    radios[2]!.focus();
+    takeOff('bruno');
+    await waitFor(() => expect(radios[2]).toHaveAttribute('aria-disabled', 'true'));
+    await expect(stopsIn(radios)).toEqual([radios[0]]);
+    await userEvent.keyboard(' ');
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radios[4]).toHaveFocus();
+    await expect(args.onSelect).toHaveBeenLastCalledWith('diego');
   },
 };

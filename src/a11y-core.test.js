@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {opaqueColor, pickParentBackground, focusLeftGroup} from './a11y-core.js';
+import {opaqueColor, pickParentBackground, focusLeftGroup, rovingStop} from './a11y-core.js';
 
 test('opaqueColor keeps an opaque colour and drops a translucent or missing one', () => {
   assert.equal(opaqueColor('rgb(10, 20, 30)'), 'rgb(10, 20, 30)');
@@ -34,4 +34,21 @@ test('focusLeftGroup is false while focus moves to another item of the group, tr
   assert.equal(focusLeftGroup({}, [a, b]), true);
   assert.equal(focusLeftGroup(null, [a, undefined, b]), true);
   assert.equal(focusLeftGroup(undefined, []), true);
+});
+
+test('rovingStop: the focused item keeps the tab stop', () => {
+  assert.equal(rovingStop(2, 0, 4, () => false), 2);
+});
+
+test('rovingStop: a focused item that became disabled gives the stop back to the active one', () => {
+  assert.equal(rovingStop(2, 1, 4, (i) => i === 2), 1);
+});
+
+test('rovingStop: a disabled active item gives way to the first enabled one', () => {
+  assert.equal(rovingStop(2, 0, 4, (i) => i === 0 || i === 2), 1);
+});
+
+test('rovingStop: with nothing enabled, or no isDisabled, it stays in range', () => {
+  assert.equal(rovingStop(-1, 9, 3, () => true), 2);
+  assert.equal(rovingStop(5, -1, 3, undefined), 0);
 });

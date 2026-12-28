@@ -56,6 +56,13 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `ServiceSelect`: `max` counts every id in `selected`, so a filtered `services` no longer lets one more be chosen, and a list that empties and refills no longer announces the limit again.
+- `Rating`: after an arrow key the parent refuses, a later change of `value` no longer moves the focus. Without `locale` the score now rounds as it does with one (4.35 reads "4.4", not "4.3").
+- `RangeSlider`: on iOS and Android the track is 48dp to touch, with 4dp of `hitSlop` above it. Not device-verified.
+- `WeekStrip`: days that arrive after the strip is laid out are shown at the chosen day with a jump, not a scroll.
+- `TimeSlotPicker`: a pending time is `aria-disabled` and shows no pressed layer. It stays focusable.
+- `StaffPicker`: the radio group is always named by `labels.group`.
+- `StaffPicker`, `WeekStrip`, `TimeSlotPicker` and the other roving-focus groups: when the focused item becomes disabled the group keeps a tab stop, and in the first three the arrows still move on from it.
 - DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field. A refused entry stays refused until the user or `value` changes it.
 - `StackedAreaChart` and `LollipopChart` (#353): a larger `labelSmall` or `labelMedium` from `ThemeProvider` no longer cuts the y-axis ticks or the values.
 - `RangeSlider` (#353): on iOS and Android, pressing a thumb no longer moves the other one towards `min`. The thumbs take no touch there and the track reaches 10dp past each end. Not device-verified.
