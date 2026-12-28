@@ -56,6 +56,7 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `Rating`: Space picks the focused star without scrolling the page, and clearing the score with a click, Enter or Space moves focus to the group's tab stop.
 - `ServiceSelect`: `max` counts every id in `selected`, so a filtered `services` no longer lets one more be chosen, and a list that empties and refills no longer announces the limit again.
 - `Rating`: after an arrow key the parent refuses, a later change of `value` no longer moves the focus. Without `locale` the score now rounds as it does with one (4.35 reads "4.4", not "4.3").
 - `RangeSlider`: on iOS and Android the track is 48dp to touch, with 4dp of `hitSlop` above it. Not device-verified.

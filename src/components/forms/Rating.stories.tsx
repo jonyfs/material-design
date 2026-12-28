@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Rating} from './Rating';
-import {within, expect, waitFor, userEvent} from 'storybook/test';
+import {within, expect, fn, waitFor, userEvent} from 'storybook/test';
 import {expectStateLayers} from '../../testing/expectStateLayer';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {TextScaleContext} from '../TouchTarget';
@@ -239,6 +239,92 @@ export const AdjustedScoreKeepsFocus: Story = {
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(checkedCount(canvasElement)).toBe(0));
     await expect(starAt(canvasElement, 0)).toHaveFocus();
+  },
+};
+
+/* A parent that clears on the score it already has, as the Homes and HR apps do. */
+const Clearing = ({start, onAsk}: {start: number; onAsk?: (n: number) => void}) => {
+  const [v, setV] = React.useState(start);
+  return ratingBox(v, (n) => { onAsk?.(n); setV(n === v ? 0 : n); });
+};
+const expectFocusOnTabStop = async (root: HTMLElement, i: number) => {
+  await waitFor(() => expect(starAt(root, i)).toHaveFocus());
+  await expect(stars(root).filter((s) => s.getAttribute('tabindex') === '0')).toEqual([starAt(root, i)]);
+};
+/** Clicks the checked star, then picks it again and clears it: focus follows to the tab stop, the first star. */
+const clearBy = (activate: (star: HTMLElement) => Promise<void>, start: number): Story => ({
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <Clearing start={start} />,
+  play: async ({canvasElement}) => {
+    await activate(starAt(canvasElement, start - 1));
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(0));
+    await expectFocusOnTabStop(canvasElement, 0);
+  },
+});
+const byKey = (key: string) => async (star: HTMLElement) => { star.focus(); await userEvent.keyboard(key); };
+export const ClearByClickKeepsFocus: Story = clearBy((star) => userEvent.click(star), 5);
+export const ClearMiddleScoreByClickKeepsFocus: Story = clearBy((star) => userEvent.click(star), 3);
+export const ClearByEnterKeepsFocus: Story = clearBy(byKey('{Enter}'), 5);
+export const ClearBySpaceKeepsFocus: Story = clearBy(byKey(' '), 5);
+
+/** A radio answers Space, once, and so does a rating with no score yet. Enter also asks once. */
+export const SpaceSelects: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {value: 0, onChange: fn()},
+  render: (args) => <Rating value={0} onChange={args.onChange!} />,
+  play: async ({canvasElement, args}) => {
+    starAt(canvasElement, 0).focus();
+    await userEvent.keyboard(' ');
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await expect(args.onChange).toHaveBeenLastCalledWith(1);
+    starAt(canvasElement, 2).focus();
+    await userEvent.keyboard(' ');
+    await expect(args.onChange).toHaveBeenCalledTimes(2);
+    await expect(args.onChange).toHaveBeenLastCalledWith(3);
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onChange).toHaveBeenCalledTimes(3);
+  },
+};
+
+/** A held Space asks once and never scrolls the page, repeats included. */
+export const HeldSpace: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {onChange: fn()},
+  render: (args) => <Clearing start={5} onAsk={args.onChange!} />,
+  play: async ({canvasElement, args}) => {
+    starAt(canvasElement, 4).focus();
+    const press = (repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', {key: ' ', repeat, bubbles: true, cancelable: true});
+      document.activeElement!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await expect(press(false)).toBe(true);
+    await expectFocusOnTabStop(canvasElement, 0);
+    await expect(press(true)).toBe(true);
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+  },
+};
+
+let outside: HTMLButtonElement | null = null;
+const ClearingAndLeaving = () => {
+  const [v, setV] = React.useState(5);
+  return (<>
+    {ratingBox(v, () => { setV(0); outside?.focus(); })}
+    <button ref={(el) => { outside = el; }}>Next field</button>
+  </>);
+};
+/** Focus that left the group is not pulled back by the answer to a press. */
+export const ClearDoesNotStealFocus: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <ClearingAndLeaving />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(starAt(canvasElement, 4));
+    await waitFor(() => expect(checkedCount(canvasElement)).toBe(0));
+    await expect(canvas.getByRole('button', {name: 'Next field'})).toHaveFocus();
   },
 };
 
