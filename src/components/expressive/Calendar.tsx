@@ -29,7 +29,7 @@ const CP = ((CopyModule as unknown as {default?: unknown}).default ?? CopyModule
   bottomInset(fab: boolean): number; showEmptyHint(o: {fab: boolean; readOnly: boolean}): boolean; DEFAULT_LOCALE: string;
   eventName(shown: string[], parts: string[], time?: string): string;
   moreLabel(width: number, n: number, more: (n: number) => string, fontScale?: number): string;
-  monthDayName(o: {num: string; full: string; events: string; count?: number; picking?: boolean; note?: string | undefined; reason?: string | undefined; holiday?: string | undefined; holidayShown?: boolean; hidden?: number; shownMore?: string; more: (n: number) => string}): string;
+  monthDayName(o: {num: string; full: string; events: string; count?: number; picking?: boolean; selected?: string | undefined; note?: string | undefined; reason?: string | undefined; holiday?: string | undefined; holidayShown?: boolean; hidden?: number; shownMore?: string; more: (n: number) => string}): string;
 };
 import ActionsModule from '../../calendar/event-actions';
 type A11yAction = {name: string; label?: string};
@@ -119,7 +119,7 @@ export interface CalendarProps {
   /** The views the picker and the keyboard shortcuts offer, in this order (all of them). A `view` not listed shows the first one. */
   views?: CalendarView[];
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
-  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected. Today is then outlined. */
+  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected (by its pressed state with `onDaySelect`, otherwise in its name). Today is then outlined. */
   selectedDate?: string;
   /** React Native only, month view. A press on a day picks it instead of opening it. Not called when the person only moves between months. */
   onDaySelect?: (date: string) => void;
@@ -456,9 +456,8 @@ export function Calendar(props: CalendarProps) {
   const choice = VC.chooseViews({views: viewsProp, current: viewProp ?? viewS, compact: size === 'compact', hasResources: resources.length > 0});
   const {view, effView} = choice;
   const date = dateProp ?? dateS;
-  const [dir, setDir] = React.useState(0);
-  const setView = React.useCallback((v: CalendarView) => { setDir(0); if (viewProp == null) setViewS(v); onViewChange?.(v); }, [viewProp, onViewChange]);
-  const setDate = React.useCallback((k: string, d = 0) => { setDir(d); if (dateProp == null) setDateS(k); onDateChange?.(k); }, [dateProp, onDateChange]);
+  const setView = React.useCallback((v: CalendarView) => { if (viewProp == null) setViewS(v); onViewChange?.(v); }, [viewProp, onViewChange]);
+  const setDate = React.useCallback((k: string) => { if (dateProp == null) setDateS(k); onDateChange?.(k); }, [dateProp, onDateChange]);
   const [hourHeight, setHourHeight] = React.useState(clamp(hourHeightProp, 24, 144));
   const viewOpts = {weekStart: ws, days: size === 'compact' ? Math.min(nDays, 3) : nDays, hideWeekends};
 
@@ -867,8 +866,8 @@ export function Calendar(props: CalendarProps) {
   };
 
   /* ── navigation ── */
-  const go = (n: number) => setDate(CC.shiftDate(effView, date, n, viewOpts), n);
-  const goToday = () => setDate(today, today > date ? 1 : today < date ? -1 : 0);
+  const go = (n: number) => setDate(CC.shiftDate(effView, date, n, viewOpts));
+  const goToday = () => setDate(today);
   /* Pressing a day, a "+N" (`fold`) or a month title opens a listed view that shows it; with none, only the date moves. */
   const dayTarget = (k: string, fold?: boolean): CalendarView | undefined => VC.dayTarget({from: effView, fold: !!fold, compact: size === 'compact', allows: choice.allows, shows: (v: CalendarView) => {
     const drawn = CC.viewDays(v, k, viewOpts);
@@ -933,6 +932,8 @@ export function Calendar(props: CalendarProps) {
     shown.current = {effView, date, compact};
     if (from.date === date && (from.compact !== compact || from.effView === effView)) return;
     if (still) { slide.setValue(0); fade.setValue(1); return; }
+    /* The way the dates moved, whoever moved them; another view is not a move along them. */
+    const dir = from.effView !== effView || from.date === date ? 0 : date > from.date ? 1 : -1;
     slide.setValue(dir * (rtl ? -24 : 24)); fade.setValue(dir ? 0.4 : 0.6);
     const native = Platform.OS !== 'web';
     Animated.parallel([
@@ -1608,7 +1609,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
 }
 
 /* ── month ───────────────────────────────────────────────────────────────────────────────────── */
-function MonthView(props: Shared & {keys: string[]; date: string; ws: number; showWeekNumbers: boolean; setDate: (k: string, d?: number) => void;
+function MonthView(props: Shared & {keys: string[]; date: string; ws: number; showWeekNumbers: boolean; setDate: (k: string) => void;
   selectedDate?: string | undefined; onDaySelect?: CalendarProps['onDaySelect'] | undefined; justSwiped: {readonly current: boolean}; isDayDisabled?: CalendarProps['isDayDisabled'] | undefined; dayDescription?: CalendarProps['dayDescription'] | undefined}) {
   const {S, fmt, today, idx, visible, keys, date, ws, showWeekNumbers, setDate, holidayMap, width, openDay, openEvent, colorsFor, density, nowMs,
     selectedDate, onDaySelect, justSwiped, isDayDisabled, dayDescription} = props;
@@ -1635,7 +1636,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
   React.useEffect(() => { if (pending.current) { refs.current[pending.current]?.focus?.(); pending.current = null; } });
   const moveTo = (k: string) => {
     setFocusKey(k); pending.current = k;
-    if (!keys.includes(k) || k.slice(0, 7) !== month) setDate(k, k > date ? 1 : -1);
+    if (!keys.includes(k) || k.slice(0, 7) !== month) setDate(k);
   };
   /* every way of pressing a day ends here: pointer, Enter or Space, and a screen reader's `activate` */
   const pressDay = (k: string) => {
@@ -1710,12 +1711,12 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                     const filledNum = on || (isToday && !selecting && !off);
                     return (
                       <Pressable key={k} ref={(nd: unknown) => { refs.current[k] = nd as Focusable; markDisabled(nd, off); }} onPress={press} {...props.foldProps(k, folded, press, () => refs.current[k])}
-                        accessibilityRole="button" accessibilityLabel={monthDayName({num: fmt.dnum(k), full: fmt.full(k), events: S.events(n), count: n, picking: onDaySelect != null, note,
+                        accessibilityRole="button" accessibilityLabel={monthDayName({num: fmt.dnum(k), full: fmt.full(k), events: S.events(n), count: n, picking: onDaySelect != null, selected: on && onDaySelect == null ? str(S, 'selected') : undefined, note,
                           reason: typeof reason === 'string' ? reason : undefined, holiday: hol?.name, holidayShown, hidden, shownMore, more: S.more})}
-                        {...(selecting || off ? {accessibilityState: {...(selecting ? {selected: on} : null), ...(off ? {disabled: true} : null)}} : null)}
+                        {...(onDaySelect || off ? {accessibilityState: {...(onDaySelect ? {selected: on} : null), ...(off ? {disabled: true} : null)}} : null)}
                         /* on the web the state is `markDisabled`'s */
                         {...(off && Platform.OS !== 'web' ? {disabled: true} : null)}
-                        {...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: onKey(k), 'aria-current': isToday ? 'date' : undefined, ...(selecting ? {'aria-pressed': on} : null)})}
+                        {...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: onKey(k), 'aria-current': isToday ? 'date' : undefined, ...(onDaySelect ? {'aria-pressed': on} : null)})}
                         style={[styles.cell, {width: cellW, height: cellH, borderStartColor: colors.outlineVariant, borderStartWidth: c ? StyleSheet.hairlineWidth : 0,
                           backgroundColor: out ? colors.surfaceContainerLowest : 'transparent'}, off && Platform.OS === 'web' ? ({cursor: 'auto'} as object) : null]}>
                         {({pressed, hovered, focused}: PressState) => (<>
@@ -2001,7 +2002,7 @@ function TimelineView(props: Shared & {date: string; resources: NonNullable<Cale
 }
 
 /* ── sidebar (expanded widths): mini month and calendars ─────────────────────────────────────── */
-function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number) => void; ws: number; calendars: Array<{id: string | number; name: string; color: string}>;
+function Sidebar(props: Shared & {date: string; setDate: (k: string) => void; ws: number; calendars: Array<{id: string | number; name: string; color: string}>;
   hidden: Set<string>; setHidden: (s: Set<string>) => void; viewKeys: string[]; P: unknown}) {
   const {S, fmt, today, date, setDate, ws, calendars, hidden, setHidden, viewKeys, colorsFor} = props;
   const {colors, typescale, shape} = useTheme();
@@ -2021,7 +2022,7 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string, d?: number)
         {days.map((k) => {
           const inView = viewKeys.includes(k); const isToday = k === today; const out = k.slice(0, 7) !== mini.slice(0, 7);
           return (
-            <Pressable key={k} onPress={() => setDate(k, k > date ? 1 : -1)} accessibilityRole="button" accessibilityLabel={fmt.full(k)} {...web({tabIndex: -1})}
+            <Pressable key={k} onPress={() => setDate(k)} accessibilityRole="button" accessibilityLabel={fmt.full(k)} {...web({tabIndex: -1})}
               hitSlop={8} style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
               {({pressed, hovered, focused}: PressState) => (
                 <View style={{width: 28, height: 28, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center',

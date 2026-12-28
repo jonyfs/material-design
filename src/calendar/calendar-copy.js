@@ -80,13 +80,14 @@ function moreLabel(width, n, more, fontScale = 1) {
     in that order, because the date's own words depend on the locale: "2, +3 more, Monday, November 2, 2026, 5 events".
     `shownMore` is the drawn text; a bare "+3" is spoken in full when the label starts with it. `reason` says why a day
     cannot be picked and comes last, unless the cell already shows it. A count of zero is noise on a day that is picked
-    (`picking`) or described (`note`), so it is left out there. */
-function monthDayName({num, full, events, count, picking, note, reason, holiday, holidayShown, hidden, shownMore, more}) {
+    (`picking`) or described (`note`), so it is left out there. `selected` is the word for a picked day whose button carries
+    no toggle state, and follows the date. */
+function monthDayName({num, full, events, count, picking, note, reason, holiday, holidayShown, hidden, shownMore, more, selected}) {
   const label = hidden ? more(hidden) : '';
   const said = hidden ? (label.startsWith(shownMore) ? label : shownMore) : '';
   const shown = [holidayShown ? holiday : '', note, said].filter(Boolean);
   const counted = count === 0 && (picking || note) ? '' : events;
-  return [...(shown.length ? [num, ...shown] : []), full, counted, holidayShown ? '' : holiday, reason === note ? '' : reason].filter(Boolean).join(', ');
+  return [...(shown.length ? [num, ...shown] : []), full, selected, counted, holidayShown ? '' : holiday, reason === note ? '' : reason].filter(Boolean).join(', ');
 }
 
 /** `dayList` and `dayGo` are newer than `dayView`: an app that names only the latter keeps its own words for all
