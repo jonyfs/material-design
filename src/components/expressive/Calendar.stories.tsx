@@ -1132,10 +1132,12 @@ const slideOffset = (root: HTMLElement) => new DOMMatrix(
 function ControlledDate(args: React.ComponentProps<typeof Calendar>) {
   const [date, setDate] = React.useState('2026-11-12');
   const [follows, setFollows] = React.useState(true);
+  const {colors} = useTheme();
+  const ink = {color: colors.onSurface};
   return (
     <View style={{height: 640}}>
-      <Pressable accessibilityRole="button" onPress={() => setDate('2026-10-12')}><Text>Show October</Text></Pressable>
-      <Pressable accessibilityRole="button" onPress={() => setFollows(false)}><Text>Keep the date</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setDate('2026-10-12')}><Text style={ink}>Show October</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setFollows(false)}><Text style={ink}>Keep the date</Text></Pressable>
       <Calendar {...args} date={date} onDateChange={(d) => { if (follows) setDate(d); }} />
     </View>
   );
