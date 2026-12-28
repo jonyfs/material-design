@@ -33,6 +33,20 @@ export interface UploadFile {
   progress?: number;
   error?: string;
 }
+/** Overrides for the built-in copy. Functions where a value goes in, because word order differs between languages. */
+export interface FileUploadLabels {
+  /** The size limit, shown after `accept`; `multiple` says whether it applies to each file. */
+  limit?: (maxSizeMB: number, multiple: boolean) => string;
+  /** How far an upload is; `percent` is a whole number from 0 to 100. */
+  percent?: (percent: number) => string;
+  uploaded?: string;
+  /** A failed file with no `error` of its own. */
+  failed?: string;
+  /** Names each file's retry button. */
+  retry?: (name: string) => string;
+  /** Names each file's remove button. */
+  remove?: (name: string) => string;
+}
 export interface FileUploadProps {
   files?: UploadFile[];
   onPick?: () => void;
@@ -44,6 +58,10 @@ export interface FileUploadProps {
   maxSizeMB?: number;
   multiple?: boolean;
   disabled?: boolean;
+  /** The built-in words; each defaults to English. */
+  labels?: FileUploadLabels;
+  /** A file's size. Default: `formatBytes`, with B, KB or MB and a point for decimals. */
+  formatSize?: (bytes: number) => string;
   style?: object;
 }
 
@@ -53,6 +71,15 @@ export function formatBytes(n?: number) {
   if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
   return (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
 }
+
+const LABELS: Required<FileUploadLabels> = {
+  limit: (maxSizeMB, multiple) => 'up to ' + maxSizeMB + ' MB' + (multiple ? ' each' : ''),
+  percent: (percent) => percent + '%',
+  uploaded: 'Uploaded',
+  failed: 'Upload failed',
+  retry: (name) => 'Retry ' + name,
+  remove: (name) => 'Remove ' + name,
+};
 
 const ICON = (name: string) => {
   const ext = (name.split('.').pop() || '').toLowerCase();
@@ -64,10 +91,18 @@ const ICON = (name: string) => {
 };
 
 export function FileUpload({
-  files = [], onPick, onRemove, onRetry, label = 'Attach files', accept, maxSizeMB, multiple = true, disabled, style,
+  files = [], onPick, onRemove, onRetry, label = 'Attach files', accept, maxSizeMB, multiple = true, disabled, labels, formatSize = formatBytes, style,
 }: FileUploadProps) {
   const {colors, typescale, shape, state} = useTheme();
-  const limits = [accept, maxSizeMB ? 'up to ' + maxSizeMB + ' MB' + (multiple ? ' each' : '') : null].filter(Boolean).join(', ');
+  const L: Required<FileUploadLabels> = {
+    limit: labels?.limit ?? LABELS.limit,
+    percent: labels?.percent ?? LABELS.percent,
+    uploaded: labels?.uploaded ?? LABELS.uploaded,
+    failed: labels?.failed ?? LABELS.failed,
+    retry: labels?.retry ?? LABELS.retry,
+    remove: labels?.remove ?? LABELS.remove,
+  };
+  const limits = [accept, maxSizeMB ? L.limit(maxSizeMB, multiple) : null].filter(Boolean).join(', ');
   /* Disabled is the M3 tone, not a faded zone (#210): the dashed outline is on-surface at 12% on a sibling layer
      (as an outlined Button) and the icon, label and limits are on-surface at 38%, each faded once. */
   const outline = outlineStyles({disabled: !!disabled, border: colors.outline, radius: shape.medium, onSurface: colors.onSurface, disabledContainer: state.disabledContainer});
@@ -96,10 +131,11 @@ export function FileUpload({
         <View accessibilityRole="list" style={styles.list}>
           {files.map((f) => {
             const err = f.status === 'error';
-            const meta = err ? f.error || 'Upload failed'
-              : f.status === 'uploading' ? Math.round((f.progress || 0) * 100) + '% · ' + formatBytes(f.size)
-              : f.status === 'done' ? formatBytes(f.size) + ' · Uploaded'
-              : formatBytes(f.size);
+            const size = f.size == null ? '' : formatSize(f.size);
+            const meta = err ? f.error || L.failed
+              : f.status === 'uploading' ? L.percent(Math.round((f.progress || 0) * 100)) + ' · ' + size
+              : f.status === 'done' ? size + ' · ' + L.uploaded
+              : size;
             return (
               <View
                 key={f.key}
@@ -116,8 +152,8 @@ export function FileUpload({
                   <Text style={[typescale.bodySmall, {color: err ? colors.onErrorContainer : colors.onSurfaceVariant}]}>{meta}</Text>
                   {f.status === 'uploading' ? <LinearProgress value={f.progress || 0} accessibilityLabel={f.name} style={{marginTop: 6}} /> : null}
                 </View>
-                {err && onRetry ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="refresh" />} accessibilityLabel={'Retry ' + f.name} onPress={() => onRetry(f.key)} /> : null}
-                {onRemove ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="close" />} accessibilityLabel={'Remove ' + f.name} onPress={() => onRemove(f.key)} /> : null}
+                {err && onRetry ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="refresh" />} accessibilityLabel={L.retry(f.name)} onPress={() => onRetry(f.key)} /> : null}
+                {onRemove ? <IconButton variant="standard" disabled={!!disabled} icon={<Icon name="close" />} accessibilityLabel={L.remove(f.name)} onPress={() => onRemove(f.key)} /> : null}
               </View>
             );
           })}

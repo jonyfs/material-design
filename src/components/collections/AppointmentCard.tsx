@@ -1,11 +1,11 @@
 import React from 'react';
-import {View, Text, Pressable, StyleSheet} from '../../rn';
+import {View, Text, Pressable, StyleSheet, useWindowDimensions} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {Avatar} from '../core/Avatar';
 import {Icon} from '../core/Icon';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
-import {formatTime, formatMoney} from './appointment-format.js';
+import {formatTime, formatMoney, isCompact} from './appointment-format.js';
 
 /**
  * One appointment — the row the barber's day, the owner's agenda and the client's history are made of.
@@ -37,12 +37,6 @@ export interface AppointmentCardProps {
   style?: object;
 }
 
-/* Narrower than this the time column, rule, avatar and status column leave the name no room (#374). */
-const COMPACT_BELOW = 360;
-/* A stacked card returns to the row only from here. The gap is wider than a scrollbar: the shorter stacked card
-   can remove the scrollbar that pushed it under COMPACT_BELOW, and with one threshold it then flips forever. */
-const ROW_FROM = 384;
-
 const LABEL = {scheduled: 'Scheduled', confirmed: 'Confirmed', inService: 'In progress', done: 'Done', noShow: 'No-show', cancelled: 'Cancelled'};
 
 export function AppointmentCard({
@@ -52,6 +46,14 @@ export function AppointmentCard({
   const LB = {...LABEL, to: 'to', with: 'with', min: '{n} min', ...labels};
   const {colors, typescale, shape} = useTheme();
   const [compact, setCompact] = React.useState(false);
+  /* The system's text size. Always 1 on the web, where the browser zooms the page. */
+  const {fontScale} = useWindowDimensions();
+  const offered = React.useRef<number | null>(null);
+  /* The text size can change while the width does not, and then no layout event comes. */
+  React.useEffect(() => {
+    const width = offered.current;
+    if (width != null) setCompact((was) => isCompact(width, was, fontScale));
+  }, [fontScale]);
   const s = new Date(start), e = new Date(s.getTime() + minutes * 60000);
   const live = status === 'inService';
   const lost = status === 'noShow' || status === 'cancelled';
@@ -91,7 +93,8 @@ export function AppointmentCard({
     <View
       onLayout={(event) => {
         const {width} = event.nativeEvent.layout;
-        setCompact((was) => width < (was ? ROW_FROM : COMPACT_BELOW));
+        offered.current = width;
+        setCompact((was) => isCompact(width, was, fontScale));
       }}
       {...(onPress ? {} : {accessibilityRole: 'summary' as const, accessibilityLabel: label})}
       style={[styles.root, {backgroundColor: bg, borderRadius: shape.large}, style]}>
@@ -121,15 +124,18 @@ export function AppointmentCard({
           <View style={styles.text}>{name}{what}{who}</View>
         </View>
       )}
-      <View style={[styles.end, compact ? styles.endCompact : null]} pointerEvents="box-none">
-        {compact ? null : (
-          <View {...hidden} pointerEvents="none" style={{alignItems: 'flex-end', gap: 6}}>
-            {statusChip}
-            {amount}
-          </View>
-        )}
-        {trailing}
-      </View>
+      {/* A stacked card draws status and price itself: with no trailing control there is no column, and no gap for one. */}
+      {!compact || trailing ? (
+        <View style={[styles.end, compact ? styles.endCompact : null]} pointerEvents="box-none">
+          {compact ? null : (
+            <View {...hidden} pointerEvents="none" style={{alignItems: 'flex-end', gap: 6}}>
+              {statusChip}
+              {amount}
+            </View>
+          )}
+          {trailing}
+        </View>
+      ) : null}
     </View>
   );
 }

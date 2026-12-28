@@ -47,7 +47,8 @@ leaves them out has the library's values, not the outer ones, as with `theme` an
 
 A component follows these only where it reads `useTheme()`. A radius or text size written into a
 component stays as it is. Chart y-axis gutters, label thinning and label rows are measured with the
-provider's `labelSmall`; other fixed boxes inside charts are still sized for the default one. Declare
+provider's `labelSmall`, as are the axis names of `QuadrantChart` and a `textTransform: 'uppercase'`;
+other fixed boxes inside charts are still sized for the default one. Declare
 the objects outside the render, or memoise them: a new object on every render re-renders the whole
 subtree.
 

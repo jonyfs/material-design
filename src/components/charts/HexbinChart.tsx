@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, labelTextWidth, useLabelFace} from './ChartAxis';
+import {ChartEmpty, labelTextWidth, useLabelFace, useLabelLine} from './ChartAxis';
 import type {TextStyle} from 'react-native';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
@@ -167,7 +167,9 @@ export interface QuadrantChartProps {
 export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadrantLabels, midX, midY, title, accessibilityLabel, style}: QuadrantChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  const pad = 22;
+  /* The axis names sit in the gutters, so these grow with the line of a larger `labelSmall`. */
+  const line = useLabelLine();
+  const pad = xLabel || yLabel ? Math.max(22, line + 6) : 22;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
   /* The scores' own range, padded: zero means nothing on a relative score, and forcing it in bunched 1000..1010
      into a sliver at the edge. The default dividers are the middle of that range (the padding is symmetric). */
@@ -207,8 +209,8 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
           bottom: 3, textAlign: 'center', color: colors.onSurfaceVariant}]}>{xLabel}</Text>
       ) : null}
       {yLabel && ih > 0 ? (
-        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: ih, height: 16, lineHeight: 16,
-          left: pad / 2 - ih / 2, top: pad + ih / 2 - 8, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
+        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: ih, height: line, lineHeight: line,
+          left: pad / 2 - ih / 2, top: pad + ih / 2 - line / 2, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
       ) : null}
     </View>
   );

@@ -93,3 +93,16 @@ test('the inverse surface, its text, the shadow and the scrim keep their values,
   for (const role of ['inverseSurface', 'inverseOnSurface', 'shadow', 'scrim']) assert.equal(on[role], palette.dark[role]);
   assert.equal(on.inversePrimary, on.primary);
 });
+
+/* #413: `surfaceContainerHigh` draws containers that sit straight on the card, such as an `info` Banner. */
+test('a high container shows on the surface and apart from a track and a container', async () => {
+  const low = [];
+  for await (const [where, colors] of everyScheme(['reduced', 'standard', 'medium', 'high'])) {
+    const on = inverseColors(colors);
+    for (const [other, least] of /** @type {const} */ ([['surface', 1.05], ['surfaceContainerHighest', 1.04], ['secondaryContainer', 1.1]])) {
+      const r = contrastRatio(on.surfaceContainerHigh, on[other]);
+      if (r < least) low.push(`${where} against ${other}: ${r.toFixed(3)}`);
+    }
+  }
+  assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
+});

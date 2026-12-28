@@ -70,7 +70,7 @@ export function Book() {
   const fmt = (c: number) => money(c, s.currency);
   const policy = ui.policyAt(s.ds, quote?.policyVersion ?? 1);
 
-  const go = (step: number) => patch({step, message: null, onWaitlist: false, holdEndsAt: step === 3 ? Date.now() + HOLD_MS : null});
+  const go = (step: number) => patch({step, message: null, waitlistEntryId: null, holdEndsAt: step === 3 ? Date.now() + HOLD_MS : null});
   const canNext = b.step === 0 ? selected.length > 0 : b.step === 1 ? true : b.step === 2 ? !!slot : false;
 
   const gate = React.useRef(ui.singleFlight());
@@ -82,7 +82,7 @@ export function Book() {
       policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: true, discountReason: quote.items.find((i) => i.source !== 'list' && i.source !== 'barber')?.reason ?? null};
     const strikes = s.contested && !st.rivalUsed;
     // Optimistic: the visit appears at once; the check below confirms or rolls it back.
-    set({mine: [...st.mine, booking], seq: st.seq + 1, rivals: strikes ? [...st.rivals, ui.holdOf(cand)] : st.rivals, rivalUsed: st.rivalUsed || strikes, book: {...b, phase: 'confirming', bookingId: booking.id, message: null, onWaitlist: false, holdEndsAt: null}});
+    set({mine: [...st.mine, booking], seq: st.seq + 1, rivals: strikes ? [...st.rivals, ui.holdOf(cand)] : st.rivals, rivalUsed: st.rivalUsed || strikes, book: {...b, phase: 'confirming', bookingId: booking.id, message: null, waitlistEntryId: null, holdEndsAt: null}});
     setTimeout(() => {
       release();
       const cur = store.getState();
@@ -92,7 +92,7 @@ export function Book() {
         store.setState({mine: cur.mine.map((x) => (x.id === booking.id ? {...x, pending: false} : x)), book: {...cur.book, phase: 'done'},
           toast: {screen: 'book', msg: `Booked ${weekdayOf(cand.startMs, s.tz)} at ${timeOf(cand.startMs, s.tz)} with ${barberName(cand.membershipId)}.`, undo: {kind: 'book', id: booking.id}}});
       } else {
-        store.setState({mine: others, book: {...cur.book, phase: 'taken', bookingId: null, onWaitlist: false, message: 'Someone else booked it while you were deciding. Pick another time or join the waitlist.'}});
+        store.setState({mine: others, book: {...cur.book, phase: 'taken', bookingId: null, waitlistEntryId: null, message: 'Someone else booked it while you were deciding. Pick another time or join the waitlist.'}});
       }
     }, 450);
   };
@@ -105,12 +105,14 @@ export function Book() {
     if (!want) return;
     const mid = b.anyBarber ? null : want.membershipId;
     const position = ui.queuePosition(s.ds, {membershipId: want.membershipId, startMs: want.startMs, endMs: want.startMs + durationMin * 60000, createdAtMs: s.nowMs});
-    set({waitlist: [...st.waitlist, {id: `w${st.seq + 1}`, serviceIds: b.serviceIds, membershipId: mid, fromDay: model.localDayKey(s.tz, want.startMs), toDay: model.addDays(model.localDayKey(s.tz, want.startMs), 3), createdAtMs: s.nowMs, position}], seq: st.seq + 1, tab: 'waitlist',
-      book: {...b, onWaitlist: true, message: `You are number ${position} in line${mid ? ` for ${barberName(mid)}` : ' for any barber'}. We will offer you a time when one opens up.`},
+    const id = `w${st.seq + 1}`;
+    set({waitlist: [...st.waitlist, {id, serviceIds: b.serviceIds, membershipId: mid, fromDay: model.localDayKey(s.tz, want.startMs), toDay: model.addDays(model.localDayKey(s.tz, want.startMs), 3), createdAtMs: s.nowMs, position}], seq: st.seq + 1, tab: 'waitlist',
+      book: {...b, waitlistEntryId: id},
       toast: {screen: 'book', msg: `On the waitlist, number ${position}.`}});
   };
 
-  const onList = bookModel.isOnList(b);
+  const onList = bookModel.isOnList(b, st.waitlist);
+  const entry = onList ? st.waitlist.find((w) => w.id === b.waitlistEntryId) : undefined;
   const reset = () => set({book: {...initialBook, serviceIds: b.serviceIds}});
   const stepTitle = ['Pick your services', 'Pick your barber', 'Pick a time', 'Review and confirm'][b.step];
   const Title = (
@@ -154,8 +156,8 @@ export function Book() {
         {Title}
         {b.phase === 'taken' ? (
           <View style={{gap: 12}}>
-            {onList ? (
-              <Banner tone="success" title="You are on the waitlist">{b.message ?? ''}</Banner>
+            {entry ? (
+              <Banner tone="success" title="You are on the waitlist">{`You are number ${entry.position} in line${entry.membershipId ? ` for ${barberName(entry.membershipId)}` : ' for any barber'}. We will offer you a time when one opens up.`}</Banner>
             ) : (
               <Banner tone="error" title="That time was just taken">{b.message ?? ''}</Banner>
             )}
@@ -169,7 +171,7 @@ export function Book() {
                 <Button variant="filled" size="m" icon={<Icon name="hourglass_top" />} onPress={joinWaitlist}>Join the waitlist</Button>
               </Tonal>
             </Block>)}
-            <Button variant="tonal" size="m" onPress={() => patch({phase: 'edit', step: 2, slot: null, message: null, onWaitlist: false})}>Pick another time</Button>
+            <Button variant="tonal" size="m" onPress={() => patch({phase: 'edit', step: 2, slot: null, message: null, waitlistEntryId: null})}>Pick another time</Button>
           </View>
         ) : null}
         {b.phase === 'edit' && b.step === 0 ? (
@@ -234,7 +236,7 @@ export function Book() {
               <Text accessibilityRole="header" style={[typescale.titleMedium, {color: colors.onSurface}]}>Cancellation policy</Text>
               <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`Free until ${weekdayOf(slot.startMs - policy.freeCancelHours * 3600000, s.tz)} ${timeOf(slot.startMs - policy.freeCancelHours * 3600000, s.tz)} (${policy.freeCancelHours} hours before), then a fee of ${policy.feeKind === 'fixed' ? fmt(policy.feeValue) : `${policy.feeValue / 100} percent`}. Times are in the shop time zone.`}</Text>
             </Tonal>
-            {b.holdEndsAt ? <Countdown endsAt={b.holdEndsAt} duration={HOLD_MS} format={(t) => `We are holding this time for you: ${t}`} onExpired={() => patch({step: 2, slot: null, holdEndsAt: null, message: null, onWaitlist: false})} /> : null}
+            {b.holdEndsAt ? <Countdown endsAt={b.holdEndsAt} duration={HOLD_MS} format={(t) => `We are holding this time for you: ${t}`} onExpired={() => patch({step: 2, slot: null, holdEndsAt: null, message: null, waitlistEntryId: null})} /> : null}
           </View>
         ) : null}
       </ScrollView>
