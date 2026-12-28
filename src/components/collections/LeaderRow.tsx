@@ -29,6 +29,7 @@ export interface LeaderRowProps {
 const styles = StyleSheet.create({
   row: {minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 8},
   label: {flexShrink: 1, minWidth: 0},
+  wordGap: {position: 'absolute'},
   leader: {flex: 1, minWidth: 16, marginTop: 10},
   /* React Native draws no dotted line from one border alone, so on a device a dotted box is clipped to its top edge. */
   clip: {height: 1, overflow: 'hidden'},
@@ -45,6 +46,9 @@ export function LeaderRow({label, value, onPress, accessibilityLabel, radius, st
   const body = (
     <>
       <Text {...drawn} style={[text, styles.label]}>{label}</Text>
+      {/* An empty absolute Text keeps a space between label and value, so a pressable row's visible text reads
+          "Haircut R$55.00" and its name contains it (WCAG 2.5.3), as FileUpload does. It takes no gap. */}
+      {onPress ? <Text style={styles.wordGap}>{' '}</Text> : null}
       {Platform.OS === 'web'
         ? <View style={[styles.leader, styles.line, {borderBottomColor: colors.outline}]} />
         : <View style={[styles.leader, styles.clip]}><View style={[styles.box, {borderColor: colors.outline}]} /></View>}
