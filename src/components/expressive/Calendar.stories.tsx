@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {Animated, Easing, View} from '../../rn';
+import {Animated, Easing, Pressable, View} from '../../rn';
 import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
 import {rtlDirOnly, rtlDirAndFlag} from '../../testing/rtlFrames';
 import {expectKeyboardFocusLayer, expectPointerLayers, expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
@@ -1124,6 +1124,62 @@ export const FadesOnChangeNotOnMount: Story = {
   },
 };
 
+/** The offset the sliding view starts from: its side says which way the dates moved. */
+const slideOffset = (root: HTMLElement) => new DOMMatrix(
+  Array.from(root.querySelectorAll<HTMLElement>('[style*="translateX"]')).find((el) => el.style.opacity !== '')!.style.transform,
+).m41;
+
+function ControlledDate(args: React.ComponentProps<typeof Calendar>) {
+  const [date, setDate] = React.useState('2026-11-12');
+  const [follows, setFollows] = React.useState(true);
+  const {colors} = useTheme();
+  const ink = {color: colors.onSurface};
+  return (
+    <View style={{height: 640}}>
+      <Pressable accessibilityRole="button" onPress={() => setDate('2026-10-12')}><Text style={ink}>Show October</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setFollows(false)}><Text style={ink}>Keep the date</Text></Pressable>
+      <Calendar {...args} date={date} onDateChange={(d) => { if (follows) setDate(d); }} />
+    </View>
+  );
+}
+
+/** A controlled `date` slides the way the dates moved, whatever button was pressed before. */
+export const ControlledDateSlidesItsOwnWay: Story = {
+  tags: ['!autodocs'],
+  args: {sidebar: false, defaultView: 'month'},
+  render: (args) => <ControlledDate {...args} />,
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    const press = async (name: string) => { await userEvent.click(await canvas.findByRole('button', {name})); };
+    const settle = async () => { release(); await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1')); };
+    await press('Next period');
+    await waitFor(() => expect(transitions).toBe(1));
+    await expect(slideOffset(canvasElement)).toBe(24);
+    await settle();
+    await press('Show October');
+    await waitFor(() => expect(transitions).toBe(2));
+    await expect(slideOffset(canvasElement)).toBe(-24);
+    await settle();
+  },
+};
+
+/** A Next the parent ignores leaves nothing behind for its later change. */
+export const IgnoredNextLeavesNoDirection: Story = {
+  ...ControlledDateSlidesItsOwnWay,
+  play: async ({canvas, canvasElement}) => {
+    const press = async (name: string) => { await userEvent.click(await canvas.findByRole('button', {name})); };
+    await press('Keep the date');
+    await press('Next period');
+    await expect(transitions).toBe(0);
+    await press('Show October');
+    await waitFor(() => expect(transitions).toBe(1));
+    await expect(slideOffset(canvasElement)).toBe(-24);
+    release();
+    await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+  },
+};
+
 /* #407: the first layout can change what a week is drawn as (the whole week on a window-sized first guess, three days
    once a narrow container is measured). Nobody asked for another view, so it starts no transition. */
 export const NoFadeWhenLayoutSettles: Story = {
@@ -1919,6 +1975,21 @@ export const UnavailableDays: Story = {
     full.click();
     await expect(args.onDaySelect).not.toHaveBeenCalled();
     await expect(full).toHaveAttribute('aria-pressed', 'false');
+  },
+};
+
+/** `selectedDate` alone marks a day that still opens on a press, so it is no toggle: the name says it is selected. */
+export const SelectedWithoutPicking: Story = {
+  args: {events: [], defaultView: 'month', views: ['month', 'day'], selectedDate: '2026-11-13', sidebar: false, onViewChange: fn()},
+  play: async ({canvasElement, args, userEvent}) => {
+    const picked = await waitFor(() => pickCell(canvasElement, 'Friday, November 13'));
+    await expect(picked).not.toHaveAttribute('aria-pressed');
+    await expect(picked.getAttribute('aria-label')).toBe('Friday, November 13, 2026, selected, 0 events');
+    const other = pickCell(canvasElement, 'Tuesday, November 17');
+    await expect(other).not.toHaveAttribute('aria-pressed');
+    await expect(other.getAttribute('aria-label')).not.toContain('selected');
+    await userEvent.click(picked);
+    await expect(args.onViewChange).toHaveBeenLastCalledWith('day');
   },
 };
 

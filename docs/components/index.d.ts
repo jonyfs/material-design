@@ -1708,7 +1708,9 @@ export interface DatePickerLabels {
   toCalendar: string;
   input: string;
   inputPlaceholder: string;
-  /** Error under the keyboard field when the text is not a real date. */
+  /** Help text under the typed-entry field. Defaults to `inputPlaceholder`. */
+  inputSupporting?: string;
+  /** Error under the typed-entry field when the text is not a real date. */
   invalid: string;
   /** Error under the typed-entry field when `isDayDisabled` blocks the date and gives no reason. */
   unavailable?: string;
@@ -1726,6 +1728,12 @@ export interface DatePickerProps {
   locale?: string;
   firstDayOfWeek?: number;
   labels?: Partial<DatePickerLabels>;
+  /** Forces the typed-entry field into its error state, for a rule the picker cannot know (out of range, already booked). */
+  error?: boolean;
+  /** Error text under the field. Defaults to `labels.invalid`. */
+  errorText?: string;
+  /** Called once, with the typed text, when it becomes a full-length date that is not a real one. */
+  onInvalid?: (text: string) => void;
   /** Truthy disables the day; a string is the reason. A blocked typed date shows it as the error and does not reach `onChange`. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
   onChange?: (selection: DateSelection) => void;
@@ -2946,7 +2954,7 @@ export interface CalendarProps {
   views?: CalendarView[];
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
-  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected. Today is then outlined. */
+  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected (by its pressed state with `onDaySelect`, otherwise in its name). Today is then outlined. */
   selectedDate?: string;
   /** React Native only, month view. A press on a day picks it instead of opening it. Not called when the person only moves between months. */
   onDaySelect?: (date: string) => void;
