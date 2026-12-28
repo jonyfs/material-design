@@ -59,6 +59,23 @@ export const InputForcedError: Story = {
     await expect(canvas.getByText('That date is already booked')).toBeInTheDocument();
   },
 };
+/** In a range, a typed start later than the end drops the end, as picking a later day does. */
+export const InputRangeStartPastEnd: Story = {
+  tags: ['!autodocs'],
+  args: {mode: 'input', range: true, value: '2026-06-10', rangeEnd: '2026-06-15', onChange: fn(), onConfirm: fn()},
+  play: async ({canvas, args}) => {
+    const field = canvas.getByLabelText('Date');
+    const type = async (text: string) => { await userEvent.clear(field); await userEvent.type(field, text); };
+    for (const start of ['2026-06-12', '2026-06-15']) {
+      await type(start);
+      await expect(args.onChange).toHaveBeenLastCalledWith({start, end: '2026-06-15'});
+    }
+    await type('2026-06-20');
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: '2026-06-20', end: null});
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenLastCalledWith({start: '2026-06-20', end: null});
+  },
+};
 export const MondayStart: Story = {args: {firstDayOfWeek: 1}};
 export const Range: Story = {args: {range: true, value: '2026-06-10', rangeEnd: '2026-06-18'}};
 export const RangeHelper: Story = {render: (args) => <DateRangePicker {...args} value="2026-06-10" rangeEnd="2026-06-18" />};

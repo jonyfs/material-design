@@ -128,3 +128,8 @@ test('monthDayName: the reason a day is unavailable comes last, and is not said 
   assert.strictEqual(monthDayName({...day, count: 0, events: '0 events', picking: true}), 'Monday, November 2, 2026');
   assert.strictEqual(monthDayName({...day, count: 0, events: '0 events'}), 'Monday, November 2, 2026, 0 events');
 });
+
+test('monthDayName: a selection that no toggle state carries is said after the date', () => {
+  assert.strictEqual(monthDayName({...day, selected: 'selected'}), 'Monday, November 2, 2026, selected, 5 events');
+  assert.strictEqual(monthDayName({...day, hidden: 3, shownMore: '+3 more', selected: 'selected'}), '2, +3 more, Monday, November 2, 2026, selected, 5 events');
+});

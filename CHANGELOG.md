@@ -56,6 +56,9 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- DatePicker (#496): in a range, a typed start later than the end drops the end instead of reporting and confirming a reversed range, and `docs/components/index.d.ts` declares `error`, `errorText`, `onInvalid` and `labels.inputSupporting`.
+- Calendar (#492): with `selectedDate` and no `onDaySelect`, month days are no longer toggle buttons, and the picked day's name says "selected" (the new `selected` string). Native behaviour is not device-verified.
+- Calendar (#433): the slide follows the way the dates moved, so a controlled `date` that goes back after Next no longer slides forward. A controlled `date` change, and a press that moves the date without changing the view, now slide too instead of only fading.
 - DatePicker (#494): typed entry now obeys `isDayDisabled`. A blocked date shows the reason as the field's error and does not call `onChange`, and picking a day in the calendar drops text left in the field. A refused entry stays refused until the user or `value` changes it.
 - `StackedAreaChart` and `LollipopChart` (#353): a larger `labelSmall` or `labelMedium` from `ThemeProvider` no longer cuts the y-axis ticks or the values.
 - `RangeSlider` (#353): on iOS and Android, pressing a thumb no longer moves the other one towards `min`. The thumbs take no touch there and the track reaches 10dp past each end. Not device-verified.
