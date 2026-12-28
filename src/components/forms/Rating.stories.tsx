@@ -251,7 +251,7 @@ const expectFocusOnTabStop = async (root: HTMLElement, i: number) => {
   await waitFor(() => expect(starAt(root, i)).toHaveFocus());
   await expect(stars(root).filter((s) => s.getAttribute('tabindex') === '0')).toEqual([starAt(root, i)]);
 };
-/** Clicks the checked star, then picks it again and clears it: focus follows to the tab stop, the first star. */
+/** Picks the checked star again, which clears the score: focus follows to the tab stop, the first star. */
 const clearBy = (activate: (star: HTMLElement) => Promise<void>, start: number): Story => ({
   tags: ['!autodocs'],
   parameters: {controls: {disable: true}},
