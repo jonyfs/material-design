@@ -78,7 +78,7 @@ export interface CalendarProps {
   views?: CalendarView[];
   /** Day key ('YYYY-MM-DD') the view is anchored on. */
   date?: string; defaultDate?: string; onDateChange?: (date: string) => void;
-  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected. Today is then outlined. */
+  /** React Native only, month view. The picked day (`YYYY-MM-DD`): drawn filled and announced as selected (by its pressed state with `onDaySelect`, otherwise in its name). Today is then outlined. */
   selectedDate?: string;
   /** React Native only, month view. A press on a day picks it instead of opening it. Not called when the person only moves between months. */
   onDaySelect?: (date: string) => void;

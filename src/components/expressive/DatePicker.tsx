@@ -375,7 +375,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   wasInvalid.current = nowInvalid;
                   const reason = blockedReason(v, isDayDisabled);
                   setRefused(reason);
-                  if ((valid && !reason) || v === '') { const n = {start: v || null, end: sel.end}; setSel(n); onChange?.(n); }
+                  if ((valid && !reason) || v === '') { /* A start later than the end drops the end, as a pick does. */
+                    const n = {start: v || null, end: range && sel.end && v > sel.end ? null : sel.end}; setSel(n); onChange?.(n); }
                 }}
               />
             );
