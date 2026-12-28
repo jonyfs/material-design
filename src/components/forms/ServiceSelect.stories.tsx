@@ -241,3 +241,79 @@ export const UndefinedLabel: Story = {
     await expect(canvas.getByText('1 service · 1h 15min')).toBeVisible();
   },
 };
+
+function Filtered(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services.slice(2))}>Filter</Button>
+      <Button onPress={() => setList([])}>Clear</Button>
+      <Button onPress={() => setList(services)}>Show all</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={(ids) => { setSel(ids); args.onChange?.(ids); }} />
+    </View>
+  );
+}
+
+/** The limit counts every chosen id, also the ones a filtered list does not show. */
+export const FilteredAtMaximum: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut', 'color']},
+  render: (args) => <Filtered {...args} />,
+  play: async ({canvas, args}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Filter'}));
+    const hidden = canvas.getByRole('checkbox', {name: /Manicure/});
+    await expect(hidden).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(hidden);
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
+/** A list that empties and refills while full does not announce the limit again. */
+export const RefillsAtMaximum: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2},
+  render: (args) => <Filtered {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const region = status(canvasElement)!;
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await waitFor(() => expect(region).toHaveTextContent('Maximum of 2 reached'));
+    const changes: string[] = [];
+    const seen = new MutationObserver(() => changes.push(region.textContent ?? ''));
+    seen.observe(region, {childList: true, characterData: true, subtree: true});
+    await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Show all'}));
+    await new Promise((r) => setTimeout(r, 100));
+    seen.disconnect();
+    await expect(changes).toEqual([]);
+  },
+};
+
+function SelectionThenServices(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState<typeof services>([]);
+  const [sel, setSel] = React.useState<string[]>([]);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setSel(['cut'])}>Restore choice</Button>
+      <Button onPress={() => setList(services)}>Load</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={setSel} />
+    </View>
+  );
+}
+
+/** A saved choice that arrives before the services is how the list opens, so nothing is announced. */
+export const ChoiceArrivesBeforeServices: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 1},
+  render: (args) => <SelectionThenServices {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Restore choice'}));
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(status(canvasElement)).toHaveTextContent('');
+    await userEvent.click(canvas.getByRole('button', {name: 'Load'}));
+    await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};

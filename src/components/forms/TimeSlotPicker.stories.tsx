@@ -3,9 +3,10 @@ import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {withToneProbes, toneOf} from '../../testing/ToneProbes';
 import {expect, fn, waitFor, within} from 'storybook/test';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expectStateLayers} from '../../testing/expectStateLayer';
+import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {contrastRatio} from '../stateLayer-core.js';
 import {FALLBACK_THEME} from '../../theme/ThemeContext';
+import {state} from '../../theme/tokens.js';
 import {TimeSlotPicker, type TimeSlotPickerProps} from './TimeSlotPicker';
 import {Text, View} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
@@ -238,6 +239,7 @@ export const AllTakenPressable: Story = {
 /** A focused time that becomes taken (the server said no) keeps the focus. */
 export const FocusKeptWhenTaken: Story = {
   args: {onPressTaken: fn()},
+  argTypes: {slots: {control: false}},
   render: (args) => {
     const [gone, setGone] = React.useState<string>();
     return <TimeSlotPicker {...args} onSelect={setGone} slots={takenSlots.map((s) => (s.start === gone ? {...s, available: false} : s))} />;
@@ -274,6 +276,16 @@ export const Pending: Story = {
     await expect(args.onSelect).not.toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('radio', {name: '09:30, pending'}));
     await expect(args.onSelect).not.toHaveBeenCalled();
+    /* Pressing does nothing, so it says it is disabled and shows no pressed layer; it stays focusable. */
+    await expect(busy).toHaveAttribute('aria-disabled', 'true');
+    await expect(busy).not.toHaveAttribute('disabled');
+    await userEvent.pointer({keys: '[MouseLeft>]', target: busy});
+    await new Promise((r) => setTimeout(r, 200));
+    const layers = findStateLayers(busy).map((n) => Number(getComputedStyle(n).opacity));
+    await userEvent.pointer({keys: '[/MouseLeft]', target: busy});
+    await expect(Math.max(0, ...layers)).toBeLessThan(state.pressed);
+    busy.focus();
+    await expect(busy).toHaveFocus();
   },
 };
 
@@ -313,6 +325,7 @@ let refresh: (gone: boolean) => void;
 /** A time that leaves the list and comes back later does not pull the focus from wherever it went. */
 export const FocusNotStolenByRefresh: Story = {
   args: {onPressTaken: fn()},
+  argTypes: {slots: {control: false}},
   render: (args) => {
     const [gone, setGone] = React.useState(false);
     refresh = setGone;
@@ -365,7 +378,7 @@ export const PendingHeld: Story = {
   play: async ({args, canvas, userEvent}) => {
     const held = canvas.getByRole('radio', {name: '09:00, pending'});
     await expect(held).toHaveAttribute('aria-checked', 'true');
-    await expect(held).not.toHaveAttribute('aria-disabled');
+    await expect(held).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.queryByRole('button')).toBeNull();
     await expect(canvas.queryByText('Nothing free')).toBeNull();
     await expect(getComputedStyle(canvas.getByText('09:00')).textDecorationLine).toBe('none');
@@ -375,5 +388,30 @@ export const PendingHeld: Story = {
     await userEvent.click(held);
     await expect(args.onPressTaken).not.toHaveBeenCalled();
     await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+/* Lets a play test take a time without clicking anything, which would move the focus by itself. */
+let takeTime: (start: string) => void;
+/** A focused time that turns taken, with nothing to press on it, hands the tab stop on, and the arrows still leave it. */
+export const FocusedTimeTaken: Story = {
+  tags: ['!autodocs'],
+  args: {onSelect: fn()},
+  argTypes: {slots: {control: false}},
+  render: (args) => {
+    const [gone, setGone] = React.useState<string>();
+    takeTime = setGone;
+    return <TimeSlotPicker {...args} slots={['09:00', '10:00', '11:00'].map((t) => ({start: at(t), available: at(t) !== gone}))} />;
+  },
+  play: async ({args, canvas, userEvent}) => {
+    const radios = canvas.getAllByRole('radio');
+    radios[1]!.focus();
+    takeTime(at('10:00'));
+    await waitFor(() => expect(radios[1]).toHaveAttribute('aria-disabled', 'true'));
+    await expect(stopsIn(radios)).toEqual([radios[0]]);
+    await userEvent.keyboard(' {Enter}');
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(radios[2]).toHaveFocus();
   },
 };

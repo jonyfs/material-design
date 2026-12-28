@@ -6,6 +6,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {spaceKeyHandler} from './space-key.js';
 import {outlineStyles} from '../outlineTone.js';
 import {StateLayer} from '../StateLayer';
+import {webProps} from '../../webStyle';
 import {SoftPulse} from '../SoftPulse';
 import type {PressState} from '../pressState';
 
@@ -129,7 +130,7 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                 return (
                   <Pressable
                     key={s.start}
-                    disabled={!live}
+                    disabled={live ? undefined : true}
                     onPress={press}
                     {...({ref: (node: any) => {
                         rv.ref(node);
@@ -142,22 +143,26 @@ export function TimeSlotPicker({slots = [], selected, onSelect, timeZone, locale
                       onFocus: live ? (e: any) => { if (onPressTaken) focused.current = {start: s.start, node: e?.target}; rv.onFocus(); } : undefined,
                       onBlur: (e: any) => { focused.current = null; rv.onBlur(e); },
                       onKeyDown: (e: RovingKeyEvent) => {
-                        if (!live) return;
-                        /* react-native-web already presses a button on Space. */
-                        if (!action) spaceKeyHandler(press)(e);
+                        /* react-native-web already presses a button on Space. A time that turned taken while focused
+                           takes only the arrows, to leave it. */
+                        if (live && !action) spaceKeyHandler(press)(e);
                         rv.onKeyDown(e);
                       }} as object)}
                     accessibilityRole={action ? 'button' : 'radio'}
                     role={action ? 'button' : 'radio'}
                     aria-checked={action ? undefined : on}
-                    aria-disabled={!live || undefined}
+                    /* Pending: disabled to assistive tech, since pressing does nothing, and still focusable. Pressable
+                       overwrites `aria-disabled` with `disabled` on the web and `accessibilityState.disabled` with it on
+                       device, hence `accessibilityDisabled` and leaving `disabled` unset while live. */
+                    aria-disabled={!live || pending || undefined}
+                    {...webProps({accessibilityDisabled: pending || undefined})}
                     aria-busy={pending || undefined}
-                    accessibilityState={{...(action ? null : {checked: on, disabled: !free}), ...(pending ? {busy: true} : null)}}
+                    accessibilityState={{...(action ? null : {checked: on, disabled: !free || pending}), ...(pending ? {busy: true} : null)}}
                     accessibilityLabel={[fmt.format(new Date(s.start)), free ? null : L.taken, action ? L.takenAction : null, pending ? L.pending : null].filter(Boolean).join(', ')}
                     style={[styles.slot, {borderRadius: shape.small, backgroundColor: on && free ? colors.primary : 'transparent'}, outline.root]}>
                     {({pressed, hovered, focused: ringed}: PressState) => (<>
                     {outline.layer ? <View pointerEvents="none" style={outline.layer} /> : null}
-                    {live ? <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shape.small} pressed={pressed} hovered={hovered} focused={ringed} /> : null}
+                    {live ? <StateLayer color={on ? colors.onPrimary : colors.onSurface} radius={shape.small} pressed={pressed && !pending} hovered={hovered} focused={ringed} /> : null}
                     <Text style={[typescale.labelLarge, {color, textDecorationLine: free ? 'none' : 'line-through', fontVariant: ['tabular-nums']},
                       live ? null : {opacity: state.disabledContent}]}>
                       {fmt.format(new Date(s.start))}

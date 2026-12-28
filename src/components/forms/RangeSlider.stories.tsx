@@ -269,8 +269,8 @@ export const ThumbsTakeNoTouchOnDevice: Story = {
         await expect(thumb.contains(hit)).toBe(false);
         await expect(track.contains(hit)).toBe(true);
       }
-      /* Half of a thumb at either end lies outside the track. */
-      await expect(hitSlopOf(track)).toEqual({left: 10, right: 10});
+      /* Half of a thumb at either end lies outside the track, and the 44dp track reaches 48dp from above. */
+      await expect(hitSlopOf(track)).toEqual({left: 10, right: 10, top: 4, bottom: 0});
     } finally {
       Platform.OS = OS;
     }
