@@ -115,3 +115,64 @@ export const DisabledWhileHovered: Story = {
     await expect(findStateLayers(zone)).toHaveLength(0);
   },
 };
+
+const everyStatus: UploadFile[] = [
+  {key: '1', name: 'contract.pdf', size: 482_000, status: 'done'},
+  {key: '2', name: 'photo.png', size: 2_300_000, status: 'uploading', progress: 0.45},
+  {key: '3', name: 'huge.zip', size: 80_000_000, status: 'error'},
+  {key: '4', name: 'notes.txt', size: 1200, status: 'queued'},
+];
+
+/** The built-in English, visible and as read by a screen reader. */
+export const DefaultWording: Story = {
+  args: {files: everyStatus},
+  play: async ({canvas}) => {
+    const zone = canvas.getByRole('button', {name: /Attachments/});
+    await expect(zone).toHaveAccessibleName('Attachments. PDF, PNG or JPG, up to 10 MB each');
+    await expect(canvas.getByText('PDF, PNG or JPG, up to 10 MB each')).toBeVisible();
+    const rows = canvas.getAllByRole('listitem');
+    const metas = ['471 KB · Uploaded', '45% · 2.2 MB', 'Upload failed', '1 KB'];
+    for (const [i, meta] of metas.entries()) {
+      await expect(rows[i]).toHaveAccessibleName(everyStatus[i]!.name + ', ' + meta);
+      await expect(within(rows[i]!).getByText(meta)).toBeVisible();
+    }
+    await expect(canvas.getByRole('button', {name: 'Retry huge.zip'})).toBeVisible();
+    await expect(canvas.getByRole('button', {name: 'Remove contract.pdf'})).toBeVisible();
+  },
+};
+
+export const SingleFileLimit: Story = {
+  args: {multiple: false},
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('button', {name: /Attachments/})).toHaveAccessibleName('Attachments. PDF, PNG or JPG, up to 10 MB');
+  },
+};
+
+/** `labels` and `formatSize` replace every built-in string (#497). */
+export const CustomWording: Story = {
+  args: {
+    files: everyStatus,
+    formatSize: (bytes: number) => bytes + ' bytes',
+    labels: {
+      limit: (mb: number, multiple: boolean) => (multiple ? 'each file at most ' : 'at most ') + mb + ' megabytes',
+      percent: (percent: number) => percent + ' per cent',
+      uploaded: 'Sent',
+      failed: 'Not sent',
+      retry: (name: string) => 'Send ' + name + ' again',
+      remove: (name: string) => 'Discard ' + name,
+    },
+  },
+  play: async ({canvas}) => {
+    const limits = 'PDF, PNG or JPG, each file at most 10 megabytes';
+    await expect(canvas.getByRole('button', {name: /Attachments/})).toHaveAccessibleName('Attachments. ' + limits);
+    await expect(canvas.getByText(limits)).toBeVisible();
+    const rows = canvas.getAllByRole('listitem');
+    const metas = ['482000 bytes · Sent', '45 per cent · 2300000 bytes', 'Not sent', '1200 bytes'];
+    for (const [i, meta] of metas.entries()) {
+      await expect(rows[i]).toHaveAccessibleName(everyStatus[i]!.name + ', ' + meta);
+      await expect(within(rows[i]!).getByText(meta)).toBeVisible();
+    }
+    await expect(canvas.getByRole('button', {name: 'Send huge.zip again'})).toBeVisible();
+    for (const f of everyStatus) await expect(canvas.getByRole('button', {name: 'Discard ' + f.name})).toBeVisible();
+  },
+};

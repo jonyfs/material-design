@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `FileUpload` (#497): `labels` replaces the built-in words (size limit, upload percent, uploaded, failed, retry and remove) and `formatSize` replaces the file size text. The default text is unchanged. Not device-verified.
 - DatePicker (#494): `onMonthChange(year, month)` reports the month the user moves the calendar to (`month` is 0 to 11, as the prop), and `labels.unavailable` is the typed-entry error for a blocked date with no reason.
 - `StaffPicker` (#493): `allowAny={false}` leaves out "Anyone", for flows where a person has to be picked first. `selected={null}` then means nobody is picked, and the tab stop is the selected person or the first available one. With everyone off, a row that overflows takes focus so it can be scrolled, named by `labels.group`. The default is unchanged. Native behaviour is not device-verified.
 - `Rating` (#485): `labels` replaces the English screen reader sentences and `locale` formats the score. A read-only `Rating` now announces its `label` before the score, so a `label` that already contained the score should drop it. Default text is unchanged. On iOS and Android a read-only `Rating` is now one `accessible` element, so its sentence is the name a screen reader reads. Not device-verified.

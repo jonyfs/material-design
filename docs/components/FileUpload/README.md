@@ -26,3 +26,27 @@ them first: a user who learns the 10 MB limit by being rejected has already pick
 
 A failed file should carry `error` with the reason ("Larger than 10 MB", "Connection lost") so the user
 knows whether retrying will help.
+
+## Other languages
+
+`label`, `accept` and each file's `error` are yours already. `labels` replaces the rest of the words, and
+`formatSize` replaces the file size, which otherwise uses `formatBytes` and a point for decimals.
+
+```tsx
+const size = new Intl.NumberFormat(locale, {style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0});
+
+<FileUpload
+  label={t('upload.label')}
+  accept={t('upload.types')}
+  maxSizeMB={10}
+  formatSize={(bytes) => size.format(bytes / 1024)}
+  labels={{
+    limit: (mb, multiple) => t(multiple ? 'upload.limitEach' : 'upload.limit', {mb}),
+    percent: (percent) => t('upload.percent', {percent}),
+    uploaded: t('upload.done'),
+    failed: t('upload.failed'),
+    retry: (name) => t('upload.retry', {name}),
+    remove: (name) => t('upload.remove', {name}),
+  }}
+/>
+```
