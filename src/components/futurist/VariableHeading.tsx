@@ -2,6 +2,7 @@ import React from 'react';
 import {Text, Animated, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {headingStyles} from '../../theme/typeface.js';
+import {easings} from '../../theme/easing.js';
 
 /**
  * A display heading whose weight responds to interaction or to scroll position.
@@ -50,7 +51,7 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
   const web = Platform.OS === 'web';
   /* Reduced motion keeps the axis change but drops the 350 ms morph, as native already snaps. */
   const reduced = useReducedMotion();
-  const transition = reduced ? 'none' : 'font-variation-settings 350ms cubic-bezier(.2,0,0,1)';
+  const transition = reduced ? 'none' : `font-variation-settings 350ms cubic-bezier(${easings.standard.join(', ')})`;
   const [active, setActive] = React.useState(false);
   const [scrollAxes, setScrollAxes] = React.useState<{wght: number; wdth: number; slnt: number} | null>(null);
 
