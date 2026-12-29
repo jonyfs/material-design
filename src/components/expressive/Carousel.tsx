@@ -33,16 +33,17 @@ import type {PressState} from '../pressState';
  * over a light tile — a scrim that exists to guarantee legibility over unknown media has to be sized by
  * the worst case it accepts, not by how it looks over the one example in front of you.
  *
- * `layout="keylines"` (multi-browse only) is the M3 multi-browse carousel: large, medium and small items fill the
+ * `layout="keylines"` (the default, multi-browse only) is the M3 multi-browse carousel: large, medium and small items fill the
  * viewport and change width as the strip scrolls (`carouselKeylines.js`). The media keeps the large width and is
  * masked by its item, so it is not squashed; a small item hides its caption, which stays its accessible name.
- * With reduced motion, or when every item fits, the strip keeps the fixed widths.
+ * With reduced motion, when every item fits, or in a strip too narrow for a 112dp large item, it keeps the fixed
+ * widths. `layout="fixed"` always does.
  */
 export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
 export interface CarouselProps {
   items?: CarouselItem[];
   variant?: 'multi-browse' | 'hero' | 'uncontained';
-  /** Multi-browse only: `fixed` (default) gives every item one width; `keylines` sizes them large, medium and small. */
+  /** Multi-browse only: `keylines` (default) sizes items large, medium and small; `fixed` gives every item one width. */
   layout?: 'fixed' | 'keylines';
   onSelect?: (item: CarouselItem, index: number) => void;
   label?: string;
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
 const track = (scrolled: Animated.Value, k: Keylines, at: (stop: number) => number) =>
   scrolled.interpolate({inputRange: k.states.map((_, s) => s * k.step), outputRange: k.states.map((_, s) => at(s)), extrapolate: 'clamp'});
 
-export function Carousel({items = [], variant = 'multi-browse', onSelect, layout = 'fixed', label = 'Carousel', style}: CarouselProps) {
+export function Carousel({items = [], variant = 'multi-browse', onSelect, layout = 'keylines', label = 'Carousel', style}: CarouselProps) {
   const {colors, typescale, shape} = useTheme();
   const w = WIDTH[variant] || 240;
   const snap = variant !== 'uncontained';

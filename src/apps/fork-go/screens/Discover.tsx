@@ -57,7 +57,7 @@ export function Discover() {
         <>
           <SectionTitle>Popular tonight</SectionTitle>
           <Carousel variant="multi-browse" label="Popular restaurants"
-            items={[...places].sort((a, b) => b.reviews - a.reviews).slice(0, 4).map((p) => ({key: p.id, label: p.name, supporting: `${p.cuisine} · ${p.minutes} min`, media: <Placeholder seed={`hero-${p.id}`} height={140} radius={0} />}))}
+            items={[...places].sort((a, b) => b.reviews - a.reviews).slice(0, 4).map((p) => ({key: p.id, label: p.name, supporting: `${p.cuisine} · ${p.minutes} min`, media: <Placeholder seed={`hero-${p.id}`} height={220} radius={0} />}))}
             onSelect={(it) => open(String(it.key))} />
         </>
       ) : null}
