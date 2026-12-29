@@ -199,8 +199,9 @@ const pendingSplit = (i) => Object.values(readBlock(i.body, 'runner-split') ?? {
 
 // pr-fixer (close-feedback.py) files issues under the owner's login, and their text can come from
 // anyone's comment. Its marker or its banner at the start of any line is enough: an edit may move or
-// drop one of them. A mention inside a line, a quote or a list item does not count.
-const PR_FIXER_RE = /^\s*(?:<!--\s*pr-fixer-issue:|🔧 \*\*Written by pr-fixer\*\* · found on #\d)/m;
+// drop one of them. A mention inside a line, a quote or a list item does not count. The indent stops
+// at the line end: `\s*` here is quadratic on blank lines, and anyone can write an issue body.
+const PR_FIXER_RE = /^[^\S\r\n\u2028\u2029]*(?:<!--\s*pr-fixer-issue:|🔧 \*\*Written by pr-fixer\*\* · found on #\d)/m;
 
 export function pickCandidates(issues, {login, runnerLog, linked = new Set()}) {
   const ok = issues.filter((i) => {

@@ -283,6 +283,15 @@ test('pickCandidates still admits owner issues that only mention the pr-fixer ma
   assert.deepEqual(got.map((i) => i.number), [1, 2, 3, 4, 5, 6]);
 });
 
+// Anyone can open an issue and the check runs before the author rule, so it must stay linear.
+test('pickCandidates reads a body of blank lines in linear time', () => {
+  const body = `${'\n'.repeat(65_535)}x`;
+  const start = performance.now();
+  pickCandidates([issue(1, {login: 'someone', body})], {login: 'jonyfs'});
+  const ms = performance.now() - start;
+  assert.ok(ms < 1000, `took ${Math.round(ms)} ms`);
+});
+
 test('loopPrs: only same-repository auto/ branches opened by the owner', () => {
   const prs = [
     {number: 1, headRefName: 'auto/1-x', isCrossRepository: false, author: {login: 'jonyfs'}},
