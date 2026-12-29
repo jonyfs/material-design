@@ -78,7 +78,8 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
   /* Spoken when a change of `selected` or `max` reaches the limit, not when `services` alone does (filtering, loading in
-     pages), nor in the render that first brings the rows, which is how the list opens. With no rows the message stays only while `selected` is still long enough, so emptying and
+     pages), nor in the render that first brings the rows, which is how the list opens. A choice made while there
+     are no rows (a refetch) counts when they come back. With no rows the message stays only while `selected` is still long enough, so emptying and
      refilling says nothing new. The sentence is built each render, so it follows `max` and `labels` while it shows. */
   const hasRows = services.length > 0;
   const listed = React.useRef(hasRows);
@@ -88,8 +89,8 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const [reached, setReached] = React.useState(false);
   React.useEffect(() => {
     const chose = choice !== lastChoice.current;
-    lastChoice.current = choice;
     if (!hasRows) return;
+    lastChoice.current = choice;
     const opening = !listed.current;
     listed.current = true;
     if (atMax === wasAtMax.current) return;

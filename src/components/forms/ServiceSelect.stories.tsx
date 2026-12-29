@@ -418,3 +418,27 @@ const emptiedThen = (button: string): Story => ({
 export const RaisedLimitWhileEmpty: Story = emptiedThen('Raise limit');
 /** Nor does a limit message stay once the choice is cleared. */
 export const ClearedChoiceWhileEmpty: Story = emptiedThen('Unchoose all');
+
+function RefetchesOnChange(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState(args.selected ?? []);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services)}>Loaded</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={(ids) => { setSel(ids); setList([]); }} />
+    </View>
+  );
+}
+
+/** A pick that reaches the limit is announced even if the parent empties the list to refetch in the same render. */
+export const RefetchAfterLastChoice: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut']},
+  render: (args) => <RefetchesOnChange {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Coloring/}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Loaded'}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2 reached'));
+  },
+};
