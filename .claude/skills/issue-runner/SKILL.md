@@ -95,7 +95,9 @@ Pick a run id once: `run-<UTC yyyymmddHHMM>` (the script refuses any other form)
    per NOTE with a concrete suggested fix, skips closed findings and pull requests born from
    `from-review` or `from-triage` issues, dedupes by fingerprint against open and closed issues, and
    advances the cursor. A `stopped` field means harvest resumes next run; copy it to the summary.
-4. **Pick.** `issue-cycle.mjs candidates` gives the queue in order. Take the first one.
+4. **Pick.** `issue-cycle.mjs candidates` gives the queue in order. Take the first one. Issues that
+   `pr-fixer` filed are not in it without `runner:ok`: never work one, or copy its text into another
+   issue (a `from-triage` child included), by any other route.
 5. **Classify** with a fresh sub-agent (brief below). One class:
    - `code`: the fix is set by the issue, the Material Design 3 spec, or an existing pattern in the
      library. Go to 6. Example: #215 (Grade table roles).

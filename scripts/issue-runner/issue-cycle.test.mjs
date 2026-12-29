@@ -244,6 +244,54 @@ test('pickCandidates admits from-review and from-triage only on issues the loop 
   assert.deepEqual(got.map((i) => i.number), [9]);
 });
 
+// The body pr-fixer's close-feedback.py writes: marker, banner, the fixer's text, the source.
+const PR_FIXER_MARKER = '<!-- pr-fixer-issue: pr=517 source=comment:0123456789abcdef -->';
+const PR_FIXER_BANNER = '🔧 **Written by pr-fixer** · found on #517';
+const prFixerBody = `${PR_FIXER_MARKER}\n${PR_FIXER_BANNER}\n\nThe label wraps.\n\n**Source:** https://github.com/o/r/pull/517#discussion_r1\n`;
+
+test('pickCandidates keeps issues filed by pr-fixer out until the maintainer adds runner:ok', () => {
+  const bodies = [
+    prFixerBody,
+    prFixerBody.replace(/\n/g, '\r\n'),
+    `Note added later.\r\n\r\n${prFixerBody}`,
+    `\uFEFF  ${prFixerBody}`,
+    `${PR_FIXER_MARKER}\nrewritten by hand`, // banner removed
+    `${PR_FIXER_BANNER}\n\nrewritten by hand`, // marker removed
+    `🤖 issue-runner\n${prFixerBody}`,
+  ];
+  const issues = bodies.map((body, i) => issue(i + 1, {body}));
+  issues.push(issue(20, {body: prFixerBody, labels: ['bug', 'from-review']}));
+  issues.push(issue(21, {body: `🤖 issue-runner\n${prFixerBody}`, labels: ['from-triage']}));
+  assert.deepEqual(pickCandidates(issues, {login: 'jonyfs'}), []);
+
+  const approved = issues.map((i) => ({...i, labels: [...i.labels, {name: 'runner:ok'}]}));
+  assert.deepEqual(pickCandidates(approved, {login: 'jonyfs'}).map((i) => i.number).sort((a, b) => a - b),
+    issues.map((i) => i.number).sort((a, b) => a - b));
+  const parked = [issue(30, {body: prFixerBody, labels: ['runner:ok', 'needs-owner']})];
+  assert.deepEqual(pickCandidates(parked, {login: 'jonyfs'}), []);
+});
+
+test('pickCandidates still admits owner issues that only mention the pr-fixer marker or banner', () => {
+  const got = pickCandidates([
+    issue(1, {body: 'The runner should skip `<!-- pr-fixer-issue:` bodies.'}),
+    issue(2, {body: `Seen in #9: ${PR_FIXER_MARKER}`}),
+    issue(3, {body: `> ${PR_FIXER_MARKER}\n> ${PR_FIXER_BANNER}`}),
+    issue(4, {body: `- \`${PR_FIXER_BANNER}\` is the banner`}),
+    {...issue(5), body: null},
+    issue(6, {body: 'Comments 🔧 **Written by pr-fixer** are posted on the pull request.'}),
+  ], {login: 'jonyfs'});
+  assert.deepEqual(got.map((i) => i.number), [1, 2, 3, 4, 5, 6]);
+});
+
+// Anyone can open an issue and the check runs before the author rule, so it must stay linear.
+test('pickCandidates reads a body of blank lines in linear time', () => {
+  const body = `${'\n'.repeat(65_535)}x`;
+  const start = performance.now();
+  pickCandidates([issue(1, {login: 'someone', body})], {login: 'jonyfs'});
+  const ms = performance.now() - start;
+  assert.ok(ms < 1000, `took ${Math.round(ms)} ms`);
+});
+
 test('loopPrs: only same-repository auto/ branches opened by the owner', () => {
   const prs = [
     {number: 1, headRefName: 'auto/1-x', isCrossRepository: false, author: {login: 'jonyfs'}},
