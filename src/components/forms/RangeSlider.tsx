@@ -19,7 +19,7 @@ import {nudgeValue, sliderActions, TRACK_GAP} from './sliderValue.js';
  * Each thumb is its own `slider` with its own label ("Minimum price", "Maximum price") and arrow-key
  * steps, so assistive tech drives them independently: the screen-reader swipe up and down takes the same path as the
  * arrows. The readout above the track uses `format`, so a currency range shows money, not bare numbers. It always shows
- * both values, so the thumbs carry no value label of their own as Slider's handle does.
+ * both values, so the thumbs carry no value label of their own as Slider's handle does. A press or keyboard focus tints the thumb.
  */
 export interface RangeSliderProps {
   value: [number, number];
@@ -65,14 +65,17 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
      track works and the thumbs never need their own hit areas — two overlapping responders fought over
      the gesture when the thumbs sat close together. */
   const grab = React.useRef<0 | 1>(0);
+  const [pressedThumb, setPressedThumb] = React.useState<0 | 1 | null>(null);
   const handlers = React.useRef<any>({});
   handlers.current = {
     grant: (e: any) => {
       gestureRtl.current = isRtlElement(e.nativeEvent?.target ?? e.currentTarget, I18nManager.isRTL);
       const v = toVal(e.nativeEvent.locationX ?? 0), [lo, hi] = ref.current.value;
       grab.current = Math.abs(v - lo) <= Math.abs(v - hi) ? 0 : 1;
+      if (!disabled) setPressedThumb(grab.current);
       set(grab.current, v);
     },
+    end: () => setPressedThumb(null),
     move: (e: any) => set(grab.current, toVal(e.nativeEvent.locationX ?? 0)),
   };
   const pan = React.useMemo(() => PanResponder.create({
@@ -80,6 +83,8 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: (e) => handlers.current.grant(e),
     onPanResponderMove: (e) => handlers.current.move(e),
+    onPanResponderRelease: () => handlers.current.end(),
+    onPanResponderTerminate: () => handlers.current.end(),
   }), []);
   const bounds = (i: 0 | 1) => thumbBounds(i === 0 ? 0 : 1, value, min, max, minGap);
   /** One step of thumb `i`, shared by the arrow keys and the screen-reader actions. Stops at the other thumb. */
@@ -129,8 +134,9 @@ export function RangeSlider({value, onChange, min = 0, max = 100, step = 1, minG
             /* react-native-web drops accessibilityValue and accessibilityState, so the web gets slider semantics from aria-*. */
             {...webProps({role: 'slider', 'aria-valuemin': bounds(i).min, 'aria-valuemax': bounds(i).max, 'aria-valuenow': value[i], 'aria-valuetext': format(value[i]), ...webAria({disabled: disabled || undefined})})}
             style={[styles.thumb, {start: pct(value[i]) + '%', backgroundColor: disabled ? colors.onSurface : colors.primary, borderColor: colors.surface}, disabled ? {opacity: state.disabledContent} : null]}>
-            {/* StateLayer shows the ring after keyboard input only, so a mouse press on a thumb draws none. */}
-            {disabled ? null : <StateLayer color={colors.primary} radius={10} focused={focusedThumb === i} ringOutward={2} />}
+            {/* StateLayer shows the ring after keyboard input only, so a mouse press on a thumb draws none. The layer is
+                on-primary, or it would not show on the primary thumb. */}
+            {disabled ? null : <StateLayer color={colors.onPrimary} radius={10} pressed={pressedThumb === i} focused={focusedThumb === i} ringOutward={2} />}
           </View>
         ))}
       </View>

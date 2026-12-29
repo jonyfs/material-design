@@ -7,7 +7,7 @@
   labels={['Minimum price', 'Maximum price']} />
 ```
 
-The thumbs stop at each other (minus `minGap`) instead of swapping, so a drag never hands your finger to the other end. A press anywhere on the track moves the nearer thumb. The arrow keys and the VoiceOver or TalkBack swipe up and down move the focused thumb one step.
+The thumbs stop at each other (minus `minGap`) instead of swapping, so a drag never hands your finger to the other end. A press anywhere on the track moves the nearer thumb. The arrow keys and the VoiceOver or TalkBack swipe up and down move the focused thumb one step. A press tints the grabbed thumb until the release, and a keyboard-focused thumb is tinted too.
 
 Always pass `format` for money or time — the readout is the only place the exact range is spelled out.
 

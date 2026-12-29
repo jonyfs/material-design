@@ -193,7 +193,16 @@ const expectThumbRing = (thumb: HTMLElement) => {
   expect(contrastRatio(getComputedStyle(ring!).borderTopColor, FALLBACK_THEME.colors.surface)).toBeGreaterThanOrEqual(3);
   expect(getComputedStyle(thumb).outlineStyle).toBe('none');
 };
-/** Keyboard focus draws the themed ring around the focused thumb only. The readout above the track already shows both values, so there is no value label. */
+const labelsIn = (thumb: HTMLElement) => [...thumb.parentElement!.querySelectorAll<HTMLElement>('[data-slider-label]')];
+/** The tint of a pressed thumb: the fill of a part-opaque layer drawn in it, or null. */
+const tintOf = (thumb: HTMLElement) => {
+  for (const el of thumb.querySelectorAll<HTMLElement>('div')) {
+    const {opacity, backgroundColor} = getComputedStyle(el);
+    if (Number(opacity) > 0 && Number(opacity) < 1 && backgroundColor !== getComputedStyle(thumb).backgroundColor) return backgroundColor;
+  }
+  return null;
+};
+/** Keyboard focus draws the themed ring around the focused thumb only, and tints it. The readout above the track already shows both values, so there is no value label. */
 export const KeyboardFocus: Story = {
   decorators: [atScale(1)],
   play: async ({canvas, userEvent: user}) => {
@@ -201,10 +210,61 @@ export const KeyboardFocus: Story = {
     await user.tab();
     await expect(low).toHaveFocus();
     await waitFor(() => expectThumbRing(low));
+    await waitFor(() => expect(tintOf(low)).not.toBeNull());
+    await expect(tintOf(high)).toBeNull();
     await expect(high.querySelector('[data-focus-ring]')).toBeNull();
     await user.tab();
     await waitFor(() => expectThumbRing(high));
     await expect(low.querySelector('[data-focus-ring]')).toBeNull();
+  },
+};
+
+/** Neither keyboard focus nor a press adds a value label: the readout above the track shows both values. */
+export const NoValueLabel: Story = {
+  args: {value: [30, 70]},
+  play: async ({canvas, userEvent: user}) => {
+    const thumbs = (await canvas.findAllByRole('slider')) as [HTMLElement, HTMLElement];
+    await pause(200);
+    for (const thumb of thumbs) {
+      await user.tab();
+      await waitFor(() => expectThumbRing(thumb));
+      await pause(200);
+      await expect(labelsIn(thumb)).toHaveLength(0);
+    }
+    for (const thumb of thumbs) {
+      await user.pointer({keys: '[MouseLeft>]', target: thumb, coords: pointAt(thumb, 0.5)});
+      await waitFor(() => expect(tintOf(thumb)).not.toBeNull());
+      await pause(200);
+      await expect(labelsIn(thumb)).toHaveLength(0);
+      await user.pointer({keys: '[/MouseLeft]', target: thumb, coords: pointAt(thumb, 0.5)});
+    }
+  },
+};
+/** A press tints the grabbed thumb only; the release removes the tint, although a click leaves focus on the thumb. */
+export const PressedTint: Story = {
+  args: {value: [30, 70]},
+  play: async ({canvas, userEvent: user}) => {
+    const [low, high] = (await canvas.findAllByRole('slider')) as [HTMLElement, HTMLElement];
+    await pause(200);
+    for (const [thumb, other] of [[low, high], [high, low]] as const) {
+      await user.pointer({keys: '[MouseLeft>]', target: thumb, coords: pointAt(thumb, 0.5)});
+      await waitFor(() => expect(tintOf(thumb)).not.toBeNull());
+      await expect(tintOf(other)).toBeNull();
+      await user.pointer({keys: '[/MouseLeft]', target: thumb, coords: pointAt(thumb, 0.5)});
+      await waitFor(() => expect(tintOf(thumb)).toBeNull());
+    }
+  },
+};
+/** A disabled range slider shows no tint on a press. */
+export const DisabledNoPressTint: Story = {
+  args: {value: [30, 70], disabled: true},
+  play: async ({canvas, userEvent: user}) => {
+    const [low] = (await canvas.findAllByRole('slider')) as [HTMLElement, HTMLElement];
+    await pause(200);
+    await user.pointer({keys: '[MouseLeft>]', target: low, coords: pointAt(low, 0.5)});
+    await pause(200);
+    await expect(tintOf(low)).toBeNull();
+    await user.pointer({keys: '[/MouseLeft]', target: low, coords: pointAt(low, 0.5)});
   },
 };
 
