@@ -11,7 +11,7 @@ import {TenantTheme} from './tenants/theme';
 import * as phone from './stories/phone';
 import * as tablet from './stories/tablet';
 import * as desktop from './stories/desktop';
-import {Args, TENANTS, defaultArgs, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke} from './stories/support';
+import {Args, TENANTS, defaultArgs, ownerReady, ownerArgs, ownerSmoke, barberReady, barberArgs, barberTabArgs, frontArgs, frontSmoke, expectDrawnTextInName, SLOW} from './stories/support';
 
 const meta = {
   title: 'Apps/Barber Suite',
@@ -60,6 +60,21 @@ export const CornerCuts: Story = phone.CornerCuts;
 export const BeardBladeLab: Story = phone.BeardBladeLab;
 
 export const StudioNine: Story = phone.StudioNine;
+
+/** A service row or tile, and the rows under the menu, say every word they draw (WCAG 2.5.3). */
+export const ServiceRowNames: Story = {
+  args: {device: 'phone', tenant: 'beard-blade-lab'},
+  /* axe tags this rule experimental, so it is off unless a story asks for it. */
+  parameters: {a11y: {config: {rules: [{id: 'label-content-name-mismatch', enabled: true}]}}},
+  play: async ({canvas}) => {
+    const about = await canvas.findByRole('button', {name: /^About the shop/}, SLOW);
+    const services = await canvas.findAllByRole('button', {name: / min/}, SLOW);
+    await expectDrawnTextInName([about, canvas.getByRole('button', {name: /^Notifications, /}), ...services]);
+  },
+};
+
+/** The same for the tiles of the collage menu, priced in a currency with letters (A$). */
+export const ServiceTileNames: Story = {...ServiceRowNames, args: {device: 'phone', tenant: 'studio-nine'}};
 
 export const Dark: Story = {
   args: {device: 'phone', tenant: 'neon-fade'}, globals: {mode: 'dark'}};
