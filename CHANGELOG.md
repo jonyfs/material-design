@@ -7,7 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
-- `RangeSlider`: a thumb shows its value in a label while it is pressed or keyboard-focused, as `Slider` does, and a press tints it. Not device-verified.
+- `RangeSlider`: a press tints the grabbed thumb until the release, and the keyboard-focused thumb is tinted too. Not device-verified.
 - `FileUpload` (#497): `labels` replaces the built-in words (size limit, upload percent, uploaded, failed, retry and remove) and `formatSize` replaces the file size text. The default text is unchanged. Not device-verified.
 - DatePicker (#494): `onMonthChange(year, month)` reports the month the user moves the calendar to (`month` is 0 to 11, as the prop), and `labels.unavailable` is the typed-entry error for a blocked date with no reason.
 - `StaffPicker` (#493): `allowAny={false}` leaves out "Anyone", for flows where a person has to be picked first. `selected={null}` then means nobody is picked, and the tab stop is the selected person or the first available one. With everyone off, a row that overflows takes focus so it can be scrolled, named by `labels.group`. The default is unchanged. Native behaviour is not device-verified.
@@ -58,6 +58,10 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `AppShell`: a controlled section that shows its root before the requested route no longer loses the move.
+- Charts: when capitals are the only change a theme makes to `labelSmall`, category labels that would collide are cut with an ellipsis instead of one being dropped.
+- `DatePicker`: the range heading shows both ends, in calendar and input modes.
+- Barbershop sample: the curtain fade and the live chair loop use the theme's easing curves.
 - `LeaderRow` (#503): a pressable row keeps a space between the label and the value, so its visible text is part of its accessible name (WCAG 2.5.3). The layout does not change.
 - `Rating`: Space picks the focused star without scrolling the page, and clearing the score with a click, Enter or Space moves focus to the group's tab stop.
 - `AppointmentCard` (#415): the widths where the card stacks now grow with the system text size, so at 200% text a 360dp card no longer crushes the name. A stacked card without `trailing` drops the empty column and its 12dp gap. The text size behaviour is not device-verified.

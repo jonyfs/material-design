@@ -48,15 +48,13 @@ type SliderValueLabelProps = {
   center: number;
   trackLength: number;
   vertical?: boolean;
-  /** Distance from the bottom of a horizontal control to the top of its handle, where that is not the 44dp bar. */
-  handleTop?: number;
 };
 
 /**
  * The value label: above a horizontal handle, on the trailing side of a vertical one. It is hidden from assistive tech,
  * which already reads the slider's own value.
  */
-export function SliderValueLabel({show, text, center, trackLength, vertical = false, handleTop = HANDLE_LENGTH}: SliderValueLabelProps) {
+export function SliderValueLabel({show, text, center, trackLength, vertical = false}: SliderValueLabelProps) {
   const {colors, typescale, shape} = useTheme();
   const {mounted, fade} = useOverlayMotion(show, 'hint');
   const [length, setLength] = React.useState(0);
@@ -65,7 +63,7 @@ export function SliderValueLabel({show, text, center, trackLength, vertical = fa
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.anchor, vertical ? {bottom: along, start: '50%', marginStart: HANDLE_LENGTH / 2 + LABEL_GAP} : {start: along, bottom: handleTop + LABEL_GAP}, fade]}>
+      style={[styles.anchor, vertical ? {bottom: along, start: '50%', marginStart: HANDLE_LENGTH / 2 + LABEL_GAP} : {start: along, bottom: HANDLE_LENGTH + LABEL_GAP}, fade]}>
       <View
         {...webProps({'aria-hidden': true, dataSet: {sliderLabel: ''}})}
         accessibilityElementsHidden
