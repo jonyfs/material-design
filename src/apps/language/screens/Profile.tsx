@@ -10,7 +10,7 @@ import {ExpressiveTextField} from '../../../components/expressive/ExpressiveText
 import {MaterialShape} from '../../../components/expressive/MaterialShape';
 import {Carousel} from '../../../components/expressive/Carousel';
 import {VariableHeading} from '../../../components/futurist/VariableHeading';
-import {ScreenScroll, SectionTitle, useAppState, fixtures as f, type Route} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppState, countLabel, fixtures as f, type Route} from '../../_shared';
 import {achievements, board} from '../data';
 import type {LingoState} from '../state';
 import {Deco, KV, Muted, Stat} from '../ui';
@@ -66,7 +66,7 @@ export function LearnerDetail({route}: {route: Route}) {
       <View>
         <KV k="League" v={p.league} />
         <KV k="XP" v={String(p.xp)} />
-        <KV k="Streak" v={`${p.streak} days`} />
+        <KV k="Streak" v={countLabel(p.streak, 'day')} />
         <KV k="Joined" v={f.formatDay(f.daysFromAnchor(-120))} />
       </View>
     </ScreenScroll>

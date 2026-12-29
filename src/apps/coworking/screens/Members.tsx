@@ -14,7 +14,7 @@ import {Switch} from '../../../components/forms/Switch';
 import {TextField} from '../../../components/forms/TextField';
 import {Toolbar} from '../../../components/expressive/Toolbar';
 import {SideSheet} from '../../../components/sheets/SideSheet';
-import {ScreenScroll, SectionTitle, useAppState} from '../../_shared';
+import {ScreenScroll, SectionTitle, useAppState, countLabel} from '../../_shared';
 import {people} from '../data';
 import type {DeskState} from '../state';
 import {Deco, Muted} from '../ui';
@@ -38,7 +38,7 @@ export function Members() {
     <View style={{flex: 1}}>
       <ScreenScroll maxWidth={760}>
         <Toolbar>
-          <Text style={[typescale.titleSmall, {color: colors.onSurface, paddingHorizontal: 8}]}>{`${all.length} people`}</Text>
+          <Text style={[typescale.titleSmall, {color: colors.onSurface, paddingHorizontal: 8}]}>{countLabel(all.length, 'person', 'people')}</Text>
           <IconButton accessibilityLabel="Invite a member" icon={<Icon name="person_add" />} onPress={() => set({invite: true})} />
           <IconButton accessibilityLabel="Enable everyone on this page" icon={<Icon name="done_all" />} onPress={() => set({membersState: {...s.membersState, ...Object.fromEntries(rows.map((r) => [r.key, true]))}})} />
         </Toolbar>
