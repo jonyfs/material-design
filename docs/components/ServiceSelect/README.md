@@ -19,9 +19,13 @@ wording.
 
 A service with `disabled: true` shows `disabledReason` and cannot be toggled; with `multiple` an already
 chosen one stays chosen, and a single choice moves to whichever other row is picked. `max` limits a multiple selection: at the limit the other rows are disabled and the limit is
-announced, and chosen rows can still be removed. Every id in `selected` counts, also one that `services` does not
-currently show. A list that opens already full, including one whose services load after mount,
+announced, and chosen rows can still be removed. A list that opens already full, including one whose services load after mount,
 is not announced.
+
+Only chosen services that are in `services` count towards `max`, so deleted services cannot lock every row. If you
+filter `services` (by category or search, say), the ids you filter out stop counting and `selected` can end up longer
+than `max`. Callers who filter must handle that, for example by checking `selected.length` in `onChange` or before
+submitting.
 
 ```tsx
 <ServiceSelect services={menu} selected={ids} onChange={setIds} max={3} />

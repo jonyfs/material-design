@@ -65,7 +65,7 @@ All notable changes are listed here. The format follows
 - Charts (#473): the y-axis name of `QuadrantChart` is no longer clipped under a larger `labelSmall`, and labels with `textTransform: 'uppercase'` are measured in capitals.
 - Barber Suite (#475): after leaving the waitlist or accepting an offer, Book no longer says you are on the waitlist.
 - `Countdown` stories (#426): controls that changed nothing are disabled.
-- `ServiceSelect`: `max` counts every id in `selected`, so a filtered `services` no longer lets one more be chosen, and a list that empties and refills no longer announces the limit again.
+- `ServiceSelect` (#425): `max` counts only the chosen services that are in `services`, so deleted services cannot lock every row. With a filtered list `max` can therefore be exceeded, and callers who filter must handle it. A list that empties and refills no longer announces the limit again.
 - `Rating`: after an arrow key the parent refuses, a later change of `value` no longer moves the focus. Without `locale` the score now rounds as it does with one (4.35 reads "4.4", not "4.3").
 - `RangeSlider`: on iOS and Android the track is 48dp to touch, with 4dp of `hitSlop` above it. Not device-verified.
 - `WeekStrip`: days that arrive after the strip is laid out are shown at the chosen day with a jump, not a scroll.

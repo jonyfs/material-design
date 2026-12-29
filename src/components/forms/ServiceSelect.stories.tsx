@@ -255,7 +255,7 @@ function Filtered(args: React.ComponentProps<typeof ServiceSelect>) {
   );
 }
 
-/** The limit counts every chosen id, also the ones a filtered list does not show. */
+/** The limit counts only listed services, so a filtered list lets the selection go past `max`. */
 export const FilteredAtMaximum: Story = {
   tags: ['!autodocs'],
   parameters: {controls: {disable: true}},
@@ -263,10 +263,24 @@ export const FilteredAtMaximum: Story = {
   render: (args) => <Filtered {...args} />,
   play: async ({canvas, args}) => {
     await userEvent.click(canvas.getByRole('button', {name: 'Filter'}));
-    const hidden = canvas.getByRole('checkbox', {name: /Manicure/});
-    await expect(hidden).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(hidden);
-    await expect(args.onChange).not.toHaveBeenCalled();
+    const nails = canvas.getByRole('checkbox', {name: /Manicure/});
+    await expect(nails).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(nails);
+    await expect(args.onChange).toHaveBeenCalledWith(['cut', 'color', 'nails']);
+  },
+};
+
+/** A chosen id that `services` no longer offers does not count, so deleted services cannot lock every row. */
+export const DeletedChoiceDoesNotCount: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['gone', 'cut']},
+  play: async ({canvas, args}) => {
+    const coloring = canvas.getByRole('checkbox', {name: /Coloring/});
+    await expect(coloring).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(coloring);
+    await expect(args.onChange).toHaveBeenCalledWith(['gone', 'cut', 'color']);
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAttribute('aria-disabled', 'true');
   },
 };
 
