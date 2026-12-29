@@ -54,3 +54,16 @@ export const UppercaseLabels: Story = {
     await waitFor(async () => { for (const l of shown) await expect(l.scrollWidth, `"${l.textContent}" is cut`).toBeLessThanOrEqual(l.clientWidth); });
   },
 };
+
+/** Capitals alone never cost a category its label: two that collide are both cut short, side by side (PR #499 W1). */
+export const UppercaseLabelsCollide: Story = {
+  tags: ['!autodocs'],
+  args: {labels: ['Northern region', 'Southern region'], series: [{label: 'Revenue', data: [42, 61]}]},
+  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {textTransform: 'uppercase'}}}><View style={{width: 230}}><Frame /></View></ThemeProvider>],
+  play: async ({canvas}) => {
+    await waitFor(async () => {
+      const [north, south] = [canvas.getByText('Northern region'), canvas.getByText('Southern region')].map((l) => l.getBoundingClientRect());
+      await expect(north!.right).toBeLessThanOrEqual(south!.left + 0.5);
+    });
+  },
+};
