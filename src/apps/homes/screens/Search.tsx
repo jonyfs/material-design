@@ -49,7 +49,7 @@ export function Search() {
           </>
         ) : (
           <>
-            <Carousel label="Featured homes" variant="multi-browse" items={shown.slice(0, 5).map((l) => ({key: l.id, label: `${l.title}, ${homes.formatMoney(l.price)}`, media: <Placeholder seed={l.id} height={140} />}))}
+            <Carousel label="Featured homes" variant="multi-browse" items={shown.slice(0, 5).map((l) => ({key: l.id, label: l.title, supporting: homes.formatMoney(l.price), media: <Placeholder seed={l.id} height={220} radius={0} />}))}
               onSelect={(it) => open(String(it.key))} />
             <Grid minItem={280}>
               {shown.map((l) => (

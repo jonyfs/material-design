@@ -20,7 +20,7 @@ export function Home() {
     <ScreenScroll maxWidth={760}>
       <SectionTitle>Shows for you</SectionTitle>
       <Carousel variant="multi-browse" label="Shows for you"
-        items={shows.map((sh) => ({key: sh.id, label: sh.name, supporting: sh.topic, media: <Placeholder seed={`show-${sh.id}`} height={130} radius={0} />}))}
+        items={shows.map((sh) => ({key: sh.id, label: sh.name, supporting: sh.topic, media: <Placeholder seed={`show-${sh.id}`} height={220} radius={0} />}))}
         onSelect={(it) => nav.push({screen: 'show', params: {id: String(it.key)}, title: String(it.label)})} />
       <SectionTitle>Continue listening</SectionTitle>
       <Card variant="filled" style={{padding: 16, gap: 8, backgroundColor: colors.primaryContainer}}>

@@ -22,7 +22,7 @@ const meta = {
   args: {items, variant: 'multi-browse', label: 'Travel ideas'},
   argTypes: {
     variant: {control: 'select', options: ['multi-browse', 'hero', 'uncontained']},
-    layout: {control: 'inline-radio', options: ['fixed', 'keylines'], if: {arg: 'variant', eq: 'multi-browse'}},
+    layout: {control: 'inline-radio', options: ['fixed', 'keylines'], table: {defaultValue: {summary: 'keylines'}}, if: {arg: 'variant', eq: 'multi-browse'}},
     onSelect: {action: 'select'},
   },
 } satisfies Meta<typeof Carousel>;
@@ -30,7 +30,28 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/* A strip of a given width, with `layout` left unset: large, medium and 56dp small items from edge to edge. */
+const byDefault = (stripWidth: number): Story => ({
+  render: (args) => <View style={{width: stripWidth}}><Carousel {...args} /></View>,
+  play: async ({canvasElement}) => {
+    const list = scroller(canvasElement);
+    const tiles = () => [...canvasElement.querySelectorAll('[role="listitem"]')];
+    await expect(list.clientWidth).toBe(stripWidth);
+    await waitFor(() => expect(width(tiles()[2])).toBe(56));
+    const [large, medium] = tiles().map(width);
+    await expect(large).toBeGreaterThan(medium);
+    await expect(medium).toBeGreaterThan(56);
+    await expect(Math.round(tiles()[2].getBoundingClientRect().right)).toBe(Math.round(list.getBoundingClientRect().right) - 2);
+    /* A scroll that stops between two keyline stops settles on one. */
+    list.scrollLeft = (large + 8) * 0.8;
+    await waitFor(() => expect(Math.abs(list.scrollLeft - (large + 8))).toBeLessThanOrEqual(1));
+  },
+});
+
 export const Default: Story = {};
+/** Multi-browse draws the keyline layout unless `layout="fixed"` is set. */
+export const DefaultAt320: Story = byDefault(320);
+export const DefaultAt412: Story = byDefault(412);
 export const Hero: Story = {args: {variant: 'hero'}};
 export const Uncontained: Story = {args: {variant: 'uncontained'}};
 export const HeroHelper: Story = {render: (args) => <CenteredHeroCarousel {...args} />};
@@ -82,6 +103,7 @@ const scroller = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="
  * (CSS scroll snap on the web, `snapToInterval` of item width plus gap on device).
  */
 export const Snaps: Story = {
+  args: {layout: 'fixed'},
   render: (args) => <View style={{width: 320}}><Carousel {...args} /></View>,
   play: async ({canvasElement, step}) => {
     const list = scroller(canvasElement);
@@ -162,6 +184,19 @@ export const KeylinesReducedMotion: Story = {
     await new Promise((done) => setTimeout(done, 300));
     const widths = [...canvasElement.querySelectorAll('[role="listitem"]')].map(width);
     await expect(new Set(widths).size).toBe(1);
+  },
+};
+
+/** Reduced motion also keeps one width when `layout` is left to its default. */
+export const DefaultReducedMotion: Story = {...KeylinesReducedMotion, args: {}};
+
+/** `layout="fixed"` gives every item one width, as `Carousel` drew before keylines became the default. */
+export const Fixed: Story = {
+  args: {layout: 'fixed'},
+  render: (args) => <View style={{width: 360}}><Carousel {...args} /></View>,
+  play: async ({canvasElement}) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await expect([...canvasElement.querySelectorAll('[role="listitem"]')].map(width)).toEqual(Array(5).fill(240));
   },
 };
 

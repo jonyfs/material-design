@@ -35,7 +35,7 @@ export function Explore() {
         <EmptyState compact variant="noResults" headline="No places match" body="Try a region such as Coast or Mountains." action={{label: 'Clear search', onPress: () => set({q: ''})}} />
       ) : (
         <>
-          <Carousel label="Featured places" variant="multi-browse" items={list.map((d) => ({key: d.id, label: `${d.name}, ${usd(d.nightly)} a night`, media: <Placeholder seed={d.id} height={140} />}))} onSelect={(it) => plan(String(it.key))} />
+          <Carousel label="Featured places" variant="multi-browse" items={list.map((d) => ({key: d.id, label: d.name, supporting: `${usd(d.nightly)} a night`, media: <Placeholder seed={d.id} height={220} radius={0} />}))} onSelect={(it) => plan(String(it.key))} />
           <SectionTitle>{`${countLabel(list.length, 'place')} to explore`}</SectionTitle>
           <Grid minItem={260}>
             {list.map((d) => (

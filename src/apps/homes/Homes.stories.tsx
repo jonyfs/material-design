@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, userEvent, within} from 'storybook/test';
+import {expectCarouselTile} from '../../testing/expectCarouselTile';
 import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_shared';
 import {HomesApp} from './App';
 
@@ -29,4 +30,10 @@ export const OneBedroomListing: Story = {
     await userEvent.click(await c.findByRole('button', {name: 'View Harbor loft'}));
     await expect(await c.findByText(/^1 bedroom · 1 bathroom · /)).toBeInTheDocument();
   },
+};
+
+/** At phone width the homes carousel shows the price under the name, over media that fills the tile. */
+export const FeaturedCarousel: Story = {
+  args: {device: 'phone'},
+  play: async ({canvasElement}) => expectCarouselTile(canvasElement, 'Featured homes', /^\$[\d,]+$/),
 };
