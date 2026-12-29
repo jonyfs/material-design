@@ -49,7 +49,7 @@ Development-only packages are used to build the Storybook and are not part of th
 | Skill | Source | License | Notes |
 | --- | --- | --- | --- |
 | `.claude/skills/stories`, `.claude/skills/storybook-setup` | [storybookjs/storybook](https://github.com/storybookjs/storybook) tag `v10.6.9`, `code/lib/claude-plugin/skills` | MIT (Copyright (c) 2024 Storybook) | Copied from that tag; `stories` has local changes listed in its `SOURCE.txt`. See `SOURCE.txt` and `LICENSE` in each folder. Pinned to the 10.6 line. |
-| `.claude/skills/pr-reviewer`, `pr-fixer`, `pr-merge-fixer` (retired stub) | [jonyfs/pr-reviewer-fixer](https://github.com/jonyfs/pr-reviewer-fixer) 0.38.0 | MIT | Installed with `install.sh`. |
+| `.claude/skills/pr-reviewer`, `pr-fixer`, `pr-merge-fixer` (retired stub) | [jonyfs/pr-reviewer-fixer](https://github.com/jonyfs/pr-reviewer-fixer) 0.43.0 | MIT | Installed with `install.sh`. |
 
 ## Fonts and icons
 
