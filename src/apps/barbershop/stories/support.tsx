@@ -116,3 +116,20 @@ export const expectVisible = async (canvasElement: HTMLElement, c: ReturnType<ty
     .find((h) => !h.hasAttribute('data-md-touch-target')) ?? null;
   expect(top !== null && el.contains(top), `${text}: clipped or covered`).toBe(true);
 };
+
+/* ---- Row names (WCAG 2.5.3) ---- */
+const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * The name of each button holds the text it draws, joined as a screen's text is: without spaces between elements.
+ * axe's `label-content-name-mismatch` only reads what is scrolled into view, so this reads every match, and it leaves
+ * the last one on screen for the rule itself.
+ */
+export const expectDrawnTextInName = async (buttons: HTMLElement[]) => {
+  for (const button of buttons) {
+    const drawn = button.cloneNode(true) as HTMLElement;
+    drawn.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+    await expect(words(button.getAttribute('aria-label')!)).toContain(words(drawn.textContent!));
+  }
+  buttons[buttons.length - 1].scrollIntoView({block: 'center'});
+};

@@ -134,6 +134,14 @@ export function Tap({onPress, label, role = 'button', checked, radius, ink, styl
   );
 }
 
+/**
+ * A space between two texts of a pressable with its own label, so the drawn words read apart and the name holds them
+ * (WCAG 2.5.3), as `LeaderRow` does. Absolute, so it takes no room and no gap.
+ */
+export function WordGap() {
+  return <Text style={{position: 'absolute'}}>{' '}</Text>;
+}
+
 /** A pressable row of icon + label that is at least 48dp high. */
 export function ActionRow({icon, label, supporting, onPress}: {icon: string; label: string; supporting?: string; onPress: () => void}) {
   const {colors, typescale} = useTheme();
@@ -142,6 +150,7 @@ export function ActionRow({icon, label, supporting, onPress}: {icon: string; lab
       <Deco><Icon name={icon} /></Deco>
       <View style={{flex: 1, paddingVertical: 8}}>
         <Text style={[typescale.titleMedium, {color: colors.onSurface}]}>{label}</Text>
+        <WordGap />
         {supporting ? <Text style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{supporting}</Text> : null}
       </View>
       <Deco><Icon name={I18nManager.isRTL ? 'chevron_left' : 'chevron_right'} /></Deco>
