@@ -59,6 +59,10 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- Barber Suite (#514): after accepting a waitlist offer, Book starts again with your services selected instead of still saying the time was just taken.
+- Calendar (#515): a date that moves within the week, month or year on screen no longer slides or fades; moving to another period still slides. Below 600dp `week` shows three days, so it can still slide there.
+- Barber Suite (#518): the client home's service rows and tiles, and the About the shop and Notifications rows, keep a space between their drawn texts, so each accessible name contains the visible text (WCAG 2.5.3).
+- Barber Suite: the client home's product shelf uses fixed-width tiles, so each product name shows in full on a 320dp screen.
 - `AppShell`: a controlled section that shows its root before the requested route no longer loses the move.
 - Charts: when capitals are the only change a theme makes to `labelSmall`, category labels that would collide are cut with an ellipsis instead of one being dropped.
 - `DatePicker`: the range heading shows both ends, in calendar and input modes.

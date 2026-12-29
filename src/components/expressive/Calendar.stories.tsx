@@ -1198,7 +1198,7 @@ function MovableDate(args: React.ComponentProps<typeof Calendar>) {
 }
 
 /** Each step is a controlled `date` and the side it slides in from: 24 forward, -24 back, 0 for no movement at all. */
-const movesStory = (view: 'day' | 'days' | 'week' | 'month' | 'year' | 'list', steps: Array<[string, -24 | 0 | 24]>): Story => ({
+const movesStory = (view: 'day' | 'days' | 'week' | 'workweek' | 'month' | 'year' | 'list', steps: Array<[string, -24 | 0 | 24]>): Story => ({
   tags: ['!autodocs'],
   args: {sidebar: false, defaultView: view},
   render: (args) => <MovableDate {...args} />,
@@ -1206,9 +1206,9 @@ const movesStory = (view: 'day' | 'days' | 'week' | 'month' | 'year' | 'list', s
   beforeEach: holdTransitions,
   play: async ({canvas, canvasElement}) => {
     /* Below the compact width a week is drawn as three days, which move with any date. */
-    if (view === 'week') {
+    if (view === 'week' || view === 'workweek') {
       await pause(300);
-      await expect(canvas.getByRole('radio', {name: /^week$/i})).toBeChecked();
+      await expect(canvas.getByRole('radio', {name: view === 'week' ? /^week$/i : /^work week$/i})).toBeChecked();
     }
     let expected = 0;
     for (const [date, offset] of steps) {
@@ -1228,6 +1228,7 @@ const movesStory = (view: 'day' | 'days' | 'week' | 'month' | 'year' | 'list', s
 
 /** A date that stays in the drawn week, month or year moves nothing; leaving it slides. */
 export const WeekSlidesOnlyToAnotherWeek: Story = movesStory('week', [['2026-11-13', 0], ['2026-11-19', 24], ['2026-11-13', -24], ['2026-11-12', 0]]);
+export const WorkWeekSlidesOnlyToAnotherWeek: Story = movesStory('workweek', [['2026-11-13', 0], ['2026-11-19', 24], ['2026-11-13', -24], ['2026-11-12', 0]]);
 export const MonthSlidesOnlyToAnotherMonth: Story = movesStory('month', [['2026-11-19', 0], ['2026-12-03', 24], ['2026-12-10', 0], ['2026-11-12', -24]]);
 export const YearSlidesOnlyToAnotherYear: Story = movesStory('year', [['2026-12-03', 0], ['2027-01-04', 24], ['2026-11-12', -24]]);
 /* These draw from the date itself, so every move shows. */
