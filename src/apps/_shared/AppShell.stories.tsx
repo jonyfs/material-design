@@ -1200,8 +1200,8 @@ const fabSections: AppSection[] = [
 /** An app with outer controls. It takes a section at once, and each route reported to it in a commit of its own, 50ms
  * after the one before is on screen: separate timers fire together on a busy machine, and React then draws only the last.
  * A section root comes with its section. `clears` shows the root of a new section until its route follows; `refuse`
- * takes nothing the shell reports. */
-function LaggingShell({start = null, refuse = false, clears = false, outer}: {start?: Route | null; refuse?: boolean; clears?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
+ * takes nothing the shell reports, and `deaf` none of its details. */
+function LaggingShell({start = null, refuse = false, clears = false, deaf = false, outer}: {start?: Route | null; refuse?: boolean; clears?: boolean; deaf?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
   const [section, setSection] = React.useState('inbox');
   const [route, setRoute] = React.useState<Route | null>(start);
   const [queue, setQueue] = React.useState<(Route | null)[]>([]);
@@ -1220,7 +1220,7 @@ function LaggingShell({start = null, refuse = false, clears = false, outer}: {st
         <AppShell name="Mail" width={768} sections={fabSections} screens={{mail: HandleMail}} section={section} route={route}
           onSectionChange={(id) => { if (refuse) return; moved.current = true; setSection(id); if (clears) setRoute(null); }}
           onRouteChange={(r) => {
-            if (refuse) return;
+            if (refuse || (deaf && r)) return;
             const together = moved.current && !r;
             moved.current = false;
             if (together) setRoute(r); else setQueue((q) => [...q, r]);
@@ -1352,6 +1352,73 @@ export const ControlledNullBeforeDetailTakesFocus: Story = {
     await userEvent.click(show);
     await waitFor(() => expect(canvas.getByText('Mail 3 screen')).toBeVisible());
     await waitFor(() => expect(show).not.toHaveFocus());
+  },
+};
+
+/**
+ * A section shown at its root and then left ends the move: the app going back there later is its own, so it takes no
+ * focus and brings back none of the stack asked for.
+ */
+export const ControlledRootThenLeftForgetsMove: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <LaggingShell clears deaf outer={({section, route}) => ({
+      'Link to sent mail 3': () => { section('sent'); route(mail(3)); },
+      'Link to mail 4': () => route(mail(4)),
+      'Link to inbox mail': () => { section('inbox'); route(mail(1)); },
+      'Link to sent mail 4': () => { section('sent'); route(mail(4)); },
+    })} />
+  ),
+  play: async ({canvas}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await canvas.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(canvas.getByText(text)).toBeVisible());
+    await press('Link to sent mail 3');
+    await shows('Mail 3 screen');
+    await press('Link to mail 4');
+    await shows('Mail 4 screen');
+    await press('Link to inbox mail');
+    await shows('Mail 1 screen');
+    await press('Sent');
+    await shows('Sent screen');
+    await press('Link to inbox mail');
+    await shows('Mail 1 screen');
+    await press('Link to sent mail 4');
+    await shows('Mail 4 screen');
+    await expect(canvas.getByRole('button', {name: 'Link to sent mail 4'})).toHaveFocus();
+    await press('Back');
+    await shows('Sent screen');
+  },
+};
+
+/** The same when the app sets the section first and the detail after: a move left behind takes no focus. */
+export const ControlledRootThenLeftKeepsOutsideFocus: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <LaggingShell clears deaf outer={({section, route}) => ({
+      'Link to sent mail 4': () => { section('sent'); route(mail(4)); },
+      'Link to inbox mail': () => { section('inbox'); route(mail(1)); },
+      'Link to sent': () => { section('sent'); route(null); },
+      'Link to mail 4': () => route(mail(4)),
+    })} />
+  ),
+  play: async ({canvas}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await canvas.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(canvas.getByText(text)).toBeVisible());
+    await press('Link to sent mail 4');
+    await shows('Mail 4 screen');
+    await press('Link to inbox mail');
+    await shows('Mail 1 screen');
+    await press('Sent');
+    await shows('Sent screen');
+    await press('Link to inbox mail');
+    await shows('Mail 1 screen');
+    await press('Link to sent');
+    await shows('Sent screen');
+    await press('Link to mail 4');
+    await shows('Mail 4 screen');
+    await expect(canvas.getByRole('button', {name: 'Link to mail 4'})).toHaveFocus();
   },
 };
 

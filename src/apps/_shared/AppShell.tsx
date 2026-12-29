@@ -278,7 +278,7 @@ export function AppShell({
   const rootRef = React.useRef<React.ComponentRef<typeof View>>(null);
   // The stack the last move in the shell asked for, until the app answers. `shown` is what was rendered when it asked, and
   // `routes` the app's `route` then, followed by every route asked for from it.
-  const askedStack = React.useRef<{section: string; stack: Route[]; shown: NavState; routes: (Route | null)[]} | null>(null);
+  const askedStack = React.useRef<{section: string; stack: Route[]; shown: NavState; routes: (Route | null)[]; early?: boolean} | null>(null);
   const detailRef = React.useRef<unknown>(null);
   const sectionRef = React.useRef<unknown>(null);
   const barRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -342,9 +342,12 @@ export function AppShell({
     const taken = state.section === last.section && samePlaceInStack(last.stack, state.stacks[last.section]!);
     const third = state.section !== last.shown.section && state.section !== last.section;
     const top = (r: Route | null) => (r ? [r] : []);
-    const rootFirst = routeProp === null && state.section === last.section && last.section !== last.shown.section;
+    const rootFirst = known(routeProp) === null && state.section === last.section && last.section !== last.shown.section;
+    // A section shown at its root and left again is done with: the app going back there later is its own move.
+    const left = !!last.early && state.section !== last.section;
+    if (rootFirst) last.early = true;
     const another = routeProp !== undefined && !rootFirst && !last.routes.some((r) => samePlaceInStack(top(r), top(routeProp)));
-    if (taken || third || another) askedStack.current = null;
+    if (taken || third || left || another) askedStack.current = null;
   });
 
   // The layout changed under an open detail: what stood for the detail (the pane's title, or the pushed screen) may have

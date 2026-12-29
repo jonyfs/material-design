@@ -19,7 +19,7 @@ export interface NavState {
   section: string;
   stacks: Record<string, Route[]>;
   /** The stack the shell's last move asked a controlling app for. */
-  pending?: {section: string; stack: Route[]} | undefined;
+  pending?: {section: string; stack: Route[]; early?: boolean} | undefined;
 }
 export type NavAction =
   | {type: 'select'; section: string}
