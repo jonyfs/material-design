@@ -11,4 +11,6 @@ The thumbs stop at each other (minus `minGap`) instead of swapping, so a drag ne
 
 Always pass `format` for money or time — the readout is the only place the exact range is spelled out.
 
+While a thumb is pressed or keyboard-focused, a label above it shows its value (through `format`), and a press tints the thumb. One label shows at a time; the pressed thumb's wins.
+
 The track stops short of each thumb (6dp past its edge), so a thumb's keyboard focus ring does not cross it.
