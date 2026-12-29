@@ -305,6 +305,59 @@ export const RefillsAtMaximum: Story = {
   },
 };
 
+/** Records every text the status region takes from now on. */
+function heard(region: Element) {
+  const texts: string[] = [];
+  const seen = new MutationObserver(() => texts.push(region.textContent ?? ''));
+  seen.observe(region, {childList: true, characterData: true, subtree: true});
+  return async () => {
+    await new Promise((r) => setTimeout(r, 100));
+    seen.disconnect();
+    return texts.filter(Boolean);
+  };
+}
+
+/** Showing the full list again is not a new choice, so the limit it brings back is not announced. */
+export const RefilteredAtMaximum: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut', 'color']},
+  render: (args) => <Filtered {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const stop = heard(status(canvasElement)!);
+    await userEvent.click(canvas.getByRole('button', {name: 'Filter'}));
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Show all'}));
+    await expect(await stop()).toEqual([]);
+  },
+};
+
+function LoadsInPages(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState<typeof services>([]);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services.slice(0, 1))}>First page</Button>
+      <Button onPress={() => setList(services)}>Rest</Button>
+      <ServiceSelect {...args} services={list} />
+    </View>
+  );
+}
+
+/** A full selection whose services arrive in pages reaches the limit without a choice, so nothing is announced. */
+export const LoadsInPagesAtMaximum: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut', 'color']},
+  render: (args) => <LoadsInPages {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const stop = heard(status(canvasElement)!);
+    await userEvent.click(canvas.getByRole('button', {name: 'First page'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Rest'}));
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAttribute('aria-disabled', 'true');
+    await expect(await stop()).toEqual([]);
+  },
+};
+
 function SelectionThenServices(args: React.ComponentProps<typeof ServiceSelect>) {
   const [list, setList] = React.useState<typeof services>([]);
   const [sel, setSel] = React.useState<string[]>([]);

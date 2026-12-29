@@ -77,21 +77,25 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const atMax = multiple && max != null && picked.length >= max;
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
-  /* Spoken when the limit is reached. Not spoken when the list opens already there: with no rows yet, or in the render
-     that first brings them. With no rows the message stays only while `selected` is still long enough, so emptying and
+  /* Spoken when a change of `selected` or `max` reaches the limit, not when `services` alone does (filtering, loading in
+     pages), nor in the render that first brings the rows, which is how the list opens. With no rows the message stays only while `selected` is still long enough, so emptying and
      refilling says nothing new. The sentence is built each render, so it follows `max` and `labels` while it shows. */
   const hasRows = services.length > 0;
   const listed = React.useRef(hasRows);
   const wasAtMax = React.useRef(atMax);
+  const choice = JSON.stringify([max, selected]);
+  const lastChoice = React.useRef(choice);
   const [reached, setReached] = React.useState(false);
   React.useEffect(() => {
+    const chose = choice !== lastChoice.current;
+    lastChoice.current = choice;
     if (!hasRows) return;
     const opening = !listed.current;
     listed.current = true;
     if (atMax === wasAtMax.current) return;
     wasAtMax.current = atMax;
-    setReached(atMax && !opening);
-  }, [atMax, hasRows]);
+    setReached(atMax && chose && !opening);
+  }, [atMax, hasRows, choice]);
   const stillFull = hasRows ? atMax : multiple && max != null && selected.length >= max;
   const said = reached && stillFull && max != null ? L.maxReached(max) : '';
   useAnnounce(said);
