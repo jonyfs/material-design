@@ -14,7 +14,7 @@ import {money, timeOf, weekdayOf, dateOf, dayOf, personName} from '../../../feat
 import {useSuite, useGap} from '../../../features/suite/suite';
 import {useIdentity} from '../../../tenants/theme';
 import {LeaderRow} from '../../../../../components/collections/LeaderRow';
-import {Hero, Block, Num, BarberAvatar, Tonal, ActionRow, Tap, initials} from '../../../features/ui/ui';
+import {Hero, Block, Num, BarberAvatar, Tonal, ActionRow, Tap, WordGap, initials} from '../../../features/ui/ui';
 import type {ClientState} from '../state';
 import {useVisits} from '../visits/visitList';
 
@@ -130,7 +130,9 @@ function ServiceMenu() {
           {services.map((x) => (
             <RowLink key={x.id} label={`${x.name}, ${x.durationMin} min, ${money(x.priceCents, s.currency)}`} onPress={go} style={{justifyContent: 'space-between', gap: 12}}>
               <Text style={[typescale.bodyMedium, {color: colors.onSurface, flex: 1}]}>{x.name}</Text>
+              <WordGap />
               <Num style={[typescale.bodyMedium, {color: colors.onSurfaceVariant}]}>{`${x.durationMin} min`}</Num>
+              <WordGap />
               <Num style={[typescale.titleSmall, {color: colors.onSurface, minWidth: 64, textAlign: 'right'}]}>{money(x.priceCents, s.currency)}</Num>
             </RowLink>
           ))}
@@ -143,9 +145,11 @@ function ServiceMenu() {
       <Block title={id.hero === 'collage' ? 'What we do' : 'Menu'}>
         <Grid minItem={150}>
           {services.map((x, i) => (
+            /* The name ends in a space so the tile's drawn words stay apart (WCAG 2.5.3). A `WordGap` would sit at the
+               top of this column, apart from the two lines, and can scroll out of view before they do. */
             <Card key={x.id} variant="filled" onPress={go} accessibilityLabel={`${x.name}, ${money(x.priceCents, s.currency)}, ${x.durationMin} min`} style={{padding: 16, gap: 8, minHeight: 132, justifyContent: 'space-between', backgroundColor: [colors.secondaryContainer, colors.tertiaryContainer, colors.primaryContainer][i % 3]}}>
               <Deco><MaterialShape name={id.shapes[i % id.shapes.length]} size={44} color={[colors.secondary, colors.tertiary, colors.primary][i % 3]} /></Deco>
-              <Text style={[typescale.titleMedium, {color: [colors.onSecondaryContainer, colors.onTertiaryContainer, colors.onPrimaryContainer][i % 3]}]}>{x.name}</Text>
+              <Text style={[typescale.titleMedium, {color: [colors.onSecondaryContainer, colors.onTertiaryContainer, colors.onPrimaryContainer][i % 3]}]}>{`${x.name} `}</Text>
               <Num style={[typescale.bodyMedium, {color: [colors.onSecondaryContainer, colors.onTertiaryContainer, colors.onPrimaryContainer][i % 3]}]}>{`${money(x.priceCents, s.currency)} - ${x.durationMin} min`}</Num>
             </Card>
           ))}
