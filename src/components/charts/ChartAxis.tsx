@@ -77,14 +77,15 @@ export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Inf
   /* Centred under its mark, then clamped inside the container so the first and last labels are never cut by the
      edge. Clamping instead of right-aligning keeps the last label from sliding under its neighbour. A changed
      `labelSmall` is wide enough to do that anyway, so its boxes are only as wide as the text and checked, and one
-     that collides is left out. Capitals alone do not cost a label: a collision there cuts the labels to their slots. */
+     that collides is left out. Capitals alone do not cost a label: a collision there cuts the labels to their slots,
+     kept apart. */
   const fitted: {i: number; left: number; width: number}[] | null = typeof face === 'object'
     ? T.fitLabels(keep.map((i: number) => ({i, center: xAt(i), width: labelTextWidth(labels[i] ?? '', face) + 2})), Number.isFinite(containerWidth) ? containerWidth : Number.MAX_SAFE_INTEGER)
     : null;
   const family = textFace(theme as {typeface?: Record<string, string>}).fontFamily;
-  const boxes = fitted && !(fitted.length < keep.length && capitalsOnly(face, family))
-    ? fitted
-    : keep.map((i: number) => ({i, left: Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2)), width: slot}));
+  const slots = () => keep.map((i: number) => ({i, left: Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2)), width: slot}));
+  const cut = !!fitted && fitted.length < keep.length && capitalsOnly(face, family);
+  const boxes = cut ? T.keepApart(slots()) : fitted ?? slots();
   return (
     <View pointerEvents="none" style={{height: line, marginTop: 6}}>
       {boxes.map(({i, left, width}) => (

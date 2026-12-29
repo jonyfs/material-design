@@ -3,6 +3,7 @@ import {expect, waitFor} from 'storybook/test';
 import {expectEmptyNested} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BarChart} from './BarChart';
+import {LineChart} from './LineChart';
 import {ThemeProvider} from '../../theme/ThemeProvider';
 import {quarterSeries, quarters, longLabels, manyPointsSeries, manyLabels} from './sampleData';
 
@@ -66,4 +67,13 @@ export const UppercaseLabelsCollide: Story = {
       await expect(north!.right).toBeLessThanOrEqual(south!.left + 0.5);
     });
   },
+};
+
+/** On a line chart the first and last slots reach almost across the plot: the cut labels still keep apart. */
+export const UppercaseLabelsCollideOnLine: Story = {
+  tags: ['!autodocs'],
+  args: UppercaseLabelsCollide.args!,
+  decorators: UppercaseLabelsCollide.decorators!,
+  render: ({labels}) => <LineChart labels={labels!} series={[{label: 'Revenue', data: [42, 61]}]} />,
+  play: UppercaseLabelsCollide.play!,
 };
