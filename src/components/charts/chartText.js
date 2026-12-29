@@ -231,6 +231,27 @@ export function fitLabels(items, total) {
   return out;
 }
 
+/**
+ * Boxes in axis order, 4px apart where two overlapped: each pair splits the room between them at its middle. The
+ * slots of a line chart's first and last labels, clamped inside the container, can reach most of the way across it.
+ * @param {{i: number, left: number, width: number}[]} boxes
+ * @returns {{i: number, left: number, width: number}[]}
+ */
+export function keepApart(boxes) {
+  const out = boxes.map((b) => ({...b}));
+  for (let k = 1; k < out.length; k++) {
+    const a = out[k - 1], b = out[k];
+    const end = a.left + a.width;
+    if (end <= b.left) continue;
+    const middle = (end + b.left) / 2;
+    const right = b.left + b.width;
+    a.width = Math.max(0, middle - 2 - a.left);
+    b.left = middle + 2;
+    b.width = Math.max(0, right - b.left);
+  }
+  return out;
+}
+
 /** Cuts a label to `max` characters with an ellipsis. */
 export function truncateLabel(text, max) {
   const s = String(text);
@@ -373,4 +394,4 @@ export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} 
   return parts.join(' ');
 }
 
-export default {toFont, labelRoom, fitLabels, comboAriaLabel, parseColor, comboLegendSeries, legendSlices, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};
+export default {toFont, labelRoom, fitLabels, keepApart, comboAriaLabel, parseColor, comboLegendSeries, legendSlices, formatTick, formatTicks, labelWidth, tickLabelWidth, thinLabels, truncateLabel, placeLabels, dodgeLabels, blend, contrastRatio, readableOn};

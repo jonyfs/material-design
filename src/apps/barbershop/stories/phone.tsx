@@ -1,5 +1,8 @@
 /* Phone story objects of the Barber Suite (story IDs stay under the title Apps/Barber Suite in BarberSuite.stories.tsx). */
 import {expect, userEvent, waitFor, within} from 'storybook/test';
+import {Animated, Easing} from '../../../rn';
+import {easing, type EasingName} from '../../../theme/easing.js';
+import {identityOf} from '../tenants/identity';
 import type {Args} from './support';
 import {SLOW, ready, skin, ownerArgs, bookToReview, barberReady, barberArgs, barberTabArgs, screenReady, expectVisible, frontArgs, frontSmoke} from './support';
 import type {StoryObj} from '@storybook/react-native-web-vite';
@@ -52,17 +55,45 @@ export const PersonaSwitch: Story = {
   },
 };
 
+/** Records the configs given to `Animated.timing`. */
+function recordTimings() {
+  const animated = Animated as any;
+  const original = animated.timing;
+  const configs: any[] = [];
+  animated.timing = (value: unknown, config: any) => { configs.push(config); return original(value, config); };
+  return {configs, restore: () => { animated.timing = original; }};
+}
+const expectCurve = async (config: {easing?: (t: number) => number}, name: EasingName) => {
+  await expect(config.easing, `timed with no easing, expected ${name}`).toBeDefined();
+  const curve = easing(name, Easing);
+  for (const t of [0.2, 0.5, 0.8]) await expect(config.easing!(t)).toBeCloseTo(curve(t), 5);
+};
+
 /** Tenant switch: colour variable and corner radius really change, the curtain lifts, the new shop is on screen. */
 export const TenantSwitch: Story = {
   args: {device: 'phone'},
+  globals: {motion: 'full'},
   play: async ({canvasElement}) => {
     const c = await ready(canvasElement);
     const before = skin(canvasElement);
     await expect(before.tenant).toBe('old-mill');
     await userEvent.click(await c.findByRole('button', {name: /Switch shop or view/}));
     await userEvent.click(await c.findByRole('radio', {name: /Neon Fade Studio/}));
-    await userEvent.click(await c.findByRole('button', {name: /Open Neon Fade Studio/}));
-    await waitFor(() => expect(skin(canvasElement).tenant).toBe('neon-fade'), {timeout: 15000});
+    const probe = recordTimings();
+    try {
+      await userEvent.click(await c.findByRole('button', {name: /Open Neon Fade Studio/}));
+      await waitFor(() => expect(skin(canvasElement).tenant).toBe('neon-fade'), {timeout: 15000});
+      /* The curtain lifts after it has covered the screen: it leaves, so it accelerates. */
+      const curtainFade = Math.round(identityOf('neon-fade').motion.curtainMs * 0.45);
+      const lift = await waitFor(() => {
+        const found = probe.configs.find((t) => t.duration === curtainFade && t.toValue === 0);
+        expect(found).toBeDefined();
+        return found;
+      });
+      await expectCurve(lift, 'standardAccelerate');
+    } finally {
+      probe.restore();
+    }
     await c.findByRole('button', {name: /Switch shop or view/}, SLOW);
     const after = skin(canvasElement);
     await expect(after.primary).not.toBe(before.primary);
@@ -175,7 +206,25 @@ export const AcceptOfferThenBook: Story = {
 
 /** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
 export const LiveChair: Story = {
-  args: {device: 'phone', clock: 'live', tenant: 'neon-fade'}};
+  args: {device: 'phone', clock: 'live', tenant: 'neon-fade'},
+  globals: {motion: 'full'},
+  play: async ({canvasElement}) => {
+    const probe = recordTimings();
+    try {
+      const c = await ready(canvasElement);
+      await userEvent.click(await c.findByRole('button', {name: /Visit details/}));
+      await c.findByText('In the chair now', undefined, SLOW);
+      const breaths = await waitFor(() => {
+        const found = probe.configs.filter((t) => t.duration === 1400);
+        expect(found.length).toBeGreaterThanOrEqual(2);
+        return found.slice(0, 2);
+      });
+      for (const breath of breaths) await expectCurve(breath, 'standard');
+    } finally {
+      probe.restore();
+    }
+  },
+};
 
 /** An offer for a time that another client takes before the answer: accepting must not book it, and the sheet says so. */
 export const OfferTakenBeforeAccept: Story = {

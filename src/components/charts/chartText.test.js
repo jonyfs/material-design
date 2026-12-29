@@ -1,7 +1,7 @@
 // Chart text helpers: tick formatting, label thinning and truncation (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatTick, formatTicks, legendSlices, labelWidth, dodgeLabels, thinLabels, fitLabels, labelRoom, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
+import {formatTick, formatTicks, legendSlices, labelWidth, dodgeLabels, thinLabels, fitLabels, keepApart, labelRoom, truncateLabel, tickLabelWidth, placeLabels, blend, contrastRatio, readableOn} from './chartText.js';
 
 test('formatTick keeps small numbers plain and compacts large ones', () => {
   assert.equal(formatTick(0), '0');
@@ -314,4 +314,10 @@ test('an uppercase label is measured in capitals', () => {
   /* Capitals can also be more characters than what was passed in. */
   assert.equal(labelRoom('straße', 6.4, font), labelRoom('STRASSE', 6.4));
   assert.equal(labelWidth('revenue', {textTransform: 'none'}), labelWidth('revenue'));
+});
+
+test('keepApart splits the room two overlapping boxes share, and leaves the others alone', () => {
+  assert.deepStrictEqual(keepApart([{i: 0, left: 60, width: 116}, {i: 1, left: 100, width: 116}]), [{i: 0, left: 60, width: 76}, {i: 1, left: 140, width: 76}]);
+  const apart = [{i: 0, left: 0, width: 40}, {i: 1, left: 50, width: 40}];
+  assert.deepStrictEqual(keepApart(apart), apart);
 });
