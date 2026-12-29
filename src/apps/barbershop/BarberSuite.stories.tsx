@@ -143,6 +143,34 @@ export const FrontDeskNarrowTabs: Story = {
   },
 };
 
+/** 320dp wide: the shop's shelf is the only place on this screen that names its products, so each name shows in full. */
+export const ShelfNamesNarrow: Story = {
+  args: {device: 'phone', tenant: 'beard-blade-lab'},
+  render: FrontDeskNarrow.render,
+  globals: {motion: 'full'},
+  play: async ({canvasElement}) => {
+    const shelf = await within(canvasElement).findByRole('list', {name: 'Products on the shelf'}, {timeout: 15000});
+    await document.fonts.ready;
+    /* The first frame has no measured width and draws fixed tiles whatever the layout, so let it settle. */
+    await new Promise((done) => setTimeout(done, 300));
+    const tiles = within(shelf).getAllByRole('listitem');
+    await expect(tiles).toHaveLength(8);
+    for (const tile of tiles) {
+      tile.scrollIntoView({block: 'center', inline: 'start'});
+      await waitFor(() => {
+        const name = tile.querySelector<HTMLElement>('[dir="auto"]')!;
+        const box = name.getBoundingClientRect();
+        const strip = shelf.getBoundingClientRect();
+        expect(name.scrollWidth, `${name.textContent}: cut`).toBeLessThanOrEqual(name.clientWidth);
+        expect(getComputedStyle(name.parentElement!).opacity, `${name.textContent}: hidden`).toBe('1');
+        expect(box.left, `${name.textContent}: left`).toBeGreaterThanOrEqual(strip.left - 0.5);
+        expect(box.right, `${name.textContent}: right`).toBeLessThanOrEqual(strip.right + 0.5);
+      });
+    }
+    await expect(within(shelf).getByText('Strong pomade')).toBeInTheDocument();
+  },
+};
+
 export const FrontDeskTablet: Story = tablet.FrontDeskTablet;
 
 export const FrontDeskDesktop: Story = desktop.FrontDeskDesktop;

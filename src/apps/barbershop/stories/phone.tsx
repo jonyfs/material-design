@@ -203,6 +203,8 @@ export const AcceptOfferThenBook: Story = {
     await c.findByText(/^Booked .* with /);
     await userEvent.click(await c.findByRole('button', {name: 'Book'}));
     await expect(await c.findByText('Pick your services')).toBeInTheDocument();
+    /* The service picked before the waitlist is still selected. */
+    await expect((await c.findAllByRole('checkbox'))[0]).toBeChecked();
     await expect(c.queryByText('That time was just taken')).toBeNull();
     await expect(c.queryByText(/in line/)).toBeNull();
     await expect(c.queryByRole('button', {name: 'Join the waitlist'})).toBeNull();

@@ -120,7 +120,8 @@ function ServiceMenu() {
     const items = s.ds.products.filter((p) => !p.internalUse);
     return (
       <Block title="On the shelf">
-        <Carousel variant="multi-browse" label="Products on the shelf" items={items.slice(0, 8).map((p, i) => ({
+        {/* Fixed widths: this screen names the products nowhere else, so no tile may clip or hide its name. */}
+        <Carousel variant="multi-browse" layout="fixed" label="Products on the shelf" items={items.slice(0, 8).map((p, i) => ({
           key: String(p.id), label: String(p.name), supporting: money(Number(p.priceCents), s.currency),
           media: <View style={{flex: 1, backgroundColor: i % 2 ? colors.tertiaryContainer : colors.secondaryContainer, alignItems: 'center', justifyContent: 'center'}}><MaterialShape name={id.shapes[i % id.shapes.length]} size={96} color={i % 2 ? colors.tertiary : colors.secondary} /></View>,
         }))} />
