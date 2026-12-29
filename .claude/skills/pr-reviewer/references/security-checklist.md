@@ -61,7 +61,8 @@ edition.
 
 A security finding may carry `owasp:` (the category id, such as `A01:2025`, `API3:2023`,
 `LLM01:2025`, `ASI02:2026`) and `cwe:` (such as `CWE-639`). Both are optional and free text to
-`lint-report`; they help a reader find the reference. A suggested fix may link the matching
+`lint-report`; they help a reader find the reference, and `close-feedback.py issue` refuses to file a finding that
+carries either, since an issue is public. A suggested fix may link the matching
 [OWASP Cheat Sheet](https://cheatsheetseries.owasp.org/).
 
 ## CI, Workflow and Agent Configuration
@@ -70,7 +71,7 @@ A change to `.github/workflows/**`, a script a workflow runs (`.github/scripts/*
 `.github/actions/**`, an `action.yml`, CODEOWNERS, a Dockerfile, the agent configuration
 (`.mcp.json`, the skill folder of any harness such as `.agents/skills/**` or `.roo/skills/**`, and
 `.claude/**`, `.cursor/**` and the other agent directories at any depth) or an agent instruction file (`AGENTS.md`,
-`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.github/instructions/**`, `.codex/**`,
+`CLAUDE.md`, `GEMINI.md`, `REVIEW.md` at the root, `.github/copilot-instructions.md`, `.github/instructions/**`, `.codex/**`,
 `.opencode/**`, `.cursor/**`) changes what runs with the repository's tokens, or what an agent obeys. `scripts/path-floor.sh` makes security mandatory at
 `max` for these paths. Check each one:
 

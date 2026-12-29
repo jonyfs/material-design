@@ -63,7 +63,12 @@
 #     fix [pr]             review:fixing, and review:needs-human withdrawn. Refused first when the
 #                          pull request is from a fork or any author is not a collaborator with
 #                          write access (FIXER_TRUSTED_LOGINS names bots allowed without a lookup;
-#                          `app/<name>` and `<name>[bot]` are one bot, either form matches both)
+#                          `app/<name>` and `<name>[bot]` are one bot, either form matches both).
+#                          `fix [pr] --check` runs the same refusals and moves no label: the fixer
+#                          runs it before any code of the pull request at a PASSED head
+#     unfix [pr]           review:fixing back to review:passed, for a correction that pushed nothing:
+#                          only while the trusted verdict at the head is PASSED. Any other label is
+#                          left alone (exit 0)
 #     halt [pr] [--reason R]
 #                          review:needs-human added to a review:blocked pull request: the loop
 #                          paused or stopped and a person has to decide. With --reason, also posts
@@ -136,7 +141,7 @@
 #     screen --diff <base> <head>
 #                          the same over the added lines of `git diff <base>...<head>` (the loop
 #                          runs it on the pull request before dispatching the reviewer)
-#     ensure-labels        creates or updates the six review:* labels in the current repository
+#     ensure-labels        creates or updates the seven review:* labels in the current repository
 #                          (gh resolves the repository from the working directory or GH_REPO)
 #     watch [pr]           read-only, whether a PASSED head is still worth watching (harness-loop.md,
 #                          step 7). Prints W_STATE (watching | not-passed | stop-closed | stop-age |
@@ -1371,7 +1376,15 @@ PY
 # So the corrector says so out loud, and `review:fixing` is what says it. This function does not
 # review, does not correct and does not judge: it moves a label and removes a claim.
 cmd_fix() {
-  local json; json="$(pr_json "${1:-}")"; [ -n "$json" ] || die "review-cycle: no pull request to fix on"
+  local json number="" check=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --check) check=1; shift ;;
+      -*) die "review-cycle: usage: review-cycle.sh fix [pr] [--check]" ;;
+      *) number="$1"; shift ;;
+    esac
+  done
+  json="$(pr_json "$number")"; [ -n "$json" ] || die "review-cycle: no pull request to fix on"
   parse "$json"
   # **Mirrors the check `cmd_stale` already makes before writing anything** (`[ "$STATE" = "OPEN" ]
   # || return 0`), and for the same reason `cmd_publish` refuses a non-OPEN state outright: a pull
@@ -1383,10 +1396,25 @@ cmd_fix() {
   [ "$STATE" = "OPEN" ] || die "review-cycle: #$NUMBER is $STATE — there is no cycle to claim on a pull request that already merged or closed"
   # Before any label moves: a refused correction leaves the pull request exactly as it was.
   fix_guard "$NUMBER" "$json" || die "review-cycle: #$NUMBER was not claimed for correction"
+  [ -z "$check" ] || { echo "#$NUMBER: the fixer may work on it; no label moved"; return 0; }
   gh pr edit "$NUMBER" --add-label review:fixing ${HALTED:+--remove-label review:needs-human} \
       $(remove_states_except review:fixing) >/dev/null \
     || die "review-cycle: could not move the label on #$NUMBER; labels may be missing: run review-cycle.sh ensure-labels"
   echo "#$NUMBER → review:fixing (head ${HEAD:0:12})${HALTED:+, review:needs-human withdrawn}"
+}
+
+# A correction that ends without a push leaves the head the PASSED verdict covers, under a label that
+# says a correction is in flight. `stale` does not see it, since the head did not move.
+cmd_unfix() {
+  local json why; json="$(pr_json "${1:-}")"; [ -n "$json" ] || die "review-cycle: no pull request to read"
+  parse "$json"
+  [ "$STATE" = "OPEN" ] || die "review-cycle: #$NUMBER is $STATE"
+  [ "$LABEL" = review:fixing ] || { echo "#$NUMBER: not under review:fixing; nothing to undo"; return 0; }
+  why="$(cmd_budget "$NUMBER" 2>/dev/null | sed -n 's/^B_WHY=//p')"
+  [ "$why" = "'verdict at the head is PASSED'" ] || die "review-cycle: #$NUMBER has no trusted PASSED verdict at the head; review:fixing stays"
+  gh pr edit "$NUMBER" --remove-label review:fixing --add-label review:passed >/dev/null \
+    || die "review-cycle: could not move the label on #$NUMBER"
+  echo "#$NUMBER → review:passed (head ${HEAD:0:12}, nothing was pushed)"
 }
 
 # A push over a reviewed head does not make the review wrong; it makes it about another commit.
@@ -2055,7 +2083,8 @@ PY
 # Prints one JSON object: `entries` (each finding's id and its file, line, severity, status,
 # scenario and repro fields, from the `findings:` list (a field the entry does not write is absent), plus the free-text fields claim, dimension,
 # failure_scenario, scenario_text (the `scenario:` value decoded like the others, beside the
-# quote-stripped `scenario`), suggested_fix, owner_proposed and refusal that `export-sarif` reads; a
+# quote-stripped `scenario`), suggested_fix, owner_proposed and refusal that `export-sarif` reads,
+# and owasp and cwe (close-feedback.py refuses to file a finding that has either); a
 # double-quoted free-text value is decoded as a JSON string), `counts` ({critical, warning, note} or
 # null when the block has no `counts:` line), `mandatory_units` (a list of {unit, effort, status}, or
 # null when the field is absent), `mandatory_problems` (what is wrong with that field, empty when it
@@ -2144,7 +2173,7 @@ for ln in body:
                 # decoded text is a separate key, for export-sarif.
                 e["scenario_text"] = text(kv.group(2))
             continue
-        tx = re.match(r"\s{2,}(claim|dimension|failure_scenario|suggested_fix|owner_proposed|refusal):\s*(.*?)\s*$", ln)
+        tx = re.match(r"\s{2,}(claim|dimension|owasp|cwe|failure_scenario|suggested_fix|owner_proposed|refusal):\s*(.*?)\s*$", ln)
         if tx and e is not None:
             e[tx.group(1)] = text(tx.group(2))
     elif section == "mandatory_units":
@@ -2193,7 +2222,7 @@ cmd_findings_block() {
 # per review dimension (`pr-reviewer/<dimension>`, `general` when an entry names none), since finding
 # ids renumber on every pass. Level: CRITICAL error, WARNING warning, NOTE note. By default only the
 # entries the `counts:` line counts are results (no status, `open`, `refused-rejected`); with
-# `--include-closed` the `verified`, `refused-accepted` and `not-applicable` entries are results too,
+# `--include-closed` the `verified`, `refused-accepted`, `not-applicable` and `pre-existing` entries are results too,
 # each with an external, accepted suppression naming its status. message.text is the claim; the
 # location is the file (repo-relative, percent-encoded, under %SRCROOT%) and the line (a range gives
 # endLine; an entry with no line gets startLine 1 and `line_unknown: true`, because GitHub requires a
@@ -2287,7 +2316,7 @@ MAX_RESULTS = 25000           # results per run
 MAX_RULES = 25000             # rules per run
 LEVEL = {"CRITICAL": "error", "WARNING": "warning", "NOTE": "note"}
 COUNTED = ("open", "refused-rejected")
-CLOSED = ("verified", "refused-accepted", "not-applicable")
+CLOSED = ("verified", "refused-accepted", "not-applicable", "pre-existing")
 
 def bad(msg):
     print("review-cycle: export-sarif: " + msg, file=sys.stderr)
@@ -2452,6 +2481,17 @@ PY
 # `Declined to judge:` line, and the block's `mandatory_units` field must list each unit the path
 # floor makes mandatory as run. Nothing here posts or labels.
 #
+# `status: pre-existing` marks a defect the base already has. It may name a file outside the diff and is not
+# counted, so it is refused on a line the change adds or beside one it removes and does not replace, without a
+# `scenario:`, for a path that is not, letter for letter, a file of the head commit (another spelling would miss the
+# diff) or is a symbolic link, and for any `dimension:` not known to be safe in public (this report is). The head commit
+# is read from the local repository: `git fetch` it first, or this is exit 2, as it is with `--files`, which names no
+# head. The lines the change touches are read from git (`--base`/`--head`) or `gh pr diff`, besides `--diff`; when
+# GitHub does not give that diff, `--diff`, `--base` and `--head` in place of the number do without it. A limit: GitHub shows
+# no lines of a file it takes for binary (`-diff` in .gitattributes), so by number a line added there is not refused.
+# A status or a severity outside the vocabulary is refused; the severity is written in capitals.
+# At most five open notes are listed; `Notes omitted: N.` says how many were left out.
+#
 # The floor comes from a structured file list, never from diff text: with a pull request number, the
 # PR's file list from the GitHub API (`path-floor.sh --pr`); with no number, a NUL-separated list
 # (`--files`) or two commits (`--base`/`--head`, git mode). `--diff FILE` alone gives the line anchors
@@ -2519,7 +2559,7 @@ cmd_lint_report() {
     tmp="$(mktemp)"; diff="$tmp"
     # --color=never: with CLICOLOR_FORCE=1 gh colours even a redirected diff, and an escape code
     # before each `diff --git` hides every path from the anchors.
-    gh pr diff --color=never "$pr" >"$diff" 2>/dev/null || { rm -f "$tmp"; echo "review-cycle: could not read the diff of #$pr" >&2; return 2; }
+    gh pr diff --color=never "$pr" >"$diff" 2>/dev/null || { rm -f "$tmp"; echo "review-cycle: could not read the diff of #$pr: GitHub did not give it. Fetch both commits and run again with --diff, --base (the commit of the base branch) and --head in place of the number" >&2; return 2; }
   fi
   [ -s "$diff" ] || { rm -f "$tmp"; echo "review-cycle: the diff is empty or unreadable, so no finding can be checked against it" >&2; return 2; }
   local leaked lrc
@@ -2556,15 +2596,15 @@ cmd_lint_report() {
     echo "  - ${block#review-cycle: }"
     return 1
   fi
-  X_REPORT="$report" X_DIFF="$diff" X_FLOOR="$floor" X_LEVEL="$want_level" X_BLOCK="$block" X_BLOCK_AT="${REVIEW_BLOCK_AT:-critical}" python3 -I - <<'PY'
-import json, os, re, sys
+  X_PR="$pr" X_BASE="$fbase" X_HEAD="$fhead" X_REPORT="$report" X_DIFF="$diff" X_FLOOR="$floor" X_LEVEL="$want_level" X_BLOCK="$block" X_BLOCK_AT="${REVIEW_BLOCK_AT:-critical}" python3 -I - <<'PY'
+import json, os, re, subprocess, sys
 
 report = open(os.environ["X_REPORT"], encoding="utf-8", errors="replace").read()
 # Only \n ends a line, as in git (path-floor.sh splits the same way): splitlines() would also break
 # on \f, \v, a lone \r, \x1c-\x1e, U+0085 and U+2028/2029 inside a changed line, and the piece after
 # it could read as a hunk header that swallows the next files. A trailing \r (CRLF) is dropped.
-diff = [ln[:-1] if ln.endswith("\r") else ln
-        for ln in open(os.environ["X_DIFF"], encoding="utf-8", errors="replace", newline="").read().split("\n")]
+def diff_lines(text):
+    return [ln[:-1] if ln.endswith("\r") else ln for ln in text.split("\n")]
 
 def git_path(name, side):
     """A path from a `--- ` or `+++ ` line as git prints it: one trailing tab (git adds it after a
@@ -2586,40 +2626,60 @@ def git_path(name, side):
         name = out.decode("utf-8", "replace")
     return name[2:] if name.startswith(side) else name
 
-# New-side line ranges per file, and the files the diff deletes (no new side to check).
-ranges, deleted, cur, old = {}, set(), None, None
-rem_old = rem_new = 0
-for ln in diff:
-    if rem_old > 0 or rem_new > 0:
-        # Inside a hunk: a removed line that reads "-- x" shows as "--- x", so only count lines here.
-        if ln.startswith("+"):
-            rem_new -= 1
-        elif ln.startswith("-"):
-            rem_old -= 1
-        elif not ln.startswith("\\"):
-            rem_old -= 1
-            rem_new -= 1
-        continue
-    if ln.startswith("--- "):
-        old = git_path(ln[4:], "a/")
-    elif ln.startswith("+++ "):
-        new = git_path(ln[4:], "b/")
-        if new == "/dev/null":
-            deleted.add(old)
-            cur = None
-        else:
-            cur = new
-            ranges.setdefault(cur, [])
-    elif ln.startswith("@@") and cur is not None:
-        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", ln, re.ASCII)
-        if m:
-            start, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
-            ranges[cur].append((start, start + max(n, 1) - 1))
-    if ln.startswith("@@"):
-        h = re.match(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@", ln, re.ASCII)
-        if h:
-            rem_old = int(h.group(1)) if h.group(1) is not None else 1
-            rem_new = int(h.group(2)) if h.group(2) is not None else 1
+def read_diff(text):
+    """New-side line ranges per file, the files the diff deletes (no new side to check), and `touched`: the new-side
+    lines the change answers for, which are each added line and the lines on both sides of a removal nothing replaced
+    (a guard that was deleted leaves its defect on the next line, which did not change)."""
+    ranges, deleted, cur, old = {}, set(), None, None
+    touched, newno, gone = {}, 0, False
+    rem_old = rem_new = 0
+    for ln in diff_lines(text):
+        if rem_old > 0 or rem_new > 0:
+            # Inside a hunk: a removed line that reads "-- x" shows as "--- x", so only count lines here.
+            if ln.startswith("+"):
+                rem_new -= 1
+                touched.setdefault(cur, set()).add(newno)
+                newno, gone = newno + 1, False
+            elif ln.startswith("-"):
+                rem_old -= 1
+                gone = True
+            elif not ln.startswith("\\"):
+                rem_old -= 1
+                rem_new -= 1
+                if gone:
+                    touched.setdefault(cur, set()).update((newno - 1, newno))
+                newno, gone = newno + 1, False
+            if gone and rem_old <= 0 and rem_new <= 0:
+                touched.setdefault(cur, set()).update((newno - 1, newno))
+                gone = False
+            continue
+        if ln.startswith("--- "):
+            old = git_path(ln[4:], "a/")
+        elif ln.startswith("+++ "):
+            new = git_path(ln[4:], "b/")
+            if new == "/dev/null":
+                deleted.add(old)
+                cur = None
+            else:
+                cur = new
+                ranges.setdefault(cur, [])
+        elif ln.startswith("@@") and cur is not None:
+            m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", ln, re.ASCII)
+            if m:
+                start, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+                ranges[cur].append((start, start + max(n, 1) - 1))
+        if ln.startswith("@@"):
+            h = re.match(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@", ln, re.ASCII)
+            if h:
+                rem_old = int(h.group(1)) if h.group(1) is not None else 1
+                rem_new = int(h.group(2)) if h.group(2) is not None else 1
+                newno, gone = int(re.match(r"@@ -\d+(?:,\d+)? \+(\d+)", ln, re.ASCII).group(1)), False
+                # `+0,0` and `+N,0` name the line before the removal, not the one after it.
+                newno += rem_new == 0
+    return ranges, deleted, touched
+
+
+ranges, deleted, touched = read_diff(open(os.environ["X_DIFF"], encoding="utf-8", errors="replace", newline="").read())
 
 
 blk = json.loads(os.environ["X_BLOCK"])
@@ -2648,15 +2708,119 @@ def principle_name(text):
     return m.group(1) if m else None
 
 
+SEVERITIES = ("CRITICAL", "WARNING", "NOTE")
+STATUSES = ("open", "verified", "refused-accepted", "refused-rejected", "not-applicable", "pre-existing")
+
+
+# The words a `dimension:` may be made of when the entry is public and nobody counts it. A list of what is safe, not
+# of what is not: `authorization`, `secrets` or `data protection` is refused without being named here. The same list and
+# function are in close-feedback.py; tests/close-feedback compares the two copies, and the list with dimensions.md.
+PUBLIC_DIMENSIONS = set("""correctness functionality design architecture complexity readability maintainability style performance
+    testing tests test coverage error errors concurrency api backward backwards compat compatibility docs doc documentation
+    observability integrity migration migrations reliability resilience scalability capacity operability deployability
+    accessibility""".split())
+
+
+def public_dimension(dim):
+    """Whether every word of `dim` is known to be safe in public, and there is one. `data` and `handling` count only in
+    these phrases: alone, or together, they can name a privacy defect."""
+    words = " %s " % " ".join(re.findall(r"[^\W_]+", dim.lower()))
+    words = re.sub(r" data (?=integrity |(?:and )?migrations? )", " ", re.sub(r" (errors?) handling ", r" \1 ", words))
+    words = set(words.split()) - {"and"}
+    return bool(words) and words <= PUBLIC_DIMENSIONS
+
+
+def output_of(*argv):
+    """What the command prints, or None when it fails or does not end."""
+    try:
+        r = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+
+
+def head_tree():
+    """(the files of the head commit as git spells them, its symbolic links, the lines the change touches). Exit 2 when
+    one cannot be read, never an empty list. The lines come from git or GitHub and are added to those of `--diff`, whose
+    text may be coloured, use another prefix or leave a file out, and then shows no added line."""
+    def stop(why):
+        print("review-cycle: a `status: pre-existing` entry is checked against the head commit, and %s. INCONCLUSIVE" % why,
+              file=sys.stderr)
+        sys.exit(2)
+    pr, base, head = os.environ.get("X_PR"), os.environ.get("X_BASE"), os.environ.get("X_HEAD")
+    if pr:
+        head = (output_of("gh", "pr", "view", pr, "--json", "headRefOid", "--jq", ".headRefOid") or "").strip()
+        if not head:
+            stop("GitHub did not give the head of #%s" % pr)
+    elif not head:
+        stop("no head is named: give a pull request number, or --base and --head")
+    tree = output_of("git", "ls-tree", "-r", "-z", "--full-tree", head)
+    if not tree:
+        stop("%s is not in this repository%s" % (head, ": run `git fetch origin refs/pull/%s/head`" % pr if pr else ""))
+    modes = {name: meta[:6] for meta, _, name in (e.partition("\t") for e in tree.split("\0") if e)}
+    # --text: a file .gitattributes calls binary still shows its lines. -M: a renamed file is not all added lines.
+    change = (output_of("gh", "pr", "diff", "--color=never", pr) if pr else
+              output_of("git", "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--text", "-M",
+                        "--src-prefix=a/", "--dst-prefix=b/", "%s...%s" % (base, head), "--"))
+    if change is None:
+        stop("the diff of the change could not be read" + (": GitHub did not give it. Fetch both commits and run again with "
+             "--diff, --base (the commit of the base branch) and --head in place of the number" if pr else ""))
+    return ({n for n, m in modes.items() if m.startswith("100")}, {n for n, m in modes.items() if m == "120000"},
+            read_diff(change)[2])
+
+
+def pre_existing(fid, f, files, links, changed):
+    """A defect the base already has. It is not counted, so what makes it one is checked, not taken on trust."""
+    out = []
+    dim = f.get("dimension") or ""
+    if not dim:
+        out.append("%s: a pre-existing entry needs a `dimension:`, since a security one never goes in this public report" % fid)
+    elif not public_dimension(dim) or "owasp" in f or "cwe" in f:
+        out.append("%s: a security, dependency or privacy defect already on the base goes to a person in the session, never "
+                   "in this public report; when the change made it reachable, it is an ordinary finding. When it is none of "
+                   "these, name a dimension of dimensions.md" % fid)
+    if not f.get("scenario"):
+        out.append("%s: a pre-existing entry needs a `scenario:` that fails on the base commit too" % fid)
+    path, lm = f.get("file"), re.fullmatch(r"(\d+)(?:-(\d+))?", f.get("line") or "", re.ASCII)
+    if not path or not lm:
+        out.append("%s: a pre-existing entry needs a `file:` and a `line:` number or range" % fid)
+        return out
+    if path in deleted:
+        out.append("%s: %s is deleted by this change, so nothing in it is pre-existing" % (fid, path))
+    elif path in links:
+        out.append("%s: `%s` is a symbolic link; name the file it points to" % (fid, path))
+    elif path not in files:
+        out.append("%s: `%s` is not a file of the head commit; write the path as git does, from the root of the repository, "
+                   "and the new name of a renamed file" % (fid, path))
+    lo, hi = int(lm.group(1)), int(lm.group(2) or lm.group(1))
+    if lo > hi:
+        out.append("%s: line range '%s' runs backwards; write the lower line first" % (fid, f["line"]))
+    elif any(lo <= n <= hi for n in touched.get(path, set()) | changed.get(path, set())):
+        out.append("%s: %s:%s is a line this change adds, or stands beside one it removes, so it is not pre-existing; "
+                   "report it as an ordinary finding" % (fid, path, f["line"]))
+    return out
+
+
 problems = []
+head = head_tree() if any(f.get("status") == "pre-existing" for f in entries) else ()
 for f in entries:
     fid = f["id"]
     # `repro:` is optional evidence from repro-sandbox.sh; when written it is one of three words.
     # It is checked before any skip below, so a not-applicable entry cannot carry another value.
     if "repro" in f and f["repro"] not in ("reproduced", "not-reproduced", "skipped"):
         problems.append("%s: repro `%s` is not one of reproduced, not-reproduced, skipped" % (fid, f["repro"]))
+    # A severity outside the vocabulary is not counted either. The case matters: fix-ledger.sh reads the exact words.
+    if f.get("severity") not in SEVERITIES:
+        problems.append("%s: severity `%s` is not one of %s" % (fid, f.get("severity") or "", ", ".join(SEVERITIES)))
     path, line = f.get("file"), f.get("line")
+    # A status outside the vocabulary is not counted by anything, so a typo would hide a blocking finding.
+    if (f.get("status") or "open") not in STATUSES:
+        problems.append("%s: status `%s` is not one of %s" % (fid, f["status"], ", ".join(STATUSES)))
+        continue
     if (f.get("status") or "open") in ("not-applicable",):
+        continue
+    if f.get("status") == "pre-existing":
+        problems += pre_existing(fid, f, *head)
         continue
     if (os.environ.get("X_BLOCK_AT") == "warning" and f.get("severity", "").upper() == "WARNING"
             and (f.get("status") or "open") in ("open", "refused-rejected") and not f.get("scenario")):
@@ -2740,6 +2904,20 @@ elif need and not blk["mandatory_problems"]:
         elif eff == "max" and got["effort"] != "max":
             problems.append("mandatory unit %s (%s) must run at max effort; list it as `{unit: %s, effort: max, status: run}`"
                             % (u, why[u], u))
+
+# At most MAX_NOTES open notes. The rest is a number on its own line, so the reader knows the list was cut. A
+# CRITICAL or a WARNING is never cut, and neither line changes the verdict.
+MAX_NOTES = 5
+_notes = sum(1 for f in entries if f.get("severity", "").upper() == "NOTE" and (f.get("status") or "open") in ("open", "refused-rejected"))
+if _notes > MAX_NOTES:
+    problems.append("%d open notes; keep the %d that matter most and write `Notes omitted: %d.` in the coverage note"
+                    % (_notes, MAX_NOTES, _notes - MAX_NOTES))
+_omit = re.findall(r"(?mi)^\s*Notes omitted:\s*(.*?)\.?\s*$", _body)
+if len(_omit) > 1 or any(not re.fullmatch(r"\d+", o, re.ASCII) for o in _omit):
+    problems.append("`Notes omitted:` must be one line with a number")
+elif _omit and int(_omit[0]) > 0 and _notes < MAX_NOTES:
+    problems.append("`Notes omitted: %s` with only %d open notes listed; list up to %d before leaving any out"
+                    % (_omit[0], _notes, MAX_NOTES))
 
 # The counts line equals the entries that still count: open or refused-rejected.
 if isinstance(blk["counts"], dict):
@@ -3058,13 +3236,13 @@ cmd_next() {
   return 0
 }
 
-# Creates the six labels, or updates them in place: `--force` makes `gh label create` overwrite the
+# Creates the seven labels, or updates them in place: `--force` makes `gh label create` overwrite the
 # colour and description of a label that already exists, so running this twice is the same as
 # running it once. It needs no pull request, only a repository `gh` can resolve. Every
 # `gh pr edit --add-label` above fails on a label the repository does not have, which is why their
 # refusals point here.
 #
-# Exit 0 when all six were written, 2 when any one was not: `gh` offline, no token, or a token
+# Exit 0 when all seven were written, 2 when any one was not: `gh` offline, no token, or a token
 # without permission to write labels. A partial run says which labels it could not write.
 cmd_ensure_labels() {
   local failed="" spec name color desc
@@ -3076,7 +3254,8 @@ cmd_ensure_labels() {
     "review:fixing|d876e3|A correction is in flight; the head is about to move" \
     "review:blocked|b60205|The review found at least one CRITICAL" \
     "review:passed|0e8a16|Nothing blocks at this head; the marker comment is the evidence" \
-    "review:needs-human|d93f0b|The loop paused or stopped and a person has to decide; only with review:blocked"; do
+    "review:needs-human|d93f0b|The loop paused or stopped and a person has to decide; only with review:blocked" \
+    "review:off|cccccc|A person turned the automatic review and fix off here; the gate still asks for a verdict"; do
     name="${spec%%|*}"; desc="${spec##*|}"; color="${spec#*|}"; color="${color%%|*}"
     if gh label create "$name" --force --color "$color" --description "$desc" >/dev/null 2>&1; then
       echo "label $name ok"
@@ -3106,7 +3285,8 @@ case "${1:-status}" in
   deliver-check) shift || true; cmd_deliver_check "${1:-}" ;;
   delta)   shift || true; cmd_delta   "${1:-}" ;;
   base-scanner) shift || true; cmd_base_scanner "${1:-main}" ;;
-  fix)     shift || true; cmd_fix     "${1:-}" ;;
+  fix)     shift || true; cmd_fix     "$@" ;;
+  unfix)   shift || true; cmd_unfix   "${1:-}" ;;
   halt)    shift || true; cmd_halt    "$@" ;;
   budget)  shift || true; cmd_budget  "${1:-}" ;;
   extend)  shift || true; cmd_extend  "$@" ;;
@@ -3119,6 +3299,6 @@ case "${1:-status}" in
   findings-block) shift || true; cmd_findings_block "$@" ;;
   screen)  shift || true; cmd_screen  "$@" ;;
   ensure-labels) shift || true; cmd_ensure_labels ;;
-  *) die "usage: review-cycle.sh {status|next|wait-head|debt|start|fix|halt|budget|extend|export-audit|export-sarif|stale|marker|publish|lint-report|findings-block|screen|ensure-labels|preflight|watch|deliver-check|delta|base-scanner} [pr]; wait-head takes <pr> [sha]; preflight and deliver-check take [base]" ;;
+  *) die "usage: review-cycle.sh {status|next|wait-head|debt|start|fix|unfix|halt|budget|extend|export-audit|export-sarif|stale|marker|publish|lint-report|findings-block|screen|ensure-labels|preflight|watch|deliver-check|delta|base-scanner} [pr]; wait-head takes <pr> [sha]; preflight and deliver-check take [base]" ;;
 esac
 fi

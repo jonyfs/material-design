@@ -17,7 +17,7 @@ run says when it starts, what it is working, and when it is done or why it stopp
 | Push | `pr-fixer: pushed <sha7> to <branch> (<n> commits).` | Session output |
 | Finish | `pr-fixer: finished PR #N cycle C: closed <a>, refused with evidence <b>, debt declared <d> with owners. Head <sha7>. Next: <reviewer pass C+1 \| escalated \| ready for human review>.` | Session output, first visible line of the closure comment, the status comment (edited to `state=finished`), push notification if available |
 | Nothing to do | `pr-fixer: PR #N has no work at <sha7> (marker <verdict>).` | Session output |
-| Stopped or escalated | `pr-fixer: stopped on PR #N: <reason>. Open: <list>. Next action: <one action>.` | Session output, the closure comment if one is due, the status comment (edited in place), and a push notification |
+| Stopped or escalated | `pr-fixer: stopped on PR #N: <reason>. Open: <list>. Next action: <one action>.` | Session output, the closure comment if one is due, the status comment (edited in place), and a push notification. For a security problem the public copies hold only what [ci-failures.md](ci-failures.md) allows ("Escalate instead of fixing") |
 | Extension granted | `pr-skill: extension granted on PR #N: <n> more cycles (cycle <c+1> to <c+n>, hard ceiling <h>). The loop continues.` | Session output, the answer comment |
 | Halted | `pr-skill: halted on PR #N. <reason sentence>` | Session output, push notification, always; the answer comment (marker first, then a `[!CAUTION]` alert naming the pull request and the label a person reads) carries the reason |
 
@@ -67,7 +67,7 @@ Notifications carry no secrets, no log excerpts and no finding bodies.
 | A person invoked the skill with no pull request number | The sweep: the session says the sweep's start and finish lines ([harness-loop.md](harness-loop.md), "Sweep: every open pull request") and dispatches one run per pull request, each with its number named; each run announces itself as above |
 | Head not writable (fork, no edit access) | Produce a patch and replies, say no push will happen |
 | Failing check looks transient | Re-run once, announce it, then classify. Playbook: [ci-failures.md](ci-failures.md) |
-| Failure is pre-existing on base | Report it, do not widen the PR |
+| Failure is pre-existing on base | Report it and, at a PASSED head, file an issue; do not widen the PR. A check that reports a security problem gets no issue: a person gets the run link |
 | Newest trusted marker is BLOCKED and cycles done reached the allowed budget | Do not start. `review-cycle.sh budget` says `ask`: the loop agent asks the person in the session and notifies |
 | Newest trusted extension marker is halted | Do not start; the PR needs a person |
 | Harness lacks subagents | Run lanes sequentially in one agent, deep lanes first |

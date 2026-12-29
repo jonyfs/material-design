@@ -21,7 +21,8 @@ and check with `cmp`.
 | Fixer closure comment | `pr-fixer`, once per cycle, as its finish message, after `review-cycle.sh screen` passes it | `pr-reviewer` pass c+1 (Understand the change) | `<!-[-] pr-fixer-closure: cycle=<c> head=<sha12> closed=<n> refused=<n> debt=<n> -->`, then the closure report | `scripts/pr-json.py <n>` piped to filter F3 | One per cycle. The reviewer judges it on the next pass. Never edited after posting |
 | Merge closure comment | `pr-fixer`, once per merge run, after `review-cycle.sh screen` passes it | `pr-reviewer` pass P+1 (focus hunks), people | `<!-[-] pr-merge-fixer-closure: head=<sha12> resolved=<n> escalated=<n> -->`, then the banner, the alert, the summary table and one table row per file | Filter F7 | One per merge run. Never edited after posting. A merge push always owes the next review pass |
 | Debt block | `pr-fixer` (Declare debt), after `review-cycle.sh screen` passes the new body | People, `pr-reviewer` pass 2+, the next fixer cycle | Lines between `<!-[-] pr-debt:start -->` and `<!-[-] pr-debt:end -->` in the PR body, one line per WARNING or NOTE with a named owner | `gh pr view <n> --json body --jq .body` piped to filter F4 | Replaced in place on every fixer run. The author's own text around it is never touched |
-| Thread replies | `pr-fixer` comment lane | The comment's author, `pr-reviewer` pass 2+ | `Closed in <sha7> (C1)`, and the thread resolved only when the reviewer's login or a trusted bot opened it; or `Declined (C1): <reason>` or `Escalated (C1): <what the person must decide>` and the thread left open | `scripts/fetch-feedback.py <n>` (pr-fixer) | A loop-owned thread is resolved on reply. A person's thread, and a decline, stay open for its author |
+| Thread replies | `pr-fixer` comment lane | The comment's author, `pr-reviewer` pass 2+ | `Closed in <sha7> (C1)`; or `Filed as #<issue> (C1)`, `Declined (C1): <reason>` or `Escalated (C1): <what the person must decide>` and the thread left open | `scripts/fetch-feedback.py <n>` (pr-fixer) | A thread whose fix is in the head is resolved after the next PASSED verdict, whoever opened it (`close-feedback.py resolve`). The others stay open |
+| Issue | `pr-fixer`, through `close-feedback.py issue`, at a PASSED head | People, a later fixer run | First line `<!-[-] pr-fixer-issue: pr=<n> source=<comment\|check\|finding>:<hash> -->`, then the banner, the fixer's own text and the source; label `bug` or `tech-debt` | The same command finds and reuses it (result `exists`) | One per source, only trusted when a login in `REVIEW_MARKER_AUTHORS` opened it. A person closes it |
 | Status comment | The skill run that is in progress | People watching the PR | `<!-[-] pr-skill-status: skill=<name> run=<pass, cycle or proactive> head=<sha12> state=started\|finished -->`, then one line | `scripts/pr-json.py <n>` piped to filter F5 | Created at start, edited in place at finish. At most one per skill run |
 | Extension answer | `review-cycle.sh extend` or `review-cycle.sh halt --reason R`, run by the review loop agent after a person answered in the session | `review-cycle.sh budget`, people | `<!-[-] pr-skill-extension: state=granted cycle=<c> n=<N> -->`, or `<!-[-] pr-skill-extension: state=halted reason=<stop\|no-answer\|ceiling> -->`, then a `[!NOTE]` or `[!CAUTION]` alert | Filter F6 | Granted raises the allowed cycles to `c + N`, never past the hard ceiling, and `extend` removes `review:needs-human`. Halted leaves the pull request `review:blocked` with `review:needs-human`. A later run asks again, except after `reason=ceiling` |
 
@@ -60,6 +61,7 @@ meaning survives a client that does not draw the emoji.
 | Done or confirmed | ✅ met, ✅ verified, ✅ refused-accepted, ✅ closed, ✅ resolved, ✅ run, ✅ granted |
 | Not done or contested | ⏳ open, ❌ refused-rejected, 🚫 refused, 🔶 escalated |
 | Does not apply | ⚪ not applicable |
+| Not counted | ⚪ already on the base |
 | Section icons | 📖 reading guide, 🎯 conditions, 🧭 coverage, 🔁 prior findings, 📈 history, 🧾 checkpoints, 📁 files |
 
 Alert: `[!TIP]` over a PASSED verdict, a closure with nothing refused or escalated, or a merge with
@@ -74,7 +76,8 @@ lockfile, rename, textual, semantic, vendored and sensitive for a conflict class
 without the `@`, so it notifies nobody.
 
 Lines the scripts read, so keep them exactly as written. `Review mode: separate agents.` or
-`Review mode: single session.` alone on a line, and the words `Declined to judge:` (`lint-report`).
+`Review mode: single session.` alone on a line, the words `Declined to judge:`, and `Notes omitted: N.` alone on a
+line when notes were left out (`lint-report`).
 `C1 closed:`, `C1 refused:`, `C1 escalated:` and `C1 open:`, each at the left edge of its line and in
 plain text, one per finding in a fixer closure (`fix-ledger.sh` counts them). The `findings` block is
 opened by a line that is exactly ```` ```findings ```` and closed by a line that is exactly ```` ``` ````,
@@ -165,8 +168,12 @@ sections.
 (`gh pr ready`), after the marker and the label. BLOCKED leaves it a draft. A failure to mark it
 ready is reported and does not undo the verdict.
 
+`review:off` is the one label a person sets by hand. It is not a state: it stands beside any of the others, no script adds
+or removes it, and the gate does not read it, so a pull request that carries it still needs a verdict to merge. It says the
+review loop leaves the pull request alone ([harness-loop.md](harness-loop.md), "Turned off by a person").
+
 No label at all reads as "not reviewed", never as "approved". `review-cycle.sh ensure-labels`
-creates the six labels and is safe to run again; it needs no PR number and exits 2 if any label
+creates the seven labels and is safe to run again; it needs no PR number and exits 2 if any label
 could not be created. Run it once per repository, at install. The marker is the authority and the label is its projection.
 When they disagree, `review-cycle.sh status` reports it and exits non-zero.
 
@@ -445,16 +452,16 @@ scripts/review-cycle.sh screen --file body.md && gh pr edit <n> --body-file body
 
 Never write the whole body from memory, and never edit text outside the two markers. Any other
 comment a skill posts (an overflow of a long report or closure) goes through `screen` first too, and
-opens with the skill's banner (`🤖 **Written by pr-reviewer**` or `🔧 **Written by pr-fixer**`), so
+opens with the skill's banner (`🤖 **Written by pr-reviewer**`, `🔧 **Written by pr-fixer**` or, for a base
+merge, `🔀 **Written by pr-fixer**`), so
 `fetch-feedback.py` does not take it for a person's request.
 
-**Thread replies.** For a closed finding, reply `Closed in <sha7> (C1)`. Resolve the thread
-(`gh api graphql` with `resolveReviewThread`) only when the loop owns it: `fetch-feedback.py` says
-`may_resolve: true` when the thread was opened by a login in `REVIEW_MARKER_AUTHORS` or by a bot in
-`FIXER_TRUSTED_LOGINS`. A thread a person opened gets the reply and stays open for that person. For a
-decline, reply `Declined (C1): <reason>`, and for an escalation `Escalated (C1): <what the person must
-decide>`, and leave the thread open. `fetch-feedback.py` knows the fixer's own replies only by these
-three prefixes, so any other wording comes back on the next cycle as a work order. Where `gh api` is not allowed (the automatic run), the closure comment carries the
+**Thread replies.** For a closed finding, reply `Closed in <sha7> (C1)` and leave the thread
+open: `close-feedback.py resolve <n>` resolves it after the next PASSED verdict, whoever opened it, when that commit is
+in the reviewed head and nobody has written since. For an item that became an issue, reply `Filed as #<issue> (C1)`;
+for a decline, `Declined (C1): <reason>`; for an escalation, `Escalated (C1): <what the person must
+decide>`. Those threads stay open. `fetch-feedback.py` knows the fixer's own replies only by these
+four prefixes, so any other wording comes back on the next cycle as a work order. Where `gh api` is not allowed (the automatic run), the closure comment carries the
 same lines and thread resolution waits for a run that has it.
 
 **Status comment.** At most one per skill run, created at start and edited in place at finish:
@@ -519,3 +526,8 @@ malformed block or an entry it cannot map. It uploads nothing.
 Per skill run, at most: one status comment (edited in place), one verdict comment per pass, one
 closure comment per cycle, and one extension answer per exhausted budget. Progress beyond that goes
 to the session output, never to new PR comments.
+
+A posted comment can start other automation: a workflow on `issue_comment`, or a bot that reads commands from comments
+(Atlantis, Terraform Cloud, a slash-command bot). Never start a line of a comment with something such a bot takes as a
+command (`atlantis apply`, `/deploy`, `/retest`), quoted text included: put it in a code span in the middle of a sentence.
+When the base has a workflow on `issue_comment` or an `atlantis.yaml`, say so in the session before the first comment.
