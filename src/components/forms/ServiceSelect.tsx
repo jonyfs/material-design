@@ -77,9 +77,9 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const atMax = multiple && max != null && picked.length >= max;
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
-  /* Spoken when the limit is reached, not when the list opens already there, in the render that first brings the rows.
-     A list with no rows keeps what was last known, so emptying and refilling it says nothing new. The sentence is built
-     each render, so it follows `max` and `labels` while it shows. */
+  /* Spoken when the limit is reached. Not spoken when the list opens already there: with no rows yet, or in the render
+     that first brings them. With no rows the message stays only while `selected` is still long enough, so emptying and
+     refilling says nothing new. The sentence is built each render, so it follows `max` and `labels` while it shows. */
   const hasRows = services.length > 0;
   const listed = React.useRef(hasRows);
   const wasAtMax = React.useRef(atMax);
@@ -92,7 +92,8 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
     wasAtMax.current = atMax;
     setReached(atMax && !opening);
   }, [atMax, hasRows]);
-  const said = reached && (atMax || !hasRows) && max != null ? L.maxReached(max) : '';
+  const stillFull = hasRows ? atMax : multiple && max != null && selected.length >= max;
+  const said = reached && stillFull && max != null ? L.maxReached(max) : '';
   useAnnounce(said);
   const toggle = (id: string) => {
     const s = services.find((x) => x.id === id);

@@ -331,3 +331,37 @@ export const ChoiceArrivesBeforeServices: Story = {
     await expect(status(canvasElement)).toHaveTextContent('');
   },
 };
+
+function EmptiedWhileFull(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
+  const [limit, setLimit] = React.useState(args.max);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList([])}>Clear</Button>
+      <Button onPress={() => setLimit(3)}>Raise limit</Button>
+      <Button onPress={() => setSel([])}>Unchoose all</Button>
+      <ServiceSelect {...args} max={limit} services={list} selected={sel} onChange={setSel} />
+    </View>
+  );
+}
+
+const emptiedThen = (button: string): Story => ({
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2},
+  render: (args) => <EmptiedWhileFull {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const region = status(canvasElement)!;
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await waitFor(() => expect(region).toHaveTextContent('Maximum of 2 reached'));
+    await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
+    await userEvent.click(canvas.getByRole('button', {name: button}));
+    await expect(region).toHaveTextContent(/^$/);
+  },
+});
+
+/** Raising the limit while the list is empty does not speak the new limit. */
+export const RaisedLimitWhileEmpty: Story = emptiedThen('Raise limit');
+/** Nor does a limit message stay once the choice is cleared. */
+export const ClearedChoiceWhileEmpty: Story = emptiedThen('Unchoose all');
