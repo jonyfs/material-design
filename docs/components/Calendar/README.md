@@ -57,7 +57,7 @@ On a focused event: arrows move between events, Enter opens it, Alt+arrows move 
 - Event fills are container tones with on-container text. The 4px start stripe is the calendar's accent tone. Today is a `primary` circle. The now line is `error`.
 - Event titles are `labelLarge`, times `labelSmall`. The sidebar's day summary uses `headlineSmallEmphasized`, the one emphasized string on the screen.
 - A selected event morphs from `small` to `large` corners and gains a `primary` outline. A dragged ghost rises to elevation level 3.
-- View changes slide in the direction of travel with a medium spring (300 ms, `cubic-bezier(0.2, 0, 0, 1)`). The panel and sheet enter with the same curve. `prefers-reduced-motion` (or `reducedMotion`) turns all motion off. `prefers-contrast: more` outlines every event.
+- A change of view fades, and a move to another period slides in the direction of travel, both with a medium spring (300 ms, `cubic-bezier(0.2, 0, 0, 1)`). The panel and sheet enter with the same curve. `prefers-reduced-motion` (or `reducedMotion`) turns all motion off. A date that moves within the week, month or year on screen moves nothing. `prefers-contrast: more` outlines every event.
 - The focus ring is 3px `secondary` with a 2px offset, at least 3:1 on every surface.
 
 ## Scale
