@@ -57,23 +57,35 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
   );
 }
 
+/** Whether `face` is the shipped `labelSmall` drawn in capitals, with no metric changed. */
+function capitalsOnly(face: LabelFace, family: string | undefined) {
+  return typeof face === 'object' && face.textTransform === 'uppercase' && face.fontSize === 11 && face.letterSpacing === 0.5 && face.fontWeight === '500' && face.fontFamily === family;
+}
+
 /**
  * Category labels under the plot. They are placed at the same x as the data (not spread across the full
  * width, which drifted away from the bars by the gutter), and thinned so they never overlap: with 120
  * points only a handful print, which is what a reader can use anyway.
  */
 export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Infinity}: {labels: string[]; xAt: (i: number) => number; plotWidth: number; pitch: number; containerWidth?: number}) {
-  const {colors, typescale} = useTheme();
+  const theme = useTheme();
+  const {colors, typescale} = theme;
   const face = useLabelFace();
   const line = useLabelLine();
   const keep = T.thinLabels(labels, plotWidth, LABEL_CHAR_W, face);
   const slot = keep.length > 1 ? Math.max(24, pitch * (keep[1]! - keep[0]!)) : 48;
   /* Centred under its mark, then clamped inside the container so the first and last labels are never cut by the
      edge. Clamping instead of right-aligning keeps the last label from sliding under its neighbour. A changed
-     `labelSmall` is wide enough to do that anyway, so its boxes are only as wide as the text and checked. */
-  const boxes: {i: number; left: number; width: number}[] = typeof face === 'object'
+     `labelSmall` is wide enough to do that anyway, so its boxes are only as wide as the text and checked, and one
+     that collides is left out. Capitals alone do not cost a label: a collision there cuts the labels to their slots,
+     kept apart. */
+  const fitted: {i: number; left: number; width: number}[] | null = typeof face === 'object'
     ? T.fitLabels(keep.map((i: number) => ({i, center: xAt(i), width: labelTextWidth(labels[i] ?? '', face) + 2})), Number.isFinite(containerWidth) ? containerWidth : Number.MAX_SAFE_INTEGER)
-    : keep.map((i: number) => ({i, left: Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2)), width: slot}));
+    : null;
+  const family = textFace(theme as {typeface?: Record<string, string>}).fontFamily;
+  const slots = () => keep.map((i: number) => ({i, left: Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2)), width: slot}));
+  const cut = !!fitted && fitted.length < keep.length && capitalsOnly(face, family);
+  const boxes = cut ? T.keepApart(slots()) : fitted ?? slots();
   return (
     <View pointerEvents="none" style={{height: line, marginTop: 6}}>
       {boxes.map(({i, left, width}) => (
