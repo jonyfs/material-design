@@ -931,6 +931,11 @@ export function Calendar(props: CalendarProps) {
     const from = shown.current;
     shown.current = {effView, date, compact};
     if (from.date === date && (from.compact !== compact || from.effView === effView)) return;
+    /* A week, month or year stays drawn while the date moves inside it. The other views draw from the date itself. Both
+       ends are read with today's options, so a changed week start is not taken for a move. */
+    const period = (d: string) => effView === 'month' ? d.slice(0, 7) : effView === 'year' ? d.slice(0, 4)
+      : effView === 'week' || effView === 'workweek' ? CC.viewDays(effView, d, viewOpts)[0] : d;
+    if (from.effView === effView && period(from.date) === period(date)) return;
     if (still) { slide.setValue(0); fade.setValue(1); return; }
     /* The way the dates moved, whoever moved them; another view is not a move along them. */
     const dir = from.effView !== effView || from.date === date ? 0 : date > from.date ? 1 : -1;

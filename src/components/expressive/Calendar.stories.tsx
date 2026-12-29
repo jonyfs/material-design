@@ -1180,6 +1180,61 @@ export const IgnoredNextLeavesNoDirection: Story = {
   },
 };
 
+function MovableDate(args: React.ComponentProps<typeof Calendar>) {
+  const [date, setDate] = React.useState('2026-11-12');
+  const {colors} = useTheme();
+  const ink = {color: colors.onSurface};
+  return (
+    <View style={{height: 640}}>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+        {['2026-11-12', '2026-11-13', '2026-11-19', '2026-12-03', '2026-12-10', '2027-01-04'].map((k) => (
+          <Pressable key={k} accessibilityRole="button" onPress={() => setDate(k)}><Text style={ink}>Move to {k}</Text></Pressable>
+        ))}
+      </View>
+      <Text style={ink}>Date: {date}</Text>
+      <Calendar {...args} date={date} onDateChange={setDate} />
+    </View>
+  );
+}
+
+/** Each step is a controlled `date` and the side it slides in from: 24 forward, -24 back, 0 for no movement at all. */
+const movesStory = (view: 'day' | 'days' | 'week' | 'month' | 'year' | 'list', steps: Array<[string, -24 | 0 | 24]>): Story => ({
+  tags: ['!autodocs'],
+  args: {sidebar: false, defaultView: view},
+  render: (args) => <MovableDate {...args} />,
+  globals: {motion: 'full'},
+  beforeEach: holdTransitions,
+  play: async ({canvas, canvasElement}) => {
+    /* Below the compact width a week is drawn as three days, which move with any date. */
+    if (view === 'week') {
+      await pause(300);
+      await expect(canvas.getByRole('radio', {name: /^week$/i})).toBeChecked();
+    }
+    let expected = 0;
+    for (const [date, offset] of steps) {
+      await userEvent.click(await canvas.findByRole('button', {name: `Move to ${date}`}));
+      await canvas.findByText(`Date: ${date}`);
+      if (offset) expected += 1;
+      else await pause(100);
+      await waitFor(() => expect(transitions).toBe(expected));
+      if (offset) {
+        await expect(slideOffset(canvasElement)).toBe(offset);
+        release();
+      }
+      await waitFor(async () => expect(await viewOpacity(canvasElement)).toBe('1'));
+    }
+  },
+});
+
+/** A date that stays in the drawn week, month or year moves nothing; leaving it slides. */
+export const WeekSlidesOnlyToAnotherWeek: Story = movesStory('week', [['2026-11-13', 0], ['2026-11-19', 24], ['2026-11-13', -24], ['2026-11-12', 0]]);
+export const MonthSlidesOnlyToAnotherMonth: Story = movesStory('month', [['2026-11-19', 0], ['2026-12-03', 24], ['2026-12-10', 0], ['2026-11-12', -24]]);
+export const YearSlidesOnlyToAnotherYear: Story = movesStory('year', [['2026-12-03', 0], ['2027-01-04', 24], ['2026-11-12', -24]]);
+/* These draw from the date itself, so every move shows. */
+export const DaySlidesWithTheDate: Story = movesStory('day', [['2026-11-13', 24], ['2026-11-12', -24]]);
+export const ThreeDaysSlideWithTheDate: Story = movesStory('days', [['2026-11-13', 24], ['2026-11-12', -24]]);
+export const ListSlidesWithTheDate: Story = movesStory('list', [['2026-11-13', 24], ['2026-11-12', -24]]);
+
 /* #407: the first layout can change what a week is drawn as (the whole week on a window-sized first guess, three days
    once a narrow container is measured). Nobody asked for another view, so it starts no transition. */
 export const NoFadeWhenLayoutSettles: Story = {
