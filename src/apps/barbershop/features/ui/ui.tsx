@@ -1,6 +1,7 @@
 import React from 'react';
-import {View, Text, Pressable, Platform, StyleSheet, I18nManager, Animated, useReducedMotion, type TextStyle} from '../../../../rn';
+import {View, Text, Pressable, Platform, StyleSheet, I18nManager, Animated, Easing, useReducedMotion, type TextStyle} from '../../../../rn';
 import {useTheme} from '../../../../theme/ThemeContext';
+import {easing} from '../../../../theme/easing.js';
 import {MaterialShape} from '../../../../components/expressive/MaterialShape';
 import {Crest as LibraryCrest} from '../../../../components/core/Crest';
 import {crestInk} from '../../../../components/core/crestInk.js';
@@ -150,6 +151,9 @@ export function ActionRow({icon, label, supporting, onPress}: {icon: string; lab
 
 export {Button};
 
+/* Both ways alike, or the breathing is lopsided. */
+const BREATHE = easing('standard', Easing);
+
 /**
  * Live Chair: while a visit is in progress its shape breathes between two forms and a wavy bar shows elapsed against planned.
  * With reduced motion the shape is still and the bar is a static value; the words say the same thing.
@@ -162,8 +166,8 @@ export function LiveChair({elapsedMin, plannedMin}: {elapsedMin: number; planned
   React.useEffect(() => {
     if (reduced) { t.setValue(0); return undefined; }
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(t, {toValue: 1, duration: 1400, useNativeDriver: false}),
-      Animated.timing(t, {toValue: 0, duration: 1400, useNativeDriver: false}),
+      Animated.timing(t, {toValue: 1, duration: 1400, easing: BREATHE, useNativeDriver: false}),
+      Animated.timing(t, {toValue: 0, duration: 1400, easing: BREATHE, useNativeDriver: false}),
     ]));
     loop.start();
     return () => loop.stop();

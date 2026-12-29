@@ -1,6 +1,7 @@
 import React from 'react';
-import {View, Text, ScrollView, Animated, useReducedMotion, useWindowDimensions} from '../../../../rn';
+import {View, Text, ScrollView, Animated, Easing, useReducedMotion, useWindowDimensions} from '../../../../rn';
 import {useTheme} from '../../../../theme/ThemeContext';
+import {easing} from '../../../../theme/easing.js';
 import {Button} from '../../../../components/buttons/Button';
 import {Icon} from '../../../../components/core/Icon';
 import {BottomSheet} from '../../../../components/sheets/BottomSheet';
@@ -111,6 +112,9 @@ function TenantPicker({value, onChange}: {value: string; onChange: (slug: string
   );
 }
 
+/* The curtain leaves, so it accelerates. */
+const LIFT = easing('standardAccelerate', Easing);
+
 /** Shape-morph wipe from the bottom centre in the new shop's colour, then the swap, then the curtain lifts. Reduced motion skips it. */
 function Curtain({to, onCovered, onDone}: {to: string; onCovered: () => void; onDone: () => void}) {
   const id = identityOf(to);
@@ -122,7 +126,7 @@ function Curtain({to, onCovered, onDone}: {to: string; onCovered: () => void; on
     const spec = {stiffness: id.motion.stiffness, damping: id.motion.damping, mass: id.motion.mass, useNativeDriver: false};
     Animated.spring(progress, {toValue: 1, ...spec}).start(() => {
       onCovered();
-      Animated.timing(fade, {toValue: 0, duration: Math.round(id.motion.curtainMs * 0.45), useNativeDriver: false}).start(onDone);
+      Animated.timing(fade, {toValue: 0, duration: Math.round(id.motion.curtainMs * 0.45), easing: LIFT, useNativeDriver: false}).start(onDone);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
