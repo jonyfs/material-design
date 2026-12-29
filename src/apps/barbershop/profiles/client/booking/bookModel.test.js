@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const {isOnList} = require('./bookModel');
+const {isOnList, isFulfilledBy} = require('./bookModel');
 
 const list = [{id: 'w1'}];
 test('on the waitlist while the entry joined from this screen is still there', () => {
@@ -15,4 +15,14 @@ test('a taken time is not the waitlist before joining', () => {
 });
 test('the entry alone does not count once the wizard left the taken step', () => {
   assert.equal(isOnList({phase: 'edit', waitlistEntryId: 'w1'}, list), false);
+});
+test('accepting the offer for the entry joined from the taken step fulfils that step', () => {
+  assert.equal(isFulfilledBy({phase: 'taken', waitlistEntryId: 'w1'}, 'w1'), true);
+});
+test('an offer for another entry, or before joining, leaves the taken step as it is', () => {
+  assert.equal(isFulfilledBy({phase: 'taken', waitlistEntryId: 'w1'}, 'w2'), false);
+  assert.equal(isFulfilledBy({phase: 'taken', waitlistEntryId: null}, 'w1'), false);
+});
+test('a draft started after the taken step is not fulfilled by the offer', () => {
+  assert.equal(isFulfilledBy({phase: 'edit', waitlistEntryId: 'w1'}, 'w1'), false);
 });

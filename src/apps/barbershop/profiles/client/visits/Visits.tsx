@@ -16,7 +16,8 @@ import {useSuite, useGap} from '../../../features/suite/suite';
 import {Tonal, Tap, VisitStatus, visitStatusLabel} from '../../../features/ui/ui';
 import {useVisits, liveStatus, type Visit, holdsOf} from './visitList';
 import type {ClientState, SessionBooking} from '../state';
-import {useToast} from '../state';
+import {useToast, initialBook} from '../state';
+import bookModel from '../booking/bookModel';
 
 const TABS: {key: ClientState['tab']; label: string}[] = [{key: 'upcoming', label: 'Upcoming'}, {key: 'past', label: 'Past'}, {key: 'waitlist', label: 'Waitlist'}];
 
@@ -87,7 +88,8 @@ function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}
     const services = s.ds.services.filter((x) => entry?.serviceIds.includes(x.id));
     const quote = ui.quote(s.ds, {serviceIds: services.map((x) => x.id), membershipId: o.membershipId, customerId: s.client.customer.id, startMs: o.startMs, nowMs: s.nowMs});
     const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: o.membershipId, chairId: free.chairId, startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
-    set({mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: {kind: 'book', id: booking.id}}});
+    const book = store.getState().book;
+    set({...(bookModel.isFulfilledBy(book, o.entryId) ? {book: {...initialBook, serviceIds: book.serviceIds}} : null), mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: {kind: 'book', id: booking.id}}});
     onClose();
   };
   return (

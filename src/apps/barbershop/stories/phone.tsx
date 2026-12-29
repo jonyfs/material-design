@@ -175,7 +175,7 @@ async function joinFromTakenSlot(canvasElement: HTMLElement) {
   return c;
 }
 
-/** Back on Book, nothing may still say the client is in line. */
+/** Back on Book after leaving the list: the time is still taken, and nothing may say the client is in line. */
 async function expectNotOnTheList(c: Awaited<ReturnType<typeof joinFromTakenSlot>>) {
   await userEvent.click(await c.findByRole('button', {name: 'Book'}));
   await expect(await c.findByText('That time was just taken')).toBeInTheDocument();
@@ -193,6 +193,7 @@ export const LeaveWaitlistThenBook: Story = {
   },
 };
 
+/** Accepting the offer books the waited-for visit, so the taken step is over: Book starts again. */
 export const AcceptOfferThenBook: Story = {
   args: {device: 'phone', contested: true},
   play: async ({canvasElement}) => {
@@ -200,7 +201,11 @@ export const AcceptOfferThenBook: Story = {
     await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
     await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
     await c.findByText(/^Booked .* with /);
-    await expectNotOnTheList(c);
+    await userEvent.click(await c.findByRole('button', {name: 'Book'}));
+    await expect(await c.findByText('Pick your services')).toBeInTheDocument();
+    await expect(c.queryByText('That time was just taken')).toBeNull();
+    await expect(c.queryByText(/in line/)).toBeNull();
+    await expect(c.queryByRole('button', {name: 'Join the waitlist'})).toBeNull();
   },
 };
 
