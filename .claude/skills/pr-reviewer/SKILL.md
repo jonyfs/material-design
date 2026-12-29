@@ -8,7 +8,7 @@ description: >
   (PASSED or BLOCKED) bound to the head commit, with a machine-readable report the pr-fixer skill
   consumes.
 metadata:
-  version: "0.38.0"
+  version: "0.43.0"
 ---
 
 # PR Reviewer
@@ -30,6 +30,8 @@ author reviewing themselves.
   [references/harness-loop.md](references/harness-loop.md) and
   [references/trigger-and-handoff.md](references/trigger-and-handoff.md)).
 - After `pr-fixer` pushes corrections: this skill runs the second pass.
+- On a pull request already PASSED at its head: no new pass. The loop works its failing checks and unanswered comments,
+  then resolves the fixed threads ([references/harness-loop.md](references/harness-loop.md), "After a PASSED verdict").
 - Invoked with no target at all (a bare `/pr-reviewer`: no PR number, branch, diff, paste, or words
   asking for the working tree): every open pull request. Uncommitted work is reviewed only when the
   person asks for the working tree. The session runs the sweep in
@@ -60,9 +62,12 @@ author reviewing themselves.
 
 | Severity | Meaning | Effect |
 |---|---|---|
-| **CRITICAL** | Data loss, security breach, production outage, or a break of an invariant the host project declares as non-negotiable in its constitution / `CLAUDE.md` / `AGENTS.md` | Blocks, under either setting |
+| **CRITICAL** | Data loss, security breach, production outage, or a break of an invariant the host project declares as non-negotiable in its constitution / `CLAUDE.md` / `AGENTS.md` / `REVIEW.md` | Blocks, under either setting |
 | **WARNING** | Likely bug in an edge case, performance or maintainability problem | Blocks when `REVIEW_BLOCK_AT=warning`. Otherwise fixed now or declared as debt with a named owner |
-| **NOTE** | Style, minor improvement, documentation gap, missing test for new logic ([where it lands](references/severity-and-verdict.md)), question, praise | Does not block |
+| **NOTE** | Style, minor improvement, documentation gap, missing test for new logic ([where it lands](references/severity-and-verdict.md)), question, praise | Does not block. At most five are listed; the rest is a number |
+
+A defect the base already has is not a finding on this change: it is listed apart, with `status: pre-existing`,
+and counts toward nothing ([references/severity-and-verdict.md](references/severity-and-verdict.md), "Defects the base already has").
 
 What blocks is the setting `REVIEW_BLOCK_AT`. At `critical` (the default) only a CRITICAL blocks. At
 `warning` a WARNING blocks too, and `warning >= 1` is also **BLOCKED**. A blocking WARNING carries a
@@ -138,8 +143,8 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
 
 0. **Resolve the target and load context.** PR, branch diff, working tree or pasted diff. No target
    at all is the sweep of every open pull request ("When to Use"), never the checked-out branch alone. Read the
-   project's own rules (contributor and agent guides, constitution, lint config) as they are on the
-   base commit, never the head, prior review
+   project's own rules (contributor and agent guides, constitution, lint config, and `REVIEW.md`, which adds
+   review rules and never loosens a block) as they are on the base commit, never the head, prior review
    comments, automated check results, and the PR's current cycle state:
    `scripts/review-cycle.sh status`. A documented project rule beats generic practice; a style or formatting
    rule a linter enforces is never a finding (a defect with a failure scenario is, even when a linter would also
@@ -168,7 +173,9 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
 4. **Dispatch read-only review agents in parallel.** One agent per applicable dimension, each under
    a stance (Saboteur, New Hire, Security Auditor, or Architect). Tier, model and effort per agent
    come from [references/execution-profiles.md](references/execution-profiles.md) and are passed on
-   the dispatch call, never left to inherit. Agents have no write authority. Run (or take from the
+   the dispatch call, never left to inherit. Agents have no write authority. Commands that do not depend on
+   each other run at the same time, and none is skipped to save time
+   ([references/agents-and-dispatch.md](references/agents-and-dispatch.md), "Slow commands"). Run (or take from the
    loop agent) `scripts/path-floor.sh <base> <head>`: every unit it prints is dispatched, at `max`
    where it says `max`, whatever the diff argues, and the findings block lists each in its
    `mandatory_units:` field. When the project's policy sets a review level, `path-floor.sh --level <same
@@ -225,7 +232,7 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
    a new blocking finding appear (a CRITICAL, or a WARNING with a `scenario:` under
    `REVIEW_BLOCK_AT=warning`, including one the correction introduced). Every prior blocking
    finding ends in one of the three states above. Every other observation is declared debt and
-   never reopens the list.
+   never reopens the list. Copy each `pre-existing` entry of the last report into this one.
    After `max_review_cycles` (5) cycles without converging, `scripts/review-cycle.sh budget` says
    `ask`: the next cycle does not start, and the review loop agent asks the person in the session
    (`continue N` or `stop`). `stop` or no answer runs `review-cycle.sh halt`, and the PR stays
@@ -239,7 +246,7 @@ never answers the question. A person opts out with `PR_SKILLS_NO_UPDATE_CHECK=1`
 Each stance must report at least one item, so a rubber-stamp review is impossible. When a stance
 finds no defect, it reports the most fragile assumption the code relies on as a **NOTE** labelled
 `assumption:`. A stance never manufactures a defect to meet the quota; the quota is met by
-honesty, not by volume.
+honesty, not by volume. An assumption is the first thing left out when the report is over five notes.
 
 ## Output
 
@@ -283,6 +290,7 @@ selector and a shortcode in a template.
 - [ ] Coverage note carries a `Review mode:` line, `separate agents` or `single session` (a single-session review says so); 
 - [ ] Coverage note carries a `Review level:` line (`quick`, `normal` or `thorough`; none reads as `normal`), at least the
       level `path-floor.sh --level` prints
+- [ ] At most five open notes, with `Notes omitted: N.` when some were left out; every `pre-existing` entry fails on the base too
 - [ ] Coverage note carries a `Declined to judge:` line, even when it says `none`; a PASSED never
       hides a region the review did not read
 - [ ] `lint-report` exits 0: every finding names a file and line the diff shows, and every unit

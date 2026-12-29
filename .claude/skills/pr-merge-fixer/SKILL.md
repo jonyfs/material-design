@@ -2,7 +2,7 @@
 name: pr-merge-fixer
 description: Retired. Do not use. pr-fixer resolves merge conflicts; follow the pr-fixer skill.
 metadata:
-  version: "0.38.0"
+  version: "0.43.0"
 ---
 
 # Retired

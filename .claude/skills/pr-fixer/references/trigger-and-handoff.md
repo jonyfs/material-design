@@ -14,14 +14,14 @@ The fixer starts when any of these holds at the **current head**:
    below the allowed budget (`max_review_cycles`, 5, plus any granted extension), which
    `review-cycle.sh budget` computes. When the budget is spent it does not start: the person is
    asked in the session (see Termination).
-2. A trusted marker says `verdict=PASSED` with `warning+note > 0`: **debt-only mode**. No code
+2. A trusted marker says `verdict=PASSED` with `warning+note > 0`, or a findings block with `status: pre-existing` entries: **debt-only mode**. No code
    edits, no commits, no label change, no `review-cycle.sh fix <pr>`; only the owners into the `pr-debt`
-   block and one closure comment.
+   block, an issue for each WARNING (`close-feedback.py issue --finding`), or a named person when it is about security or the script refuses it, and one closure comment.
 3. A report carries WARNINGS the owner asked to close, with a `findings` block.
 4. A human or bot comment or a failing required check appears and the user named the PR. Or a person
-   invoked either skill, the verdict at the head is PASSED, and `scripts/fetch-feedback.py <pr> --pending` lists trusted
-   reviewer feedback nobody has answered: the review loop dispatches **comment-only mode**
-   ([harness-loop.md](harness-loop.md), "Pending reviewer feedback"). A conflict
+   invoked either skill, the verdict at the head is PASSED, and `scripts/fetch-feedback.py <pr> --pending` lists feedback nobody
+   has answered, or a check is failing: the review loop dispatches **comment-only mode**
+   ([harness-loop.md](harness-loop.md), "After a PASSED verdict"). A conflict
    starts it too ([conflicts.md](conflicts.md)).
 5. **The review loop agent dispatches it**, with nobody naming the PR: `review-cycle.sh budget`
    said `fix`, or a person's session found a failing check on an open same-repository PR and
@@ -45,7 +45,7 @@ The loop is dispatched by the review loop agent in the person's session, as desc
 
 ## Install
 
-- Run `scripts/review-cycle.sh ensure-labels` once per repository. It creates the six `review:*`
+- Run `scripts/review-cycle.sh ensure-labels` once per repository. It creates the seven `review:*`
   labels, needs no PR number, and is safe to repeat.
 - Set `REVIEW_MARKER_AUTHORS` to the login the session publishes as (`gh api user --jq .login`).
   Also set it as a repository variable for the gate.

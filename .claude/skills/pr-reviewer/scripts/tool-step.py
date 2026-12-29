@@ -27,8 +27,22 @@ USAGE
       <head>, with a fixed rule set and no configuration from the repository (`--norc`, `--isolated`),
       and prints only results on lines the change added or modified:
       `<path>:<line> <tool> <rule> <message>`. A tool that is not installed or does not run prints one
-      line, `tool-missing <tool>`, and the step goes on. A tool that fails or runs past its time on a file
-      prints `tool-error <tool> <path>` for that file; a file git cannot read prints `tool-error git <path>`.
+      line, `tool-missing <tool>`, and the step goes on. A file the tool did not check in full prints
+      `tool-error <tool> <reason> <path>`, after any result it found. The reason is one word:
+        failed       the tool exited with an error or could not start
+        timeout      the tool ran past its time on this file
+        budget       the step ran past its whole budget before this file
+        syntax       the tool reported a syntax error (ruff `invalid-syntax`, a shellcheck SC1xxx error), or
+                     the file ends in the middle of something (`a &&`)
+        incomplete   the tool stopped before the end of the file and said nothing about why
+        skipped      ruff skipped the file (one that is not UTF-8)
+        unsupported  shellcheck does not support the file's shell (a zsh or fish shebang)
+      A file git cannot read prints `tool-error git unreadable <path>`. The reason comes before the path,
+      which can hold spaces. Each file is passed with a sentinel line at its end that the fixed rule set
+      must flag: without that result the file was not checked in full. The file is also read without
+      the sentinel, which can hide an unfinished end (a shell file only when `bash -n`, which runs nothing,
+      rejects it). Tools run with a minimal
+      environment (no setting of theirs reaches them) and colour off.
       Each file's results print as soon as its tool returns. Submodules are skipped.
 
 A path that holds a control character, a quote, a backslash or bytes that are not UTF-8 is printed
@@ -99,7 +113,29 @@ SUPPRESSIONS = [
 # Prose files name directives without using them; a suppression only acts in code.
 DOC_EXT = (".md", ".markdown", ".rst", ".txt", ".adoc")
 
-SHELLCHECK_RULES = "SC2086,SC2155,SC2164,SC2015"
+SHELLCHECK_RULES = ("SC2086", "SC2155", "SC2164", "SC2015")
+# Did the tool check the whole file? The copy it reads ends with a sentinel, a line its fixed rule set must
+# flag (SC2086 for shellcheck, B006 for ruff). Without the sentinel's result the tool stopped early or skipped
+# the file, whatever it printed, and the file is a `tool-error`; a stop a later release adds fails closed too.
+# The sentinel's lines come after the file's own, so they are never a changed line and never a result.
+# The sentinel can also complete a file whose last construct is unfinished (`a &&`, a decorator, a backslash),
+# which hides its syntax error, so check_file() reads the file without the sentinel too.
+SENTINEL = {".sh": b"\necho $__tool_step_end\n", ".py": b"\ndef __tool_step_end(a=[]):\n    pass\n"}
+SENTINEL_RULE = {"shellcheck": "SC2086", "ruff": "B006"}
+# shellcheck runs with every check on, and only SHELLCHECK_RULES become results. An SC1xxx code at `error`
+# severity is a syntax error, whether or not shellcheck went on after it: `unsupported` for SC1071 (a shell it
+# does not support, such as a zsh or fish shebang), `syntax` for the rest. The exceptions are not errors of the
+# shell's grammar: a carriage return, a non-breaking space, `&;`, a UTF-8 BOM, `$(( ))` spacing, a `shell=`
+# directive, a shebang not on line 1, and `$a[0]` or `$10`, which are valid and mean something else. The
+# sentinel still shows whether shellcheck went on after one, so a code missing here only over-reports. With no such error and no sentinel the reason is `incomplete`.
+SHELLCHECK_HARMLESS = ("SC1017", "SC1018", "SC1045", "SC1082", "SC1102", "SC1103", "SC1128", "SC1037", "SC1087")
+SHELLCHECK_UNSUPPORTED = "SC1071"
+SHELLCHECK_LINE = re.compile(r"^.*?:(\d+):\d+: (\w+): (.*) \[(SC\d+)\]$")
+# ruff's line for a syntax error: `error[invalid-syntax]` in recent releases, `SyntaxError:` or `E999`
+# in older ones. It marks a file ruff could not parse and also an error found after a full parse (a
+# duplicate parameter), and no field of ruff's output tells the two apart; either way the file is not
+# valid Python, so it is a `tool-error ruff syntax` and the agents read it.
+RUFF_PARSE_ERROR = re.compile(r"^.*?:\d+:\d+: (?:error\[invalid-syntax\]|SyntaxError:|E999 )")
 # A shellcheck directive comment, to the end of its line.
 SC_DIRECTIVE = re.compile(rb"#[ \t]*shellcheck[ \t][^\n]*")
 RUFF_RULES = ["B006", "B008", "B012", "B017", "B023", "B904", "BLE001", "E722", "S110", "S112",
@@ -298,7 +334,8 @@ def cmd_suppressions(base, head):
 
 def tool_works(argv):
     try:
-        return subprocess.run(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode == 0
+        return subprocess.run(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
+                              env=tool_env()).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -310,18 +347,110 @@ def is_shell(path, data):
     return bool(re.match(rb"#!\s*(/usr/bin/env\s+)?(/\S*/)?(ba)?sh\b", first))
 
 
-# per-file and whole-step limits, in seconds: a crafted file can make a tool run for minutes
+# Limits in seconds, since a crafted file can make a tool run for minutes. TOOL_STEP_FILE_TIMEOUT (the name is older than
+# the second run) bounds one run of one tool, and a file takes up to three: the copy with the sentinel, `bash -n`, and the
+# plain copy. TOOL_STEP_BUDGET bounds the whole step and is read before each file, so one file can pass it by those runs.
 FILE_TIMEOUT = int(os.environ.get("TOOL_STEP_FILE_TIMEOUT") or 60)
 STEP_BUDGET = int(os.environ.get("TOOL_STEP_BUDGET") or 300)
 
 
+# ruff's stderr line for a file it skipped (one that is not UTF-8): it still prints
+# "All checks passed!" and exits 0.
+RUFF_SKIPPED = re.compile(r"^(?:warning|error): Failed to (?:lint|parse|read)\b", re.M)
+# ANSI colour (CSI) and hyperlink (OSC 8) sequences. FORCE_COLOR or CLICOLOR_FORCE in the environment make
+# ruff colour its output even into a pipe, and NO_COLOR does not override them; colour would hide every line.
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+
+
+# What the tools may read from the environment: where to find themselves (and a version manager's shim, such
+# as pyenv's, the settings it needs), the locale they decode files with, and temporary folders. Anything
+# else stays out, so a setting a tool reads today or a later release starts to read cannot change its output
+# (FORCE_COLOR, CLICOLOR_FORCE, SHELLCHECK_OPTS and RUFF_* do today).
+ENV_KEEP = ("PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LANGUAGE", "XDG_DATA_HOME", "SYSTEMROOT",
+            "USERPROFILE")
+ENV_KEEP_PREFIX = ("LC_", "PYENV_", "ASDF_", "MISE_")
+
+
+def tool_env():
+    env = {k: v for k, v in os.environ.items() if k in ENV_KEEP or k.startswith(ENV_KEEP_PREFIX)}
+    env["NO_COLOR"] = "1"
+    return env
+
+
 def run_tool(argv):
-    """(returncode, stdout text), or (None, "") when the tool timed out or could not start."""
+    """(returncode, stdout text, stderr text, None), or (None, "", "", reason) when the tool timed out
+    (`timeout`) or could not start (`failed`). Colour is turned off and any left is stripped."""
     try:
-        r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=FILE_TIMEOUT)
-    except (OSError, subprocess.TimeoutExpired):
-        return None, ""
-    return r.returncode, r.stdout.decode("utf-8", "replace")
+        r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=FILE_TIMEOUT,
+                           env=tool_env())
+    except subprocess.TimeoutExpired:
+        return None, "", "", "timeout"
+    except OSError:
+        return None, "", "", "failed"
+    return (r.returncode, ANSI.sub("", r.stdout.decode("utf-8", "replace")),
+            ANSI.sub("", r.stderr.decode("utf-8", "replace")), None)
+
+
+def shellcheck_lines(text, changed_lines, end):
+    """(results on changed lines in SHELLCHECK_RULES, the tool-error reason or None). `end` is the
+    sentinel's line: without its SC2086 the file was not checked to the end."""
+    found, codes, reached = [], set(), False
+    for line in text.split("\n"):  # not splitlines(): a form feed in a message would start a forged line
+        m = SHELLCHECK_LINE.match(line)
+        if not m:
+            continue
+        ln, severity, msg, code = int(m.group(1)), m.group(2), m.group(3), m.group(4)
+        if ln == end and code == SENTINEL_RULE["shellcheck"]:
+            reached = True
+        elif code.startswith("SC1") and severity == "error" and code not in SHELLCHECK_HARMLESS:
+            codes.add(code)
+        elif code in SHELLCHECK_RULES and ln in changed_lines:
+            found.append((ln, code, msg))
+    if SHELLCHECK_UNSUPPORTED in codes:
+        return found, "unsupported"
+    if codes:
+        return found, "syntax"
+    return found, None if reached else "incomplete"
+
+
+def ruff_lines(text, err, changed_lines, end):
+    """(results on changed lines, the tool-error reason or None). `end` is the sentinel's line: without
+    its B006 the file was not checked to the end. A syntax error is reported even when the sentinel is
+    found: the file is not valid Python."""
+    found, reason, reached = [], "skipped" if RUFF_SKIPPED.search(err) else None, False
+    for line in text.split("\n"):
+        if RUFF_PARSE_ERROR.match(line):
+            reason = "syntax"
+            continue
+        m = re.match(r"^.*?:(\d+):\d+: (?:\w+\[)?([A-Z]+[0-9]+)\]? (?:\[\*\] )?(.*)$", line)
+        if m and int(m.group(1)) == end and m.group(2) == SENTINEL_RULE["ruff"]:
+            reached = True
+        elif m and int(m.group(1)) in changed_lines:
+            found.append((int(m.group(1)), m.group(2), m.group(3)))
+    return found, reason or (None if reached else "incomplete")
+
+
+def check(tool, argv, changed_lines, end):
+    """(results on changed lines, the tool-error reason or None) of one run of a tool on one file."""
+    rc, text, err, why = run_tool(argv)
+    if rc not in (0, 1):
+        return [], why or "failed"
+    if tool == "shellcheck":
+        return shellcheck_lines(text, changed_lines, end)
+    return ruff_lines(text, err, changed_lines, end)
+
+
+def check_file(tool, argv, plain, changed_lines, end):
+    """check() on the copy with the sentinel, then on the plain one: an error the tool finds only there means the
+    sentinel completed the file's last construct. For shell the second run is skipped when bash parses the plain
+    copy (`-n` runs nothing): that file is complete, even where shellcheck alone objects (a directive as the last
+    line). With no bash, or where bash rejects valid shell, that objection is a false `syntax`: it fails closed."""
+    found, why = check(tool, argv, changed_lines, end)
+    if why is None and (tool == "ruff" or run_tool(["bash", "-n", plain])[0] != 0):
+        why = check(tool, argv[:-1] + [plain], {}, 0)[1]
+        if why == "incomplete":  # there is no sentinel to find
+            why = None
+    return found, why
 
 
 def cmd_run(base, head):
@@ -339,7 +468,7 @@ def cmd_run(base, head):
                 continue
             data = blob(h, path)
             if data is None:
-                print("tool-error git %s" % show(path))
+                print("tool-error git unreadable %s" % show(path))
                 continue
             if b"\0" in data[:8000]:
                 continue
@@ -353,48 +482,47 @@ def cmd_run(base, head):
                 # a `disable=` in a shellcheck directive (even `=all`, even after `source=`) would hide the
                 # fixed rule set; `suppressions` lists it. Only the key is renamed: the directive keeps its
                 # `shellcheck` word, which shellcheck needs to parse the file, and its other keys, and
-                # shellcheck reports the unknown key as SC1107, which --include leaves out.
+                # shellcheck reports the unknown key as SC1107, a warning, which is neither a result nor an error.
                 # No newline is added or removed, so every line number holds.
                 data = SC_DIRECTIVE.sub(lambda m: re.sub(rb"(?<![\w-])disable=", b"ignored-disable=", m.group(0)), data)
             local = os.path.join(tmp, "f%d%s" % (i, ext))
-            with open(local, "wb") as f:
+            if not data.endswith(b"\n"):  # never a second one: a blank line would complete a last backslash
+                data += b"\n"
+            with open(local + ".plain" + ext, "wb") as f:
                 f.write(data)
-            (pys if ext == ".py" else shells).append((path, local))
+            with open(local, "wb") as f:
+                f.write(data + SENTINEL[ext])
+            # The sentinel's line: data now ends in one newline, SENTINEL opens with an empty line
+            # and holds the name on its second, so that is the last line of data + 2. SENTINEL has to keep that shape.
+            (pys if ext == ".py" else shells).append((path, local, data.count(b"\n") + 2))
         # Each file's results print as soon as its tool returns, so a later timeout loses nothing.
         deadline = time.monotonic() + STEP_BUDGET
         jobs = []
         if shells:
             if shutil.which("shellcheck") and tool_works(["shellcheck", "--version"]):
-                jobs += [("shellcheck", path, ["shellcheck", "--norc", "-f", "gcc", "--include=" + SHELLCHECK_RULES,
-                                               local]) for path, local in shells]
+                # no --include: it would hide the syntax error that names the reason
+                jobs += [("shellcheck", path, end, ["shellcheck", "--norc", "-f", "gcc", local])
+                         for path, local, end in shells]
             else:
                 print("tool-missing shellcheck")
         if pys:
             if shutil.which("ruff") and tool_works(["ruff", "--version"]):
                 # --ignore-noqa: a `# ruff: noqa` line the change adds would otherwise hide the whole file
-                jobs += [("ruff", path, ["ruff", "check", "--isolated", "--no-cache", "--preview", "--ignore-noqa",
-                                         "--select", ",".join(RUFF_RULES), "--output-format", "concise", local])
-                         for path, local in pys]
+                jobs += [("ruff", path, end, ["ruff", "check", "--isolated", "--no-cache", "--preview", "--ignore-noqa",
+                                              "--select", ",".join(RUFF_RULES), "--output-format", "concise", local])
+                         for path, local, end in pys]
             else:
                 print("tool-missing ruff")
-        for tool, path, argv in jobs:
+        for tool, path, end, argv in jobs:
             if time.monotonic() > deadline:
-                print("tool-error %s %s" % (tool, show(path)))
+                print("tool-error %s budget %s" % (tool, show(path)))
                 continue
-            rc, text = run_tool(argv)
-            if rc not in (0, 1):
-                print("tool-error %s %s" % (tool, show(path)))
-                continue
-            rx = (r"^.*?:(\d+):\d+: \w+: (.*) \[(SC\d+)\]$" if tool == "shellcheck"
-                  else r"^.*?:(\d+):\d+: (?:\w+\[)?([A-Z]+[0-9]+)\]? (?:\[\*\] )?(.*)$")
-            found = []
-            for line in text.splitlines():
-                m = re.match(rx, line)
-                if m and int(m.group(1)) in changed[path]:
-                    rule, msg = (m.group(3), m.group(2)) if tool == "shellcheck" else (m.group(2), m.group(3))
-                    found.append((int(m.group(1)), rule, msg))
+            plain = argv[-1] + ".plain" + os.path.splitext(argv[-1])[1]
+            found, why = check_file(tool, argv, plain, changed[path], end)
             for ln, rule, msg in sorted(found):
                 print("%s:%d %s %s %s" % (show(path), ln, tool, rule, msg))
+            if why:
+                print("tool-error %s %s %s" % (tool, why, show(path)))
             sys.stdout.flush()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
