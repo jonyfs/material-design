@@ -255,7 +255,7 @@ function Filtered(args: React.ComponentProps<typeof ServiceSelect>) {
   );
 }
 
-/** The limit counts every chosen id, also the ones a filtered list does not show. */
+/** The limit counts only listed services, so a filtered list lets the selection go past `max`. */
 export const FilteredAtMaximum: Story = {
   tags: ['!autodocs'],
   parameters: {controls: {disable: true}},
@@ -263,10 +263,24 @@ export const FilteredAtMaximum: Story = {
   render: (args) => <Filtered {...args} />,
   play: async ({canvas, args}) => {
     await userEvent.click(canvas.getByRole('button', {name: 'Filter'}));
-    const hidden = canvas.getByRole('checkbox', {name: /Manicure/});
-    await expect(hidden).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(hidden);
-    await expect(args.onChange).not.toHaveBeenCalled();
+    const nails = canvas.getByRole('checkbox', {name: /Manicure/});
+    await expect(nails).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(nails);
+    await expect(args.onChange).toHaveBeenCalledWith(['cut', 'color', 'nails']);
+  },
+};
+
+/** A chosen id that `services` no longer offers does not count, so deleted services cannot lock every row. */
+export const DeletedChoiceDoesNotCount: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['gone', 'cut']},
+  play: async ({canvas, args}) => {
+    const coloring = canvas.getByRole('checkbox', {name: /Coloring/});
+    await expect(coloring).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(coloring);
+    await expect(args.onChange).toHaveBeenCalledWith(['gone', 'cut', 'color']);
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAttribute('aria-disabled', 'true');
   },
 };
 
@@ -288,6 +302,59 @@ export const RefillsAtMaximum: Story = {
     await new Promise((r) => setTimeout(r, 100));
     seen.disconnect();
     await expect(changes).toEqual([]);
+  },
+};
+
+/** Records every text the status region takes from now on. */
+function heard(region: Element) {
+  const texts: string[] = [];
+  const seen = new MutationObserver(() => texts.push(region.textContent ?? ''));
+  seen.observe(region, {childList: true, characterData: true, subtree: true});
+  return async () => {
+    await new Promise((r) => setTimeout(r, 100));
+    seen.disconnect();
+    return texts.filter(Boolean);
+  };
+}
+
+/** Showing the full list again is not a new choice, so the limit it brings back is not announced. */
+export const RefilteredAtMaximum: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut', 'color']},
+  render: (args) => <Filtered {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const stop = heard(status(canvasElement)!);
+    await userEvent.click(canvas.getByRole('button', {name: 'Filter'}));
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Show all'}));
+    await expect(await stop()).toEqual([]);
+  },
+};
+
+function LoadsInPages(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState<typeof services>([]);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services.slice(0, 1))}>First page</Button>
+      <Button onPress={() => setList(services)}>Rest</Button>
+      <ServiceSelect {...args} services={list} />
+    </View>
+  );
+}
+
+/** A full selection whose services arrive in pages reaches the limit without a choice, so nothing is announced. */
+export const LoadsInPagesAtMaximum: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut', 'color']},
+  render: (args) => <LoadsInPages {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const stop = heard(status(canvasElement)!);
+    await userEvent.click(canvas.getByRole('button', {name: 'First page'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Rest'}));
+    await expect(canvas.getByRole('checkbox', {name: /Manicure/})).toHaveAttribute('aria-disabled', 'true');
+    await expect(await stop()).toEqual([]);
   },
 };
 
@@ -315,5 +382,63 @@ export const ChoiceArrivesBeforeServices: Story = {
     await expect(status(canvasElement)).toHaveTextContent('');
     await userEvent.click(canvas.getByRole('button', {name: 'Load'}));
     await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};
+
+function EmptiedWhileFull(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState<string[]>(args.selected ?? []);
+  const [limit, setLimit] = React.useState(args.max);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList([])}>Clear</Button>
+      <Button onPress={() => setLimit(3)}>Raise limit</Button>
+      <Button onPress={() => setSel([])}>Unchoose all</Button>
+      <ServiceSelect {...args} max={limit} services={list} selected={sel} onChange={setSel} />
+    </View>
+  );
+}
+
+const emptiedThen = (button: string): Story => ({
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2},
+  render: (args) => <EmptiedWhileFull {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    const region = status(canvasElement)!;
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Manicure/}));
+    await waitFor(() => expect(region).toHaveTextContent('Maximum of 2 reached'));
+    await userEvent.click(canvas.getByRole('button', {name: 'Clear'}));
+    await userEvent.click(canvas.getByRole('button', {name: button}));
+    await expect(region).toHaveTextContent(/^$/);
+  },
+});
+
+/** Raising the limit while the list is empty does not speak the new limit. */
+export const RaisedLimitWhileEmpty: Story = emptiedThen('Raise limit');
+/** Nor does a limit message stay once the choice is cleared. */
+export const ClearedChoiceWhileEmpty: Story = emptiedThen('Unchoose all');
+
+function RefetchesOnChange(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState(args.selected ?? []);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services)}>Loaded</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={(ids) => { setSel(ids); setList([]); }} />
+    </View>
+  );
+}
+
+/** A pick that reaches the limit is announced even if the parent empties the list to refetch in the same render. */
+export const RefetchAfterLastChoice: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut']},
+  render: (args) => <RefetchesOnChange {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Coloring/}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Loaded'}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2 reached'));
   },
 };

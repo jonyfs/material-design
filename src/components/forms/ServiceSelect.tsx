@@ -46,7 +46,8 @@ export interface ServiceSelectProps {
   formatPrice?: (amount: number) => string;
   formatDuration?: (minutes: number) => string;
   labels?: ServiceSelectLabels;
-  /** With `multiple`, rows that are not chosen are disabled once this many are. */
+  /** With `multiple`, rows that are not chosen are disabled once this many listed services are chosen. Ids that
+   *  `services` does not list do not count, so a filtered list can let `selected` go past `max`. */
   max?: number;
   style?: object;
 }
@@ -71,24 +72,33 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const amount = formatPrice ?? ((n: number) => money.format(n));
   const priceText = (n: number, startsAt?: boolean) => (startsAt ? L.from(amount(n)) : amount(n));
   const picked = services.filter((s) => selected.includes(s.id));
-  /* Every chosen id counts, also one that a filtered or still loading `services` does not show. */
-  const atMax = multiple && max != null && selected.length >= max;
+  /* Only chosen services that `services` lists count, so deleted ones cannot lock every row. A filtered list can
+     therefore let `selected` go past `max`. */
+  const atMax = multiple && max != null && picked.length >= max;
   /* Why a row cannot be toggled: its own reason, or the limit for a row that is not chosen. */
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
-  /* Spoken when the limit is reached, not when the list opens already there: with no rows yet, or in the render that first
-     brings them. The sentence is built each render, so it follows `max` and `labels` while it shows. */
+  /* Spoken when a change of `selected` or `max` reaches the limit, not when `services` alone does (filtering, loading in
+     pages), nor in the render that first brings the rows, which is how the list opens. A choice made while there
+     are no rows (a refetch) counts when they come back. With no rows the message stays only while `selected` is still long enough, so emptying and
+     refilling says nothing new. The sentence is built each render, so it follows `max` and `labels` while it shows. */
   const hasRows = services.length > 0;
   const listed = React.useRef(hasRows);
   const wasAtMax = React.useRef(atMax);
+  const choice = JSON.stringify([max, selected]);
+  const lastChoice = React.useRef(choice);
   const [reached, setReached] = React.useState(false);
   React.useEffect(() => {
+    const chose = choice !== lastChoice.current;
+    if (!hasRows) return;
+    lastChoice.current = choice;
     const opening = !listed.current;
-    if (hasRows) listed.current = true;
+    listed.current = true;
     if (atMax === wasAtMax.current) return;
     wasAtMax.current = atMax;
-    setReached(atMax && !opening);
-  }, [atMax, hasRows]);
-  const said = reached && atMax && max != null ? L.maxReached(max) : '';
+    setReached(atMax && chose && !opening);
+  }, [atMax, hasRows, choice]);
+  const stillFull = hasRows ? atMax : multiple && max != null && selected.length >= max;
+  const said = reached && stillFull && max != null ? L.maxReached(max) : '';
   useAnnounce(said);
   const toggle = (id: string) => {
     const s = services.find((x) => x.id === id);
