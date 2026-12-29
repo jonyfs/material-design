@@ -197,11 +197,17 @@ export function mergedSince(page, cursor) {
 const names = (i) => (i.labels ?? []).map((l) => l.name ?? l);
 const pendingSplit = (i) => Object.values(readBlock(i.body, 'runner-split') ?? {}).some((v) => v === 'pending');
 
+// pr-fixer (close-feedback.py) files issues under the owner's login, and their text can come from
+// anyone's comment. Its marker or its banner at the start of any line is enough: an edit may move or
+// drop one of them. A mention inside a line, a quote or a list item does not count.
+const PR_FIXER_RE = /^\s*(?:<!--\s*pr-fixer-issue:|🔧 \*\*Written by pr-fixer\*\* · found on #\d)/m;
+
 export function pickCandidates(issues, {login, runnerLog, linked = new Set()}) {
   const ok = issues.filter((i) => {
     const l = names(i);
     if (i.number === runnerLog || linked.has(i.number) || l.some((x) => PARKED.includes(x))) return false;
     if (l.includes('runner:ok')) return true; // only the maintainer adds it
+    if (PR_FIXER_RE.test(i.body ?? '')) return false;
     const byOwner = i.author?.login === login;
     const loopFiled = byOwner && (i.body ?? '').trimStart().startsWith(MARK);
     if (loopFiled) return l.includes('from-review') || l.includes('from-triage');
