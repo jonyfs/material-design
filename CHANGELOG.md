@@ -58,7 +58,7 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 - `AppShell`: a controlled section that shows its root before the requested route no longer loses the move.
-- Charts: a category label is no longer dropped when an uppercase theme makes two labels collide.
+- Charts: when capitals are the only change a theme makes to `labelSmall`, category labels that would collide are cut with an ellipsis instead of one being dropped.
 - `DatePicker`: the range heading shows both ends, in calendar and input modes.
 - Barbershop sample: the curtain fade and the live chair loop use the theme's easing curves.
 - `LeaderRow` (#503): a pressable row keeps a space between the label and the value, so its visible text is part of its accessible name (WCAG 2.5.3). The layout does not change.
