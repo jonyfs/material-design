@@ -59,19 +59,25 @@ export const InputForcedError: Story = {
     await expect(canvas.getByText('That date is already booked')).toBeInTheDocument();
   },
 };
-/** In a range, a typed start later than the end drops the end, as picking a later day does. */
+/**
+ * In a range, a typed start later than the end drops the end, as picking a later day does. The heading shows both ends,
+ * so the end is seen to go in the keyboard entry mode too, where there is no grid (PR #498 N2).
+ */
 export const InputRangeStartPastEnd: Story = {
   tags: ['!autodocs'],
   args: {mode: 'input', range: true, value: '2026-06-10', rangeEnd: '2026-06-15', onChange: fn(), onConfirm: fn()},
   play: async ({canvas, args}) => {
     const field = canvas.getByLabelText('Date');
     const type = async (text: string) => { await userEvent.clear(field); await userEvent.type(field, text); };
+    await expect(canvas.getByText('Wed, Jun 10 – Mon, Jun 15')).toBeVisible();
     for (const start of ['2026-06-12', '2026-06-15']) {
       await type(start);
       await expect(args.onChange).toHaveBeenLastCalledWith({start, end: '2026-06-15'});
     }
     await type('2026-06-20');
     await expect(args.onChange).toHaveBeenLastCalledWith({start: '2026-06-20', end: null});
+    await expect(canvas.getByText('Sat, Jun 20')).toBeVisible();
+    await expect(canvas.queryByText(/Jun 15/)).toBeNull();
     await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
     await expect(args.onConfirm).toHaveBeenLastCalledWith({start: '2026-06-20', end: null});
   },

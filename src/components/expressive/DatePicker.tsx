@@ -254,6 +254,9 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   const count = daysInMonth(view.y, view.m);
   const todayKey = iso(today.getFullYear(), today.getMonth(), today.getDate());
   const picked = civil(sel.start ?? undefined);
+  /* A range names both ends: the heading is the only place the keyboard entry mode shows the end, or its loss. */
+  const ends = range && sel.end ? civil(sel.end) : null;
+  const headingOf = (c: Civil) => fmt.heading.format(new Date(c.y, c.m, c.d));
 
   const dayState = (key: string) => {
     if (key === sel.start) return sel.end ? 'start' : 'single';
@@ -271,7 +274,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     <View ref={cardRef} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
       <View style={styles.head}>
         <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
-          {picked ? fmt.heading.format(new Date(picked.y, picked.m, picked.d)) : L.empty}
+          {picked ? (ends ? `${headingOf(picked)} – ${headingOf(ends)}` : headingOf(picked)) : L.empty}
         </Text>
         <Pressable onPress={() => setEntry(entry === 'calendar' ? 'input' : 'calendar')} accessibilityRole="button"
           accessibilityLabel={entry === 'calendar' ? L.toKeyboard : L.toCalendar} hitSlop={iconSlop} style={styles.icon}>
