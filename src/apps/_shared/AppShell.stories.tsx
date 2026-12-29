@@ -1197,13 +1197,20 @@ const fabSections: AppSection[] = [
   {...sections[1]!, fab: {icon: 'edit', label: 'Write', onPress: (nav) => nav.push(mail(3))}},
 ];
 
-/** An app with outer controls. It takes a section at once, and each route reported to it in a tick of its own; a section
- * root comes with its section. `refuse` takes nothing the shell reports. */
-function LaggingShell({start = null, refuse = false, outer}: {start?: Route | null; refuse?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
+/** An app with outer controls. It takes a section at once, and each route reported to it in a commit of its own, 50ms
+ * after the one before is on screen: separate timers fire together on a busy machine, and React then draws only the last.
+ * A section root comes with its section. `clears` shows the root of a new section until its route follows; `refuse`
+ * takes nothing the shell reports. */
+function LaggingShell({start = null, refuse = false, clears = false, outer}: {start?: Route | null; refuse?: boolean; clears?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
   const [section, setSection] = React.useState('inbox');
   const [route, setRoute] = React.useState<Route | null>(start);
+  const [queue, setQueue] = React.useState<(Route | null)[]>([]);
   const moved = React.useRef(false);
-  const queued = React.useRef(0);
+  React.useEffect(() => {
+    if (!queue.length) return undefined;
+    const timer = setTimeout(() => { setRoute(queue[0]!); setQueue((q) => q.slice(1)); }, 50);
+    return () => clearTimeout(timer);
+  }, [queue]);
   return (
     <View style={{height: 700, width: 768}}>
       <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
@@ -1211,12 +1218,12 @@ function LaggingShell({start = null, refuse = false, outer}: {start?: Route | nu
       </View>
       <View style={{flex: 1}}>
         <AppShell name="Mail" width={768} sections={fabSections} screens={{mail: HandleMail}} section={section} route={route}
-          onSectionChange={(id) => { if (refuse) return; moved.current = true; setSection(id); }}
+          onSectionChange={(id) => { if (refuse) return; moved.current = true; setSection(id); if (clears) setRoute(null); }}
           onRouteChange={(r) => {
             if (refuse) return;
             const together = moved.current && !r;
             moved.current = false;
-            if (together) setRoute(r); else setTimeout(() => { queued.current--; setRoute(r); }, ++queued.current * 50);
+            if (together) setRoute(r); else setQueue((q) => [...q, r]);
           }} />
       </View>
     </View>
@@ -1295,6 +1302,56 @@ export const ControlledKeepsOutsideFocusAfterRefusedSectionMove: Story = {
     await press('Link to mail 7');
     await expect(await canvas.findByText('Mail 7 screen')).toBeVisible();
     await expect(canvas.getByRole('button', {name: 'Link to mail 7'})).toHaveFocus();
+  },
+};
+
+/**
+ * A new section shown at its root (`route` null) before the route asked for arrives has not answered the move either:
+ * the detail remembered there comes back with what was under it, and Back returns to what opened it.
+ */
+export const ControlledNullBeforeDetailKeepsOpener: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LaggingShell clears outer={() => ({
+    'Push mail 4': () => navHandle.current!.push(mail(4)),
+    'Open inbox mail': () => navHandle.current!.push(mail(1)),
+  })} />,
+  play: async ({canvas}) => {
+    await settleLayout();
+    const press = async (name: string) => userEvent.click(await canvas.findByRole('button', {name}));
+    const shows = (text: string) => waitFor(() => expect(canvas.getByText(text)).toBeVisible());
+    await press('Sent');
+    await press('Write');
+    await shows('Mail 3 screen');
+    await press('Push mail 4');
+    await shows('Mail 4 screen');
+    await press('Inbox');
+    // A detail open in the section being left: `null` is then no route the move passed through.
+    await press('Open inbox mail');
+    await shows('Mail 1 screen');
+    await press('Sent');
+    await shows('Mail 4 screen');
+    await press('Back');
+    await shows('Mail 3 screen');
+    await press('Back');
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Write'})).toHaveFocus());
+  },
+};
+
+/** The same move asked from outside the shell: the detail that arrives after the root takes focus. */
+export const ControlledNullBeforeDetailTakesFocus: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LaggingShell clears outer={() => ({
+    'Open inbox mail': () => navHandle.current!.push(mail(1)),
+    'Show sent': () => navHandle.current!.select('sent'),
+  })} />,
+  play: async ({canvas}) => {
+    await rememberSentDetail(canvas);
+    await userEvent.click(canvas.getByRole('button', {name: 'Open inbox mail'}));
+    await waitFor(() => expect(canvas.getByText('Mail 1 screen')).toBeVisible());
+    const show = canvas.getByRole('button', {name: 'Show sent'});
+    await userEvent.click(show);
+    await waitFor(() => expect(canvas.getByText('Mail 3 screen')).toBeVisible());
+    await waitFor(() => expect(show).not.toHaveFocus());
   },
 };
 

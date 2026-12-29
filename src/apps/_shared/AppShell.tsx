@@ -333,8 +333,8 @@ export function AppShell({
   }, [state.section, depth]);
 
   // The app has answered the last move once it shows the place asked for, goes to a third section, or gives a `route`
-  // the move did not pass through. Its sections and stacks say less: a section may arrive before its route, and shows its
-  // root or the old route until then. Forgotten after the effect above has read it, so the same place set by the app later
+  // the move did not pass through; a `null` in the section asked for is no such route. Its sections and stacks say less:
+  // a section may arrive before its route, and shows its root or the old route until then. Forgotten after the effect above has read it, so the same place set by the app later
   // is the app's move. On every render: a replace changes no section or depth.
   React.useEffect(() => {
     const last = askedStack.current;
@@ -342,7 +342,8 @@ export function AppShell({
     const taken = state.section === last.section && samePlaceInStack(last.stack, state.stacks[last.section]!);
     const third = state.section !== last.shown.section && state.section !== last.section;
     const top = (r: Route | null) => (r ? [r] : []);
-    const another = routeProp !== undefined && !last.routes.some((r) => samePlaceInStack(top(r), top(routeProp)));
+    const rootFirst = routeProp === null && state.section === last.section && last.section !== last.shown.section;
+    const another = routeProp !== undefined && !rootFirst && !last.routes.some((r) => samePlaceInStack(top(r), top(routeProp)));
     if (taken || third || another) askedStack.current = null;
   });
 

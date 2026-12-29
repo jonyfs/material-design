@@ -63,7 +63,8 @@ const sameRoute = (a, b) => samePlace(a, b) && (!a || a.title === b.title);
 /**
  * The state with what the app controls laid over it. `ids` are the sections on screen now; `section` and `route` are the
  * controlled values (undefined when the shell keeps them, a null route for the section root). `state.pending` is the stack
- * the shell's last move asked a controlling app for, taken once the app's route is its top. An unknown section shows the
+ * the shell's last move asked a controlling app for, taken once the app's route is its top; it outlives the `null` of a
+ * change to its section, which an app may set before the route. An unknown section shows the
  * first one as the shell keeps it, without the route. Returns `state` itself when nothing differs.
  */
 function syncNav(state, {ids, section, route}) {
@@ -90,7 +91,9 @@ function syncNav(state, {ids, section, route}) {
     const at = exact >= 0 ? exact : samePlace(top, route) ? st.length - 1 : st.map((r) => samePlace(r, route)).lastIndexOf(true);
     stack = at < 0 ? [...st, route] : [...st.slice(0, at), route];
   }
-  return {...withStack(next, stack), pending: undefined};
+  /* A section just gone to shows its root ahead of the detail asked for: that is not yet the answer. */
+  const early = !route && next.section !== state.section && !!askedTop;
+  return {...withStack(next, stack), pending: early ? next.pending : undefined};
 }
 
 export {initNav, navReducer, currentRoute, canGoBack, sameRoute, syncNav};
