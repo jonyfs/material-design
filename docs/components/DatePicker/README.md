@@ -36,15 +36,43 @@ separate because the two are chosen differently.
 - `value` and `rangeEnd` take `YYYY-MM-DD` or a `Date`, read as a local civil day. A string is never
   handed to `new Date()`, which would read it as midnight UTC — the previous day west of Greenwich.
 
+## Today
+
+The outlined day, `aria-current="date"` and, with no `value`, `month` or `year`, the first month shown and the focused
+day come from the device's date. Pass `today` to use another: a business in another time zone, or a fixed clock in a
+demo or a test. Pass `YYYY-MM-DD` for another zone, because a `Date` is read in the device's zone. A later change moves
+the mark, not the month on screen.
+
+```tsx
+<DatePicker today="2026-06-15" />
+```
+
 ## Unavailable days
 
 `isDayDisabled(date)` receives `YYYY-MM-DD`. Return a truthy value to disable the day; return a
 string to also give the reason, which is appended to the day's accessible name. Disabled days are
 drawn at the disabled emphasis and do not respond to presses.
 
+## Typed entry and `onChange`
+
+In `mode="input"` the selection follows the text. As soon as the text stops being a whole real date (the first
+backspace, an impossible date, an empty field), `onChange` reports `{start: null, ...}`, so a form can disable Save. A
+range keeps its `end`, and the heading shows it. Typing on does not report again until the text is a date (emptying the
+field reports once more). Store what you are given: a parent that keeps its old date on `null`, or swaps in a default,
+holds a day the field does not show.
+
+```tsx
+<DatePicker mode="input" value={date ?? undefined} onChange={(s) => setDate(s.start)} />
+<Button disabled={!date} onPress={save}>Save</Button>
+```
+
+## Unavailable days, typed
+
 `mode="input"` applies the same rule. A typed date that is blocked shows the reason as the field's error
 (`labels.unavailable` when the function returns a value that is not a string) and `onChange` is not called, so
-the previous selection stays, and OK confirms that one. An explicit `errorText` with `error` replaces the reason.
+the selection is not changed by it. Editing by keystroke passes through partial text first, which has already
+cleared the start; only text that goes straight from one date to a blocked one (paste, or overtyping a selection)
+leaves the previous date selected, and OK confirms that one. An explicit `errorText` with `error` replaces the reason.
 A refused entry keeps its error until the text is edited, a day is picked or `value` changes, even if
 `isDayDisabled` would now allow the date, so `onChange` only follows what the user does. A date already selected stays
 selected if it becomes blocked later; the field shows the reason, and the app decides what to do.

@@ -74,7 +74,7 @@ export function Book() {
         {s.step === 2 ? (
           <>
             <SectionTitle>Pick a day</SectionTitle>
-            <DatePicker locale="en-US" value={d.day} month={5} year={2026} isDayDisabled={(x) => x < isoDay(1) || isWeekend(x)} onChange={(sel) => sel.start && setDraft({day: sel.start, slot: undefined})} />
+            <DatePicker locale="en-US" value={d.day} month={5} year={2026} isDayDisabled={(x) => x < isoDay(1) || isWeekend(x)} onChange={(sel) => setDraft(sel.start ? {day: sel.start, slot: undefined} : {slot: undefined})} />
             <SectionTitle>Pick a time</SectionTitle>
             <TimeSlotPicker locale="en-US" slots={slots} selected={d.slot} timeZone="UTC" onSelect={(slot) => setDraft({slot})} />
           </>

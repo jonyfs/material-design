@@ -112,7 +112,7 @@ Library and shell gaps found (not fixed here):
 - `Switch`: `role="switch"` without `aria-checked` (known). `NumberStepper` and `RangeSlider`: `role="slider"` without `aria-valuenow`. `Grade`: `role="table"` and `row` with button children (`aria-required-children`, `aria-required-parent`). `Select`: name is the label, visible text is the value (`label-content-name-mismatch`). `NumberStepper` slider contains focusable buttons (`nested-interactive`).
 - Some futurist/expressive components log `Animated: useNativeDriver is not supported` once per load on web (seen on Smart home).
 - Shell: a `fab` renders its label vertically in the medium `WideNavigationRail` (768 wide), so Board and Automations use an in-screen "New" button instead.
-- `DatePicker` highlights "today" from the real clock (`new Date()`); the apps pass `month` and `year`, but the highlight can still differ from the fixed 2026-06-15.
+- `DatePicker` highlights the device's date unless it is given `today`; the apps pass `month` and `year` but not `today`, so the highlight can differ from the fixed 2026-06-15.
 - `scripts/apps-coverage.mjs` no longer counts `ChartAxis` and `StoryText` (helpers, not components), so `--check` is green.
 
 ## Ledgerline ERP (flagship)
@@ -126,7 +126,7 @@ Measured with axe-core 4.14.1 (settled 1.9 s per view) on all 21 section views a
 - `Grade` (`role="table"`): `aria-required-parent` on rows and `aria-required-children`; `AvatarGroup` is a `ul` with non-`li` children; `Select`, `Grade` rows and `WeekStrip` labels do not contain their visible text (`label-content-name-mismatch`); `NumberStepper` is a slider without `aria-valuenow` that nests buttons; `Banner` uses `role="region"` on a `section` and repeats it (`landmark-unique`).
 - Touch targets below 48dp (library): `IconButton` 40, `Chip` 32, `Checkbox` 40, `SplitButton` 40, `SegmentedButton` 40, `Grade` rows 44, `Calendar` event chips, and the shared `ScrubStrip` hit areas 31 wide. Every app-owned `Button` is `size="m"` (56). Rows that hold a `Checkbox` or `Radio` are 48 high but the control itself is 40.
 - `OTPInput` logs `Invalid style property "direction"` on web; several expressive and futurist components log the `useNativeDriver` warning once per load.
-- `WeekStrip` and `Grade` default to a pt-BR locale: pass `locale="en-US"`. `Calendar` and `DatePicker` highlight today from the real clock.
+- `WeekStrip` and `Grade` default to a pt-BR locale: pass `locale="en-US"`. `Calendar` and `DatePicker` highlight today from the real clock unless given `now` or `today`.
 - `GlassSurface` `layer` stacks surfaces with a negative margin and an offset; do not use it for a side-by-side row.
 - `MaskedField` has no generic tax-id or EIN format.
 
