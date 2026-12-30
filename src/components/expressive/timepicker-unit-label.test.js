@@ -7,6 +7,6 @@ import {readFileSync} from 'node:fs';
 const src = readFileSync(new URL('./TimePicker.tsx', import.meta.url), 'utf8');
 
 test('the unit button name uses the padded value that is shown', () => {
-  assert.match(src, /accessibilityLabel=\{label \+ ', currently ' \+ pad\(val\)\}/);
-  assert.doesNotMatch(src, /accessibilityLabel=\{label \+ ', currently ' \+ val\}/);
+  assert.match(src, /accessibilityLabel=\{L\.unitButton\(label, pad\(val\)\)\}/);
+  assert.match(src, /unitButton: \(label, value\) => `\$\{label\}, currently \$\{value\}`/);
 });

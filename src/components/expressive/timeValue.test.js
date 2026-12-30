@@ -70,3 +70,18 @@ test('normalizeTime: hex, binary, octal and exponent strings are not numbers her
   assert.deepEqual(normalizeTime({hour: '0b1', minute: '0o7', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
   assert.deepEqual(normalizeTime({hour: '1E1', minute: '1_0', period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
 });
+
+test('normalizeTime h23: hour runs 0-23, 0 stays 0, and period follows the hour, not the prop', () => {
+  assert.deepEqual(normalizeTime({hour: 0, minute: 15, period: 'PM'}, 'h23'), {hour: 0, minute: 15, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: 11, minute: 0, period: 'PM'}, 'h23'), {hour: 11, minute: 0, period: 'AM'});
+  assert.deepEqual(normalizeTime({hour: 12, minute: 0}, 'h23'), {hour: 12, minute: 0, period: 'PM'});
+  assert.deepEqual(normalizeTime({hour: 23, minute: 59, period: 'AM'}, 'h23'), {hour: 23, minute: 59, period: 'PM'});
+});
+
+test('normalizeTime h23: out of range is clamped, rounded, and missing values use the default 9', () => {
+  assert.equal(normalizeTime({hour: 24, minute: 0}, 'h23').hour, 23);
+  assert.equal(normalizeTime({hour: -1, minute: 0}, 'h23').hour, 0);
+  assert.equal(normalizeTime({hour: 14.6, minute: 0}, 'h23').hour, 15);
+  assert.equal(normalizeTime({hour: NaN, minute: 0}, 'h23').hour, 9);
+  assert.equal(normalizeTime({hour: '17', minute: 0}, 'h23').hour, 17);
+});

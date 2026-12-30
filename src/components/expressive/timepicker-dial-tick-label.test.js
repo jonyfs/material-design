@@ -7,6 +7,6 @@ import {readFileSync} from 'node:fs';
 const src = readFileSync(new URL('./TimePicker.tsx', import.meta.url), 'utf8');
 
 test('a dial tick name contains the padded value it shows', () => {
-  assert.doesNotMatch(src, /accessibilityLabel=\{\(unit === 'hour' \? 'Hour ' : 'Minute '\) \+ v\}/);
-  assert.match(src, /accessibilityLabel=\{\(unit === 'hour' \? 'Hour ' : 'Minute '\) \+ pad\(v\)\}/);
+  assert.match(src, /accessibilityLabel=\{L\.dialNumber\(unit === 'hour' \? L\.hour : L\.minute, pad\(v\)\)\}/);
+  assert.match(src, /dialNumber: \(label, value\) => `\$\{label\} \$\{value\}`/);
 });

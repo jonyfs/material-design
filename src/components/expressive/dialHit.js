@@ -1,3 +1,11 @@
+/* Ring radii as a share of the dial width. 12-hour and minute faces: 100dp of 256. 24-hour face: 104dp and 56dp,
+ * 48dp apart, so at the full 256dp dial each outer number answers over 48dp (24dp to the dial's edge, 24dp to the
+ * boundary between the rings). The inner circle is short: its neighbours are 29dp apart. A narrower dial scales
+ * both down. */
+export const OUTER_12 = 0.390625;
+export const OUTER_24 = 0.40625;
+export const INNER_24 = 0.21875;
+
 /**
  * Which dial number a press on the TimePicker's touch surface answers, as an index 0..11 (tick i sits at
  * i*30 - 90 degrees, 12 o'clock first), or -1 for no number.
@@ -14,10 +22,32 @@
  */
 export function dialTickAt(width, x, y) {
   if (!(width > 0)) return -1;
+  const R = width * OUTER_12;
+  if (Math.abs(Math.hypot(x - width / 2, y - width / 2) - R) > 20) return -1;
+  return nearestOnRing(width, R, x, y);
+}
+
+/**
+ * The same for the 24-hour face, which has two rings of numbers: 00-11 outside, 12-23 inside, both starting at
+ * 12 o'clock. The ring is chosen by distance from the centre (the boundary is halfway between the two), then the
+ * nearest number on it. The centre still answers nothing.
+ *
+ * @param {number} width the dial's measured width in px (0 before layout)
+ * @param {number} x press x, relative to the dial
+ * @param {number} y press y, relative to the dial
+ * @returns {number} the hour 0..23, or -1
+ */
+export function dialHourAt(width, x, y) {
+  if (!(width > 0)) return -1;
+  const outer = width * OUTER_24;
+  const inner = width * INNER_24;
+  const r = Math.hypot(x - width / 2, y - width / 2);
+  if (r > width / 2 || r < inner - 20) return -1; // outward, the outer numbers reach the dial's edge
+  return r > (outer + inner) / 2 ? nearestOnRing(width, outer, x, y) : 12 + nearestOnRing(width, inner, x, y);
+}
+
+function nearestOnRing(width, R, x, y) {
   const c = width / 2;
-  const R = width * 0.390625;
-  const r = Math.hypot(x - c, y - c);
-  if (Math.abs(r - R) > 20) return -1;
   let best = -1;
   let bestD = Infinity;
   for (let i = 0; i < 12; i++) {
