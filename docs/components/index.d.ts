@@ -1721,7 +1721,7 @@ export interface DatePickerLabels {
 export interface DatePickerProps {
   value?: string | Date;
   rangeEnd?: string | Date;
-  /** The day marked as today. Defaults to the device's date. For another time zone pass `YYYY-MM-DD`: a `Date` is read in the device's zone. */
+  /** The day marked as today. Defaults to the device's date. For another time zone pass `YYYY-MM-DD`: a `Date` is read in the device's zone. A string that is not a real date is ignored. */
   today?: string | Date;
   range?: boolean;
   mode?: 'calendar' | 'input';

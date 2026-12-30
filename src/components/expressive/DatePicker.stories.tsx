@@ -717,3 +717,16 @@ export const TodayOverride: Story = {
     await expect(march12).toHaveAttribute('tabindex', '0');
   },
 };
+
+/** A `today` that is not a real date, such as month 13, is ignored: the device's date is marked and its month shown. */
+export const TodayNotADate: Story = {
+  tags: ['!autodocs'],
+  args: {value: undefined, month: undefined, year: undefined, today: '2026-13-05'},
+  play: async ({canvasElement, canvas}) => {
+    const now = new Date();
+    await expect(canvas.getByText(new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'}).format(now))).toBeInTheDocument();
+    const marked = canvasElement.querySelectorAll('[aria-current="date"]');
+    await expect(marked).toHaveLength(1);
+    await expect(marked[0]).toHaveAccessibleName(new Intl.DateTimeFormat('en-US', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}).format(now));
+  },
+};

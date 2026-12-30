@@ -52,7 +52,7 @@ export interface DatePickerProps {
   value?: string | Date;
   rangeEnd?: string | Date;
   /** The day marked as today, in the forms `value` takes. Defaults to the device's date. A `Date` is read in the
-   * device's time zone, so for another zone pass `YYYY-MM-DD`. */
+   * device's time zone, so for another zone pass `YYYY-MM-DD`. A string that is not a real date is ignored. */
   today?: string | Date;
   range?: boolean;
   mode?: 'calendar' | 'input';
@@ -152,7 +152,8 @@ export function DatePicker({value, rangeEnd, today: todayProp, range = false, mo
   const [refused, setRefused] = React.useState<string | true | null>(null);
   const deviceDay = React.useMemo(() => civil(new Date())!, []);
   /* Read on every render, so the mark follows the prop. The month and the focused day are seeded from it once. */
-  const today = civil(todayProp) ?? deviceDay;
+  /* A string has to be a real date: month 13 would roll over into a day that `onChange` then reports as written. */
+  const today = civil(typeof todayProp === 'string' && !isIsoDate(todayProp.slice(0, 10)) ? undefined : todayProp) ?? deviceDay;
   const init = civil(value) ?? today;
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
   const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});

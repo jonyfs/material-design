@@ -41,7 +41,8 @@ separate because the two are chosen differently.
 The outlined day, `aria-current="date"` and, with no `value`, `month` or `year`, the first month shown and the focused
 day come from the device's date. Pass `today` to use another: a business in another time zone, or a fixed clock in a
 demo or a test. Pass `YYYY-MM-DD` for another zone, because a `Date` is read in the device's zone. A later change moves
-the mark, not the month on screen.
+the mark, not the month on screen. A string that does not start with a real date (`2026-13-05`, `2026-02-30`) is
+ignored, and the device's date is used.
 
 ```tsx
 <DatePicker today="2026-06-15" />
