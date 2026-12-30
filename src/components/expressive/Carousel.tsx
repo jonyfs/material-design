@@ -35,15 +35,16 @@ import type {PressState} from '../pressState';
  *
  * `layout="keylines"` (the default, multi-browse only) is the M3 multi-browse carousel: large, medium and small items fill the
  * viewport and change width as the strip scrolls (`carouselKeylines.js`). The media keeps the large width and is
- * masked by its item, so it is not squashed; a small item hides its caption, which stays its accessible name.
- * With reduced motion, when every item fits, or in a strip too narrow for a 112dp large item, it keeps the fixed
- * widths. `layout="fixed"` always does.
+ * masked by its item, so it is not squashed; a small item hides its caption, which stays its accessible name. A small
+ * item is therefore its media alone, so a strip with any item without `media` keeps the fixed widths. It also keeps
+ * them with reduced motion, when every item fits, or in a strip too narrow for a 112dp large item.
+ * `layout="fixed"` always does.
  */
 export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
 export interface CarouselProps {
   items?: CarouselItem[];
   variant?: 'multi-browse' | 'hero' | 'uncontained';
-  /** Multi-browse only: `keylines` (default) sizes items large, medium and small; `fixed` gives every item one width. */
+  /** Multi-browse only: `keylines` (default) sizes items large, medium and small, when every item has `media`; `fixed` gives every item one width. */
   layout?: 'fixed' | 'keylines';
   onSelect?: (item: CarouselItem, index: number) => void;
   label?: string;
@@ -76,7 +77,8 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, layout
   const w = WIDTH[variant] || 240;
   const snap = variant !== 'uncontained';
   const reduced = useReducedMotion();
-  const browse = layout === 'keylines' && variant === 'multi-browse';
+  /* A small keyline item hides its caption: without media there would be nothing to see in it. */
+  const browse = layout === 'keylines' && variant === 'multi-browse' && items.every((it) => it.media);
   const [viewport, setViewport] = React.useState(0);
   const k = browse && !reduced ? keylines(items.length, viewport - PAD * 2) : null;
   const interval = k ? k.step : w + GAP;

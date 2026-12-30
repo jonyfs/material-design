@@ -211,6 +211,25 @@ export const AcceptOfferThenBook: Story = {
   },
 };
 
+/** Undo after accepting an offer gives back the place on the waitlist and takes the booking away. */
+export const AcceptOfferThenUndo: Story = {
+  args: {device: 'phone', contested: true},
+  play: async ({canvasElement}) => {
+    const c = await joinFromTakenSlot(canvasElement);
+    const place = (await c.findByText(/Number \d+ in line/)).textContent!;
+    await userEvent.click(await c.findByRole('button', {name: /Demo: a time opens up/}));
+    await userEvent.click(await c.findByRole('button', {name: 'Book it'}));
+    const upcoming = Number((await c.findByText(/^\d+ upcoming\./)).textContent!.split(' ')[0]);
+    await userEvent.click(await c.findByRole('button', {name: 'Undo'}));
+    await expect(await c.findByText(place)).toBeInTheDocument();
+    await expect(c.queryByText(/^Booked .* with /)).toBeNull();
+    await userEvent.click(await c.findByRole('tab', {name: 'Upcoming'}));
+    await expect(await c.findByText(`${upcoming - 1} upcoming.`)).toBeInTheDocument();
+    await userEvent.click(await c.findByRole('button', {name: 'Book'}));
+    await expect(await c.findByText('You are on the waitlist')).toBeInTheDocument();
+  },
+};
+
 /** The chair is live: the in-progress visit shows the breathing shape and the wavy progress. */
 export const LiveChair: Story = {
   args: {device: 'phone', clock: 'live', tenant: 'neon-fade'},

@@ -2,9 +2,13 @@ import React from 'react';
 import {useAppState} from '../../../_shared';
 import type {Hold} from '../../features/engine/queries';
 import type {QuoteItem} from '../../features/engine/ui-core';
+import bookModel from './booking/bookModel';
 
 /** A message that belongs to one screen and, optionally, to one reversible action. */
-export interface Toast { screen: string; msg: string; undo?: {kind: 'cancel' | 'book'; id: string} }
+export interface Toast { screen: string; msg: string; undo?: {kind: 'cancel' | 'book'; id: string} | OfferUndo }
+
+/** What accepting a waitlist offer changed: the booking made, the entry removed and, if it was reset, the wizard. */
+export interface OfferUndo { kind: 'offer'; id: string; entry: WaitEntry; index: number; book?: {before: BookState; after: BookState} | undefined }
 
 /** A visit made in this session. It looks like an engine appointment so every screen reads one shape. */
 export interface SessionBooking {
@@ -54,10 +58,11 @@ export function useToast(screen: string) {
   return {toast: t && t.screen === screen ? t : null, clear: () => set({toast: null})};
 }
 
-/** Reverts exactly the action of the current toast: a cancellation is undone, a booking is removed. */
+/** Reverts exactly the action of the current toast: a cancellation is undone, a booking is removed, an accepted offer is given back. */
 export function undoToast(s: ClientState, set: (p: Partial<ClientState>) => void) {
   const u = s.toast?.undo;
   if (!u) return set({toast: null});
-  if (u.kind === 'cancel') set({cancelled: s.cancelled.filter((id) => id !== u.id), toast: null});
+  if (u.kind === 'offer') set({...bookModel.undoOffer(s, u), toast: null});
+  else if (u.kind === 'cancel') set({cancelled: s.cancelled.filter((id) => id !== u.id), toast: null});
   else set({mine: s.mine.filter((b) => b.id !== u.id), book: {...s.book, phase: 'edit', step: 0, slot: null, bookingId: null, waitlistEntryId: null}, toast: null});
 }
