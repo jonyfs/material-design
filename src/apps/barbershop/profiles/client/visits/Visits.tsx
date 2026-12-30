@@ -16,7 +16,7 @@ import {useSuite, useGap} from '../../../features/suite/suite';
 import {Tonal, Tap, VisitStatus, visitStatusLabel} from '../../../features/ui/ui';
 import {useVisits, liveStatus, type Visit, holdsOf} from './visitList';
 import type {ClientState, SessionBooking} from '../state';
-import {useToast, initialBook} from '../state';
+import {useToast, undoToast, initialBook} from '../state';
 import bookModel from '../booking/bookModel';
 
 const TABS: {key: ClientState['tab']; label: string}[] = [{key: 'upcoming', label: 'Upcoming'}, {key: 'past', label: 'Past'}, {key: 'waitlist', label: 'Waitlist'}];
@@ -89,7 +89,9 @@ function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}
     const quote = ui.quote(s.ds, {serviceIds: services.map((x) => x.id), membershipId: o.membershipId, customerId: s.client.customer.id, startMs: o.startMs, nowMs: s.nowMs});
     const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: o.membershipId, chairId: free.chairId, startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
     const book = store.getState().book;
-    set({...(bookModel.isFulfilledBy(book, o.entryId) ? {book: {...initialBook, serviceIds: book.serviceIds}} : null), mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: {kind: 'book', id: booking.id}}});
+    const reset = bookModel.isFulfilledBy(book, o.entryId) ? {...initialBook, serviceIds: book.serviceIds} : null;
+    const index = st.waitlist.findIndex((w) => w.id === o.entryId);
+    set({...(reset ? {book: reset} : null), mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: entry && {kind: 'offer', id: booking.id, entry, index, book: reset ? {before: book, after: reset} : undefined}}});
     onClose();
   };
   return (
@@ -168,7 +170,7 @@ export function Visits() {
         <FlatList
           data={rows} keyExtractor={(x) => x.id} initialNumToRender={8} windowSize={7}
           ListHeaderComponent={<View style={{gap: 4, paddingBottom: 8}}>
-            {toast ? <Banner tone="success">{toast.msg}</Banner> : null}
+            {toast ? <Banner tone="success" actions={toast.undo ? [{label: 'Undo', onPress: () => undoToast(st, set)}] : []}>{toast.msg}</Banner> : null}
             <Text accessibilityLiveRegion="polite" style={[typescale.bodySmall, {color: colors.onSurfaceVariant}]}>{st.tab === 'past' ? `${v.past.length} past visits, ${money(v.past.filter((x) => x.status === 'done').reduce((a, x) => a + x.totalCents, 0), s.currency)} spent.` : `${v.upcoming.length} upcoming.`}</Text>
           </View>}
           ListEmptyComponent={<EmptyState variant="empty" compact headline={st.tab === 'past' ? 'No past visits' : 'Nothing booked'} body={st.tab === 'past' ? 'Finished visits show up here.' : 'Book your next visit in four steps.'} action={st.tab === 'upcoming' ? {label: 'Book a visit', onPress: () => nav.select('book')} : undefined} />}

@@ -56,10 +56,34 @@ export const Hero: Story = {args: {variant: 'hero'}};
 export const Uncontained: Story = {args: {variant: 'uncontained'}};
 export const HeroHelper: Story = {render: (args) => <CenteredHeroCarousel {...args} />};
 export const UncontainedHelper: Story = {render: (args) => <UncontainedCarousel {...args} />};
-export const CaptionOnly: Story = {args: {items: items.map(({media, ...r}) => r)}};
+const captionsOnly = items.map(({media, ...r}) => r);
+
+/* A phone-wide strip where `layout` is left unset: every tile keeps one width and shows its caption. */
+const keepsCaptions = (args: Partial<React.ComponentProps<typeof Carousel>>): Story => ({
+  args,
+  argTypes: {layout: {control: false}},
+  render: (a) => <View style={{width: 360}}><Carousel {...a} /></View>,
+  play: async ({canvasElement}) => {
+    /* Keylines need the measured width, so give the layout time to report it before reading the items. */
+    await new Promise((done) => setTimeout(done, 300));
+    await expect([...canvasElement.querySelectorAll('[role="listitem"]')].map(width)).toEqual(Array(5).fill(240));
+    for (const {label} of items) {
+      const caption = within(canvasElement).getByText(label).parentElement!;
+      await expect(getComputedStyle(caption).opacity).toBe('1');
+    }
+  },
+});
+
+/** A small keyline item has room for media only, so a strip with a caption-only item keeps the fixed widths. */
+export const CaptionOnly: Story = keepsCaptions({items: captionsOnly});
+/** The same with `onSelect`: no button is left with nothing to see. */
+export const CaptionOnlySelectable: Story = keepsCaptions({items: captionsOnly, onSelect: fn()});
+/** One item without media is enough. */
+export const MixedMedia: Story = keepsCaptions({items: items.map((it, i) => (i === 2 ? captionsOnly[i]! : it))});
 /** Each item shows hover, press and focus with a state layer shaped like the tile (extraLarge, 28dp) (#211). */
 export const StateLayers: Story = {
-  args: {items: items.map(({media, ...r}) => r), onSelect: fn()},
+  args: {items: captionsOnly, onSelect: fn()},
+  argTypes: {layout: {control: false}},
   play: async ({canvasElement, args}) => {
     const first = canvasElement.querySelector<HTMLElement>('[role="listitem"] [role="button"]')!;
     await expectStateLayers(first, {radius: 28});

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const {isOnList, isFulfilledBy} = require('./bookModel');
+const {isOnList, isFulfilledBy, undoOffer} = require('./bookModel');
 
 const list = [{id: 'w1'}];
 test('on the waitlist while the entry joined from this screen is still there', () => {
@@ -25,4 +25,28 @@ test('an offer for another entry, or before joining, leaves the taken step as it
 });
 test('a draft started after the taken step is not fulfilled by the offer', () => {
   assert.equal(isFulfilledBy({phase: 'edit', waitlistEntryId: 'w1'}, 'w1'), false);
+});
+
+/* The state an accepted offer leaves: the booking added, the entry gone, and the taken step reset. */
+const before = {phase: 'taken', step: 3, serviceIds: ['cut'], waitlistEntryId: 'w2'};
+const after = {phase: 'edit', step: 0, serviceIds: ['cut'], waitlistEntryId: null};
+const accepted = {mine: [{id: 's1'}, {id: 's2'}], waitlist: [{id: 'w1'}, {id: 'w3'}], book: after};
+const undo = {id: 's2', entry: {id: 'w2'}, index: 1, book: {before, after}};
+
+test('undoing an accepted offer removes that booking and puts the entry back where it was', () => {
+  const patch = undoOffer(accepted, undo);
+  assert.deepEqual(patch.mine, [{id: 's1'}]);
+  assert.deepEqual(patch.waitlist, [{id: 'w1'}, {id: 'w2'}, {id: 'w3'}]);
+  assert.equal(patch.tab, 'waitlist');
+});
+test('undoing returns Book to the taken step the offer had fulfilled', () => {
+  assert.equal(undoOffer(accepted, undo).book, before);
+});
+test('undoing leaves a draft edited after the accept alone', () => {
+  const patch = undoOffer({...accepted, book: {...after, step: 2}}, undo);
+  assert.equal('book' in patch, false);
+});
+test('undoing an offer that did not reset Book leaves Book alone', () => {
+  const patch = undoOffer(accepted, {...undo, book: undefined});
+  assert.equal('book' in patch, false);
 });
