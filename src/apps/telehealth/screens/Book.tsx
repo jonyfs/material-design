@@ -31,7 +31,7 @@ export function Book() {
   const setDraft = (p: Partial<typeof d>) => set({draft: {...d, ...p}});
   const staffId = d.staff ?? clinicians[0].id;
   const booked = s.visits.filter((v) => v.staffId === staffId && v.status !== 'cancelled').map((v) => v.start);
-  const slots = logic.daySlots(d.day, staffId, booked);
+  const slots = d.day ? logic.daySlots(d.day, staffId, booked) : [];
   const errors = logic.validateIntake({reason: d.reason, consent: d.consent});
   const needSig = !d.signature;
   const minutes = logic.visitMinutes(services.filter((x) => d.services.includes(x.id)));
@@ -74,7 +74,7 @@ export function Book() {
         {s.step === 2 ? (
           <>
             <SectionTitle>Pick a day</SectionTitle>
-            <DatePicker locale="en-US" value={d.day} month={5} year={2026} isDayDisabled={(x) => x < isoDay(1) || isWeekend(x)} onChange={(sel) => setDraft(sel.start ? {day: sel.start, slot: undefined} : {slot: undefined})} />
+            <DatePicker locale="en-US" value={d.day || undefined} month={5} year={2026} isDayDisabled={(x) => x < isoDay(1) || isWeekend(x)} onChange={(sel) => setDraft({day: sel.start ?? '', slot: undefined})} />
             <SectionTitle>Pick a time</SectionTitle>
             <TimeSlotPicker locale="en-US" slots={slots} selected={d.slot} timeZone="UTC" onSelect={(slot) => setDraft({slot})} />
           </>
