@@ -23,3 +23,15 @@ export function shouldNotifyInvalid(wasInvalid: boolean, isInvalid: boolean): bo
 export function blockedReason(t: string, isDayDisabled?: (date: string) => boolean | string | null | undefined): string | true | null {
   return (isIsoDate(t) && isDayDisabled?.(t)) || null;
 }
+
+/**
+ * The selection that typed text leaves, or `null` for no change. Text that is not a whole real date (partial,
+ * impossible or empty) clears the start, so the parent never holds a day the field no longer shows; a range keeps
+ * its end. A start already cleared is not reported on every keystroke, only when the field is emptied. A blocked
+ * date (`blocked`, from `blockedReason`) changes nothing: the field shows why it was refused.
+ */
+export function typedSelection(t: string, sel: {start: string | null; end: string | null}, blocked: string | true | null): {start: string | null; end: string | null} | null {
+  if (blocked) return null;
+  if (isIsoDate(t)) return {start: t, end: sel.end && t > sel.end ? null : sel.end};
+  return t === '' || sel.start ? {start: null, end: sel.end} : null;
+}

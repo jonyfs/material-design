@@ -29,7 +29,7 @@ export function Book() {
   const slots = win ? logic.freeSlots(s.bookings, space.id, b.day, win) : [];
   const price = logic.cost(space, b.start, b.end, s.member);
   const confirm = () => {
-    const err = logic.validateBooking(b, win) ?? (logic.isFree(s.bookings, space.id, b.day, b.start, b.end) ? null : 'That time overlaps another booking. Pick a free time.');
+    const err = !b.day ? 'Pick a date' : logic.validateBooking(b, win) ?? (logic.isFree(s.bookings, space.id, b.day, b.start, b.end) ? null : 'That time overlaps another booking. Pick a free time.');
     if (err) return set({book: {...b, error: err}});
     const id = `b${s.seq + 1}`;
     set({bookings: [...s.bookings, {id, space: space.id, day: b.day, start: b.start, end: b.end, status: 'active'}], seq: s.seq + 1, toast: {screen: 'book', msg: `Booked ${space.name}, ${fmtH(b.start)} to ${fmtH(b.end)}`, undo: {kind: 'book', id}}});
@@ -40,8 +40,8 @@ export function Book() {
       <ScreenScroll maxWidth={640}>
         <Select label="Space" value={space.id} options={s.spaces.filter((x) => x.bookable).map((x) => ({label: `${x.name} (${x.type})`, value: x.id}))} onChange={(v) => setBook({space: v})} />
         <SectionTitle>Day</SectionTitle>
-        <DatePicker locale="en-US" value={b.day} month={5} year={2026} isDayDisabled={(d) => d < today || !logic.openOn(s.hours, d)} onChange={(sel) => sel.start && setBook({day: sel.start})} />
-        {!win ? <Banner tone="warning" title="Closed that day">Desk Hub is closed on this day. Pick another date.</Banner> : null}
+        <DatePicker locale="en-US" value={b.day || undefined} month={5} year={2026} isDayDisabled={(d) => d < today || !logic.openOn(s.hours, d)} onChange={(sel) => setBook({day: sel.start ?? ''})} />
+        {b.day && !win ? <Banner tone="warning" title="Closed that day">Desk Hub is closed on this day. Pick another date.</Banner> : null}
         <SectionTitle>Quick pick, one hour</SectionTitle>
         <TimeSlotPicker locale="en-US" timeZone="UTC" selected={isoAt(b.day, b.start)} slots={win ? Array.from({length: Math.max(0, Math.floor(win.close - win.open))}, (_, i) => ({start: isoAt(b.day, win.open + i), available: slots.includes(win.open + i)})) : []}
           onSelect={(iso) => { const h = Number(iso.slice(11, 13)) + (iso.slice(14, 16) === '30' ? 0.5 : 0); setBook({start: h, end: h + 1}); }} />

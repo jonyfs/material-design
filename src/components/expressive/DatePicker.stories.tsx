@@ -605,8 +605,9 @@ export const InputValueClearsRefusal: Story = {
   play: async ({canvasElement, canvas}) => {
     await userEvent.click(dayNamed(canvasElement, 'Tuesday, June 23'));
     await userEvent.click(canvas.getByRole('button', {name: 'Switch to keyboard entry'}));
-    /* Edited in place: clearing the field first would empty the selection, and June 23 has to stay selected. */
-    await userEvent.type(canvas.getByRole('textbox'), '{Backspace}{Backspace}20');
+    /* The last digit is overtyped, so the text goes straight to June 20 and June 23 stays selected. Deleting first would
+       pass through partial text, which clears the selection. */
+    await userEvent.type(canvas.getByRole('textbox'), '0', {initialSelectionStart: 9, initialSelectionEnd: 10});
     await expect(canvas.getByText('Fully booked')).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', {name: 'Set June 23'}));
     await waitFor(() => expect(canvas.getByRole('textbox')).toHaveValue('2026-06-23'));
@@ -633,5 +634,99 @@ export const MonthChangeBatched: Story = {
     await waitFor(() => expect(canvas.getByText('August 2026')).toBeInTheDocument());
     await expect(args.onMonthChange).toHaveBeenCalledTimes(2);
     await expect(args.onMonthChange).toHaveBeenLastCalledWith(2026, 7);
+  },
+};
+
+/**
+ * Text that stops being a date reaches the parent as `start: null`, so Save disables instead of storing a day the field
+ * no longer shows. The parent's `null` coming back through `value` leaves the typed text alone.
+ */
+export const InputPartialClearsSelection: Story = {
+  args: {mode: 'input', onChange: fn(), onConfirm: fn(), onInvalid: fn()},
+  /* The story holds `value` as state, so its control would change nothing. */
+  parameters: {controls: {exclude: ['value']}},
+  render: (args) => {
+    const [date, setDate] = React.useState<string | undefined>('2026-03-10');
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <DatePicker {...args} value={date} month={2} onChange={(s) => { setDate(s.start ?? undefined); args.onChange?.(s); }} />
+        <Button variant="filled" disabled={!date} onPress={() => {}}>Save</Button>
+      </View>
+    );
+  },
+  play: async ({canvas, args}) => {
+    const field = canvas.getByRole('textbox');
+    const save = canvas.getByRole('button', {name: 'Save'});
+    await expect(save).toBeEnabled();
+    await userEvent.type(field, '{Backspace}{Backspace}{Backspace}');
+    await expect(field).toHaveValue('2026-03');
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: null, end: null});
+    await expect(save).toBeDisabled();
+    await expect(canvas.getByText('Select date')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', {name: 'OK'}));
+    await expect(args.onConfirm).toHaveBeenLastCalledWith({start: null, end: null});
+    await userEvent.type(field, '-10');
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: '2026-03-10', end: null});
+    await expect(save).toBeEnabled();
+    /* A full-length date that does not exist clears it too. */
+    await userEvent.type(field, '{Backspace}{Backspace}99');
+    await expect(args.onInvalid).toHaveBeenCalledWith('2026-03-99');
+    await expect(save).toBeDisabled();
+  },
+};
+/** In a range, partial text clears the start only: the end is kept and the heading still shows it. */
+export const InputPartialKeepsRangeEnd: Story = {
+  tags: ['!autodocs'],
+  args: {mode: 'input', range: true, value: '2026-06-10', rangeEnd: '2026-06-15', onChange: fn()},
+  play: async ({canvas, args}) => {
+    await userEvent.type(canvas.getByRole('textbox'), '{Backspace}');
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: null, end: '2026-06-15'});
+    await expect(canvas.getByText('Select date – Mon, Jun 15')).toBeVisible();
+    await userEvent.type(canvas.getByRole('textbox'), '2');
+    await expect(args.onChange).toHaveBeenLastCalledWith({start: '2026-06-12', end: '2026-06-15'});
+  },
+};
+/**
+ * `today` sets the day marked as today, for an app in another time zone or a fixed clock. With no `value`, `month` or
+ * `year` it also picks the first month and the focused day. Changing it later moves the mark, not the month.
+ */
+export const TodayOverride: Story = {
+  args: {value: undefined, month: undefined, year: undefined, today: '2026-03-12'},
+  /* The story moves `today` itself, so its control would change nothing. */
+  parameters: {controls: {exclude: ['today']}},
+  render: (args) => {
+    const [today, setToday] = React.useState('2026-03-12');
+    return (
+      <View style={{gap: 8, alignItems: 'flex-start'}}>
+        <Button variant="outlined" onPress={() => setToday('2026-03-20')}>Move today to March 20</Button>
+        <DatePicker {...args} today={today} />
+      </View>
+    );
+  },
+  play: async ({canvasElement, canvas}) => {
+    const current = () => canvasElement.querySelectorAll('[aria-current="date"]');
+    const march12 = dayNamed(canvasElement, 'Thursday, March 12');
+    await expect(canvas.getByText('March 2026')).toBeInTheDocument();
+    await expect(current()).toHaveLength(1);
+    await expect(march12).toHaveAttribute('aria-current', 'date');
+    await expect(march12).toHaveAttribute('tabindex', '0');
+    await userEvent.click(canvas.getByRole('button', {name: 'Move today to March 20'}));
+    await waitFor(() => expect(dayNamed(canvasElement, 'Friday, March 20')).toHaveAttribute('aria-current', 'date'));
+    await expect(current()).toHaveLength(1);
+    await expect(march12).toHaveAttribute('tabindex', '0');
+  },
+};
+
+/** A `today` that is not a real date, such as month 13, is ignored: the device's date is marked and its month shown. */
+export const TodayNotADate: Story = {
+  tags: ['!autodocs'],
+  args: {value: undefined, month: undefined, year: undefined, today: '2020-13-05'},
+  play: async ({canvasElement, canvas}) => {
+    const now = new Date();
+    await expect(canvas.getByText(new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'}).format(now))).toBeInTheDocument();
+    const marked = canvasElement.querySelectorAll('[aria-current="date"]');
+    await expect(marked).toHaveLength(1);
+    await expect(marked[0]).toHaveAccessibleName(new Intl.DateTimeFormat('en-US', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}).format(now));
   },
 };

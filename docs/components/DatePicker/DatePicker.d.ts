@@ -22,6 +22,8 @@ export interface DatePickerLabels {
 export interface DatePickerProps {
   value?: string | Date;
   rangeEnd?: string | Date;
+  /** The day marked as today. Defaults to the device's date. For another time zone pass `YYYY-MM-DD`: a `Date` is read in the device's zone. A string that is not a real date is ignored. */
+  today?: string | Date;
   range?: boolean;
   mode?: 'calendar' | 'input';
   month?: number;
@@ -37,6 +39,7 @@ export interface DatePickerProps {
   onInvalid?: (text: string) => void;
   /** Truthy disables the day; a string is the reason. A blocked typed date shows it as the error and does not reach `onChange`. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
+  /** In `mode="input"`, typed text that stops being a whole real date reports `start: null` (a range keeps its `end`). */
   onChange?: (selection: DateSelection) => void;
   /** The user moved the calendar to another month. `month` is 0 to 11, as the prop. Not called on mount or on prop changes. */
   onMonthChange?: (year: number, month: number) => void;
