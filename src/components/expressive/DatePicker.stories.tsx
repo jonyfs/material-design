@@ -721,7 +721,7 @@ export const TodayOverride: Story = {
 /** A `today` that is not a real date, such as month 13, is ignored: the device's date is marked and its month shown. */
 export const TodayNotADate: Story = {
   tags: ['!autodocs'],
-  args: {value: undefined, month: undefined, year: undefined, today: '2026-13-05'},
+  args: {value: undefined, month: undefined, year: undefined, today: '2020-13-05'},
   play: async ({canvasElement, canvas}) => {
     const now = new Date();
     await expect(canvas.getByText(new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'}).format(now))).toBeInTheDocument();
