@@ -442,3 +442,80 @@ export const RefetchAfterLastChoice: Story = {
     await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2 reached'));
   },
 };
+
+/** With no rows, a new `max` does not speak the limit a second time (#513). */
+export const MaxChangesWhileEmpty: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: (args) => <MaxWhileEmpty {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Coloring/}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2 reached'));
+    await userEvent.click(canvas.getByRole('button', {name: 'Empty'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Lower limit'}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent(''));
+  },
+};
+
+function MaxWhileEmpty(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState(['cut']);
+  const [max, setMax] = React.useState(2);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList([])}>Empty</Button>
+      <Button onPress={() => setMax(1)}>Lower limit</Button>
+      <ServiceSelect {...args} services={list} max={max} selected={sel} onChange={setSel} />
+    </View>
+  );
+}
+
+/** A pick that reaches the limit is announced even if the refetched rows come back in pages (#513). */
+export const RefetchInPagesAfterLastChoice: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2, selected: ['cut']},
+  render: (args) => <RefetchesInPages {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('checkbox', {name: /Coloring/}));
+    await userEvent.click(canvas.getByRole('button', {name: 'First page'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Rest'}));
+    await waitFor(() => expect(status(canvasElement)).toHaveTextContent('Maximum of 2 reached'));
+  },
+};
+
+function RefetchesInPages(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services);
+  const [sel, setSel] = React.useState(args.selected ?? []);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => setList(services.slice(2))}>First page</Button>
+      <Button onPress={() => setList(services)}>Rest</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={(ids) => { setSel(ids); setList([]); }} />
+    </View>
+  );
+}
+
+/** Reordering `selected` in the same render that brings the services to the limit is not a new choice (#513). */
+export const ReorderWithServices: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  args: {max: 2},
+  render: (args) => <ReorderAndLoad {...args} />,
+  play: async ({canvas, canvasElement}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Reorder and load'}));
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(status(canvasElement)).toHaveTextContent('');
+  },
+};
+
+function ReorderAndLoad(args: React.ComponentProps<typeof ServiceSelect>) {
+  const [list, setList] = React.useState(services.slice(0, 1));
+  const [sel, setSel] = React.useState(['cut', 'color']);
+  return (
+    <View style={{gap: 8}}>
+      <Button onPress={() => { setSel(['color', 'cut']); setList(services); }}>Reorder and load</Button>
+      <ServiceSelect {...args} services={list} selected={sel} onChange={setSel} />
+    </View>
+  );
+}

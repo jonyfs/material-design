@@ -29,7 +29,9 @@ function pressedContrast(label, container) {
 }
 
 /**
- * The colours of one tone. The action label is one of two colours, judged under the pressed layer. A tinted container
+ * The colours of one tone. `layer` is the state layer of the actions: the label's colour, as M3 draws it, except where
+ * that would drop the label under 4.5:1 (some generated variants, where neither label colour has the headroom); there it
+ * is black or white, whichever moves the container away from the label. The action label is one of two colours, judged under the pressed layer. A tinted container
  * takes its own on-colour, since `primary` is not paired with it; `info` sits on a surface, so it takes `primary`. Where
  * the first choice is under 4.5:1 the other one is used if it reads, and the better of the two if neither does.
  * @param {BannerTone} tone
@@ -41,5 +43,13 @@ export function bannerColors(tone, colors) {
   const [first, second] = tone === 'info' ? [colors.primary, words] : [words, colors.primary];
   const one = pressedContrast(first, container), two = pressedContrast(second, container);
   const action = one >= TEXT || (two < TEXT && one >= two) ? first : second;
-  return {container, words, icon, action};
+  const awayFrom = (label) => {
+    const ratio = (c) => {
+      const [r, g, b] = parseColor(c);
+      return contrastRatio(label, compositeOver([r, g, b, state.pressed], container));
+    };
+    return ratio('#000000') > ratio('#ffffff') ? '#000000' : '#ffffff';
+  };
+  const layer = pressedContrast(action, container) < TEXT ? awayFrom(action) : action;
+  return {container, words, icon, action, layer};
 }

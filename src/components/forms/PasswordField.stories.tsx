@@ -25,7 +25,10 @@ const meta = {
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? '');
     React.useEffect(() => setV(args.value ?? ''), [args.value]);
-    return <PasswordField {...args} value={v} onChangeText={setV} />;
+    /* An app lets go of an error once the text is edited, and so do the stories. */
+    const [edited, setEdited] = React.useState(false);
+    React.useEffect(() => setEdited(false), [args.error, args.value]);
+    return <PasswordField {...args} error={args.error && !edited} value={v} onChangeText={(t) => { setV(t); setEdited(true); }} />;
   },
 } satisfies Meta<typeof PasswordField>;
 
@@ -114,5 +117,17 @@ export const DisabledWhileHovered: Story = {
     canvas.getByRole('button', {name: 'Lock'}).click();
     await waitFor(() => expect(toggle).toHaveAttribute('aria-disabled', 'true'));
     await expect(findStateLayers(toggle)).toHaveLength(0);
+  },
+};
+
+/** The Error story lets go of the error once the password is edited. */
+export const ErrorClearsOnInput: Story = {
+  ...Error,
+  tags: ['!autodocs'],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('Incorrect email or password')).toBeInTheDocument();
+    await userEvent.type(canvasElement.querySelector('input')!, 'x');
+    await waitFor(() => expect(c.queryByText('Incorrect email or password')).toBeNull());
   },
 };

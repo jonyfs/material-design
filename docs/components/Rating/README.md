@@ -11,7 +11,8 @@ On the web, when `value` changes after an arrow key or a press, focus moves to t
 
 `label` says what is rated. It names the radio group, and a display announces it before the score ("Neighbourhood rating, 4.6 out of 5"), so it should not repeat the score.
 
-To translate, pass `locale` for the number and `labels` for the sentences. Here `t` is your app's translation function:
+To translate, pass `locale` for the numbers and `labels` for the sentences. A `locale` that is not a BCP 47 tag, such as
+`pt_BR`, is ignored. Here `t` is your app's translation function:
 
 ```tsx
 <Rating value={3.9} count={212} locale="pt-BR" label={t('score')}

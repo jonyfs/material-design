@@ -1,11 +1,13 @@
 import React from 'react';
-import {View} from '../../rn';
+import {Platform, View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within, spyOn} from 'storybook/test';
 import {asIOS} from '../../testing/asIOS';
 import {Button} from '../buttons/Button';
 import {Banner} from './Banner';
 import {contrastRatio} from '../stateLayer-core.js';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {findStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Collections/Banner',
@@ -68,6 +70,48 @@ export const ActionContrast: Story = {
       const {words, label, ground} = painted(canvas, tone);
       await expect(contrastRatio(label, ground), tone).toBeGreaterThanOrEqual(4.5);
       await expect(label, tone).toBe(words);
+    }
+  },
+};
+/**
+ * A generated variant can leave neither label colour enough headroom for its own pressed layer (white on this grey is
+ * 4.7:1, and under 4.5:1 once 10% white is laid over it). The layer turns black there, and the label keeps its colour.
+ */
+export const ActionPressedLayer: Story = {
+  tags: ['!autodocs'],
+  args: {tone: 'warning', actions: [{label: 'Open'}]},
+  decorators: [(Story) => {
+    const theme = useTheme();
+    const colors = {...theme.colors, tertiaryContainer: '#747474', onTertiaryContainer: '#ffffff', primary: '#747474'};
+    return <ThemeContext.Provider value={{...theme, colors}}><Story /></ThemeContext.Provider>;
+  }],
+  play: async ({canvas}) => {
+    const button = canvas.getByRole('button', {name: 'Open'});
+    await userEvent.pointer({keys: '[MouseLeft>]', target: button});
+    await waitFor(() => expect(findStateLayers(button).map((l) => getComputedStyle(l).backgroundColor)).toEqual(['rgb(0, 0, 0)']));
+    await expect(getComputedStyle(canvas.getByText('Open')).color).toBe('rgb(255, 255, 255)');
+    await userEvent.pointer({keys: '[/MouseLeft]'});
+  },
+};
+/** On a device the focus ring keeps the label's colour: the black pressed layer would not read on this container. */
+export const ActionFocusRingOnDevice: Story = {
+  ...ActionPressedLayer,
+  args: {tone: 'warning', actions: [{label: 'Open'}]},
+  play: async ({canvas}) => {
+    const button = canvas.getByRole('button', {name: 'Open'});
+    const {OS} = Platform;
+    Platform.OS = 'android' as typeof OS;
+    try {
+      button.focus();
+      const ring = await waitFor(() => {
+        const el = button.querySelector('[data-testid="native-focus-ring"]');
+        expect(el).not.toBeNull();
+        return el!;
+      });
+      await expect(getComputedStyle(ring).borderTopColor).toBe('rgb(255, 255, 255)');
+    } finally {
+      Platform.OS = OS;
+      button.blur();
     }
   },
 };

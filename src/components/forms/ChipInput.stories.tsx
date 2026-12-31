@@ -49,7 +49,7 @@ export const LongTagNarrow: Story = {
 };
 
 /* Paints a theme role so a play test compares a rendered colour with the active theme (#234). */
-function RoleProbe({role}: {role: 'onSurface' | 'error'}) {
+function RoleProbe({role}: {role: 'onSurface' | 'error' | 'primary'}) {
   const {colors} = useTheme();
   return <View testID={'probe-' + role} style={{width: 1, height: 1, backgroundColor: colors[role]}} />;
 }
@@ -166,3 +166,21 @@ export const RemoveButtonLayerColour: Story = {
   },
 };
 export const RemoveButtonLayerColourDark: Story = {...RemoveButtonLayerColour, globals: {mode: 'dark'}};
+
+/** The caret is primary, and the error colour in error; react-native-web ignores `cursorColor` (#79). */
+export const CaretColor: Story = {
+  tags: ['!autodocs'],
+  decorators: [(Story) => <><Story /><RoleProbe role="primary" /><RoleProbe role="error" /></>],
+  play: async ({canvasElement}) => {
+    const input = await within(canvasElement).findByRole('textbox');
+    await expect(getComputedStyle(input).caretColor).toBe(probe(canvasElement, 'primary'));
+  },
+};
+export const CaretColorError: Story = {
+  ...CaretColor,
+  args: {error: true, errorText: 'Add at least one tag'},
+  play: async ({canvasElement}) => {
+    const input = await within(canvasElement).findByRole('textbox');
+    await expect(getComputedStyle(input).caretColor).toBe(probe(canvasElement, 'error'));
+  },
+};

@@ -1,6 +1,8 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {BusinessHoursEditor, type DayHours} from './BusinessHoursEditor';
+import {Text} from '../../rn';
+import {useTheme} from '../../theme/ThemeContext';
 import {expect, within} from 'storybook/test';
 import {TextScaleContext} from '../TouchTarget';
 import {expectHitTarget} from '../../testing/expectHitTarget';
@@ -90,3 +92,21 @@ export const LinksCapTopReach: Story = {
     }
   },
 };
+
+/** The caret of a time box is primary, and the error colour on an invalid interval (#79). */
+export const CaretColor: Story = {
+  tags: ['!autodocs'],
+  args: {value: [day(true, [{start: '18:00', end: '09:00'}]), day(true, [{start: '09:00', end: '12:00'}]), ...week.slice(2)]},
+  decorators: [(Story) => <><Story /><CaretProbes /></>],
+  play: async ({canvasElement}) => {
+    const inputs = canvasElement.querySelectorAll('input');
+    const tone = (id: string) => getComputedStyle(within(canvasElement).getByTestId(id)).color;
+    await expect(getComputedStyle(inputs[0]!).caretColor).toBe(tone('caret-error'));
+    await expect(getComputedStyle(inputs[2]!).caretColor).toBe(tone('caret-primary'));
+  },
+};
+
+function CaretProbes() {
+  const {colors} = useTheme();
+  return <>{(['primary', 'error'] as const).map((c) => <Text key={c} testID={`caret-${c}`} style={{color: colors[c]}} />)}</>;
+}

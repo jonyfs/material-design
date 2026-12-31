@@ -205,6 +205,8 @@ export function clipRadii(values) {
 export function clipsByMaskOrRect(cs) {
   const mask = cs.maskImage || cs.webkitMaskImage;
   if (mask && mask !== 'none') return true;
+  const border = [cs.maskBorderSource, cs.webkitMaskBoxImageSource];
+  if (border.some((source) => source && source !== 'none')) return true;
   return Boolean(cs.clip && cs.clip !== 'auto' && (cs.position === 'absolute' || cs.position === 'fixed'));
 }
 

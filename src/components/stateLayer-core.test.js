@@ -217,3 +217,9 @@ test('native ring colour: the content colour of the host, else secondary', () =>
   assert.equal(nativeRingColor(undefined, '#625b71'), '#625b71');
   assert.equal(nativeRingColor('transparent', '#625b71'), '#625b71');
 });
+
+test('a mask-border cuts the ring like a mask-image', () => {
+  assert.equal(clipsByMaskOrRect({maskBorderSource: 'linear-gradient(black, black)'}), true);
+  assert.equal(clipsByMaskOrRect({webkitMaskBoxImageSource: 'linear-gradient(black, black)'}), true);
+  assert.equal(clipsByMaskOrRect({maskBorderSource: 'none', webkitMaskBoxImageSource: 'none'}), false);
+});
