@@ -326,7 +326,7 @@ export const TwelveOnTop: Story = {
   },
 };
 
-/** Changing `hourCycle` reads the same props again on the other clock. */
+/** An hour the old clock could not show, like 15 on `h12`, is read again from the props when `hourCycle` changes. */
 export const SwitchHourCycle: Story = {
   args: {hour: 15, minute: 45},
   render: (args) => {
