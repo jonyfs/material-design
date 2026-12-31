@@ -380,3 +380,12 @@ export const SpaceChooses: Story = {
     await expect(args.onSelect).toHaveBeenCalledWith('edit');
   },
 };
+
+/** A divider separates two items, so the last item draws none. */
+export const NoTrailingDivider: Story = {
+  args: {options: options.map((o) => ({...o, divider: true}))},
+  play: async ({canvas}) => {
+    const menu = await canvas.findByRole('menu');
+    await expect(within(menu).getAllByRole('separator')).toHaveLength(options.length - 1);
+  },
+};

@@ -190,3 +190,8 @@ test('revealOffset: nothing to do when everything fits or nothing is measured', 
   assert.equal(revealOffset({viewport: 300, content: 280, peek: 48, x: 190, width: 90, offset: 0}), undefined);
   assert.equal(revealOffset({viewport: 0, content: 900, peek: 48, x: 400, width: 90, offset: 0}), undefined);
 });
+
+test('the DOM direction wins when the layout says the opposite', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'ltr', xs: [200, 100, 0], flag: true}), 1);
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'rtl', xs: [0, 100, 200], flag: false}), -1);
+});

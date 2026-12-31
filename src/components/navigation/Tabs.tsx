@@ -202,7 +202,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
         scrollEventThrottle={16}
         onLayout={(e: any) => setViewport(e.nativeEvent.layout.width)}
         onScroll={(e: any) => { scrolledTo.current = e.nativeEvent.contentOffset.x; }}
-        style={style}>
+        /* A ScrollView grows by default, which made the strip as tall as a column parent. */
+        style={[{flexGrow: 0}, style]}>
         {bar}
       </ScrollView>
     )

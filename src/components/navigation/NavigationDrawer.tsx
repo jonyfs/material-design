@@ -74,7 +74,9 @@ export function NavigationDrawer({sections = [], activeKey, onChange, headline, 
                 <StateLayer color={on ? colors.onSecondaryContainer : colors.onSurface} radius={28} pressed={pressed} hovered={hovered} focused={focused} />
                 {tintIcon(it.icon, on ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
                 <Text style={[typescale.labelLarge, {flex: 1, minWidth: 0, color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.label}</Text>
-                {it.badge}
+                {typeof it.badge === 'string' || typeof it.badge === 'number'
+                  ? <Text style={[typescale.labelLarge, {color: on ? colors.onSecondaryContainer : colors.onSurfaceVariant}]}>{it.badge}</Text>
+                  : it.badge}
                 </>)}
               </Pressable>
             );

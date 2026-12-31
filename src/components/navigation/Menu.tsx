@@ -73,7 +73,7 @@ export function Menu({open = true, options: liveOptions = [], onSelect, onDismis
               </View>
               </>)}
             </Pressable>
-            {o.divider ? <View role="separator" style={[styles.divider, {backgroundColor: colors.outlineVariant}]} /> : null}
+            {o.divider && i < options.length - 1 ? <View role="separator" style={[styles.divider, {backgroundColor: colors.outlineVariant}]} /> : null}
           </View>
           );
         })}
