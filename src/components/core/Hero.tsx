@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, StyleSheet, type ViewStyle} from '../../rn';
+import {View, StyleSheet, I18nManager, type ViewStyle} from '../../rn';
+import {isRtlElement} from '../../rtl';
 import {Svg, Path, Line, Rect, Defs, LinearGradient, Stop, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
 import {MaterialShape} from '../expressive/MaterialShape';
@@ -30,7 +31,7 @@ export interface HeroProps {
 }
 
 /** Generated artwork of a hero. Only shapes, gradients and lines: no photo, no external file. */
-function HeroArt({kind, shapes, w, h}: {kind: HeroKind; shapes: string[]; w: number; h: number}) {
+function HeroArt({kind, shapes, w, h, rtl}: {kind: HeroKind; shapes: string[]; w: number; h: number; rtl: boolean}) {
   /* Per instance: `url(#id)` takes the first element with that id on the page. */
   const fade = 'fade' + React.useId().replace(/[^\w-]/g, '');
   const {colors} = useTheme();
@@ -39,14 +40,16 @@ function HeroArt({kind, shapes, w, h}: {kind: HeroKind; shapes: string[]; w: num
     <View style={[{position: 'absolute', opacity}, style]}><MaterialShape name={name ?? 'circle'} size={size} color={color} /></View>
   );
   const line = colors.outline;
+  /* The stripes and the shelf are drawn from the right of their viewBox, so right to left flips them. The shapes use `end`. */
+  const flip = (art: React.ReactNode) => <View testID="hero-art" style={rtl ? styles.flip : null}>{art}</View>;
   if (kind === 'masthead') {
     return (
       <>
-        <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
+        {flip(<Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
           <G transform="rotate(18 300 110)">
             {Array.from({length: 14}, (_, i) => <Rect key={i} x={170 + i * 26} y={-80} width={13} height={400} fill={[colors.primary, colors.tertiary, colors.secondary][i % 3]!} opacity={0.2} />)}
           </G>
-        </Svg>
+        </Svg>)}
         {shape(c, 72, colors.primary, {end: 14, bottom: 14}, 0.22)}
       </>
     );
@@ -87,11 +90,11 @@ function HeroArt({kind, shapes, w, h}: {kind: HeroKind; shapes: string[]; w: num
   if (kind === 'shelf') {
     return (
       <>
-        <Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
+        {flip(<Svg width={w} height={h} viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
           {Array.from({length: 9}, (_, i) => <Line key={`v${i}`} x1={i * 50} y1="0" x2={i * 50} y2="220" stroke={line} strokeWidth="0.5" opacity={0.16} />)}
           {Array.from({length: 5}, (_, i) => <Line key={`h${i}`} x1="0" y1={i * 55} x2="400" y2={i * 55} stroke={line} strokeWidth="0.5" opacity={0.16} />)}
           <Path d="M300 40 C330 40 350 62 350 96 C350 138 330 170 300 176 C270 170 250 138 250 96 C250 62 270 40 300 40 Z M268 118 L332 118 M286 96 L286 100 M314 96 L314 100" fill="none" stroke={colors.primary} strokeWidth="1.4" opacity={0.3} />
-        </Svg>
+        </Svg>)}
         {shape(a, 40, colors.primary, {end: 20, bottom: 18}, 0.3)}
         {shape(b, 34, colors.tertiary, {end: 78, top: 18}, 0.3)}
       </>
@@ -111,13 +114,20 @@ function HeroArt({kind, shapes, w, h}: {kind: HeroKind; shapes: string[]; w: num
 export function Hero({kind, shapes, children, minHeight = 220, style}: HeroProps) {
   const {colors, shape, mode} = useTheme() as ReturnType<typeof useTheme> & {mode?: 'light' | 'dark'};
   const [box, setBox] = React.useState({w: 0, h: 0});
+  const root = React.useRef<React.ComponentRef<typeof View>>(null);
+  const [rtl, setRtl] = React.useState(I18nManager.isRTL);
+  React.useLayoutEffect(() => setRtl(isRtlElement(root.current, I18nManager.isRTL)), [box]);
   return (
-    <View onLayout={(e) => setBox({w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height)})} style={[{backgroundColor: colors.primaryContainer, borderRadius: shape.extraLarge, overflow: 'hidden', minHeight}, style]}>
+    <View ref={root} onLayout={(e) => setBox({w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height)})} style={[{backgroundColor: colors.primaryContainer, borderRadius: shape.extraLarge, overflow: 'hidden', minHeight}, style]}>
       {/* Light shapes on a dark container eat the contrast of the text on top (3.5:1), so the art is dimmed there. */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, mode === 'dark' && {opacity: 0.6}]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {box.w > 0 ? <HeroArt kind={kind} shapes={shapes} w={box.w} h={box.h} /> : null}
+        {box.w > 0 ? <HeroArt kind={kind} shapes={shapes} w={box.w} h={box.h} rtl={rtl} /> : null}
       </View>
       <View style={{padding: 20, gap: 12, flex: 1, justifyContent: 'flex-end'}}>{children}</View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  flip: {transform: [{scaleX: -1}]},
+});

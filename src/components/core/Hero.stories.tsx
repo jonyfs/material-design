@@ -5,6 +5,7 @@ import {Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {ThemeProvider} from '../../theme/ThemeProvider';
 import {Hero} from './Hero';
+import {rtlDirOnly} from '../../testing/rtlFrames';
 
 function Title({children}: {children: string}) {
   const {colors, typescale} = useTheme();
@@ -41,6 +42,14 @@ export const Numerals: Story = {args: {kind: 'numerals'}};
 export const Monogram: Story = {args: {kind: 'monogram'}, parameters: {controls: {exclude: ['shapes']}}};
 export const Greeting: Story = {args: {kind: 'greeting'}};
 export const Shelf: Story = {args: {kind: 'shelf'}};
+const mirrored = async ({canvasElement}: {canvasElement: HTMLElement}) => {
+  await waitFor(() => expect(canvasElement.querySelector('[data-testid="hero-art"] svg')).not.toBeNull());
+  const art = canvasElement.querySelector('[data-testid="hero-art"]')!;
+  await waitFor(() => expect(getComputedStyle(art).transform).toBe('matrix(-1, 0, 0, 1, 0, 0)'));
+};
+/** In right to left the stripes and the shelf drawing mirror with the shapes (#477). */
+export const MastheadRightToLeft: Story = {args: {kind: 'masthead'}, tags: ['!autodocs'], decorators: [rtlDirOnly], play: mirrored};
+export const ShelfRightToLeft: Story = {...MastheadRightToLeft, args: {kind: 'shelf'}};
 export const Short: Story = {args: {minHeight: 140}};
 
 /** In a dark theme the art is dimmed, so body text on top of it keeps 4.5:1. */

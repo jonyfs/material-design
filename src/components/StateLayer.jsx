@@ -112,7 +112,7 @@ function around(host, el) {
 /**
  * The M3 keyboard focus ring: 3dp, `secondary`, drawn 2dp OUTSIDE the focused box (so its backdrop is the surrounding
  * surface, not the host's fill). It is decided each time it shows (this component mounts on each keyboard focus) and again, while it is
- * shown, when the window resizes, when the window or a scrollable ancestor scrolls, and when the host or an ancestor is restyled (a sheet
+ * shown, when the window resizes, when the window or any ancestor scrolls, and when the host or an ancestor is restyled (a sheet
  * that slides in under the focused control). Everything it listens to goes on blur.
  * While shown the host carries an inline `z-index: 1` so a neighbour never paints over the ring. A consumer overlay that overlaps a
  * focused host and sits at `z-index: auto` is therefore covered by the host; give such an overlay a z-index of 1 or more.
@@ -142,10 +142,6 @@ function FocusRing({colors, radius, corners, gap = false}) {
       setLook((l) => (l.mode === mode && l.color === color && l.surface === surface && l.border.every((v, i) => v === border[i]) ? l : {mode, color, border, surface}));
     };
     measure();
-    /* The decision is taken again while focused when the viewport or a scrollable ancestor moves: scrolling can push the host under the clip
-       edge of the container, which the browser outline then has to cover. The listeners live exactly as long as the ring (it mounts on keyboard
-       focus and unmounts on blur), are passive, and are removed here. `scroll` does not bubble, so each scrollable ancestor gets its own. */
-    const scrollers = [];
     /* An entrance (a sheet sliding in) moves the host with a style on itself or an ancestor: `Animated` writes it inline on every frame, and a
        CSS transition or animation reports its end. Observing costs nothing while nothing moves; one measure a frame while something does. */
     let frame = 0;
@@ -157,21 +153,23 @@ function FocusRing({colors, radius, corners, gap = false}) {
     restyled.observe(host, styles);
     for (let n = host.parentElement; n && n !== document.documentElement; n = n.parentElement) {
       restyled.observe(n, styles);
-      const cs = getComputedStyle(n);
-      if (/(auto|scroll|overlay)/.test(cs.overflowX + cs.overflowY)) scrollers.push(n);
     }
-    scrollers.push(window);
+    /* Scrolling can push the host under the clip edge of a container, which the browser outline then has to cover. `scroll` does not
+       bubble, so it is heard in the capture phase: from any ancestor, one a script scrolls (`overflow: hidden`) or one that only became
+       scrollable after focus. The listeners live exactly as long as the ring (it mounts on keyboard focus and unmounts on blur). */
+    const scrolled = (e) => { if (e.target === document || e.target.contains?.(host)) later(); };
     const opts = {passive: true};
+    const captured = {capture: true, passive: true};
     window.addEventListener('resize', measure);
     const ends = ['transitionend', 'animationend'];
     for (const t of ends) document.addEventListener(t, later, opts);
-    for (const t of scrollers) t.addEventListener('scroll', measure, opts);
+    window.addEventListener('scroll', scrolled, captured);
     return () => {
       cancelAnimationFrame(frame);
       restyled.disconnect();
       window.removeEventListener('resize', measure);
       for (const t of ends) document.removeEventListener(t, later);
-      for (const t of scrollers) t.removeEventListener('scroll', measure, opts);
+      window.removeEventListener('scroll', scrolled, captured);
       host.style.zIndex = prevZ;
     };
   }, [colors]);

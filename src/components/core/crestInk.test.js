@@ -30,3 +30,10 @@ test('the short form of a colour reads like the long one', () => {
   assert.strictEqual(crestInk('#fff'), crestInk('#ffffff'));
   assert.strictEqual(crestInk('#000'), crestInk('#000000'));
 });
+
+test('an rgb() colour and a colour name get the ink of the same hex', () => {
+  assert.strictEqual(crestInk('rgb(255, 213, 79)'), crestInk('#FFD54F'));
+  assert.strictEqual(crestInk('rgba(103, 80, 164, 1)'), crestInk('#6750A4'));
+  assert.strictEqual(crestInk('gold'), '#000000');
+  assert.strictEqual(crestInk('navy'), '#FFFFFF');
+});

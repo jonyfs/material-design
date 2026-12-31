@@ -32,7 +32,8 @@ export interface RatingProps {
   label?: string;
   /** The built-in sentences; each defaults to English. */
   labels?: RatingLabels;
-  /** BCP 47 tag for the score, spoken and visible. Without it the decimal separator is a point. */
+  /** BCP 47 tag for the score, spoken and visible, and for the visible count. Without it, or if it is not a valid tag,
+   *  the decimal separator is a point and the count is not grouped. */
   locale?: string;
   style?: object;
 }
@@ -42,6 +43,11 @@ export interface RatingLabels {
   value?: (value: string, max: number, count?: number) => string;
   /** Each star of an interactive rating. */
   star?: (n: number, max: number) => string;
+}
+
+/** `locale` if it is a BCP 47 tag. `Intl` throws on anything else, such as `pt_BR` or a tag half typed. */
+function tagOf(locale: string | undefined): string | undefined {
+  try { return locale ? Intl.getCanonicalLocales(locale)[0] : undefined; } catch { return undefined; }
 }
 
 const formatters = new Map<string, Intl.NumberFormat>();
@@ -64,6 +70,7 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
   /* Stars are 40dp wide and 2dp apart: 1dp a side horizontally (each takes half the gap), 4dp vertically, so a star
      answers over 42 x 48dp. Reaching 48 across would put a star's slop on its neighbour's surface. */
   const slop = useSlop(40, 40, {x: 1, y: 4});
+  const tag = tagOf(locale);
   const refs = React.useRef<any[]>([]);
   /* The score an arrow key or a press asked for; the focus moves only once the parent has answered (#296). An answer in the same
      update as the key is followed whatever the score, since a parent may adjust it. A later one is followed only if it is
@@ -81,13 +88,13 @@ export function Rating({value = 0, max = 5, onChange, readOnly = !onChange, size
   const star = (i: number) => (value >= i ? 'star' : value >= i - 0.5 ? 'star_half' : 'star');
   const filled = (i: number) => value >= i - 0.5;
   if (readOnly) {
-    const score = (labels?.value ?? englishValue)(formatScore(value, locale, 0), max, count);
+    const score = (labels?.value ?? englishValue)(formatScore(value, tag, 0), max, count);
     return (
       <View accessible accessibilityRole="image" accessibilityLabel={label ? `${label}, ${score}` : score} style={[styles.row, style]}>
         {Array.from({length: max}, (_, k) => (
           <Icon key={k} name={star(k + 1)} filled={filled(k + 1)} size={size} color={filled(k + 1) ? colors.tertiary : colors.outline} />
         ))}
-        {count != null ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, marginStart: 6}]}>{formatScore(value, locale, 1)} · {count}</Text> : null}
+        {count != null ? <Text style={[typescale.bodyMedium, {color: colors.onSurfaceVariant, marginStart: 6}]}>{formatScore(value, tag, 1)} · {tag ? new Intl.NumberFormat(tag).format(count) : count}</Text> : null}
       </View>
     );
   }

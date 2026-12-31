@@ -79,25 +79,35 @@ export function ServiceSelect({services = [], selected = [], onChange, multiple 
   const blocked = (s: Service) => !!s.disabled || (atMax && !selected.includes(s.id));
   /* Spoken when a change of `selected` or `max` reaches the limit, not when `services` alone does (filtering, loading in
      pages), nor in the render that first brings the rows, which is how the list opens. A choice made while there
-     are no rows (a refetch) counts when they come back. With no rows the message stays only while `selected` is still long enough, so emptying and
-     refilling says nothing new. The sentence is built each render, so it follows `max` and `labels` while it shows. */
+     are no rows (a refetch) counts when they come back, in one step or in pages. The order of `selected` is not a choice.
+     With no rows the message stays only while `selected` is still long enough for the same `max`, so emptying and
+     refilling says nothing new. The sentence is built each render, so it follows `labels` while it shows. */
   const hasRows = services.length > 0;
   const listed = React.useRef(hasRows);
   const wasAtMax = React.useRef(atMax);
-  const choice = JSON.stringify([max, selected]);
+  const choice = JSON.stringify([max, [...selected].sort()]);
   const lastChoice = React.useRef(choice);
+  /* A choice was made with no rows (a refetch), and one that fills the limit still waits for the rest of them. A filtered
+     list is not that: showing it all again announces nothing. */
+  const unlisted = React.useRef(false);
+  const pending = React.useRef(false);
+  const fullMax = React.useRef(max);
   const [reached, setReached] = React.useState(false);
   React.useEffect(() => {
     const chose = choice !== lastChoice.current;
-    if (!hasRows) return;
+    if (!hasRows) { unlisted.current ||= chose; return; }
     lastChoice.current = choice;
     const opening = !listed.current;
     listed.current = true;
+    fullMax.current = max;
+    if (chose) pending.current = unlisted.current && !opening && !atMax && multiple && max != null && selected.length >= max;
+    unlisted.current = false;
     if (atMax === wasAtMax.current) return;
     wasAtMax.current = atMax;
-    setReached(atMax && chose && !opening);
+    setReached(atMax && (chose || pending.current) && !opening);
+    pending.current = false;
   }, [atMax, hasRows, choice]);
-  const stillFull = hasRows ? atMax : multiple && max != null && selected.length >= max;
+  const stillFull = hasRows ? atMax : multiple && max != null && max === fullMax.current && selected.length >= max;
   const said = reached && stillFull && max != null ? L.maxReached(max) : '';
   useAnnounce(said);
   const toggle = (id: string) => {

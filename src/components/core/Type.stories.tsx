@@ -20,7 +20,7 @@ const meta = {
   args: {children: 'Opening hours for the week of the summer festival', variant: 'titleLarge', color: 'onSurface'},
   argTypes: {
     variant: {control: 'select', options: VARIANTS},
-    color: {control: 'select', options: ['onSurface', 'onSurfaceVariant', 'primary', 'secondary', 'tertiary', 'error']},
+    color: {control: 'select', options: Object.keys(tokens.palette.light)},
     level: {control: 'select', options: [undefined, 1, 2, 3, 4, 5, 6]},
     numberOfLines: {control: {type: 'number', min: 0}},
   },
@@ -38,14 +38,15 @@ const drawn: Record<string, any> = {};
 function Probe(props: TypeProps) {
   const {colors, typescale} = useTheme();
   const style = typescale[props.variant ?? 'bodyLarge'];
-  drawn[props.testID!] = {fontSize: style.fontSize!, lineHeight: style.lineHeight!, color: rgb(colors[props.color ?? 'onSurface'])};
+  drawn[props.testID!] = {fontSize: style.fontSize!, lineHeight: style.lineHeight!, fontWeight: String(style.fontWeight), letterSpacing: style.letterSpacing ?? 0, color: rgb(colors[props.color ?? 'onSurface'])};
   return <Type {...props} />;
 }
 
 async function expectDrawn(el: HTMLElement) {
   const want = drawn[el.dataset.testid!];
   const got = getComputedStyle(el);
-  await expect([got.fontSize, got.lineHeight, got.color]).toEqual([`${want.fontSize}px`, `${want.lineHeight}px`, want.color]);
+  await expect([got.fontSize, got.lineHeight, got.fontWeight, parseFloat(got.letterSpacing) || 0, got.color])
+    .toEqual([`${want.fontSize}px`, `${want.lineHeight}px`, want.fontWeight, want.letterSpacing, want.color]);
 }
 
 export const Default: Story = {
@@ -99,7 +100,28 @@ export const Clamped: Story = {
 
 export const Variants: Story = {
   parameters: {controls: {disable: true}, wide: true},
-  render: () => <View style={{gap: 8}}>{VARIANTS.map((variant) => <Type key={variant} variant={variant as TypeProps['variant']}>{variant}</Type>)}</View>,
+  render: () => <View style={{gap: 8}}>{VARIANTS.map((variant) => <Probe key={variant} testID={variant} variant={variant as TypeProps['variant']}>{variant}</Probe>)}</View>,
+  play: async ({canvas}) => {
+    for (const variant of VARIANTS) await expectDrawn(canvas.getByTestId(variant));
+  },
+};
+
+/** A `Type` inside another keeps the outer role and color for whatever it does not set (#474). */
+export const Nested: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <Probe testID="outer" variant="headlineSmall" color="primary">
+      Booked with <Type testID="inherits">Alex Morgan</Type> <Type testID="recolored" color="error">late</Type>
+    </Probe>
+  ),
+  play: async ({canvas}) => {
+    const outer = getComputedStyle(canvas.getByTestId('outer'));
+    const inherits = getComputedStyle(canvas.getByTestId('inherits'));
+    const recolored = getComputedStyle(canvas.getByTestId('recolored'));
+    await expect([inherits.fontSize, inherits.color]).toEqual([outer.fontSize, outer.color]);
+    await expect(recolored.fontSize).toBe(outer.fontSize);
+    await expect(recolored.color).not.toBe(outer.color);
+  },
 };
 
 function Swatches() {

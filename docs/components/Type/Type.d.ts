@@ -20,9 +20,9 @@ export type TypeColorRole =
   | 'onSuccessContainer' | 'warning' | 'onWarning' | 'warningContainer' | 'onWarningContainer' | 'info'
   | 'onInfo' | 'infoContainer' | 'onInfoContainer';
 export type TypeProps = import('react-native').TextProps & {
-  /** The typescale role that sets size, line height, weight and tracking. Default 'bodyLarge'. */
+  /** The typescale role that sets size, line height, weight and tracking. Default 'bodyLarge', or the outer role inside another `Type`. */
   variant?: TypeVariant;
-  /** The scheme color role of the text. Default 'onSurface'. A color outside the scheme goes in `style`. */
+  /** The scheme color role of the text. Default 'onSurface', or the outer color inside another `Type`. A color outside the scheme goes in `style`. */
   color?: TypeColorRole;
   /** Makes the text a heading. The web keeps the level; a device announces a heading without one. Wins over `role` and `accessibilityRole`. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;

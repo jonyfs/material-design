@@ -6,6 +6,8 @@ import {asIOS} from '../../testing/asIOS';
 import {Button} from '../buttons/Button';
 import {Banner} from './Banner';
 import {contrastRatio} from '../stateLayer-core.js';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
+import {findStateLayers} from '../../testing/expectStateLayer';
 
 const meta = {
   title: 'Collections/Banner',
@@ -69,6 +71,26 @@ export const ActionContrast: Story = {
       await expect(contrastRatio(label, ground), tone).toBeGreaterThanOrEqual(4.5);
       await expect(label, tone).toBe(words);
     }
+  },
+};
+/**
+ * A generated variant can leave neither label colour enough headroom for its own pressed layer (white on this grey is
+ * 4.7:1, and under 4.5:1 once 10% white is laid over it). The layer turns black there, and the label keeps its colour.
+ */
+export const ActionPressedLayer: Story = {
+  tags: ['!autodocs'],
+  args: {tone: 'warning', actions: [{label: 'Open'}]},
+  decorators: [(Story) => {
+    const theme = useTheme();
+    const colors = {...theme.colors, tertiaryContainer: '#747474', onTertiaryContainer: '#ffffff', primary: '#747474'};
+    return <ThemeContext.Provider value={{...theme, colors}}><Story /></ThemeContext.Provider>;
+  }],
+  play: async ({canvas}) => {
+    const button = canvas.getByRole('button', {name: 'Open'});
+    await userEvent.pointer({keys: '[MouseLeft>]', target: button});
+    await waitFor(() => expect(findStateLayers(button).map((l) => getComputedStyle(l).backgroundColor)).toEqual(['rgb(0, 0, 0)']));
+    await expect(getComputedStyle(canvas.getByText('Open')).color).toBe('rgb(255, 255, 255)');
+    await userEvent.pointer({keys: '[/MouseLeft]'});
   },
 };
 /** In the dark theme `primary` can be read on the `info` surface, pressed too, so that action keeps the accent. */

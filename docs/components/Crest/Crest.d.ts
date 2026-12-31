@@ -10,7 +10,7 @@
 export interface CrestProps {
   /** Up to about three characters. */
   code: string;
-  /** The brand colour, as `#rgb` or `#rrggbb`. The code is black or white, whichever reads better on it. */
+  /** The brand colour: hex, `rgb()`, `rgba()` or a CSS colour name. The code is black or white, whichever reads better on it. */
   seed: string;
   /** `MaterialShape` names that carry the brand. A circle when the list is empty. */
   shapes: string[];

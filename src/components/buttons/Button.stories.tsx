@@ -490,6 +490,43 @@ export const FocusRingAfterScroll: Story = {
     host.blur();
   },
 };
+/** An `overflow: hidden` ancestor scrolled by script cuts the ring too: the decision is taken again (#135). */
+export const FocusRingAfterScriptScroll: Story = {
+  tags: ['!autodocs'],
+  render: (args) => (
+    <View testID="scripted" style={{height: 160, width: 320, overflow: 'hidden'}}>
+      <View style={{paddingTop: 30, paddingBottom: 400, paddingHorizontal: 30, alignItems: 'flex-start', flexShrink: 0}}>
+        <Button {...args} />
+      </View>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const scroller = within(canvasElement).getByTestId('scripted');
+    const host = within(canvasElement).getByRole('button');
+    await userEvent.keyboard('{Shift}');
+    host.focus({preventScroll: true});
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    scroller.scrollTop = 28;
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')!.getAttribute('data-focus-ring')).not.toBe('outer-visible'));
+    host.blur();
+  },
+};
+/** A background image under the ring cannot be read for contrast: the mode is `unknown` and the browser outline stays (#126). */
+export const FocusRingOverImage: Story = {
+  tags: ['!autodocs'],
+  render: (args) => (
+    <View style={{padding: 40, alignItems: 'flex-start', backgroundImage: 'linear-gradient(transparent, transparent)'} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const host = within(canvasElement).getByRole('button');
+    await userEvent.tab();
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('unknown'));
+    await expect(getComputedStyle(host).outlineStyle).not.toBe('none');
+    host.blur();
+  },
+};
 /** The legacy `clip` property (position absolute) cuts the ring at the rect. */
 export const StateLayersLegacyClip: Story = wrapped({position: 'absolute', top: 40, left: 40, padding: 12, clip: 'rect(0px, 1000px, 1000px, 0px)'});
 
