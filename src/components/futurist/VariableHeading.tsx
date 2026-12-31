@@ -1,7 +1,7 @@
 import React from 'react';
 import {Text, Animated, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
-import {headingStyles} from '../../theme/typeface.js';
+import {headingStyles, textFace} from '../../theme/typeface.js';
 import {easings} from '../../theme/easing.js';
 
 /**
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
 
 export function VariableHeading({children, trigger = 'press', axes, style}: VariableHeadingProps) {
   const theme = useTheme();
-  const {colors, typescale} = theme;
+  const {colors} = theme;
   const web = Platform.OS === 'web';
   /* Reduced motion keeps the axis change but drops the 350 ms morph, as native already snaps. */
   const reduced = useReducedMotion();
@@ -66,6 +66,8 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
     return () => window.removeEventListener('scroll', onScroll);
   }, [trigger, web]);
 
+  /* Behind Roboto Flex on the web: the theme's brand face, then the generic. */
+  const fallback = textFace(theme, 'brand', 'web').fontFamily || 'sans-serif';
   const ACTIVE = {wght: 800, wdth: 130, slnt: -6};
   const live = axes || scrollAxes || (trigger === 'press' && active ? ACTIVE : null);
 
@@ -74,14 +76,14 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
   const axisStyle = live
     ? web
       ? {
-          fontFamily: `'${WEB_FAMILY}', ${typescale?.brand?.fontFamily || 'sans-serif'}`,
+          fontFamily: `'${WEB_FAMILY}', ${fallback}`,
           fontVariationSettings: `'wght' ${live.wght}, 'wdth' ${live.wdth ?? 100}, 'slnt' ${live.slnt ?? 0}`,
           transition,
         }
       : {fontWeight: snapWeight(live.wght)}
     : web
     ? {
-        fontFamily: `'${WEB_FAMILY}', ${typescale?.brand?.fontFamily || 'sans-serif'}`,
+        fontFamily: `'${WEB_FAMILY}', ${fallback}`,
         fontVariationSettings: `'wght' 400, 'wdth' 100, 'slnt' 0`,
         transition,
       }

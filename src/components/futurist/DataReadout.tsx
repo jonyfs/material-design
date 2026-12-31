@@ -4,6 +4,7 @@ import {useTheme} from '../../theme/ThemeProvider';
 import {ScreenReaderOnly} from '../core/SpokenText';
 import {spokenProps} from '../core/spokenMap.js';
 import {tweenFrame} from './readout-decimals.js';
+import {textFace} from '../../theme/typeface.js';
 
 /**
  * A live numeric value in the "instrument panel" idiom: uppercase micro-label, monospaced figures,
@@ -46,7 +47,8 @@ const styles = StyleSheet.create({
 export function DataReadout({
   label, value, unit, trend, size = 'md', accent = 'primary', live = false, accessibilityLabel, style,
 }: DataReadoutProps) {
-  const {colors, typescale} = useTheme();
+  const theme = useTheme();
+  const {colors} = theme;
   const reduced = useReducedMotion();
   const [shown, setShown] = React.useState(value);
 
@@ -68,7 +70,7 @@ export function DataReadout({
   }, [value, live, reduced]);
 
   /* Menlo exists only on Apple platforms; Android's generic monospace family is the matching fallback there. */
-  const mono = typescale?.mono?.fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
+  const mono = textFace(theme, 'mono').fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
   const tint = colors[accent] || colors.primary;
   /* One accessible unit, named from the target value (not the tweening frame), so a screen reader hears
      "Core temperature: 72.4 °C" once instead of three loose texts. The SpokenText pattern: on device the root is

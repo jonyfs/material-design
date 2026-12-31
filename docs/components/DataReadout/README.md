@@ -25,7 +25,7 @@ Value, label, unit and trend take their colours from `primary`, `secondary`, `te
 | `colors[accent]` (`primary`, `secondary`, `tertiary`, `error`) | Value colour | `colors.primary` when the accent role is missing | Value renders in `primary` |
 | `colors.onSurfaceVariant` | Label and unit | None needed: every palette defines it | Label and unit lose their colour and inherit the platform default |
 | `colors.tertiary` and `colors.error` | Trend up and trend down | None needed | The trend line loses its colour |
-| `typescale.mono.fontFamily` | Monospace face | `ui-monospace, monospace` on web, `Menlo` on native | Always the fallback: no theme defines `typescale.mono` (see the finding in the overview) |
+| `typeface.mono` | Monospace face | On web the shipped name resolves to `'Google Sans Mono', 'Roboto Mono', ui-monospace, monospace`; on native it adds nothing and `Menlo` (iOS) or `monospace` is used | `ui-monospace, monospace` on web, `Menlo` or `monospace` on native |
 | `fontVariant: tabular-nums` | Stable digit width | Theme independent | Digits jitter when the value changes |
 
 Not read: No `data-theme`, no CSS variable, no glow.

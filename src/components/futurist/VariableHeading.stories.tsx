@@ -134,3 +134,12 @@ export const NativeBranch: Story = {
     await expect(s.fontWeight).toBe('700');
   },
 };
+
+/** Behind Roboto Flex, the fallback is the theme's `typeface.brand`. */
+export const BrandFallback: Story = {
+  args: {trigger: 'none'},
+  render: (args) => <WithBrand><VariableHeading {...args} /></WithBrand>,
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByRole('heading')).fontFamily).toContain('Acme Display');
+  },
+};

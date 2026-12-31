@@ -1,4 +1,5 @@
 import React from 'react';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
@@ -125,5 +126,20 @@ export const LiveKeepsPrecision: Story = {
     }
     await expect([...seen].filter((t) => /\d\.\d/.test(t)), `frames: ${[...seen].join(' | ')}`).toEqual([]);
     await expect(seen.size, 'it did count up through several frames').toBeGreaterThan(3);
+  },
+};
+
+/** The figures take the theme's `typeface.mono`. */
+export const ThemeMonoFace: Story = {
+  render: function Render(args) {
+    const base = useTheme();
+    return (
+      <ThemeContext.Provider value={{...base, typeface: {...base.typeface, mono: 'Acme Mono'}}}>
+        <DataReadout {...args} />
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByText('°C')).fontFamily).toBe('"Acme Mono"');
   },
 };
