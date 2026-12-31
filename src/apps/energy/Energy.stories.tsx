@@ -58,3 +58,42 @@ export const FlatPlanHasNoPeakWarning: Story = {
     await expect(canvas.queryByText('Evening peak is expensive')).toBeNull();
   },
 };
+
+/** An open alert that stops applying says so: it does not turn into another alert, or mark that one read. */
+export const OpenAlertNoLongerApplies: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    const bar = await canvas.findByRole('navigation', {name: /./});
+    const tab = (name: RegExp) => userEvent.click(within(bar).getByRole('button', {name}));
+    await tab(/Alerts/);
+    await userEvent.click(await canvas.findByText('Evening peak is expensive'));
+    await expect(await canvas.findByText(/time-of-use plan charges/)).toBeInTheDocument();
+    await tab(/Costs/);
+    await userEvent.click(await canvas.findByRole('button', {name: /Tariff plan/}));
+    await userEvent.click(await within(document.body).findByRole('option', {name: /Flat rate/}));
+    await tab(/Alerts/);
+    await expect(await canvas.findByText('This alert no longer applies')).toBeInTheDocument();
+    await expect(canvas.queryByText(/The load is forecast/)).toBeNull();
+    await userEvent.click(canvas.getByRole('button', {name: 'Back to alerts'}));
+    await expect(await canvas.findByText(/Forecast load above/)).toBeInTheDocument();
+  },
+};
+
+/** The over-budget advice follows the plan: the flat rate has no peak to move use off. */
+export const FlatPlanBudgetAdvice: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    const bar = await canvas.findByRole('navigation', {name: /./});
+    await userEvent.click(within(bar).getByRole('button', {name: /Costs/}));
+    const budget = await canvas.findByRole('textbox', {name: 'Monthly budget'});
+    await userEvent.clear(budget);
+    await userEvent.type(budget, '1');
+    await expect(await canvas.findByText(/move heavy use off the peak/)).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole('button', {name: /Tariff plan/}));
+    await userEvent.click(await within(document.body).findByRole('option', {name: /Flat rate/}));
+    await expect(await canvas.findByText(/Raise the budget or use less energy/)).toBeInTheDocument();
+    await expect(canvas.queryByText(/off the peak/)).toBeNull();
+  },
+};

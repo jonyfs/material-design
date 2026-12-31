@@ -64,6 +64,13 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
   ), [open, reveal, rtl, reduced, spring]);
   const underRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const moreRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  /* The actions come before the More button in Tab order, so opening from that button moves focus to the first one. */
+  const toFirst = React.useRef(false);
+  React.useEffect(() => {
+    if (!open || !toFirst.current) return;
+    toFirst.current = false;
+    (underRef.current as unknown as HTMLElement | null)?.querySelector?.<HTMLElement>('[role="button"], button')?.focus({preventScroll: true});
+  }, [open]);
   const run = (a: SwipeAction) => {
     snap(0);
     a.onPress?.();
@@ -95,7 +102,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
         <View style={styles.content}>{children}</View>
         {showMore ? (
           <View ref={moreRef}>
-            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => { toFirst.current = !open && Platform.OS === 'web'; snap(open ? 0 : rtl ? reveal : -reveal); }} />
           </View>
         ) : null}
       </Animated.View>

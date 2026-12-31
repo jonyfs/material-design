@@ -14,13 +14,14 @@ import {SwipeableRow} from '../../../components/collections/SwipeableRow';
 import {LoadingIndicator} from '../../../components/expressive/LoadingIndicator';
 import {ScreenScroll, SectionTitle, useAppNav, useAppState} from '../../_shared';
 import {episodeById, sizes, storageUsed, FREE_MB} from '../data';
-import {Toast, act, type EcState} from '../ui';
+import {Toast, act, type EcState, useFocusAfterRemoval} from '../ui';
 
 export function Downloads() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<EcState>();
   const ids = Object.keys(s.dl);
+  const rows = useFocusAfterRemoval(ids.length);
   const used = storageUsed(s.dl, sizes);
   const busy = ids.some((id) => s.dl[id].status !== 'done');
   const missing = s.queue.filter((id) => !s.dl[id]);
@@ -44,11 +45,11 @@ export function Downloads() {
       {!s.wifiOnly ? <Banner tone="warning" title="Mobile data allowed">Large episodes can use a lot of data. Turn Wi-Fi only back on to avoid charges.</Banner> : null}
       {missing.length ? <Button variant="tonal" size="m" icon={<Icon name="download" />} onPress={downloadQueue}>{`Download queue (${missing.length})`}</Button> : null}
       <SectionTitle>Downloaded episodes</SectionTitle>
-      {ids.length ? ids.map((id) => {
+      <View ref={rows.ref} style={{gap: 16}}>{ids.length ? ids.map((id, i) => {
         const e = episodeById(id);
         const d = s.dl[id];
         return (
-          <SwipeableRow key={id} showMore moreLabel={`More actions for ${e.title}`} actions={[{key: 'remove', label: `Remove ${e.title}`, icon: 'delete', destructive: true, onPress: () => act.download(set, id, e.title)}]}>
+          <SwipeableRow key={id} showMore moreLabel={`More actions for ${e.title}`} actions={[{key: 'remove', label: `Remove ${e.title}`, icon: 'delete', destructive: true, onPress: () => { rows.removing(i); act.download(set, id, e.title); }}]}>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: colors.surface, minHeight: 72}}>
               <CircularProgress value={d.progress / 100} size={40} accessibilityLabel={`${e.title}, ${d.status === 'done' ? 'downloaded' : `${d.progress} percent`}`} />
               <View style={{flex: 1}}>
@@ -59,6 +60,7 @@ export function Downloads() {
           </SwipeableRow>
         );
       }) : <EmptyState icon="download" headline="No downloads yet" body="Download episodes to listen without a connection." action={{label: 'Browse new episodes', onPress: () => nav.select('home')}} />}
+      </View>
       <Toast />
     </ScreenScroll>
   );

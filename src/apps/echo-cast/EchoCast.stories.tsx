@@ -31,9 +31,11 @@ export const RemoveDownloadByKeyboard: Story = {
     const title = more.getAttribute('aria-label')!.replace('More actions for ', '');
     more.focus();
     await userEvent.keyboard('{Enter}');
-    canvas.getByRole('button', {name: `Remove ${title}`}).focus();
+    const remove = canvas.getByRole('button', {name: `Remove ${title}`});
+    await waitFor(() => expect(remove).toHaveFocus());
     await userEvent.keyboard('{Enter}');
     await expect(await canvas.findByText('No downloads yet')).toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Browse new episodes'})).toHaveFocus());
   },
 };
 
@@ -49,8 +51,12 @@ export const QueueActionsByKeyboard: Story = {
     const title = more.getAttribute('aria-label')!.replace('More actions for ', '');
     more.focus();
     await userEvent.keyboard('{Enter}');
-    canvas.getByRole('button', {name: `Remove ${title}`}).focus();
+    /* Play is first, Remove follows it in Tab order. */
+    await waitFor(() => expect(canvas.getByRole('button', {name: `Play ${title}`})).toHaveFocus());
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', {name: `Remove ${title}`})).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(canvas.queryByRole('button', {name: `More actions for ${title}`})).toBeNull());
+    await waitFor(() => expect(canvas.getAllByRole('button', {name: /^More actions for /})[0]).toHaveFocus());
   },
 };

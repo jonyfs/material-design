@@ -87,13 +87,13 @@ function restoreSnapshot(devices, snap) {
   for (const id of Object.keys(snap)) next[id] = {...snap[id]};
   return next;
 }
-/** Monotonic ids: the counter lives in state and only goes up, so a deleted id is never reused (Undo can bring it back). */
 /** Puts a removed item back at its old place; a list that already holds it is returned as it is. */
 function restoreAt(list, item, index) {
   if (list.some((x) => x.id === item.id)) return list;
   return [...list.slice(0, index), item, ...list.slice(index)];
 }
 
+/** Monotonic ids: the counter lives in state and only goes up, so a deleted id is never reused (Undo can bring it back). */
 function allocId(seq, prefix = 'au') { return {id: `${prefix}${seq + 1}`, seq: seq + 1}; }
 
 module.exports = {restoreAt, sceneSnapshot, restoreSnapshot, allocId, ROOMS, DEVICE_LIST, SCENES, initialDevices, applyScene, to24, fmt, nextRun, conflicts, validateAutomation, roomSummary};

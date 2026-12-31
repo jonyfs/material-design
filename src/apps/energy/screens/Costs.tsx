@@ -24,7 +24,7 @@ export function Costs() {
   const forecast = left === null ? null : L.r2(e.monthSpent + e.avgDay * (left + 1) - e.todayCost);
   return (
     <ScreenScroll maxWidth={720}>
-      {state === 'over' ? <Banner tone="error" title="Over budget">Month to date is above your {f.money(s.budget)} budget. Raise the budget or move heavy use off the peak.</Banner>
+      {state === 'over' ? <Banner tone="error" title="Over budget">Month to date is above your {f.money(s.budget)} budget. {s.plan === 'tou' ? 'Raise the budget or move heavy use off the peak.' : 'Raise the budget or use less energy.'}</Banner>
         : state === 'warn' ? <Banner tone="warning" title="Close to your budget">More than 80 percent of the monthly budget is used.</Banner> : null}
       <Panel title="Month to date" summary={forecast === null ? `${f.money(e.monthSpent)} spent. Pick a billing date for a forecast.` : `${f.money(e.monthSpent)} spent, forecast ${f.money(forecast)} by the bill date.`}>
         <LinearProgress value={Math.min(1, e.monthSpent / s.budget)} accessibilityLabel="Monthly budget used" />
