@@ -82,8 +82,17 @@ export const UppercaseLabelsCollideOnLine: Story = {
 export const UppercaseCategories: Story = {
   tags: ['!autodocs'],
   args: {orientation: 'horizontal', labels: ['web', 'app'], series: [{label: 'Revenue', data: [42, 61]}]},
-  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {textTransform: 'uppercase'}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
+  render: (args) => (
+    <View style={{width: 360}}>
+      <BarChart {...args} />
+      <ThemeProvider typescale={{labelSmall: {textTransform: 'uppercase'}}}><BarChart {...args} labels={['WWW', 'www']} /></ThemeProvider>
+    </View>
+  ),
   play: async ({canvas}) => {
-    await waitFor(async () => { await expect(canvas.getByText('web').getBoundingClientRect().width).toBeGreaterThan(70); });
+    // Compared with the same chart in the shipped theme, so the fonts of the machine do not set the number.
+    await waitFor(async () => {
+      const width = (text: string) => canvas.getByText(text).getBoundingClientRect().width;
+      await expect(width('www')).toBeGreaterThan(width('web') + 2);
+    });
   },
 };
