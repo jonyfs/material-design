@@ -59,9 +59,11 @@ export function Pay() {
       <Button variant="filled" size="m" disabled={!ready} onPress={send}>Send money</Button>
     </ScreenScroll>
       {/* Outside the scroll: on a short phone the end of the form is below the fold, and so would the message be. */}
+      <View style={{width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: s.sent ? 8 : 0}}>
       <Snackbar inline open={s.sent} action={{label: 'Undo', onPress: undo}} onDismiss={() => set({sent: false})}>
         {`Sent ${to ? f.money(s.outbox[s.outbox.length - 1]?.amount ?? 0) + ' to ' + to.first : 'payment'}`}
       </Snackbar>
+      </View>
     </View>
   );
 }

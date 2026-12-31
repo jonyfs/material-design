@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_shared';
 import {PosApp} from './App';
 
@@ -43,6 +43,14 @@ export const VoidAfterTableRetaken: Story = {
     await userEvent.click(await canvas.findByRole('button', {name: 'Void order'}));
     await userEvent.click(within(await within(document.body).findByRole('dialog')).getByRole('button', {name: 'Void order'}));
     await expect(await canvas.findByRole('button', {name: 'Undo'})).toBeInTheDocument();
+    /* Voided in place: the area that now holds no field still takes a tab stop while it overflows. */
+    const scroller = () => {
+      let el: HTMLElement | null = canvas.getByText('This order was voided');
+      while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+      return el!;
+    };
+    await waitFor(() => expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight));
+    await waitFor(() => expect(scroller()).toHaveAttribute('tabindex', '0'));
     await userEvent.click(canvas.getByRole('button', {name: 'Back'}));
     await tab(/Floor/);
     await userEvent.click((await canvas.findAllByText(table))[0]!);

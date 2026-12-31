@@ -75,7 +75,6 @@ function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}
   const o = st.offer;
   if (!o) return null;
   const barber = personName(s.ds, s.barbers.find((m) => m.id === o.membershipId)?.personId ?? '');
-  const entry = st.waitlist.find((w) => w.id === o.entryId);
   const duration = Math.round((o.endMs - o.startMs) / 60000);
   const accept = () => {
     // Refuse a second accept from a stale handler: the live store must still hold this offer (the first accept clears it).

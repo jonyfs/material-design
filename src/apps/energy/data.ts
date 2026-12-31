@@ -74,10 +74,11 @@ export function useAlerts(): Alert[] {
   const e = useEnergy();
   const [s] = useAppState<S>();
   return React.useMemo(() => {
-    const list = [...ALERTS];
+    /* The evening-peak alert is about the time-of-use price: the flat plan has none. */
+    const list = ALERTS.filter((a) => a.id !== 'a1' || s.plan === 'tou');
     if (s.alertsOn && e.peakKw > s.threshold) {
       list.unshift({id: 'a-load', title: `Forecast load above ${s.threshold.toFixed(1)} kW`, body: `The load is forecast to reach ${e.peakKw.toFixed(2)} kW at ${HOURS[e.peakHour]}. Raise the threshold on the Alerts screen or move heavy devices off that hour.`, when: 'Today, forecast', level: 'warning'});
     }
     return list;
-  }, [s.alertsOn, s.threshold, e.peakKw, e.peakHour]);
+  }, [s.alertsOn, s.plan, s.threshold, e.peakKw, e.peakHour]);
 }

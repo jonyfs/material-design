@@ -515,9 +515,10 @@ const safeBottom = {paddingBottom: 'env(safe-area-inset-bottom)'};
  * cannot scroll it.
  */
 export function ScreenScroll({children, maxWidth = 960, label}: {children: React.ReactNode; maxWidth?: number; label?: string | undefined}) {
-  const scroll = useScrollableBody(label ?? '');
+  /* Measured with or without a label: a screen may gain one while mounted, after its first layout. */
+  const {onLayout, onContentSizeChange, ...stop} = useScrollableBody(label ?? '');
   return (
-    <ScrollView {...(label ? scroll : null)} style={styles.flex} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth, alignSelf: 'center'}}>
+    <ScrollView onLayout={onLayout} onContentSizeChange={onContentSizeChange} {...(label ? stop : null)} style={styles.flex} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth, alignSelf: 'center'}}>
       {children}
     </ScrollView>
   );
