@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dialTickAt, dialHourAt, OUTER_24, INNER_24} from './dialHit.js';
+import {dialTickAt, dialHourAt, dialPressPoint, OUTER_24, INNER_24} from './dialHit.js';
 
 /* The dial is `width` wide. Tick i (0..11) sits at angle i*30 - 90 degrees, at radius 39.0625% of the width. */
 const W = 256;
@@ -59,4 +59,28 @@ test('24-hour face: an outer number answers 23px out to the dial edge and 23px i
   const R = W * OUTER_24;
   assert.equal(dialHourAt(W, W / 2, W / 2 - R - 23), 0);
   assert.equal(dialHourAt(W, W / 2, W / 2 - R + 23), 0);
+});
+
+test('a coordinate that is not a finite number answers nothing, on both faces', () => {
+  for (const bad of [undefined, NaN, Infinity]) {
+    assert.equal(dialTickAt(W, bad, 28), -1);
+    assert.equal(dialTickAt(W, 128, bad), -1);
+    assert.equal(dialHourAt(W, bad, 24), -1);
+    assert.equal(dialHourAt(W, 128, bad), -1);
+  }
+});
+
+test('12-hour and minute face: an outer number answers 24px in and out to the dial edge, a 48dp target at 256', () => {
+  assert.equal(dialTickAt(W, W / 2, W / 2 - R - 24), 0);
+  assert.equal(dialTickAt(W, W / 2, W / 2 - R + 24), 0);
+  assert.equal(dialTickAt(W, W / 2, W / 2 - R + 30), -1);
+});
+
+test('a native press uses its location and the measured width', () => {
+  assert.deepEqual(dialPressPoint({locationX: 10, locationY: 20}, null, 256), {width: 256, x: 10, y: 20});
+});
+
+test('a web press (a DOM click, no location) is read from clientX/clientY and the surface box', () => {
+  const surface = {getBoundingClientRect: () => ({left: 100, top: 50, width: 240})};
+  assert.deepEqual(dialPressPoint({clientX: 130, clientY: 90}, surface, 256), {width: 240, x: 30, y: 40});
 });

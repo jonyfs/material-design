@@ -3,7 +3,7 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
-import {dialTickAt, dialHourAt, OUTER_12, OUTER_24, INNER_24} from './dialHit.js';
+import {dialTickAt, dialHourAt, dialPressPoint, OUTER_12, OUTER_24, INNER_24} from './dialHit.js';
 import {normalizeTime, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
 import type {HourCycle} from './timeValue';
 import type {AccessibilityRole, Role} from '../../rn';
@@ -172,7 +172,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
   const twoRings = h23 && unit === 'hour';
   const ring = unit === 'minute' ? Array.from({length: 12}, (_, i) => i * 5)
     : h23 ? Array.from({length: 24}, (_, i) => i)
-    : Array.from({length: 12}, (_, i) => i + 1);
+    : Array.from({length: 12}, (_, i) => i || 12); // 12 at the top, as on a clock
   /* A minute between ticks (32) keeps its value; the dial highlights the nearest tick (30) so one number is always
      marked. Only a tick equal to the value reports pressed: "Minute 30, pressed" at 32 would be the wrong state. */
   const exactValue = unit === 'hour' ? st.hour : st.minute;
@@ -180,8 +180,8 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
   /* One touch surface for the whole dial: a press that misses a number's own box goes to the nearest number. Each
      number keeps its 40dp box; no number reaches into a neighbour, so nothing is stolen. Measured on the dial's own width. */
   const [dialWidth, setDialWidth] = React.useState(0);
-  const pressDialAt = (x: number, y: number) => {
-    const i = (twoRings ? dialHourAt : dialTickAt)(dialWidth, x, y);
+  const pressDialAt = ({width, x, y}: {width: number; x: number; y: number}) => {
+    const i = (twoRings ? dialHourAt : dialTickAt)(width, x, y);
     if (i < 0) return; // the centre and the area outside the ring band answer no number
     set(unit === 'hour' ? {hour: ring[i]!} : {minute: ring[i]!});
   };
@@ -237,7 +237,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
       </View>
       {entry === 'dial' ? (
         <View style={[styles.dial, {backgroundColor: colors.surfaceContainerHighest}]} onLayout={(e) => setDialWidth(e.nativeEvent.layout.width)} accessibilityRole={'group' as Role as AccessibilityRole /* see the card's role above */} accessibilityLabel={unit === 'hour' ? L.hour : L.minute}>
-          <Pressable focusable={false} onPress={(e) => pressDialAt(e.nativeEvent.locationX, e.nativeEvent.locationY)} style={styles.surface}
+          <Pressable focusable={false} onPress={(e) => pressDialAt(dialPressPoint(e.nativeEvent, e.currentTarget, dialWidth))} style={styles.surface}
             {...webProps({'aria-hidden': true, tabIndex: -1, dataSet: {mdDialSurface: ''}})}><View /></Pressable>
           {ring.map((v, i) => {
             const a = ((i % 12) * 30 - 90) * Math.PI / 180;
