@@ -39,6 +39,34 @@ export const RemoveDownloadByKeyboard: Story = {
   },
 };
 
+/** Holding Enter removes nothing from "More", and one episode from "Remove". */
+export const HeldEnterRemovesOneDownload: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    const bar = await canvas.findByRole('navigation', {name: 'Echo Cast'});
+    await userEvent.click(within(bar).getByRole('button', {name: /Downloads/}));
+    const more = (await canvas.findAllByRole('button', {name: /^More actions for /}))[0]!;
+    const rows = canvas.getAllByRole('button', {name: /^More actions for /}).length;
+    const title = more.getAttribute('aria-label')!.replace('More actions for ', '');
+    more.focus();
+    await userEvent.keyboard('{Enter>16/}');
+    await expect(canvas.queryAllByRole('button', {name: /^More actions for /})).toHaveLength(rows);
+    await waitFor(() => expect(canvas.getByRole('button', {name: `Remove ${title}`})).toHaveFocus());
+    await userEvent.keyboard('{Enter>16/}');
+    await expect(canvas.queryAllByRole('button', {name: /^More actions for /})).toHaveLength(rows - 1);
+    /* On down to the last one: the held key does not press the empty screen's button either. */
+    for (let left = rows - 1; left > 0; left--) {
+      canvas.getAllByRole('button', {name: /^More actions for /})[0]!.focus();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-label', expect.stringMatching(/^Remove /)));
+      await userEvent.keyboard('{Enter>16/}');
+    }
+    await expect(canvas.getByText('No downloads yet')).toBeInTheDocument();
+    await expect(canvas.getByRole('button', {name: 'Browse new episodes'})).toHaveFocus();
+  },
+};
+
 /** The queue rows reveal Play and Remove the same way. */
 export const QueueActionsByKeyboard: Story = {
   tags: ['!autodocs'],

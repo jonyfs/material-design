@@ -268,6 +268,42 @@ export const ActionKeepsItsOwnFocus: Story = {
   },
 };
 
+/** A key still held after it opened the row, or ran an action, presses nothing else until it is let go. */
+export const HeldEnterRunsNothing: Story = {
+  tags: ['!autodocs'],
+  args: {showMore: true},
+  argTypes: {actions: {control: false}},
+  render: (args) => {
+    const [deleted, setDeleted] = React.useState(0);
+    const [other, setOther] = React.useState(0);
+    const next = React.useRef<HTMLButtonElement>(null);
+    return (
+      <View style={{gap: 16}}>
+        <SwipeableRow {...args} actions={[{key: 'delete', label: 'Delete', icon: 'delete', destructive: true, onPress: () => { setDeleted((n) => n + 1); next.current?.focus(); }}]} />
+        <button type="button" ref={next} onClick={() => setOther((n) => n + 1)}>Next control</button>
+        <ThemedText>{`Deleted ${deleted}, next ${other}`}</ThemedText>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const user = userEvent.setup();
+    const more = await c.findByRole('button', {name: 'More actions'});
+    more.focus();
+    await user.keyboard('{Enter>8/}');
+    const action = c.getByRole('button', {name: 'Delete'});
+    await expect(c.getByText('Deleted 0, next 0')).toBeInTheDocument();
+    await waitFor(() => expect(action).toHaveFocus());
+    /* A new press runs the action once, and holding it does not reach the control the action focused. */
+    await user.keyboard('{Enter>8/}');
+    await expect(c.getByText('Deleted 1, next 0')).toBeInTheDocument();
+    await expect(c.getByText('Next control')).toHaveFocus();
+    /* Once let go, the keyboard works again. */
+    await user.keyboard('{Enter}');
+    await expect(c.getByText('Deleted 1, next 1')).toBeInTheDocument();
+  },
+};
+
 /* Short rows: the keyboard ring is inset there, so it must be whole (inside the row) and clear of the icon and the label. */
 const shortRow = (height: number): Story => ({
   args: {

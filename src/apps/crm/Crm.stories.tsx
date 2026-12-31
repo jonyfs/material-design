@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import {sweepFocusRings} from '../../testing/expectStateLayer';
 import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_shared';
 import {CrmApp} from './App';
@@ -28,5 +28,22 @@ export const FocusRingsInShell: Story = {
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
     await expect(s.share).toBeGreaterThanOrEqual(0.62);
+  },
+};
+
+/** A task row's only action is Delete: a held Enter on "More" must not run it. */
+export const HeldEnterDeletesNoTask: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click((await canvas.findAllByText('Tasks'))[0]!);
+    const more = (await canvas.findAllByRole('button', {name: 'More actions'}))[0]!;
+    const rows = canvas.getAllByRole('button', {name: 'More actions'}).length;
+    more.focus();
+    await userEvent.keyboard('{Enter>16/}');
+    await expect(canvas.getAllByRole('button', {name: 'More actions'})).toHaveLength(rows);
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-label', expect.stringMatching(/^Delete /)));
+    await userEvent.keyboard('{Enter>16/}');
+    await expect(canvas.getAllByRole('button', {name: 'More actions'})).toHaveLength(rows - 1);
   },
 };

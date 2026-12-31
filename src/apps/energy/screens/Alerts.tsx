@@ -65,7 +65,7 @@ export function AlertDetail({route}: {route: Route}) {
   // An open alert can stop applying (the plan or the threshold changed): no other alert takes its place.
   const a: Alert | undefined = ALERTS.find((x) => x.id === route.params?.id);
   React.useEffect(() => { if (a && !s.read.includes(a.id)) set({read: [...s.read, a.id]}); }, [a?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!a) return <ScreenScroll maxWidth={560}><EmptyState variant="empty" headline="This alert no longer applies" body="Your plan or load threshold changed since it was raised." action={{label: 'Back to alerts', onPress: nav.back}} /></ScreenScroll>;
+  if (!a) return <ScreenScroll maxWidth={560}><EmptyState variant="empty" headline="This alert no longer applies" body="What raised it has changed since." action={{label: 'Back to alerts', onPress: nav.back}} /></ScreenScroll>;
   return (
     <ScreenScroll maxWidth={560}>
       <Banner tone={a.level === 'error' ? 'error' : a.level === 'warning' ? 'warning' : 'info'} title={a.title}>{a.body}</Banner>

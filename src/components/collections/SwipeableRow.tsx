@@ -41,6 +41,21 @@ export interface SwipeableRowProps {
 
 const W = 72;
 
+/*
+ * A held Enter repeats its click. Once it has opened the row or run an action, focus has moved, so the repeats
+ * would press whatever it landed on: an action, the next row, an empty screen's button. Web only: they are
+ * swallowed for the whole page until the key is let go.
+ */
+function swallowHeldKeys() {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  const held = new AbortController();
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); }
+  }, {capture: true, signal: held.signal});
+  document.addEventListener('keyup', () => held.abort(), {capture: true, signal: held.signal});
+  window.addEventListener('blur', () => held.abort(), {signal: held.signal});
+}
+
 export function SwipeableRow({children, actions = [], showMore = false, moreLabel = 'More actions', rtl: rtlProp, style}: SwipeableRowProps) {
   const {colors, typescale, motion} = useTheme();
   const spring = motion.spring.standardDefaultSpatial;
@@ -72,6 +87,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
     (underRef.current as unknown as HTMLElement | null)?.querySelector?.<HTMLElement>('[role="button"], button')?.focus({preventScroll: true});
   }, [open]);
   const run = (a: SwipeAction) => {
+    swallowHeldKeys();
     snap(0);
     a.onPress?.();
     /* The row is closing over the action that has focus. Unless `onPress` moved it, focus goes to the More button. */
@@ -102,7 +118,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
         <View style={styles.content}>{children}</View>
         {showMore ? (
           <View ref={moreRef}>
-            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => { toFirst.current = !open && Platform.OS === 'web'; snap(open ? 0 : rtl ? reveal : -reveal); }} />
+            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => { swallowHeldKeys(); toFirst.current = !open && Platform.OS === 'web'; snap(open ? 0 : rtl ? reveal : -reveal); }} />
           </View>
         ) : null}
       </Animated.View>

@@ -63,3 +63,19 @@ export const VoidAfterTableRetaken: Story = {
     await expect(canvas.queryByRole('button', {name: 'Undo'})).toBeNull();
   },
 };
+
+/** An order line's only action is Remove: a held Enter on "More" must not run it. */
+export const HeldEnterRemovesNoOrderLine: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button', {name: /Table 2\b/}));
+    await userEvent.click(await canvas.findByRole('button', {name: 'Open order'}));
+    const more = (await canvas.findAllByRole('button', {name: 'More actions'}))[0]!;
+    const rows = canvas.getAllByRole('button', {name: 'More actions'}).length;
+    more.focus();
+    await userEvent.keyboard('{Enter>16/}');
+    await expect(canvas.getAllByRole('button', {name: 'More actions'})).toHaveLength(rows);
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-label', expect.stringMatching(/^Remove /)));
+  },
+};
