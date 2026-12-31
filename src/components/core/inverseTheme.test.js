@@ -52,6 +52,7 @@ test('the accent is the theme role wherever small text can be read in it, and mo
     if (on.primary === colors.inversePrimary) { kept += 1; assert.ok(raw >= 4.5, `${where} keeps ${raw.toFixed(2)}`); continue; }
     moved += 1;
     assert.ok(raw < 4.5, `${where} moved from ${raw.toFixed(2)}`);
+    assert.ok(lowest(on.primary) >= 4.5, `${where} moved only to ${lowest(on.primary).toFixed(2)}`);
     /* The last step brought it over 4.5: one step is worth less than 0.5 here, so a step too many shows. */
     assert.ok(lowest(on.primary) < 5, `${where} moved to ${lowest(on.primary).toFixed(2)}`);
   }
