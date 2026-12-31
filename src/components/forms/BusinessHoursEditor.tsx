@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
-import {inputFocusReset} from '../core/focusReset.js';
+import {inputCaret, inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Switch} from './Switch';
 import {Icon} from '../core/Icon';
@@ -85,7 +85,6 @@ function TimeBox({value, onChangeText, label, error, describedBy, disabled = fal
       accessibilityLabel={label}
       selectTextOnFocus
       editable={!disabled}
-      focusRing={false}
       cursorColor={error ? colors.error : colors.primary}
       aria-invalid={error || undefined}
       aria-describedby={describedBy}
@@ -98,7 +97,7 @@ function TimeBox({value, onChangeText, label, error, describedBy, disabled = fal
       style={[typescale.bodyLarge, styles.time, {color: disabled ? withAlpha(colors.onSurface, 0.38) : colors.onSurface, borderRadius: shape.extraSmall,
         /* Same 1 → 3dp focus indicator as the outlined TextField; box-sizing keeps the box still. */
         borderColor: disabled ? withAlpha(colors.onSurface, 0.12) : error ? colors.error : focused ? colors.primary : hovered ? colors.onSurface : colors.outline,
-        borderWidth: focused ? 3 : error ? 2 : 1, fontVariant: ['tabular-nums']}, inputFocusReset(Platform.OS === 'web')]}
+        borderWidth: focused ? 3 : error ? 2 : 1, fontVariant: ['tabular-nums']}, inputFocusReset(Platform.OS === 'web'), inputCaret(Platform.OS === 'web', error ? colors.error : colors.primary)]}
     />
     </>
   );

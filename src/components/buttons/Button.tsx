@@ -12,6 +12,7 @@ import {webAria} from '../webAria';
 import {outlineStyles} from '../outlineTone.js';
 import {missingName} from './accessibleName.js';
 import {BUTTON_SIZES} from './buttonSizes';
+import {ButtonLayerColor} from './layerColor';
 import {GroupItemContext} from './groupItem';
 import {useButtonShape} from './useButtonShape';
 
@@ -97,6 +98,7 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const {colors, elevation, state} = theme;
+  const layerColor = React.useContext(ButtonLayerColor);
   /* An icon-only button with no name is an unlabelled button. Types cannot require it (a migrating call site may
      pass `aria-label`), so say so in development, once per mount. From an effect, not the render body: a render
      React discards, or StrictMode's second one, must not print. An empty-string child is no name either. */
@@ -206,7 +208,7 @@ export function Button({
           {outline?.layer ? <View pointerEvents="none" style={[outline.layer, corners]} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
-            <StateLayer color={skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} corners={corners} />
+            <StateLayer color={skin.content} tint={layerColor} radius={radius} pressed={pressed} hovered={hovered} focused={focused} corners={corners} />
           ) : null}
           <View style={[styles.content, {gap: s.gap, opacity: disabled ? state.disabledContent : 1}]}>
             {tint(icon)}

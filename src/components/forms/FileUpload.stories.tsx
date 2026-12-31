@@ -23,16 +23,17 @@ const meta = {
   render: (args) => {
     const [list, setList] = React.useState<UploadFile[]>(args.files ?? []);
     React.useEffect(() => setList(args.files ?? []), [args.files]);
+    /* Numbered by pick, not by list length, so a replaced or re-added file never repeats a name. */
+    const picks = React.useRef(list.length);
     return (
       <FileUpload
         {...args}
         files={list}
-        onPick={() =>
-          setList((l) => {
-            const f: UploadFile = {key: String(Date.now()), name: 'file-' + (l.length + 1) + '.pdf', size: 120_000, status: 'done'};
-            return args.multiple ? [...l, f] : [f];
-          })
-        }
+        onPick={() => {
+          picks.current += 1;
+          const f: UploadFile = {key: String(Date.now()), name: 'file-' + picks.current + '.pdf', size: 120_000, status: 'done'};
+          setList((l) => (args.multiple ? [...l, f] : [f]));
+        }}
         onRemove={(k) => setList((l) => l.filter((f) => f.key !== k))}
         onRetry={(k) => setList((l) => l.map((f) => (f.key === k ? {...f, status: 'done', error: undefined} : f)))}
       />

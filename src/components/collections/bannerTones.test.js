@@ -41,6 +41,22 @@ test('the words and the action labels of every tone reach 4.5:1 on its container
   assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
 });
 
+/* The layer is the label's own colour, as M3 draws it; only where that would drop the label under 4.5:1 is it black or
+   white, whichever moves the container away from the label. */
+test('in every generated variant an action label reaches 4.5:1 while its button is pressed', async () => {
+  const low = [];
+  for await (const [where, colors] of everyScheme(['standard', 'medium', 'high'])) {
+    for (const tone of TONES) {
+      const {container, action, layer} = bannerColors(tone, colors);
+      const [r, g, b] = parseColor(layer);
+      const c = contrastRatio(action, compositeOver([r, g, b, state.pressed], container));
+      if (c < 4.5) low.push(`${where} ${tone}: ${c.toFixed(2)}`);
+      if (layer !== action && pressedRatio(action, container) >= 4.5) low.push(`${where} ${tone}: layer changed for nothing`);
+    }
+  }
+  assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
+});
+
 /* `reduced` is the reader asking for less contrast than AA, so there the action only has to keep up with the words. */
 test('at reduced contrast an action label reads as well as the words of its tone', async () => {
   const low = [];

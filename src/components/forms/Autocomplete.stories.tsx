@@ -25,7 +25,7 @@ const meta = {
   title: 'Forms/Autocomplete',
   tags: ['autodocs'],
   component: Autocomplete,
-  args: {label: 'Fruit', options, variant: 'outlined', freeSolo: false, disabled: false, error: false},
+  args: {label: 'Fruit', options, variant: 'outlined', freeSolo: true, disabled: false, error: false},
   argTypes: {
     variant: {control: 'select', options: ['filled', 'outlined']},
     freeSolo: {control: 'boolean'},
@@ -37,7 +37,11 @@ const meta = {
   render: (args) => {
     const [text, setText] = React.useState(args.value ?? '');
     React.useEffect(() => setText(args.value ?? ''), [args.value]);
-    return <Autocomplete {...args} value={text} onChangeText={setText} onSelect={(o) => setText(o.label)} />;
+    /* An app lets go of an error once the text is edited, and so do the stories. */
+    const [edited, setEdited] = React.useState(false);
+    React.useEffect(() => setEdited(false), [args.error, args.value]);
+    const edit = (t: string) => { setText(t); setEdited(true); };
+    return <Autocomplete {...args} error={args.error && !edited} value={text} onChangeText={edit} onSelect={(o) => edit(o.label)} />;
   },
 } satisfies Meta<typeof Autocomplete>;
 
@@ -46,7 +50,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Filled: Story = {args: {variant: 'filled'}};
-export const FreeSolo: Story = {args: {freeSolo: true, supporting: 'Any text is accepted'}};
+/** The default: Enter with no highlighted option accepts the typed text and closes the menu. */
+export const FreeSolo: Story = {args: {supporting: 'Any text is accepted'}};
 export const MinChars: Story = {args: {minChars: 2, supporting: 'Type at least 2 characters'}};
 export const WithHelperText: Story = {args: {supporting: 'Pick a fruit from the list'}};
 export const Error: Story = {args: {error: true, errorText: 'Select a valid option'}};
@@ -791,5 +796,17 @@ export const OptionsReplacedWhileHighlighted: Story = {
     await expect(input).not.toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{Enter}');
     await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+/** The Error story lets go of the error once the text is edited. */
+export const ErrorClearsOnInput: Story = {
+  ...Error,
+  tags: ['!autodocs'],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('Select a valid option')).toBeInTheDocument();
+    await userEvent.type(canvasElement.querySelector('input')!, 'a');
+    await waitFor(() => expect(c.queryByText('Select a valid option')).toBeNull());
   },
 };

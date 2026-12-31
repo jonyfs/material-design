@@ -11,6 +11,9 @@
  *
  * `Pressable` is the third: on device it reports keyboard focus to its render functions (see `rnPressable.tsx`).
  */
+import * as ReactNative from 'react-native';
+import React from 'react';
+
 export * from 'react-native';
 export {Text, TextInput} from './rnText';
 export {Pressable} from './rnPressable';
@@ -22,3 +25,12 @@ export {
   useParentBackground,
   useRovingFocus,
 } from './a11y';
+
+/* Read by name, so a bundle for react-native-web, which does not export it, still builds. */
+const TEXT_ANCESTOR = 'unstable_TextAncestorContext';
+/**
+ * True under a `Text`. A device's `View` resets it, so text under that View inherits no style. react-native-web does not
+ * export it and inherits through CSS, where it stays true.
+ */
+export const TextAncestor: React.Context<boolean> =
+  (ReactNative as unknown as Record<string, React.Context<boolean> | undefined>)[TEXT_ANCESTOR] ?? React.createContext(true);

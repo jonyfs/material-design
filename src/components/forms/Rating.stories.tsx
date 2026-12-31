@@ -345,3 +345,21 @@ export const ScoreRounding: Story = {
     await expect(canvas.getAllByText('4.4 · 12')).toHaveLength(2);
   },
 };
+
+/** A `locale` that is not a BCP 47 tag, such as `pt_BR`, reads as English instead of throwing (#486). */
+export const InvalidLocale: Story = {
+  tags: ['!autodocs'],
+  render: () => <Rating value={4.5} count={1200} locale="pt_BR" />,
+  play: async ({canvas}) => {
+    await expect(canvas.getByRole('img', {name: '4.5 out of 5, 1200 reviews'})).toBeInTheDocument();
+  },
+};
+
+/** With a `locale` the visible count is grouped as that locale writes numbers (#486). */
+export const LocalizedCount: Story = {
+  tags: ['!autodocs'],
+  render: () => <Rating value={4.3} count={1200} locale="de-DE" />,
+  play: async ({canvas}) => {
+    await expect(canvas.getByText('4,3 · 1.200')).toBeInTheDocument();
+  },
+};
