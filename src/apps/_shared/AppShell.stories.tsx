@@ -1200,8 +1200,9 @@ const fabSections: AppSection[] = [
 /** An app with outer controls. It takes a section at once, and each route reported to it in a commit of its own, 50ms
  * after the one before is on screen: separate timers fire together on a busy machine, and React then draws only the last.
  * A section root comes with its section. `clears` shows the root of a new section until its route follows; `refuse`
- * takes nothing the shell reports, and `deaf` none of its details. */
-function LaggingShell({start = null, refuse = false, clears = false, deaf = false, outer}: {start?: Route | null; refuse?: boolean; clears?: boolean; deaf?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
+ * takes nothing the shell reports, and `deaf` none of its details.
+ * `own` leaves the section to the shell and controls the route alone. */
+function LaggingShell({start = null, refuse = false, clears = false, deaf = false, own = false, outer}: {start?: Route | null; refuse?: boolean; clears?: boolean; deaf?: boolean; own?: boolean; outer: (set: {section: (id: string) => void; route: (r: Route | null) => void}) => Record<string, () => void>}) {
   const [section, setSection] = React.useState('inbox');
   const [route, setRoute] = React.useState<Route | null>(start);
   const [queue, setQueue] = React.useState<(Route | null)[]>([]);
@@ -1217,7 +1218,7 @@ function LaggingShell({start = null, refuse = false, clears = false, deaf = fals
         {Object.entries(outer({section: setSection, route: setRoute})).map(([name, press]) => <Button key={name} variant="text" onPress={press}>{name}</Button>)}
       </View>
       <View style={{flex: 1}}>
-        <AppShell name="Mail" width={768} sections={fabSections} screens={{mail: HandleMail}} section={section} route={route}
+        <AppShell name="Mail" width={768} sections={fabSections} screens={{mail: HandleMail}} {...(own ? {} : {section})} route={route}
           onSectionChange={(id) => { if (refuse) return; moved.current = true; setSection(id); if (clears) setRoute(null); }}
           onRouteChange={(r) => {
             if (refuse || (deaf && r)) return;
@@ -1335,6 +1336,16 @@ export const ControlledNullBeforeDetailKeepsOpener: Story = {
     await press('Back');
     await waitFor(() => expect(canvas.getByRole('button', {name: 'Write'})).toHaveFocus());
   },
+};
+
+/** The same with the section left to the shell and only the route controlled: the remembered stack stays two deep. */
+export const ControlledRouteOnlyKeepsStack: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => <LaggingShell clears own outer={() => ({
+    'Push mail 4': () => navHandle.current!.push(mail(4)),
+    'Open inbox mail': () => navHandle.current!.push(mail(1)),
+  })} />,
+  play: ControlledNullBeforeDetailKeepsOpener.play!,
 };
 
 /** The same move asked from outside the shell: the detail that arrives after the root takes focus. */

@@ -123,6 +123,13 @@ test('syncNav keeps the asked stack while its section shows the root before the 
   assert.strictEqual(syncNav(root, {ids, section: 'sent', route: null}), root);
   assert.deepStrictEqual(syncNav(root, {ids, section: 'sent', route: m(4)}).stacks.sent, [m(3), m(4)]);
 });
+test('syncNav keeps the asked stack through a root answer when the shell keeps the section', () => {
+  const s = {section: 'sent', stacks: {inbox: [m(1)], sent: [m(3), m(4)]}, pending: {section: 'sent', stack: [m(3), m(4)], arriving: true}};
+  const root = syncNav(s, {ids, route: null});
+  assert.deepStrictEqual(root.stacks.sent, []);
+  assert.deepStrictEqual(syncNav(root, {ids, route: m(4)}).stacks.sent, [m(3), m(4)]);
+  assert.strictEqual(syncNav(root, {ids: ['inbox'], route: null}).pending, undefined, 'left: the move is done with');
+});
 test('syncNav drops the asked stack once its section was shown at the root and left', () => {
   const s = {section: 'inbox', stacks: {inbox: [m(1)], sent: [m(3), m(4)]}, pending: {section: 'sent', stack: [m(3), m(4)]}};
   const root = syncNav(s, {ids, section: 'sent', route: null});
