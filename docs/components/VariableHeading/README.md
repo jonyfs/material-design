@@ -27,7 +27,7 @@ The heading takes its colour from `onSurface`, and on web asks for the family `R
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
 | `colors.onSurface` | Heading colour | None needed: every palette defines it | Heading inherits the platform text colour |
-| `typeface.brand` | Fallback family after `Roboto Flex` on web | The shipped name resolves to `Roboto, system-ui, sans-serif` | `sans-serif` |
+| `typeface.brand` | Fallback family after `Roboto Flex` on web | The shipped name resolves to `Roboto, system-ui, sans-serif`; names are quoted and a generic stays last | `sans-serif` |
 | Font family `Roboto Flex` (variable, wght, wdth, slnt) | Axis animation on web | The app must load it (Storybook does, see `.storybook/fonts.css`) | Renders at one weight in the fallback font |
 | `fontWeight` steps (native) | Snaps to one of nine weights, no `wdth` or `slnt` | Theme independent | Not applicable |
 

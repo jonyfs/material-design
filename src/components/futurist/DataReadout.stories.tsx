@@ -140,6 +140,21 @@ export const ThemeMonoFace: Story = {
     );
   },
   play: async ({canvas}) => {
-    await expect(getComputedStyle(await canvas.findByText('°C')).fontFamily).toBe('"Acme Mono"');
+    await expect(getComputedStyle(await canvas.findByText('°C')).fontFamily).toBe('"Acme Mono", ui-monospace, monospace');
+  },
+};
+
+/** A `typescale.mono` set through `ThemeContext` wins over `typeface.mono`. */
+export const TypescaleMonoWins: Story = {
+  render: function Render(args) {
+    const base = useTheme();
+    return (
+      <ThemeContext.Provider value={{...base, typescale: {...base.typescale, mono: {fontFamily: 'Acme Scale'}}, typeface: {...base.typeface, mono: 'Acme Mono'}} as typeof base}>
+        <DataReadout {...args} />
+      </ThemeContext.Provider>
+    );
+  },
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByText('°C')).fontFamily).toBe('"Acme Scale", ui-monospace, monospace');
   },
 };

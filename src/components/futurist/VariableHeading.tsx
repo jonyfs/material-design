@@ -2,6 +2,7 @@ import React from 'react';
 import {Text, Animated, Platform, StyleSheet, useReducedMotion} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {headingStyles, textFace} from '../../theme/typeface.js';
+import {webFontStack} from './fontStack.js';
 import {easings} from '../../theme/easing.js';
 
 /**
@@ -67,7 +68,7 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
   }, [trigger, web]);
 
   /* Behind Roboto Flex on the web: the theme's brand face, then the generic. */
-  const fallback = theme.typescale?.brand?.fontFamily || textFace(theme, 'brand', 'web').fontFamily || 'sans-serif';
+  const fallback = webFontStack(theme.typescale?.brand?.fontFamily || textFace(theme, 'brand', 'web').fontFamily, 'sans-serif');
   const ACTIVE = {wght: 800, wdth: 130, slnt: -6};
   const live = axes || scrollAxes || (trigger === 'press' && active ? ACTIVE : null);
 

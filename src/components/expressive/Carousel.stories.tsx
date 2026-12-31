@@ -4,7 +4,7 @@ import {Pressable, Text, View} from 'react-native';
 import {useTheme} from '../../theme/ThemeContext';
 import {Carousel, CenteredHeroCarousel, UncontainedCarousel} from './Carousel';
 import {expectStateLayers} from '../../testing/expectStateLayer';
-import {expect, fn, userEvent, waitFor, within} from 'storybook/test';
+import {expect, fn, spyOn, userEvent, waitFor, within} from 'storybook/test';
 
 const tile = (c: string) => <View style={{flex: 1, backgroundColor: c}} />;
 const items = [
@@ -299,5 +299,47 @@ export const MediaOnlyNamed: Story = {
     for (const {accessibilityLabel} of unlabelled) {
       await expect(await canvas.findByRole('button', {name: accessibilityLabel})).toBeInTheDocument();
     }
+  },
+};
+
+const warnings = () => (console.warn as unknown as {mock: {calls: unknown[][]}}).mock.calls.filter((c) => String(c[0]).startsWith('Carousel:'));
+const spyWarnings = () => {
+  const spy = spyOn(console, 'warn').mockImplementation(() => {});
+  return () => spy.mockRestore();
+};
+
+/* A component of the app's own: what it draws cannot be seen from the item's `media` element. */
+const Photo = () => <View accessibilityRole="image" accessibilityLabel="Photo" style={{flex: 1}} />;
+
+/** Dev only: a selectable item with no text in sight may have no name, so it warns once per mount. */
+export const UnnamedItemWarns: Story = {
+  tags: ['!autodocs'],
+  args: {items: items.map((_, i) => ({key: String(i), media: <Photo />})), onSelect: fn()},
+  argTypes: {layout: {control: false}},
+  beforeEach: spyWarnings,
+  play: async ({canvas}) => {
+    await canvas.findByRole('list');
+    await expect(warnings()).toHaveLength(1);
+    await expect(String(warnings()[0]![0])).toContain('accessibilityLabel');
+  },
+};
+
+/** Media that carries its own accessible text names the button, so nothing warns. */
+export const MediaTextNamesItem: Story = {
+  args: {
+    items: [
+      {key: 'text', media: <View><Text>Coast path</Text></View>},
+      {key: 'label', media: <View accessibilityRole="image" accessibilityLabel="Harbor at dawn" style={{flex: 1}} />},
+      {key: 'aria', media: <View {...({role: 'img', 'aria-label': 'City lights'} as object)} style={{flex: 1}} />},
+    ],
+    onSelect: fn(),
+  },
+  argTypes: {layout: {control: false}},
+  beforeEach: spyWarnings,
+  play: async ({canvas}) => {
+    for (const name of ['Coast path', 'Harbor at dawn', 'City lights']) {
+      await expect(await canvas.findByRole('button', {name})).toBeInTheDocument();
+    }
+    await expect(warnings()).toHaveLength(0);
   },
 };

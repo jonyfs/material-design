@@ -5,6 +5,7 @@ import {ScreenReaderOnly} from '../core/SpokenText';
 import {spokenProps} from '../core/spokenMap.js';
 import {tweenFrame} from './readout-decimals.js';
 import {textFace} from '../../theme/typeface.js';
+import {webFontStack} from './fontStack.js';
 
 /**
  * A live numeric value in the "instrument panel" idiom: uppercase micro-label, monospaced figures,
@@ -69,9 +70,14 @@ export function DataReadout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, live, reduced]);
 
-  /* Menlo exists only on Apple platforms; Android's generic monospace family is the matching fallback there. */
-  /* A `typescale.mono` set through `ThemeContext` still wins, as its type offers it. */
-  const mono = theme.typescale?.mono?.fontFamily || textFace(theme, 'mono').fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
+  /* A `typescale.mono` set through `ThemeContext` still wins, as its type offers it. On the web a generic monospace goes
+     behind the theme's face, so figures stay tabular if it does not load. On device a family is one name: without one,
+     Menlo exists only on Apple platforms and Android's generic `monospace` is the match. */
+  const face = theme.typescale?.mono?.fontFamily || textFace(theme, 'mono').fontFamily;
+  const mono = Platform.OS === 'web'
+    ? webFontStack(face, 'ui-monospace, monospace')
+    : face || Platform.select({ios: 'Menlo', default: 'monospace'});
+
   const tint = colors[accent] || colors.primary;
   /* One accessible unit, named from the target value (not the tweening frame), so a screen reader hears
      "Core temperature: 72.4 °C" once instead of three loose texts. The SpokenText pattern: on device the root is

@@ -54,6 +54,18 @@ export interface CarouselProps {
   style?: object;
 }
 
+/** True when an element tree shows text or an accessible name a button could take. What a custom component draws
+ *  inside itself cannot be seen from here, so the warning says "may". */
+function hasOwnName(node: React.ReactNode): boolean {
+  if (typeof node === 'number') return true;
+  if (typeof node === 'string') return node.trim() !== '';
+  if (Array.isArray(node)) return node.some(hasOwnName);
+  if (!React.isValidElement<Record<string, unknown>>(node)) return false;
+  const p = node.props;
+  if (p['aria-hidden'] || p.accessibilityElementsHidden) return false;
+  return !!(p.accessibilityLabel || p['aria-label'] || p.alt) || hasOwnName(p.children as React.ReactNode);
+}
+
 const WIDTH = {'multi-browse': 240, hero: 300, uncontained: 200};
 const GAP = 8;
 /* The row's 2dp padding keeps the focus ring inside the strip; the snap positions skip it on both platforms. */
@@ -81,9 +93,9 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, layout
   const snap = variant !== 'uncontained';
   /* Warn once per mount, as SegmentedButton does for an unnamed segment. */
   const warned = React.useRef(false);
-  if (!warned.current && onSelect && isDev() && items.some((it) => !it.label && !it.supporting && !it.accessibilityLabel)) {
+  if (!warned.current && onSelect && isDev() && items.some((it) => !it.label && !it.supporting && !it.accessibilityLabel && !hasOwnName(it.media))) {
     warned.current = true;
-    console.warn('Carousel: pass accessibilityLabel (or label) for every selectable item; a media-only item has no accessible name.');
+    console.warn('Carousel: pass accessibilityLabel (or label) for every selectable item; a media-only item may have no accessible name.');
   }
   const reduced = useReducedMotion();
   /* A small keyline item hides its caption: without media there would be nothing to see in it. */

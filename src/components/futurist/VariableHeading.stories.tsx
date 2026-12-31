@@ -143,3 +143,33 @@ export const BrandFallback: Story = {
     await expect(getComputedStyle(await canvas.findByRole('heading')).fontFamily).toContain('Acme Display');
   },
 };
+
+function WithFaces({brand, scaleBrand, children}: {brand: string; scaleBrand?: string; children: React.ReactNode}) {
+  const base = useTheme();
+  const typescale = scaleBrand ? {...base.typescale, brand: {fontFamily: scaleBrand}} : base.typescale;
+  return (
+    <ThemeContext.Provider value={{...base, typescale, typeface: {...base.typeface, brand}} as Theme}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+/** A brand name with a word that starts with a digit is quoted: unquoted, the browser drops the whole `font-family`. */
+export const BrandNameWithDigit: Story = {
+  args: {trigger: 'none'},
+  render: (args) => <WithFaces brand="Source Sans 3"><VariableHeading {...args} /></WithFaces>,
+  play: async ({canvas}) => {
+    const family = getComputedStyle(await canvas.findByRole('heading')).fontFamily;
+    await expect(family).toBe('"Roboto Flex", "Source Sans 3", sans-serif');
+  },
+};
+
+/** A `typescale.brand` set through `ThemeContext` wins over `typeface.brand`. */
+export const TypescaleBrandWins: Story = {
+  args: {trigger: 'none'},
+  render: (args) => <WithFaces brand="Acme Display" scaleBrand="Acme Scale"><VariableHeading {...args} /></WithFaces>,
+  play: async ({canvas}) => {
+    const family = getComputedStyle(await canvas.findByRole('heading')).fontFamily;
+    await expect(family).toBe('"Roboto Flex", "Acme Scale", sans-serif');
+  },
+};
