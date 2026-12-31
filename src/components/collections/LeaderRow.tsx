@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   value: {flexShrink: 0, maxWidth: '60%', fontVariant: ['tabular-nums']},
 });
 
-export function LeaderRow({label, value, onPress, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, radius, style, ...rest}: LeaderRowProps) {
+export function LeaderRow({label, value, onPress, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, radius, style, 'aria-label': ariaLabel, ...rest}: LeaderRowProps) {
   const {colors, typescale, shape} = useTheme();
   const hintText = accessibilityHint || ariaDescription;
   const hintRef = useHintRef(hintText);
@@ -64,7 +64,7 @@ export function LeaderRow({label, value, onPress, accessibilityLabel, accessibil
       <Text {...drawn} style={[text, styles.value]}>{value}</Text>
     </>
   );
-  const name = accessibilityLabel ?? `${label}, ${value}`;
+  const name = accessibilityLabel ?? ariaLabel ?? `${label}, ${value}`;
   if (!onPress) {
     /* One item: an accessible View on a device. A plain div cannot carry `aria-label`, so on the web the drawn texts
        are hidden and the name is written for screen readers only, as in `SpokenText`. */

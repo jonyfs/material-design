@@ -8,7 +8,7 @@ import {DataReadout} from './DataReadout';
 import {expectTabOrder, expectFocusKeptOnEnter} from '../../testing/expectKeyboardFocus';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
-const VERDICT = "Reads colour roles only. The monospace face is a fixed fallback in every theme, futurist included.";
+const VERDICT = "Reads colour roles only. The monospace face is the theme typeface.mono.";
 
 const meta = {
   title: 'Futurist/DataReadout',

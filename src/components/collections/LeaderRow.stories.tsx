@@ -105,13 +105,16 @@ export const MenuBoard: Story = {
 export const Passthrough: Story = {
   render: (args) => (
     <View>
-      <LeaderRow {...args} testID="static-row" aria-live="polite" />
+      <LeaderRow {...args} testID="static-row" aria-live="polite" aria-label="Cut and finish costs 32 dollars" />
       <LeaderRow label="Beard trim" value="$18" onPress={() => {}} testID="press-row" accessibilityHint="Opens the booking form" aria-expanded={false} />
     </View>
   ),
   play: async ({canvas, canvasElement}) => {
     const row = await canvas.findByTestId('static-row');
     await expect(row).toHaveAttribute('aria-live', 'polite');
+    /* `aria-label` names the row as `accessibilityLabel` does: once, in the hidden text, never on the plain div. */
+    await expect(row).not.toHaveAttribute('aria-label');
+    await expect(canvas.getByText('Cut and finish costs 32 dollars')).toBeInTheDocument();
     const button = canvas.getByRole('button', {name: 'Beard trim, $18'});
     await expect(button).toHaveAttribute('data-testid', 'press-row');
     await expect(button).toHaveAttribute('aria-description', 'Opens the booking form');

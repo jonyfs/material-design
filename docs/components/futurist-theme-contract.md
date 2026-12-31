@@ -17,7 +17,7 @@ The six futurist components (`ChamferPanel`, `DataReadout`, `ElasticPress`, `Gla
 | `ElasticPress` | **yes** | Reads no theme token at all. It only animates its children. |
 | `GlassSurface` | **yes** | Blur, tint and edge render under every theme. It needs hex or rgb colours and something behind it to blur. |
 | `NeonCard` | **partially** | Fill, border and text are fine under any theme. The glow reads as emitted light only on a dark surface. |
-| `VariableHeading` | **yes** | Reads `onSurface` only. It needs the Roboto Flex font, which is an app asset and not a theme token. |
+| `VariableHeading` | **yes** | Reads `onSurface` and `typeface.brand`. It needs the Roboto Flex font, which is an app asset and not a theme token. |
 
 ## Why the old claim was wrong
 

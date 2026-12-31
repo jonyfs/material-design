@@ -7,7 +7,7 @@ import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {VariableHeading} from './VariableHeading';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
-const VERDICT = "Reads onSurface only. It needs the Roboto Flex font, which is an app asset and not a theme token.";
+const VERDICT = "Reads onSurface and typeface.brand. It needs the Roboto Flex font, which is an app asset and not a theme token.";
 
 const meta = {
   title: 'Futurist/VariableHeading',

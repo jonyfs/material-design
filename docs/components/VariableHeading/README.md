@@ -20,7 +20,7 @@ Display sizes only. Axis motion on body copy makes text unreadable while it move
 
 ## Theme contract
 
-**Outside the futurist theme: yes.** Reads `onSurface` only. It needs the Roboto Flex font, which is an app asset and not a theme token.
+**Outside the futurist theme: yes.** Reads `onSurface` and `typeface.brand`. It needs the Roboto Flex font, which is an app asset and not a theme token.
 
 The heading takes its colour from `onSurface`, and on web asks for the family `Roboto Flex` with `font-variation-settings`. Nothing about the weight, width and slant axes comes from the theme. Measured under three non-futurist themes, light and dark: the text is legible and the axes are applied. Whether the axes show depends on the host loading `Roboto Flex`, exactly as inside futurist.
 
