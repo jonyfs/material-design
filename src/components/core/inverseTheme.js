@@ -26,7 +26,7 @@ const mix = (/** @type {string} */ top, /** @type {string} */ bottom, /** @type 
 
 /**
  * `inversePrimary`, moved towards `inverseOnSurface` only as far as small text needs, on `inverseSurface`, on a track over
- * it (the label of a focused field) and on a container (the buttons of a `Banner`). M3 asks 3:1 of the first pair at the
+ * it (the label of a focused field) and on a container (a text button placed on one). M3 asks 3:1 of the first pair at the
  * standard contrast level.
  * @param {Colors} colors
  * @returns {string}
