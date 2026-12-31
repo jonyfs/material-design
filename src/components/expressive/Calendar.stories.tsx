@@ -2218,3 +2218,42 @@ export const KeyboardMiniMonth: Story = {
     await waitFor(() => expect(args.onDateChange).toHaveBeenCalledWith('2027-01-02'));
   },
 };
+
+/** Right to left, Alt+ArrowRight moves the focused event to the earlier day. */
+export const RtlAltArrowNudge: Story = {
+  args: {rtl: true, sidebar: false, showEventDetails: false, onEventChange: fn()},
+  play: async ({args, canvasElement}) => {
+    (await launchCall(canvasElement)).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await waitFor(() => expect(args.onEventChange).toHaveBeenCalled());
+    await expect((args.onEventChange as ReturnType<typeof fn>).mock.calls[0]![0].start).toContain('2026-11-11');
+  },
+};
+/** Right to left, ArrowRight in the view picker goes to the option before (Day, from Week). */
+export const RtlViewPickerArrows: Story = {
+  args: {rtl: true, onViewChange: fn()},
+  play: async ({args, canvasElement}) => {
+    const c = within(canvasElement);
+    c.getByRole('radio', {name: 'Week'}).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledTimes(1));
+    await expect((args.onViewChange as ReturnType<typeof fn>).mock.calls[0]![0]).not.toBe('month');
+  },
+};
+/** Right to left, the mini month's chevrons are mirrored like the toolbar's. */
+export const RtlMiniMonthChevrons: Story = {
+  args: {rtl: true, sidebar: true},
+  decorators: [(Story) => <View style={{width: 1100} as never}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getAllByRole('button', {name: 'Previous period'})).toHaveLength(2));
+    for (const b of c.getAllByRole('button', {name: 'Previous period'})) await expect(b).toHaveTextContent('chevron_right');
+    for (const b of c.getAllByRole('button', {name: 'Next period'})) await expect(b).toHaveTextContent('chevron_left');
+  },
+};
+/** A grey day of the next month has the same state layers, on the dark surface too. */
+export const StateLayersOutOfMonthDayDark: Story = {
+  ...StateLayersMonthDay,
+  globals: {mode: 'dark'},
+  play: layersPlay((r) => buttonLabelled(r, (l) => /^(1, .*)?Tuesday, December 1,/.test(l)), true, true),
+};
