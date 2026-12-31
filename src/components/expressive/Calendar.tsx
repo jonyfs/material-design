@@ -16,7 +16,7 @@ import {moveFocus} from '../navigation/screenReader';
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
-const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}; scaledHourHeight(hourHeight: number, fontScale: number): number; slotMinutesFor(px: number, hourHeight: number): number; gapCut(slotPx: number, heightPx: number): number};
+const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}; scaledHourHeight(hourHeight: number, fontScale: number): number; slotMinutesFor(px: number, hourHeight: number): number; gapCut(slotPx: number, heightPx: number): number; moreFitsUnder(headH: number, lineH: number, cellH: number): boolean; MORE_BOTTOM: number};
 const {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes} = SZ;
 import ViewsModule from '../../calendar/view-choice';
 type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{show: CalendarView; value: CalendarView}>; allows: (v: CalendarView) => boolean};
@@ -130,7 +130,7 @@ export interface CalendarProps {
   onRangeChange?: (range: {view: CalendarView; start: string; end: string; startMs: number; endMs: number}) => void;
   /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; any other locale formats dates natively with English UI text unless `strings` is given. */
   locale?: string;
-  /** Mirror chevrons, swipe and arrow keys for right-to-left layouts. Defaults to the platform's `I18nManager.isRTL`; on the web set it together with `dir="rtl"` on a parent. */
+  /** Mirror chevrons, swipe and arrow keys for right-to-left layouts. Defaults to the computed `direction` of the Calendar's root element on the web (a `dir="rtl"` page mirrors it), and to `I18nManager.isRTL` elsewhere. Setting the prop does not mirror the layout; `dir="rtl"` on a parent does. */
   rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the runtime's. */
   timeZone?: string;
@@ -1759,7 +1759,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                     const on = k === selectedDate;
                     const note = dayDescription?.(k) || undefined;
                     /* a cell too short for both lines keeps the description; the name still counts the folded events */
-                    const shownMore = hidden && (!note || cellH >= headH + noteH) ? moreLabel(cellW, hidden, S.more, fontScale) : '';
+                    const shownMore = hidden && (!note || SZ.moreFitsUnder(headH, noteH, cellH)) ? moreLabel(cellW, hidden, S.more, fontScale) : '';
                     /* an unavailable today is outlined: its faded number would be lost on the fill */
                     const filledNum = on || (isToday && !selecting && !off);
                     return (
@@ -2157,7 +2157,7 @@ const styles = StyleSheet.create({
   cellHead: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 2, height: 26},
   cellNum: {minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4},
   cellNote: {paddingHorizontal: 2},
-  cellMore: {position: 'absolute', bottom: 2, start: 6},
+  cellMore: {position: 'absolute', bottom: SZ.MORE_BOTTOM, start: 6},
   chipBar: {position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4, overflow: 'hidden'},
   dot: {width: 8, height: 8, borderRadius: 4},
   yearGrid: {flexDirection: 'row', flexWrap: 'wrap'},
