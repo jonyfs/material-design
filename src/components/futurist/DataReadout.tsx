@@ -70,7 +70,8 @@ export function DataReadout({
   }, [value, live, reduced]);
 
   /* Menlo exists only on Apple platforms; Android's generic monospace family is the matching fallback there. */
-  const mono = textFace(theme, 'mono').fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
+  /* A `typescale.mono` set through `ThemeContext` still wins, as its type offers it. */
+  const mono = theme.typescale?.mono?.fontFamily || textFace(theme, 'mono').fontFamily || Platform.select({web: 'ui-monospace, monospace', ios: 'Menlo', default: 'monospace'});
   const tint = colors[accent] || colors.primary;
   /* One accessible unit, named from the target value (not the tweening frame), so a screen reader hears
      "Core temperature: 72.4 °C" once instead of three loose texts. The SpokenText pattern: on device the root is

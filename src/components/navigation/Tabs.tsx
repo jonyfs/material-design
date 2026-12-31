@@ -8,7 +8,7 @@ import type {PressState} from '../pressState';
 import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import {elementDirection} from '../../rtl';
-import {tabDomId, tabPanelAttrs, indicatorStyle, indicatorTravel, inferRtl, revealOffset, tabArrowStep, tabStopIndex} from './tabsLayout';
+import {tabDomId, tabPanelAttrs, indicatorStyle, indicatorTravel, inferRtl, revealOffset, tabArrowStep, tabStopIndex, stripGrow} from './tabsLayout';
 
 /**
  * Primary or secondary tab bar.
@@ -193,6 +193,8 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
     </View>
   );
 
+  const hug = stripGrow(StyleSheet.flatten(style) as {flex?: number; flexGrow?: number} | undefined);
+
   return scrollable
     ? (
       <ScrollView
@@ -202,8 +204,7 @@ export function Tabs({variant = 'primary', tabs = [], activeKey, scrollable = fa
         scrollEventThrottle={16}
         onLayout={(e: any) => setViewport(e.nativeEvent.layout.width)}
         onScroll={(e: any) => { scrolledTo.current = e.nativeEvent.contentOffset.x; }}
-        /* A ScrollView grows by default, which made the strip as tall as a column parent. */
-        style={[{flexGrow: 0}, style]}>
+        style={[hug, style]}>
         {bar}
       </ScrollView>
     )

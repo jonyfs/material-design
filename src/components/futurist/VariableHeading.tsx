@@ -67,7 +67,7 @@ export function VariableHeading({children, trigger = 'press', axes, style}: Vari
   }, [trigger, web]);
 
   /* Behind Roboto Flex on the web: the theme's brand face, then the generic. */
-  const fallback = textFace(theme, 'brand', 'web').fontFamily || 'sans-serif';
+  const fallback = theme.typescale?.brand?.fontFamily || textFace(theme, 'brand', 'web').fontFamily || 'sans-serif';
   const ACTIVE = {wght: 800, wdth: 130, slnt: -6};
   const live = axes || scrollAxes || (trigger === 'press' && active ? ACTIVE : null);
 
