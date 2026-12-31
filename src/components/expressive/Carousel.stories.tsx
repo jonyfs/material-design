@@ -288,3 +288,16 @@ export const LayoutSwitch: Story = {
     }
   },
 };
+
+const unlabelled = items.map(({label, supporting, ...r}, i) => ({...r, accessibilityLabel: `Photo ${i + 1}`}));
+
+/** An item that draws no text is named by its `accessibilityLabel`. */
+export const MediaOnlyNamed: Story = {
+  args: {items: unlabelled, onSelect: fn()},
+  argTypes: {layout: {control: false}},
+  play: async ({canvas}) => {
+    for (const {accessibilityLabel} of unlabelled) {
+      await expect(await canvas.findByRole('button', {name: accessibilityLabel})).toBeInTheDocument();
+    }
+  },
+};

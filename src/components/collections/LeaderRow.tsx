@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, Pressable, Platform, StyleSheet, type ViewStyle} from '../../rn';
+import {View, Text, Pressable, Platform, StyleSheet, type ViewStyle, type ViewProps} from '../../rn';
+import {hintProps, useHintRef} from '../a11yProps';
 import {useTheme} from '../../theme/ThemeContext';
 import {StateLayer} from '../StateLayer';
 import {ScreenReaderOnly} from '../core/SpokenText';
@@ -14,13 +15,17 @@ import type {PressState} from '../pressState';
  * Assistive tech reads the row as one item, "label, value". Pressable only with `onPress`; it is then a button with at
  * least 48dp of height.
  */
-export interface LeaderRowProps {
+export interface LeaderRowProps extends Omit<ViewProps, 'style' | 'children'> {
   label: string;
   /** At the end of the row, in tabular figures. Already formatted: "$24", "45 min". */
   value: string;
   onPress?: () => void;
   /** Replaces what assistive tech says for the row, "label, value". */
   accessibilityLabel?: string;
+  /** Spoken after the name, for what pressing the row does. Written as `aria-description` on the web. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
   /** Corner radius of the state layer and focus ring of a pressable row. Default `shape.medium`. */
   radius?: number;
   style?: ViewStyle;
@@ -38,8 +43,12 @@ const styles = StyleSheet.create({
   value: {flexShrink: 0, maxWidth: '60%', fontVariant: ['tabular-nums']},
 });
 
-export function LeaderRow({label, value, onPress, accessibilityLabel, radius, style}: LeaderRowProps) {
+export function LeaderRow({label, value, onPress, accessibilityLabel, accessibilityHint, 'aria-description': ariaDescription, radius, style, ...rest}: LeaderRowProps) {
   const {colors, typescale, shape} = useTheme();
+  const hintText = accessibilityHint || ariaDescription;
+  const hintRef = useHintRef(hintText);
+  /* `testID`, `aria-*` and the hint go on the row's own node, as on `ListItem`. */
+  const passed = {...rest, ...hintProps(hintText), ref: hintRef};
   const text = [typescale.titleMedium, {color: colors.onSurface}];
   /* A static row on the web says its name in one hidden text instead (below), so the drawn ones are hidden. */
   const drawn = !onPress && Platform.OS === 'web' ? {'aria-hidden': true} : null;
@@ -60,12 +69,12 @@ export function LeaderRow({label, value, onPress, accessibilityLabel, radius, st
     /* One item: an accessible View on a device. A plain div cannot carry `aria-label`, so on the web the drawn texts
        are hidden and the name is written for screen readers only, as in `SpokenText`. */
     return Platform.OS === 'web'
-      ? <View style={[styles.row, style]}>{body}<ScreenReaderOnly>{name}</ScreenReaderOnly></View>
-      : <View accessible accessibilityLabel={name} style={[styles.row, style]}>{body}</View>;
+      ? <View {...passed} style={[styles.row, style]}>{body}<ScreenReaderOnly>{name}</ScreenReaderOnly></View>
+      : <View accessible {...passed} accessibilityLabel={name} style={[styles.row, style]}>{body}</View>;
   }
   const r = radius ?? shape.medium;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={[styles.row, {borderRadius: r}, style]}>
+    <Pressable {...passed} accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={[styles.row, {borderRadius: r}, style]}>
       {({pressed, hovered, focused}: PressState) => (<>
         <StateLayer color={colors.onSurface} radius={r} pressed={pressed} hovered={hovered} focused={focused} />
         {body}

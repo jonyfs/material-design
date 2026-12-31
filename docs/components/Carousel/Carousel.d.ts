@@ -1,4 +1,6 @@
-export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
+/** `accessibilityLabel` names a selectable item that draws no `label` or `supporting` text; without it such a button
+ *  has no name. When set, it replaces the drawn text as the name. */
+export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; accessibilityLabel?: string; }
 
 export interface CarouselProps {
   items?: CarouselItem[];

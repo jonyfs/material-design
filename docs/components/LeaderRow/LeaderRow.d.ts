@@ -7,13 +7,17 @@
  * Assistive tech reads the row as one item, "label, value". Pressable only with `onPress`; it is then a button with at
  * least 48dp of height.
  */
-export interface LeaderRowProps {
+export interface LeaderRowProps extends Omit<import('react-native').ViewProps, 'style' | 'children'> {
   label: string;
   /** At the end of the row, in tabular figures. Already formatted: "$24", "45 min". */
   value: string;
   onPress?: () => void;
   /** Replaces what assistive tech says for the row, "label, value". */
   accessibilityLabel?: string;
+  /** Spoken after the name, for what pressing the row does. Written as `aria-description` on the web. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
   /** Corner radius of the state layer and focus ring of a pressable row. Default `shape.medium`. */
   radius?: number;
   style?: object;
