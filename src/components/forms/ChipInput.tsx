@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
-import {inputFocusReset} from '../core/focusReset.js';
+import {inputCaret, inputFocusReset} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps, type KeyEvent} from '../../webStyle';
 import {Icon} from '../core/Icon';
@@ -119,8 +119,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
         {!full && !disabled ? (
           <TextInput
             ref={inputRef}
-            focusRing={false}
-            cursorColor={colors.primary}
+            cursorColor={invalid ? colors.error : colors.primary}
             returnKeyType="done"
             value={text}
             onChangeText={(t) => (/[,\n]/.test(t) ? add(t) : setText(t))}
@@ -131,7 +130,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
             placeholderTextColor={colors.onSurfaceVariant}
             accessibilityLabel={label + ', ' + value.length + ' added' + (invalid && footer && !IS_WEB ? ', ' + footer : '')}
             {...({'aria-describedby': describedBy, 'aria-invalid': invalid || undefined} as object)}
-            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
+            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}, inputFocusReset(Platform.OS === 'web'), inputCaret(Platform.OS === 'web', invalid ? colors.error : colors.primary)]}
           />
         ) : null}
       </View>

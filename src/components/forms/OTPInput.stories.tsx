@@ -22,7 +22,10 @@ const meta = {
   render: (args) => {
     const [code, setCode] = React.useState(args.value ?? '');
     React.useEffect(() => setCode(args.value ?? ''), [args.value]);
-    return <OTPInput {...args} value={code} onChangeText={setCode} />;
+    /* An app lets go of an error on the next keystroke, and so do the stories. */
+    const [edited, setEdited] = React.useState(false);
+    React.useEffect(() => setEdited(false), [args.error, args.value]);
+    return <OTPInput {...args} error={args.error && !edited} value={code} onChangeText={(t) => { setCode(t); setEdited(true); }} />;
   },
 } satisfies Meta<typeof OTPInput>;
 
@@ -226,5 +229,35 @@ export const SecureIsNotSpoken: Story = {
       .filter((a) => /^(aria-|title$|alt$|placeholder$)/.test(a.name)).map((a) => a.value)].join(' ');
     await expect(spoken).toContain('The code is incorrect');
     await expect(spoken).not.toMatch(/[482915]/);
+  },
+};
+
+/** The Error story lets go of the error on the next keystroke, as an app does. */
+export const ErrorClearsOnInput: Story = {
+  ...Error,
+  tags: ['!autodocs'],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('The code is incorrect')).toBeInTheDocument();
+    c.getByRole('textbox').focus();
+    await userEvent.keyboard('{Backspace}');
+    await waitFor(() => expect(c.queryByText('The code is incorrect')).toBeNull());
+  },
+};
+
+/** Text scale 2x in a narrow column: an even code wraps into two lines of three and nothing scrolls sideways (#197). */
+export const TextScale2xNarrow: Story = {
+  tags: ['!autodocs'],
+  globals: {textScale: '2'},
+  args: {value: '123456'},
+  decorators: [(Story) => <View testID="column" style={{width: 260}}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const column = c.getByTestId('column');
+    const tops = [...'123456'].map((d) => Math.round(c.getByText(d).getBoundingClientRect().top));
+    await expect(new Set(tops.slice(0, 3)).size).toBe(1);
+    await expect(new Set(tops.slice(3)).size).toBe(1);
+    await expect(tops[3]!).toBeGreaterThan(tops[0]!);
+    await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
   },
 };

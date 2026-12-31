@@ -16,7 +16,7 @@ import {moveFocus} from '../navigation/screenReader';
    engine here would drift from the web one the first time either learned a new RRULE part. */
 import CalendarCoreModule from '../../calendar/calendar-core';
 import SizeModule from '../../calendar/size-class';
-const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}; scaledHourHeight(hourHeight: number, fontScale: number): number; slotMinutesFor(px: number, hourHeight: number): number; gapCut(slotPx: number, heightPx: number): number};
+const SZ = ((SizeModule as unknown as {default?: unknown}).default ?? SizeModule) as {sizeClass(w: number): string; swipeDirection(dx: number, dy: number, rtl: boolean): number; chevronNames(rtl: boolean): {prev: string; next: string}; arrowStep(key: string, rtl: boolean): number; blockSizes(titleLine: number, timeLine: number, minEventHeight: number, fontScale: number): {linePx: number; tallPx: number; shortBelow: number; twoLinesFrom: number}; scaledHourHeight(hourHeight: number, fontScale: number): number; slotMinutesFor(px: number, hourHeight: number): number; gapCut(slotPx: number, heightPx: number): number; moreFitsUnder(headH: number, lineH: number, cellH: number): boolean; MORE_BOTTOM: number};
 const {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes} = SZ;
 import ViewsModule from '../../calendar/view-choice';
 type ViewChoice = {view: CalendarView; effView: CalendarView; options: Array<{show: CalendarView; value: CalendarView}>; allows: (v: CalendarView) => boolean};
@@ -130,7 +130,7 @@ export interface CalendarProps {
   onRangeChange?: (range: {view: CalendarView; start: string; end: string; startMs: number; endMs: number}) => void;
   /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; any other locale formats dates natively with English UI text unless `strings` is given. */
   locale?: string;
-  /** Mirror chevrons, swipe and arrow keys for right-to-left layouts. Defaults to the platform's `I18nManager.isRTL`; on the web set it together with `dir="rtl"` on a parent. */
+  /** Mirror chevrons, swipe and arrow keys for right-to-left layouts. In React Native it defaults to the computed `direction` of the Calendar's root element on the web (a `dir="rtl"` page mirrors it), and to `I18nManager.isRTL` on a device. Setting the prop does not mirror the layout; `dir="rtl"` on a parent does. */
   rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the runtime's. */
   timeZone?: string;
@@ -1092,7 +1092,7 @@ export function Calendar(props: CalendarProps) {
         ) : null}
         <Animated.View {...(canSwipe ? swipe.panHandlers : null)} style={[styles.main, {opacity: fade, transform: [{translateX: slide}]}]}>
           {['day', 'days', 'week', 'workweek'].includes(effView) ? (
-            <TimeGrid {...shared} keys={keys} hourHeight={hourHeight} minEventHeight={minEventHeight} businessHours={businessHours} scrollToHour={scrollToHour}
+            <TimeGrid {...shared} date={date} keys={keys} hourHeight={hourHeight} minEventHeight={minEventHeight} businessHours={businessHours} scrollToHour={scrollToHour}
               showWeekNumbers={showWeekNumbers} secondaryTimeZone={size === 'compact' ? undefined : secondaryTimeZone} />
           ) : effView === 'month' ? (
             <MonthView {...shared} keys={keys} date={date} ws={ws} showWeekNumbers={showWeekNumbers} setDate={setDate}
@@ -1396,12 +1396,75 @@ function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
   );
 }
 
+/* One tab stop for a group of day buttons that are not a grid of their own tab stops (week headers, year days, the mini
+ * month): the arrows move inside it. `next` answers the day a key moves to, or undefined for a key it does not use. Such a
+ * key may still change the period (J, K, PageUp and PageDown reach the calendar) and take the focused day off the screen:
+ * the focus then goes to `match` of that day, or else to the same position among the new days. */
+function useDayStops(keys: string[], preferred: string, next: (from: string, key: string) => string | undefined, match?: (from: string) => string) {
+  const [focusKey, setFocusKey] = React.useState(preferred);
+  React.useEffect(() => { setFocusKey(preferred); }, [preferred]);
+  const tabKey = keys.includes(focusKey) ? focusKey : preferred;
+  const refs = React.useRef<Record<string, Focusable>>({});
+  /* a key may move to a day that is only drawn by the next render */
+  const pending = React.useRef<string | null>(null);
+  /* the day that had the focus when a key was left to the calendar; moving the focus elsewhere forgets it */
+  const held = React.useRef<{k: string; at: number} | null>(null);
+  React.useEffect(() => {
+    const was = held.current;
+    if (!was || keys.includes(was.k)) return;
+    held.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const same = match?.(was.k);
+    const to = same && keys.includes(same) ? same : keys[Math.min(was.at, keys.length - 1)];
+    if (to) { setFocusKey(to); pending.current = to; }
+  });
+  React.useEffect(() => {
+    const node = pending.current ? refs.current[pending.current] : null;
+    if (node) { pending.current = null; node.focus?.(); }
+  });
+  return (k: string) => ({
+    ref: (n: unknown) => { refs.current[k] = n as Focusable; },
+    onFocus: () => setFocusKey(k),
+    onBlur: () => { held.current = null; },
+    ...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: (e: KeyEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const to = next(k, e.key);
+      held.current = to === undefined ? {k, at: keys.indexOf(k)} : null;
+      if (to === undefined) return;
+      /* the calendar's own PageUp/PageDown would move the period as well */
+      e.preventDefault(); e.stopPropagation?.();
+      if (to === k) return;
+      setFocusKey(to);
+      pending.current = to;
+    }}),
+  });
+}
+
+/* The day a key moves to in a month-shaped grid, as in the month view: arrows by day and week, Home/End to the week's
+ * edges, PageUp/PageDown by month. */
+function gridDay(from: string, key: string, rtl: boolean, ws: number): string | undefined {
+  const step = ({ArrowLeft: arrowStep('ArrowLeft', rtl), ArrowRight: arrowStep('ArrowRight', rtl), ArrowUp: -7, ArrowDown: 7} as Record<string, number>)[key];
+  if (step) return CC.addDays(from, step);
+  const wd = (CC.weekday(from) - ws + 7) % 7;
+  if (key === 'Home') return CC.addDays(from, -wd);
+  if (key === 'End') return CC.addDays(from, 6 - wd);
+  if (key === 'PageUp' || key === 'PageDown') return CC.shiftDate('month', from, key === 'PageUp' ? -1 : 1);
+  return undefined;
+}
+
 /* ── day / N days / week / work week ─────────────────────────────────────────────────────────── */
-function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
+function TimeGrid(props: Shared & {date: string; keys: string[]; hourHeight: number; minEventHeight: number; businessHours: {days: number[]; start: number; end: number}; scrollToHour: number; showWeekNumbers: boolean; secondaryTimeZone?: string | undefined}) {
   const sh = props;
   const {S, fmt, tz, today, nowMs, idx, visible, keys, hourHeight: zoomHeight, minEventHeight, businessHours, scrollToHour, showWeekNumbers, secondaryTimeZone, holidayMap, width, size, readOnly, openQuick, openDay, opensView, dayName, slotMinutes, defaultDuration, nudge, requestDelete, openEvent} = props;
   const {colors, typescale, shape} = useTheme();
   const {fontScale} = useWindowDimensions();
+  const headStop = useDayStops(keys, keys.includes(props.date) ? props.date : keys.includes(today) ? today : keys[0] ?? today, (from, key) => {
+    const at = keys.indexOf(from);
+    if (key === 'Home') return keys[0];
+    if (key === 'End') return keys[keys.length - 1];
+    if (key === 'ArrowLeft' || key === 'ArrowRight') return keys[at + arrowStep(key, props.rtl)] ?? from;
+    return undefined;
+  });
   /* everything the grid places by time uses this, the zoom level grown with the text */
   const hourHeight = SZ.scaledHourHeight(zoomHeight, fontScale);
   const gutter = (size === 'compact' ? 48 : 56) + (secondaryTimeZone ? 48 : 0);
@@ -1491,7 +1554,7 @@ function TimeGrid(props: Shared & {keys: string[]; hourHeight: number; minEventH
           const hol = holidayMap?.get(k);
           return (
             <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.wd(k)} ${fmt.dnum(k)}, ${dayName(k)}` + (hol ? `, ${hol.name}` : '')}
-              {...web({'aria-current': isToday ? 'date' : undefined, tabIndex: -1})}
+              {...headStop(k)} {...(isToday ? web({'aria-current': 'date'}) : null)}
               style={[styles.dayHead, {width: colW, minHeight: TARGET}]}>
               {({pressed, hovered, focused}: PressState) => (
                 <>
@@ -1711,7 +1774,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
                     const on = k === selectedDate;
                     const note = dayDescription?.(k) || undefined;
                     /* a cell too short for both lines keeps the description; the name still counts the folded events */
-                    const shownMore = hidden && (!note || cellH >= headH + noteH) ? moreLabel(cellW, hidden, S.more, fontScale) : '';
+                    const shownMore = hidden && (!note || SZ.moreFitsUnder(headH, noteH, cellH)) ? moreLabel(cellW, hidden, S.more, fontScale) : '';
                     /* an unavailable today is outlined: its faded number would be lost on the fill */
                     const filledNum = on || (isToday && !selecting && !off);
                     return (
@@ -1796,12 +1859,24 @@ function YearView(props: Shared & {date: string; ws: number; openMonth: (k: stri
   const perRow = width < 600 ? 1 : width < 1040 ? 3 : 4;
   const monthW = (width - 16) / perRow - 8;
   const cell = Math.floor(monthW / 7);
+  /* one stop for the whole year; the arrows stop at its first and last day */
+  const yearDays = React.useMemo(() => Array.from({length: 12}, (_, m) => {
+    const first = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+    return CC.viewDays('month', first, {weekStart: ws}).filter((k) => k.slice(0, 7) === first.slice(0, 7));
+  }), [y, ws]);
+  const allDays = yearDays.flat();
+  const dayStop = useDayStops(allDays, date, (from, key) => {
+    const to = gridDay(from, key, props.rtl, ws);
+    if (to === undefined || allDays.includes(to)) return to;
+    /* a week that crosses the year: Home and End stop at its first and last day */
+    return key === 'Home' ? allDays[0] : key === 'End' ? allDays[allDays.length - 1] : from;
+  }, (from) => y + from.slice(4));
   return (
     <ScrollView style={{flex: 1}} contentContainerStyle={[styles.yearGrid, {padding: 8, paddingBottom: 8 + props.inset}]} accessibilityLabel={str(S, 'heat')}>
       {Array.from({length: 12}, (_, m) => {
         const first = `${y}-${String(m + 1).padStart(2, '0')}-01`;
         const lead = (CC.weekday(first) - ws + 7) % 7;
-        const days = CC.viewDays('month', first, {weekStart: ws}).filter((k) => k.slice(0, 7) === first.slice(0, 7));
+        const days = yearDays[m] ?? [];
         return (
           <View key={m} style={{width: monthW, margin: 4}}>
             <Pressable onPress={() => openMonth(first)} accessibilityRole="button" accessibilityLabel={fmt.monthYear(first)}
@@ -1820,7 +1895,7 @@ function YearView(props: Shared & {date: string; ws: number; openMonth: (k: stri
                 const n = counts.get(k) || 0;
                 const h = heat[level(n)] ?? none;
                 return (
-                  <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.full(k)}, ${S.events(n)}`} {...web({tabIndex: -1, 'aria-current': k === today ? 'date' : undefined})}
+                  <Pressable key={k} onPress={() => openDay(k)} accessibilityRole="button" accessibilityLabel={`${fmt.full(k)}, ${S.events(n)}`} {...dayStop(k)} {...(k === today ? web({'aria-current': 'date'}) : null)}
                     style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
                     {({pressed, hovered, focused}: PressState) => (
                       <View style={{width: cell - 4, height: cell - 4, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center', backgroundColor: h.bg,
@@ -2015,6 +2090,12 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string) => void; ws
   React.useEffect(() => { setMini(date.slice(0, 7) + '-01'); }, [date.slice(0, 7)]); // eslint-disable-line react-hooks/exhaustive-deps
   const days = CC.viewDays('month', mini, {weekStart: ws});
   const cell = 32;
+  const miniStop = useDayStops(days, days.includes(date) ? date : mini, (from, key) => {
+    const to = gridDay(from, key, props.rtl, ws);
+    /* a move out of the month shows that month; one into its grey days only moves the focus */
+    if (to !== undefined && (!days.includes(to) || key === 'PageUp' || key === 'PageDown')) setMini(to.slice(0, 7) + '-01');
+    return to;
+  });
   return (
     <View style={[styles.sidebar, {borderEndColor: colors.outlineVariant}]}>
       <View style={styles.row}>
@@ -2027,7 +2108,7 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string) => void; ws
         {days.map((k) => {
           const inView = viewKeys.includes(k); const isToday = k === today; const out = k.slice(0, 7) !== mini.slice(0, 7);
           return (
-            <Pressable key={k} onPress={() => setDate(k)} accessibilityRole="button" accessibilityLabel={fmt.full(k)} {...web({tabIndex: -1})}
+            <Pressable key={k} onPress={() => setDate(k)} accessibilityRole="button" accessibilityLabel={fmt.full(k)} {...miniStop(k)}
               hitSlop={8} style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
               {({pressed, hovered, focused}: PressState) => (
                 <View style={{width: 28, height: 28, borderRadius: shape.full, alignItems: 'center', justifyContent: 'center',
@@ -2093,7 +2174,7 @@ const styles = StyleSheet.create({
   cellHead: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 2, height: 26},
   cellNum: {minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4},
   cellNote: {paddingHorizontal: 2},
-  cellMore: {position: 'absolute', bottom: 2, start: 6},
+  cellMore: {position: 'absolute', bottom: SZ.MORE_BOTTOM, start: 6},
   chipBar: {position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4, overflow: 'hidden'},
   dot: {width: 8, height: 8, borderRadius: 4},
   yearGrid: {flexDirection: 'row', flexWrap: 'wrap'},

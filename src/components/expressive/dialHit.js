@@ -51,20 +51,37 @@ export function dialHourAt(width, x, y) {
 /**
  * Where on the dial a press landed, for `dialTickAt` and `dialHourAt`. A native press carries `locationX` and
  * `locationY`. On the web, react-native-web passes the DOM click, which has neither, so the point is read from
- * `clientX`/`clientY` against the surface's own box (and that box's width, so a scaled dial stays in proportion).
+ * `clientX`/`clientY`, in the dial's own coordinates: an ancestor may rotate or scale it. The centre of an element's
+ * bounding box stays its centre under any such transform, so the centres of the surface and of the numbers at
+ * 12 and 3 o'clock give both axes on screen (the numbers are in the DOM in clock order, the outer ring first). Without those numbers the surface's box is used (and that box's
+ * width, so a scaled dial stays in proportion). A dial drawn with no area answers no point.
  *
  * @param {{locationX?: number, locationY?: number, clientX?: number, clientY?: number}} event the native event
  * @param {any} surface the pressed element (the event's `currentTarget`), read only on the web
  * @param {number} width the dial's measured width
+ * @param {number} [radius] the outer ring's radius as a share of the width, where the numbers at 12 and 3 sit
  * @returns {{width: number, x: number, y: number}}
  */
-export function dialPressPoint(event, surface, width) {
+export function dialPressPoint(event, surface, width, radius = OUTER_12) {
   if (Number.isFinite(event.locationX) && Number.isFinite(event.locationY)) {
     return {width, x: Number(event.locationX), y: Number(event.locationY)};
   }
   const box = surface?.getBoundingClientRect?.();
   if (!box) return {width, x: NaN, y: NaN};
-  return {width: box.width, x: Number(event.clientX) - box.left, y: Number(event.clientY) - box.top};
+  const own = Number(surface.offsetWidth);
+  const ticks = surface.parentElement?.querySelectorAll?.('[data-md-dial-tick]');
+  if (!(own > 0) || !ticks?.[3]) return {width: box.width, x: Number(event.clientX) - box.left, y: Number(event.clientY) - box.top};
+  const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+  const [cx, cy] = centre(box);
+  const [tx, ty] = centre(ticks[0].getBoundingClientRect()); // local (0, -R)
+  const [rx, ry] = centre(ticks[3].getBoundingClientRect()); // local (R, 0)
+  const ux = cx - tx, uy = cy - ty; // on screen, the local step (0, R)
+  const vx = rx - cx, vy = ry - cy; // and (R, 0)
+  const det = vx * uy - vy * ux;
+  if (!det) return {width: own, x: NaN, y: NaN};
+  const dx = Number(event.clientX) - cx, dy = Number(event.clientY) - cy;
+  const R = own * radius;
+  return {width: own, x: own / 2 + (dx * uy - dy * ux) / det * R, y: own / 2 + (vx * dy - vy * dx) / det * R};
 }
 
 function nearestOnRing(width, R, x, y) {

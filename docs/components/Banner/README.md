@@ -22,7 +22,8 @@ Actions are text buttons. In `success`, `warning` and `error` they take the cont
 
 The contrast is judged with the pressed state layer on, which focus shares. Where the usual colour drops under 4.5:1
 there, the action takes the other one: `onSurface` for `info` (23 of the shipped light themes), and `primary` for a
-tinted tone (only some generated variants). If neither reaches 4.5:1, it takes the better of the two.
+tinted tone (only some generated variants). If neither reaches 4.5:1, it takes the better of the two, and the pressed layer is black or white instead of the label's
+color, so the label keeps 4.5:1 while pressed.
 
 Only `error` is announced assertively. A banner on first paint isn't news, and making every tone an
 alert would interrupt a screen reader on every page load. iOS has no live regions, so the title and text are

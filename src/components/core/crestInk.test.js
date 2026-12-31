@@ -30,3 +30,25 @@ test('the short form of a colour reads like the long one', () => {
   assert.strictEqual(crestInk('#fff'), crestInk('#ffffff'));
   assert.strictEqual(crestInk('#000'), crestInk('#000000'));
 });
+
+test('an rgb() colour and a colour name get the ink of the same hex', () => {
+  assert.strictEqual(crestInk('rgb(255, 213, 79)'), crestInk('#FFD54F'));
+  assert.strictEqual(crestInk('rgba(103, 80, 164, 1)'), crestInk('#6750A4'));
+  assert.strictEqual(crestInk('gold'), '#000000');
+  assert.strictEqual(crestInk('navy'), '#FFFFFF');
+});
+
+test('a seed that cannot be read keeps white ink, as it always did', () => {
+  for (const seed of ['var(--brand)', 'transparent', 'rgba(0, 0, 0, 0)', 'oklch(0.9 0.1 90)', 'hsl(60, 100%, 80%)', 'brand', '#12']) {
+    assert.strictEqual(crestInk(seed), '#FFFFFF', seed);
+  }
+});
+
+test('four-digit hex and percentage rgb() seeds get the ink of the same colour', () => {
+  assert.strictEqual(crestInk('#ffff'), '#000000');
+  assert.strictEqual(crestInk('#000f'), '#FFFFFF');
+  assert.strictEqual(crestInk('rgb(100%, 100%, 100%)'), '#000000');
+  assert.strictEqual(crestInk('rgb(100% 83.5% 31% / 100%)'), '#000000');
+  assert.strictEqual(crestInk('rgba(40%, 31%, 64%, 1)'), '#FFFFFF');
+  assert.strictEqual(crestInk('#fff0'), '#FFFFFF', 'fully transparent');
+});

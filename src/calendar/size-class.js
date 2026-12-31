@@ -52,5 +52,11 @@ const slotMinutesFor = (px, hourHeight) => Math.max(20, Math.ceil((px * 60) / ho
  *  at its minimum can fill its whole slot. The block itself, the touch target, keeps its height. */
 const gapCut = (slotPx, heightPx) => Math.min(2, Math.max(0, 2 - (slotPx - heightPx)));
 
-export {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
-export default {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
+/** Gap under the "+N" line of a month day cell. */
+const MORE_BOTTOM = 2;
+
+/** Whether the "+N" line, `lineH` tall at the bottom of a `cellH` cell, stays clear of what ends at `headH`. */
+const moreFitsUnder = (headH, lineH, cellH) => cellH >= headH + lineH + MORE_BOTTOM;
+
+export {moreFitsUnder, MORE_BOTTOM, sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
+export default {moreFitsUnder, MORE_BOTTOM, sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut};
