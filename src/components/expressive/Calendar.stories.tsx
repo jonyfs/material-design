@@ -2150,3 +2150,71 @@ export const PickADayWithEvents: Story = {
     });
   },
 };
+
+/* ── keyboard reach of the week headers, year days and mini month ─────────────────────────────────
+   Each group is one tab stop, reached with Tab, with the arrows moving inside it. */
+const named = (root: HTMLElement, prefix: string) => buttonLabelled(root, (l) => l.startsWith(prefix));
+/* Tab until the element has the focus: fails when it is not in the tab order. */
+const tabTo = async (find: () => HTMLElement) => {
+  for (let i = 0; i < 80 && document.activeElement !== find(); i++) await userEvent.tab();
+  await expect(find()).toHaveFocus();
+};
+/* [key, name of the day that takes the focus] */
+const walk = async (root: HTMLElement, steps: Array<[string, string]>) => {
+  for (const [key, name] of steps) {
+    await userEvent.keyboard(key);
+    await waitFor(() => expect(named(root, name)).toHaveFocus());
+  }
+};
+const tabStops = (root: HTMLElement, match: (label: string) => boolean) =>
+  [...root.querySelectorAll<HTMLElement>('[role="button"], button')].filter((n) => n.tabIndex === 0 && match(n.getAttribute('aria-label') ?? ''));
+
+/** The week's day headers are one tab stop; the arrows and Home/End move between them, and Enter opens the day. */
+export const KeyboardDayHeaders: Story = {
+  args: {sidebar: false, onViewChange: fn()},
+  play: async ({args, canvasElement}) => {
+    await expect(tabStops(canvasElement, (l) => /, Open /.test(l))).toHaveLength(1);
+    await tabTo(() => named(canvasElement, 'Thu 12, Open'));
+    await walk(canvasElement, [['{ArrowRight}', 'Fri 13, Open'], ['{ArrowLeft}', 'Thu 12, Open'], ['{End}', 'Sat 14, Open'], ['{ArrowRight}', 'Sat 14, Open'], ['{Home}', 'Sun 8, Open']]);
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(args.onViewChange).toHaveBeenCalledWith('day'));
+  },
+};
+/** The same right to left: ArrowRight goes to the earlier day. */
+export const KeyboardDayHeadersRtl: Story = {
+  args: {sidebar: false, rtl: true},
+  play: async ({canvasElement}) => {
+    await tabTo(() => named(canvasElement, 'Thu 12, Open'));
+    await walk(canvasElement, [['{ArrowRight}', 'Wed 11, Open']]);
+  },
+};
+
+/** The year's days are one tab stop: arrows by day and week, PageUp/PageDown by month, without leaving the year. */
+export const KeyboardYearDays: Story = {
+  args: {view: 'year', sidebar: false, onDateChange: fn()},
+  play: async ({args, canvasElement}) => {
+    await expect(tabStops(canvasElement, (l) => / 2026, \d+ events?/.test(l))).toHaveLength(1);
+    await tabTo(() => named(canvasElement, 'Thursday, November 12, 2026'));
+    await walk(canvasElement, [
+      ['{ArrowRight}', 'Friday, November 13, 2026'], ['{ArrowDown}', 'Friday, November 20, 2026'], ['{Home}', 'Sunday, November 15, 2026'],
+      ['{PageDown}', 'Tuesday, December 15, 2026'], ['{PageDown}', 'Tuesday, December 15, 2026'], ['{PageUp}', 'Sunday, November 15, 2026'],
+    ]);
+    /* the calendar's own PageUp/PageDown did not move the year */
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+  },
+};
+
+/** The mini month is one tab stop; a move out of the month shows that month, and Enter picks the day. */
+export const KeyboardMiniMonth: Story = {
+  args: {sidebar: true, height: 640, onDateChange: fn()},
+  decorators: [(Story) => <View style={{width: 1100} as never}><Story /></View>],
+  play: async ({args, canvasElement}) => {
+    const exact = (name: string) => buttonLabelled(canvasElement, (l) => l === name);
+    await waitFor(() => expect(tabStops(canvasElement, (l) => /^\w+day, \w+ \d+, \d{4}$/.test(l))).toHaveLength(1));
+    await tabTo(() => exact('Thursday, November 12, 2026'));
+    await walk(canvasElement, [['{ArrowDown}', 'Thursday, November 19, 2026'], ['{PageDown}', 'Saturday, December 19, 2026'], ['{ArrowDown}', 'Saturday, December 26, 2026'], ['{ArrowDown}', 'Saturday, January 2, 2027']]);
+    await expect(args.onDateChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(args.onDateChange).toHaveBeenCalledWith('2027-01-02'));
+  },
+};
