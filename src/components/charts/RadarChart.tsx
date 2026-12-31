@@ -41,7 +41,7 @@ export function RadarChart({axes = [], series = [], size = 220, max, rings = 4, 
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
   const n = axes.length;
-  if (!n) return <View style={[{width: size}, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!n) return <View key="empty" style={[{width: size}, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const cx = size / 2, cy = size / 2;
   /* The band is the room the widest axis name needs; a long one wraps to a second line inside it. */
   const widest = axes.reduce((m, a) => Math.max(m, labelTextWidth(String(a || ''), face)), 0);
@@ -151,7 +151,7 @@ export function PolarAreaChart({slices = [], size = 200, rings = 3, title, empty
   const cx = size / 2, cy = size / 2, rMax = Math.max(size * 0.2, size / 2 - (longest ? labelW + 4 : 6));
   const hi = Math.max(1, ...slices.map(s => s.value));
   const step = (Math.PI * 2) / Math.max(1, n);
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!slices.some(s => s.value > 0)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {width: size, height: size}, style]} accessibilityRole="image"
@@ -213,7 +213,7 @@ export function HeatmapChart({matrix = [], rowLabels = [], colLabels = [], cell 
   const w = labelW + cols * (cell + gap);
   const h = rows * (cell + gap) + (colLabels.length ? 16 : 0);
   const c = colors[accent] || colors.primary;
-  if (!matrix.some(r => r.length)) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!matrix.some(r => r.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={style} accessibilityRole="image"

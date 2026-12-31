@@ -111,6 +111,10 @@ export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Inf
 /**
  * What a chart shows with no data, instead of an empty box that looks like a failed render.
  *
+ * A chart that returns early with it keys that wrapper `"empty"`. Without the key React reuses the DOM node for the
+ * drawn chart, and react-native-web only watches the size of a node that had `onLayout` when it mounted: the width
+ * stayed 0 and the chart stayed blank after its data arrived.
+ *
  * As the chart root (the default) it is one `image`, the role the drawn chart has, named by `label`, else by
  * `title` then the message, else by the message alone. Rendered `nested` inside a chart's own `image`
  * wrapper (Bar, Line, Combo, StackedArea) it is plain text: the children of an image are presentational, so a

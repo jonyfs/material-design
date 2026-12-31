@@ -48,7 +48,7 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
   const cell = Math.max(1, Math.min(cellProp, Math.floor(fit)));
   const onLayout = (e: any) => setBox(e.nativeEvent.layout.width);
   /* Empty, the room is measured the same way as with data: by an inner row, so padding on `style` is not counted. */
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><View onLayout={onLayout} /><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!slices.some(s => s.value > 0)) return <View key="empty" style={[styles.root, style]}><View onLayout={onLayout} /><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
   const cells = columns * rows;
   // Largest-remainder allocation: plain rounding loses or gains squares and the grid stops summing to 100.
@@ -133,7 +133,7 @@ export function PictogramChart({rows = [], per: perProp = 100, glyph = 'circle',
     return <Circle key={i} cx={x + size / 2} cy={size / 2} r={(size / 2) * Math.min(1, frac)} fill={c} />;
   };
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={style} accessibilityRole="image"
@@ -217,7 +217,7 @@ export function SunburstChart({root, size = 200, rings = 3, title, emptyText = '
   }
 
   const flat = (root?.children || []).map(k => `${k.label || 'branch'}: ${Math.round((total(k) / grand) * 100)} percent`);
-  if (!root) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!root) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
@@ -284,7 +284,7 @@ export function MarimekkoChart({columns = [], height = 220, title, emptyText = '
     return out;
   });
 
-  if (!columns.some(c => c.width > 0 && c.parts.some(p => p.value > 0))) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!columns.some(c => c.width > 0 && c.parts.some(p => p.value > 0))) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]}>
@@ -350,7 +350,7 @@ export function RadialBarChart({rows = [], size = 180, max, thickness, unit = ''
      rings overlapped and the last ones got a negative inner radius. */
   const th = Math.min(thickness ?? Math.max(4, band * 0.62), Math.max(1, band - 1));
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]} accessibilityRole="image"

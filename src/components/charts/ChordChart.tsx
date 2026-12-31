@@ -36,7 +36,7 @@ export interface ChordChartProps {
  */
 export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, title, emptyText = 'No data to show', accessibilityLabel, style}: ChordChartProps) {
   const {colors, typescale} = useTheme();
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const cx = size / 2, cy = size / 2;
   const longest = nodes.reduce((m, k) => Math.max(m, String(k || '').length), 0);
   const band = Math.min(size * 0.2, Math.max(14, longest * 5.6 + 4));
@@ -124,7 +124,7 @@ export function ArcDiagram({nodes = [], links = [], height = 160, title, emptyTe
   const x = (i: number) => padX + (iw * i) / Math.max(1, nodes.length - 1);
   const hiV = Math.max(1, ...links.map(l => l.value || 1));
 
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -232,7 +232,7 @@ export function NetworkChart({nodes = [], links = [], height = 220, iterations =
   }, [nodes, links, w, height, iterations]);
 
   const idx = new Map(nodes.map((n, i) => [n.id, i]));
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -308,7 +308,7 @@ export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 2
     return padT + ih - ((v - lo) / ((hi - lo) || 1)) * ih;
   };
 
-  if (!dimensions.length || !rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!dimensions.length || !rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -361,7 +361,7 @@ export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap =
     return [Math.min(...col), Math.max(...col)];
   });
 
-  if (!dimensions.length || !rows.length) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!dimensions.length || !rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={style} accessibilityRole="image"

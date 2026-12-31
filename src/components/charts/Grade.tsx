@@ -134,6 +134,8 @@ export function Grade({
      table and its rows would break the table. */
   const scrollProps = useScrollableBody(title || 'Data table');
   const scrolls = !!height && scrollProps.tabIndex === 0;
+  /* The same sideways: with no sortable header there may be nothing to tab to. */
+  const sidewaysProps = useScrollableBody(title || 'Data table', true);
   const body = (
     <View {...(scrolls ? null : {accessibilityRole: 'rowgroup' as const})}>
       {rows.length === 0 ? (
@@ -227,7 +229,7 @@ export function Grade({
 
   return (
     <View style={[styles.root, style]}>
-     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}}>
+     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}} {...sidewaysProps}>
       {/* The table is inside the sideways scroller: with the scroller between them it did not own its rows. */}
       <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}} accessibilityRole="table" accessibilityLabel={title || 'Data table'}>
       <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]} accessibilityRole="row">

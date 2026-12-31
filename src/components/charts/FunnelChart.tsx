@@ -41,7 +41,7 @@ export interface FunnelChartProps {
 export function FunnelChart({stages = [], height = 220, showRate = true, title, emptyText = 'No data to show', accessibilityLabel, style}: FunnelChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!stages.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!stages.some(s => s.value > 0)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const top = stages[0]?.value || 1;
   /* Rows never get shorter than their two text lines, or the label of one stage prints over the next. */
   const rowH = Math.max(44, height / Math.max(1, stages.length));
@@ -115,7 +115,7 @@ export function WaterfallChart({steps = [], height = 200, labels = [], title, em
   const slot = iw / Math.max(1, bars.length);
   const bw = slot * 0.62;
 
-  if (!steps.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!steps.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -186,7 +186,7 @@ export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, em
   const L = spanFor(sources, 'from'), R = spanFor(targets, 'to');
   const x0 = 0, x1 = Math.max(0, w - nodeWidth);
 
-  if (!links.some(l => l.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!links.some(l => l.value > 0)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -275,7 +275,7 @@ export function TreemapChart({nodes = [], height = 220, title, emptyText = 'No d
     }
   }
 
-  if (!nodes.some(n => n.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!nodes.some(n => n.value > 0)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

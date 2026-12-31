@@ -39,7 +39,7 @@ export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No 
   /* The spiral layout (and the shrink loop that retries it until every node fits) is the costly part, so it
      runs when the nodes or the size change, not on every render. Above the early return: hooks keep their order. */
   const placed = React.useMemo(() => packCircles(nodes, size), [nodes, size]);
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const sorted = [...nodes].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
 
@@ -111,7 +111,7 @@ export function IcicleChart({root, height = 180, depth = 3, title, emptyText = '
     }
   }
 
-  if (!root) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!root) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -166,7 +166,7 @@ export function WordCloudChart({words = [], height = 180, minSize = 11, maxSize 
   const hi = Math.max(1, ...sorted.map(x => x.value));
   const sizeOf = (v: number) => minSize + Math.sqrt(Math.max(0, v) / hi) * (maxSize - minSize);
 
-  if (!words.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!words.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
@@ -209,7 +209,7 @@ export function ActivityRingsChart({rings = [], size = 160, unit = '', title, em
   const band = (size / 2 - 6) / Math.max(1, rings.length);
   const th = Math.max(6, band * 0.66);
 
-  if (!rings.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rings.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]} accessibilityRole="image"
@@ -282,7 +282,7 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
   const hi = Math.max(1, ...data);
   const n = data.length || 1;
 
-  if (!data.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!data.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"

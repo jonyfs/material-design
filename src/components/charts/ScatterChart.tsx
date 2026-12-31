@@ -41,7 +41,7 @@ export function ScatterChart({series = [], height = 200, grid = true, bubble = f
   const [w, setW] = React.useState(0);
   /* A point with a missing coordinate cannot be placed: it is left out rather than drawn at NaN. */
   const drawn = series.map(s => s.points.filter(p => U.isNum(p.x) && U.isNum(p.y)));
-  if (!drawn.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!drawn.some(d => d.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const all = drawn.flat();
   const xs = all.map(p => p.x), ys = all.map(p => p.y);
   /* Position is not a proportion, so the domain fits the data: zero forced in squeezed 1000..1010 into a sliver. */
@@ -116,7 +116,7 @@ export function HistogramChart({data = [], bins = 12, height = 180, accent = 'pr
   const [w, setW] = React.useState(0);
   /* A missing value is not an observation: NaN used to index a bin named "NaN" and vanish from the counts. */
   const values = data.filter(U.isNum);
-  if (!values.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!values.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* The bins span the data, not zero to the data: with 0 forced in, values 1000..1010 all fell in the last bin. */
   const [dLo, dHi] = rawRange(values);
   const [lo, hi] = dLo === dHi ? [dLo - 0.5, dHi + 0.5] : [dLo, dHi];
@@ -189,7 +189,7 @@ export function BoxPlotChart({groups = [], height = 200, labels = [], title, emp
     const inliers = s.filter(v => v >= lowFence && v <= highFence);
     return {q1, med, q3, lo: Math.min(...inliers), hi: Math.max(...inliers), outliers: s.filter(v => v < lowFence || v > highFence)};
   });
-  if (!stats.some(Boolean)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!stats.some(Boolean)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* A distribution's axis fits the data: zero forced in squeezed the boxes of 1000..1010 into flat lines. */
   const [y0, y1] = U.paddedDomain(groups.flatMap(g => g.data));
   const yTicks = U.ticks(y0, y1, 4);

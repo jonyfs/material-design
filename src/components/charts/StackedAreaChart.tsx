@@ -134,7 +134,7 @@ export function StreamGraph({series = [], labels = [], height = 180, title, empt
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(-peak / 2, peak / 2, padT + ih, padT);
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -215,7 +215,7 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
     return U.linePath(seg);
   };
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -287,7 +287,7 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
   const sy = U.scale(lo, hi, padT + ih, padT);
   const c = U.seriesColor(colors, 0);
 
-  if (!band?.low.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!band?.low.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -379,7 +379,7 @@ export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, ac
   const opacity = [0, 0.28, 0.5, 0.74, 1];
 
   const active = values.filter(v => v.value > 0).length;
-  if (!values.length) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!values.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{alignSelf: 'stretch'}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

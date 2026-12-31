@@ -132,7 +132,7 @@ export function DotPlotChart({rows = [], seriesLabels = [], unit = '', height, t
   const iw = Math.max(0, w - labelW - 12);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * (iw - 12) + 6;
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -195,7 +195,7 @@ export function RangeBarChart({rows = [], unit = '', height, title, emptyText = 
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * iw;
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -248,7 +248,7 @@ export function StepAreaChart({series = [], labels = [], height = 180, title, un
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(0, hi, padT + ih, padT);
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -333,7 +333,7 @@ export function NormalizedBarChart({series = [], labels = [], height = 180, orie
     });
   }
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

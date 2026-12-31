@@ -45,7 +45,7 @@ export interface TimelineChartProps {
 export function TimelineChart({events = [], min, max, height = 120, ticks = [], title, emptyText = 'No data to show', accessibilityLabel, style}: TimelineChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!events.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!events.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const padX = 14, midY = height / 2;
   const iw = Math.max(0, w - padX * 2);
   const lo = min ?? Math.min(...events.map(e => e.at), 0);
@@ -143,7 +143,7 @@ export function LorenzCurveChart({values = [], height = 190, showGini = true, ti
   const gini = Math.max(0, Math.min(1, 1 - 2 * areaUnder));
   const c = U.seriesColor(colors, 0);
 
-  if (!values.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!values.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -195,7 +195,7 @@ export function SmallMultiplesChart({panels = [], columns = 3, panelHeight = 56,
   const all = panels.flatMap(p => p.data);
   const gLo = Math.min(...all, 0), gHi = Math.max(...all, 1);
 
-  if (!panels.length) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!panels.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {flexDirection: 'row', flexWrap: 'wrap', gap}, style]}
@@ -317,7 +317,7 @@ export function RadialLineChart({series = [], axes = [], size = 190, max, title,
   const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
   const pt = (i: number, v: number): [number, number] => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"

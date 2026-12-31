@@ -53,7 +53,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
      right only where the categories ARE the series (treemap, waffle, funnel, marimekko). */
   const bar = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const data = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
   /* `height` sizes the chart by sharing it between the rows; without it each row keeps its natural 26dp.
      A row never drops below MIN_ROW, so a short height with many rows grows past it instead of overlapping. */
@@ -135,7 +135,7 @@ export function DumbbellChart({rows = [], height, fromLabel, toLabel, unit = '',
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * (iw - 12) + 6;
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -222,7 +222,7 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
   const startY = T.dodgeLabels(ranked.map(d => sy(d[0] ?? NaN)), 16, 8, height - 8);
   const endY = T.dodgeLabels(ranked.map(d => sy(d[n - 1] ?? NaN)), 16, 8, height - 8);
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -316,7 +316,7 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
   const pts = cum.map((p, i) => [padL + slot * i + slot / 2, syPct(p)]);
   const vital = cum.findIndex(p => p >= threshold) + 1;
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -386,7 +386,7 @@ export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height
   const hi = Math.max(1, ...rows.flatMap(r => [r.left, r.right]));
   const side = Math.max(0, (w - midW) / 2);
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

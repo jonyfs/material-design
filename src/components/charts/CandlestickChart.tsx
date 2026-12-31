@@ -40,7 +40,7 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
   const {colors} = useTheme();
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
-  if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!candles.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* Prices are not proportions, so the scale spans the data rather than starting at zero: anchored at zero a
      1000-1010 week was a flat band and the summary announced a low of 0 that no candle reached. */
   const dataLo = Math.min(...candles.map(c => c.l)), dataHi = Math.max(...candles.map(c => c.h));
@@ -114,7 +114,7 @@ export function BulletChart({rows = [], max, unit = '', accent = 'primary', titl
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => (Math.max(0, Math.min(hi, v)) / hi) * iw;
 
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -172,7 +172,7 @@ export function GanttChart({tasks = [], height, min, max, title, emptyText = 'No
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * iw;
 
-  if (!tasks.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!tasks.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

@@ -90,7 +90,7 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
   const [w, setW] = React.useState(0);
   /* A missing value is not an observation; a group with none keeps its slot and draws nothing. */
   const data = groups.map(g => g.data.filter(U.isNum));
-  if (!data.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!data.some(d => d.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const est = data.map(d => kde(d));
   const peak = Math.max(...est.map(e => e.max), 1e-9);
   // The estimate's padded domain, not the raw data extent — the curve is drawn over the former.
@@ -179,7 +179,7 @@ export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title
   const [lo, hi] = xsAll.length ? [Math.min(...xsAll), Math.max(...xsAll)] : [0, 1];
   const sx = U.scale(lo, hi, padL, padL + iw);
 
-  if (!groups.some(g => g.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!groups.some(g => g.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -241,7 +241,7 @@ export function DensityChart({series = [], height = 180, fill = true, title, emp
   const sx = U.scale(lo, hi, padL, padL + iw);
   const sy = U.scale(0, peak, padT + ih, padT);
 
-  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -293,7 +293,7 @@ export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, ra
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
   const data = groups.map(g => g.data.filter(U.isNum));
-  if (!data.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!data.some(d => d.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* Values are positions on a scale, not proportions: the domain fits them (zero forced in squeezed 1000..1010
      into a band), padded by a dot's radius so the extreme dots are not cut. */
   const [lo, hi] = U.paddedDomain(data.flat(), {pad: 0.06});
@@ -370,7 +370,7 @@ export function ErrorBarChart({points = [], height = 180, labels = [], accent = 
   // fourth reading, which reads as "this measurement failed" rather than "this measurement is higher".
   const mark = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
-  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!points.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* An interval axis fits the intervals: zero forced in squeezed 1000..1010 into a few pixels, where no two
      intervals could be told apart. */
   const [lo, hi] = U.paddedDomain(points.flatMap(p => [p.low, p.high, p.value]));
