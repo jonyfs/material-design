@@ -242,16 +242,20 @@ export function fitLabels(items, total) {
 export function keepApart(boxes) {
   const out = boxes.map((b) => ({...b}));
   const half = (x) => Math.min(x.ink ?? x.width, x.width) / 2;
+  const cut = new Set();
   for (let k = 1; k < out.length; k++) {
     const a = out[k - 1], b = out[k];
-    if (b.left + b.width / 2 - half(b) - (a.left + a.width / 2 + half(a)) >= 4) continue;
+    /* 1e-6: text filling its cut box measures 3.9999999999999 of the 4px between them. */
+    if (cut.has(k) || b.left + b.width / 2 - half(b) - (a.left + a.width / 2 + half(a)) >= 4 - 1e-6) continue;
     const middle = (a.left + a.width + b.left) / 2;
     const right = b.left + b.width;
     a.width = Math.max(0, middle - 2 - a.left);
     b.left = middle + 2;
     b.width = Math.max(0, right - b.left);
     /* Cutting `a` moved its centred text towards the label before it, which was judged on the wider box: look again.
-       A pair cut once stands 4px apart from then on, so this ends. */
+       Each pair is cut once, so this ends (a box cut to nothing would otherwise be cut for ever); later cuts only
+       move box edges further apart, so once is enough. */
+    cut.add(k);
     if (k > 1) k -= 2;
   }
   return out;

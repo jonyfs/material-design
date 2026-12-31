@@ -345,3 +345,21 @@ test('keepApart does not move a label into an earlier one it had left alone', ()
 test('comboAriaLabel names only the series that have a sample', () => {
   assert.equal(comboAriaLabel({title: 'T', bars: {data: [NaN, null]}, line: {data: []}}), 'T.');
 });
+
+test('keepApart returns for any boxes, and leaves the text of boxes with room 4px apart', () => {
+  let seed = 11;
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const half = (b) => Math.min(b.ink ?? b.width, b.width) / 2;
+  for (let run = 0; run < 20000; run++) {
+    const boxes = Array.from({length: 3 + Math.floor(rand() * 6)}, (_, i) => ({
+      i, left: rand() < 0.15 ? 0 : rand() * 200 / 3, width: rand() * 190 / 7, ...(rand() < 0.5 ? {ink: rand() * 80 / 3} : {}),
+    })).sort((a, b) => a.left - b.left);
+    const out = keepApart(boxes);
+    out.forEach((b, k) => {
+      assert.ok(b.width >= 0);
+      if (!k || !b.width || !out[k - 1].width) return; // a box cut to nothing draws no text
+      const gap = b.left + b.width / 2 - half(b) - (out[k - 1].left + out[k - 1].width / 2 + half(out[k - 1]));
+      assert.ok(gap >= 4 - 1e-6, `run ${run}: ${gap}px`);
+    });
+  }
+});
