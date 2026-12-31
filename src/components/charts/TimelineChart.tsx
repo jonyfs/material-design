@@ -45,7 +45,7 @@ export interface TimelineChartProps {
 export function TimelineChart({events = [], min, max, height = 120, ticks = [], title, emptyText = 'No data to show', accessibilityLabel, style}: TimelineChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!events.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!events.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const padX = 14, midY = height / 2;
   const iw = Math.max(0, w - padX * 2);
   const lo = min ?? Math.min(...events.map(e => e.at), 0);
@@ -105,6 +105,8 @@ export interface LorenzCurveChartProps {
   showGini?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -116,7 +118,7 @@ export interface LorenzCurveChartProps {
  * implied — without it the curve is just a rising line. The Gini coefficient is computed as twice that
  * gap's area, and printed, because the shape alone does not let a reader put a number on it.
  */
-export function LorenzCurveChart({values = [], height = 190, showGini = true, title, accessibilityLabel, style}: LorenzCurveChartProps) {
+export function LorenzCurveChart({values = [], height = 190, showGini = true, title, emptyText = 'No data to show', accessibilityLabel, style}: LorenzCurveChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const pad = 14;
@@ -140,6 +142,8 @@ export function LorenzCurveChart({values = [], height = 190, showGini = true, ti
   }
   const gini = Math.max(0, Math.min(1, 1 - 2 * areaUnder));
   const c = U.seriesColor(colors, 0);
+
+  if (!values.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -170,6 +174,8 @@ export interface SmallMultiplesChartProps {
   area?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -181,13 +187,15 @@ export interface SmallMultiplesChartProps {
  * reason to use the form; with per-panel scales each shape is maximised and any comparison between panels
  * is a lie. It defaults to true, and turning it off should be a deliberate act.
  */
-export function SmallMultiplesChart({panels = [], columns = 3, panelHeight = 56, sharedScale = true, area = true, title, accessibilityLabel, style}: SmallMultiplesChartProps) {
+export function SmallMultiplesChart({panels = [], columns = 3, panelHeight = 56, sharedScale = true, area = true, title, emptyText = 'No data to show', accessibilityLabel, style}: SmallMultiplesChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const gap = 10;
   const pw = w > 0 ? (w - gap * (columns - 1)) / columns : 0;
   const all = panels.flatMap(p => p.data);
   const gLo = Math.min(...all, 0), gHi = Math.max(...all, 1);
+
+  if (!panels.length) return <View style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {flexDirection: 'row', flexWrap: 'wrap', gap}, style]}
@@ -285,6 +293,8 @@ export interface RadialLineChartProps {
   max?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -296,7 +306,7 @@ export interface RadialLineChartProps {
  * joins them. Unlike a radar it is not for comparing unrelated axes — the axis order here is a real
  * sequence, so reordering it would be meaningless, where on a radar it is merely arbitrary.
  */
-export function RadialLineChart({series = [], axes = [], size = 190, max, title, accessibilityLabel, style}: RadialLineChartProps) {
+export function RadialLineChart({series = [], axes = [], size = 190, max, title, emptyText = 'No data to show', accessibilityLabel, style}: RadialLineChartProps) {
   const {colors, typescale} = useTheme();
   const cx = size / 2, cy = size / 2;
   const longest = axes.reduce((m, a) => Math.max(m, String(a || '').length), 0);
@@ -306,6 +316,8 @@ export function RadialLineChart({series = [], axes = [], size = 190, max, title,
   const hi = max ?? Math.max(1, ...series.flatMap(s => s.data));
   const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
   const pt = (i: number, v: number): [number, number] => [cx + (v / hi) * r * Math.cos(angle(i)), cy + (v / hi) * r * Math.sin(angle(i))];
+
+  if (!series.some(s => s.data.length)) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"

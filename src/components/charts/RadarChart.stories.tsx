@@ -77,7 +77,10 @@ export const PolarAreaLabels: Story = {
     }
   },
 };
-export const PolarAreaEmpty: Story = {render: () => <PolarAreaChart slices={[]} />};
+export const PolarAreaEmpty: Story = {
+  render: () => <PolarAreaChart slices={[]} title="PolarArea" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'PolarArea'); },
+};
 
 /** Every text node fits its box (nothing cut or ellipsised) and stays inside the chart. */
 const expectLabelsFit = async (canvasElement: HTMLElement, texts: string[]) => {
@@ -104,4 +107,7 @@ export const PolarAreaWideLabels: Story = {
 };
 export const Heatmap: Story = {render: () => <HeatmapChart matrix={heatMatrix} rowLabels={heatRows} colLabels={heatCols} title="Support tickets by hour" />};
 export const HeatmapAccent: Story = {render: () => <HeatmapChart matrix={heatMatrix} rowLabels={heatRows} colLabels={heatCols} accent="tertiary" cell={32} gap={4} />};
-export const HeatmapEmpty: Story = {render: () => <HeatmapChart matrix={[]} />};
+export const HeatmapEmpty: Story = {
+  render: () => <HeatmapChart matrix={[]} title="Heatmap" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Heatmap'); },
+};

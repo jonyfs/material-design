@@ -103,7 +103,7 @@ export function BarChart({
       style={[styles.root, style]}
       onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || U.summarise(series, {title, unit})}>
+      accessibilityLabel={accessibilityLabel || (!n ? (title ? `${title}. ${emptyText}` : emptyText) : U.summarise(series, {title, unit}))}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {grid ? (

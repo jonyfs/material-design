@@ -321,3 +321,13 @@ test('keepApart splits the room two overlapping boxes share, and leaves the othe
   const apart = [{i: 0, left: 0, width: 40}, {i: 1, left: 50, width: 40}];
   assert.deepStrictEqual(keepApart(apart), apart);
 });
+
+test('keepApart separates boxes that only touch, by 4px', () => {
+  const [a, b] = keepApart([{i: 0, left: 0, width: 40}, {i: 1, left: 40, width: 40}]);
+  assert.equal(b.left - (a.left + a.width), 4);
+});
+
+test('keepApart leaves overlapping boxes alone when their text does not collide', () => {
+  const boxes = [{i: 0, left: 0, width: 48, ink: 12}, {i: 1, left: 30, width: 48, ink: 12}];
+  assert.deepStrictEqual(keepApart(boxes), boxes);
+});

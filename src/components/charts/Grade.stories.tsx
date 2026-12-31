@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import React from 'react';
 import {View} from '../../rn';
 import {expect, fn, userEvent, waitFor} from 'storybook/test';
 import {Grade} from './Grade';
@@ -26,7 +27,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+/** The grid never sorts the rows itself, so the story does: a press on a header reorders them. */
+function SortedGrade({sortKey, sortDir = 'desc', rows = [], onSort, ...rest}: React.ComponentProps<typeof Grade>) {
+  const [sort, setSort] = React.useState({key: sortKey, dir: sortDir});
+  React.useEffect(() => setSort({key: sortKey, dir: sortDir}), [sortKey, sortDir]);
+  const sorted = [...rows].sort((a, b) => {
+    const [x, y] = [a[sort.key ?? ''], b[sort.key ?? '']];
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''));
+    return sort.dir === 'desc' ? -order : order;
+  });
+  return <Grade {...rest} rows={sort.key ? sorted : rows} {...(sort.key ? {sortKey: sort.key} : {})} sortDir={sort.dir}
+    onSort={(key, dir) => { setSort({key, dir}); onSort?.(key, dir); }} />;
+}
+
+export const Default: Story = {render: (args) => <SortedGrade {...args} />};
+
+/** The header press changes the order of the rows, not only the caret (PR #8 N10). */
+export const SortsRows: Story = {
+  tags: ['!autodocs'],
+  render: Default.render!,
+  play: async ({canvas}) => {
+    const firstRow = () => canvas.getAllByRole('row')[1]!.textContent;
+    const before = firstRow();
+    await userEvent.click(canvas.getByRole('columnheader', {name: /^Revenue/}));
+    await waitFor(() => expect(firstRow()).not.toBe(before));
+  },
+};
 export const Plain: Story = {args: {zebra: false, sortKey: undefined}};
 export const ScrollingHeight: Story = {args: {height: 140}};
 export const ManyRows: Story = {args: {height: 320, rows: Array.from({length: 60}, (_, i) => ({name: `Customer ${i + 1}`, revenue: 120000 - i * 1500, share: 40 - (i % 40), growth: (i % 25) - 6}))}};
@@ -116,5 +142,18 @@ export const StateLayerUnderHeatAndBar: Story = {
       through.forEach((n, i) => { n.style.cssText = styles[i]!; });
     }
     await userEvent.unhover(row);
+  },
+};
+
+/** The sideways scroller sits outside the table, so the table owns its rows directly (PR #28 N6). */
+export const TableOwnsItsRows: Story = {
+  tags: ['!autodocs'],
+  render: Narrow.render!,
+  parameters: {a11y: {test: 'error'}},
+  play: async ({canvas}) => {
+    const table = canvas.getByRole('table');
+    for (let el = canvas.getAllByRole('row')[0]!.parentElement!; el !== table; el = el.parentElement!) {
+      await expect(getComputedStyle(el).overflowX).not.toMatch(/auto|scroll/);
+    }
   },
 };

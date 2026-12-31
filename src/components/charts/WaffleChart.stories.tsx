@@ -122,9 +122,15 @@ export const PictogramZeroPer: Story = {
     await expect(within(canvasElement).getByRole('img').getAttribute('aria-label')).toContain('Each mark is 100');
   },
 };
-export const PictogramEmpty: Story = {render: () => <PictogramChart rows={[]} />};
+export const PictogramEmpty: Story = {
+  render: () => <PictogramChart rows={[]} title="Pictogram" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Pictogram'); },
+};
 export const Sunburst: Story = {render: () => <SunburstChart root={hierarchy} title="Headcount hierarchy" />};
-export const SunburstEmpty: Story = {render: () => <SunburstChart />};
+export const SunburstEmpty: Story = {
+  render: () => <SunburstChart title="Sunburst" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Sunburst'); },
+};
 export const Marimekko: Story = {render: () => <MarimekkoChart columns={marimekkoColumns} title="Revenue by region and product" />};
 /** Parts are named in a legend: they were identified by colour alone. */
 export const MarimekkoLegend: Story = {
@@ -150,7 +156,10 @@ export const MarimekkoMixedParts: Story = {
     await expect(new Set(fills).size).toBe(3);
   },
 };
-export const MarimekkoEmpty: Story = {render: () => <MarimekkoChart columns={[]} />};
+export const MarimekkoEmpty: Story = {
+  render: () => <MarimekkoChart columns={[]} title="Marimekko" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Marimekko'); },
+};
 export const RadialBar: Story = {render: () => <RadialBarChart rows={radialBarRows} max={100} unit="%" title="Resource usage" />};
 /** Many rows: every ring keeps a positive inner radius. The innermost ones went below zero and drew garbage arcs. */
 export const RadialBarManyRows: Story = {
@@ -161,4 +170,7 @@ export const RadialBarManyRows: Story = {
     await expect(Math.min(...radii)).toBeGreaterThanOrEqual(0);
   },
 };
-export const RadialBarEmpty: Story = {render: () => <RadialBarChart rows={[]} />};
+export const RadialBarEmpty: Story = {
+  render: () => <RadialBarChart rows={[]} title="RadialBar" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'RadialBar'); },
+};

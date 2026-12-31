@@ -39,7 +39,7 @@ export function CirclePackChart({nodes = [], size = 200, title, emptyText = 'No 
   /* The spiral layout (and the shrink loop that retries it until every node fits) is the costly part, so it
      runs when the nodes or the size change, not on every render. Above the early return: hooks keep their order. */
   const placed = React.useMemo(() => packCircles(nodes, size), [nodes, size]);
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
+  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const sorted = [...nodes].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((s, n) => s + Math.max(0, n.value), 0) || 1;
 
@@ -63,6 +63,8 @@ export interface IcicleChartProps {
   depth?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -73,7 +75,7 @@ export interface IcicleChartProps {
  * other band's, where two arcs at different radii are not. Depth reads top-to-bottom, which is also why
  * labels fit here and not in a sunburst. Parent values are summed from children rather than trusted.
  */
-export function IcicleChart({root, height = 180, depth = 3, title, accessibilityLabel, style}: IcicleChartProps) {
+export function IcicleChart({root, height = 180, depth = 3, title, emptyText = 'No data to show', accessibilityLabel, style}: IcicleChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const rowH = height / Math.max(1, depth);
@@ -109,6 +111,8 @@ export function IcicleChart({root, height = 180, depth = 3, title, accessibility
     }
   }
 
+  if (!root) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
@@ -140,6 +144,8 @@ export interface WordCloudChartProps {
   maxSize?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -153,12 +159,14 @@ export interface WordCloudChartProps {
  * every word is listed with its number in the accessible summary, in rank order, so the data is available
  * exactly rather than only impressionistically. The floor is 11px, the system's smallest token.
  */
-export function WordCloudChart({words = [], height = 180, minSize = 11, maxSize = 34, title, accessibilityLabel, style}: WordCloudChartProps) {
+export function WordCloudChart({words = [], height = 180, minSize = 11, maxSize = 34, title, emptyText = 'No data to show', accessibilityLabel, style}: WordCloudChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
   const sorted = [...words].sort((a, b) => b.value - a.value);
   const hi = Math.max(1, ...sorted.map(x => x.value));
   const sizeOf = (v: number) => minSize + Math.sqrt(Math.max(0, v) / hi) * (maxSize - minSize);
+
+  if (!words.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
@@ -182,6 +190,8 @@ export interface ActivityRingsChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -193,11 +203,13 @@ export interface ActivityRingsChartProps {
  * lap itself), and the legend prints the real percentage, so 150% reads as "150%" next to a full ring. Each ring keeps its own
  * `max`, because three goals in different units do not share a scale.
  */
-export function ActivityRingsChart({rings = [], size = 160, unit = '', title, accessibilityLabel, style}: ActivityRingsChartProps) {
+export function ActivityRingsChart({rings = [], size = 160, unit = '', title, emptyText = 'No data to show', accessibilityLabel, style}: ActivityRingsChartProps) {
   const {colors, typescale} = useTheme();
   const cx = size / 2, cy = size / 2;
   const band = (size / 2 - 6) / Math.max(1, rings.length);
   const th = Math.max(6, band * 0.66);
+
+  if (!rings.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]} accessibilityRole="image"
@@ -238,6 +250,8 @@ export interface SpiralChartProps {
   labels?: string[];
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -249,7 +263,7 @@ export interface SpiralChartProps {
  * The price is that magnitude sits on band thickness, which is judged worse than height — so this is for
  * spotting a cycle, and a line chart is for reading a value.
  */
-export function SpiralChart({data = [], size = 200, turns = 3, labels = [], title, accessibilityLabel, style}: SpiralChartProps) {
+export function SpiralChart({data = [], size = 200, turns = 3, labels = [], title, emptyText = 'No data to show', accessibilityLabel, style}: SpiralChartProps) {
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
   const cx = size / 2, cy = size / 2;
@@ -267,6 +281,8 @@ export function SpiralChart({data = [], size = 200, turns = 3, labels = [], titl
   const rMax = Math.max(size * 0.15, size / 2 - 4 - band), rMin = rMax * 0.28;
   const hi = Math.max(1, ...data);
   const n = data.length || 1;
+
+  if (!data.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"

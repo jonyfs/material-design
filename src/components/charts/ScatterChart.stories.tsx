@@ -38,7 +38,10 @@ export const Empty: Story = {
 export const BubbleComponent: Story = {render: () => <BubbleChart series={scatterSeries} title="Bubble chart" />};
 export const Histogram: Story = {render: () => <HistogramChart data={normalSamples(300, 50, 12, 5)} title="Response times" />};
 export const HistogramFine: Story = {render: () => <HistogramChart data={normalSamples(300, 50, 12, 5)} bins={30} accent="secondary" />};
-export const HistogramEmpty: Story = {render: () => <HistogramChart data={[]} />};
+export const HistogramEmpty: Story = {
+  render: () => <HistogramChart data={[]} title="Histogram" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Histogram'); },
+};
 export const BoxPlot: Story = {render: () => <BoxPlotChart groups={boxGroups} title="Conversion by variant" />};
 /** No groups: the shared empty state as the chart root, not a bare "Box plot. ." label. */
 export const BoxPlotEmpty: Story = {

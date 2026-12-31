@@ -17,6 +17,11 @@ export const labelTextWidth = (text: string, face?: LabelFace) => Math.ceil(T.la
 /** A family name, or the metrics of a `labelSmall` the theme changed; undefined is the shipped `labelSmall`. */
 export type LabelFace = string | {fontSize: number; letterSpacing: number; fontWeight: string; fontFamily?: string; textTransform?: string} | undefined;
 
+/** Whether these are the metrics of the shipped `labelSmall` token, in the theme's plain face. */
+function hasTokenMetrics(l: {fontSize: number; letterSpacing: number; fontWeight: string; fontFamily?: string | undefined}, family: string | undefined) {
+  return l.fontSize === 11 && l.letterSpacing === 0.5 && String(l.fontWeight) === '500' && l.fontFamily === family;
+}
+
 /**
  * What chart labels are drawn in: the theme's plain typeface, as the `src/rn` Text seam applies it, and its
  * `labelSmall` when that is not the token's (`ThemeProvider typescale`). Pass it to the width helpers so a label is
@@ -26,7 +31,7 @@ export function useLabelFace(): LabelFace {
   const theme = useTheme();
   const {fontFamily: face} = textFace(theme as {typeface?: Record<string, string>});
   const {fontSize = 11, letterSpacing = 0.5, fontWeight = '500', fontFamily = face, textTransform} = theme.typescale.labelSmall as {fontSize?: number; letterSpacing?: number; fontWeight?: string; fontFamily?: string; textTransform?: string};
-  if (fontSize === 11 && letterSpacing === 0.5 && String(fontWeight) === '500' && fontFamily === face && textTransform !== 'uppercase') return face;
+  if (hasTokenMetrics({fontSize, letterSpacing, fontWeight, fontFamily}, face) && textTransform !== 'uppercase') return face;
   return {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {}), ...(textTransform ? {textTransform} : {})};
 }
 
@@ -49,7 +54,8 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
       {ticks.map((t, i) => (
         <Text key={i} numberOfLines={1}
           style={[typescale.labelSmall, {position: 'absolute', [side === 'left' ? 'left' : 'right']: 0, width: gutter - 6, textAlign: side === 'left' ? 'right' : 'left',
-            top: toY(t) - line / 2, height: line, lineHeight: line, color: colors.onSurfaceVariant}]}>
+            /* A tall label line at the top gridline would reach above the chart. */
+            top: line > 16 ? Math.max(0, toY(t) - line / 2) : toY(t) - line / 2, height: line, lineHeight: line, color: colors.onSurfaceVariant}]}>
           {labels[i]}
         </Text>
       ))}
@@ -59,7 +65,7 @@ export function YAxisLabels({ticks, toY, gutter, unit = '', side = 'left'}: {tic
 
 /** Whether `face` is the shipped `labelSmall` drawn in capitals, with no metric changed. */
 function capitalsOnly(face: LabelFace, family: string | undefined) {
-  return typeof face === 'object' && face.textTransform === 'uppercase' && face.fontSize === 11 && face.letterSpacing === 0.5 && face.fontWeight === '500' && face.fontFamily === family;
+  return typeof face === 'object' && face.textTransform === 'uppercase' && hasTokenMetrics(face, family);
 }
 
 /**
@@ -85,9 +91,13 @@ export function XAxisLabels({labels, xAt, plotWidth, pitch, containerWidth = Inf
   const family = textFace(theme as {typeface?: Record<string, string>}).fontFamily;
   const slots = () => keep.map((i: number) => ({i, left: Math.max(0, Math.min(containerWidth - slot, xAt(i) - slot / 2)), width: slot}));
   const cut = !!fitted && fitted.length < keep.length && capitalsOnly(face, family);
-  const boxes = cut ? T.keepApart(slots()) : fitted ?? slots();
+  /* Slots can reach over each other (the clamped ends of a line chart, a last label close to the one before), so
+     texts that would meet are cut apart. `fitLabels` boxes already stand 4px apart. */
+  const apart = () => T.keepApart(slots().map((b: {i: number; left: number; width: number}) => ({...b, ink: T.labelWidth(labels[b.i] ?? '', T.toFont(face))})));
+  const boxes = cut || !fitted ? apart() : fitted;
   return (
-    <View pointerEvents="none" style={{height: line, marginTop: 6}}>
+    /* The lowest y label is centred on the baseline: a tall one needs more than 6dp above this row. */
+    <View pointerEvents="none" style={{height: line, marginTop: Math.max(6, line / 2 - 2)}}>
       {boxes.map(({i, left, width}) => (
         <Text key={i} numberOfLines={1}
           style={[typescale.labelSmall, {position: 'absolute', top: 0, left, width, height: line, lineHeight: line, color: colors.onSurfaceVariant, textAlign: 'center'}]}>

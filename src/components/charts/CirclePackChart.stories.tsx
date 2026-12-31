@@ -63,11 +63,20 @@ export const IcicleLabelsReadable: Story = {
   },
 };
 export const IcicleDeep: Story = {render: () => <IcicleChart root={hierarchy} depth={2} />};
-export const IcicleEmpty: Story = {render: () => <IcicleChart />};
+export const IcicleEmpty: Story = {
+  render: () => <IcicleChart title="Icicle" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Icicle'); },
+};
 export const WordCloud: Story = {render: () => <WordCloudChart words={words} title="Most used terms" />};
-export const WordCloudEmpty: Story = {render: () => <WordCloudChart words={[]} />};
+export const WordCloudEmpty: Story = {
+  render: () => <WordCloudChart words={[]} title="WordCloud" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'WordCloud'); },
+};
 export const ActivityRings: Story = {render: () => <ActivityRingsChart rings={rings} title="Daily goals" />};
-export const ActivityRingsEmpty: Story = {render: () => <ActivityRingsChart rings={[]} />};
+export const ActivityRingsEmpty: Story = {
+  render: () => <ActivityRingsChart rings={[]} title="ActivityRings" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'ActivityRings'); },
+};
 export const Spiral: Story = {render: () => <SpiralChart data={spiralData} turns={3} title="Seasonal pattern" />};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** `labels` name the phases of one cycle around the rim, so the same month lines up on every turn. */
@@ -136,4 +145,7 @@ export const WordCloudDuplicateWords: Story = {
     await expect(cloudErrors).not.toHaveBeenCalled();
   },
 };
-export const SpiralEmpty: Story = {render: () => <SpiralChart data={[]} />};
+export const SpiralEmpty: Story = {
+  render: () => <SpiralChart data={[]} title="Spiral" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Spiral'); },
+};

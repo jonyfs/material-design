@@ -220,9 +220,10 @@ export function Grade({
   );
 
   return (
-    <View style={[styles.root, style]} accessibilityRole="table" accessibilityLabel={title || 'Data table'}>
+    <View style={[styles.root, style]}>
      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}}>
-      <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}}>
+      {/* The table is inside the sideways scroller: with the scroller between them it did not own its rows. */}
+      <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}} accessibilityRole="table" accessibilityLabel={title || 'Data table'}>
       <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]} accessibilityRole="row">
         {columns.map(c => {
           const numeric = c.render === 'number' || c.render === 'bar' || c.render === 'heat';

@@ -41,7 +41,7 @@ export interface FunnelChartProps {
 export function FunnelChart({stages = [], height = 220, showRate = true, title, emptyText = 'No data to show', accessibilityLabel, style}: FunnelChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
-  if (!stages.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!stages.some(s => s.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const top = stages[0]?.value || 1;
   /* Rows never get shorter than their two text lines, or the label of one stage prints over the next. */
   const rowH = Math.max(44, height / Math.max(1, stages.length));
@@ -89,6 +89,8 @@ export interface WaterfallChartProps {
   labels?: string[];
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -97,7 +99,7 @@ export interface WaterfallChartProps {
  * and a step marked `total` is drawn from the baseline in `primary` rather than floating, because a
  * subtotal is a level and not a change.
  */
-export function WaterfallChart({steps = [], height = 200, labels = [], title, accessibilityLabel, style}: WaterfallChartProps) {
+export function WaterfallChart({steps = [], height = 200, labels = [], title, emptyText = 'No data to show', accessibilityLabel, style}: WaterfallChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 40, padR = 8, padT = 10, padB = labels.length ? 20 : 8;
@@ -112,6 +114,8 @@ export function WaterfallChart({steps = [], height = 200, labels = [], title, ac
   const sy = U.scale(lo, hi, padT + ih, padT);
   const slot = iw / Math.max(1, bars.length);
   const bw = slot * 0.62;
+
+  if (!steps.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -145,6 +149,8 @@ export interface SankeyChartProps {
   nodeWidth?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -156,7 +162,7 @@ export interface SankeyChartProps {
  * (source → destination) covers most product use. Ribbon thickness is the value; nodes are stacked in
  * descending order so the largest flows read first.
  */
-export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, accessibilityLabel, style}: SankeyChartProps) {
+export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, emptyText = 'No data to show', accessibilityLabel, style}: SankeyChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const sources = [...new Set(links.map(l => l.from))];
@@ -179,6 +185,8 @@ export function SankeyChart({links = [], height = 220, nodeWidth = 12, title, ac
   };
   const L = spanFor(sources, 'from'), R = spanFor(targets, 'to');
   const x0 = 0, x1 = Math.max(0, w - nodeWidth);
+
+  if (!links.some(l => l.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -211,6 +219,8 @@ export interface TreemapChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -219,7 +229,7 @@ export interface TreemapChartProps {
  * Squarified layout: slices are chosen to keep rectangles near-square, because long thin rectangles of
  * equal area look unequal and defeat the point of encoding by area.
  */
-export function TreemapChart({nodes = [], height = 220, title, accessibilityLabel, style}: TreemapChartProps) {
+export function TreemapChart({nodes = [], height = 220, title, emptyText = 'No data to show', accessibilityLabel, style}: TreemapChartProps) {
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
@@ -264,6 +274,8 @@ export function TreemapChart({nodes = [], height = 220, title, accessibilityLabe
       if (availW <= 1 || availH <= 1) break;
     }
   }
+
+  if (!nodes.some(n => n.value > 0)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

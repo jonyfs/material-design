@@ -232,18 +232,20 @@ export function fitLabels(items, total) {
 }
 
 /**
- * Boxes in axis order, 4px apart where two overlapped: each pair splits the room between them at its middle. The
- * slots of a line chart's first and last labels, clamped inside the container, can reach most of the way across it.
- * @param {{i: number, left: number, width: number}[]} boxes
- * @returns {{i: number, left: number, width: number}[]}
+ * Boxes in axis order, their text at least 4px apart: where two come closer, the pair splits the room between them at
+ * its middle. The slots of a line chart's first and last labels, clamped inside the container, can reach most of the
+ * way across it. `ink` is the width of a box's text, centred in it; left out, the text is taken to fill the box, so
+ * boxes that overlap or only touch are separated. Overlapping boxes whose short texts stand apart are left alone.
+ * @param {{i: number, left: number, width: number, ink?: number}[]} boxes
+ * @returns {{i: number, left: number, width: number, ink?: number}[]}
  */
 export function keepApart(boxes) {
   const out = boxes.map((b) => ({...b}));
+  const half = (x) => Math.min(x.ink ?? x.width, x.width) / 2;
   for (let k = 1; k < out.length; k++) {
     const a = out[k - 1], b = out[k];
-    const end = a.left + a.width;
-    if (end <= b.left) continue;
-    const middle = (end + b.left) / 2;
+    if (b.left + b.width / 2 - half(b) - (a.left + a.width / 2 + half(a)) >= 4) continue;
+    const middle = (a.left + a.width + b.left) / 2;
     const right = b.left + b.width;
     a.width = Math.max(0, middle - 2 - a.left);
     b.left = middle + 2;

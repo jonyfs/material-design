@@ -35,7 +35,10 @@ export const Empty: Story = {
 
 export const Contour: Story = {render: () => <ContourChart points={clusterPoints} title="Density contours" />};
 export const ContourFine: Story = {render: () => <ContourChart points={clusterPoints} levels={8} grid={34} accent="secondary" />};
-export const ContourEmpty: Story = {render: () => <ContourChart points={[]} />};
+export const ContourEmpty: Story = {
+  render: () => <ContourChart points={[]} title="Contour" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Contour'); },
+};
 export const Quadrant: Story = {render: () => <QuadrantChart points={quadrantPoints} xLabel="Effort" yLabel="Impact" quadrantLabels={['Quick wins', 'Big bets', 'Fill-ins', 'Money pits']} midX={50} midY={50} title="Feature prioritisation" />};
 /** `xLabel` and `yLabel` name the axes; without them the four regions have no stated dimensions. */
 export const QuadrantAxisLabels: Story = {
@@ -113,9 +116,15 @@ export const HexbinNarrowRange: Story = {
     await expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(w / 2);
   },
 };
-export const QuadrantEmpty: Story = {render: () => <QuadrantChart points={[]} />};
+export const QuadrantEmpty: Story = {
+  render: () => <QuadrantChart points={[]} title="Quadrant" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Quadrant'); },
+};
 export const Voronoi: Story = {render: () => <VoronoiChart points={quadrantPoints} title="Coverage zones" />};
-export const VoronoiEmpty: Story = {render: () => <VoronoiChart points={[]} />};
+export const VoronoiEmpty: Story = {
+  render: () => <VoronoiChart points={[]} title="Voronoi" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Voronoi'); },
+};
 export const Matrix: Story = {render: () => <MatrixChart nodes={people} links={chordLinks} title="Adjacency matrix" />};
 /**
  * Columns are named too, each label over its own column and printed whole. Only the rows had names, so a
@@ -148,4 +157,7 @@ export const MatrixWideColumnLabels: Story = {
     }
   },
 };
-export const MatrixEmpty: Story = {render: () => <MatrixChart nodes={[]} links={[]} />};
+export const MatrixEmpty: Story = {
+  render: () => <MatrixChart nodes={[]} links={[]} title="Matrix" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Matrix'); },
+};

@@ -35,10 +35,22 @@ export const Empty: Story = {
 };
 
 export const Arc: Story = {render: () => <ArcDiagram nodes={people} links={chordLinks} title="Arc diagram" />};
-export const ArcEmpty: Story = {render: () => <ArcDiagram nodes={[]} links={[]} />};
+export const ArcEmpty: Story = {
+  render: () => <ArcDiagram nodes={[]} links={[]} title="Arc" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Arc'); },
+};
 export const Network: Story = {render: () => <NetworkChart nodes={networkNodes} links={networkLinks} title="Force-directed network" />};
-export const NetworkEmpty: Story = {render: () => <NetworkChart nodes={[]} links={[]} />};
+export const NetworkEmpty: Story = {
+  render: () => <NetworkChart nodes={[]} links={[]} title="Network" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Network'); },
+};
 export const Parallel: Story = {render: () => <ParallelCoordinatesChart dimensions={carDimensions} rows={carRows} title="Vehicles compared" />};
-export const ParallelEmpty: Story = {render: () => <ParallelCoordinatesChart dimensions={[]} rows={[]} />};
+export const ParallelEmpty: Story = {
+  render: () => <ParallelCoordinatesChart dimensions={[]} rows={[]} title="Parallel" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Parallel'); },
+};
 export const ScatterMatrix: Story = {render: () => <ScatterMatrixChart dimensions={matrixDimensions} rows={matrixRows} title="Scatter matrix" />};
-export const ScatterMatrixEmpty: Story = {render: () => <ScatterMatrixChart dimensions={[]} rows={[]} />};
+export const ScatterMatrixEmpty: Story = {
+  render: () => <ScatterMatrixChart dimensions={[]} rows={[]} title="ScatterMatrix" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'ScatterMatrix'); },
+};
