@@ -2229,7 +2229,7 @@ export const RtlAltArrowNudge: Story = {
     await expect((args.onEventChange as ReturnType<typeof fn>).mock.calls[0]![0].start).toContain('2026-11-11');
   },
 };
-/** Right to left, ArrowRight in the view picker goes to the option before (Day, from Week). */
+/** Right to left, ArrowRight in the view picker goes to the option before (3 days, from Week). */
 export const RtlViewPickerArrows: Story = {
   args: {rtl: true, onViewChange: fn()},
   play: async ({args, canvasElement}) => {
@@ -2237,7 +2237,7 @@ export const RtlViewPickerArrows: Story = {
     c.getByRole('radio', {name: 'Week'}).focus();
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(args.onViewChange).toHaveBeenCalledTimes(1));
-    await expect((args.onViewChange as ReturnType<typeof fn>).mock.calls[0]![0]).not.toBe('month');
+    await expect((args.onViewChange as ReturnType<typeof fn>).mock.calls[0]![0]).toBe('days');
   },
 };
 /** Right to left, the mini month's chevrons are mirrored like the toolbar's. */

@@ -89,7 +89,7 @@ export interface CalendarProps {
   onRangeChange?: (range: { view: CalendarView; start: string; end: string; startMs: number; endMs: number }) => void;
   /** BCP 47. Defaults to 'en'. 'en' and 'pt-BR' strings ship; others format dates natively with English UI text unless `strings` is given. */
   locale?: string;
-  /** Mirror the previous/next chevrons, swipe direction and horizontal arrow keys. Defaults to the computed `direction` of the Calendar's root element on the web (a `dir="rtl"` page mirrors it), and to `I18nManager.isRTL` elsewhere. Setting the prop does not mirror the layout; `dir="rtl"` on a parent does. */
+  /** Mirror the previous/next chevrons, swipe direction and horizontal arrow keys. In React Native it defaults to the computed `direction` of the Calendar's root element on the web (a `dir="rtl"` page mirrors it), and to `I18nManager.isRTL` on a device. Setting the prop does not mirror the layout; `dir="rtl"` on a parent does. */
   rtl?: boolean;
   /** IANA zone the grid is drawn in. Defaults to the browser's. */
   timeZone?: string;
