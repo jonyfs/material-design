@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import {expectFiniteChart} from '../../testing/expectFiniteChart';
@@ -160,4 +161,30 @@ export const MatrixWideColumnLabels: Story = {
 export const MatrixEmpty: Story = {
   render: () => <MatrixChart nodes={[]} links={[]} title="Matrix" />,
   play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Matrix'); },
+};
+
+/** A tall label line grows only the gutters that hold an axis name, so a small chart keeps a plot (PR #499 N1). */
+export const QuadrantSmallTallLabels: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <ThemeProvider typescale={{labelSmall: {lineHeight: 24}}}>
+      <View style={{width: 200}}><QuadrantChart height={64} points={[{x: 1, y: 1}, {x: 3, y: 2}]} xLabel="Effort" yLabel="Value" /></View>
+    </ThemeProvider>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(async () => { await expect(Number(canvasElement.querySelector('svg rect')?.getAttribute('height'))).toBeGreaterThan(0); });
+  },
+};
+
+/** A large label font without its own line height still gets a row tall enough for the x name (PR #499 N2). */
+export const QuadrantLargeAxisName: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <ThemeProvider typescale={{labelSmall: {fontSize: 24}}}>
+      <View style={{width: 360}}><QuadrantChart points={[{x: 1, y: 1}, {x: 3, y: 2}]} xLabel="Effort" /></View>
+    </ThemeProvider>
+  ),
+  play: async ({canvas}) => {
+    await waitFor(async () => { await expect(canvas.getByText('Effort').getBoundingClientRect().height).toBeGreaterThanOrEqual(29); });
+  },
 };

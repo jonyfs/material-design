@@ -175,14 +175,16 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
   const [w, setW] = React.useState(0);
   /* The axis names sit in the gutters, so these grow with the line of a larger `labelSmall`. */
   const line = useLabelLine();
-  const pad = xLabel || yLabel ? Math.max(22, line + 6) : 22;
-  const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
+  /* Only the gutter that holds a name grows: all four growing took the whole plot of a small chart. */
+  const gutter = 22, named = Math.max(gutter, line + 6);
+  const padL = yLabel ? named : gutter, padB = xLabel ? named : gutter, padR = gutter, padT = gutter;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   /* The scores' own range, padded: zero means nothing on a relative score, and forcing it in bunched 1000..1010
      into a sliver at the edge. The default dividers are the middle of that range (the padding is symmetric). */
   const [x0, x1] = U.paddedDomain(points.map(p => p.x));
   const [y0, y1] = U.paddedDomain(points.map(p => p.y));
   const mx = midX ?? (x0 + x1) / 2, my = midY ?? (y0 + y1) / 2;
-  const sx = U.scale(x0, x1, pad, pad + iw), sy = U.scale(y0, y1, pad + ih, pad);
+  const sx = U.scale(x0, x1, padL, padL + iw), sy = U.scale(y0, y1, padT + ih, padT);
   const quad = (p: QuadrantPoint) => (p.y >= my ? (p.x >= mx ? 0 : 1) : (p.x >= mx ? 3 : 2));
 
   if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
@@ -194,31 +196,31 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
         `${p.label || 'item'}: ${quadrantLabels ? quadrantLabels[quad(p)] : `x ${p.x}, y ${p.y}`}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          <Rect x={pad} y={pad} width={iw} height={ih} rx={shape.small} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
-          <SvgLine x1={sx(mx)} y1={pad} x2={sx(mx)} y2={pad + ih} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
-          <SvgLine x1={pad} y1={sy(my)} x2={pad + iw} y2={sy(my)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
+          <Rect x={padL} y={padT} width={iw} height={ih} rx={shape.small} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
+          <SvgLine x1={sx(mx)} y1={padT} x2={sx(mx)} y2={padT + ih} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
+          <SvgLine x1={padL} y1={sy(my)} x2={padL + iw} y2={sy(my)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           {points.map((p, i) => (
             <Circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={5} fill={U.seriesColor(colors, quad(p))} />
           ))}
         </Svg>
       ) : null}
       {quadrantLabels ? ([
-        {i: 1, s: {left: pad + 4, top: pad + 2, textAlign: 'left'}},
-        {i: 0, s: {right: pad + 4, top: pad + 2, textAlign: 'right'}},
-        {i: 2, s: {left: pad + 4, bottom: pad + 2, textAlign: 'left'}},
-        {i: 3, s: {right: pad + 4, bottom: pad + 2, textAlign: 'right'}},
+        {i: 1, s: {left: padL + 4, top: padT + 2, textAlign: 'left'}},
+        {i: 0, s: {right: padR + 4, top: padT + 2, textAlign: 'right'}},
+        {i: 2, s: {left: padL + 4, bottom: padB + 2, textAlign: 'left'}},
+        {i: 3, s: {right: padR + 4, bottom: padB + 2, textAlign: 'right'}},
       ] as {i: number; s: TextStyle}[]).map(({i, s}) => (
         <Text key={i} numberOfLines={1} pointerEvents="none"
           style={[typescale.labelSmall, {position: 'absolute', color: colors.onSurfaceVariant, ...s}]}>{quadrantLabels[i]}</Text>
       )) : null}
       {/* The axis names sit in the gutters: x centred under the plot, y turned to run up its left side. */}
       {xLabel ? (
-        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', left: pad, right: pad,
+        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', left: padL, right: padR, height: line, lineHeight: line,
           bottom: 3, textAlign: 'center', color: colors.onSurfaceVariant}]}>{xLabel}</Text>
       ) : null}
       {yLabel && ih > 0 ? (
         <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: ih, height: line, lineHeight: line,
-          left: pad / 2 - ih / 2, top: pad + ih / 2 - line / 2, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
+          left: padL / 2 - ih / 2, top: padT + ih / 2 - line / 2, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
       ) : null}
     </View>
   );

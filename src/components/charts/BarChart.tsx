@@ -61,8 +61,11 @@ export function BarChart({
   const [lo, hi] = U.extent(totals.length ? totals : [{data: [0, 1]}], {baseline: true});
   const gridTicks = U.ticks(lo, hi, 4);
   const padT = 8, padR = 8, padB = 4;
-  /* The category column grows with the label size, up to a third of the chart so the bars keep the rest. */
-  const categoryW = Math.max(72, Math.min(w / 3, 72 * (typescale.labelSmall.fontSize ?? 11) / 11));
+  /* The category column grows with the label size, and as much as capitals widen the labels, up to a third of the
+     chart so the bars keep the rest. */
+  const uppercase = (typescale.labelSmall as {textTransform?: string}).textTransform === 'uppercase';
+  const capitals = uppercase ? Math.max(1, ...labels.map(l => T.labelWidth(l, {textTransform: 'uppercase'}) / (T.labelWidth(l) || 1))) : 1;
+  const categoryW = Math.max(72, Math.min(w / 3, 72 * (typescale.labelSmall.fontSize ?? 11) / 11 * capitals));
   const padL = horiz ? (labels.length ? categoryW : 8) : Math.max(28, T.tickLabelWidth(T.formatTicks(gridTicks, {unit}), 6.4, face));
   const innerW = Math.max(0, w - padL - padR);
   const innerH = Math.max(0, height - padT - padB);
