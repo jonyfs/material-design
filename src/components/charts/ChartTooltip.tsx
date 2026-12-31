@@ -101,7 +101,8 @@ export function ChartTooltip({active, describe, width = 0}: {active: {d: ChartDa
   // Flip to the left of the mark when it would otherwise run off the right edge.
   /* Measured in the type it is drawn in: capitals or a larger `labelMedium` are wider than any per-character guess. */
   const {fontSize, letterSpacing, fontWeight, fontFamily, textTransform} = typescale.labelMedium as LabelFont;
-  const measured = T.labelWidth(text, {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {}), textTransform});
+  const measured = T.labelWidth(text, {fontWeight: String(fontWeight), textTransform, ...(fontSize ? {fontSize} : {}),
+    ...(letterSpacing != null ? {letterSpacing} : {}), ...(fontFamily ? {fontFamily} : {})});
   const estimated = Math.min(220, 12 + Math.max(text.length * 6.6, measured));
   const left = width && active.x + estimated > width ? Math.max(0, active.x - estimated) : active.x;
   return (
