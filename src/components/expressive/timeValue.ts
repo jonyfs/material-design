@@ -1,5 +1,5 @@
 /**
- * How TimePicker reads its `hour`, `minute` and `period` props. The picker is a 12-hour clock, and it used to
+ * How TimePicker reads its `hour`, `minute` and `period` props. On the default 12-hour clock it used to
  * show whatever it was given: hour 13, minute 75 or NaN in the readout, no dial number selected, and with
  * period "am" neither AM nor PM pressed.
  *
@@ -11,7 +11,11 @@
  * - Hour 0 is 12: on a 12-hour clock midnight and noon read 12 (a caller's `getHours() % 12`), not 1.
  * - Hour 13 is NOT read as 1 PM: that would change `period`, which the caller did not ask for.
  * - `period` is matched without case ("pm" is PM); anything else is AM.
+ *
+ * On the 24-hour clock (`h23`) the hour is clamped to 0-23, 0 stays 0, and `period` is not read: it is
+ * derived from the hour, so a reported time can never say 15:00 AM.
  */
+export type HourCycle = 'h12' | 'h23';
 export const DEFAULT_HOUR = 9;
 export const DEFAULT_MINUTE = 30;
 
@@ -30,10 +34,15 @@ const hourOf = (raw: unknown) => {
   return typeof v === 'number' && Math.round(v) === 0 ? 12 : unit(v, 1, 12, DEFAULT_HOUR);
 };
 
-export function normalizeTime(t: {hour?: unknown; minute?: unknown; period?: unknown}): {hour: number; minute: number; period: 'AM' | 'PM'} {
+export function normalizeTime(t: {hour?: unknown; minute?: unknown; period?: unknown}, hourCycle: HourCycle = 'h12'): {hour: number; minute: number; period: 'AM' | 'PM'} {
+  const minute = unit(t.minute, 0, 59, DEFAULT_MINUTE);
+  if (hourCycle === 'h23') {
+    const hour = unit(t.hour, 0, 23, DEFAULT_HOUR);
+    return {hour, minute, period: hour < 12 ? 'AM' : 'PM'};
+  }
   return {
     hour: hourOf(t.hour),
-    minute: unit(t.minute, 0, 59, DEFAULT_MINUTE),
+    minute,
     period: typeof t.period === 'string' && t.period.toUpperCase() === 'PM' ? 'PM' : 'AM',
   };
 }
