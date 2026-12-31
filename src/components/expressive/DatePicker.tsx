@@ -10,7 +10,7 @@ import {webProps} from '../../webStyle';
 import {webAria} from '../webAria';
 import type {PressState} from '../pressState';
 import {CELL_BASIS} from './dateGrid';
-import {blockedReason, inputState, isIsoDate, shouldNotifyInvalid} from './dateInput';
+import {blockedReason, inputState, isIsoDate, shouldNotifyInvalid, typedSelection} from './dateInput';
 
 /**
  * Expressive date picker — the calendar with a selected day that takes the medium radius (shape as
@@ -51,6 +51,9 @@ export interface DatePickerProps {
   /** `YYYY-MM-DD` (anything after the day is ignored) or a `Date`; read as a local civil date. */
   value?: string | Date;
   rangeEnd?: string | Date;
+  /** The day marked as today, in the forms `value` takes. Defaults to the device's date. A `Date` is read in the
+   * device's time zone, so for another zone pass `YYYY-MM-DD`. A string that is not a real date is ignored. */
+  today?: string | Date;
   range?: boolean;
   mode?: 'calendar' | 'input';
   month?: number;
@@ -69,6 +72,8 @@ export interface DatePickerProps {
   /** Called with `YYYY-MM-DD`. Truthy disables the day; a string is also the reason, spoken with the date. A typed date
    * it blocks shows the reason (or `labels.unavailable`) as the field's error and does not reach `onChange`. */
   isDayDisabled?: (date: string) => boolean | string | null | undefined;
+  /** Called with the selection the user made. In `mode="input"`, typed text that stops being a whole real date
+   * reports `start: null` (a range keeps its `end`). */
   onChange?: (selection: DateSelection) => void;
   /** Called when the user moves the calendar to another month, with the values the `year` and `month` props take
    * (January is 0). Not called on mount or when the props change. */
@@ -135,18 +140,21 @@ const picked0 = (start: string | null, view: {y: number; m: number}) => {
   return y === view.y && (m ?? NaN) - 1 === view.m ? d ?? null : null;
 };
 
-export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', month, year, locale, firstDayOfWeek = 0,
+export function DatePicker({value, rangeEnd, today: todayProp, range = false, mode = 'calendar', month, year, locale, firstDayOfWeek = 0,
   labels, error, errorText, onInvalid, isDayDisabled, onChange, onMonthChange, onCancel, onConfirm, style}: DatePickerProps) {
   const {colors, shape, typescale} = useTheme();
   const L = {...DEFAULT_LABELS, ...labels};
-  /* Typed text lives apart from the selection: only a real date reaches `sel` and `onChange`. Writing
+  /* Typed text lives apart from the selection: `sel` and `onChange` get a real date or `null`, never the text. Writing
      every keystroke into the selection made "2026-13-40" roll over into the header as "Tue, Feb 9". */
   const [typed, setTyped] = React.useState<string | null>(null);
   /* What `isDayDisabled` said when it refused the typed date. Kept until the text, the pick or `value` changes: asking
      again would drop the error once the date opens up, while the selection still held another one. */
   const [refused, setRefused] = React.useState<string | true | null>(null);
-  const today = React.useMemo(() => new Date(), []);
-  const init = civil(value) ?? {y: today.getFullYear(), m: today.getMonth(), d: today.getDate()};
+  const deviceDay = React.useMemo(() => civil(new Date())!, []);
+  /* Read on every render, so the mark follows the prop. The month and the focused day are seeded from it once. */
+  /* A string has to be a real date: month 13 would roll over into a day that `onChange` then reports as written. */
+  const today = civil(typeof todayProp === 'string' && !isIsoDate(todayProp.slice(0, 10)) ? undefined : todayProp) ?? deviceDay;
+  const init = civil(value) ?? today;
   const [view, setView] = React.useState({y: year ?? init.y, m: month ?? init.m});
   const [sel, setSel] = React.useState<DateSelection>({start: keyOf(civil(value)), end: keyOf(civil(rangeEnd))});
   const [entry, setEntry] = React.useState(mode);
@@ -222,7 +230,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   /* The grid was 28–31 separate tab stops with no arrow keys. Now one roving stop: ←/→ day (mirrored
      under RTL), ↑/↓ week, Home/End week edges, PageUp/PageDown month; crossing a month edge turns the
      page and keeps focus on the matching day. */
-  const [focusDay, setFocusDay] = React.useState<number>(() => (picked0(sel.start, view) ?? (view.y === today.getFullYear() && view.m === today.getMonth() ? today.getDate() : 1)));
+  const [focusDay, setFocusDay] = React.useState<number>(() => (picked0(sel.start, view) ?? (view.y === today.y && view.m === today.m ? today.d : 1)));
   const cellRefs = React.useRef<Record<number, any>>({});
   const pendingFocus = React.useRef(false);
   React.useEffect(() => { if (pendingFocus.current) { pendingFocus.current = false; cellRefs.current[focusDay]?.focus?.(); } });
@@ -252,7 +260,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
   };
   const lead = (new Date(view.y, view.m, 1).getDay() - first + 7) % 7;
   const count = daysInMonth(view.y, view.m);
-  const todayKey = iso(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayKey = keyOf(today);
   const picked = civil(sel.start ?? undefined);
   /* A range names both ends: the heading is the only place the keyboard entry mode shows the end, or its loss. */
   const ends = range && sel.end ? civil(sel.end) : null;
@@ -274,7 +282,7 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
     <View ref={cardRef} style={[styles.card, {backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.extraLarge}, style]} accessibilityRole={'group' as any} accessibilityLabel={L.card}>
       <View style={styles.head}>
         <Text style={[typescale.titleLarge, {flex: 1, color: colors.onSurface}]}>
-          {picked ? (ends ? `${headingOf(picked)} – ${headingOf(ends)}` : headingOf(picked)) : L.empty}
+          {ends ? `${picked ? headingOf(picked) : L.empty} – ${headingOf(ends)}` : picked ? headingOf(picked) : L.empty}
         </Text>
         <Pressable onPress={() => setEntry(entry === 'calendar' ? 'input' : 'calendar')} accessibilityRole="button"
           accessibilityLabel={entry === 'calendar' ? L.toKeyboard : L.toCalendar} hitSlop={iconSlop} style={styles.icon}>
@@ -378,8 +386,8 @@ export function DatePicker({value, rangeEnd, range = false, mode = 'calendar', m
                   wasInvalid.current = nowInvalid;
                   const reason = blockedReason(v, isDayDisabled);
                   setRefused(reason);
-                  if ((valid && !reason) || v === '') { /* A start later than the end drops the end, as a pick does. */
-                    const n = {start: v || null, end: range && sel.end && v > sel.end ? null : sel.end}; setSel(n); onChange?.(n); }
+                  const n = typedSelection(v, sel, reason);
+                  if (n) { setSel(n); onChange?.(n); }
                 }}
               />
             );

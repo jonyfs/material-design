@@ -280,6 +280,8 @@ export const OfferNextFreeTime: Story = phone.OfferNextFreeTime;
 export const LeaveWaitlistThenBook: Story = phone.LeaveWaitlistThenBook;
 /** Accepting an offer takes the client off the list: Book no longer says they are on it. */
 export const AcceptOfferThenBook: Story = phone.AcceptOfferThenBook;
+/** Undo after accepting an offer restores the waitlist entry and removes the booking. */
+export const AcceptOfferThenUndo: Story = phone.AcceptOfferThenUndo;
 
 export const DoubleConfirmBooksOnce: Story = phone.DoubleConfirmBooksOnce;
 
