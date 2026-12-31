@@ -20,7 +20,6 @@ const meta = {
     locale: {control: 'select', options: ['en-US', 'en-GB', 'de-DE', 'ja-JP']},
     title: {control: 'text'},
     onSort: {action: 'sort'},
-    onRowPress: {action: 'rowPress'},
   },
 } satisfies Meta<typeof Grade>;
 

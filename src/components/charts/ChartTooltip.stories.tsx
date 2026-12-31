@@ -1,3 +1,4 @@
+import {ThemeProvider} from '../../theme/ThemeProvider';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, spyOn, userEvent, within} from 'storybook/test';
 import {View} from 'react-native';
@@ -105,5 +106,16 @@ export const AdjacentSlots: Story = {
       const hit = document.elementFromPoint(strip.left + i * 20 + 10, strip.top + 24)?.closest('[role="button"]');
       await expect(hit?.getAttribute('aria-label')).toBe(`S${i}`);
     }
+  },
+};
+
+/** Capitals are wider than the per-character estimate: the tooltip still flips before it leaves the chart. */
+export const FlipsInCapitals: Story = {
+  tags: ['!autodocs'],
+  args: {active: {d: {label: 'MMMMMMMMMMMMMMMM'.toLowerCase()}, x: 170, y: 70}, width: 300},
+  decorators: [(Frame) => <ThemeProvider typescale={{labelMedium: {textTransform: 'uppercase'}}}><View style={{width: 300, height: 100}}><Frame /></View></ThemeProvider>],
+  play: async ({canvas}) => {
+    const tip = canvas.getByText('mmmmmmmmmmmmmmmm');
+    await expect(tip.getBoundingClientRect().left).toBeLessThan(tip.closest('div')!.parentElement!.getBoundingClientRect().left + 100);
   },
 };

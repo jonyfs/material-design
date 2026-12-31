@@ -1,5 +1,6 @@
 import {View} from '../../rn';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
+import {expectFiniteChart} from '../../testing/expectFiniteChart';
 import {expectEmptyNested, expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ComboChart, DotPlotChart, RangeBarChart, StepAreaChart, NormalizedBarChart} from './ComboChart';
@@ -68,4 +69,25 @@ export const NormalizedBarEmpty: Story = {
 /** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
 export const Narrow: Story = {
   render: (args) => <View style={{width: 240}}><ComboChart {...args} /></View>,
+};
+
+/** A missing sample is a gap: it draws no bar or point and does not break either axis. */
+export const MissingSamples: Story = {
+  tags: ['!autodocs'],
+  args: {labels: ['a', 'b', 'c'], bars: {label: 'Orders', data: [10, NaN, 30]}, line: {label: 'Rate', data: [2, undefined as unknown as number, 6]}},
+  play: async ({canvasElement}) => { await expectFiniteChart(canvasElement); },
+};
+
+/** Each right-axis label is centred on a gridline, as the left ones are (PR #28 N5). */
+export const RightLabelsOnGridlines: Story = {
+  tags: ['!autodocs'],
+  args: {labels: ['a', 'b', 'c'], bars: {label: 'Orders', data: [13, 47, 61]}, line: {label: 'Rate', data: [3, 5, 9]}, lineUnit: '%'},
+  play: async ({canvas, canvasElement}) => {
+    await waitFor(async () => {
+      const lines = [...canvasElement.querySelectorAll('svg line')].map((l) => l.getBoundingClientRect().top);
+      const right = canvas.getAllByText(/%$/).map((l) => l.getBoundingClientRect());
+      await expect(right.length).toBeGreaterThan(1);
+      for (const r of right) await expect(Math.min(...lines.map((y) => Math.abs(y - (r.top + r.height / 2))))).toBeLessThan(2);
+    });
+  },
 };

@@ -1,9 +1,11 @@
+import {View} from '../../rn';
 import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import {expectFiniteChart} from '../../testing/expectFiniteChart';
 import {expectAxisLabels} from '../../testing/expectAxisLabels';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {ViolinChart, RidgelineChart, DensityChart, BeeswarmChart, ErrorBarChart} from './ViolinChart';
+import {ThemeProvider} from '../../theme/ThemeProvider';
 import {violinGroups, errorPoints, normalSamples} from './sampleData';
 
 const meta = {
@@ -153,5 +155,19 @@ export const ErrorBarLabelsUnderMarks: Story = {
       const r = within(canvasElement).getByText(p.label).getBoundingClientRect();
       await expect(Math.abs(r.left + r.width / 2 - (svgLeft + cxs[i]!))).toBeLessThan(2);
     }
+  },
+};
+
+/** A tall label line: the lowest y label stays clear of the group names, which have their own row (PR #473 N3). */
+export const TallLabelLine: Story = {
+  tags: ['!autodocs'],
+  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {lineHeight: 32}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
+  render: () => <ViolinChart groups={[{data: [0, 1, 2, 3, 4]}]} labels={['Morning']} />,
+  play: async ({canvas}) => {
+    await waitFor(async () => {
+      const name = canvas.getByText('Morning').getBoundingClientRect();
+      const ys = canvas.getAllByText(/^-?[\d.]+$/).map((l) => l.getBoundingClientRect().bottom);
+      await expect(Math.max(...ys)).toBeLessThanOrEqual(name.top + 0.5);
+    });
   },
 };

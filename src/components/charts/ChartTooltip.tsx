@@ -1,6 +1,9 @@
 import React from 'react';
 import {View, Text, Pressable, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
+import T from './chartText';
+
+type LabelFont = NonNullable<Parameters<typeof T.labelWidth>[1]>;
 
 /**
  * The interaction layer every chart shares: a tooltip, a selection callback, and a hit target per mark.
@@ -96,7 +99,10 @@ export function ChartTooltip({active, describe, width = 0}: {active: {d: ChartDa
   if (!active) return null;
   const text = describe(active.d);
   // Flip to the left of the mark when it would otherwise run off the right edge.
-  const estimated = Math.min(220, 12 + text.length * 6.6);
+  /* Measured in the type it is drawn in: capitals or a larger `labelMedium` are wider than any per-character guess. */
+  const {fontSize, letterSpacing, fontWeight, fontFamily, textTransform} = typescale.labelMedium as LabelFont;
+  const measured = T.labelWidth(text, {fontSize, letterSpacing, fontWeight: String(fontWeight), ...(fontFamily ? {fontFamily} : {}), textTransform});
+  const estimated = Math.min(220, 12 + Math.max(text.length * 6.6, measured));
   const left = width && active.x + estimated > width ? Math.max(0, active.x - estimated) : active.x;
   return (
     <View pointerEvents="none" style={[styles.tip, elevation.level2, {

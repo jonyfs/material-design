@@ -10,6 +10,8 @@ export interface LollipopChartProps {
   sort?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -28,6 +30,8 @@ export interface DumbbellChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -45,6 +49,8 @@ export interface SlopeChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -59,6 +65,8 @@ export interface ParetoChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -75,6 +83,8 @@ export interface PopulationPyramidChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

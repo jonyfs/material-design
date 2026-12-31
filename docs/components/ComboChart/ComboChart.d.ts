@@ -7,6 +7,8 @@ export interface ComboChartProps {
   barUnit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -22,6 +24,8 @@ export interface DotPlotChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -36,6 +40,8 @@ export interface RangeBarChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -49,6 +55,8 @@ export interface StepAreaChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -62,6 +70,8 @@ export interface NormalizedBarChartProps {
   orientation?: 'vertical' | 'horizontal';
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

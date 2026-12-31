@@ -235,6 +235,8 @@ export function ticks(lo, hi, count = 4) {
  * The domain of a second y axis whose labels share the gridlines of a first one that runs 0..`gridHi` with lines at
  * `gridTicks` (from 0, evenly spaced): a nice step per gridline, covering `lo`..`hi`. Labels on their own nice ticks
  * sat between the gridlines and lined up with none of them.
+ * Input it cannot scale (a non-finite bound, no positive grid step) gives 0..1 with no ticks.
+ * Input it cannot scale (a non-finite bound, no positive grid step) gives 0..1 with no ticks.
  * @param {number} lo at most 0
  * @param {number} hi
  * @param {number[]} gridTicks
@@ -244,6 +246,10 @@ export function ticks(lo, hi, count = 4) {
 export function alignedDomain(lo, hi, gridTicks, gridHi) {
   const gridStep = (gridTicks[1] ?? gridHi) - (gridTicks[0] ?? 0);
   const intervals = gridHi / gridStep; // the top of the axis can be past the last gridline
+  /* The search below ends only for finite input: NaN never covers `hi`, and the page would freeze. */
+  if (!isNum(lo) || !isNum(hi) || !(hi > lo) || !(gridStep > 0) || !isNum(intervals)) return {lo: 0, hi: 1, ticks: []};
+  /* The search below ends only for finite input: NaN never covers `hi`, and the page would freeze. */
+  if (!isNum(lo) || !isNum(hi) || !(hi > lo) || !(gridStep > 0) || !isNum(intervals)) return {lo: 0, hi: 1, ticks: []};
   const mag = Math.pow(10, Math.floor(Math.log10((hi - lo) / intervals)));
   let step = mag, from = 0;
   search: for (let m = mag; ; m *= 10) {

@@ -51,7 +51,9 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
   const padT = 12, padB = 4;
   const bd = bars?.data || [], ld = line?.data || [];
   const n = Math.max(bd.length, ld.length, 1);
-  const bHi = Math.max(1, ...bd), lLo = Math.min(...ld, 0), lHi = Math.max(1, ...ld);
+  /* A missing sample (null, NaN) is a gap: it takes no part in either scale. */
+  const bn = bd.filter(U.isNum), ln = ld.filter(U.isNum);
+  const bHi = Math.max(1, ...bn), lLo = Math.min(...ln, 0), lHi = Math.max(1, ...ln);
   const bTicks = U.ticks(0, bHi, 4);
   /* The right axis takes its labels from the same gridlines as the left one, so each right label sits on a line. */
   const right = U.alignedDomain(lLo, lHi, bTicks, bHi), lTicks = right.ticks;
@@ -72,15 +74,15 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
           {bTicks.map((t, i) => (
             <SvgLine key={i} x1={padL} y1={syB(t)} x2={padL + iw} y2={syB(t)} stroke={colors.outlineVariant} strokeWidth={1} />
           ))}
-          {bd.map((v, i) => (
+          {bd.map((v, i) => (U.isNum(v) ? (
             <Rect key={i} x={padL + slot * i + slot * 0.18} y={syB(v)} width={slot * 0.64}
               height={Math.max(1, padT + ih - syB(v))} rx={shape.extraSmall ?? 4} fill={cBar} />
-          ))}
+          ) : null))}
           <Path d={U.linePath(ld.map((v, i) => [padL + slot * i + slot / 2, syL(v)]))}
             fill="none" stroke={cLine} strokeWidth={2.5} strokeLinecap="round" />
-          {ld.map((v, i) => (
+          {ld.map((v, i) => (U.isNum(v) ? (
             <Circle key={i} cx={padL + slot * i + slot / 2} cy={syL(v)} r={3.5} fill={colors.surface} stroke={cLine} strokeWidth={2} />
-          ))}
+          ) : null))}
         </Svg>
       ) : null}
       {w > 0 && bd.length ? <YAxisLabels ticks={bTicks} toY={syB} gutter={padL} unit={barUnit} /> : null}

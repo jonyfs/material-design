@@ -164,3 +164,10 @@ test('alignedDomain covers negative values', () => {
   assert.ok(lo <= -7 && hi >= 13);
   assert.deepStrictEqual(ticks, [-20, 0, 20]);
 });
+
+test('alignedDomain returns for input it cannot scale instead of searching for ever', () => {
+  for (const [lo, hi, ticks, gridHi] of [[0, NaN, [0, 1], 1], [0, Infinity, [0, 1], 1], [NaN, 1, [0, 1], 1], [0, 1, [0, NaN], NaN], [0, 1, [0], 0]]) {
+    const out = alignedDomain(lo, hi, ticks, gridHi);
+    assert.deepStrictEqual(out, {lo: 0, hi: 1, ticks: []});
+  }
+});

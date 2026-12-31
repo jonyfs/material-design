@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace, type LabelFace} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace, useLabelLine, type LabelFace} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -12,9 +12,10 @@ const gutterFor = (ticks: number[], face: LabelFace) => Math.max(28, T.tickLabel
 /** Category labels under the slots. The row starts and ends where the plot does, so each label sits under its mark. */
 function SlotLabels({labels, padL, padR}: {labels: string[]; padL: number; padR: number}) {
   const {colors, typescale} = useTheme();
+  const line = useLabelLine();
   if (!labels.length) return null;
   return (
-    <View style={{flexDirection: 'row', marginTop: 4, marginLeft: padL, marginRight: padR}} pointerEvents="none">
+    <View style={{flexDirection: 'row', marginTop: Math.max(4, line / 2 - 2), marginLeft: padL, marginRight: padR}} pointerEvents="none">
       {labels.map((l, i) => <Text key={i} numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
     </View>
   );

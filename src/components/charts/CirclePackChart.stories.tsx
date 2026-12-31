@@ -20,7 +20,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const LongLabels: Story = {args: {nodes: longLabels.map((label, i) => ({label, value: 50 - i * 8})), size: 280}};
+/** No labels are drawn: the long names must still all reach the accessible name. */
+export const LongLabels: Story = {
+  args: {nodes: longLabels.map((label, i) => ({label, value: 50 - i * 8})), size: 280},
+  play: async ({canvas}) => { await expect(canvas.getByRole('img').getAttribute('aria-label')).toContain(longLabels[0]!); },
+};
 export const ManyPoints: Story = {args: {nodes: Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 40 - i})), size: 320}};
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {

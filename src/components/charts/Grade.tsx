@@ -2,8 +2,9 @@ import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {blend, readableOn} from './chartText.js';
-import {webStyle} from '../../webStyle';
+import {webStyle, webProps} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
+import {useScrollableBody} from '../useScrollableBody';
 import type {PressState} from '../pressState';
 
 /**
@@ -128,8 +129,13 @@ export function Grade({
   };
   const spokenRow = (r: Record<string, unknown>) => columns.map(c => `${c.label || c.key}: ${cellText(r, c)}`).join(', ');
 
+  /* A grid of rows nobody can press has nothing to tab to, so a body taller than `height` could not be scrolled from
+     the keyboard. While it overflows, the scroller takes focus and is the rowgroup itself: a group between the
+     table and its rows would break the table. */
+  const scrollProps = useScrollableBody(title || 'Data table');
+  const scrolls = !!height && scrollProps.tabIndex === 0;
   const body = (
-    <View accessibilityRole="rowgroup">
+    <View {...(scrolls ? null : {accessibilityRole: 'rowgroup' as const})}>
       {rows.length === 0 ? (
         /* Inside a row and a cell: a rowgroup may only own rows, so a bare Text there is invalid ARIA. */
         <View accessibilityRole="row">
@@ -256,8 +262,7 @@ export function Grade({
           );
         })}
       </View>
-      {/* No role on the scroller: `body` is already the rowgroup, and a rowgroup may not own another. */}
-      {height ? <ScrollView style={{height}}>{body}</ScrollView> : body}
+      {height ? <ScrollView style={{height}} {...scrollProps} {...(scrolls ? webProps({role: 'rowgroup'}) : null)}>{body}</ScrollView> : body}
       </View>
      </ScrollView>
     </View>

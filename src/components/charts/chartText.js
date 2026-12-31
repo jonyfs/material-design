@@ -387,7 +387,7 @@ export function comboLegendSeries({bars, line} = {}, barsLabel = 'Bars', lineLab
  * @param {{title?: string | undefined, bars?: {data?: number[], label?: string} | undefined, line?: {data?: number[], label?: string} | undefined, barUnit?: string, lineUnit?: string}} [o]
  */
 export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} = {}) {
-  const bd = bars?.data || [], ld = line?.data || [];
+  const bd = (bars?.data || []).filter(Number.isFinite), ld = (line?.data || []).filter(Number.isFinite);
   const parts = [`${title || 'Combo chart'}.`];
   const clauses = [];
   if (bd.length) clauses.push(`${bars.label || 'bars'} ${bd[0]}${barUnit} to ${bd[bd.length - 1]}${barUnit} on the left axis`);
