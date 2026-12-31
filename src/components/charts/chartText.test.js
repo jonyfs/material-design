@@ -331,3 +331,17 @@ test('keepApart leaves overlapping boxes alone when their text does not collide'
   const boxes = [{i: 0, left: 0, width: 48, ink: 12}, {i: 1, left: 30, width: 48, ink: 12}];
   assert.deepStrictEqual(keepApart(boxes), boxes);
 });
+
+test('keepApart does not move a label into an earlier one it had left alone', () => {
+  // "North America" at three clamped slots: the first pair stands apart until the second pair is cut.
+  const out = keepApart([0, 96.4, 135.2].map((left, i) => ({i, left, width: 184.8, ink: 91.64})));
+  const half = (b) => Math.min(b.ink, b.width) / 2;
+  for (let k = 1; k < out.length; k++) {
+    const gap = out[k].left + out[k].width / 2 - half(out[k]) - (out[k - 1].left + out[k - 1].width / 2 + half(out[k - 1]));
+    assert.ok(gap >= 4 - 1e-9, `labels ${k - 1} and ${k} are ${gap}px apart`);
+  }
+});
+
+test('comboAriaLabel names only the series that have a sample', () => {
+  assert.equal(comboAriaLabel({title: 'T', bars: {data: [NaN, null]}, line: {data: []}}), 'T.');
+});

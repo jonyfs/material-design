@@ -68,7 +68,7 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || (!bd.length && !ld.length ? (title ? `${title}. ${emptyText}` : emptyText) : T.comboAriaLabel({title, bars, line, barUnit, lineUnit}))}>
+      accessibilityLabel={accessibilityLabel || (!bn.length && !ln.length ? (title ? `${title}. ${emptyText}` : emptyText) : T.comboAriaLabel({title, bars, line, barUnit, lineUnit}))}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {bTicks.map((t, i) => (
@@ -85,15 +85,15 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
           ) : null))}
         </Svg>
       ) : null}
-      {w > 0 && bd.length ? <YAxisLabels ticks={bTicks} toY={syB} gutter={padL} unit={barUnit} /> : null}
-      {w > 0 && ld.length ? <YAxisLabels ticks={lTicks} toY={syL} gutter={padR} unit={lineUnit} side="right" /> : null}
+      {w > 0 && bn.length ? <YAxisLabels ticks={bTicks} toY={syB} gutter={padL} unit={barUnit} /> : null}
+      {w > 0 && ln.length ? <YAxisLabels ticks={lTicks} toY={syL} gutter={padR} unit={lineUnit} side="right" /> : null}
       {labels.length && w > 0 ? (
         <XAxisLabels labels={labels} plotWidth={iw} pitch={slot} xAt={i => padL + slot * i + slot / 2} containerWidth={w} />
       ) : null}
-      {w > 0 && !bd.length && !ld.length ? (
+      {w > 0 && !bn.length && !ln.length ? (
         <View style={{position: 'absolute', left: 0, right: 0, top: 0, height}}><ChartEmpty height={height} message={emptyText} nested /></View>
       ) : null}
-      {bd.length || ld.length ? (
+      {bn.length || ln.length ? (
         <ChartLegend style={{marginTop: 12}} distinguishBy="color+dash"
           series={T.comboLegendSeries({bars, line}, barsLabel, lineLabel)} />
       ) : null}

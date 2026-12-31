@@ -95,3 +95,10 @@ export const RightLabelsOnGridlines: Story = {
     });
   },
 };
+
+/** Series with no sample at all are an empty chart: the message shows and the name says so (not the title alone). */
+export const OnlyMissingSamples: Story = {
+  tags: ['!autodocs'],
+  args: {labels: ['a', 'b'], bars: {label: 'Orders', data: [NaN, NaN]}, line: {label: 'Rate', data: [null as unknown as number]}},
+  play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); },
+};

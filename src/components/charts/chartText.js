@@ -250,6 +250,9 @@ export function keepApart(boxes) {
     a.width = Math.max(0, middle - 2 - a.left);
     b.left = middle + 2;
     b.width = Math.max(0, right - b.left);
+    /* Cutting `a` moved its centred text towards the label before it, which was judged on the wider box: look again.
+       A pair cut once stands 4px apart from then on, so this ends. */
+    if (k > 1) k -= 2;
   }
   return out;
 }
