@@ -237,7 +237,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
       </View>
       {entry === 'dial' ? (
         <View style={[styles.dial, {backgroundColor: colors.surfaceContainerHighest}]} onLayout={(e) => setDialWidth(e.nativeEvent.layout.width)} accessibilityRole={'group' as Role as AccessibilityRole /* see the card's role above */} accessibilityLabel={unit === 'hour' ? L.hour : L.minute}>
-          <Pressable focusable={false} onPress={(e) => pressDialAt(dialPressPoint(e.nativeEvent, e.currentTarget, dialWidth))} style={styles.surface}
+          <Pressable focusable={false} onPress={(e) => pressDialAt(dialPressPoint(e.nativeEvent, e.currentTarget, dialWidth, twoRings ? OUTER_24 : OUTER_12))} style={styles.surface}
             {...webProps({'aria-hidden': true, tabIndex: -1, dataSet: {mdDialSurface: ''}})}><View /></Pressable>
           {ring.map((v, i) => {
             const a = ((i % 12) * 30 - 90) * Math.PI / 180;

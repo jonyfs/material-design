@@ -273,6 +273,43 @@ export const SurfacePress12: Story = {
   },
 };
 
+/* Presses where a number is drawn, moved towards the centre until it is off the number's own box, so the surface takes it.
+   The point comes from the drawn centres, so it is right under any transform of the dial. */
+const transformedPlay: Story['play'] = async ({args, canvas, canvasElement, userEvent}) => {
+  const surface = canvasElement.querySelector<HTMLElement>('[data-md-dial-surface]')!;
+  surface.scrollIntoView({block: 'center'});
+  const centre = (el: Element) => { const r = el.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
+  for (const [name, hour] of [['Hour 02', 2], ['Hour 03', 3], ['Hour 07', 7], ['Hour 12', 12]] as const) {
+    const tick = canvas.getByRole('button', {name});
+    const c = centre(surface), t = centre(tick);
+    let share = 0.95;
+    let point = {clientX: 0, clientY: 0};
+    let target: Element | null = null;
+    do {
+      point = {clientX: c.x + (t.x - c.x) * share, clientY: c.y + (t.y - c.y) * share};
+      target = document.elementFromPoint(point.clientX, point.clientY);
+      share -= 0.01;
+    } while (share > 0.7 && !surface.contains(target));
+    await expect(surface.contains(target)).toBe(true);
+    await userEvent.pointer({keys: '[MouseLeft]', target, coords: point} as never);
+    await expect(args.onChange).toHaveBeenLastCalledWith({hour, minute: 15, period: 'AM'});
+  }
+};
+const transformedStory = (transform: string): Story => ({
+  args: {hour: 9, minute: 15, onChange: fn()},
+  decorators: [(Story) => <div style={{width: 328, margin: 80, transform}}><Story /></div>],
+  play: transformedPlay,
+});
+
+/** Web: a press on the dial surface lands on the right number under a rotated ancestor. */
+export const SurfacePressRotated: Story = transformedStory('rotate(10deg)');
+/** The same turned a quarter. */
+export const SurfacePressQuarterTurn: Story = transformedStory('rotate(90deg)');
+/** The same under an ancestor scaled more in one direction than the other. */
+export const SurfacePressUnevenScale: Story = transformedStory('scale(0.7, 1)');
+/** The same enlarged: the band around the numbers grows with the dial. */
+export const SurfacePressEnlarged: Story = transformedStory('scale(1.5)');
+
 /** Web: 12 is at the top of the 12-hour dial and 3 to the right, as on a clock. */
 export const TwelveOnTop: Story = {
   play: async ({canvas}) => {
