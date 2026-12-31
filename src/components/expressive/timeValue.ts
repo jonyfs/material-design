@@ -54,3 +54,9 @@ export function normalizeTime(t: {hour?: unknown; minute?: unknown; period?: unk
 export function nearestMinuteTick(minute: number): number {
   return (Math.round(minute / 5) * 5) % 60;
 }
+
+/** A normalized time carried from one clock to the other, so switching `hourCycle` keeps the moment the user picked. */
+export function convertTime(t: {hour: number; minute: number; period: string}, to: HourCycle) {
+  const hour = to === 'h23' ? (t.hour % 12) + (t.period === 'PM' ? 12 : 0) : t.hour % 12;
+  return normalizeTime({hour, minute: t.minute, period: t.period}, to);
+}

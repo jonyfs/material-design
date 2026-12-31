@@ -7,10 +7,6 @@ import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {TimePicker} from './TimePicker';
 import {OUTER_12, OUTER_24, INNER_24} from './dialHit.js';
 
-/* Declared gap (issue #160), not tested here: AM and PM are 52x40dp inside the period container, which clips
- * overflow (overflow: hidden). Their press slop is clipped, so the measured hit height stays 40. Removing the clip needs a
- * visual check (screenshots must match) that has not been run, so it is not done. The dial is fixed with one touch surface.
- */
 const meta = {
   title: 'Expressive/TimePicker',
   component: TimePicker,
@@ -21,7 +17,8 @@ const meta = {
     hourCycle: {control: 'select', options: ['h12', 'h23']},
     /* Not read on the 24-hour clock, so the control is not offered there. */
     period: {control: 'select', options: ['AM', 'PM'], if: {arg: 'hourCycle', neq: 'h23'}},
-    hour: {control: {type: 'number', min: 0, max: 23}},
+    /* The range depends on the clock, which a control cannot follow. */
+    hour: {control: {type: 'number', min: 0, max: 23}, description: '1-12 on `h12`, 0-23 on `h23`.'},
     minute: {control: {type: 'number', min: 0, max: 59}},
     onChange: {action: 'change'},
     onCancel: {action: 'cancel'},
@@ -51,8 +48,13 @@ export const HitTarget: Story = {
     for (let h = 1; h <= 12; h++) expectHitTarget(canvas.getByRole('button', {name: 'Hour ' + String(h).padStart(2, '0')}), {height: 48, width: 48});
     await userEvent.click(canvas.getByRole('button', {name: /Select minute/}));
     for (let m = 0; m < 60; m += 5) expectHitTarget(canvas.getByRole('button', {name: 'Minute ' + String(m).padStart(2, '0')}), {height: 48, width: 48});
-    /* AM and PM are not asserted here: they are a declared gap (issue #160). The period container has overflow: hidden,
-       which clips any press slop, so they stay 40dp tall until the container can be unclipped without a visual change. */
+    expectHitTarget(canvas.getByRole('button', {name: 'AM'}), {height: 48, width: 48});
+    expectHitTarget(canvas.getByRole('button', {name: 'PM'}), {height: 48, width: 48});
+    /* The unit chips show their number and are named with it (#248). */
+    for (const name of [/Select hour/, /Select minute/]) {
+      const chip = canvas.getByRole('button', {name});
+      await expect(chip.getAttribute('aria-label')).toContain(chip.textContent ?? '?');
+    }
     expectNoStolenPresses(canvasElement);
   },
 };
@@ -338,6 +340,19 @@ export const SwitchHourCycle: Story = {
     await expect(canvas.getByRole('button', {name: 'Select hour, currently 12'})).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', {name: 'Use 24 hours'}));
     await expect(canvas.getByRole('button', {name: 'Select hour, currently 15'})).toBeInTheDocument();
+  },
+};
+
+/** A time the user picked is carried to the other clock, without being reported again. */
+export const SwitchHourCycleKeepsPick: Story = {
+  ...SwitchHourCycle,
+  args: {hour: 9, minute: 45, onChange: fn()},
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Hour 03'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'PM'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Use 24 hours'}));
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Select hour, currently 15'})).toBeInTheDocument());
+    await expect(args.onChange).toHaveBeenCalledTimes(2);
   },
 };
 

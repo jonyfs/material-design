@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeTime, nearestMinuteTick} from './timeValue.ts';
+import {normalizeTime, nearestMinuteTick, convertTime} from './timeValue.ts';
 
 test('normalizeTime: in-range values pass through unchanged', () => {
   assert.deepEqual(normalizeTime({hour: 9, minute: 30, period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
@@ -84,4 +84,12 @@ test('normalizeTime h23: out of range is clamped, rounded, and missing values us
   assert.equal(normalizeTime({hour: 14.6, minute: 0}, 'h23').hour, 15);
   assert.equal(normalizeTime({hour: NaN, minute: 0}, 'h23').hour, 9);
   assert.equal(normalizeTime({hour: '17', minute: 0}, 'h23').hour, 17);
+});
+
+test('a time is carried to the other clock: PM adds 12 going to h23, and comes back', () => {
+  assert.deepEqual(convertTime({hour: 3, minute: 20, period: 'PM'}, 'h23'), {hour: 15, minute: 20, period: 'PM'});
+  assert.deepEqual(convertTime({hour: 12, minute: 0, period: 'AM'}, 'h23'), {hour: 0, minute: 0, period: 'AM'});
+  assert.deepEqual(convertTime({hour: 12, minute: 0, period: 'PM'}, 'h23'), {hour: 12, minute: 0, period: 'PM'});
+  assert.deepEqual(convertTime({hour: 15, minute: 20, period: 'PM'}, 'h12'), {hour: 3, minute: 20, period: 'PM'});
+  assert.deepEqual(convertTime({hour: 0, minute: 0, period: 'AM'}, 'h12'), {hour: 12, minute: 0, period: 'AM'});
 });
