@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut} from './size-class.js';
+import {sizeClass, swipeDirection, chevronNames, arrowStep, blockSizes, scaledHourHeight, slotMinutesFor, gapCut, moreFitsUnder} from './size-class.js';
 import {layoutDay} from './calendar-core.js';
 
 test('sizeClass follows Material 3 window size classes', () => {
@@ -102,4 +102,10 @@ test('a block that fills its slot is painted 2dp short of it, so the next one do
   assert.strictEqual(gapCut(96, 94), 0); // the usual gap is already there
   assert.strictEqual(gapCut(48, 47), 1);
   assert.strictEqual(gapCut(30, 48), 2);
+});
+
+test('a "+N" line fits under a month day description only when it clears it, 2dp above the bottom of the cell', () => {
+  /* head 28 + a 16dp description; the line spans cellH-18 to cellH-2 */
+  assert.equal(moreFitsUnder(44, 16, 61), false);
+  assert.equal(moreFitsUnder(44, 16, 62), true);
 });

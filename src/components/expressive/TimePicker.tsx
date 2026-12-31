@@ -4,7 +4,7 @@ import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {dialTickAt, dialHourAt, dialPressPoint, OUTER_12, OUTER_24, INNER_24} from './dialHit.js';
-import {normalizeTime, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
+import {normalizeTime, convertTime, hourFits, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
 import type {HourCycle} from './timeValue';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
@@ -165,7 +165,20 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
      Not through `set`, so normalizing never fires onChange on its own. */
   const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>(() => normalizeTime({hour, minute, period}, hourCycle));
   /* Seeded once, then it ignored new props; a parent that reset the time saw no change. */
-  React.useEffect(() => { setSt(normalizeTime({hour, minute, period}, hourCycle)); }, [hour, minute, period, hourCycle]);
+  /* A change of clock alone carries the shown time to the new clock: a time the user picked, or props that are hours of
+     the old clock (a parent that stored what `onChange` reported). Only an hour the old clock could not show, like 15 on
+     `h12`, is read again on the new one. */
+  const seen = React.useRef({hour, minute, period, hourCycle});
+  React.useEffect(() => {
+    const from = seen.current;
+    seen.current = {hour, minute, period, hourCycle};
+    const onlyClock = from.hourCycle !== hourCycle && Object.is(from.hour, hour) && Object.is(from.minute, minute) && from.period === period;
+    setSt((now) => {
+      const given = normalizeTime(from, from.hourCycle);
+      const picked = now.hour !== given.hour || now.minute !== given.minute || now.period !== given.period;
+      return onlyClock && (picked || hourFits(from.hour, from.hourCycle)) ? convertTime(now, hourCycle) : normalizeTime({hour, minute, period}, hourCycle);
+    });
+  }, [hour, minute, period, hourCycle]);
   /* Normalized here too: it keeps `period` in step with a 24-hour hour, and reads a typed 00 as 12 on the 12-hour clock. */
   const set = (patch: Partial<typeof st>) => { const n = normalizeTime({...st, ...patch}, hourCycle); setSt(n); onChange?.(n); };
 
@@ -237,7 +250,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
       </View>
       {entry === 'dial' ? (
         <View style={[styles.dial, {backgroundColor: colors.surfaceContainerHighest}]} onLayout={(e) => setDialWidth(e.nativeEvent.layout.width)} accessibilityRole={'group' as Role as AccessibilityRole /* see the card's role above */} accessibilityLabel={unit === 'hour' ? L.hour : L.minute}>
-          <Pressable focusable={false} onPress={(e) => pressDialAt(dialPressPoint(e.nativeEvent, e.currentTarget, dialWidth))} style={styles.surface}
+          <Pressable focusable={false} onPress={(e) => pressDialAt(dialPressPoint(e.nativeEvent, e.currentTarget, dialWidth, twoRings ? OUTER_24 : OUTER_12))} style={styles.surface}
             {...webProps({'aria-hidden': true, tabIndex: -1, dataSet: {mdDialSurface: ''}})}><View /></Pressable>
           {ring.map((v, i) => {
             const a = ((i % 12) * 30 - 90) * Math.PI / 180;

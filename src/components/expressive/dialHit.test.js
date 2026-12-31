@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dialTickAt, dialHourAt, dialPressPoint, OUTER_24, INNER_24} from './dialHit.js';
+import {dialTickAt, dialHourAt, dialPressPoint, OUTER_12, OUTER_24, INNER_24} from './dialHit.js';
 
 /* The dial is `width` wide. Tick i (0..11) sits at angle i*30 - 90 degrees, at radius 39.0625% of the width. */
 const W = 256;
@@ -83,4 +83,47 @@ test('a native press uses its location and the measured width', () => {
 test('a web press (a DOM click, no location) is read from clientX/clientY and the surface box', () => {
   const surface = {getBoundingClientRect: () => ({left: 100, top: 50, width: 240})};
   assert.deepEqual(dialPressPoint({clientX: 130, clientY: 90}, surface, 256), {width: 240, x: 30, y: 40});
+});
+
+/* The dial under an ancestor's transform: a fake surface and ticks whose boxes are centred where the matrix
+   [a c; b d] puts the dial's local points, around the screen point (500, 300). */
+const transformed = ([a, b, c, d], width = W, radius = OUTER_12) => {
+  const screen = (x, y) => [500 + a * x + c * y, 300 + b * x + d * y];
+  const node = (x, y) => {
+    const [cx, cy] = screen(x, y);
+    return {getBoundingClientRect: () => ({left: cx - 7, top: cy - 7, width: 14, height: 14})};
+  };
+  const R = width * radius;
+  const ticks = Array.from({length: 12}, (_, i) => node(Math.cos((i * 30 - 90) * Math.PI / 180) * R, Math.sin((i * 30 - 90) * Math.PI / 180) * R));
+  const surface = {...node(0, 0), offsetWidth: width, parentElement: {querySelectorAll: () => ticks}};
+  return {surface, screen};
+};
+const cos = (deg) => Math.cos(deg * Math.PI / 180);
+const sin = (deg) => Math.sin(deg * Math.PI / 180);
+
+test('a web press under a rotated or unevenly scaled ancestor is read in the dial\'s own coordinates', () => {
+  const matrices = {
+    rotate10: [cos(10), sin(10), -sin(10), cos(10)],
+    rotate90: [0, 1, -1, 0],
+    narrow: [0.7, 0, 0, 1],
+    big: [1.5, 0, 0, 1.5],
+    mirrored: [-1, 0, 0, 1],
+  };
+  for (const [name, m] of Object.entries(matrices)) {
+    const {surface, screen} = transformed(m);
+    for (let i = 0; i < 12; i++) {
+      /* 20px towards the centre of the tick, inside the band */
+      const r = W * OUTER_12 - 20;
+      const [clientX, clientY] = screen(cos(i * 30 - 90) * r, sin(i * 30 - 90) * r);
+      const p = dialPressPoint({clientX, clientY}, surface, W, OUTER_12);
+      assert.equal(p.width, W, name);
+      assert.equal(dialTickAt(p.width, p.x, p.y), i, `${name} tick ${i}`);
+    }
+  }
+});
+
+test('a dial drawn flat (no area on screen) answers no point', () => {
+  const {surface} = transformed([0, 0, 0, 1]);
+  const p = dialPressPoint({clientX: 500, clientY: 300}, surface, W, OUTER_12);
+  assert.equal(dialTickAt(p.width, p.x, p.y), -1);
 });
