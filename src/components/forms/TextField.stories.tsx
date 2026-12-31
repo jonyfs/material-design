@@ -34,6 +34,9 @@ const meta = {
     readOnly: {control: 'boolean'},
     secureTextEntry: {control: 'boolean'},
     maxLength: {control: 'number'},
+    keyboardType: {control: 'select', options: ['default', 'email-address', 'numeric', 'number-pad', 'decimal-pad', 'phone-pad', 'url']},
+    autoCapitalize: {control: 'select', options: ['none', 'sentences', 'words', 'characters']},
+    returnKeyType: {control: 'select', options: ['done', 'go', 'next', 'search', 'send']},
   },
   render: (args) => {
     const [v, setV] = React.useState(args.value ?? '');

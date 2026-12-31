@@ -1,3 +1,5 @@
+// @ts-expect-error react-dom ships no types and the project does not install them
+import {createPortal} from 'react-dom';
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated, View, Text, ScrollView} from '../../rn';
@@ -487,6 +489,102 @@ export const FocusRingAfterScroll: Story = {
     await waitFor(() => expect(ring.getAttribute('data-focus-ring')).not.toBe('outer-visible'));
     const hs = getComputedStyle(host);
     await expect(hs.outlineStyle !== 'none' && parseFloat(hs.outlineWidth) > 0).toBe(true);
+    host.blur();
+  },
+};
+/** An `overflow: hidden` ancestor scrolled by script cuts the ring too: the decision is taken again (#135). */
+export const FocusRingAfterScriptScroll: Story = {
+  tags: ['!autodocs'],
+  render: (args) => (
+    <View testID="scripted" style={{height: 160, width: 320, overflow: 'hidden'}}>
+      <View style={{paddingTop: 30, paddingBottom: 400, paddingHorizontal: 30, alignItems: 'flex-start', flexShrink: 0}}>
+        <Button {...args} />
+      </View>
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const scroller = within(canvasElement).getByTestId('scripted');
+    const host = within(canvasElement).getByRole('button');
+    await userEvent.keyboard('{Shift}');
+    host.focus({preventScroll: true});
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    scroller.scrollTop = 28;
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')!.getAttribute('data-focus-ring')).not.toBe('outer-visible'));
+    host.blur();
+  },
+};
+/** A scroller inside a shadow root: its scroll never reaches `window`, so the ring listens on the shadow root (#135). */
+export const FocusRingScrollInShadowRoot: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <ShadowScroller />,
+  play: async ({canvasElement}) => {
+    const root = () => canvasElement.querySelector<HTMLElement>('[data-testid="shadow-host"]')!.shadowRoot!;
+    await waitFor(() => expect(root()?.querySelector('[role="button"]')).toBeTruthy());
+    const host = root().querySelector<HTMLElement>('[role="button"]')!;
+    const scroller = root().querySelector<HTMLElement>('[data-testid="shadow-scroller"]')!;
+    await userEvent.keyboard('{Shift}');
+    host.focus({preventScroll: true});
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    scroller.scrollTop = 28;
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')!.getAttribute('data-focus-ring')).not.toBe('outer-visible'));
+    host.blur();
+  },
+};
+function ShadowScroller() {
+  const [root, setRoot] = React.useState<ShadowRoot | null>(null);
+  const attach = React.useCallback((el: unknown) => {
+    const node = el as HTMLElement | null;
+    if (!node) return;
+    const shadow = node.shadowRoot ?? node.attachShadow({mode: 'open'});
+    /* react-native-web writes its rules into the document, which a shadow root does not see. */
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync([...document.styleSheets].flatMap((s) => [...s.cssRules].map((r) => r.cssText)).filter((r) => !r.startsWith('@import')).join('\n'));
+    shadow.adoptedStyleSheets = [sheet];
+    setRoot(shadow);
+  }, []);
+  return (
+    <View testID="shadow-host" ref={attach as never}>
+      {root ? createPortal(
+        <View testID="shadow-scroller" style={{height: 160, width: 320, overflow: 'auto'} as object}>
+          <View style={{paddingTop: 30, paddingBottom: 400, paddingHorizontal: 30, alignItems: 'flex-start', flexShrink: 0}}>
+            <Button>Inside a shadow root</Button>
+          </View>
+        </View>, root as unknown as Element) : null}
+    </View>
+  );
+}
+/** A named element makes `document.host` truthy, which is not a shadow root's host (#530). */
+export const FocusRingWithNamedHost: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: (args) => (
+    <View style={{padding: 40, alignItems: 'flex-start'}}>
+      {/* An iframe, not an image: a walk that follows it throws, where an image would loop for ever and hang the run. */}
+      <iframe name="host" title="Named host" hidden />
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const host = within(canvasElement).getByRole('button');
+    await userEvent.tab();
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    host.blur();
+  },
+};
+/** A background image under the ring cannot be read for contrast: the mode is `unknown` and the browser outline stays (#126). */
+export const FocusRingOverImage: Story = {
+  tags: ['!autodocs'],
+  render: (args) => (
+    <View style={{padding: 40, alignItems: 'flex-start', backgroundImage: 'linear-gradient(transparent, transparent)'} as object}>
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const host = within(canvasElement).getByRole('button');
+    await userEvent.tab();
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('unknown'));
+    await expect(getComputedStyle(host).outlineStyle).not.toBe('none');
     host.blur();
   },
 };

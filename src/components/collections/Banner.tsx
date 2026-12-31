@@ -4,6 +4,7 @@ import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {Button} from '../buttons/Button';
 import {IconButton} from '../buttons/IconButton';
+import {ButtonLayerColor} from '../buttons/layerColor';
 import {useAnnounce} from '../navigation/useAnnounce';
 import {textOf} from '../navigation/screenReader.js';
 import {bannerColors} from './bannerTones.js';
@@ -21,7 +22,7 @@ import {bannerColors} from './bannerTones.js';
  *
  * Tone picks the container role and the action colour: `success`, `warning` and `error` draw their actions in the
  * container's own on-colour, `info` in `primary`. Where that colour would drop under 4.5:1 while the button is pressed,
- * the other of the two is used (`bannerTones.js`).
+ * the other of the two is used, and where neither reads the pressed layer turns black or white (`bannerTones.js`).
  *
  * Only `error` is announced assertively. A banner rendered on first paint is not news; making every tone an alert would
  * interrupt the screen reader on every page load.
@@ -48,7 +49,7 @@ const ICON = {info: 'info', success: 'check_circle', warning: 'warning', error: 
 export function Banner({tone = 'info', icon, title, children, actions = [], onDismiss, dismissLabel = 'Dismiss', style}: BannerProps) {
   const theme = useTheme();
   const {typescale, shape} = theme;
-  const {container: bg, words: fg, icon: ic, action} = bannerColors(tone, theme.colors);
+  const {container: bg, words: fg, icon: ic, action, layer} = bannerColors(tone, theme.colors);
   /* A text `Button` paints its label and state layer in `primary`, so the actions read a theme where that is the tone's
      action colour (`bannerTones.js`). */
   const actionTheme = {...theme, colors: {...theme.colors, primary: action}};
@@ -76,7 +77,9 @@ export function Banner({tone = 'info', icon, title, children, actions = [], onDi
         <View style={styles.actions}>
           {/* Keyed by position: two actions may share a label, and the list is at most two long and never reordered. */}
           <ThemeContext.Provider value={actionTheme}>
-            {shown.map((a, i) => <Button key={i} variant="text" onPress={a.onPress}>{a.label}</Button>)}
+            <ButtonLayerColor.Provider value={layer}>
+              {shown.map((a, i) => <Button key={i} variant="text" onPress={a.onPress}>{a.label}</Button>)}
+            </ButtonLayerColor.Provider>
           </ThemeContext.Provider>
         </View>
       ) : null}
