@@ -1,10 +1,11 @@
 import React from 'react';
 import {View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect, userEvent, waitFor, within, spyOn} from 'storybook/test';
+import {expect, fn, userEvent, waitFor, within, spyOn} from 'storybook/test';
 import {asIOS} from '../../testing/asIOS';
 import {Button} from '../buttons/Button';
 import {Banner} from './Banner';
+import {contrastRatio} from '../stateLayer-core.js';
 
 const meta = {
   title: 'Collections/Banner',
@@ -38,6 +39,49 @@ export const DismissLabelOverride: Story = {
   args: {onDismiss: () => {}, dismissLabel: 'Close notice'},
   play: async ({canvasElement}) => {
     await expect(await within(canvasElement).findByRole('button', {name: 'Close notice'})).toBeTruthy();
+  },
+};
+
+const TONES = ['info', 'success', 'warning', 'error'] as const;
+/** The painted colours of one tone's title, action label and container. */
+function painted(canvas: {getByText: (text: string) => HTMLElement}, tone: string) {
+  const title = canvas.getByText(`Title, ${tone}`);
+  return {
+    words: getComputedStyle(title).color,
+    label: getComputedStyle(canvas.getByText(`Open, ${tone}`)).color,
+    ground: getComputedStyle(title.closest('[role="status"], [role="alert"]')!).backgroundColor,
+  };
+}
+/**
+ * Action labels are small text on the tone's container. In the citron light theme `primary` is under 4.5:1 on all four,
+ * so each action takes its container's on-colour.
+ */
+export const ActionContrast: Story = {
+  globals: {theme: 'citron'},
+  render: () => (
+    <View style={{gap: 8}}>
+      {TONES.map((tone) => <Banner key={tone} tone={tone} title={`Title, ${tone}`} actions={[{label: `Open, ${tone}`, onPress: fn()}]} />)}
+    </View>
+  ),
+  play: async ({canvas}) => {
+    for (const tone of TONES) {
+      const {words, label, ground} = painted(canvas, tone);
+      await expect(contrastRatio(label, ground), tone).toBeGreaterThanOrEqual(4.5);
+      await expect(label, tone).toBe(words);
+    }
+  },
+};
+/** In the dark theme `primary` can be read on the `info` surface, so that action keeps the accent. */
+export const ActionContrastDark: Story = {
+  ...ActionContrast,
+  globals: {theme: 'citron', mode: 'dark'},
+  play: async ({canvas}) => {
+    for (const tone of TONES) {
+      const {words, label, ground} = painted(canvas, tone);
+      await expect(contrastRatio(label, ground), tone).toBeGreaterThanOrEqual(4.5);
+      if (tone === 'info') await expect(label, tone).not.toBe(words);
+      else await expect(label, tone).toBe(words);
+    }
   },
 };
 
