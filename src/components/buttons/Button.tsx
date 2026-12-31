@@ -208,7 +208,7 @@ export function Button({
           {outline?.layer ? <View pointerEvents="none" style={[outline.layer, corners]} /> : null}
           {!disabled ? <TouchTarget slop={slop} border={outline?.width ?? 0} /> : null}
           {!disabled ? (
-            <StateLayer color={layerColor ?? skin.content} radius={radius} pressed={pressed} hovered={hovered} focused={focused} corners={corners} />
+            <StateLayer color={skin.content} tint={layerColor} radius={radius} pressed={pressed} hovered={hovered} focused={focused} corners={corners} />
           ) : null}
           <View style={[styles.content, {gap: s.gap, opacity: disabled ? state.disabledContent : 1}]}>
             {tint(icon)}

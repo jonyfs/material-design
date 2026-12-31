@@ -1,5 +1,5 @@
 import React from 'react';
-import {Text, type TextProps} from '../../rn';
+import {Text, TextAncestor, type TextProps} from '../../rn';
 import {webProps} from '../../webStyle';
 import {useTheme} from '../../theme/ThemeContext';
 import type tokens from '../../theme/tokens.js';
@@ -27,7 +27,10 @@ const Nested = React.createContext(false);
  */
 export function Type({variant, color, level, style, ...rest}: TypeProps) {
   const {colors, typescale} = useTheme();
-  const nested = React.useContext(Nested);
+  /* Both are read: a device's `View` between two `Type`s stops the style, so the inner one takes the defaults. */
+  const underType = React.useContext(Nested);
+  const underText = React.useContext(TextAncestor);
+  const nested = underType && underText;
   const role = variant ?? (nested ? undefined : 'bodyLarge');
   const ink = color ?? (nested ? undefined : 'onSurface');
   /* `role` wins over `accessibilityRole` on the web and on device, so both are set: a `role` passed with `level`

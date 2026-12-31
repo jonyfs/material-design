@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect} from 'storybook/test';
-import {View} from '../../rn';
+import {TextAncestor, View} from '../../rn';
 import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import tokens from '../../theme/tokens.js';
 import {Type, type TypeProps} from './Type';
@@ -173,4 +173,19 @@ export const ThemeAndStyle: Story = {
     const styled = getComputedStyle(canvas.getByTestId('styled'));
     await expect([styled.fontSize, styled.color]).toEqual(['40px', drawn.error]);
   },
+};
+
+/** A device's `View` inside text passes nothing down, so a `Type` under it takes the defaults again. */
+export const NestedAcrossView: Story = {
+  parameters: {controls: {disable: true}},
+  tags: ['!autodocs'],
+  render: () => (
+    <Type variant="headlineSmall" color="primary">
+      {/* What React Native's own View puts in the tree on a device; react-native-web inherits through CSS. */}
+      <TextAncestor.Provider value={false}>
+        <Probe testID="under-view">Under a view</Probe>
+      </TextAncestor.Provider>
+    </Type>
+  ),
+  play: async ({canvas}) => expectDrawn(canvas.getByTestId('under-view')),
 };

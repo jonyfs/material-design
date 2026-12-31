@@ -1,3 +1,5 @@
+// @ts-expect-error react-dom ships no types and the project does not install them
+import {createPortal} from 'react-dom';
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {Animated, View, Text, ScrollView} from '../../rn';
@@ -511,6 +513,47 @@ export const FocusRingAfterScriptScroll: Story = {
     host.blur();
   },
 };
+/** A scroller inside a shadow root: its scroll never reaches `window`, so the ring listens on the shadow root (#135). */
+export const FocusRingScrollInShadowRoot: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: () => <ShadowScroller />,
+  play: async ({canvasElement}) => {
+    const root = () => canvasElement.querySelector<HTMLElement>('[data-testid="shadow-host"]')!.shadowRoot!;
+    await waitFor(() => expect(root()?.querySelector('[role="button"]')).toBeTruthy());
+    const host = root().querySelector<HTMLElement>('[role="button"]')!;
+    const scroller = root().querySelector<HTMLElement>('[data-testid="shadow-scroller"]')!;
+    await userEvent.keyboard('{Shift}');
+    host.focus({preventScroll: true});
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    scroller.scrollTop = 28;
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')!.getAttribute('data-focus-ring')).not.toBe('outer-visible'));
+    host.blur();
+  },
+};
+function ShadowScroller() {
+  const [root, setRoot] = React.useState<ShadowRoot | null>(null);
+  const attach = React.useCallback((el: unknown) => {
+    const node = el as HTMLElement | null;
+    if (!node) return;
+    const shadow = node.shadowRoot ?? node.attachShadow({mode: 'open'});
+    /* react-native-web writes its rules into the document, which a shadow root does not see. */
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync([...document.styleSheets].flatMap((s) => [...s.cssRules].map((r) => r.cssText)).filter((r) => !r.startsWith('@import')).join('\n'));
+    shadow.adoptedStyleSheets = [sheet];
+    setRoot(shadow);
+  }, []);
+  return (
+    <View testID="shadow-host" ref={attach as never}>
+      {root ? createPortal(
+        <View testID="shadow-scroller" style={{height: 160, width: 320, overflow: 'auto'} as object}>
+          <View style={{paddingTop: 30, paddingBottom: 400, paddingHorizontal: 30, alignItems: 'flex-start', flexShrink: 0}}>
+            <Button>Inside a shadow root</Button>
+          </View>
+        </View>, root as unknown as Element) : null}
+    </View>
+  );
+}
 /** A background image under the ring cannot be read for contrast: the mode is `unknown` and the browser outline stays (#126). */
 export const FocusRingOverImage: Story = {
   tags: ['!autodocs'],

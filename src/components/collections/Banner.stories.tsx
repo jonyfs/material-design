@@ -1,5 +1,5 @@
 import React from 'react';
-import {View} from '../../rn';
+import {Platform, View} from '../../rn';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, fn, userEvent, waitFor, within, spyOn} from 'storybook/test';
 import {asIOS} from '../../testing/asIOS';
@@ -91,6 +91,28 @@ export const ActionPressedLayer: Story = {
     await waitFor(() => expect(findStateLayers(button).map((l) => getComputedStyle(l).backgroundColor)).toEqual(['rgb(0, 0, 0)']));
     await expect(getComputedStyle(canvas.getByText('Open')).color).toBe('rgb(255, 255, 255)');
     await userEvent.pointer({keys: '[/MouseLeft]'});
+  },
+};
+/** On a device the focus ring keeps the label's colour: the black pressed layer would not read on this container. */
+export const ActionFocusRingOnDevice: Story = {
+  ...ActionPressedLayer,
+  args: {tone: 'warning', actions: [{label: 'Open'}]},
+  play: async ({canvas}) => {
+    const button = canvas.getByRole('button', {name: 'Open'});
+    const {OS} = Platform;
+    Platform.OS = 'android' as typeof OS;
+    try {
+      button.focus();
+      const ring = await waitFor(() => {
+        const el = button.querySelector('[data-testid="native-focus-ring"]');
+        expect(el).not.toBeNull();
+        return el!;
+      });
+      await expect(getComputedStyle(ring).borderTopColor).toBe('rgb(255, 255, 255)');
+    } finally {
+      Platform.OS = OS;
+      button.blur();
+    }
   },
 };
 /** In the dark theme `primary` can be read on the `info` surface, pressed too, so that action keeps the accent. */

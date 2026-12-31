@@ -37,3 +37,9 @@ test('an rgb() colour and a colour name get the ink of the same hex', () => {
   assert.strictEqual(crestInk('gold'), '#000000');
   assert.strictEqual(crestInk('navy'), '#FFFFFF');
 });
+
+test('a seed that cannot be read keeps white ink, as it always did', () => {
+  for (const seed of ['var(--brand)', 'transparent', 'rgba(0, 0, 0, 0)', 'oklch(0.9 0.1 90)', 'hsl(60, 100%, 80%)', 'brand', '#12']) {
+    assert.strictEqual(crestInk(seed), '#FFFFFF', seed);
+  }
+});

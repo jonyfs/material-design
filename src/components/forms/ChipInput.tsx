@@ -119,7 +119,7 @@ export function ChipInput({value = [], onChange, label = 'Tags', placeholder = '
         {!full && !disabled ? (
           <TextInput
             ref={inputRef}
-            cursorColor={colors.primary}
+            cursorColor={invalid ? colors.error : colors.primary}
             returnKeyType="done"
             value={text}
             onChangeText={(t) => (/[,\n]/.test(t) ? add(t) : setText(t))}

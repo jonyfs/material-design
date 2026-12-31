@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, StyleSheet, I18nManager, type ViewStyle} from '../../rn';
 import {isRtlElement} from '../../rtl';
+import {webProps} from '../../webStyle';
 import {Svg, Path, Line, Rect, Defs, LinearGradient, Stop, G} from '../../svg';
 import {useTheme} from '../../theme/ThemeContext';
 import {MaterialShape} from '../expressive/MaterialShape';
@@ -116,11 +117,22 @@ export function Hero({kind, shapes, children, minHeight = 220, style}: HeroProps
   const [box, setBox] = React.useState({w: 0, h: 0});
   const root = React.useRef<React.ComponentRef<typeof View>>(null);
   const [rtl, setRtl] = React.useState(I18nManager.isRTL);
-  React.useLayoutEffect(() => setRtl(isRtlElement(root.current, I18nManager.isRTL)), [box]);
+  /* One source for the whole art: the computed direction here, which the stripes are flipped by and which the art layer
+     below hands to react-native-web, so the shapes' `end` agrees whether the page set `dir` or only CSS. */
+  const readDirection = React.useCallback(() => setRtl(isRtlElement(root.current, I18nManager.isRTL)), []);
+  React.useLayoutEffect(readDirection);
+  /* A parent can turn without resizing or re-rendering the hero. */
+  React.useEffect(() => {
+    const el = root.current as unknown as Node | null;
+    if (typeof MutationObserver === 'undefined' || !el || !('nodeType' in el)) return undefined;
+    const seen = new MutationObserver(readDirection);
+    for (let n = el.parentNode; n && n.nodeType === 1; n = n.parentNode) seen.observe(n, {attributes: true, attributeFilter: ['dir', 'style', 'class']});
+    return () => seen.disconnect();
+  }, [readDirection]);
   return (
     <View ref={root} onLayout={(e) => setBox({w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height)})} style={[{backgroundColor: colors.primaryContainer, borderRadius: shape.extraLarge, overflow: 'hidden', minHeight}, style]}>
       {/* Light shapes on a dark container eat the contrast of the text on top (3.5:1), so the art is dimmed there. */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, mode === 'dark' && {opacity: 0.6}]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View {...webProps({dir: rtl ? 'rtl' : 'ltr'})} pointerEvents="none" style={[StyleSheet.absoluteFill, mode === 'dark' && {opacity: 0.6}]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {box.w > 0 ? <HeroArt kind={kind} shapes={shapes} w={box.w} h={box.h} rtl={rtl} /> : null}
       </View>
       <View style={{padding: 20, gap: 12, flex: 1, justifyContent: 'flex-end'}}>{children}</View>

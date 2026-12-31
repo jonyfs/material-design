@@ -157,19 +157,26 @@ function FocusRing({colors, radius, corners, gap = false}) {
     /* Scrolling can push the host under the clip edge of a container, which the browser outline then has to cover. `scroll` does not
        bubble, so it is heard in the capture phase: from any ancestor, one a script scrolls (`overflow: hidden`) or one that only became
        scrollable after focus. The listeners live exactly as long as the ring (it mounts on keyboard focus and unmounts on blur). */
-    const scrolled = (e) => { if (e.target === document || e.target.contains?.(host)) later(); };
+    /* A shadow root's scrolls never leave it, and an iframe or popup has its own window: listen on each. */
+    const hosts = [host];
+    const targets = [host.ownerDocument.defaultView || window];
+    for (let root = host.getRootNode(); root.host; root = root.host.getRootNode()) {
+      hosts.push(root.host);
+      targets.push(root);
+    }
+    const scrolled = (e) => { if (e.target === host.ownerDocument || hosts.some((h) => e.target.contains?.(h))) later(); };
     const opts = {passive: true};
     const captured = {capture: true, passive: true};
     window.addEventListener('resize', measure);
     const ends = ['transitionend', 'animationend'];
     for (const t of ends) document.addEventListener(t, later, opts);
-    window.addEventListener('scroll', scrolled, captured);
+    for (const t of targets) t.addEventListener('scroll', scrolled, captured);
     return () => {
       cancelAnimationFrame(frame);
       restyled.disconnect();
       window.removeEventListener('resize', measure);
       for (const t of ends) document.removeEventListener(t, later);
-      window.removeEventListener('scroll', scrolled, captured);
+      for (const t of targets) t.removeEventListener('scroll', scrolled, captured);
       host.style.zIndex = prevZ;
     };
   }, [colors]);
@@ -263,6 +270,8 @@ export function NativeFocusRing({color, secondary, radius, corners, outward = fa
  * sets them, for example `corners={{borderTopEndRadius: 8, borderBottomEndRadius: 8}}` or the host's whole `style`. Any corner radius in
  * it wins over `radius`, as it does on the host, and everything else in it is ignored.
  *
+ * `tint` paints the layer in another colour than `color` without changing the ring's.
+ *
  * `ringOutward` is for a host too small or thin for an inset ring on device (a slider handle). The web decides that by
  * measuring, and ignores it. Pass the host's border width where it has one.
  *
@@ -271,12 +280,12 @@ export function NativeFocusRing({color, secondary, radius, corners, outward = fa
  * Typed here, in JSDoc, so TypeScript callers see the real contract: every prop is optional — the
  * hosts pass no `style`, and `hovered` is undefined off the web.
  *
- * @param {{color?: string, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, ringGap?: boolean, ringOutward?: boolean | number,
+ * @param {{color?: string, tint?: string | undefined, pressed?: boolean, hovered?: boolean | undefined, focused?: boolean | undefined, ringGap?: boolean, ringOutward?: boolean | number,
  *   radius?: number | import('react-native').Animated.Value | import('react-native').Animated.AnimatedInterpolation<number>,
  *   corners?: import('react-native').StyleProp<import('react-native').ViewStyle>,
  *   style?: import('react-native').StyleProp<import('react-native').ViewStyle>}} props
  */
-export function StateLayer({color, pressed, hovered, focused, radius = 0, corners, style, ringGap = false, ringOutward = false}) {
+export function StateLayer({color, tint, pressed, hovered, focused, radius = 0, corners, style, ringGap = false, ringOutward = false}) {
   const {colors, state} = useTheme();
   const mode = {isWeb: Platform.OS === 'web', keyboard: modality.keyboard};
   const opacity = stateLayerOpacity(state, {pressed, hovered, focused}, mode);
@@ -295,7 +304,7 @@ export function StateLayer({color, pressed, hovered, focused, radius = 0, corner
         /* `radius`, not 'inherit'. React Native takes numbers for borderRadius and has no CSS
            keyword support — 'inherit' is silently ignored on device, which would leave a square
            overlay sitting on top of every rounded button. The caller passes its own radius. */
-        {backgroundColor: color || colors.onSurface, opacity, ...shape},
+        {backgroundColor: tint || color || colors.onSurface, opacity, ...shape},
         style,
       ]}
     />
