@@ -113,9 +113,10 @@ export const AdjacentSlots: Story = {
 export const FlipsInCapitals: Story = {
   tags: ['!autodocs'],
   args: {active: {d: {label: 'MMMMMMMMMMMMMMMM'.toLowerCase()}, x: 170, y: 70}, width: 300},
-  decorators: [(Frame) => <ThemeProvider typescale={{labelMedium: {textTransform: 'uppercase'}}}><View style={{width: 300, height: 100}}><Frame /></View></ThemeProvider>],
+  decorators: [(Frame) => <ThemeProvider typescale={{labelMedium: {textTransform: 'uppercase'}}}><View testID="frame" style={{width: 300, height: 100}}><Frame /></View></ThemeProvider>],
   play: async ({canvas}) => {
     const tip = canvas.getByText('mmmmmmmmmmmmmmmm');
-    await expect(tip.getBoundingClientRect().left).toBeLessThan(tip.closest('div')!.parentElement!.getBoundingClientRect().left + 100);
+    const frame = canvas.getByTestId('frame').getBoundingClientRect();
+    await expect(tip.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
   },
 };

@@ -75,7 +75,11 @@ export const Narrow: Story = {
 export const MissingSamples: Story = {
   tags: ['!autodocs'],
   args: {labels: ['a', 'b', 'c'], bars: {label: 'Orders', data: [10, NaN, 30]}, line: {label: 'Rate', data: [2, undefined as unknown as number, 6]}},
-  play: async ({canvasElement}) => { await expectFiniteChart(canvasElement); },
+  play: async ({canvasElement}) => {
+    // The legend has an SVG of its own from the first frame, so wait for the plot's points.
+    await waitFor(async () => { await expect(canvasElement.querySelectorAll('circle')).toHaveLength(2); });
+    await expectFiniteChart(canvasElement);
+  },
 };
 
 /** Each right-axis label is centred on a gridline, as the left ones are (PR #28 N5). */

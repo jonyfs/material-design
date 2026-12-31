@@ -161,8 +161,8 @@ export const ErrorBarLabelsUnderMarks: Story = {
 /** A tall label line: the lowest y label stays clear of the group names, which have their own row (PR #473 N3). */
 export const TallLabelLine: Story = {
   tags: ['!autodocs'],
-  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {lineHeight: 32}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
-  render: () => <ViolinChart groups={[{data: [0, 1, 2, 3, 4]}]} labels={['Morning']} />,
+  decorators: [(Frame) => <ThemeProvider typescale={{labelSmall: {lineHeight: 48}}}><View style={{width: 360}}><Frame /></View></ThemeProvider>],
+  render: () => <ErrorBarChart points={[{value: 50, low: 0, high: 100}]} labels={['Morning']} />,
   play: async ({canvas}) => {
     await waitFor(async () => {
       const name = canvas.getByText('Morning').getBoundingClientRect();
