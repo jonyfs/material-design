@@ -168,7 +168,7 @@ export const QuadrantSmallTallLabels: Story = {
   tags: ['!autodocs'],
   render: () => (
     <ThemeProvider typescale={{labelSmall: {lineHeight: 24}}}>
-      <View style={{width: 200}}><QuadrantChart height={64} points={[{x: 1, y: 1}, {x: 3, y: 2}]} xLabel="Effort" yLabel="Value" /></View>
+      <View style={{width: 200}}><QuadrantChart height={60} points={[{x: 1, y: 1}, {x: 3, y: 2}]} xLabel="Effort" yLabel="Value" /></View>
     </ThemeProvider>
   ),
   play: async ({canvasElement}) => {
