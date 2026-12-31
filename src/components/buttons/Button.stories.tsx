@@ -554,6 +554,24 @@ function ShadowScroller() {
     </View>
   );
 }
+/** A named element makes `document.host` truthy, which is not a shadow root's host (#530). */
+export const FocusRingWithNamedHost: Story = {
+  tags: ['!autodocs'],
+  parameters: {controls: {disable: true}},
+  render: (args) => (
+    <View style={{padding: 40, alignItems: 'flex-start'}}>
+      {/* An iframe, not an image: a walk that follows it throws, where an image would loop for ever and hang the run. */}
+      <iframe name="host" title="Named host" hidden />
+      <Button {...args} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const host = within(canvasElement).getByRole('button');
+    await userEvent.tab();
+    await waitFor(() => expect(host.querySelector('[data-focus-ring]')?.getAttribute('data-focus-ring')).toBe('outer-visible'));
+    host.blur();
+  },
+};
 /** A background image under the ring cannot be read for contrast: the mode is `unknown` and the browser outline stays (#126). */
 export const FocusRingOverImage: Story = {
   tags: ['!autodocs'],

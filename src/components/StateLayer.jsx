@@ -160,7 +160,8 @@ function FocusRing({colors, radius, corners, gap = false}) {
     /* A shadow root's scrolls never leave it, and an iframe or popup has its own window: listen on each. */
     const hosts = [host];
     const targets = [host.ownerDocument.defaultView || window];
-    for (let root = host.getRootNode(); root.host; root = root.host.getRootNode()) {
+    /* A shadow root is a document fragment (11). The document itself answers `host` for an element named so. */
+    for (let root = host.getRootNode(); root.nodeType === 11 && root.host; root = root.host.getRootNode()) {
       hosts.push(root.host);
       targets.push(root);
     }

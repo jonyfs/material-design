@@ -43,3 +43,12 @@ test('a seed that cannot be read keeps white ink, as it always did', () => {
     assert.strictEqual(crestInk(seed), '#FFFFFF', seed);
   }
 });
+
+test('four-digit hex and percentage rgb() seeds get the ink of the same colour', () => {
+  assert.strictEqual(crestInk('#ffff'), '#000000');
+  assert.strictEqual(crestInk('#000f'), '#FFFFFF');
+  assert.strictEqual(crestInk('rgb(100%, 100%, 100%)'), '#000000');
+  assert.strictEqual(crestInk('rgb(100% 83.5% 31% / 100%)'), '#000000');
+  assert.strictEqual(crestInk('rgba(40%, 31%, 64%, 1)'), '#FFFFFF');
+  assert.strictEqual(crestInk('#fff0'), '#FFFFFF', 'fully transparent');
+});

@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, StyleSheet, I18nManager, type ViewStyle} from '../../rn';
+import {View, StyleSheet, I18nManager, Platform, type ViewStyle} from '../../rn';
 import {isRtlElement} from '../../rtl';
 import {webProps} from '../../webStyle';
 import {Svg, Path, Line, Rect, Defs, LinearGradient, Stop, G} from '../../svg';
@@ -124,7 +124,8 @@ export function Hero({kind, shapes, children, minHeight = 220, style}: HeroProps
   /* A parent can turn without resizing or re-rendering the hero. */
   React.useEffect(() => {
     const el = root.current as unknown as Node | null;
-    if (typeof MutationObserver === 'undefined' || !el || !('nodeType' in el)) return undefined;
+    /* Web only: React Native has a MutationObserver too, which takes `childList` and no attributes. */
+    if (Platform.OS !== 'web' || typeof MutationObserver === 'undefined' || !el || !('nodeType' in el)) return undefined;
     const seen = new MutationObserver(readDirection);
     for (let n = el.parentNode; n && n.nodeType === 1; n = n.parentNode) seen.observe(n, {attributes: true, attributeFilter: ['dir', 'style', 'class']});
     return () => seen.disconnect();
