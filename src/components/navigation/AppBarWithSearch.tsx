@@ -1,5 +1,6 @@
 import React from 'react';
-import {View, Text, TextInput, Pressable, StyleSheet, useModalFocus} from '../../rn';
+import {inputCaret} from '../core/focusReset.js';
+import {View, Text, TextInput, Pressable, StyleSheet, useModalFocus, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
 import {useDismissOnBack} from '../useDismissOnBack';
@@ -109,7 +110,7 @@ export function ExpandedFullScreenSearchBar({
           onSubmitEditing={() => onSubmit?.(query)}
           accessibilityLabel={l.search}
           cursorColor={colors.primary}
-          style={[styles.field, {fontSize, lineHeight, letterSpacing, color: colors.onSurface}]}
+          style={[styles.field, {fontSize, lineHeight, letterSpacing, color: colors.onSurface}, inputCaret(Platform.OS === 'web', colors.primary)]}
         />
         {query ? <IconButton size={48} accessibilityLabel={l.clear} icon={<Icon name="close" />} onPress={() => onQueryChange?.('')} /> : null}
       </View>

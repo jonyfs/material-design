@@ -22,6 +22,8 @@ edge. `layout="fixed"` gives every item one width. `layout` has no effect on her
 - With reduced motion, when every item fits, and in a strip narrower than about 272px, the items keep one width.
 - A large item can be as narrow as 112px and its caption is one line, so keep labels short.
 
+With `onSelect`, an item that draws no `label` or `supporting` text needs `accessibilityLabel`, or its button has no name.
+
 Always give items real media. A carousel of empty boxes has no reason to exist.
 
 **Give it enough items to overflow.** The crop treatment and the nav arrows are gated on real

@@ -6,6 +6,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {webStyle} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
 import type {PressState} from '../pressState';
+import {isDev} from '../../isDev.js';
 
 /**
  * Multi-browse carousel (M3 Expressive) — a horizontal strip of items at large/medium sizes so the
@@ -40,7 +41,9 @@ import type {PressState} from '../pressState';
  * them with reduced motion, when every item fits, or in a strip too narrow for a 112dp large item.
  * `layout="fixed"` always does.
  */
-export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
+/** `accessibilityLabel` names a selectable item that draws no `label` or `supporting` text; without it such a button
+ *  has no name. When set, it replaces the drawn text as the name. */
+export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; accessibilityLabel?: string; }
 export interface CarouselProps {
   items?: CarouselItem[];
   variant?: 'multi-browse' | 'hero' | 'uncontained';
@@ -49,6 +52,18 @@ export interface CarouselProps {
   onSelect?: (item: CarouselItem, index: number) => void;
   label?: string;
   style?: object;
+}
+
+/** True when an element tree shows text or an accessible name a button could take. What a custom component draws
+ *  inside itself cannot be seen from here, so the warning says "may". */
+function hasOwnName(node: React.ReactNode): boolean {
+  if (typeof node === 'number') return true;
+  if (typeof node === 'string') return node.trim() !== '';
+  if (Array.isArray(node)) return node.some(hasOwnName);
+  if (!React.isValidElement<Record<string, unknown>>(node)) return false;
+  const p = node.props;
+  if (p['aria-hidden'] || p.accessibilityElementsHidden) return false;
+  return !!(p.accessibilityLabel || p['aria-label'] || p.alt) || hasOwnName(p.children as React.ReactNode);
 }
 
 const WIDTH = {'multi-browse': 240, hero: 300, uncontained: 200};
@@ -76,6 +91,12 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, layout
   const {colors, typescale, shape} = useTheme();
   const w = WIDTH[variant] || 240;
   const snap = variant !== 'uncontained';
+  /* Warn once per mount, as SegmentedButton does for an unnamed segment. */
+  const warned = React.useRef(false);
+  if (!warned.current && onSelect && isDev() && items.some((it) => !it.label && !it.supporting && !it.accessibilityLabel && !hasOwnName(it.media))) {
+    warned.current = true;
+    console.warn('Carousel: pass accessibilityLabel (or label) for every selectable item; a media-only item may have no accessible name.');
+  }
   const reduced = useReducedMotion();
   /* A small keyline item hides its caption: without media there would be nothing to see in it. */
   const browse = layout === 'keylines' && variant === 'multi-browse' && items.every((it) => it.media);
@@ -138,6 +159,7 @@ export function Carousel({items = [], variant = 'multi-browse', onSelect, layout
             disabled={!onSelect}
             focusable={!!onSelect}
             accessibilityRole={onSelect ? 'button' : undefined}
+            accessibilityLabel={onSelect ? it.accessibilityLabel : undefined}
             /* With fixed widths the tile is the web snap point (the strip's CSS scroll snap); on device snapToInterval does it. */
             style={[styles.item, {width: k ? '100%' : w, borderRadius: shape.extraLarge, backgroundColor: colors.surfaceContainerHigh},
               snap && IS_WEB && !k ? webStyle({scrollSnapAlign: 'start'}) : null]}>

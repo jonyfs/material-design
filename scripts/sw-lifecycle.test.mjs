@@ -79,10 +79,11 @@ function boot(buildId, caches, network, timers = {setTimeout, clearTimeout}) {
     handlers[type]({waitUntil: (x) => { p = x; }});
     return p;
   };
+  const extended = []; // promises a fetch handler asked the browser to keep the worker alive for
   const raw = async (path, {navigate = false, destination = ''} = {}) => {
     const req = {url: SCOPE + path, method: 'GET', headers: new Headers(), mode: navigate ? 'navigate' : 'cors', destination};
     let responded;
-    handlers.fetch({request: req, respondWith: (p) => { responded = p; }});
+    handlers.fetch({request: req, respondWith: (p) => { responded = p; }, waitUntil: (p) => { extended.push(p); }});
     return responded ? responded : null; // null: the worker did not intercept, the browser would use the network
   };
   return {
@@ -90,6 +91,7 @@ function boot(buildId, caches, network, timers = {setTimeout, clearTimeout}) {
     install: () => waitable('install'),
     activate: () => waitable('activate'),
     raw,
+    extended,
     async fetch(path, opts) {
       const p = raw(path, opts);
       const res = await (await p);
@@ -287,9 +289,11 @@ test('W1: a slow network with a cached copy answers from cache at the timeout, t
     await settle();
     assert.equal(answer, 'A:project-v1', 'answered from cache at the timeout');
     assert.equal(net.waiting, 1, 'the network request is still pending when the cached copy is served');
+    assert.equal(sw.extended.length, 1, 'the late refresh keeps the worker alive');
   } finally {
     release();
   }
+  await sw.extended[0];
   await settle(); // the late network answer replaces the cached copy
   net.online = false;
   assert.equal(await sw.fetch('project.json'), 'A:project-v2');

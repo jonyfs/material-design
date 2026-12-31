@@ -497,3 +497,14 @@ export const FollowsChangingTabs: Story = {
   play: followsChanges,
 };
 export const FollowsChangingTabsRtl: Story = {...FollowsChangingTabs, decorators: [narrowRtl]};
+
+/** In a tall column a scrollable strip is as tall as its tabs, not as tall as the space left. */
+export const ScrollableInTallColumn: Story = {
+  ...Scrollable,
+  decorators: [(S) => <View style={{height: 600}}><S /></View>],
+  play: async ({canvas}) => {
+    const list = await canvas.findByRole('tablist');
+    const strip = list.parentElement!.parentElement!;
+    await expect(strip.getBoundingClientRect().height).toBeLessThanOrEqual(56);
+  },
+};

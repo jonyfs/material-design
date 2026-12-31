@@ -13,11 +13,11 @@ The six futurist components (`ChamferPanel`, `DataReadout`, `ElasticPress`, `Gla
 | Component | Outside futurist | Why |
 | --- | --- | --- |
 | `ChamferPanel` | **yes** | Reads two roles that every theme defines. The fill is tonal, so use `edge` to outline it. |
-| `DataReadout` | **yes** | Reads colour roles only. The monospace face is a fixed fallback in every theme, futurist included. |
+| `DataReadout` | **yes** | Reads colour roles only. The monospace face is the theme's `typeface.mono`. |
 | `ElasticPress` | **yes** | Reads no theme token at all. It only animates its children. |
 | `GlassSurface` | **yes** | Blur, tint and edge render under every theme. It needs hex or rgb colours and something behind it to blur. |
 | `NeonCard` | **partially** | Fill, border and text are fine under any theme. The glow reads as emitted light only on a dark surface. |
-| `VariableHeading` | **yes** | Reads `onSurface` only. It needs the Roboto Flex font, which is an app asset and not a theme token. |
+| `VariableHeading` | **yes** | Reads `onSurface` and `typeface.brand`. It needs the Roboto Flex font, which is an app asset and not a theme token. |
 
 ## Why the old claim was wrong
 
@@ -60,14 +60,14 @@ Value, label, unit and trend take their colours from `primary`, `secondary`, `te
 | `colors[accent]` (`primary`, `secondary`, `tertiary`, `error`) | Value colour | `colors.primary` when the accent role is missing | Value renders in `primary` |
 | `colors.onSurfaceVariant` | Label and unit | None needed: every palette defines it | Label and unit lose their colour and inherit the platform default |
 | `colors.tertiary` and `colors.error` | Trend up and trend down | None needed | The trend line loses its colour |
-| `typescale.mono.fontFamily` | Monospace face | `ui-monospace, monospace` on web, `Menlo` on native | Always the fallback: no theme defines `typescale.mono` (see the finding in the overview) |
+| `typeface.mono` | Monospace face | On web the shipped name resolves to `'Google Sans Mono', 'Roboto Mono', ui-monospace, monospace`; on native it adds nothing and `Menlo` (iOS) or `monospace` is used; a face of your own is followed by `ui-monospace, monospace` on web | `ui-monospace, monospace` on web, `Menlo` or `monospace` on native |
 | `fontVariant: tabular-nums` | Stable digit width | Theme independent | Digits jitter when the value changes |
 
 Not read: No `data-theme`, no CSS variable, no glow.
 
 ### ElasticPress
 
-`ElasticRow` and `ElasticPress` wrap children in animated views and add press detection. They call neither `useTheme` nor any colour. Measured under saffron with motion enabled, pressing a child with the pointer scaled its wrapper to 0.93 and releasing returned it to 1. With motion enabled, `ElasticRow` (not the single `ElasticPress`) logs one `useNativeDriver` warning from `Animated`; it also appears inside futurist, and it is absent when the OS asks for reduced motion, because nothing animates. What a theme changes is the children (here a tonal `Button`), which carry their own roles.
+`ElasticRow` and `ElasticPress` wrap children in animated views and add press detection. They call neither `useTheme` nor any colour. Measured under saffron with motion enabled, pressing a child with the pointer scaled its wrapper to 0.93 and releasing returned it to 1. What a theme changes is the children (here a tonal `Button`), which carry their own roles.
 
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
@@ -113,7 +113,7 @@ The heading takes its colour from `onSurface`, and on web asks for the family `R
 | Token or dependency | Used for | Fallback outside futurist | Effect when absent |
 | --- | --- | --- | --- |
 | `colors.onSurface` | Heading colour | None needed: every palette defines it | Heading inherits the platform text colour |
-| `typescale.brand.fontFamily` | Fallback family after `Roboto Flex` | `sans-serif` | Always `sans-serif`: no theme defines `typescale.brand` (see the finding in the overview) |
+| `typeface.brand` | Fallback family after `Roboto Flex` on web | The shipped name resolves to `Roboto, system-ui, sans-serif`; names are quoted and a generic stays last | `sans-serif` |
 | Font family `Roboto Flex` (variable, wght, wdth, slnt) | Axis animation on web | The app must load it (Storybook does, see `.storybook/fonts.css`) | Renders at one weight in the fallback font |
 | `fontWeight` steps (native) | Snaps to one of nine weights, no `wdth` or `slnt` | Theme independent | Not applicable |
 
@@ -123,8 +123,6 @@ Not read: No `data-theme`, no CSS variable.
 
 These are reported, not fixed, because this change declares and demonstrates; it does not touch the components.
 
-- `DataReadout` reads `typescale.mono.fontFamily` and `VariableHeading` reads `typescale.brand.fontFamily`, but no theme defines either (the faces live in `typeface.mono` and `typeface.brand`). The fallbacks are always used, in futurist too: `ui-monospace, monospace` and `sans-serif`.
-- With motion enabled, `ElasticRow` logs one `Animated: useNativeDriver is not supported` warning on web; the single `ElasticPress` does not. It happens inside futurist as well, and is hidden when the OS asks for reduced motion.
 - `GlassSurface` passes a hard-coded `tint="dark"` to `BlurView`. Ignored on web; unverified on native under a light theme. `float` adds only the `elevation.level3` black shadow, not the glow that the JSDoc of `GlassSurface.tsx` and `GlassSurface.d.ts` described. Both comments are corrected here (comments only). The old `.d.ts` also said `intensity` is ignored by the fallback, which has not been true since intensity drives blur and tint.
 - Old README text contradicted the code and was corrected here: the opaque scrim under the glass tint (replaced by the contrast floor), the fill-plus-overlay edge on `ChamferPanel` (it is a real SVG stroke), and the `@property` axes and `as` prop on `VariableHeading` (neither exists).
 - `NeonCard` source comment says Android gets a stronger border and no elevation; there is no platform branch, the glow props are always applied.

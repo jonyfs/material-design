@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tabDomId, tabPanelAttrs, indicatorStyle, indicatorTravel, revealOffset, tabArrowStep, tabStopIndex} from './tabsLayout.ts';
+import {tabDomId, tabPanelAttrs, indicatorStyle, indicatorTravel, revealOffset, tabArrowStep, tabStopIndex, stripGrow} from './tabsLayout.ts';
 
 test('tabDomId: an idPrefix with a space or punctuation is sanitised too, and stays distinct', () => {
   const id = tabDomId('my demo/1', 'tab', 'one');
@@ -189,4 +189,16 @@ test('revealOffset: the tab wins over the peek in a narrow strip, and a tab wide
 test('revealOffset: nothing to do when everything fits or nothing is measured', () => {
   assert.equal(revealOffset({viewport: 300, content: 280, peek: 48, x: 190, width: 90, offset: 0}), undefined);
   assert.equal(revealOffset({viewport: 0, content: 900, peek: 48, x: 400, width: 90, offset: 0}), undefined);
+});
+
+test('the DOM direction wins when the layout says the opposite', () => {
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'ltr', xs: [200, 100, 0], flag: true}), 1);
+  assert.equal(tabArrowStep('ArrowRight', {domDirection: 'rtl', xs: [0, 100, 200], flag: false}), -1);
+});
+
+test('a scrollable strip does not grow, unless the caller sizes it with flex or flexGrow', () => {
+  assert.deepEqual(stripGrow(undefined), {flexGrow: 0});
+  assert.deepEqual(stripGrow({}), {flexGrow: 0});
+  assert.equal(stripGrow({flex: 1}), null);
+  assert.equal(stripGrow({flexGrow: 1}), null);
 });
