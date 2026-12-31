@@ -54,7 +54,7 @@ function painted(canvas: {getByText: (text: string) => HTMLElement}, tone: strin
 }
 /**
  * Action labels are small text on the tone's container. In the citron light theme `primary` is under 4.5:1 on all four,
- * so each action takes its container's on-colour.
+ * so each action takes the colour of the words.
  */
 export const ActionContrast: Story = {
   globals: {theme: 'citron'},
@@ -71,7 +71,7 @@ export const ActionContrast: Story = {
     }
   },
 };
-/** In the dark theme `primary` can be read on the `info` surface, so that action keeps the accent. */
+/** In the dark theme `primary` can be read on the `info` surface, pressed too, so that action keeps the accent. */
 export const ActionContrastDark: Story = {
   ...ActionContrast,
   globals: {theme: 'citron', mode: 'dark'},

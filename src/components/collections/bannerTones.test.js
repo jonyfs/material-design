@@ -4,7 +4,8 @@ import {catalogueSlugs, loadScheme, loadBaseline} from '../../theme/catalogue-no
 import {resolveColors, BASELINE_SEED, loadVariantEngine} from '../../theme/resolve.js';
 import {themeMeta} from '../../theme/themes.js';
 import {VARIANTS} from '../../theme/variant-names.js';
-import {contrastRatio} from '../stateLayer-core.js';
+import {compositeOver, contrastRatio, parseColor} from '../stateLayer-core.js';
+import {state} from '../../theme/tokens.js';
 import {inverseColors} from '../core/inverseTheme.js';
 import {bannerColors} from './bannerTones.js';
 
@@ -59,4 +60,38 @@ test('an info action keeps the accent where it can be read, and no tinted tone d
   const citron = (await loadScheme('citron')).light;
   assert.equal(bannerColors('info', citron).action, citron.onSurface);
   assert.equal(bannerColors('warning', light).action, light.onTertiaryContainer);
+});
+
+/* A text button lays its own colour over the container: at `pressed` (focus is the same, hover is lighter) under the label. */
+const pressedRatio = (/** @type {string} */ label, /** @type {string} */ container) => {
+  const [r, g, b] = parseColor(label);
+  const [lr, lg, lb] = compositeOver([r, g, b, state.pressed], container);
+  return contrastRatio(label, `rgb(${lr}, ${lg}, ${lb})`);
+};
+
+test('an action label stays readable under the pressed state layer wherever the accent or the on-colour can', async () => {
+  const low = [];
+  for await (const [where, colors] of everyScheme(['standard', 'medium', 'high'])) {
+    for (const tone of TONES) {
+      const {container, words, action} = bannerColors(tone, colors);
+      const best = Math.max(pressedRatio(words, container), pressedRatio(colors.primary, container));
+      const r = pressedRatio(action, container);
+      /* Where neither colour reaches 4.5:1, the better of the two is drawn. */
+      if (r < Math.min(4.5, best)) low.push(`${where} ${tone}: ${r.toFixed(2)}, could be ${best.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
+});
+
+test('in every shipped scheme an action label reaches 4.5:1 under the pressed state layer', async () => {
+  const low = [];
+  for await (const [where, colors] of everyScheme(['standard', 'medium', 'high'])) {
+    if (!where.includes(' tonalSpot')) continue;
+    for (const tone of TONES) {
+      const {container, action} = bannerColors(tone, colors);
+      const r = pressedRatio(action, container);
+      if (r < 4.5) low.push(`${where} ${tone}: ${r.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(low.slice(0, 10), [], `${low.length} pairs`);
 });

@@ -18,8 +18,11 @@ Place it at the top of the content, below the app bar. It pushes content down; i
 **At most two actions.** A third decision is a dialog.
 
 Actions are text buttons. In `success`, `warning` and `error` they take the container's own on-colour, because
-`primary` is not paired with a tinted container and fell under 4.5:1 on some themes. `info` keeps `primary`, or
-takes `onSurface` in the themes where `primary` is under 4.5:1 on its container.
+`primary` is not paired with a tinted container and fell under 4.5:1 on some themes. `info` keeps `primary`.
+
+The contrast is judged with the pressed state layer on, which focus shares. Where the usual colour drops under 4.5:1
+there, the action takes the other one: `onSurface` for `info` (23 of the shipped light themes), and `primary` for a
+tinted tone (only some generated variants). If neither reaches 4.5:1, it takes the better of the two.
 
 Only `error` is announced assertively. A banner on first paint isn't news, and making every tone an
 alert would interrupt a screen reader on every page load. iOS has no live regions, so the title and text are

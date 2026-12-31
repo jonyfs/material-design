@@ -20,7 +20,8 @@ import {bannerColors} from './bannerTones.js';
  * overlaying it, so nothing it covers becomes unreachable.
  *
  * Tone picks the container role and the action colour: `success`, `warning` and `error` draw their actions in the
- * container's own on-colour, `info` in `primary`, or in `onSurface` where `primary` is under 4.5:1.
+ * container's own on-colour, `info` in `primary`. Where that colour would drop under 4.5:1 while the button is pressed,
+ * the other of the two is used (`bannerTones.js`).
  *
  * Only `error` is announced assertively. A banner rendered on first paint is not news; making every tone an alert would
  * interrupt the screen reader on every page load.
