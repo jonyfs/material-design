@@ -356,6 +356,28 @@ export const SwitchHourCycleKeepsPick: Story = {
   },
 };
 
+/** The same when the parent stores what `onChange` reports, and back again. */
+export const SwitchHourCycleControlled: Story = {
+  args: {onChange: fn()},
+  render: (args) => {
+    const [cycle, setCycle] = React.useState<'h12' | 'h23'>('h23');
+    const [v, setV] = React.useState({hour: 9, minute: 45, period: 'AM'});
+    return (<>
+      <TimePicker {...args} hourCycle={cycle} hour={v.hour} minute={v.minute} period={v.period as 'AM' | 'PM'} onChange={(t) => { setV(t); args.onChange?.(t); }} />
+      <button type="button" onClick={() => setCycle(cycle === 'h23' ? 'h12' : 'h23')}>Switch clock</button>
+    </>);
+  },
+  play: async ({args, canvas, userEvent}) => {
+    await userEvent.click(canvas.getByRole('button', {name: 'Hour 15'}));
+    await userEvent.click(canvas.getByRole('button', {name: 'Switch clock'}));
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Select hour, currently 03'})).toBeInTheDocument());
+    await expect(canvas.getByRole('button', {name: 'PM'})).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(canvas.getByRole('button', {name: 'Switch clock'}));
+    await waitFor(() => expect(canvas.getByRole('button', {name: 'Select hour, currently 15'})).toBeInTheDocument());
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+  },
+};
+
 /** Other wording, standing in for a translation. */
 const WORDING = {
   card: 'Pick a moment', hour: 'Hours', minute: 'Minutes', selectHour: 'Change hours', selectMinute: 'Change minutes',

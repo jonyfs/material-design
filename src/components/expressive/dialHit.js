@@ -53,7 +53,7 @@ export function dialHourAt(width, x, y) {
  * `locationY`. On the web, react-native-web passes the DOM click, which has neither, so the point is read from
  * `clientX`/`clientY`, in the dial's own coordinates: an ancestor may rotate or scale it. The centre of an element's
  * bounding box stays its centre under any such transform, so the centres of the surface and of the numbers at
- * 12 and 3 o'clock give both axes on screen. Without those numbers the surface's box is used (and that box's
+ * 12 and 3 o'clock give both axes on screen (the numbers are in the DOM in clock order, the outer ring first). Without those numbers the surface's box is used (and that box's
  * width, so a scaled dial stays in proportion). A dial drawn with no area answers no point.
  *
  * @param {{locationX?: number, locationY?: number, clientX?: number, clientY?: number}} event the native event

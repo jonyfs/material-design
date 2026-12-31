@@ -60,3 +60,9 @@ export function convertTime(t: {hour: number; minute: number; period: string}, t
   const hour = to === 'h23' ? (t.hour % 12) + (t.period === 'PM' ? 12 : 0) : t.hour % 12;
   return normalizeTime({hour, minute: t.minute, period: t.period}, to);
 }
+
+/** Whether `hour` is one the clock can show as it is: 0 to 12 on `h12` (0 reads 12), 0 to 23 on `h23`. */
+export function hourFits(hour: unknown, hourCycle: HourCycle): boolean {
+  const v = numberOf(hour);
+  return typeof v === 'number' && v >= 0 && v <= (hourCycle === 'h23' ? 23 : 12);
+}

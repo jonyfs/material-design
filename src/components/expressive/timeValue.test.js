@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeTime, nearestMinuteTick, convertTime} from './timeValue.ts';
+import {normalizeTime, nearestMinuteTick, convertTime, hourFits} from './timeValue.ts';
 
 test('normalizeTime: in-range values pass through unchanged', () => {
   assert.deepEqual(normalizeTime({hour: 9, minute: 30, period: 'AM'}), {hour: 9, minute: 30, period: 'AM'});
@@ -92,4 +92,11 @@ test('a time is carried to the other clock: PM adds 12 going to h23, and comes b
   assert.deepEqual(convertTime({hour: 12, minute: 0, period: 'PM'}, 'h23'), {hour: 12, minute: 0, period: 'PM'});
   assert.deepEqual(convertTime({hour: 15, minute: 20, period: 'PM'}, 'h12'), {hour: 3, minute: 20, period: 'PM'});
   assert.deepEqual(convertTime({hour: 0, minute: 0, period: 'AM'}, 'h12'), {hour: 12, minute: 0, period: 'AM'});
+});
+
+test('an hour fits a clock when the clock can show it as it is', () => {
+  for (const h of [0, 12, '7']) assert.equal(hourFits(h, 'h12'), true);
+  for (const h of [13, 15, -1, NaN, '', undefined]) assert.equal(hourFits(h, 'h12'), false);
+  assert.equal(hourFits(23, 'h23'), true);
+  assert.equal(hourFits(24, 'h23'), false);
 });

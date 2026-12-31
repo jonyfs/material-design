@@ -1397,14 +1397,27 @@ function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
 }
 
 /* One tab stop for a group of day buttons that are not a grid of their own tab stops (week headers, year days, the mini
- * month): the arrows move inside it. `next` answers the day a key moves to, or undefined for a key it does not use. */
-function useDayStops(keys: string[], preferred: string, next: (from: string, key: string) => string | undefined) {
+ * month): the arrows move inside it. `next` answers the day a key moves to, or undefined for a key it does not use. Such a
+ * key may still change the period (J, K, PageUp and PageDown reach the calendar) and take the focused day off the screen:
+ * the focus then goes to `match` of that day, or else to the same position among the new days. */
+function useDayStops(keys: string[], preferred: string, next: (from: string, key: string) => string | undefined, match?: (from: string) => string) {
   const [focusKey, setFocusKey] = React.useState(preferred);
   React.useEffect(() => { setFocusKey(preferred); }, [preferred]);
   const tabKey = keys.includes(focusKey) ? focusKey : preferred;
   const refs = React.useRef<Record<string, Focusable>>({});
   /* a key may move to a day that is only drawn by the next render */
   const pending = React.useRef<string | null>(null);
+  /* the day that had the focus when a key was left to the calendar; moving the focus elsewhere forgets it */
+  const held = React.useRef<{k: string; at: number} | null>(null);
+  React.useEffect(() => {
+    const was = held.current;
+    if (!was || keys.includes(was.k)) return;
+    held.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const same = match?.(was.k);
+    const to = same && keys.includes(same) ? same : keys[Math.min(was.at, keys.length - 1)];
+    if (to) { setFocusKey(to); pending.current = to; }
+  });
   React.useEffect(() => {
     const node = pending.current ? refs.current[pending.current] : null;
     if (node) { pending.current = null; node.focus?.(); }
@@ -1412,9 +1425,11 @@ function useDayStops(keys: string[], preferred: string, next: (from: string, key
   return (k: string) => ({
     ref: (n: unknown) => { refs.current[k] = n as Focusable; },
     onFocus: () => setFocusKey(k),
+    onBlur: () => { held.current = null; },
     ...web({tabIndex: k === tabKey ? 0 : -1, onKeyDown: (e: KeyEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const to = next(k, e.key);
+      held.current = to === undefined ? {k, at: keys.indexOf(k)} : null;
       if (to === undefined) return;
       /* the calendar's own PageUp/PageDown would move the period as well */
       e.preventDefault(); e.stopPropagation?.();
@@ -1852,8 +1867,10 @@ function YearView(props: Shared & {date: string; ws: number; openMonth: (k: stri
   const allDays = yearDays.flat();
   const dayStop = useDayStops(allDays, date, (from, key) => {
     const to = gridDay(from, key, props.rtl, ws);
-    return to === undefined ? undefined : allDays.includes(to) ? to : from;
-  });
+    if (to === undefined || allDays.includes(to)) return to;
+    /* a week that crosses the year: Home and End stop at its first and last day */
+    return key === 'Home' ? allDays[0] : key === 'End' ? allDays[allDays.length - 1] : from;
+  }, (from) => y + from.slice(4));
   return (
     <ScrollView style={{flex: 1}} contentContainerStyle={[styles.yearGrid, {padding: 8, paddingBottom: 8 + props.inset}]} accessibilityLabel={str(S, 'heat')}>
       {Array.from({length: 12}, (_, m) => {

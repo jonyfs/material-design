@@ -4,7 +4,7 @@ import {webAria} from '../webAria';
 import {View, Text, Pressable, TextInput, StyleSheet, Platform} from '../../rn';
 import {inputFocusReset} from '../core/focusReset.js';
 import {dialTickAt, dialHourAt, dialPressPoint, OUTER_12, OUTER_24, INNER_24} from './dialHit.js';
-import {normalizeTime, convertTime, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
+import {normalizeTime, convertTime, hourFits, nearestMinuteTick, DEFAULT_HOUR, DEFAULT_MINUTE} from './timeValue';
 import type {HourCycle} from './timeValue';
 import type {AccessibilityRole, Role} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
@@ -165,8 +165,9 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
      Not through `set`, so normalizing never fires onChange on its own. */
   const [st, setSt] = React.useState<{hour: number; minute: number; period: string}>(() => normalizeTime({hour, minute, period}, hourCycle));
   /* Seeded once, then it ignored new props; a parent that reset the time saw no change. */
-  /* A change of clock alone keeps a time the user picked, carried to the new clock. With nothing picked, the same props
-     are read again on it. */
+  /* A change of clock alone carries the shown time to the new clock: a time the user picked, or props that are hours of
+     the old clock (a parent that stored what `onChange` reported). Only an hour the old clock could not show, like 15 on
+     `h12`, is read again on the new one. */
   const seen = React.useRef({hour, minute, period, hourCycle});
   React.useEffect(() => {
     const from = seen.current;
@@ -175,7 +176,7 @@ export function TimePicker({hour = DEFAULT_HOUR, minute = DEFAULT_MINUTE, period
     setSt((now) => {
       const given = normalizeTime(from, from.hourCycle);
       const picked = now.hour !== given.hour || now.minute !== given.minute || now.period !== given.period;
-      return onlyClock && picked ? convertTime(now, hourCycle) : normalizeTime({hour, minute, period}, hourCycle);
+      return onlyClock && (picked || hourFits(from.hour, from.hourCycle)) ? convertTime(now, hourCycle) : normalizeTime({hour, minute, period}, hourCycle);
     });
   }, [hour, minute, period, hourCycle]);
   /* Normalized here too: it keeps `period` in step with a 24-hour hour, and reads a typed 00 as 12 on the 12-hour clock. */

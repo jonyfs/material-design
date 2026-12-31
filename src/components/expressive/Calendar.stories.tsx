@@ -2257,3 +2257,51 @@ export const StateLayersOutOfMonthDayDark: Story = {
   globals: {mode: 'dark'},
   play: layersPlay((r) => buttonLabelled(r, (l) => /^(1, .*)?Tuesday, December 1,/.test(l)), true, true),
 };
+
+/** J, K and PageDown move the period from a focused day header: focus goes to the same column of the new week. */
+export const KeyboardDayHeaderPeriod: Story = {
+  args: {sidebar: false},
+  play: async ({canvasElement}) => {
+    await tabTo(() => named(canvasElement, 'Thu 12, Open'));
+    await walk(canvasElement, [['{ArrowRight}', 'Fri 13, Open'], ['j', 'Fri 20, Open'], ['k', 'Fri 13, Open'], ['{PageDown}', 'Fri 20, Open'], ['{PageUp}', 'Fri 13, Open']]);
+  },
+};
+/** J and K on a year day change the year: focus goes to the same date in it. */
+export const KeyboardYearDayPeriod: Story = {
+  args: {defaultView: 'year', sidebar: false},
+  play: async ({canvasElement}) => {
+    await tabTo(() => named(canvasElement, 'Thursday, November 12, 2026'));
+    await walk(canvasElement, [['j', 'Friday, November 12, 2027'], ['k', 'Thursday, November 12, 2026']]);
+  },
+};
+/** Home and End on a week that crosses the year stop at the year's first and last day. */
+export const KeyboardYearDayEdges: Story = {
+  args: {view: 'year', sidebar: false, date: '2026-12-29'},
+  play: async ({canvasElement}) => {
+    await tabTo(() => named(canvasElement, 'Tuesday, December 29, 2026'));
+    await walk(canvasElement, [['{End}', 'Thursday, December 31, 2026']]);
+  },
+};
+export const KeyboardYearDayFirstWeek: Story = {
+  args: {view: 'year', sidebar: false, date: '2026-01-02'},
+  play: async ({canvasElement}) => {
+    await tabTo(() => named(canvasElement, 'Friday, January 2, 2026'));
+    await walk(canvasElement, [['{Home}', 'Thursday, January 1, 2026']]);
+  },
+};
+/** J on a mini month day that moves the mini month elsewhere keeps the focus in it. */
+export const KeyboardMiniMonthPeriod: Story = {
+  args: {defaultView: 'month', sidebar: true, height: 640},
+  decorators: [(Story) => <View style={{width: 1100} as never}><Story /></View>],
+  play: async ({canvasElement}) => {
+    const exact = (name: string) => buttonLabelled(canvasElement, (l) => l === name);
+    await waitFor(() => expect(exact('Thursday, November 12, 2026')).toBeTruthy());
+    await tabTo(() => exact('Thursday, November 12, 2026'));
+    await userEvent.keyboard('j');
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Thursday, December 10, 2026'));
+    /* back a month, December 10 is still drawn among November's grey days, so the focus stays on it */
+    await userEvent.keyboard('k');
+    await waitFor(() => expect(buttonLabelled(canvasElement, (l) => l === 'Sunday, November 1, 2026')).toBeInTheDocument());
+    await expect(exact('Thursday, December 10, 2026')).toHaveFocus();
+  },
+};
