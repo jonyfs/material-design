@@ -1,4 +1,5 @@
 import React from 'react';
+import {inputCaret} from '../core/focusReset.js';
 import {View, Text, TextInput, Pressable, ScrollView, StyleSheet, useModalFocus, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps} from '../../webStyle';
@@ -153,7 +154,7 @@ export function CommandPalette({open, onClose, commands = [], labels, placeholde
           <TextInput ref={inputRef} focusRing={false} cursorColor={colors.primary} returnKeyType="go" value={q} onChangeText={(t) => { setQ(t); setHi(0); setByKey(true); }} onKeyPress={onKey}
             placeholder={L.placeholder} placeholderTextColor={colors.onSurfaceVariant}
             role="combobox" aria-expanded aria-controls={id} aria-activedescendant={list[hi] ? id + '-' + hi : undefined}
-            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}]} />
+            style={[typescale.bodyLarge, styles.input, {color: colors.onSurface}, inputCaret(Platform.OS === 'web', colors.primary)]} />
           <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={[typescale.labelSmall, styles.kbd, {color: colors.onSurfaceVariant, borderColor: colors.outlineVariant}]}>{L.escapeHint}</Text>
         </View>
         <ScrollView ref={scroller} onScroll={(e: {nativeEvent: {contentOffset: {y: number}}}) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} nativeID={id} {...webProps({role: list.length ? 'listbox' : undefined})} style={{maxHeight: 360}} contentContainerStyle={{padding: 8}}>

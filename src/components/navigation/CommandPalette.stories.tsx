@@ -1,4 +1,5 @@
 import React from 'react';
+import {ThemeContext, useTheme} from '../../theme/ThemeContext';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {View} from 'react-native';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
@@ -258,3 +259,32 @@ export const HardwareBackCloses: Story = {
     await expect(pressHardwareBack()).toBe(false);
   },
 };
+
+function CaretTheme({children}: {children: React.ReactNode}) {
+  const base = useTheme();
+  return <ThemeContext.Provider value={{...base, colors: {...base.colors, primary: '#123456'}}}>{children}</ThemeContext.Provider>;
+}
+
+/** The caret is the primary colour on the web too, where react-native-web ignores `cursorColor`. */
+export const PrimaryCaret: Story = {
+  render: (args) => <CaretTheme><CommandPalette {...args} /></CaretTheme>,
+  play: async ({canvas}) => {
+    const input = await canvas.findByRole('combobox');
+    await expect(getComputedStyle(input).caretColor).toBe('rgb(18, 52, 86)');
+  },
+};
+
+/** The state layer of the selected row takes that row's content colour, `onSecondaryContainer`. */
+export const SelectedRowLayerColour: Story = {
+  render: (args) => <SecondaryInk><CommandPalette {...args} /></SecondaryInk>,
+  play: async ({canvas, userEvent: user}) => {
+    const row = (await canvas.findAllByRole('option'))[0]!;
+    await user.hover(row);
+    await waitFor(() => expect([...row.querySelectorAll('div')].map((d) => getComputedStyle(d).backgroundColor)).toContain('rgb(18, 52, 86)'));
+  },
+};
+
+function SecondaryInk({children}: {children: React.ReactNode}) {
+  const base = useTheme();
+  return <ThemeContext.Provider value={{...base, colors: {...base.colors, onSecondaryContainer: '#123456'}}}>{children}</ThemeContext.Provider>;
+}
