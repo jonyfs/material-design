@@ -47,7 +47,7 @@ export function Automations() {
           </List>
         </Card>
       )}
-      <Snackbar inline open={!!s.removedAuto} action={{label: 'Undo', onPress: () => s.removedAuto && set({autos: [...s.autos, s.removedAuto], removedAuto: null})}} onDismiss={() => set({removedAuto: null})}>
+      <Snackbar inline open={!!s.removedAuto} action={{label: 'Undo', onPress: () => s.removedAuto && set({autos: L.restoreAt(s.autos, s.removedAuto, s.removedAt), removedAuto: null})}} onDismiss={() => set({removedAuto: null})}>
         {s.removedAuto ? `${s.removedAuto.name} deleted` : ''}
       </Snackbar>
     </ScreenScroll>
@@ -88,7 +88,7 @@ export function AutomationForm({route}: {route: Route}) {
       {errors.length ? <Banner tone="error">{errors[0]}</Banner> : null}
       <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
         <Button variant="filled" size="m" onPress={save}>Save automation</Button>
-        {existing ? <Button variant="text" size="m" onPress={() => { set({autos: s.autos.filter((a) => a.id !== id), removedAuto: existing}); nav.back(); }}>Delete</Button> : null}
+        {existing ? <Button variant="text" size="m" onPress={() => { set({autos: s.autos.filter((a) => a.id !== id), removedAuto: existing, removedAt: s.autos.findIndex((a) => a.id === id)}); nav.back(); }}>Delete</Button> : null}
       </View>
     </ScreenScroll>
   );

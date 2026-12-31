@@ -204,6 +204,12 @@ export const OwnerReviewsKeyboardScroll: Story = {
   },
 };
 
+/** The same on the desktop layout. */
+export const OwnerReviewsKeyboardScrollDesktop: Story = {
+  args: {...ownerArgs, device: 'desktop'},
+  play: OwnerReviewsKeyboardScroll.play!,
+};
+
 /** Keyboard only: Tab to Visit details, Enter opens it, Escape comes back and focus returns to the opener. */
 export const KeyboardOnly: Story = {
   args: {device: 'desktop'},
@@ -367,9 +373,6 @@ export const FrontDeskFocusRingsInShell: Story = {
     await expect(s.total).toBeGreaterThanOrEqual(8);
     await expect(s.outer).toBeGreaterThanOrEqual(8);
     await expect(s.share).toBeGreaterThanOrEqual(0.82);
-    await expect(s.total).toBeGreaterThanOrEqual(8);
-    await expect(s.outer).toBeGreaterThanOrEqual(8);
-    await expect(s.share).toBeGreaterThanOrEqual(0.82);
   },
 };
 
@@ -405,7 +408,7 @@ export const FrontDeskWalkIn: Story = {
   },
 };
 
-/** Take a payment on Checkout, then undo: the button comes back. Nothing is written to the dataset. */
+/** Record a sample payment on Checkout, then undo: the button comes back. Nothing is written to the dataset. */
 export const FrontDeskTakePaymentUndo: Story = {
   args: frontArgs,
   play: async ({canvasElement}) => {

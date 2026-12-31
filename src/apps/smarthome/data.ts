@@ -18,6 +18,8 @@ export interface S {
   arming: boolean;
   kind: string;
   removedAuto: Auto | null;
+  /** Where `removedAuto` was, so Undo puts it back there. */
+  removedAt: number;
   windowOpen: boolean;
   events: {id: string; title: string; time: string; status: 'done' | 'current' | 'error'}[];
 }
@@ -32,7 +34,7 @@ export const initialState: S = {
     {id: 'au3', name: 'Lights out', time: 23 * 60, days: [0, 1, 2, 3, 4, 5, 6], devices: ['lamp', 'ceiling', 'strip'], enabled: false, scene: 'night'},
   ],
   autoSeq: 3, eventSeq: 4,
-  arm: 'home', arming: false, kind: 'All', removedAuto: null, windowOpen: true,
+  arm: 'home', arming: false, kind: 'All', removedAuto: null, removedAt: 0, windowOpen: true,
   events: [
     {id: 'e1', title: 'Front door locked', time: 'Today, 08:12', status: 'done'},
     {id: 'e2', title: 'Motion in hallway', time: 'Today, 07:48', status: 'current'},

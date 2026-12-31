@@ -22,7 +22,7 @@ export function Shipments() {
   const {colors, typescale} = useTheme();
   const nav = useAppNav();
   const [s, set] = useAppState<S>();
-  const list = L.filterShipments(L.SHIPMENTS.filter((x) => !s.archived.includes(x.id)).map((x) => ({...x, status: effStatus(x, s.delivered)})), {status: s.status, query: s.query});
+  const list = L.filterShipments(L.SHIPMENTS.map((x) => ({...x, status: effStatus(x, s.delivered)})), {status: s.status, query: s.query});
   const pg = L.paginate(list, s.page, PAGE_SIZE) as {rows: Shipment[]; pageCount: number; page: number};
   return (
     <ScreenScroll maxWidth={800}>

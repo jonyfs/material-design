@@ -25,3 +25,11 @@ test('OfferSheet accept claims the live offer before it checks or books anything
     assert.ok(at < 0 || at > claim, `${write} runs before the claim in accept`);
   }
 });
+
+test('OfferSheet accept books from the live store, not from the render snapshot', () => {
+  const src = fs.readFileSync(VISITS, 'utf8');
+  const start = src.indexOf('const accept = () => {');
+  const body = src.slice(start, src.indexOf('\n  };', start)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  /* `o` is the offer being accepted; every other read of state must come from `store.getState()`. */
+  assert.doesNotMatch(body, /\bst\./, 'accept still reads the render snapshot `st`');
+});

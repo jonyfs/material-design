@@ -80,18 +80,21 @@ function OfferSheet({onClose, onNext}: {onClose: () => void; onNext: () => void}
   const accept = () => {
     // Refuse a second accept from a stale handler: the live store must still hold this offer (the first accept clears it).
     if (!ui.claimOffer(() => store.getState().offer, o)) return;
+    // Everything below reads the live store: state may have moved since this sheet rendered.
+    const cur = store.getState();
+    const entry = cur.waitlist.find((w) => w.id === o.entryId);
     // The time stays open to everyone while the client decides: check it again before anything is booked.
-    const holds = holdsOf(st.mine, st.cancelled, st.rivals);
+    const holds = holdsOf(cur.mine, cur.cancelled, cur.rivals);
     const free = ui.slotsFor(s.ds, {membershipIds: [o.membershipId], durationMin: duration, dayKey: model.localDayKey(s.tz, o.startMs), nowMs: s.nowMs, holds}).find((x) => x.startMs === o.startMs);
     const check = free ? ui.confirmCheck(s.ds, {membershipId: o.membershipId, chairId: free.chairId, basinId: free.basinId, startMs: o.startMs, endMs: o.endMs}, {holds}) : null;
     if (!free || !check || !check.ok) { set({offer: {...o, taken: true}}); return; }
     const services = s.ds.services.filter((x) => entry?.serviceIds.includes(x.id));
     const quote = ui.quote(s.ds, {serviceIds: services.map((x) => x.id), membershipId: o.membershipId, customerId: s.client.customer.id, startMs: o.startMs, nowMs: s.nowMs});
-    const booking: SessionBooking = {id: `s${st.seq + 1}`, membershipId: o.membershipId, chairId: free.chairId, startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
-    const book = store.getState().book;
+    const booking: SessionBooking = {id: `s${cur.seq + 1}`, membershipId: o.membershipId, chairId: free.chairId, startMs: o.startMs, endMs: o.endMs, status: 'confirmed', totalCents: quote.totalCents, depositCents: quote.depositCents, policyVersion: quote.policyVersion, customerId: s.client.customer.id, items: quote.items, pending: false, discountReason: null};
+    const book = cur.book;
     const reset = bookModel.isFulfilledBy(book, o.entryId) ? {...initialBook, serviceIds: book.serviceIds} : null;
-    const index = st.waitlist.findIndex((w) => w.id === o.entryId);
-    set({...(reset ? {book: reset} : null), mine: [...st.mine, booking], waitlist: st.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: st.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: entry && {kind: 'offer', id: booking.id, entry, index, book: reset ? {before: book, after: reset} : undefined}}});
+    const index = cur.waitlist.findIndex((w) => w.id === o.entryId);
+    set({...(reset ? {book: reset} : null), mine: [...cur.mine, booking], waitlist: cur.waitlist.filter((w) => w.id !== o.entryId), offer: null, seq: cur.seq + 1, tab: 'upcoming', toast: {screen: 'visits', msg: `Booked ${weekdayOf(o.startMs, s.tz)} at ${timeOf(o.startMs, s.tz)} with ${barber}.`, undo: entry && {kind: 'offer', id: booking.id, entry, index, book: reset ? {before: book, after: reset} : undefined}}});
     onClose();
   };
   return (

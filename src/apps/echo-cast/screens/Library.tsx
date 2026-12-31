@@ -41,7 +41,7 @@ export function Library() {
       ) : null}
       {s.libTab === 'queue' ? (
         queue.length ? queue.map((e) => (
-          <SwipeableRow key={e.id} actions={[
+          <SwipeableRow key={e.id} showMore moreLabel={`More actions for ${e.title}`} actions={[
             {key: 'play', label: `Play ${e.title}`, icon: 'play_arrow', onPress: () => act.play(set, e.id, e.title)},
             {key: 'remove', label: `Remove ${e.title}`, icon: 'delete', destructive: true, onPress: () => act.queue(set, e.id, e.title)},
           ]}>

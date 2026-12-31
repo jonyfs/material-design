@@ -48,7 +48,7 @@ export function Downloads() {
         const e = episodeById(id);
         const d = s.dl[id];
         return (
-          <SwipeableRow key={id} actions={[{key: 'remove', label: `Remove ${e.title}`, icon: 'delete', destructive: true, onPress: () => act.download(set, id, e.title)}]}>
+          <SwipeableRow key={id} showMore moreLabel={`More actions for ${e.title}`} actions={[{key: 'remove', label: `Remove ${e.title}`, icon: 'delete', destructive: true, onPress: () => act.download(set, id, e.title)}]}>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: colors.surface, minHeight: 72}}>
               <CircularProgress value={d.progress / 100} size={40} accessibilityLabel={`${e.title}, ${d.status === 'done' ? 'downloaded' : `${d.progress} percent`}`} />
               <View style={{flex: 1}}>

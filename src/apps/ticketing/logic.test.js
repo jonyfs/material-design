@@ -54,3 +54,8 @@ test('splitTotal shares the total in proportion to ticket prices and sums exactl
 test('splitTotal of nothing is empty', () => {
   assert.deepEqual(splitTotal([], 50), []);
 });
+test('splitTotal never gives a negative share', () => {
+  const s = splitTotal([1, 1, 1, 1, 1, 1], 0.03);
+  assert.ok(s.every((x) => x >= 0), String(s));
+  assert.equal(Math.round(s.reduce((a, b) => a + b, 0) * 100) / 100, 0.03);
+});

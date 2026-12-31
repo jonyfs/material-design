@@ -1,5 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
+import {expect, waitFor, within} from 'storybook/test';
 import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_shared';
 import {EchoCastApp} from './App';
 
@@ -18,3 +19,38 @@ export const Default: Story = {};
 export const Phone: Story = {args: {device: 'phone'}};
 export const Tablet: Story = {args: {device: 'tablet'}};
 export const Desktop: Story = {args: {device: 'desktop'}};
+
+/** A download can be removed without a swipe: the row's "More" button reveals the action to the keyboard. */
+export const RemoveDownloadByKeyboard: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    const bar = await canvas.findByRole('navigation', {name: 'Echo Cast'});
+    await userEvent.click(within(bar).getByRole('button', {name: /Downloads/}));
+    const more = await canvas.findByRole('button', {name: /^More actions for /});
+    const title = more.getAttribute('aria-label')!.replace('More actions for ', '');
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    canvas.getByRole('button', {name: `Remove ${title}`}).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(await canvas.findByText('No downloads yet')).toBeInTheDocument();
+  },
+};
+
+/** The queue rows reveal Play and Remove the same way. */
+export const QueueActionsByKeyboard: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    const bar = await canvas.findByRole('navigation', {name: 'Echo Cast'});
+    await userEvent.click(within(bar).getByRole('button', {name: /Library/}));
+    await userEvent.click(await canvas.findByRole('tab', {name: /Queue/}));
+    const more = (await canvas.findAllByRole('button', {name: /^More actions for /}))[0]!;
+    const title = more.getAttribute('aria-label')!.replace('More actions for ', '');
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    canvas.getByRole('button', {name: `Remove ${title}`}).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.queryByRole('button', {name: `More actions for ${title}`})).toBeNull());
+  },
+};

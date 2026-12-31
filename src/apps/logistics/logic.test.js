@@ -86,3 +86,9 @@ test('planRoute: same hub is an error, closed destination is an error, otherwise
   assert.match(L.planRoute('h1', 'h6', ['h6']).error, /closed/);
   assert.ok(L.planRoute('h1', 'h6', []).route.km > 0);
 });
+
+test('heldShipment names the undelivered shipment a van already holds', () => {
+  assert.equal(L.heldShipment({'V-1': 'a'}, 'V-1', []), 'a');
+  assert.equal(L.heldShipment({'V-1': 'a'}, 'V-1', ['a']), undefined, 'a delivered shipment frees the van');
+  assert.equal(L.heldShipment({'V-1': 'a'}, 'V-2', []), undefined);
+});

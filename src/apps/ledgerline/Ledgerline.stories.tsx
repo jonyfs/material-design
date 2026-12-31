@@ -240,3 +240,36 @@ const menuPushReturnsFocus = (device: Device, back: string): Story => ({
 export const MenuPushReturnsFocusPhone = menuPushReturnsFocus('phone', 'Back');
 /** Expanded: the detail opens in the pane, beside the section. */
 export const MenuPushReturnsFocusPane = menuPushReturnsFocus('desktop', 'Close detail');
+
+/** A partly typed statement date is no date: the text asks for one instead of keeping the old day. */
+export const PartialStatementDate: Story = {
+  ...BrandColourSwatches,
+  tags: ['!autodocs'],
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click((await c.findAllByText('Admin'))[0]!);
+    const toggle = await c.findAllByRole('button', {name: 'Switch to keyboard entry'}, {timeout: 5000});
+    await userEvent.click(toggle[0]!);
+    await userEvent.type(c.getByRole('textbox', {name: 'Date'}), '{Backspace}{Backspace}');
+    await expect(await c.findByText('Pick a statement date.')).toBeInTheDocument();
+    await expect(c.queryByText(/^Statements are cut on/)).toBeNull();
+  },
+};
+
+/** The same for the expected delivery date of a purchase order. */
+export const PartialDeliveryDate: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'desktop'},
+  render: ShelfLabelSwatches.render,
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await userEvent.click((await c.findAllByText('Operations'))[0]!);
+    await userEvent.click((await c.findAllByText('Purchasing'))[0]!);
+    await userEvent.click(await c.findByRole('button', {name: 'Send order'}, {timeout: 5000}));
+    await userEvent.click((await c.findAllByText(/^PO-?\d+ /, {}, {timeout: 5000}))[0]!);
+    await userEvent.click(await c.findByRole('button', {name: 'Switch to keyboard entry'}));
+    await userEvent.type(c.getByRole('textbox', {name: 'Date'}), '{Backspace}{Backspace}');
+    await expect(await c.findByText('Pick a delivery date.')).toBeInTheDocument();
+    await expect(c.queryByText(/^Expected on/)).toBeNull();
+  },
+};

@@ -45,7 +45,7 @@ function splitTotal(prices, total) {
   const sum = prices.reduce((a, b) => a + b, 0);
   let given = 0;
   return prices.map((p, i) => {
-    const share = i === prices.length - 1 ? Math.round((total - given) * 100) / 100 : Math.round((sum ? total * p / sum : 0) * 100) / 100;
+    const share = i === prices.length - 1 ? Math.round((total - given) * 100) / 100 : Math.floor((sum ? total * p / sum : 0) * 100 + 1e-6) / 100;
     given = Math.round((given + share) * 100) / 100;
     return share;
   });

@@ -6,14 +6,6 @@ function formatCents(c) {
   return `${c < 0 ? '-' : ''}$${dollars}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-/** Cents from text like "12.5" or "$1,200"; NaN unless it is a positive amount below 1,000,000 dollars with at most two decimals. */
-function parseCents(text) {
-  const t = String(text ?? '').replace(/[$,\s]/g, '');
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return NaN;
-  const c = Math.round(Number(t) * 100);
-  return c > 0 ? c : NaN;
-}
-
 /** Set an item's quantity: 0 or less removes it, more than 99 is capped, NaN changes nothing. */
 function setQty(lines, itemId, qty) {
   if (!Number.isFinite(qty)) return lines;
@@ -86,4 +78,4 @@ function reopenVoid(orders, id) {
 /** One toast slot per screen: the newest action replaces the older toast, and with it its Undo. */
 function replaceToast(_old, next) { return next; }
 
-module.exports = {restoreLine, reopenVoid, replaceToast, formatCents, parseCents, setQty, subtotal, discountCents, taxCents, tipCents, totals, splitBill, tableState, weeklyHours, cutAtHour};
+module.exports = {restoreLine, reopenVoid, replaceToast, formatCents, setQty, subtotal, discountCents, taxCents, tipCents, totals, splitBill, tableState, weeklyHours, cutAtHour};
