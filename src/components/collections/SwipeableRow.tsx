@@ -50,12 +50,16 @@ const W = 72;
  */
 let heldKey: AbortController | undefined;
 const pressesOnRepeat = (key: string) => key === 'Enter' || key === ' ';
-function guardHeldKey({key, repeat}: KeyboardEvent) {
-  if (repeat || !pressesOnRepeat(key)) return;
+const swallow = (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); };
+function guardHeldKey(event: KeyboardEvent) {
+  const {key, repeat} = event;
+  if (!pressesOnRepeat(key)) return;
+  /* Already held when focus arrived on the row: it was pressed elsewhere, so it presses nothing here. */
+  if (repeat) return swallow(event);
   heldKey?.abort();
   const held = (heldKey = new AbortController());
   document.addEventListener('keydown', (e) => {
-    if (e.repeat && pressesOnRepeat(e.key)) { e.preventDefault(); e.stopPropagation(); }
+    if (e.repeat && pressesOnRepeat(e.key)) swallow(e);
   }, {capture: true, signal: held.signal});
   document.addEventListener('keyup', (e) => { if (e.key === key) held.abort(); }, {capture: true, signal: held.signal});
   window.addEventListener('blur', () => held.abort(), {signal: held.signal});

@@ -344,10 +344,25 @@ export const OtherKeyUpKeepsHeldEnterGuarded: Story = heldKeyRow(async ({canvas}
   await waitFor(() => expect(canvas.getByRole('button', {name: 'Delete'})).toHaveFocus());
   await user.keyboard('{Shift}');
   /* user-event marks no repeat across two calls, so the held key's repeat is sent by hand: false means swallowed. */
-  const repeats = () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', repeat: true, bubbles: true, cancelable: true}));
+  const outside = canvas.getByRole('textbox', {name: 'Notes'});
+  const repeats = () => outside.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', repeat: true, bubbles: true, cancelable: true}));
   await expect(repeats()).toBe(false);
   await user.keyboard('{/Enter}');
   await expect(repeats()).toBe(true);
+  await expect(canvas.getByText('Deleted 0')).toBeInTheDocument();
+});
+
+/** Enter already held when focus arrives on the row: its repeats neither open the row nor run an action. */
+export const EnterHeldBeforeFocusRunsNothing: Story = heldKeyRow(async ({canvas}) => {
+  const user = userEvent.setup();
+  const notes = canvas.getByRole('textbox', {name: 'Notes'});
+  const more = canvas.getByRole('button', {name: 'More actions'});
+  const moveOn = (e: Event) => { e.preventDefault(); more.focus(); };
+  notes.addEventListener('keydown', moveOn, {once: true});
+  notes.focus();
+  await user.keyboard('{Enter>8/}');
+  await expect(more).toHaveFocus();
+  await expect(canvas.getByRole('button', {name: 'Delete', hidden: true})).toHaveAttribute('tabindex', '-1');
   await expect(canvas.getByText('Deleted 0')).toBeInTheDocument();
 });
 
