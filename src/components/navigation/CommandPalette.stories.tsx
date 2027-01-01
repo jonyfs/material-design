@@ -187,6 +187,23 @@ export const ResultCountDebounced: Story = {
   },
 };
 
+/** Web: clearing the query empties the region at once, and the old count does not come back with the next query. */
+export const ResultCountForgottenWhenCleared: Story = {
+  play: async ({canvasElement}) => {
+    const panel = await within(canvasElement).findByRole('dialog');
+    const region = panel.querySelector<HTMLElement>('[aria-live="polite"]')!;
+    const input = within(panel).getByRole('combobox');
+    await userEvent.type(input, 'go to');
+    await waitFor(() => expect(region.textContent).toBe('2 commands'), {timeout: 1500});
+    await userEvent.clear(input);
+    await expect(region.textContent).toBe('');
+    await userEvent.type(input, 'o');
+    /* Not `toBe('')`: on a slow machine the new count may already be there. */
+    await expect(region.textContent).not.toBe('2 commands');
+    await waitFor(() => expect(region.textContent).toBe('4 commands'), {timeout: 1500});
+  },
+};
+
 /** Web: the visible "Esc" hint is hidden from assistive tech: it is a picture of a key, and the dialog already
  *  closes on Escape. Read out, it lands between the field and the results as a stray word. */
 export const EscapeHintHidden: Story = {

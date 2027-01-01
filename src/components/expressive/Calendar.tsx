@@ -1402,6 +1402,7 @@ function EventBlock({o, sh, box, past, short, twoLines, onKey, register, tab}: {
  * the focus then goes to `match` of that day, or else to the same position among the new days. */
 function useDayStops(keys: string[], preferred: string, next: (from: string, key: string) => string | undefined, match?: (from: string) => string) {
   const [focusKey, setFocusKey] = React.useState(preferred);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- arrow keys also move this state, so it is not derived; the focus effects below run after this one and expect that order
   React.useEffect(() => { setFocusKey(preferred); }, [preferred]);
   const tabKey = keys.includes(focusKey) ? focusKey : preferred;
   const refs = React.useRef<Record<string, Focusable>>({});
@@ -1697,6 +1698,7 @@ function MonthView(props: Shared & {keys: string[]; date: string; ws: number; sh
   const maxLanes = Math.max(0, Math.floor((cellH - headH - chipH) / (chipH + 2)));
   /* one roving stop across the 42 days: arrows day/week, Home/End week edges, PageUp/PageDown month */
   const [focusKey, setFocusKey] = React.useState(selectedDate || date);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the roving stop follows a newly picked day and otherwise keeps where the arrows left it, so it is not derived
   React.useEffect(() => { if (selectedDate) setFocusKey(selectedDate); }, [selectedDate]);
   const tabKey = keys.includes(focusKey) ? focusKey : date;
   const refs = React.useRef<Record<string, Focusable>>({});
@@ -1931,6 +1933,7 @@ function ListView(props: Shared & {date: string; query: string; focusDay: {reado
   const [a, b] = CC.visibleRange(rows, scrollY, vh);
   const scroller = React.useRef<{scrollTo?: (o: {y: number; animated?: boolean}) => void} | null>(null);
   const startRow = rows.find((r) => r.type === 'header' && r.dayKey >= date);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- records the position given to `scrollTo` on the line itself, which needs the committed scroll view
   React.useEffect(() => { const y = startRow ? startRow.top : 0; setScrollY(y); scroller.current?.scrollTo?.({y, animated: false}); }, [date, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Opened by a day or a "+N": the day's first row takes the focus, once the list has scrolled far enough to draw it. */
   const wanted = props.focusDay.current;
@@ -2087,6 +2090,7 @@ function Sidebar(props: Shared & {date: string; setDate: (k: string) => void; ws
   const {S, fmt, today, date, setDate, ws, calendars, hidden, setHidden, viewKeys, colorsFor} = props;
   const {colors, typescale, shape} = useTheme();
   const [mini, setMini] = React.useState(date.slice(0, 7) + '-01');
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the mini month is also paged on its own; moving this into render would change the commit in which the day focus restore sees new days
   React.useEffect(() => { setMini(date.slice(0, 7) + '-01'); }, [date.slice(0, 7)]); // eslint-disable-line react-hooks/exhaustive-deps
   const days = CC.viewDays('month', mini, {weekStart: ws});
   const cell = 32;

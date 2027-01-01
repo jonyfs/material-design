@@ -173,6 +173,7 @@ export function DatePicker({value, rangeEnd, today: todayProp, range = false, mo
     if (!mounted.current) return;
     if (valueKey === sel.start && endKey === sel.end) {
       /* The parent moved to the day already selected: a refused entry still gives way to it. */
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- follows a changed `value` after mount; it compares with the selection to skip the echo of this picker's own `onChange`, and must run before the month and year effect below so that those props win
       if (refused) { setTyped(null); setRefused(null); }
       return;
     }

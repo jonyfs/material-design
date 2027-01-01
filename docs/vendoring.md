@@ -76,14 +76,12 @@ If your app turns these flags on and a file you copied fails, report it.
 
 This repository runs no ESLint and CI does not check any lint rule. Two React Compiler rules of
 `eslint-plugin-react-hooks` (checked by hand with 7.1.1), `react-hooks/set-state-in-effect` and
-`react-hooks/static-components`, have this state in the copied files:
+`react-hooks/static-components`, have this state in the copied files: all of them pass both. Some do so with an
+inline exemption that gives its reason, for an effect that sets state on purpose:
 
-- `StateLayer.jsx`, `forms/SelectionMark.tsx`, `useMotionValue.ts` and `buttons/useFabTravel.ts` pass both.
-  `useFabTravel.ts` does so with one inline exemption, with its reason: it measures a second layout before paint.
-- These still fail `set-state-in-effect`: `a11y.ts`, `components/useOverlayMotion.ts`, `collections/SnackbarHost`,
-  `expressive/Calendar`, `expressive/DatePicker`, `expressive/LinearWavyProgress`, `expressive/TimePicker`,
-  `forms/Autocomplete`, `forms/MaskedField`, `futurist/DataReadout`, `navigation/AppBarRow` and
-  `navigation/CommandPalette`. Exempt the ones you copy.
+- `buttons/useFabTravel.ts`, `useOverlayMotion.ts`, `collections/SnackbarHost`
+- `expressive/Calendar`, `expressive/DatePicker`
+- `forms/Autocomplete`, `forms/MaskedField`, `futurist/DataReadout`, `navigation/CommandPalette`
 
 The copied files carry `eslint-disable` comments for `react-hooks` rules, so register the plugin where you lint
 them, in a release that defines `react-hooks/set-state-in-effect` (7.1.1 is the one checked here): ESLint reports a

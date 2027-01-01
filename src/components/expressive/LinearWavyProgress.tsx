@@ -31,11 +31,10 @@ function sinePath(width: number, height: number, amplitude: number, wavelength: 
 function usePhase(wavelength: number, speed = 0.045) {
   const [phase, setPhase] = React.useState(0);
   const reduced = useReducedMotion();
+  /* Reset while rendering, so the wave also restarts from 0 when motion comes back. */
+  if (reduced && phase !== 0) setPhase(0);
   React.useEffect(() => {
-    if (reduced) {
-      setPhase(0);
-      return undefined;
-    }
+    if (reduced) return undefined;
     let raf = 0;
     let last = Date.now();
     const tick = () => {

@@ -28,6 +28,7 @@ export function useOverlayMotion(open: boolean, kind: 'surface' | 'hint' = 'surf
   React.useEffect(() => {
     const target = open ? 1 : 0;
     let current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- presence belongs to the animation this effect starts and ends; `mounted || open` already covers the first render
     if (open) setMounted(true);
     Animated.timing(progress, {toValue: target, duration: open ? enter : exit, easing: open ? ENTER : EXIT, useNativeDriver: native}).start(({finished}: {finished: boolean}) => {
       /* The next run of this effect takes over from here. */

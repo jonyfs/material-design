@@ -71,6 +71,7 @@ export function MaskedField({
   /* Controlled: a parent that clears or prefills the form after mount (value="" after submit) must be shown.
      Typing reports the raw digits up and the parent hands the same raw back, so that round trip is a no-op. */
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- typing also writes `text`, so it is not derived; a changed `value` is followed after the commit, keyed on `value` alone
     if (CF.rawFor(format, CF.format(format, value)) !== CF.rawFor(format, text)) setText(CF.format(format, value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);

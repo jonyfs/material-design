@@ -46,7 +46,8 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
   const [open, setOpen] = React.useState(false);
   const {shown, overflow: overflowing} = layoutFor(width, actions.length, 48);
   const hidden = actions.slice(shown);
-  React.useEffect(() => { if (!overflowing) setOpen(false); }, [overflowing]);
+  /* Every action fits again: forget the menu, so it does not come back when the row shrinks. */
+  if (!overflowing && open) setOpen(false);
 
   return (
     <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={[styles.row, style]}>
