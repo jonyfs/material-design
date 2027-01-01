@@ -68,6 +68,17 @@ export const Narrow: Story = {
   render: (args) => <View style={{width: 240}}><StackedAreaChart {...args} /></View>,
 };
 
+/** A `null` in the mid line is a gap: the line breaks there instead of dropping to zero. */
+export const RangeAreaNullMidSample: Story = {
+  tags: ['!autodocs'],
+  render: () => <RangeAreaChart band={{low: [1000, 1002, 1001, 1004, 1003], high: [1008, 1010, 1009, 1012, 1011], mid: [1004, 1006, null as unknown as number, 1008, 1007]}} labels={['a', 'b', 'c', 'd', 'e']} title="Gap in the mid line" />,
+  play: async ({canvasElement}) => {
+    const mid = () => canvasElement.querySelector('path[stroke-width="2"][fill="none"]')?.getAttribute('d') ?? '';
+    await waitFor(async () => { await expect(mid()).not.toBe(''); });
+    await expect(mid().replace(/[^MLC]/g, '')).toBe('MLML');
+  },
+};
+
 /** Path start commands per drawn line: a gap is a second `M`, a line that vanished has none. */
 const moves = (el: HTMLElement) => [...el.querySelectorAll('path[fill="none"]')].map(p => (p.getAttribute('d')?.match(/M/g) || []).length);
 

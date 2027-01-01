@@ -304,7 +304,7 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
               + ' L' + [...low].map((v, i) => [sx(i), sy(v)]).reverse().map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' L') + ' Z'} />
           <Path d={U.smoothPath(high.map((v, i) => [sx(i), sy(v)]))} fill="none" stroke={c} strokeWidth={1.5} strokeOpacity={0.7} />
           <Path d={U.smoothPath(low.map((v, i) => [sx(i), sy(v)]))} fill="none" stroke={c} strokeWidth={1.5} strokeOpacity={0.7} />
-          {band?.mid ? <Path d={U.smoothPath(band.mid.map((v, i) => [sx(i), sy(v)]))} fill="none" stroke={c} strokeWidth={2} /> : null}
+          {band?.mid ? <Path d={U.smoothPath(band.mid.map((v, i) => (U.isNum(v) ? [sx(i), sy(v)] : null)))} fill="none" stroke={c} strokeWidth={2} /> : null}
         </Svg>
       ) : null}
       {w > 0 && low.length ? <YAxisLabels ticks={yTicks} toY={sy} gutter={padL} unit={unit} /> : null}
