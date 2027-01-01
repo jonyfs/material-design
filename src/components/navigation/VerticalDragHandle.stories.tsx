@@ -4,7 +4,7 @@ import {View, Text} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {VerticalDragHandle} from './VerticalDragHandle';
 import {rtl} from './storyFrames';
-import {expect, within} from 'storybook/test';
+import {expect, waitFor, within} from 'storybook/test';
 import {expectDisabledTones} from '../../testing/expectDisabledTones';
 import {toneOf, withToneProbes} from '../../testing/ToneProbes';
 
@@ -56,3 +56,21 @@ export const Disabled: Story = {
   },
 };
 export const Rtl: Story = {decorators: [rtl], render: (args) => <Panes {...args} />};
+
+/** A `dir="rtl"` frame with the React Native flag off: the keys and the drag follow what is on screen. */
+export const RtlDomDirection: Story = {
+  decorators: [rtl],
+  render: (args) => <Panes {...args} />,
+  play: async ({canvas, userEvent}) => {
+    const handle = await canvas.findByRole('separator');
+    handle.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '176'));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '160'));
+    const {left, top} = handle.getBoundingClientRect();
+    const at = (x: number) => ({target: handle, coords: {clientX: x, clientY: top + 10, pageX: x, pageY: top + 10}});
+    await userEvent.pointer([{keys: '[MouseLeft>]', ...at(left + 24)}, at(left + 4), at(left - 16), {keys: '[/MouseLeft]'}]);
+    await waitFor(() => expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(160));
+  },
+};

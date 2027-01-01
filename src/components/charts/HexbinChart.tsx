@@ -42,7 +42,7 @@ export function HexbinChart({points = [], height = 200, radius = 11, accent = 'p
   const [w, setW] = React.useState(0);
   /* A point with a missing coordinate cannot be placed, so it is not counted. */
   const placed = points.filter(p => U.isNum(p.x) && U.isNum(p.y));
-  if (!placed.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!placed.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const pad = 6;
   const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
   /* Position is not a proportion, so the domain fits the data: zero forced in put 1000..1010 in one corner cell. */
@@ -79,6 +79,8 @@ export interface ContourChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -90,7 +92,7 @@ export interface ContourChartProps {
  * while staying honest about their resolution. Levels are equal fractions of the peak, so the spacing
  * between bands is itself information about how steeply density falls.
  */
-export function ContourChart({points = [], height = 200, levels = 5, grid = 26, accent = 'primary', title, accessibilityLabel, style}: ContourChartProps) {
+export function ContourChart({points = [], height = 200, levels = 5, grid = 26, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: ContourChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
   const pad = 6;
@@ -120,6 +122,8 @@ export function ContourChart({points = [], height = 200, levels = 5, grid = 26, 
     }
   }
   const c = colors[accent] || colors.primary;
+
+  if (!points.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -153,6 +157,8 @@ export interface QuadrantChartProps {
   midY?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -164,20 +170,24 @@ export interface QuadrantChartProps {
  * range rather than zero, because these axes are almost always relative scores — and the naming is the
  * editorial act, so `quadrantLabels` is where the interpretation lives, in the caller's words.
  */
-export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadrantLabels, midX, midY, title, accessibilityLabel, style}: QuadrantChartProps) {
+export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadrantLabels, midX, midY, title, emptyText = 'No data to show', accessibilityLabel, style}: QuadrantChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   /* The axis names sit in the gutters, so these grow with the line of a larger `labelSmall`. */
   const line = useLabelLine();
-  const pad = xLabel || yLabel ? Math.max(22, line + 6) : 22;
-  const iw = Math.max(0, w - pad * 2), ih = Math.max(0, height - pad * 2);
+  /* Only the gutter that holds a name grows: all four growing took the whole plot of a small chart. */
+  const gutter = 22, named = Math.max(gutter, line + 6);
+  const padL = yLabel ? named : gutter, padB = xLabel ? named : gutter, padR = gutter, padT = gutter;
+  const iw = Math.max(0, w - padL - padR), ih = Math.max(0, height - padT - padB);
   /* The scores' own range, padded: zero means nothing on a relative score, and forcing it in bunched 1000..1010
      into a sliver at the edge. The default dividers are the middle of that range (the padding is symmetric). */
   const [x0, x1] = U.paddedDomain(points.map(p => p.x));
   const [y0, y1] = U.paddedDomain(points.map(p => p.y));
   const mx = midX ?? (x0 + x1) / 2, my = midY ?? (y0 + y1) / 2;
-  const sx = U.scale(x0, x1, pad, pad + iw), sy = U.scale(y0, y1, pad + ih, pad);
+  const sx = U.scale(x0, x1, padL, padL + iw), sy = U.scale(y0, y1, padT + ih, padT);
   const quad = (p: QuadrantPoint) => (p.y >= my ? (p.x >= mx ? 0 : 1) : (p.x >= mx ? 3 : 2));
+
+  if (!points.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -186,31 +196,31 @@ export function QuadrantChart({points = [], height = 220, xLabel, yLabel, quadra
         `${p.label || 'item'}: ${quadrantLabels ? quadrantLabels[quad(p)] : `x ${p.x}, y ${p.y}`}`).join('. ') + '.'}>
       {w > 0 ? (
         <Svg width={w} height={height}>
-          <Rect x={pad} y={pad} width={iw} height={ih} rx={shape.small} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
-          <SvgLine x1={sx(mx)} y1={pad} x2={sx(mx)} y2={pad + ih} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
-          <SvgLine x1={pad} y1={sy(my)} x2={pad + iw} y2={sy(my)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
+          <Rect x={padL} y={padT} width={iw} height={ih} rx={shape.small} fill={colors.surfaceContainerHighest} fillOpacity={0.45} />
+          <SvgLine x1={sx(mx)} y1={padT} x2={sx(mx)} y2={padT + ih} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
+          <SvgLine x1={padL} y1={sy(my)} x2={padL + iw} y2={sy(my)} stroke={colors.outline} strokeWidth={1} strokeDasharray="4,4" />
           {points.map((p, i) => (
             <Circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={5} fill={U.seriesColor(colors, quad(p))} />
           ))}
         </Svg>
       ) : null}
       {quadrantLabels ? ([
-        {i: 1, s: {left: pad + 4, top: pad + 2, textAlign: 'left'}},
-        {i: 0, s: {right: pad + 4, top: pad + 2, textAlign: 'right'}},
-        {i: 2, s: {left: pad + 4, bottom: pad + 2, textAlign: 'left'}},
-        {i: 3, s: {right: pad + 4, bottom: pad + 2, textAlign: 'right'}},
+        {i: 1, s: {left: padL + 4, top: padT + 2, textAlign: 'left'}},
+        {i: 0, s: {right: padR + 4, top: padT + 2, textAlign: 'right'}},
+        {i: 2, s: {left: padL + 4, bottom: padB + 2, textAlign: 'left'}},
+        {i: 3, s: {right: padR + 4, bottom: padB + 2, textAlign: 'right'}},
       ] as {i: number; s: TextStyle}[]).map(({i, s}) => (
         <Text key={i} numberOfLines={1} pointerEvents="none"
           style={[typescale.labelSmall, {position: 'absolute', color: colors.onSurfaceVariant, ...s}]}>{quadrantLabels[i]}</Text>
       )) : null}
       {/* The axis names sit in the gutters: x centred under the plot, y turned to run up its left side. */}
       {xLabel ? (
-        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', left: pad, right: pad,
+        <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', left: padL, right: padR, height: line, lineHeight: line,
           bottom: 3, textAlign: 'center', color: colors.onSurfaceVariant}]}>{xLabel}</Text>
       ) : null}
       {yLabel && ih > 0 ? (
         <Text numberOfLines={1} pointerEvents="none" style={[typescale.labelSmall, {position: 'absolute', width: ih, height: line, lineHeight: line,
-          left: pad / 2 - ih / 2, top: pad + ih / 2 - line / 2, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
+          left: padL / 2 - ih / 2, top: padT + ih / 2 - line / 2, textAlign: 'center', transform: [{rotate: '-90deg'}], color: colors.onSurfaceVariant}]}>{yLabel}</Text>
       ) : null}
     </View>
   );
@@ -222,6 +232,8 @@ export interface VoronoiChartProps {
   cell?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -233,7 +245,7 @@ export interface VoronoiChartProps {
  * `cell` prop precisely so the approximation is visible in the API rather than hidden behind a promise of
  * exact edges this does not deliver.
  */
-export function VoronoiChart({points = [], height = 200, cell = 6, title, accessibilityLabel, style}: VoronoiChartProps) {
+export function VoronoiChart({points = [], height = 200, cell = 6, title, emptyText = 'No data to show', accessibilityLabel, style}: VoronoiChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
@@ -259,6 +271,8 @@ export function VoronoiChart({points = [], height = 200, cell = 6, title, access
     }
   }
 
+  if (!points.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
@@ -281,6 +295,8 @@ export interface MatrixChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -292,7 +308,7 @@ export interface MatrixChartProps {
  * cost is that paths are hard to trace, which is why both forms exist. The diagonal is drawn as a marker
  * rather than left blank, so a reader can see where it runs.
  */
-export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent = 'primary', title, accessibilityLabel, style}: MatrixChartProps) {
+export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: MatrixChartProps) {
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
   const labelW = 52;
@@ -313,6 +329,8 @@ export function MatrixChart({nodes = [], links = [], cell = 20, gap = 2, accent 
     if (v > peak) peak = v;
   }
   const c = colors[accent] || colors.primary;
+
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={style} accessibilityRole="image"

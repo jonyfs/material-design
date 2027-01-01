@@ -10,6 +10,8 @@ export interface DonutChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

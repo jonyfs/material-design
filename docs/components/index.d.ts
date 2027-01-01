@@ -1427,13 +1427,17 @@ export declare function Hero(props: HeroProps): import('react').JSX.Element;
  * Assistive tech reads the row as one item, "label, value". Pressable only with `onPress`; it is then a button with at
  * least 48dp of height.
  */
-export interface LeaderRowProps {
+export interface LeaderRowProps extends Omit<import('react-native').ViewProps, 'style' | 'children'> {
   label: string;
   /** At the end of the row, in tabular figures. Already formatted: "$24", "45 min". */
   value: string;
   onPress?: () => void;
   /** Replaces what assistive tech says for the row, "label, value". */
   accessibilityLabel?: string;
+  /** Spoken after the name, for what pressing the row does. Written as `aria-description` on the web. */
+  accessibilityHint?: string;
+  /** Web alias for `accessibilityHint`. */
+  'aria-description'?: string;
   /** Corner radius of the state layer and focus ring of a pressable row. Default `shape.medium`. */
   radius?: number;
   style?: object;
@@ -1678,7 +1682,9 @@ export interface ButtonGroupProps {
 export declare function ButtonGroup(props: ButtonGroupProps): import('react').JSX.Element;
 
 // ---- Carousel.d.ts
-export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; }
+/** `accessibilityLabel` names a selectable item that draws no `label` or `supporting` text; without it such a button
+ *  has no name. When set, it replaces the drawn text as the name. */
+export interface CarouselItem { key?: string; media?: React.ReactNode; label?: string; supporting?: string; accessibilityLabel?: string; }
 
 export interface CarouselProps {
   items?: CarouselItem[];

@@ -53,7 +53,7 @@ export function LollipopChart({rows = [], height, unit = '', sort = true, accent
      right only where the categories ARE the series (treemap, waffle, funnel, marimekko). */
   const bar = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
-  if (!rows.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const data = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
   /* `height` sizes the chart by sharing it between the rows; without it each row keeps its natural 26dp.
      A row never drops below MIN_ROW, so a short height with many rows grows past it instead of overlapping. */
@@ -102,6 +102,8 @@ export interface DumbbellChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -113,7 +115,7 @@ export interface DumbbellChartProps {
  * line IS the change, drawn directly. The two ends are told apart by fill rather than only by colour —
  * hollow for the earlier state, solid for the later — so direction survives greyscale.
  */
-export function DumbbellChart({rows = [], height, fromLabel, toLabel, unit = '', improveWhen, accent = 'tertiary', title, accessibilityLabel, style}: DumbbellChartProps) {
+export function DumbbellChart({rows = [], height, fromLabel, toLabel, unit = '', improveWhen, accent = 'tertiary', title, emptyText = 'No data to show', accessibilityLabel, style}: DumbbellChartProps) {
   const {colors, typescale} = useTheme();
   /* No polarity declared means no judgement: one role for every end dot, and direction is read from the
      hollow-to-solid pair, which this component already relies on for greyscale. Only when the caller says
@@ -132,6 +134,8 @@ export function DumbbellChart({rows = [], height, fromLabel, toLabel, unit = '',
   const lo = Math.min(...all), hi = Math.max(...all);
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * (iw - 12) + 6;
+
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -176,6 +180,8 @@ export interface SlopeChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -188,7 +194,7 @@ export interface SlopeChartProps {
  * answers "by how much", rank mode answers "in what order"; they are different questions and mixing them
  * up is the usual misuse.
  */
-export function SlopeChart({series = [], stops = [], height = 220, rank = false, unit = '', title, accessibilityLabel, style}: SlopeChartProps) {
+export function SlopeChart({series = [], stops = [], height = 220, rank = false, unit = '', title, emptyText = 'No data to show', accessibilityLabel, style}: SlopeChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 92, padR = 92, padT = 14, padB = 18;
@@ -215,6 +221,8 @@ export function SlopeChart({series = [], stops = [], height = 220, rank = false,
      of each other, and a name keeps its series colour only where that colour reads at 4.5:1 on the surface. */
   const startY = T.dodgeLabels(ranked.map(d => sy(d[0] ?? NaN)), 16, 8, height - 8);
   const endY = T.dodgeLabels(ranked.map(d => sy(d[n - 1] ?? NaN)), 16, 8, height - 8);
+
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -268,6 +276,8 @@ export interface ParetoChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -280,7 +290,7 @@ export interface ParetoChartProps {
  * unsorted Pareto is not a Pareto. The 80% marker is drawn by default since that is the convention the
  * chart is named for.
  */
-export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '', title, accessibilityLabel, style}: ParetoChartProps) {
+export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '', title, emptyText = 'No data to show', accessibilityLabel, style}: ParetoChartProps) {
   const {colors, shape, typescale} = useTheme();
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
@@ -305,6 +315,8 @@ export function ParetoChart({rows = [], height = 200, threshold = 80, unit = '',
   const cum = data.map(r => { run += Math.max(0, r.value); return (run / total) * 100; });
   const pts = cum.map((p, i) => [padL + slot * i + slot / 2, syPct(p)]);
   const vital = cum.findIndex(p => p >= threshold) + 1;
+
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -353,6 +365,8 @@ export interface PopulationPyramidChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -363,7 +377,7 @@ export interface PopulationPyramidChartProps {
  * read is "is this side longer than that side at this row", and per-side scales silently destroy it, so
  * the extent is computed across both.
  */
-export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height, unit = '', title, accessibilityLabel, style}: PopulationPyramidChartProps) {
+export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height, unit = '', title, emptyText = 'No data to show', accessibilityLabel, style}: PopulationPyramidChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const headH = leftLabel || rightLabel ? 20 : 0;
@@ -371,6 +385,8 @@ export function PopulationPyramidChart({rows = [], leftLabel, rightLabel, height
   const barH = Math.min(rowH - 5, 28);
   const hi = Math.max(1, ...rows.flatMap(r => [r.left, r.right]));
   const side = Math.max(0, (w - midW) / 2);
+
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}

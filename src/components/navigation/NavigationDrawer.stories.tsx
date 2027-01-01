@@ -98,3 +98,15 @@ export const StateLayers: Story = {
     await expectStateLayers(canvasElement.querySelectorAll<HTMLElement>('[role="button"]')[1], {programmaticFocus: true});
   },
 };
+
+/** A badge given as text or a number is drawn in a `Text`; react-native-web reports a bare one inside a `View`. */
+export const TextBadge: Story = {
+  args: {sections: [{items: [{key: 'inbox', label: 'Inbox', badge: '24'}, {key: 'sent', label: 'Sent', badge: 3}]}]},
+  play: async ({canvas}) => {
+    for (const text of ['24', '3']) {
+      const badge = await canvas.findByText(text);
+      await expect(badge.textContent).toBe(text);
+      await expect(badge).toHaveAttribute('dir', 'auto');
+    }
+  },
+};

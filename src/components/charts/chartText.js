@@ -232,22 +232,31 @@ export function fitLabels(items, total) {
 }
 
 /**
- * Boxes in axis order, 4px apart where two overlapped: each pair splits the room between them at its middle. The
- * slots of a line chart's first and last labels, clamped inside the container, can reach most of the way across it.
- * @param {{i: number, left: number, width: number}[]} boxes
- * @returns {{i: number, left: number, width: number}[]}
+ * Boxes in axis order, their text at least 4px apart: where two come closer, the pair splits the room between them at
+ * its middle. The slots of a line chart's first and last labels, clamped inside the container, can reach most of the
+ * way across it. `ink` is the width of a box's text, centred in it; left out, the text is taken to fill the box, so
+ * boxes that overlap or only touch are separated. Overlapping boxes whose short texts stand apart are left alone.
+ * @param {{i: number, left: number, width: number, ink?: number}[]} boxes
+ * @returns {{i: number, left: number, width: number, ink?: number}[]}
  */
 export function keepApart(boxes) {
   const out = boxes.map((b) => ({...b}));
+  const half = (x) => Math.min(x.ink ?? x.width, x.width) / 2;
+  const cut = new Set();
   for (let k = 1; k < out.length; k++) {
     const a = out[k - 1], b = out[k];
-    const end = a.left + a.width;
-    if (end <= b.left) continue;
-    const middle = (end + b.left) / 2;
+    /* 1e-6: text filling its cut box measures 3.9999999999999 of the 4px between them. */
+    if (cut.has(k) || b.left + b.width / 2 - half(b) - (a.left + a.width / 2 + half(a)) >= 4 - 1e-6) continue;
+    const middle = (a.left + a.width + b.left) / 2;
     const right = b.left + b.width;
     a.width = Math.max(0, middle - 2 - a.left);
     b.left = middle + 2;
     b.width = Math.max(0, right - b.left);
+    /* Cutting `a` moved its centred text towards the label before it, which was judged on the wider box: look again.
+       Each pair is cut once, so this ends (a box cut to nothing would otherwise be cut for ever); later cuts only
+       move box edges further apart, so once is enough. */
+    cut.add(k);
+    if (k > 1) k -= 2;
   }
   return out;
 }
@@ -385,7 +394,7 @@ export function comboLegendSeries({bars, line} = {}, barsLabel = 'Bars', lineLab
  * @param {{title?: string | undefined, bars?: {data?: number[], label?: string} | undefined, line?: {data?: number[], label?: string} | undefined, barUnit?: string, lineUnit?: string}} [o]
  */
 export function comboAriaLabel({title, bars, line, barUnit = '', lineUnit = ''} = {}) {
-  const bd = bars?.data || [], ld = line?.data || [];
+  const bd = (bars?.data || []).filter(Number.isFinite), ld = (line?.data || []).filter(Number.isFinite);
   const parts = [`${title || 'Combo chart'}.`];
   const clauses = [];
   if (bd.length) clauses.push(`${bars.label || 'bars'} ${bd[0]}${barUnit} to ${bd[bd.length - 1]}${barUnit} on the left axis`);

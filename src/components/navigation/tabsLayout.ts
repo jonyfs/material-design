@@ -121,3 +121,11 @@ export function tabStopIndex(keys: string[], active: string | undefined): number
   const i = active === undefined ? -1 : keys.indexOf(active);
   return i < 0 ? 0 : i;
 }
+
+/**
+ * A ScrollView grows by default, which made a scrollable strip as tall as a column parent. A caller's own `flex` or
+ * `flexGrow` wins: on device Yoga ranks an explicit `flexGrow` over `flex`, which would leave the strip with no size.
+ */
+export function stripGrow(own: {flex?: number; flexGrow?: number} | undefined): {flexGrow: 0} | null {
+  return own?.flex === undefined && own?.flexGrow === undefined ? {flexGrow: 0} : null;
+}

@@ -31,7 +31,10 @@ export const Empty: Story = {
 
 export const Bullet: Story = {render: () => <BulletChart rows={bulletRows} title="Targets vs actuals" />};
 export const BulletAccent: Story = {render: () => <BulletChart rows={bulletRows} accent="tertiary" max={1600} title="Shared scale" />};
-export const BulletEmpty: Story = {render: () => <BulletChart rows={[]} />};
+export const BulletEmpty: Story = {
+  render: () => <BulletChart rows={[]} title="Bullet" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Bullet'); },
+};
 export const Gantt: Story = {render: () => <GanttChart tasks={ganttTasks} title="Project plan" />};
 
 /** The drawn chart's height, read from its accessible image. */
@@ -73,4 +76,14 @@ export const PriceRange: Story = {
     await expect(within(canvasElement).getByText('1007.5')).toBeVisible();
   },
 };
-export const GanttEmpty: Story = {render: () => <GanttChart tasks={[]} />};
+export const GanttEmpty: Story = {
+  render: () => <GanttChart tasks={[]} title="Gantt" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Gantt'); },
+};
+
+/** With no data the chart still answers to the name the caller gave it. */
+export const EmptyKeepsAccessibilityLabel: Story = {
+  tags: ['!autodocs'],
+  args: {candles: [], accessibilityLabel: 'ACME share price'},
+  play: async ({canvas}) => { await expect(canvas.getByRole('img', {name: 'ACME share price'})).toBeVisible(); },
+};

@@ -324,3 +324,60 @@ export const PanelItemAddedOpen: Story = {
     }
   },
 };
+
+
+/** StrictMode runs every effect twice: a panel open at mount is still just there, and a later one still ends at rest. */
+export const PanelFadesInStrictMode: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <React.StrictMode><MountedLater args={args} /></React.StrictMode>,
+  play: async ({canvas}) => {
+    const show = await canvas.findByRole('button', {name: 'Show sections'});
+    const hold = holdTimings(0.5);
+    try {
+      show.click();
+      const shipping = await canvas.findByRole('button', {name: /Shipping/});
+      await expect(look(panelOf(shipping))).toEqual(RESTING);
+      const returns = canvas.getByRole('button', {name: /Returns/});
+      returns.click();
+      await waitFor(() => expect(look(panelOf(returns)).opacity).toBe('0.5'));
+      hold.release();
+      await waitFor(() => expect(look(panelOf(returns))).toEqual(RESTING));
+    } finally {
+      hold.restore();
+    }
+  },
+};
+
+function Rearranged({args}: {args: React.ComponentProps<typeof Accordion>}) {
+  const [list, setList] = React.useState(items.slice(0, 2));
+  return (
+    <View>
+      <Button variant="text" onPress={() => setList([items[1]!, items[0]!])}>Reverse</Button>
+      <Button variant="text" onPress={() => setList([items[1]!])}>Remove shipping</Button>
+      <Button variant="text" onPress={() => setList(items.slice(0, 2))}>Restore shipping</Button>
+      <Accordion {...args} items={list} defaultOpen={['a']} />
+    </View>
+  );
+}
+/** An open panel does not fade again when its item moves, or when it is removed and comes back still open. */
+export const PanelKeptThroughReorderAndReAdd: Story = {
+  globals: {motion: 'full'},
+  render: (args) => <Rearranged args={args} />,
+  play: async ({canvas}) => {
+    const shipping = () => canvas.getByRole('button', {name: /Shipping/});
+    await canvas.findByRole('button', {name: /Shipping/});
+    const hold = holdTimings(0.5);
+    try {
+      canvas.getByRole('button', {name: 'Reverse'}).click();
+      await waitFor(() => expect(canvas.getAllByRole('button', {name: /Shipping|Returns/})[0]).toBe(canvas.getByRole('button', {name: /Returns/})));
+      await expect(look(panelOf(shipping()))).toEqual(RESTING);
+      canvas.getByRole('button', {name: 'Remove shipping'}).click();
+      await waitFor(() => expect(canvas.queryByRole('button', {name: /^Shipping/})).toBeNull());
+      canvas.getByRole('button', {name: 'Restore shipping'}).click();
+      await waitFor(() => expect(canvas.queryByRole('button', {name: /^Shipping/})).not.toBeNull());
+      await expect(look(panelOf(shipping()))).toEqual(RESTING);
+    } finally {
+      hold.restore();
+    }
+  },
+};

@@ -7,6 +7,8 @@ export interface ChordChartProps {
   thickness?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -19,6 +21,8 @@ export interface ArcDiagramProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -34,6 +38,8 @@ export interface NetworkChartProps {
   iterations?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -49,6 +55,8 @@ export interface ParallelCoordinatesChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -62,6 +70,8 @@ export interface ScatterMatrixChartProps {
   gap?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

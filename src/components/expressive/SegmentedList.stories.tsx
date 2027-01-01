@@ -141,3 +141,14 @@ export const StateLayers: Story = {
 
 /** The same checks in dark mode: the ring is read against the dark surface and must still reach 3:1. */
 export const StateLayersDark: Story = {...StateLayers, globals: {mode: 'dark'}};
+
+/** A static list is a list of listitems (#206): read from the DOM, not from the source. */
+export const StaticListSemantics: Story = {
+  args: {onSelect: undefined},
+  play: async ({canvas, args}) => {
+    const list = await canvas.findByRole('list');
+    await expect(within(list).getAllByRole('listitem')).toHaveLength(args.items!.length);
+    await expect(within(list).queryAllByRole('button')).toHaveLength(0);
+    await expect(within(list).queryAllByRole('radio')).toHaveLength(0);
+  },
+};

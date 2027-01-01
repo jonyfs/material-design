@@ -4,6 +4,7 @@ import type {PanResponderGestureState} from 'react-native';
 import {useTheme} from '../../theme/ThemeContext';
 import {webProps, webStyle} from '../../webStyle';
 import {dragValue, splitterKey} from './dragHandle.js';
+import {isRtlElement} from '../../rtl';
 
 /**
  * Vertical drag handle (M3 Expressive): the thin bar between two side-by-side panes that you drag to
@@ -12,7 +13,8 @@ import {dragValue, splitterKey} from './dragHandle.js';
  * It is a window splitter: `role="separator"` that is focusable and carries `aria-valuenow`, `min` and
  * `max` for the size of the pane BEFORE it. Controlled: `value` is that size in dp and `onValueChange`
  * reports drags and keys, so the handle and the panes can never disagree. Arrows resize by `step` (and
- * are mirrored in RTL, where the pane before the handle is on the right), Home and End jump to the ends.
+ * are mirrored in RTL, where the pane before the handle is on the right; on the web a `dir="rtl"` parent counts),
+ * Home and End jump to the ends.
  *
  * The visible bar is 4dp wide, but the pressable itself is 48dp wide (hitSlop does nothing on the web),
  * and the bar thickens while pressed or focused. A focus ring surrounds the whole target.
@@ -55,16 +57,20 @@ export function VerticalDragHandle({
   const live = React.useRef({value, min, max, step, disabled, onValueChange, onDragEnd});
   live.current = {value, min, max, step, disabled, onValueChange, onDragEnd};
 
+  const node = React.useRef<React.ComponentRef<typeof View>>(null);
+  const isRtl = () => isRtlElement(node.current, I18nManager.isRTL);
+
   const pan = React.useMemo(() => {
     let start = 0;
     let last = 0;
+    let rtl = false;
     return PanResponder.create({
       onStartShouldSetPanResponder: () => !live.current.disabled,
       onMoveShouldSetPanResponder: () => !live.current.disabled,
-      onPanResponderGrant: () => { start = live.current.value; last = start; setPressed(true); lockSelection(true); },
+      onPanResponderGrant: () => { rtl = isRtl(); start = live.current.value; last = start; setPressed(true); lockSelection(true); },
       onPanResponderMove: (_e, g: PanResponderGestureState) => {
         const s = live.current;
-        last = dragValue(start, g.dx, I18nManager.isRTL, s.min, s.max);
+        last = dragValue(start, g.dx, rtl, s.min, s.max);
         s.onValueChange?.(last);
       },
       onPanResponderRelease: () => { setPressed(false); lockSelection(false); live.current.onDragEnd?.(last); },
@@ -74,7 +80,7 @@ export function VerticalDragHandle({
 
   const onKeyDown = (e: {key: string; preventDefault?: () => void}) => {
     const s = live.current;
-    const next = splitterKey(e.key, s.value, s.min, s.max, s.step, I18nManager.isRTL);
+    const next = splitterKey(e.key, s.value, s.min, s.max, s.step, isRtl());
     if (next === null) return;
     e.preventDefault?.();
     if (next !== s.value) s.onValueChange?.(next);
@@ -83,6 +89,7 @@ export function VerticalDragHandle({
   const thick = pressed || focused;
   return (
     <View
+      ref={node}
       {...pan.panHandlers}
       {...webProps({
         role: 'separator',

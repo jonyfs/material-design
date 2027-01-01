@@ -316,10 +316,14 @@ export const FocusHandBackTriggerRemoved: Story = {
       trigger.focus();
       await userEvent.keyboard('{Enter}');
       await canvas.findByRole('dialog');
+      /* `focus()` on a detached node does nothing anyone can see, so count the calls. */
+      let handedBack = 0;
+      trigger.focus = () => { handedBack += 1; };
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(canvas.queryByRole('dialog', {hidden: true})).toBeNull());
       await expect(canvas.queryByRole('button', {name: 'Open dialog'})).toBeNull();
       await expect(errors).toEqual([]);
+      await expect(handedBack).toBe(0);
     } finally {
       window.removeEventListener('error', onError);
     }

@@ -72,8 +72,8 @@ export const OutsideFuturistTheme: Story = {
    testing/motionProbe.ts), so a snap and a spring look the same on screen. The probe records what is sprung. */
 function recordSprings() {
   const original = Animated.spring;
-  const calls: {toValue: number; damping: number}[] = [];
-  (Animated as any).spring = (value: unknown, config: any) => { calls.push({toValue: config.toValue, damping: config.damping}); return original(value as any, config); };
+  const calls: {toValue: number; damping: number; useNativeDriver?: boolean}[] = [];
+  (Animated as any).spring = (value: unknown, config: any) => { calls.push({toValue: config.toValue, damping: config.damping, useNativeDriver: config.useNativeDriver}); return original(value as any, config); };
   return {calls, restore: () => { (Animated as any).spring = original; }};
 }
 const sprungTo = (calls: {toValue: number; damping: number}[], v: number) => calls.filter((c) => c.toValue === v && c.damping === ELASTIC_SPRING.damping).length;
@@ -174,5 +174,26 @@ export const DisabledChildDoesNotSpring: Story = {
     const moved = await sample(() => [0, 1, 2].reduce((m, i) => Math.max(m, Math.abs(matrix(cell(canvasElement, i))[4]!), Math.abs(1 - matrix(cell(canvasElement, i))[0]!)), 0), () => press(disabled));
     release();
     await expect(Math.max(...moved), `largest offset ${Math.max(...moved)}`).toBe(0);
+  },
+};
+
+/** react-native-web has no native driver and warns when asked for one, so the web springs run in JS. */
+export const WebSpringsSkipTheNativeDriver: Story = {
+  render: (args) => (
+    <ElasticPress {...args}>
+      <Button onPress={() => {}}>Press me</Button>
+    </ElasticPress>
+  ),
+  play: async ({canvas}) => {
+    const button = await canvas.findByRole('button', {name: 'Press me'});
+    const probe = recordSprings();
+    try {
+      await sample(() => 0, () => press(button));
+      await sample(() => 0, release);
+      await expect(probe.calls.length).toBeGreaterThan(0);
+      await expect(probe.calls.every((c) => c.useNativeDriver === false)).toBe(true);
+    } finally {
+      probe.restore();
+    }
   },
 };

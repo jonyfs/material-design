@@ -24,7 +24,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Thin: Story = {args: {thickness: 0.16}};
-export const LongLabels: Story = {args: {slices: longSlices, size: 220}};
+/** No labels are drawn: the long names must still all reach the accessible name. */
+export const LongLabels: Story = {
+  args: {slices: longSlices, size: 220},
+  play: async ({canvas}) => { await expect(canvas.getByRole('img').getAttribute('aria-label')).toContain(longSlices[0]!.label); },
+};
 export const ManyPoints: Story = {args: {slices: Array.from({length: 16}, (_, i) => ({label: `Segment ${i + 1}`, value: 20 - i}))}};
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {

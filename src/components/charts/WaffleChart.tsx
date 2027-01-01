@@ -48,7 +48,7 @@ export function WaffleChart({slices = [], columns = 10, rows = 10, cell: cellPro
   const cell = Math.max(1, Math.min(cellProp, Math.floor(fit)));
   const onLayout = (e: any) => setBox(e.nativeEvent.layout.width);
   /* Empty, the room is measured the same way as with data: by an inner row, so padding on `style` is not counted. */
-  if (!slices.some(s => s.value > 0)) return <View style={[styles.root, style]}><View onLayout={onLayout} /><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+  if (!slices.some(s => s.value > 0)) return <View key="empty" style={[styles.root, style]}><View onLayout={onLayout} /><ChartEmpty height={rows * (cell + gap) - gap} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
   const cells = columns * rows;
   // Largest-remainder allocation: plain rounding loses or gains squares and the grid stops summing to 100.
@@ -95,6 +95,8 @@ export interface PictogramChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -106,7 +108,7 @@ export interface PictogramChartProps {
  * repeating a fixed-size one, which encodes by area and misleads by the square — so this repeats, and the
  * final partial glyph is clipped rather than shrunk, keeping every whole glyph the same size.
  */
-export function PictogramChart({rows = [], per: perProp = 100, glyph = 'circle', size = 16, unit = '', title, accessibilityLabel, style}: PictogramChartProps) {
+export function PictogramChart({rows = [], per: perProp = 100, glyph = 'circle', size = 16, unit = '', title, emptyText = 'No data to show', accessibilityLabel, style}: PictogramChartProps) {
   const {colors, typescale} = useTheme();
   // A unit of 0 or less means an infinite row of glyphs (Array.from threw); fall back to the default unit.
   const per = perProp > 0 && Number.isFinite(perProp) ? perProp : 100;
@@ -130,6 +132,8 @@ export function PictogramChart({rows = [], per: perProp = 100, glyph = 'circle',
     }
     return <Circle key={i} cx={x + size / 2} cy={size / 2} r={(size / 2) * Math.min(1, frac)} fill={c} />;
   };
+
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={style} accessibilityRole="image"
@@ -158,6 +162,8 @@ export interface SunburstChartProps {
   rings?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -169,7 +175,7 @@ export interface SunburstChartProps {
  * values are summed from children rather than trusted, so a hierarchy whose parents disagree with their
  * own children still renders coherently.
  */
-export function SunburstChart({root, size = 200, rings = 3, title, accessibilityLabel, style}: SunburstChartProps) {
+export function SunburstChart({root, size = 200, rings = 3, title, emptyText = 'No data to show', accessibilityLabel, style}: SunburstChartProps) {
   const {colors} = useTheme();
   const cx = size / 2, cy = size / 2, rMax = size / 2 - 2;
   const ringW = rMax / Math.max(1, rings);
@@ -211,6 +217,8 @@ export function SunburstChart({root, size = 200, rings = 3, title, accessibility
   }
 
   const flat = (root?.children || []).map(k => `${k.label || 'branch'}: ${Math.round((total(k) / grand) * 100)} percent`);
+  if (!root) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+
   return (
     <View style={[{width: size, height: size}, style]} accessibilityRole="image"
       accessibilityLabel={accessibilityLabel || `${title || 'Sunburst'}. ` + flat.join(', ') + `. Total ${grand}.`}>
@@ -225,6 +233,8 @@ export interface MarimekkoChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -236,7 +246,7 @@ export interface MarimekkoChartProps {
  * importance. Each column normalises to 100% internally so compositions are comparable across columns of
  * very different sizes.
  */
-export function MarimekkoChart({columns = [], height = 220, title, accessibilityLabel, style}: MarimekkoChartProps) {
+export function MarimekkoChart({columns = [], height = 220, title, emptyText = 'No data to show', accessibilityLabel, style}: MarimekkoChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const gap = 3, padB = 18;
@@ -273,6 +283,8 @@ export function MarimekkoChart({columns = [], height = 220, title, accessibility
     x += cw + gap;
     return out;
   });
+
+  if (!columns.some(c => c.width > 0 && c.parts.some(p => p.value > 0))) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]}>
@@ -312,6 +324,8 @@ export interface RadialBarChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -325,7 +339,7 @@ export interface RadialBarChartProps {
  * 270° so the ends are unambiguous, and each row prints its number, so the reader never has to rely on
  * arc length alone.
  */
-export function RadialBarChart({rows = [], size = 180, max, thickness, unit = '', title, accessibilityLabel, style}: RadialBarChartProps) {
+export function RadialBarChart({rows = [], size = 180, max, thickness, unit = '', title, emptyText = 'No data to show', accessibilityLabel, style}: RadialBarChartProps) {
   const {colors, typescale} = useTheme();
   const SWEEP = (270 * Math.PI) / 180;
   const START = -Math.PI / 2;
@@ -335,6 +349,8 @@ export function RadialBarChart({rows = [], size = 180, max, thickness, unit = ''
   /* A ring never grows past its own band: with many rows the 4dp floor was wider than the band, so the inner
      rings overlapped and the last ones got a negative inner radius. */
   const th = Math.min(thickness ?? Math.max(4, band * 0.62), Math.max(1, band - 1));
+
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[{flexDirection: 'row', alignItems: 'center', gap: 12}, style]} accessibilityRole="image"

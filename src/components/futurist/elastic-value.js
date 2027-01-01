@@ -13,7 +13,7 @@ export function nudgeFor(value) {
     : 0;
 }
 
-/** The authored spring: damping RATIO 0.34 (about 33% overshoot) at stiffness 700. */
+/** The authored spring: damping RATIO 0.34 (about 32% overshoot) at stiffness 700. */
 export const ELASTIC_TOKEN = {damping: 0.34, stiffness: 700, mass: 1};
 
 /** What `Animated.spring` needs: the ratio converted to a damping coefficient. */

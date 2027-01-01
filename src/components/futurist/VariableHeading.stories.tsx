@@ -7,7 +7,7 @@ import {ThemeContext, useTheme, type Theme} from '../../theme/ThemeContext';
 import {VariableHeading} from './VariableHeading';
 import {futuristDecorator, OutsideFuturist} from './OutsideFuturist';
 
-const VERDICT = "Reads onSurface only. It needs the Roboto Flex font, which is an app asset and not a theme token.";
+const VERDICT = "Reads onSurface and typeface.brand. It needs the Roboto Flex font, which is an app asset and not a theme token.";
 
 const meta = {
   title: 'Futurist/VariableHeading',
@@ -132,5 +132,44 @@ export const NativeBranch: Story = {
     const s = getComputedStyle(await canvas.findByRole('heading'));
     await expect(s.fontFamily).toBe('"Acme Display"');
     await expect(s.fontWeight).toBe('700');
+  },
+};
+
+/** Behind Roboto Flex, the fallback is the theme's `typeface.brand`. */
+export const BrandFallback: Story = {
+  args: {trigger: 'none'},
+  render: (args) => <WithBrand><VariableHeading {...args} /></WithBrand>,
+  play: async ({canvas}) => {
+    await expect(getComputedStyle(await canvas.findByRole('heading')).fontFamily).toContain('Acme Display');
+  },
+};
+
+function WithFaces({brand, scaleBrand, children}: {brand: string; scaleBrand?: string; children: React.ReactNode}) {
+  const base = useTheme();
+  const typescale = scaleBrand ? {...base.typescale, brand: {fontFamily: scaleBrand}} : base.typescale;
+  return (
+    <ThemeContext.Provider value={{...base, typescale, typeface: {...base.typeface, brand}} as Theme}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+/** A brand name with a word that starts with a digit is quoted: unquoted, the browser drops the whole `font-family`. */
+export const BrandNameWithDigit: Story = {
+  args: {trigger: 'none'},
+  render: (args) => <WithFaces brand="Source Sans 3"><VariableHeading {...args} /></WithFaces>,
+  play: async ({canvas}) => {
+    const family = getComputedStyle(await canvas.findByRole('heading')).fontFamily;
+    await expect(family).toBe('"Roboto Flex", "Source Sans 3", sans-serif');
+  },
+};
+
+/** A `typescale.brand` set through `ThemeContext` wins over `typeface.brand`. */
+export const TypescaleBrandWins: Story = {
+  args: {trigger: 'none'},
+  render: (args) => <WithFaces brand="Acme Display" scaleBrand="Acme Scale"><VariableHeading {...args} /></WithFaces>,
+  play: async ({canvas}) => {
+    const family = getComputedStyle(await canvas.findByRole('heading')).fontFamily;
+    await expect(family).toBe('"Roboto Flex", "Acme Scale", sans-serif');
   },
 };

@@ -1,7 +1,7 @@
 import React from 'react';
 import {denseFontScale} from '../../fontScale.js';
 import {View, TextInput, Pressable, StyleSheet, Platform} from '../../rn';
-import {inputFocusReset} from '../core/focusReset.js';
+import {inputFocusReset, inputCaret} from '../core/focusReset.js';
 import {useTheme} from '../../theme/ThemeContext';
 import {Icon} from '../core/Icon';
 import {metrics, withAlpha} from '../forms/TextField';
@@ -99,7 +99,7 @@ export function SearchBar({value = '', placeholder = 'Search', leading, trailing
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityLabel={accessibilityLabel ?? placeholder}
-        style={[styles.input, metrics(typescale.bodyLarge), {color: disabled ? dim : colors.onSurface}, inputFocusReset(Platform.OS === 'web')]}
+        style={[styles.input, metrics(typescale.bodyLarge), {color: disabled ? dim : colors.onSurface}, inputFocusReset(Platform.OS === 'web'), inputCaret(Platform.OS === 'web', colors.primary)]}
       />
       {value && onChangeText && !disabled ? (
         <Pressable

@@ -175,3 +175,17 @@ export const ClearButtonStateLayers: Story = {
   },
 };
 export const ClearButtonStateLayersDark: Story = {...ClearButtonStateLayers, globals: {mode: 'dark'}};
+
+function CaretTheme({children}: {children: React.ReactNode}) {
+  const base = useTheme();
+  return <ThemeContext.Provider value={{...base, colors: {...base.colors, primary: '#123456'}}}>{children}</ThemeContext.Provider>;
+}
+
+/** The caret is the primary colour on the web too, where react-native-web ignores `cursorColor`. */
+export const PrimaryCaret: Story = {
+  render: (args) => <CaretTheme><SearchBar {...args} /></CaretTheme>,
+  play: async ({canvas}) => {
+    const input = await canvas.findByRole('textbox');
+    await expect(getComputedStyle(input).caretColor).toBe('rgb(18, 52, 86)');
+  },
+};

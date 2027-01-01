@@ -321,3 +321,45 @@ test('keepApart splits the room two overlapping boxes share, and leaves the othe
   const apart = [{i: 0, left: 0, width: 40}, {i: 1, left: 50, width: 40}];
   assert.deepStrictEqual(keepApart(apart), apart);
 });
+
+test('keepApart separates boxes that only touch, by 4px', () => {
+  const [a, b] = keepApart([{i: 0, left: 0, width: 40}, {i: 1, left: 40, width: 40}]);
+  assert.equal(b.left - (a.left + a.width), 4);
+});
+
+test('keepApart leaves overlapping boxes alone when their text does not collide', () => {
+  const boxes = [{i: 0, left: 0, width: 48, ink: 12}, {i: 1, left: 30, width: 48, ink: 12}];
+  assert.deepStrictEqual(keepApart(boxes), boxes);
+});
+
+test('keepApart does not move a label into an earlier one it had left alone', () => {
+  // "North America" at three clamped slots: the first pair stands apart until the second pair is cut.
+  const out = keepApart([0, 96.4, 135.2].map((left, i) => ({i, left, width: 184.8, ink: 91.64})));
+  const half = (b) => Math.min(b.ink, b.width) / 2;
+  for (let k = 1; k < out.length; k++) {
+    const gap = out[k].left + out[k].width / 2 - half(out[k]) - (out[k - 1].left + out[k - 1].width / 2 + half(out[k - 1]));
+    assert.ok(gap >= 4 - 1e-9, `labels ${k - 1} and ${k} are ${gap}px apart`);
+  }
+});
+
+test('comboAriaLabel names only the series that have a sample', () => {
+  assert.equal(comboAriaLabel({title: 'T', bars: {data: [NaN, null]}, line: {data: []}}), 'T.');
+});
+
+test('keepApart returns for any boxes, and leaves the text of boxes with room 4px apart', () => {
+  let seed = 11;
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const half = (b) => Math.min(b.ink ?? b.width, b.width) / 2;
+  for (let run = 0; run < 20000; run++) {
+    const boxes = Array.from({length: 3 + Math.floor(rand() * 6)}, (_, i) => ({
+      i, left: rand() < 0.15 ? 0 : rand() * 200 / 3, width: rand() * 190 / 7, ...(rand() < 0.5 ? {ink: rand() * 80 / 3} : {}),
+    })).sort((a, b) => a.left - b.left);
+    const out = keepApart(boxes);
+    out.forEach((b, k) => {
+      assert.ok(b.width >= 0);
+      if (!k || !b.width || !out[k - 1].width) return; // a box cut to nothing draws no text
+      const gap = b.left + b.width / 2 - half(b) - (out[k - 1].left + out[k - 1].width / 2 + half(out[k - 1]));
+      assert.ok(gap >= 4 - 1e-6, `run ${run}: ${gap}px`);
+    });
+  }
+});

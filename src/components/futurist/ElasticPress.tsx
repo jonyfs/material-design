@@ -10,8 +10,8 @@ import {lazyValue, valuesByKey, childDisabled, uniqueKeys} from './elastic-value
  *
  * On the web this was a CSS transition on a `linear()` spring easing. React Native has no CSS, so the
  * spring is real: `Animated.spring` with a low damping ratio (ζ=0.34, stiffness 700), which is what
- * produces the overshoot: about 33% past the target, two or three decaying swings, settled in under a second. That is closer to the intent than the web version was — the web had to approximate a
- * spring with a sampled curve, and RN just runs one.
+ * produces the overshoot: about 32% past the target, two or three decaying swings, settled in under a second.
+ * That is closer to the intent than the web version was — the web had to approximate a spring with a sampled curve, and RN just runs one.
  *
  * Use it on a small, deliberate group — a toolbar, a segmented control. On a long list the neighbour
  * push reads as instability rather than as physics.
@@ -33,7 +33,8 @@ export interface ElasticRowProps {
 }
 
 /* Damping RATIO 0.34, converted to the coefficient `Animated.spring` reads (see theme/spring.js). */
-const SPRING = {...ELASTIC_SPRING, useNativeDriver: true};
+/* react-native-web has no native driver and logs a warning when asked for one. */
+const SPRING = {...ELASTIC_SPRING, useNativeDriver: Platform.OS !== 'web'};
 /** How far a pressed element shrinks. Springs there and back with the same spring as the neighbour nudge. */
 const PRESSED_SCALE = 0.93;
 

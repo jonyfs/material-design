@@ -27,6 +27,8 @@ export interface GradeProps {
   height?: number;
   zebra?: boolean;
   title?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const kind = core.classify(req.url, scopeUrl, req.method, req.headers.has('range'));
   if (kind === 'bypass') return; // let the browser handle it: never cached, never intercepted
-  event.respondWith(handle(kind, req));
+  event.respondWith(handle(kind, req, event));
 });
 
 async function put(cacheName, req, res) {
@@ -80,7 +80,8 @@ function withTimeout(promise, ms) {
 // Network first. Requests bypass the HTTP cache (`no-cache` revalidates): Pages sends max-age=600, so a
 // default fetch could return the previous build's index.html or iframe.html for ten minutes and pair
 // it with the wrong hashed chunks.
-async function networkFirst(req, cacheName, ignoreSearch, offlineFallback) {
+async function networkFirst(event, cacheName, ignoreSearch, offlineFallback) {
+  const req = event.request;
   // index.html and iframe.html?id=... differ only by query and share one body: keep one copy per path.
   const key = ignoreSearch ? stripSearch(req.url) : req;
   const network = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'});
@@ -93,7 +94,8 @@ async function networkFirst(req, cacheName, ignoreSearch, offlineFallback) {
     if (err && err.message === 'timeout') {
       if (hit) {
         // Slow network and we have a copy: answer now, refresh the copy when the network does answer.
-        network.then((late) => put(cacheName, key, late)).catch(() => {});
+        // waitUntil: otherwise the browser may stop the worker, or activate the next one, with the refresh half done.
+        event.waitUntil(network.then((late) => put(cacheName, key, late)).catch(() => {}));
         return hit;
       }
       // Slow network and nothing cached: keep waiting for the real answer instead of failing a
@@ -133,7 +135,7 @@ function stripSearch(href) {
   return u.href;
 }
 
-function handle(kind, req) {
+function handle(kind, req, event) {
   switch (kind) {
     case 'shell':
       return cacheFirst(names.shell, req);
@@ -142,10 +144,10 @@ function handle(kind, req) {
     case 'font':
       return cacheFirst(names.fonts, req);
     case 'live':
-      return networkFirst(req, names.shell, false, false);
+      return networkFirst(event, names.shell, false, false);
     case 'document':
-      return networkFirst(req, names.pages, true, req.mode === 'navigate' || req.destination === 'iframe');
+      return networkFirst(event, names.pages, true, req.mode === 'navigate' || req.destination === 'iframe');
     default:
-      return networkFirst(req, names.pages, false, req.mode === 'navigate');
+      return networkFirst(event, names.pages, false, req.mode === 'navigate');
   }
 }

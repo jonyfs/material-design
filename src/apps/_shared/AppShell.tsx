@@ -261,7 +261,10 @@ export function AppShell({
     const to = nav.currentRoute(next);
     const base = now.kept;
     const kept = {...(now.routeProp === undefined ? next : base), section: now.section === undefined ? next.section : base.section};
-    if (now.routeProp !== undefined) kept.pending = {section: next.section, stack: next.stacks[next.section]!};
+    if (now.routeProp !== undefined) {
+      const arriving = now.section === undefined && next.section !== now.shown.section;
+      kept.pending = {section: next.section, stack: next.stacks[next.section]!, ...(arriving ? {arriving} : null)};
+    }
     const prev = askedStack.current;
     // Moves of one press share what was rendered: the app may take their routes one at a time.
     const passed = prev && prev.shown === now.shown ? prev.routes : [now.routeProp ?? null];

@@ -40,7 +40,7 @@ export function CandlestickChart({candles = [], height = 200, title, emptyText =
   const {colors} = useTheme();
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
-  if (!candles.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!candles.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* Prices are not proportions, so the scale spans the data rather than starting at zero: anchored at zero a
      1000-1010 week was a flat band and the summary announced a low of 0 that no candle reached. */
   const dataLo = Math.min(...candles.map(c => c.l)), dataHi = Math.max(...candles.map(c => c.h));
@@ -91,6 +91,8 @@ export interface BulletChartProps {
   accent?: 'primary' | 'secondary' | 'tertiary' | 'error';
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -101,7 +103,7 @@ export interface BulletChartProps {
  * cannot be compared because their scales are separate. Bullets stack, share a scale, and put the
  * target where the eye can check it in one pass.
  */
-export function BulletChart({rows = [], max, unit = '', accent = 'primary', title, accessibilityLabel, style}: BulletChartProps) {
+export function BulletChart({rows = [], max, unit = '', accent = 'primary', title, emptyText = 'No data to show', accessibilityLabel, style}: BulletChartProps) {
   const {colors, shape, typescale} = useTheme();
   // Stacked metrics against their own targets — the comparison is measure-to-target, not row-to-row, so
   // one role. A fourth row was landing on `error` and reading as a failing metric.
@@ -111,6 +113,8 @@ export function BulletChart({rows = [], max, unit = '', accent = 'primary', titl
   const hi = max ?? Math.max(1, ...rows.flatMap(r => [r.value, r.target || 0, ...(r.ranges || [])]));
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => (Math.max(0, Math.min(hi, v)) / hi) * iw;
+
+  if (!rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -146,6 +150,8 @@ export interface GanttChartProps {
   max?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -154,7 +160,7 @@ export interface GanttChartProps {
  * decides whether the axis is days, sprints or milliseconds; a component that insisted on Date objects
  * would be useless for the range-bar case, which is the same geometry with no calendar behind it.
  */
-export function GanttChart({tasks = [], height, min, max, title, accessibilityLabel, style}: GanttChartProps) {
+export function GanttChart({tasks = [], height, min, max, title, emptyText = 'No data to show', accessibilityLabel, style}: GanttChartProps) {
   const {colors, shape, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const labelW = 110, rowH = height ? Math.max(MIN_ROW, height / Math.max(1, tasks.length)) : 26;
@@ -165,6 +171,8 @@ export function GanttChart({tasks = [], height, min, max, title, accessibilityLa
   const hi = max ?? (tasks.length ? Math.max(...tasks.map(t => t.end)) : 1);
   const iw = Math.max(0, w - labelW - 8);
   const sx = (v: number) => ((v - lo) / ((hi - lo) || 1)) * iw;
+
+  if (!tasks.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
