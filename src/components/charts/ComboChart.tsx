@@ -78,7 +78,7 @@ export function ComboChart({labels = [], bars, line, height = 180, lineUnit = ''
             <Rect key={i} x={padL + slot * i + slot * 0.18} y={syB(v)} width={slot * 0.64}
               height={Math.max(1, padT + ih - syB(v))} rx={shape.extraSmall ?? 4} fill={cBar} />
           ) : null))}
-          <Path d={U.linePath(ld.map((v, i) => [padL + slot * i + slot / 2, syL(v)]))}
+          <Path d={U.linePath(ld.map((v, i) => (U.isNum(v) ? [padL + slot * i + slot / 2, syL(v)] : null)))}
             fill="none" stroke={cLine} strokeWidth={2.5} strokeLinecap="round" />
           {ld.map((v, i) => (U.isNum(v) ? (
             <Circle key={i} cx={padL + slot * i + slot / 2} cy={syL(v)} r={3.5} fill={colors.surface} stroke={cLine} strokeWidth={2} />

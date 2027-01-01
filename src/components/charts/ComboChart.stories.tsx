@@ -82,6 +82,18 @@ export const MissingSamples: Story = {
   },
 };
 
+/** A `null` line sample is a gap too: the line breaks there instead of dropping to zero. */
+export const NullLineSample: Story = {
+  tags: ['!autodocs'],
+  args: {labels: ['a', 'b', 'c', 'd', 'e'], bars: {label: 'Orders', data: [10, 20, 30, 40, 50]}, line: {label: 'Rate', data: [2, 4, null as unknown as number, 6, 8]}},
+  play: async ({canvasElement}) => {
+    await waitFor(async () => { await expect(canvasElement.querySelectorAll('circle')).toHaveLength(4); });
+    // Two runs of two points: the path moves (M) twice and never visits the missing slot.
+    const d = canvasElement.querySelector('path[stroke-width="2.5"]')?.getAttribute('d') ?? '';
+    await expect(d.replace(/[^ML]/g, '')).toBe('MLML');
+  },
+};
+
 /** Each right-axis label is centred on a gridline, as the left ones are (PR #28 N5). */
 export const RightLabelsOnGridlines: Story = {
   tags: ['!autodocs'],
