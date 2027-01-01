@@ -54,6 +54,7 @@ export function DataReadout({
   const [shown, setShown] = React.useState(value);
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the snap branch of the tween effect: `shown` is also where the next tween starts
     if (!live || reduced || typeof value !== 'number' || typeof shown !== 'number') { setShown(value); return undefined; }
     let raf = 0;
     const from = shown as number;

@@ -114,6 +114,7 @@ export function SnackbarHost({children, duration = 6000, closeLabel = 'Close', i
   const remaining = React.useRef(0);
   const run = React.useRef('');
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the hover and focus refs and `paused` are cleared together once the message is gone; the refs cannot be written while rendering
     if (!current) { hovered.current = false; focused.current = false; setPaused(false); }
   }, [current]);
   React.useEffect(() => {

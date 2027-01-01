@@ -121,6 +121,7 @@ export function Autocomplete({
   const said = showList ? (results.length ? countText(results.length) : emptyText) : '';
   useAnnounce(said);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the layout effect and `last.current` below expect `hi` to still count in the old results in the render where the text changes
   React.useEffect(() => { setHi(-1); }, [value]);
   const blurTimer = React.useRef<any>(null);
   React.useEffect(() => () => clearTimeout(blurTimer.current), []);

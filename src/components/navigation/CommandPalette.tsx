@@ -89,6 +89,7 @@ export function CommandPalette({open, onClose, commands = [], labels, placeholde
   /* The active row shows the keyboard focus layer and ring only while the arrows (or typing) drive it, not when the pointer moved it. */
   const [byKey, setByKey] = React.useState(true);
   const id = React.useMemo(() => 'cmd' + ++uid, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- each opening resets the scroll position ref along with this state, and a ref cannot be written while rendering
   React.useEffect(() => { if (open) { scrollY.current = 0; setQ(''); setHi(0); setByKey(true); } }, [open]);
   /* Focus goes to the field on open and back to whatever had it (the trigger) on close, however it closes. */
   const panelRef = React.useRef<React.ComponentRef<typeof View>>(null);
@@ -103,8 +104,10 @@ export function CommandPalette({open, onClose, commands = [], labels, placeholde
   /* The live region's text follows the query only once typing pauses; cleared at once when the query is. */
   const status = f ? (list.length ? L.results(list.length) : L.empty) : '';
   const [said, setSaid] = React.useState('');
+  /* Emptied while rendering, so a count for an earlier query is never the first thing said about the next one. */
+  if (said && (!open || !status)) setSaid('');
   React.useEffect(() => {
-    if (!open || !status) { setSaid(''); return; }
+    if (!open || !status) return undefined;
     const t = setTimeout(() => setSaid(status), ANNOUNCE_DELAY);
     return () => clearTimeout(t);
   }, [status, open]);

@@ -80,3 +80,22 @@ export const OverflowExitIsInert: Story = {
     await expect(del).toHaveBeenCalledTimes(1);
   },
 };
+
+/** Web: when the row grows enough to show every action the menu is forgotten, so shrinking it again does not bring it back.
+ *  The row is resized directly: a press on a resize button would dismiss the menu by itself. */
+export const OverflowForgottenWhenAllFit: Story = {
+  decorators: [(Story) => <View testID="row-frame"><Story /></View>],
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const frame = canvas.getByTestId('row-frame').firstElementChild as HTMLElement;
+    const more = await canvas.findByRole('button', {name: 'More actions'});
+    await userEvent.click(more);
+    await canvas.findByRole('menu');
+    frame.style.width = '400px';
+    await waitFor(() => expect(canvas.queryByRole('button', {name: 'More actions'})).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
+    frame.style.width = '200px';
+    await expect(await canvas.findByRole('button', {name: 'More actions'})).toHaveAttribute('aria-expanded', 'false');
+    await expect(canvas.queryByRole('menu')).toBeNull();
+  },
+};

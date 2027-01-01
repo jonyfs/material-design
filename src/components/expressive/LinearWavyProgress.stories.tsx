@@ -1,6 +1,6 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect} from 'storybook/test';
+import {expect, waitFor} from 'storybook/test';
 import {sampleApart} from '../../testing/motionProbe';
 import {expectNoPulse, expectSoftPulse} from '../../testing/pulseProbe';
 import {REDUCED_PULSE_FLOOR} from '../pulseTokens.js';
@@ -62,6 +62,29 @@ export const ReducedDeterminateHoldsStill: Story = {
   globals: {motion: 'reduced'},
   play: async ({canvasElement}) => {
     await expectNoPulse(canvasElement.querySelector('[role="progressbar"]')!);
+  },
+};
+
+/* Reduced motion switched on while the wave is scrolling: it goes back to the flat start of the sweep, not to wherever it was. */
+export const ReducedWhileScrolling: Story = {
+  tags: ['!autodocs'],
+  args: {value: 0.5},
+  globals: {motion: 'full'},
+  play: async ({canvasElement}) => {
+    const host = globalThis as {__mdReducedMotion?: boolean};
+    /* The wave starts at phase 0: its first point is on the middle line. */
+    const startsFlat = () => /^M0\.0 8\.00/.test(waveOf(canvasElement));
+    await waitFor(() => expect(startsFlat()).toBe(false));
+    /* The next frame renders and reads the forced preference. */
+    host.__mdReducedMotion = true;
+    try {
+      await waitFor(() => expect(startsFlat()).toBe(true));
+      const [a, b] = await sampleApart(() => waveOf(canvasElement), 250);
+      await expect(a).toBe(b);
+      await expect(startsFlat()).toBe(true);
+    } finally {
+      delete host.__mdReducedMotion;
+    }
   },
 };
 
