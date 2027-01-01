@@ -242,6 +242,7 @@ export const OwnerMoneyEstimates: Story = desktop.OwnerMoneyEstimates;
 export const OwnerMoneyKeyboardScroll: Story = desktop.OwnerMoneyKeyboardScroll;
 
 export const OwnerReviewsKeyboardScroll: Story = desktop.OwnerReviewsKeyboardScroll;
+export const OwnerReviewsKeyboardScrollDesktop: Story = desktop.OwnerReviewsKeyboardScrollDesktop;
 
 /** Money on a desktop in dark mode: the settled totals and the per-barber estimates are visible. */
 export const OwnerMoneyDesktopDark: Story = {

@@ -213,7 +213,7 @@ function Settings() {
       <Section title="Brand colour">
         <RoleSwatchPicker label="Accent for printed documents" value={profile.color} onChange={(c) => ctl.set({profile: {...profile, color: c}})} roles={[{role: 'primary', name: 'Blue'}, {role: 'secondary', name: 'Grey'}, {role: 'tertiary', name: 'Rose'}]} />
       </Section>
-      <Section title="Statement date"><DatePicker value={day} month={new Date(day).getUTCMonth()} year={new Date(day).getUTCFullYear()} locale="en-US" onChange={(sel) => sel.start && setDay(sel.start)} /><Muted>{`Statements are cut on ${day}.`}</Muted></Section>
+      <Section title="Statement date"><DatePicker value={day || undefined} month={new Date(day || isoDay(s.clock)).getUTCMonth()} year={new Date(day || isoDay(s.clock)).getUTCFullYear()} locale="en-US" onChange={(sel) => setDay(sel.start ?? '')} /><Muted>{day ? `Statements are cut on ${day}.` : 'Pick a statement date.'}</Muted></Section>
       <Section title="Navigation preview"><NavigationSuite accessibilityLabel="Preview sections" destinations={[{key: 'a', label: 'Home', icon: <Icon name="dashboard" />}, {key: 'b', label: 'Finance', icon: <Icon name="account_balance_wallet" />}, {key: 'c', label: 'Admin', icon: <Icon name="admin_panel_settings" />}]} activeKey={suite} onChange={setSuite} width={320} height={220}><Body>{`Selected: ${suite}`}</Body></NavigationSuite></Section>
       <Button variant="tonal" size="m" icon={<Icon name="tune" />} onPress={() => nav.push({screen: 'preferences', title: 'Preferences'})}>Open preferences</Button>
       <Chip variant="assist" label="Reset demo data" icon="restart_alt" onPress={() => ctl.set({overlay: 'reset'})} />

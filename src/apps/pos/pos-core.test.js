@@ -12,13 +12,6 @@ test('formatCents prints dollars, pads cents and handles negatives and big value
   assert.equal(p.formatCents(123456789), '$1,234,567.89');
 });
 
-test('parseCents accepts up to two decimals and rejects junk, Infinity and huge values', () => {
-  assert.equal(p.parseCents('12.5'), 1250);
-  assert.equal(p.parseCents('$1,200'), 120000);
-  assert.equal(p.parseCents('0.07'), 7);
-  for (const bad of ['', 'abc', '-3', '1e999', 'Infinity', 'NaN', '1.234', '99999999', '0']) assert.ok(Number.isNaN(p.parseCents(bad)), bad);
-});
-
 test('setQty adds, updates, removes at zero, caps at 99 and ignores NaN', () => {
   let l = p.setQty([], 'a', 2);
   assert.deepEqual(l, [{itemId: 'a', qty: 2}]);

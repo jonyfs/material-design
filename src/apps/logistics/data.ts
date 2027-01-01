@@ -40,8 +40,6 @@ export interface S {
   tip: string | null;
   resolved: string[];
   undoResolved: string | null;
-  archived: string[];
-  undoArchived: string | null;
   vehicles: Record<string, Vehicle['status']>;
   assigned: Record<string, string>;
   menu: string | null;
@@ -50,7 +48,7 @@ export interface S {
   delivered: string[];
 }
 export const initialState: S = {
-  status: 'All', query: '', page: 1, from: 'h1', to: 'h6', closed: [], sheet: false, tip: null, resolved: [], undoResolved: null, archived: [], undoArchived: null,
+  status: 'All', query: '', page: 1, from: 'h1', to: 'h6', closed: [], sheet: false, tip: null, resolved: [], undoResolved: null,
   vehicles: Object.fromEntries(VEHICLES.map((v) => [v.id, v.status])), assigned: {}, menu: null, range: 'week', fleetFilter: 'All', delivered: [],
 };
 

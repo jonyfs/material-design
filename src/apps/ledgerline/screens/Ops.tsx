@@ -351,8 +351,8 @@ export function PoDetail({route}: {route?: unknown}) {
       </Section>
       <Section title="Freight and date">
         <ServiceSelect services={[{id: 'std', name: 'Standard freight', minutes: 4320, price: 45}, {id: 'exp', name: 'Express freight', minutes: 1440, price: 120}]} selected={freight} onChange={setFreight} currency="USD" locale="en-US" showTotal />
-        <DatePicker value={date} month={new Date(date).getUTCMonth()} year={new Date(date).getUTCFullYear()} locale="en-US" onChange={(sel) => sel.start && setDate(sel.start)} />
-        <Muted>{`Expected on ${date}`}</Muted>
+        <DatePicker value={date || undefined} month={new Date(date || isoDay(s.clock)).getUTCMonth()} year={new Date(date || isoDay(s.clock)).getUTCFullYear()} locale="en-US" onChange={(sel) => setDate(sel.start ?? '')} />
+        <Muted>{date ? `Expected on ${date}` : 'Pick a delivery date.'}</Muted>
       </Section>
     </Page>
   );

@@ -3,6 +3,7 @@ import {View} from '../../rn';
 import {Snackbar} from '../../components/collections/Snackbar';
 import {LinearWavyProgress} from '../../components/expressive/LinearWavyProgress';
 import {useAppState} from '../_shared';
+import {focusIsLost, focusNode} from '../_shared/focus';
 import {tick, stepDownloads, nextInQueue, episodeById, type Download} from './data';
 
 export interface EcState {
@@ -90,4 +91,22 @@ export function Wavy({value, label}: {value: number; label: string}) {
       </View>
     </View>
   );
+}
+
+/**
+ * Removing a row removes what had focus. Put `ref` around the rows and their empty state, and call `removing(index)`
+ * before the removal: focus then goes to the "More" button of the row now in that place, or to the empty state's action.
+ */
+export function useFocusAfterRemoval(count: number) {
+  const ref = React.useRef<React.ComponentRef<typeof View>>(null);
+  const at = React.useRef<number | null>(null);
+  React.useEffect(() => {
+    const index = at.current;
+    at.current = null;
+    const box = ref.current as unknown as Element | null;
+    if (index === null || !box?.querySelectorAll || !focusIsLost()) return;
+    const more = box.querySelectorAll('[aria-label^="More actions for "]');
+    focusNode(more[Math.min(index, more.length - 1)] ?? box.querySelector('button, [role="button"]'));
+  }, [count]);
+  return {ref, removing: (index: number) => { at.current = index; }};
 }

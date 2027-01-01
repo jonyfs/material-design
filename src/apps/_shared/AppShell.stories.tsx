@@ -1462,3 +1462,36 @@ export const ControlledRouteBeforeSectionTakesFocus: Story = {
     await expect(open).not.toHaveFocus();
   },
 };
+
+/** The screen a replace shows takes the focus its removed button held, pushed or in the pane. */
+function ReplaceFrom() {
+  const nav = useAppNav();
+  return <Button variant="text" onPress={() => nav.replace({screen: 'to', title: 'Replaced'})}>Replace</Button>;
+}
+function ReplaceTo() {
+  return <Screen label="Replaced" />;
+}
+function ReplaceHome() {
+  const nav = useAppNav();
+  return <Button variant="text" onPress={() => nav.push({screen: 'from', title: 'First'})}>Open first</Button>;
+}
+const replaceFocus = (width: number): Story => ({
+  parameters: {controls: {disable: true}},
+  render: () => (
+    <View style={{height: 700, width}}>
+      <AppShell name="Mail" width={width} sections={[{id: 'home', label: 'Home', icon: 'home', screen: ReplaceHome}, {id: 'b', label: 'Other', icon: 'star', screen: ReplaceTo}]} screens={{from: ReplaceFrom, to: ReplaceTo}} />
+    </View>
+  ),
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    await settleLayout();
+    await userEvent.click(await c.findByRole('button', {name: 'Open first'}));
+    (await c.findByRole('button', {name: 'Replace'})).focus();
+    await userEvent.keyboard('{Enter}');
+    await c.findByText('Replaced screen');
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    await expect(document.activeElement!.closest('[data-testid="shell-layer"]') ?? document.activeElement).toHaveTextContent(/Replaced/);
+  },
+});
+export const ReplaceMovesFocus = replaceFocus(390);
+export const ReplaceMovesFocusPane = replaceFocus(1200);

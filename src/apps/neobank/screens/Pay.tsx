@@ -33,6 +33,7 @@ export function Pay() {
     set({sent: false, outbox: s.outbox.slice(0, -1), amount: String(last.amount - SPEED_FEE[last.speed])});
   };
   return (
+    <View style={{flex: 1, minHeight: 0}}>
     <ScreenScroll maxWidth={560}>
       <SectionTitle>Send to</SectionTitle>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 16}}>
@@ -56,9 +57,13 @@ export function Pay() {
       <Chip variant="suggestion" label={s.note === null ? 'Add a note' : 'Remove note'} icon={s.note === null ? 'edit' : 'close'} onPress={() => set({note: s.note === null ? '' : null})} />
       {s.note !== null ? <TextField variant="outlined" label="Note" value={s.note} onChangeText={(t) => set({note: t})} /> : null}
       <Button variant="filled" size="m" disabled={!ready} onPress={send}>Send money</Button>
+    </ScreenScroll>
+      {/* Outside the scroll: on a short phone the end of the form is below the fold, and so would the message be. */}
+      <View style={{width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: s.sent ? 8 : 0}}>
       <Snackbar inline open={s.sent} action={{label: 'Undo', onPress: undo}} onDismiss={() => set({sent: false})}>
         {`Sent ${to ? f.money(s.outbox[s.outbox.length - 1]?.amount ?? 0) + ' to ' + to.first : 'payment'}`}
       </Snackbar>
-    </ScreenScroll>
+      </View>
+    </View>
   );
 }

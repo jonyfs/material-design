@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
-import {expect} from 'storybook/test';
+import {contacts} from './data';
+import {expect, waitFor, within} from 'storybook/test';
 import {sweepFocusRings} from '../../testing/expectStateLayer';
 import {AppFrame, appArgs, appArgTypes, appParameters, type Device} from '../_shared';
 import {NeobankApp} from './App';
@@ -30,3 +31,19 @@ export const FocusRingsInShell: Story = {
     await expect(s.share).toBeGreaterThanOrEqual(0.88);
   },
 };
+
+/** On a short phone the "Sent" message and its Undo show above the navigation bar without scrolling. */
+export const SentMessageInView: Story = {
+  tags: ['!autodocs'],
+  args: {device: 'phone'},
+  play: async ({canvas, userEvent}) => {
+    const bar = await canvas.findByRole('navigation', {name: /./});
+    await userEvent.click(within(bar).getByRole('button', {name: /Pay/}));
+    await userEvent.click(await canvas.findByRole('button', {name: contacts[0]!.first}));
+    await userEvent.type(canvas.getByRole('textbox', {name: 'Amount'}), '25');
+    await userEvent.click(canvas.getByRole('button', {name: 'Send money'}));
+    const undo = await canvas.findByRole('button', {name: 'Undo'});
+    await waitFor(() => expect(undo.getBoundingClientRect().bottom).toBeLessThanOrEqual(bar.getBoundingClientRect().top));
+  },
+};
+

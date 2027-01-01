@@ -41,6 +41,30 @@ export interface SwipeableRowProps {
 
 const W = 72;
 
+/*
+ * A held Enter repeats its click. Once it has opened the row or run an action, focus has moved, so the repeats
+ * would press whatever it landed on: an action, the next row, an empty screen's button. Web only: from the
+ * Enter or Space pressed on the row, repeats are swallowed for the whole page until that key is let go.
+ * One guard for all rows, and it outlives a row its action removes, which is when it is needed most.
+ * A mouse or touch activation holds no key, so it starts none.
+ */
+let heldKey: AbortController | undefined;
+const pressesOnRepeat = (key: string) => key === 'Enter' || key === ' ';
+const swallow = (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); };
+function guardHeldKey(event: KeyboardEvent) {
+  const {key, repeat} = event;
+  if (!pressesOnRepeat(key)) return;
+  /* Already held when focus arrived on the row: it was pressed elsewhere, so it presses nothing here. */
+  if (repeat) return swallow(event);
+  heldKey?.abort();
+  const held = (heldKey = new AbortController());
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat && pressesOnRepeat(e.key)) swallow(e);
+  }, {capture: true, signal: held.signal});
+  document.addEventListener('keyup', (e) => { if (e.key === key) held.abort(); }, {capture: true, signal: held.signal});
+  window.addEventListener('blur', () => held.abort(), {signal: held.signal});
+}
+
 export function SwipeableRow({children, actions = [], showMore = false, moreLabel = 'More actions', rtl: rtlProp, style}: SwipeableRowProps) {
   const {colors, typescale, motion} = useTheme();
   const spring = motion.spring.standardDefaultSpatial;
@@ -64,6 +88,19 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
   ), [open, reveal, rtl, reduced, spring]);
   const underRef = React.useRef<React.ComponentRef<typeof View>>(null);
   const moreRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  /* The actions come before the More button in Tab order, so opening from that button moves focus to the first one. */
+  const toFirst = React.useRef(false);
+  React.useEffect(() => {
+    if (!open || !toFirst.current) return;
+    toFirst.current = false;
+    (underRef.current as unknown as HTMLElement | null)?.querySelector?.<HTMLElement>('[role="button"], button')?.focus({preventScroll: true});
+  }, [open]);
+  React.useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const nodes = [underRef.current, moreRef.current] as unknown as (HTMLElement | null)[];
+    for (const n of nodes) n?.addEventListener?.('keydown', guardHeldKey, true);
+    return () => { for (const n of nodes) n?.removeEventListener?.('keydown', guardHeldKey, true); };
+  }, [showMore]);
   const run = (a: SwipeAction) => {
     snap(0);
     a.onPress?.();
@@ -95,7 +132,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
         <View style={styles.content}>{children}</View>
         {showMore ? (
           <View ref={moreRef}>
-            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => snap(open ? 0 : rtl ? reveal : -reveal)} />
+            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => { toFirst.current = !open && Platform.OS === 'web'; snap(open ? 0 : rtl ? reveal : -reveal); }} />
           </View>
         ) : null}
       </Animated.View>

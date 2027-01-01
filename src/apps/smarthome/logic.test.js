@@ -109,3 +109,11 @@ test('event ids from the same counter never repeat when the list is capped', () 
   assert.equal(new Set(ids).size, 12);
   assert.ok(ids[0].startsWith('ev'));
 });
+
+test('restoreAt puts a removed item back where it was, once', () => {
+  const a = {id: 'a'}, b = {id: 'b'}, c = {id: 'c'};
+  assert.deepEqual(L.restoreAt([a, c], b, 1), [a, b, c]);
+  assert.deepEqual(L.restoreAt([b, c], a, 0), [a, b, c]);
+  assert.deepEqual(L.restoreAt([a], c, 5), [a, c], 'an index past the end appends');
+  assert.deepEqual(L.restoreAt([a, b], b, 0), [a, b], 'an item already there is not added twice');
+});

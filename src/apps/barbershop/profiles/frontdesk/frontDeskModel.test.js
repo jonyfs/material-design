@@ -19,6 +19,11 @@ test('payment lines always sum to the amount, for every method', () => {
   }
   assert.deepStrictEqual(model.splitLines(4999, 'cash'), [{method: 'cash', cents: 4999}]);
   assert.strictEqual(model.splitLines(4999, 'split').length, 2);
+  for (const total of [1, 2, 3, 101, 5405, 100000]) {
+    const parts = model.splitLines(total, 'split');
+    assert.strictEqual(parts.reduce((a, l) => a + l.cents, 0), total, String(total));
+    assert.ok(parts.every((l) => Number.isSafeInteger(l.cents) && l.cents >= 0), String(total));
+  }
 });
 
 test('wait estimate is zero with nobody ahead and rounds up per barber', () => {

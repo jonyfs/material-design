@@ -268,6 +268,104 @@ export const ActionKeepsItsOwnFocus: Story = {
   },
 };
 
+/** A key still held after it opened the row, or ran an action, presses nothing else until it is let go. */
+export const HeldEnterRunsNothing: Story = {
+  tags: ['!autodocs'],
+  args: {showMore: true},
+  argTypes: {actions: {control: false}},
+  render: (args) => {
+    const [deleted, setDeleted] = React.useState(0);
+    const [other, setOther] = React.useState(0);
+    const next = React.useRef<HTMLButtonElement>(null);
+    return (
+      <View style={{gap: 16}}>
+        <SwipeableRow {...args} actions={[{key: 'delete', label: 'Delete', icon: 'delete', destructive: true, onPress: () => { setDeleted((n) => n + 1); next.current?.focus(); }}]} />
+        <button type="button" ref={next} onClick={() => setOther((n) => n + 1)}>Next control</button>
+        <ThemedText>{`Deleted ${deleted}, next ${other}`}</ThemedText>
+      </View>
+    );
+  },
+  play: async ({canvasElement}) => {
+    const c = within(canvasElement);
+    const user = userEvent.setup();
+    const more = await c.findByRole('button', {name: 'More actions'});
+    more.focus();
+    await user.keyboard('{Enter>8/}');
+    const action = c.getByRole('button', {name: 'Delete'});
+    await expect(c.getByText('Deleted 0, next 0')).toBeInTheDocument();
+    await waitFor(() => expect(action).toHaveFocus());
+    /* A new press runs the action once, and holding it does not reach the control the action focused. */
+    await user.keyboard('{Enter>8/}');
+    await expect(c.getByText('Deleted 1, next 0')).toBeInTheDocument();
+    await expect(c.getByText('Next control')).toHaveFocus();
+    /* Once let go, the keyboard works again. */
+    await user.keyboard('{Enter}');
+    await expect(c.getByText('Deleted 1, next 1')).toBeInTheDocument();
+  },
+};
+
+const heldKeyRow = (play: NonNullable<Story['play']>): Story => ({
+  tags: ['!autodocs'],
+  args: {showMore: true},
+  argTypes: {actions: {control: false}},
+  render: (args) => {
+    const [deleted, setDeleted] = React.useState(0);
+    return (
+      <View style={{gap: 16}}>
+        <SwipeableRow {...args} actions={[{key: 'delete', label: 'Delete', icon: 'delete', destructive: true, onPress: () => setDeleted((n) => n + 1)}]} />
+        <textarea aria-label="Notes" />
+        <ThemedText>{`Deleted ${deleted}`}</ThemedText>
+      </View>
+    );
+  },
+  play,
+});
+
+/** A mouse activation holds no key, so the next held Enter or Space still repeats. */
+export const PointerLeavesKeyRepeatAlone: Story = heldKeyRow(async ({canvas}) => {
+  const user = userEvent.setup();
+  const notes = canvas.getByRole('textbox', {name: 'Notes'}) as HTMLTextAreaElement;
+  await user.click(canvas.getByRole('button', {name: 'More actions'}));
+  await user.click(notes);
+  await user.keyboard('{Enter>5/}');
+  await expect(notes.value).toBe('\n'.repeat(5));
+  await user.click(canvas.getByRole('button', {name: 'Delete'}));
+  await user.click(notes);
+  await user.clear(notes);
+  await user.keyboard('[Space>5/]');
+  await expect(notes.value).toBe(' '.repeat(5));
+});
+
+/** Releasing another key, such as Shift, does not end the guard while Enter is still down. */
+export const OtherKeyUpKeepsHeldEnterGuarded: Story = heldKeyRow(async ({canvas}) => {
+  const user = userEvent.setup();
+  canvas.getByRole('button', {name: 'More actions'}).focus();
+  await user.keyboard('{Enter>}');
+  await waitFor(() => expect(canvas.getByRole('button', {name: 'Delete'})).toHaveFocus());
+  await user.keyboard('{Shift}');
+  /* user-event marks no repeat across two calls, so the held key's repeat is sent by hand: false means swallowed. */
+  const outside = canvas.getByRole('textbox', {name: 'Notes'});
+  const repeats = () => outside.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', repeat: true, bubbles: true, cancelable: true}));
+  await expect(repeats()).toBe(false);
+  await user.keyboard('{/Enter}');
+  await expect(repeats()).toBe(true);
+  await expect(canvas.getByText('Deleted 0')).toBeInTheDocument();
+});
+
+/** Enter already held when focus arrives on the row: its repeats neither open the row nor run an action. */
+export const EnterHeldBeforeFocusRunsNothing: Story = heldKeyRow(async ({canvas}) => {
+  const user = userEvent.setup();
+  const notes = canvas.getByRole('textbox', {name: 'Notes'});
+  const more = canvas.getByRole('button', {name: 'More actions'});
+  const moveOn = (e: Event) => { e.preventDefault(); more.focus(); };
+  notes.addEventListener('keydown', moveOn, {once: true});
+  notes.focus();
+  await user.keyboard('{Enter>8/}');
+  await expect(more).toHaveFocus();
+  await expect(canvas.getByRole('button', {name: 'Delete', hidden: true})).toHaveAttribute('tabindex', '-1');
+  await expect(canvas.getByText('Deleted 0')).toBeInTheDocument();
+});
+
 /* Short rows: the keyboard ring is inset there, so it must be whole (inside the row) and clear of the icon and the label. */
 const shortRow = (height: number): Story => ({
   args: {

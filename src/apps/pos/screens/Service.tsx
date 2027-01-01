@@ -156,11 +156,14 @@ export function OrderDetail({route}: {route: Route}) {
     return {orders: next ?? st.orders, toast: null};
   });
   const shares = pos.splitBill(tot.total, parts);
-  const toastText = !tk ? null : tk.kind === 'line' ? `Removed ${itemOf(tk.line.itemId)?.name ?? 'item'}` : o.status === 'void' ? `Voided ${t.name} order` : null;
-  const toastUndo = !tk ? undefined : tk.kind === 'line' ? undoLine : o.status === 'void' ? undoVoid : undefined;
+  // A void can be undone only while its table is free; after that the toast says why there is no Undo.
+  const reopens = o.status === 'void' && pos.reopenVoid(s.orders, o.id) !== null;
+  const toastText = !tk ? null : tk.kind === 'line' ? `Removed ${itemOf(tk.line.itemId)?.name ?? 'item'}` : o.status !== 'void' ? null
+    : reopens ? `Voided ${t.name} order` : `Voided ${t.name} order. The table has a new party, so it cannot be reopened.`;
+  const toastUndo = !tk ? undefined : tk.kind === 'line' ? undoLine : reopens ? undoVoid : undefined;
   return (
     <View style={{flex: 1, minHeight: 0}}>
-      <ScreenScroll maxWidth={640}>
+      <ScreenScroll maxWidth={640} label={live ? undefined : `${t.name} order`}>
         <Txt t="headlineSmall" role="header">{`${t.name} order`}</Txt>
         <Txt c="onSurfaceVariant">{`${live ? STATE_LABEL[pos.tableState(o)] : o.status === 'paid' ? 'Paid' : 'Voided'} · Demo data`}</Txt>
         {!live ? <Banner tone={o.status === 'paid' ? 'success' : 'warning'} title={o.status === 'paid' ? `Paid ${money(o.paid)}` : 'This order was voided'}>It is closed and cannot be edited.</Banner> : null}

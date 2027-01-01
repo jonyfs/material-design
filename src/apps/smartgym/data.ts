@@ -70,4 +70,3 @@ export const measurements: Measurement[] = [
   {id: 'm-chest', label: 'Chest', value: '101 cm'},
 ];
 
-export const trackingSeconds = 6;

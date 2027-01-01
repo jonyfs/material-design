@@ -96,6 +96,11 @@ function statusCounts(list) { const c = {}; for (const st of STATUSES) c[st] = 0
 function nextPending(list, assignedIds, deliveredIds) {
   return list.find((s) => s.status === 'Pending' && !assignedIds.includes(s.id) && !deliveredIds.includes(s.id));
 }
+/** The shipment this van was assigned and has not delivered yet: assigning another would silently drop it. */
+function heldShipment(assigned, vehicleId, deliveredIds) {
+  const id = assigned[vehicleId];
+  return id && !deliveredIds.includes(id) ? id : undefined;
+}
 function planRoute(from, to, closed) {
   if (from === to) return {error: 'Pick two different hubs.'};
   if (closed.includes(from) || closed.includes(to)) return {error: 'The start or the end hub is closed. Reopen it in Route options.'};
@@ -103,4 +108,4 @@ function planRoute(from, to, closed) {
   return route ? {route} : {error: 'Every path is closed. Reopen a hub in Route options.'};
 }
 
-module.exports = {nextPending, planRoute, HUBS, EDGES, hub, edgeKm, shortestPath, etaMinutes, positionAlong, paginate, STATUSES, PROBLEMS, SHIPMENTS, filterShipments, exceptionsOf, statusCounts};
+module.exports = {heldShipment, nextPending, planRoute, HUBS, EDGES, hub, edgeKm, shortestPath, etaMinutes, positionAlong, paginate, STATUSES, PROBLEMS, SHIPMENTS, filterShipments, exceptionsOf, statusCounts};

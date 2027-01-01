@@ -14,6 +14,7 @@ import {NavigationDrawer} from '../../components/navigation/NavigationDrawer';
 import {WideNavigationRail} from '../../components/expressive/WideNavigationRail';
 import {overlayTravel} from '../../components/overlayDurations.js';
 import {useDismissOnBack} from '../../components/useDismissOnBack';
+import {useScrollableBody} from '../../components/useScrollableBody';
 import {layout, nav, keys, validate, type AppLayout, type KeyLike, type NavAction, type NavState, type Route} from './core';
 import {activeNode, focusHeading, focusIsLost, focusNode} from './focus';
 import {AppStateProvider, LeavingContext} from './useAppState';
@@ -301,11 +302,13 @@ export function AppShell({
     back: () => move({type: 'back'}),
   }), [state, route, showDetail, lay.sizeClass]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Focus: on push move it to the detail; on back return it to the element that opened it. Section switches are not managed.
-  const seen = React.useRef({section: state.section, depth});
+  // Focus: on push move it to the detail; on back return it to the element that opened it. A replace that removes the
+  // focused element moves it to the new detail. Section switches are not managed.
+  const at = JSON.stringify([route?.screen, route?.params]);
+  const seen = React.useRef({section: state.section, depth, at});
   React.useEffect(() => {
     const p = seen.current;
-    seen.current = {section: state.section, depth};
+    seen.current = {section: state.section, depth, at};
     // A refused move never becomes the stack shown, so it counts for nothing later.
     const stack = state.stacks[state.section]!;
     // As asked for in its section, or its route there ahead of the section.
@@ -332,8 +335,10 @@ export function AppShell({
       invokers.current.delete(key);
       // Back to a section whose opener is gone (its record deleted, or the section mounted again): the section's title.
       if (!back && focusIsLost() && !focusHeading(barRef.current)) focusNode(sectionRef.current);
+    } else if (depth && at !== p.at && focusIsLost()) {
+      focusNode(detailRef.current);
     }
-  }, [state.section, depth]);
+  }, [state.section, depth, at]);
 
   // The app has answered the last move once it shows the place asked for, goes to a third section, or gives a `route`
   // the move did not pass through; a `null` in the section asked for is no such route. Its sections and stacks say less:
@@ -507,10 +512,16 @@ const styles = StyleSheet.create({
 const safeInsets = {paddingStart: 'env(safe-area-inset-left)', paddingEnd: 'env(safe-area-inset-right)', paddingTop: 'env(safe-area-inset-top)'};
 const safeBottom = {paddingBottom: 'env(safe-area-inset-bottom)'};
 
-/** Scrolling content area with the reading width and gutters; use as the root of a screen. */
-export function ScreenScroll({children, maxWidth = 960}: {children: React.ReactNode; maxWidth?: number}) {
+/**
+ * Scrolling content area with the reading width and gutters; use as the root of a screen. Give `label` to a screen that
+ * can hold nothing focusable: while it overflows, the area itself takes a tab stop with that name, or a keyboard
+ * cannot scroll it.
+ */
+export function ScreenScroll({children, maxWidth = 960, label}: {children: React.ReactNode; maxWidth?: number; label?: string | undefined}) {
+  /* Measured with or without a label: a screen may gain one while mounted, after its first layout. */
+  const {onLayout, onContentSizeChange, ...stop} = useScrollableBody(label ?? '');
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth, alignSelf: 'center'}}>
+    <ScrollView onLayout={onLayout} onContentSizeChange={onContentSizeChange} {...(label ? stop : null)} style={styles.flex} contentContainerStyle={{padding: 16, gap: 16, width: '100%', maxWidth, alignSelf: 'center'}}>
       {children}
     </ScrollView>
   );
