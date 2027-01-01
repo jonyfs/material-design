@@ -1,7 +1,7 @@
 import {View} from '../../rn';
 import {expect, waitFor, within} from 'storybook/test';
 import {expectFiniteChart} from '../../testing/expectFiniteChart';
-import {expectEmptyNested} from '../../testing/expectChartEmpty';
+import {expectEmptyNested, expectEmptyRoot} from '../../testing/expectChartEmpty';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {StackedAreaChart, StreamGraph, StepLineChart, RangeAreaChart, CalendarHeatmap} from './StackedAreaChart';
 import {stackedSeries, stackedLabels, rangeBand, months, calendarValues, manyPointsSeries, manyLabels} from './sampleData';
@@ -34,7 +34,10 @@ export const ManyPoints: Story = {args: {series: [...manyPointsSeries, {label: '
 export const Empty: Story = {args: {series: [], labels: []}, play: async ({canvasElement}) => { await expectEmptyNested(canvasElement); }};
 
 export const Stream: Story = {render: () => <StreamGraph series={stackedSeries} labels={stackedLabels} title="Stream graph" />};
-export const StreamEmpty: Story = {render: () => <StreamGraph series={[]} labels={[]} />};
+export const StreamEmpty: Story = {
+  render: () => <StreamGraph series={[]} labels={[]} title="Stream" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Stream'); },
+};
 export const StepLine: Story = {render: () => <StepLineChart series={stackedSeries} labels={stackedLabels} title="Step line" />};
 /** `points` marks each sample: one dot per value per series. */
 export const StepLineMiddle: Story = {
@@ -44,12 +47,21 @@ export const StepLineMiddle: Story = {
     await waitFor(() => expect(canvasElement.querySelectorAll('circle').length).toBe(n));
   },
 };
-export const StepLineEmpty: Story = {render: () => <StepLineChart series={[]} labels={[]} />};
+export const StepLineEmpty: Story = {
+  render: () => <StepLineChart series={[]} labels={[]} title="StepLine" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'StepLine'); },
+};
 export const RangeArea: Story = {render: () => <RangeAreaChart band={rangeBand} labels={months.slice(0, 6)} title="Forecast with interval" />};
-export const RangeAreaEmpty: Story = {render: () => <RangeAreaChart labels={[]} />};
+export const RangeAreaEmpty: Story = {
+  render: () => <RangeAreaChart labels={[]} title="RangeArea" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'RangeArea'); },
+};
 export const Calendar: Story = {render: () => <CalendarHeatmap values={calendarValues} weeks={26} title="Contributions" />};
 export const CalendarMondayStart: Story = {render: () => <CalendarHeatmap values={calendarValues} weeks={20} cell={16} startWeekday={1} accent="tertiary" />};
-export const CalendarEmpty: Story = {render: () => <CalendarHeatmap values={[]} />};
+export const CalendarEmpty: Story = {
+  render: () => <CalendarHeatmap values={[]} title="Calendar" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Calendar'); },
+};
 
 /** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
 export const Narrow: Story = {

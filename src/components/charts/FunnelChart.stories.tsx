@@ -45,13 +45,22 @@ export const EmptyAllZero: Story = {
 };
 
 export const Waterfall: Story = {render: () => <WaterfallChart steps={waterfallSteps} title="Monthly recurring revenue bridge" />};
-export const WaterfallEmpty: Story = {render: () => <WaterfallChart steps={[]} />};
+export const WaterfallEmpty: Story = {
+  render: () => <WaterfallChart steps={[]} title="Waterfall" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Waterfall'); },
+};
 export const Sankey: Story = {render: () => <SankeyChart links={sankeyLinks} title="Visitor flow" />};
 export const SankeyWide: Story = {render: () => <SankeyChart links={sankeyLinks} nodeWidth={24} height={300} />};
-export const SankeyEmpty: Story = {render: () => <SankeyChart links={[]} />};
+export const SankeyEmpty: Story = {
+  render: () => <SankeyChart links={[]} title="Sankey" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Sankey'); },
+};
 export const Treemap: Story = {render: () => <TreemapChart nodes={treemapNodes} title="Revenue by platform" />};
 export const TreemapManyPoints: Story = {render: () => <TreemapChart nodes={Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 100 - i * 2}))} height={320} />};
-export const TreemapEmpty: Story = {render: () => <TreemapChart nodes={[]} />};
+export const TreemapEmpty: Story = {
+  render: () => <TreemapChart nodes={[]} title="Treemap" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Treemap'); },
+};
 
 /** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
 export const Narrow: Story = {

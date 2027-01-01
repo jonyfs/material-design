@@ -1,3 +1,4 @@
+import {View} from '../../rn';
 import {expect, waitFor, within} from 'storybook/test';
 import {expectEmptyRoot} from '../../testing/expectChartEmpty';
 import {expectFiniteChart} from '../../testing/expectFiniteChart';
@@ -35,7 +36,10 @@ export const Empty: Story = {
 
 export const Contour: Story = {render: () => <ContourChart points={clusterPoints} title="Density contours" />};
 export const ContourFine: Story = {render: () => <ContourChart points={clusterPoints} levels={8} grid={34} accent="secondary" />};
-export const ContourEmpty: Story = {render: () => <ContourChart points={[]} />};
+export const ContourEmpty: Story = {
+  render: () => <ContourChart points={[]} title="Contour" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Contour'); },
+};
 export const Quadrant: Story = {render: () => <QuadrantChart points={quadrantPoints} xLabel="Effort" yLabel="Impact" quadrantLabels={['Quick wins', 'Big bets', 'Fill-ins', 'Money pits']} midX={50} midY={50} title="Feature prioritisation" />};
 /** `xLabel` and `yLabel` name the axes; without them the four regions have no stated dimensions. */
 export const QuadrantAxisLabels: Story = {
@@ -113,9 +117,15 @@ export const HexbinNarrowRange: Story = {
     await expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(w / 2);
   },
 };
-export const QuadrantEmpty: Story = {render: () => <QuadrantChart points={[]} />};
+export const QuadrantEmpty: Story = {
+  render: () => <QuadrantChart points={[]} title="Quadrant" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Quadrant'); },
+};
 export const Voronoi: Story = {render: () => <VoronoiChart points={quadrantPoints} title="Coverage zones" />};
-export const VoronoiEmpty: Story = {render: () => <VoronoiChart points={[]} />};
+export const VoronoiEmpty: Story = {
+  render: () => <VoronoiChart points={[]} title="Voronoi" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Voronoi'); },
+};
 export const Matrix: Story = {render: () => <MatrixChart nodes={people} links={chordLinks} title="Adjacency matrix" />};
 /**
  * Columns are named too, each label over its own column and printed whole. Only the rows had names, so a
@@ -148,4 +158,33 @@ export const MatrixWideColumnLabels: Story = {
     }
   },
 };
-export const MatrixEmpty: Story = {render: () => <MatrixChart nodes={[]} links={[]} />};
+export const MatrixEmpty: Story = {
+  render: () => <MatrixChart nodes={[]} links={[]} title="Matrix" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Matrix'); },
+};
+
+/** A tall label line grows only the gutters that hold an axis name, so a small chart keeps a plot (PR #499 N1). */
+export const QuadrantSmallTallLabels: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <ThemeProvider typescale={{labelSmall: {lineHeight: 24}}}>
+      <View style={{width: 200}}><QuadrantChart height={60} points={[{x: 1, y: 1}, {x: 3, y: 2}]} xLabel="Effort" yLabel="Value" /></View>
+    </ThemeProvider>
+  ),
+  play: async ({canvasElement}) => {
+    await waitFor(async () => { await expect(Number(canvasElement.querySelector('svg rect')?.getAttribute('height'))).toBeGreaterThan(0); });
+  },
+};
+
+/** A large label font without its own line height still gets a row tall enough for the x name (PR #499 N2). */
+export const QuadrantLargeAxisName: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <ThemeProvider typescale={{labelSmall: {fontSize: 24}}}>
+      <View style={{width: 360}}><QuadrantChart points={[{x: 1, y: 1}, {x: 3, y: 2}]} xLabel="Effort" /></View>
+    </ThemeProvider>
+  ),
+  play: async ({canvas}) => {
+    await waitFor(async () => { await expect(canvas.getByText('Effort').getBoundingClientRect().height).toBeGreaterThanOrEqual(29); });
+  },
+};

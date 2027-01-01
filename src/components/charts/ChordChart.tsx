@@ -36,7 +36,7 @@ export interface ChordChartProps {
  */
 export function ChordChart({nodes = [], links = [], size = 220, thickness = 12, title, emptyText = 'No data to show', accessibilityLabel, style}: ChordChartProps) {
   const {colors, typescale} = useTheme();
-  if (!nodes.length) return <View style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} /></View>;
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={Math.min(size, 120)} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const cx = size / 2, cy = size / 2;
   const longest = nodes.reduce((m, k) => Math.max(m, String(k || '').length), 0);
   const band = Math.min(size * 0.2, Math.max(14, longest * 5.6 + 4));
@@ -104,6 +104,8 @@ export interface ArcDiagramProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -114,13 +116,15 @@ export interface ArcDiagramProps {
  * position in a text). Because the nodes never move, two arc diagrams of different data are directly
  * comparable, which is exactly what a force layout cannot promise — its shape depends on its random seed.
  */
-export function ArcDiagram({nodes = [], links = [], height = 160, title, accessibilityLabel, style}: ArcDiagramProps) {
+export function ArcDiagram({nodes = [], links = [], height = 160, title, emptyText = 'No data to show', accessibilityLabel, style}: ArcDiagramProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padX = 16, baseY = height - 26;
   const iw = Math.max(0, w - padX * 2);
   const x = (i: number) => padX + (iw * i) / Math.max(1, nodes.length - 1);
   const hiV = Math.max(1, ...links.map(l => l.value || 1));
+
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -157,6 +161,8 @@ export interface NetworkChartProps {
   iterations?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -171,7 +177,7 @@ export interface NetworkChartProps {
  * Beyond a few dozen nodes any force layout becomes a hairball — an arc diagram or a matrix reads better,
  * and both are in this family for that reason.
  */
-export function NetworkChart({nodes = [], links = [], height = 220, iterations = 220, title, accessibilityLabel, style}: NetworkChartProps) {
+export function NetworkChart({nodes = [], links = [], height = 220, iterations = 220, title, emptyText = 'No data to show', accessibilityLabel, style}: NetworkChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
 
@@ -226,6 +232,8 @@ export function NetworkChart({nodes = [], links = [], height = 220, iterations =
   }, [nodes, links, w, height, iterations]);
 
   const idx = new Map(nodes.map((n, i) => [n.id, i]));
+  if (!nodes.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
+
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
@@ -270,6 +278,8 @@ export interface ParallelCoordinatesChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -282,7 +292,7 @@ export interface ParallelCoordinatesChartProps {
  * on another. Crossing lines mean negative correlation between neighbouring axes; parallel ones mean
  * positive. That reading is the entire point, and it is why axis ORDER is a real editorial choice.
  */
-export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 220, title, accessibilityLabel, style}: ParallelCoordinatesChartProps) {
+export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 220, title, emptyText = 'No data to show', accessibilityLabel, style}: ParallelCoordinatesChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padX = 30, padT = 16, padB = 22;
@@ -297,6 +307,8 @@ export function ParallelCoordinatesChart({dimensions = [], rows = [], height = 2
     const [lo, hi] = extents[i] || [0, 1];
     return padT + ih - ((v - lo) / ((hi - lo) || 1)) * ih;
   };
+
+  if (!dimensions.length || !rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -328,6 +340,8 @@ export interface ScatterMatrixChartProps {
   gap?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -338,7 +352,7 @@ export interface ScatterMatrixChartProps {
  * variable name rather than a redundant self-plot, and only the lower triangle is drawn: the upper
  * triangle is the same pairs with the axes swapped, so drawing both doubles the ink and adds nothing.
  */
-export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap = 4, title, accessibilityLabel, style}: ScatterMatrixChartProps) {
+export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap = 4, title, emptyText = 'No data to show', accessibilityLabel, style}: ScatterMatrixChartProps) {
   const {colors, typescale} = useTheme();
   const n = dimensions.length;
   const size = Math.max(0, n * (cell + gap) - gap);   // no dimensions: a negative width is an invalid <svg>
@@ -346,6 +360,8 @@ export function ScatterMatrixChart({dimensions = [], rows = [], cell = 62, gap =
     const col = rows.map(r => r[i] ?? 0);
     return [Math.min(...col), Math.max(...col)];
   });
+
+  if (!dimensions.length || !rows.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={style} accessibilityRole="image"

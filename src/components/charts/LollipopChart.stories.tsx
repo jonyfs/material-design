@@ -57,7 +57,10 @@ export const DumbbellFixedHeight: Story = {
     await expect(Math.abs(chartHeight(canvasElement) - 400)).toBeLessThanOrEqual(8);
   },
 };
-export const DumbbellEmpty: Story = {render: () => <DumbbellChart rows={[]} />};
+export const DumbbellEmpty: Story = {
+  render: () => <DumbbellChart rows={[]} title="Dumbbell" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Dumbbell'); },
+};
 export const Slope: Story = {render: () => <SlopeChart series={slopeSeries} stops={['2022', '2023', '2024', '2025']} title="Score by year" />};
 
 /** The first opaque background behind `el`, as a CSS colour (the page is white when none is set). */
@@ -105,7 +108,10 @@ export const LongValues: Story = {
     }
   },
 };
-export const SlopeEmpty: Story = {render: () => <SlopeChart series={[]} stops={[]} />};
+export const SlopeEmpty: Story = {
+  render: () => <SlopeChart series={[]} stops={[]} title="Slope" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Slope'); },
+};
 export const Bump: Story = {render: () => <BumpChart series={slopeSeries} stops={['2022', '2023', '2024', '2025']} title="Rank by year" />};
 export const Pareto: Story = {render: () => <ParetoChart rows={paretoRows} threshold={80} title="Bug reports by cause" />};
 /**
@@ -122,7 +128,10 @@ export const ParetoAxes: Story = {
     }
   },
 };
-export const ParetoEmpty: Story = {render: () => <ParetoChart rows={[]} />};
+export const ParetoEmpty: Story = {
+  render: () => <ParetoChart rows={[]} title="Pareto" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Pareto'); },
+};
 export const PopulationPyramid: Story = {render: () => <PopulationPyramidChart rows={pyramidRows} leftLabel="Women" rightLabel="Men" unit="%" title="Age distribution" />};
 /** `height` sizes the pyramid, header row included. */
 export const PyramidFixedHeight: Story = {
@@ -131,7 +140,10 @@ export const PyramidFixedHeight: Story = {
     await expect(Math.abs(chartHeight(canvasElement) - 400)).toBeLessThanOrEqual(8);
   },
 };
-export const PyramidEmpty: Story = {render: () => <PopulationPyramidChart rows={[]} />};
+export const PyramidEmpty: Story = {
+  render: () => <PopulationPyramidChart rows={[]} title="Pyramid" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Pyramid'); },
+};
 export const Tornado: Story = {render: () => <TornadoChart rows={[{label: 'Price', left: 12, right: 18}, {label: 'Volume', left: 9, right: 14}, {label: 'Churn', left: 16, right: 6}]} leftLabel="Downside" rightLabel="Upside" title="Sensitivity" />};
 
 /** The value column is measured with the `labelMedium` it is drawn in, so a larger one cuts no value. */

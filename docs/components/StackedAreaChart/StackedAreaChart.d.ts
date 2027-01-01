@@ -10,6 +10,8 @@ export interface StackedAreaChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -22,6 +24,8 @@ export interface StreamGraphProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -38,6 +42,8 @@ export interface StepLineChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -53,6 +59,8 @@ export interface RangeAreaChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -68,6 +76,8 @@ export interface CalendarHeatmapProps {
   startWeekday?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

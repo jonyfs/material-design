@@ -77,3 +77,22 @@ export const UppercaseLabelsCollideOnLine: Story = {
   render: ({labels}) => <LineChart labels={labels!} series={[{label: 'Revenue', data: [42, 61]}]} />,
   play: UppercaseLabelsCollide.play!,
 };
+
+/** The category column of a horizontal chart is as much wider as capitals make its labels (PR #499 N3). */
+export const UppercaseCategories: Story = {
+  tags: ['!autodocs'],
+  args: {orientation: 'horizontal', labels: ['web', 'app'], series: [{label: 'Revenue', data: [42, 61]}]},
+  render: (args) => (
+    <View style={{width: 360}}>
+      <BarChart {...args} />
+      <ThemeProvider typescale={{labelSmall: {textTransform: 'uppercase'}}}><BarChart {...args} labels={['WWW', 'www']} /></ThemeProvider>
+    </View>
+  ),
+  play: async ({canvas}) => {
+    // Compared with the same chart in the shipped theme, so the fonts of the machine do not set the number.
+    await waitFor(async () => {
+      const width = (text: string) => canvas.getByText(text).getBoundingClientRect().width;
+      await expect(width('www')).toBeGreaterThan(width('web') + 2);
+    });
+  },
+};

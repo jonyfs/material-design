@@ -68,8 +68,8 @@ export function StackedAreaChart({series = [], labels = [], height = 180, normal
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel || `${title || 'Stacked area'}${normalise ? ', proportional' : ''}. ` +
-        series.map(s => `${s.label || 'series'}: ${s.data[0]}${unit} to ${s.data[n - 1]}${unit}`).join('. ') + '.'}>
+      accessibilityLabel={accessibilityLabel || (!n ? (title ? `${title}. ${emptyText}` : emptyText) : `${title || 'Stacked area'}${normalise ? ', proportional' : ''}. ` +
+        series.map(s => `${s.label || 'series'}: ${s.data[0]}${unit} to ${s.data[n - 1]}${unit}`).join('. ') + '.')}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {U.ticks(0, hi, 4).map((t, i) => (
@@ -102,6 +102,8 @@ export interface StreamGraphProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -113,7 +115,7 @@ export interface StreamGraphProps {
  * for "which of these grew" over many categories and wrong whenever a number has to be read off, so this
  * intentionally has no y axis at all — an axis on a stream graph implies a precision it cannot deliver.
  */
-export function StreamGraph({series = [], labels = [], height = 180, title, accessibilityLabel, style}: StreamGraphProps) {
+export function StreamGraph({series = [], labels = [], height = 180, title, emptyText = 'No data to show', accessibilityLabel, style}: StreamGraphProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 8, padR = 8, padT = 8, padB = 4;
@@ -131,6 +133,8 @@ export function StreamGraph({series = [], labels = [], height = 180, title, acce
   }
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(-peak / 2, peak / 2, padT + ih, padT);
+
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -167,6 +171,8 @@ export interface StepLineChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -179,7 +185,7 @@ export interface StepLineChartProps {
  * `align` says when the step happens relative to the sample — 'after' is right for "this was the value
  * from here until the next reading", which is the common case.
  */
-export function StepLineChart({series = [], labels = [], height = 180, align = 'after', points = false, title, unit = '', accessibilityLabel, style}: StepLineChartProps) {
+export function StepLineChart({series = [], labels = [], height = 180, align = 'after', points = false, title, unit = '', emptyText = 'No data to show', accessibilityLabel, style}: StepLineChartProps) {
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
@@ -208,6 +214,8 @@ export function StepLineChart({series = [], labels = [], height = 180, align = '
     });
     return U.linePath(seg);
   };
+
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -248,6 +256,8 @@ export interface RangeAreaChartProps {
   title?: string;
   unit?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -259,7 +269,7 @@ export interface RangeAreaChartProps {
  * is not. The mid line is drawn thinner than a normal series line on purpose, so the band reads as the
  * primary object rather than as decoration around a line.
  */
-export function RangeAreaChart({band, labels = [], height = 180, title, unit = '', accessibilityLabel, style}: RangeAreaChartProps) {
+export function RangeAreaChart({band, labels = [], height = 180, title, unit = '', emptyText = 'No data to show', accessibilityLabel, style}: RangeAreaChartProps) {
   const {colors, typescale} = useTheme();
   const face = useLabelFace();
   const [w, setW] = React.useState(0);
@@ -276,6 +286,8 @@ export function RangeAreaChart({band, labels = [], height = 180, title, unit = '
   const sx = U.scale(0, Math.max(1, n - 1), padL, padL + iw);
   const sy = U.scale(lo, hi, padT + ih, padT);
   const c = U.seriesColor(colors, 0);
+
+  if (!band?.low.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -314,6 +326,8 @@ export interface CalendarHeatmapProps {
   startWeekday?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -325,7 +339,7 @@ export interface CalendarHeatmapProps {
  * because on a 12px cell a continuous ramp is indistinguishable from noise — five levels are the most a
  * reader can actually tell apart at that size, which is why the pattern that popularised this uses five.
  */
-export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, accent = 'primary', startWeekday = 0, title, accessibilityLabel, style}: CalendarHeatmapProps) {
+export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, accent = 'primary', startWeekday = 0, title, emptyText = 'No data to show', accessibilityLabel, style}: CalendarHeatmapProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const byDate = new Map(values.map(v => [v.date, v.value]));
@@ -365,6 +379,8 @@ export function CalendarHeatmap({values = [], weeks = 26, cell = 12, gap = 3, ac
   const opacity = [0, 0.28, 0.5, 0.74, 1];
 
   const active = values.filter(v => v.value > 0).length;
+  if (!values.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty message={emptyText} title={title} label={accessibilityLabel} /></View>;
+
   return (
     <View style={[{alignSelf: 'stretch'}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
       accessibilityRole="image"

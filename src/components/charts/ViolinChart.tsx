@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, StyleSheet} from '../../rn';
-import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace, type LabelFace} from './ChartAxis';
+import {ChartEmpty, YAxisLabels, LABEL_CHAR_W, useLabelFace, useLabelLine, type LabelFace} from './ChartAxis';
 import {Svg, Path, Circle, Rect, G, Line as SvgLine} from '../../svg';
 import {useTheme} from '../../theme/ThemeProvider';
 import U from './chartUtils';
@@ -12,9 +12,10 @@ const gutterFor = (ticks: number[], face: LabelFace) => Math.max(28, T.tickLabel
 /** Category labels under the slots. The row starts and ends where the plot does, so each label sits under its mark. */
 function SlotLabels({labels, padL, padR}: {labels: string[]; padL: number; padR: number}) {
   const {colors, typescale} = useTheme();
+  const line = useLabelLine();
   if (!labels.length) return null;
   return (
-    <View style={{flexDirection: 'row', marginTop: 4, marginLeft: padL, marginRight: padR}} pointerEvents="none">
+    <View style={{flexDirection: 'row', marginTop: Math.max(4, line / 2 - 2), marginLeft: padL, marginRight: padR}} pointerEvents="none">
       {labels.map((l, i) => <Text key={i} numberOfLines={1} style={[typescale.labelSmall, {color: colors.onSurfaceVariant, flex: 1, textAlign: 'center'}]}>{l}</Text>)}
     </View>
   );
@@ -89,7 +90,7 @@ export function ViolinChart({groups = [], height = 200, labels: labelsProp, show
   const [w, setW] = React.useState(0);
   /* A missing value is not an observation; a group with none keeps its slot and draws nothing. */
   const data = groups.map(g => g.data.filter(U.isNum));
-  if (!data.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!data.some(d => d.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   const est = data.map(d => kde(d));
   const peak = Math.max(...est.map(e => e.max), 1e-9);
   // The estimate's padded domain, not the raw data extent — the curve is drawn over the former.
@@ -147,6 +148,8 @@ export interface RidgelineChartProps {
   overlap?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -157,7 +160,7 @@ export interface RidgelineChartProps {
  * would not, at the cost of occluding the tails. Rows are drawn LAST to FIRST so each sits in front of
  * the one behind it, which is what makes the overlap readable rather than muddy.
  */
-export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title, accessibilityLabel, style}: RidgelineChartProps) {
+export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title, emptyText = 'No data to show', accessibilityLabel, style}: RidgelineChartProps) {
   const {colors, typescale} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 76, padR = 10;
@@ -175,6 +178,8 @@ export function RidgelineChart({groups = [], height = 220, overlap = 0.55, title
   const xsAll = est.flatMap(e => e.xs);
   const [lo, hi] = xsAll.length ? [Math.min(...xsAll), Math.max(...xsAll)] : [0, 1];
   const sx = U.scale(lo, hi, padL, padL + iw);
+
+  if (!groups.some(g => g.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, {height}, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -214,6 +219,8 @@ export interface DensityChartProps {
   fill?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -222,7 +229,7 @@ export interface DensityChartProps {
  * Fills are translucent so overlap is visible; past three series the overlap stops being readable and a
  * ridgeline is the better component.
  */
-export function DensityChart({series = [], height = 180, fill = true, title, accessibilityLabel, style}: DensityChartProps) {
+export function DensityChart({series = [], height = 180, fill = true, title, emptyText = 'No data to show', accessibilityLabel, style}: DensityChartProps) {
   const {colors} = useTheme();
   const [w, setW] = React.useState(0);
   const padL = 34, padR = 10, padT = 10, padB = 14;
@@ -233,6 +240,8 @@ export function DensityChart({series = [], height = 180, fill = true, title, acc
   const [lo, hi] = xsAll.length ? [Math.min(...xsAll), Math.max(...xsAll)] : [0, 1];
   const sx = U.scale(lo, hi, padL, padL + iw);
   const sy = U.scale(0, peak, padT + ih, padT);
+
+  if (!series.some(s => s.data.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
 
   return (
     <View style={[styles.root, style]} onLayout={(e: any) => setW(e.nativeEvent.layout.width)}
@@ -284,7 +293,7 @@ export function BeeswarmChart({groups = [], height = 200, labels: labelsProp, ra
   const labels = labelsProp ?? groupLabels(groups);
   const [w, setW] = React.useState(0);
   const data = groups.map(g => g.data.filter(U.isNum));
-  if (!data.some(d => d.length)) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!data.some(d => d.length)) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* Values are positions on a scale, not proportions: the domain fits them (zero forced in squeezed 1000..1010
      into a band), padded by a dot's radius so the extreme dots are not cut. */
   const [lo, hi] = U.paddedDomain(data.flat(), {pad: 0.06});
@@ -361,7 +370,7 @@ export function ErrorBarChart({points = [], height = 180, labels = [], accent = 
   // fourth reading, which reads as "this measurement failed" rather than "this measurement is higher".
   const mark = colors[accent] || colors.primary;
   const [w, setW] = React.useState(0);
-  if (!points.length) return <View style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} /></View>;
+  if (!points.length) return <View key="empty" style={[styles.root, style]}><ChartEmpty height={height} message={emptyText} title={title} label={accessibilityLabel} /></View>;
   /* An interval axis fits the intervals: zero forced in squeezed 1000..1010 into a few pixels, where no two
      intervals could be told apart. */
   const [lo, hi] = U.paddedDomain(points.flatMap(p => [p.low, p.high, p.value]));

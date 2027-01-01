@@ -20,7 +20,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const LongLabels: Story = {args: {nodes: longLabels.map((label, i) => ({label, value: 50 - i * 8})), size: 280}};
+/** No labels are drawn: the long names must still all reach the accessible name. */
+export const LongLabels: Story = {
+  args: {nodes: longLabels.map((label, i) => ({label, value: 50 - i * 8})), size: 280},
+  play: async ({canvas}) => { await expect(canvas.getByRole('img').getAttribute('aria-label')).toContain(longLabels[0]!); },
+};
 export const ManyPoints: Story = {args: {nodes: Array.from({length: 40}, (_, i) => ({label: `Item ${i + 1}`, value: 40 - i})), size: 320}};
 /** No data: a message instead of an empty box that looks like a failed render. */
 export const Empty: Story = {
@@ -63,11 +67,20 @@ export const IcicleLabelsReadable: Story = {
   },
 };
 export const IcicleDeep: Story = {render: () => <IcicleChart root={hierarchy} depth={2} />};
-export const IcicleEmpty: Story = {render: () => <IcicleChart />};
+export const IcicleEmpty: Story = {
+  render: () => <IcicleChart title="Icicle" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Icicle'); },
+};
 export const WordCloud: Story = {render: () => <WordCloudChart words={words} title="Most used terms" />};
-export const WordCloudEmpty: Story = {render: () => <WordCloudChart words={[]} />};
+export const WordCloudEmpty: Story = {
+  render: () => <WordCloudChart words={[]} title="WordCloud" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'WordCloud'); },
+};
 export const ActivityRings: Story = {render: () => <ActivityRingsChart rings={rings} title="Daily goals" />};
-export const ActivityRingsEmpty: Story = {render: () => <ActivityRingsChart rings={[]} />};
+export const ActivityRingsEmpty: Story = {
+  render: () => <ActivityRingsChart rings={[]} title="ActivityRings" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'ActivityRings'); },
+};
 export const Spiral: Story = {render: () => <SpiralChart data={spiralData} turns={3} title="Seasonal pattern" />};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** `labels` name the phases of one cycle around the rim, so the same month lines up on every turn. */
@@ -136,4 +149,7 @@ export const WordCloudDuplicateWords: Story = {
     await expect(cloudErrors).not.toHaveBeenCalled();
   },
 };
-export const SpiralEmpty: Story = {render: () => <SpiralChart data={[]} />};
+export const SpiralEmpty: Story = {
+  render: () => <SpiralChart data={[]} title="Spiral" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Spiral'); },
+};

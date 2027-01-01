@@ -232,6 +232,34 @@ export function ticks(lo, hi, count = 4) {
 }
 
 /**
+ * The domain of a second y axis whose labels share the gridlines of a first one that runs 0..`gridHi` with lines at
+ * `gridTicks` (from 0, evenly spaced): a nice step per gridline, covering `lo`..`hi`. Labels on their own nice ticks
+ * sat between the gridlines and lined up with none of them.
+ * Input it cannot scale (a non-finite bound, no positive grid step) gives 0..1 with no ticks.
+ * @param {number} lo at most 0
+ * @param {number} hi
+ * @param {number[]} gridTicks
+ * @param {number} gridHi
+ * @returns {{lo: number, hi: number, ticks: number[]}}
+ */
+export function alignedDomain(lo, hi, gridTicks, gridHi) {
+  const gridStep = (gridTicks[1] ?? gridHi) - (gridTicks[0] ?? 0);
+  const intervals = gridHi / gridStep; // the top of the axis can be past the last gridline
+  /* The search below ends only for finite input: NaN never covers `hi`, and the page would freeze. */
+  if (!isNum(lo) || !isNum(hi) || !(hi > lo) || !(gridStep > 0) || !isNum(intervals)) return {lo: 0, hi: 1, ticks: []};
+  const mag = Math.pow(10, Math.floor(Math.log10((hi - lo) / intervals)));
+  let step = mag, from = 0;
+  search: for (let m = mag; ; m *= 10) {
+    for (const k of [1, 2, 2.5, 5]) {
+      step = k * m;
+      from = Math.floor(lo / step) * step;
+      if (from + intervals * step >= hi - 1e-9) break search;
+    }
+  }
+  return {lo: from, hi: from + intervals * step, ticks: gridTicks.map((_, i) => +(from + i * step).toFixed(10))};
+}
+
+/**
  * A one-sentence description of the data, used as the chart's accessible name when the caller gives
  * none. A chart with no text alternative is invisible to a screen reader, and "chart" as a label is the
  * same as nothing — this at least carries the shape of the data.
@@ -255,4 +283,4 @@ export function summarise(series, {title, unit = ''} = {}) {
 /** The local calendar day as YYYY-MM-DD. Not toISOString(), which is UTC and shifts local midnight in UTC+ zones. */
 export const localIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, isNum, runs, extent, paddedDomain, edgeInsets, scale, linePath, smoothPath, areaPath, gapAreaPath, arcPath, ticks, quantile, summarise, localIsoDate};
+export default {SERIES_ROLES, SERIES_DASH, seriesColor, seriesDash, dashAttr, isNum, runs, extent, paddedDomain, edgeInsets, scale, linePath, smoothPath, areaPath, gapAreaPath, arcPath, ticks, alignedDomain, quantile, summarise, localIsoDate};

@@ -5,6 +5,8 @@ export interface CirclePackChartProps {
   size?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -19,6 +21,8 @@ export interface IcicleChartProps {
   depth?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -34,6 +38,8 @@ export interface WordCloudChartProps {
   maxSize?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -51,6 +57,8 @@ export interface ActivityRingsChartProps {
   unit?: string;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -64,6 +72,8 @@ export interface SpiralChartProps {
   labels?: string[];
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

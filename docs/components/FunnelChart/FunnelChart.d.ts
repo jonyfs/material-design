@@ -7,6 +7,8 @@ export interface FunnelChartProps {
   showRate?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -20,6 +22,8 @@ export interface WaterfallChartProps {
   labels?: string[];
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -34,6 +38,8 @@ export interface SankeyChartProps {
   nodeWidth?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -47,6 +53,8 @@ export interface TreemapChartProps {
   height?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

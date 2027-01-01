@@ -2,8 +2,9 @@ import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet, Platform} from '../../rn';
 import {useTheme} from '../../theme/ThemeProvider';
 import {blend, readableOn} from './chartText.js';
-import {webStyle} from '../../webStyle';
+import {webStyle, webProps} from '../../webStyle';
 import {StateLayer} from '../StateLayer';
+import {useScrollableBody} from '../useScrollableBody';
 import type {PressState} from '../pressState';
 
 /**
@@ -128,8 +129,15 @@ export function Grade({
   };
   const spokenRow = (r: Record<string, unknown>) => columns.map(c => `${c.label || c.key}: ${cellText(r, c)}`).join(', ');
 
+  /* A grid of rows nobody can press has nothing to tab to, so a body taller than `height` could not be scrolled from
+     the keyboard. While it overflows, the scroller takes focus and is the rowgroup itself: a group between the
+     table and its rows would break the table. */
+  const scrollProps = useScrollableBody(title || 'Data table');
+  const scrolls = !!height && scrollProps.tabIndex === 0;
+  /* The same sideways: with no sortable header there may be nothing to tab to. */
+  const sidewaysProps = useScrollableBody(title || 'Data table', true);
   const body = (
-    <View accessibilityRole="rowgroup">
+    <View {...(scrolls ? null : {accessibilityRole: 'rowgroup' as const})}>
       {rows.length === 0 ? (
         /* Inside a row and a cell: a rowgroup may only own rows, so a bare Text there is invalid ARIA. */
         <View accessibilityRole="row">
@@ -220,9 +228,10 @@ export function Grade({
   );
 
   return (
-    <View style={[styles.root, style]} accessibilityRole="table" accessibilityLabel={title || 'Data table'}>
-     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}}>
-      <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}}>
+    <View style={[styles.root, style]}>
+     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{flexGrow: 1}} {...sidewaysProps}>
+      {/* The table is inside the sideways scroller: with the scroller between them it did not own its rows. */}
+      <View style={{flexGrow: 1, minWidth: columns.reduce((n, c) => n + colMin(c), 0)}} accessibilityRole="table" accessibilityLabel={title || 'Data table'}>
       <View style={[styles.head, {borderBottomColor: colors.outlineVariant}]} accessibilityRole="row">
         {columns.map(c => {
           const numeric = c.render === 'number' || c.render === 'bar' || c.render === 'heat';
@@ -255,8 +264,7 @@ export function Grade({
           );
         })}
       </View>
-      {/* No role on the scroller: `body` is already the rowgroup, and a rowgroup may not own another. */}
-      {height ? <ScrollView style={{height}}>{body}</ScrollView> : body}
+      {height ? <ScrollView style={{height}} {...scrollProps} {...(scrolls ? webProps({role: 'rowgroup'}) : null)}>{body}</ScrollView> : body}
       </View>
      </ScrollView>
     </View>

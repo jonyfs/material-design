@@ -8,6 +8,8 @@ export interface TimelineChartProps {
   ticks?: string[];
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -20,6 +22,8 @@ export interface LorenzCurveChartProps {
   showGini?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -37,6 +41,8 @@ export interface SmallMultiplesChartProps {
   area?: boolean;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 
@@ -65,6 +71,8 @@ export interface RadialLineChartProps {
   max?: number;
   title?: string;
   accessibilityLabel?: string;
+  /** Shown when there is no data. */
+  emptyText?: string;
   style?: object;
 }
 

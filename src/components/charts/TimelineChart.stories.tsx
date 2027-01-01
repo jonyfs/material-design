@@ -92,7 +92,10 @@ export const LorenzBeforeLayout: Story = {
     await expect(canvasElement.textContent).not.toContain('NaN');
   },
 };
-export const LorenzEmpty: Story = {render: () => <LorenzCurveChart values={[]} />};
+export const LorenzEmpty: Story = {
+  render: () => <LorenzCurveChart values={[]} title="Lorenz" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'Lorenz'); },
+};
 export const SmallMultiples: Story = {render: () => <SmallMultiplesChart panels={smallPanels} title="Sales by region" />};
 export const SmallMultiplesIndependent: Story = {render: () => <SmallMultiplesChart panels={smallPanels} columns={2} sharedScale={false} area={false} />};
 /** The panels show one measure, so they share one role: colour per panel encoded nothing and put panel four in `error`. */
@@ -103,7 +106,10 @@ export const SmallMultiplesOneRole: Story = {
     await expect(fills(canvasElement)).not.toContain(ERROR_HEX);
   },
 };
-export const SmallMultiplesEmpty: Story = {render: () => <SmallMultiplesChart panels={[]} />};
+export const SmallMultiplesEmpty: Story = {
+  render: () => <SmallMultiplesChart panels={[]} title="SmallMultiples" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'SmallMultiples'); },
+};
 export const BigNumber: Story = {render: () => <BigNumberChart value="12,480" label="Active users" delta={8.2} improveWhen="up" trend={[3, 4, 4, 6, 5, 7, 8]} />};
 export const BigNumberWorse: Story = {render: () => <BigNumberChart value={320} unit="ms" label="p95 latency" delta={14} improveWhen="down" trend={[2, 3, 3, 4, 6, 5, 7]} />};
 /** The direction words default to English. Pass `deltaWords` to localize them, e.g. from your i18n layer:
@@ -140,7 +146,10 @@ export const RadialLineMissing: Story = {
     await expect(lines.every(d => !d.includes('Z'))).toBe(true);
   },
 };
-export const RadialLineEmpty: Story = {render: () => <RadialLineChart series={[]} axes={[]} />};
+export const RadialLineEmpty: Story = {
+  render: () => <RadialLineChart series={[]} axes={[]} title="RadialLine" />,
+  play: async ({canvasElement}) => { await expectEmptyRoot(canvasElement, 'RadialLine'); },
+};
 
 /** Narrow container (240px): labels thin or wrap and nothing runs outside the box. */
 export const Narrow: Story = {

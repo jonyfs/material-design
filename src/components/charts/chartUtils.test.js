@@ -1,7 +1,7 @@
 // Series dash patterns and the dash attribute the charts derive from them (node:test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seriesDash, dashAttr, quantile, SERIES_DASH, localIsoDate, edgeInsets} from './chartUtils.js';
+import {seriesDash, dashAttr, quantile, SERIES_DASH, localIsoDate, edgeInsets, alignedDomain} from './chartUtils.js';
 
 test('dashAttr spreads nothing for a solid series and a strokeDasharray for a dashed one', () => {
   assert.deepEqual(dashAttr(0), {});
@@ -148,4 +148,26 @@ test('edgeInsets: no marks, no inset; marks bigger than the length never leave a
   assert.deepEqual(edgeInsets([], 100), [0, 0]);
   const [lo, hi] = edgeInsets([{t: 0.5, r: 80}], 100);
   assert.ok(lo >= 0 && hi >= 0 && lo + hi <= 100, `insets ${lo}, ${hi}`);
+});
+
+test('alignedDomain puts a nice value on every gridline of the other axis', () => {
+  // gridlines at 0, 25, 50 of a 0..61 axis
+  const {lo, hi, ticks} = alignedDomain(0, 9, [0, 25, 50], 61);
+  assert.equal(ticks.length, 3);
+  assert.ok(lo <= 0 && hi >= 9);
+  ticks.forEach((t, i) => assert.ok(Math.abs((t - lo) / (hi - lo) - [0, 25, 50][i] / 61) < 1e-9));
+  assert.deepStrictEqual(ticks, [0, 5, 10]);
+});
+
+test('alignedDomain covers negative values', () => {
+  const {lo, hi, ticks} = alignedDomain(-7, 13, [0, 50, 100], 100);
+  assert.ok(lo <= -7 && hi >= 13);
+  assert.deepStrictEqual(ticks, [-20, 0, 20]);
+});
+
+test('alignedDomain returns for input it cannot scale instead of searching for ever', () => {
+  for (const [lo, hi, ticks, gridHi] of [[0, NaN, [0, 1], 1], [0, Infinity, [0, 1], 1], [NaN, 1, [0, 1], 1], [0, 1, [0, NaN], NaN], [0, 1, [0], 0]]) {
+    const out = alignedDomain(lo, hi, ticks, gridHi);
+    assert.deepStrictEqual(out, {lo: 0, hi: 1, ticks: []});
+  }
 });
