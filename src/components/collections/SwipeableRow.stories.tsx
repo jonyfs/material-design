@@ -304,6 +304,53 @@ export const HeldEnterRunsNothing: Story = {
   },
 };
 
+const heldKeyRow = (play: NonNullable<Story['play']>): Story => ({
+  tags: ['!autodocs'],
+  args: {showMore: true},
+  argTypes: {actions: {control: false}},
+  render: (args) => {
+    const [deleted, setDeleted] = React.useState(0);
+    return (
+      <View style={{gap: 16}}>
+        <SwipeableRow {...args} actions={[{key: 'delete', label: 'Delete', icon: 'delete', destructive: true, onPress: () => setDeleted((n) => n + 1)}]} />
+        <textarea aria-label="Notes" />
+        <ThemedText>{`Deleted ${deleted}`}</ThemedText>
+      </View>
+    );
+  },
+  play,
+});
+
+/** A mouse activation holds no key, so the next held Enter or Space still repeats. */
+export const PointerLeavesKeyRepeatAlone: Story = heldKeyRow(async ({canvas}) => {
+  const user = userEvent.setup();
+  const notes = canvas.getByRole('textbox', {name: 'Notes'}) as HTMLTextAreaElement;
+  await user.click(canvas.getByRole('button', {name: 'More actions'}));
+  await user.click(notes);
+  await user.keyboard('{Enter>5/}');
+  await expect(notes.value).toBe('\n'.repeat(5));
+  await user.click(canvas.getByRole('button', {name: 'Delete'}));
+  await user.click(notes);
+  await user.clear(notes);
+  await user.keyboard('[Space>5/]');
+  await expect(notes.value).toBe(' '.repeat(5));
+});
+
+/** Releasing another key, such as Shift, does not end the guard while Enter is still down. */
+export const OtherKeyUpKeepsHeldEnterGuarded: Story = heldKeyRow(async ({canvas}) => {
+  const user = userEvent.setup();
+  canvas.getByRole('button', {name: 'More actions'}).focus();
+  await user.keyboard('{Enter>}');
+  await waitFor(() => expect(canvas.getByRole('button', {name: 'Delete'})).toHaveFocus());
+  await user.keyboard('{Shift}');
+  /* user-event marks no repeat across two calls, so the held key's repeat is sent by hand: false means swallowed. */
+  const repeats = () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', repeat: true, bubbles: true, cancelable: true}));
+  await expect(repeats()).toBe(false);
+  await user.keyboard('{/Enter}');
+  await expect(repeats()).toBe(true);
+  await expect(canvas.getByText('Deleted 0')).toBeInTheDocument();
+});
+
 /* Short rows: the keyboard ring is inset there, so it must be whole (inside the row) and clear of the icon and the label. */
 const shortRow = (height: number): Story => ({
   args: {

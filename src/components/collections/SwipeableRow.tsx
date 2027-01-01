@@ -43,16 +43,21 @@ const W = 72;
 
 /*
  * A held Enter repeats its click. Once it has opened the row or run an action, focus has moved, so the repeats
- * would press whatever it landed on: an action, the next row, an empty screen's button. Web only: they are
- * swallowed for the whole page until the key is let go.
+ * would press whatever it landed on: an action, the next row, an empty screen's button. Web only: from the
+ * Enter or Space pressed on the row, repeats are swallowed for the whole page until that key is let go.
+ * One guard for all rows, and it outlives a row its action removes, which is when it is needed most.
+ * A mouse or touch activation holds no key, so it starts none.
  */
-function swallowHeldKeys() {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-  const held = new AbortController();
+let heldKey: AbortController | undefined;
+const pressesOnRepeat = (key: string) => key === 'Enter' || key === ' ';
+function guardHeldKey({key, repeat}: KeyboardEvent) {
+  if (repeat || !pressesOnRepeat(key)) return;
+  heldKey?.abort();
+  const held = (heldKey = new AbortController());
   document.addEventListener('keydown', (e) => {
-    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); }
+    if (e.repeat && pressesOnRepeat(e.key)) { e.preventDefault(); e.stopPropagation(); }
   }, {capture: true, signal: held.signal});
-  document.addEventListener('keyup', () => held.abort(), {capture: true, signal: held.signal});
+  document.addEventListener('keyup', (e) => { if (e.key === key) held.abort(); }, {capture: true, signal: held.signal});
   window.addEventListener('blur', () => held.abort(), {signal: held.signal});
 }
 
@@ -86,8 +91,13 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
     toFirst.current = false;
     (underRef.current as unknown as HTMLElement | null)?.querySelector?.<HTMLElement>('[role="button"], button')?.focus({preventScroll: true});
   }, [open]);
+  React.useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const nodes = [underRef.current, moreRef.current] as unknown as (HTMLElement | null)[];
+    for (const n of nodes) n?.addEventListener?.('keydown', guardHeldKey, true);
+    return () => { for (const n of nodes) n?.removeEventListener?.('keydown', guardHeldKey, true); };
+  }, [showMore]);
   const run = (a: SwipeAction) => {
-    swallowHeldKeys();
     snap(0);
     a.onPress?.();
     /* The row is closing over the action that has focus. Unless `onPress` moved it, focus goes to the More button. */
@@ -118,7 +128,7 @@ export function SwipeableRow({children, actions = [], showMore = false, moreLabe
         <View style={styles.content}>{children}</View>
         {showMore ? (
           <View ref={moreRef}>
-            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => { swallowHeldKeys(); toFirst.current = !open && Platform.OS === 'web'; snap(open ? 0 : rtl ? reveal : -reveal); }} />
+            <IconButton variant="standard" icon={<Icon name="more_vert" />} accessibilityLabel={moreLabel} onPress={() => { toFirst.current = !open && Platform.OS === 'web'; snap(open ? 0 : rtl ? reveal : -reveal); }} />
           </View>
         ) : null}
       </Animated.View>
