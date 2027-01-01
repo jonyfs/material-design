@@ -198,8 +198,9 @@ export const ResultCountForgottenWhenCleared: Story = {
     await userEvent.clear(input);
     await expect(region.textContent).toBe('');
     await userEvent.type(input, 'o');
-    await expect(region.textContent).toBe('');
-    await waitFor(() => expect(region.textContent).toMatch(/commands?$/), {timeout: 1500});
+    /* Not `toBe('')`: on a slow machine the new count may already be there. */
+    await expect(region.textContent).not.toBe('2 commands');
+    await waitFor(() => expect(region.textContent).toBe('4 commands'), {timeout: 1500});
   },
 };
 

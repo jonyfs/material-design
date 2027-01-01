@@ -121,7 +121,7 @@ export function Autocomplete({
   const said = showList ? (results.length ? countText(results.length) : emptyText) : '';
   useAnnounce(said);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the layout effect and `last.current` below expect `hi` to still count in the old results in the render where the text changes
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- clears, after the commit, the highlight that the resync above carried over to the new results; done in render, the two writes would have to be merged
   React.useEffect(() => { setHi(-1); }, [value]);
   const blurTimer = React.useRef<any>(null);
   React.useEffect(() => () => clearTimeout(blurTimer.current), []);
@@ -132,7 +132,7 @@ export function Autocomplete({
      the option is under it. New options under the same text move the rows too; they are compared by what is drawn, because
      `results` is a new array on every render of a caller that builds `options` inline, and that must not undo the user's
      own scrolling. New text brings new matches, the best ones first: not from where the arrows had scrolled the old ones,
-     and `hi` still counts in the old ones in that render. */
+     and the highlight is only cleared after that render. */
   const drawn = JSON.stringify(results.map((o) => [o.value, o.label, o.supporting]));
   const typed = React.useRef(value);
   React.useLayoutEffect(() => {

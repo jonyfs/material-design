@@ -82,7 +82,7 @@ export const OverflowExitIsInert: Story = {
 };
 
 /** Web: when the row grows enough to show every action the menu is forgotten, so shrinking it again does not bring it back.
- *  The row is resized directly: a press on a resize button would dismiss the menu by itself. */
+ *  The row is resized through the DOM, so nothing else is pressed while the menu is open. */
 export const OverflowForgottenWhenAllFit: Story = {
   decorators: [(Story) => <View testID="row-frame"><Story /></View>],
   play: async ({canvasElement}) => {
