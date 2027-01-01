@@ -56,7 +56,7 @@ All notable changes are listed here. The format follows
 
 ### Changed
 - Charts (#532): **visual change.** A chart that gained `emptyText` now shows that message when it has no data.
-- `ComboChart` (#532): **visual change.** The right-axis labels sit on the same gridlines as the left ones. The right axis scale changes with this, so the line can be drawn at a different height. A `NaN` or `undefined` sample is now a gap; a `null` in the line series is still drawn at zero.
+- `ComboChart` (#532): **visual change.** The right-axis labels sit on the same gridlines as the left ones. The right axis scale changes with this, so the line can be drawn at a different height. A missing sample is now a gap.
 - Calendar (#531): on the web, week day headers, year view days and mini month days can now be reached with the keyboard. Each group is one tab stop and the arrows move inside it, so the tab order has one more stop per group on screen.
 - `Tabs` (#534): **visual change.** A scrollable strip is as tall as its tabs instead of as tall as a column parent, and in a row parent it is also only as wide as its tabs unless `style` sets a width or flex. A `flex` or `flexGrow` in `style` still sizes it.
 - `DataReadout` and `VariableHeading` (#534): **visual change** on the web. They take the theme's `typeface.mono` and `typeface.brand`. With the shipped theme, `DataReadout` asks for Google Sans Mono and Roboto Mono before the generic monospace, and `VariableHeading` falls back to Roboto before `sans-serif`. With the shipped theme, native fonts are unchanged; a `typeface.mono` of your own is now used by `DataReadout` on a device too.
@@ -74,6 +74,7 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `ComboChart` and `RangeAreaChart` (#541): a `null` sample in the `ComboChart` line or the `RangeAreaChart` `mid` line now leaves a gap instead of being drawn at zero.
 - `SwipeableRow` (#533): on the web, a held Enter or Space on an action or the "More" button no longer goes on to run a revealed action or whatever focus moves to next. Repeats are ignored until the key is released. Opening the actions with "More" moves focus to the first one. Not device-verified.
 - Charts (#532): on the web, a chart that mounted with no data now draws when its data arrives.
 - Charts (#532): labels no longer collide in a narrow `LineChart` with long categories (they are cut short), and a tall `labelSmall` line height no longer pushes y labels out of the chart or into the category names. A horizontal `BarChart` widens its category column for labels in capitals, `ChartTooltip` measures its text before choosing a side, and `QuadrantChart` grows only the gutters that hold an axis name, without clipping the x name.
