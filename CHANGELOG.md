@@ -7,6 +7,10 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Charts (#532): the charts that had no empty state, such as `BulletChart`, `GanttChart`, `SankeyChart` and `HeatmapChart`, take an `emptyText` prop ("No data to show" by default).
+- `LeaderRow` (#534): takes `testID`, `aria-*`, `accessibilityHint` and other view props, as `ListItem` does.
+- `Carousel` (#534): an item takes `accessibilityLabel`, which names a selectable item and, when set, replaces its drawn text as the name. A selectable item that may have no name warns in development.
+- `ScreenScroll` (#533): `label` gives a screen with nothing focusable a tab stop while it overflows, so it can be scrolled by keyboard.
 - `TimePicker` (#526): `labels` replaces the English words, and `hourCycle="h23"` is the 24-hour clock, with no AM/PM toggle and an hour dial of two rings (00–11 outside, 12–23 inside). `h12` stays the default. With `h23`, `onChange` and `onConfirm` report `hour` as 0 to 23, so do not add 12 for PM, and the `period` prop is ignored. Native behaviour is not device-verified.
 - `DatePicker` (#525): `today` sets the day marked as today (the device's date by default) and, with no `value`, `month` or `year`, the month it opens on. A `Date` is read in the device's time zone, so pass `YYYY-MM-DD` for another zone. A string that is not a real date is ignored. Not device-verified.
 - `RangeSlider`: a press tints the grabbed thumb until the release, and the keyboard-focused thumb is tinted too. Not device-verified.
@@ -51,6 +55,13 @@ All notable changes are listed here. The format follows
 - `Fab` takes `expanded` (#354): `expanded={false}` collapses an extended FAB to its icon with the same accessible name. The `SplitButton` chevron is one glyph that turns on a spring, and the open state is in `accessibilityState` too.
 
 ### Changed
+- Charts (#532): **visual change.** A chart that gained `emptyText` now shows that message when it has no data.
+- `ComboChart` (#532): **visual change.** The right-axis labels sit on the same gridlines as the left ones. The right axis scale changes with this, so the line can be drawn at a different height. A missing sample is now a gap.
+- Calendar (#531): week day headers, year view days and mini month days can now be reached with the keyboard. Each group is one tab stop and the arrows move inside it, so the tab order has one more stop per group on screen.
+- `Tabs` (#534): **visual change.** A scrollable strip is as tall as its tabs instead of as tall as a column parent, and with no `style` in a row parent it is also only as wide as its tabs. A `flex` or `flexGrow` in `style` still sizes it.
+- `DataReadout` and `VariableHeading` (#534): **visual change** on the web. They take the theme's `typeface.mono` and `typeface.brand`. With the shipped theme, `DataReadout` asks for Google Sans Mono and Roboto Mono before the generic monospace, and `VariableHeading` falls back to Roboto before `sans-serif`. Native fonts are unchanged.
+- `Type` (#530): behaviour change. A `Type` inside another one keeps the outer role and color for whatever it does not set, instead of taking `bodyLarge` and `onSurface`. Not device-verified.
+- Vendoring (#536): the copied files now pass `react-hooks/set-state-in-effect` and `static-components`. Some pass through an inline exemption that gives the reason.
 - `DatePicker` (#525): behaviour change. In `mode="input"`, `onChange` is now called with `start: null` when typed text stops being a whole real date, for example on the first backspace; a range keeps its `end`. It is not repeated while the start is already `null` and the text is still unfinished. Code that puts a default back for `null` will overwrite what is being typed. Not device-verified.
 - `TimePicker` (#526): **visual change.** The 12-hour dial now has 12 at the top, where 01 was.
 - `Carousel`: **visual change.** A multi-browse carousel now uses `layout="keylines"` unless told otherwise, so large, medium and small items replace the row of 240dp tiles, captions are one line, and a small item shows no caption. Pass `layout="fixed"` for the old look. Reduced motion, a strip with any item without `media`, a row where every item fits and a strip too narrow for a 112dp large item still draw fixed widths. Hero and uncontained are unchanged. The Homes and Travel demos now put the price under the name, and their carousel art, like Fork & Go's and Echo Cast's, fills the tile. Not device-verified.
@@ -63,7 +74,28 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
-- `Banner` (#528): **visual change.** In the shipped themes, at standard, medium and high contrast, action labels now reach 4.5:1 on every tone, also while hovered, focused or pressed. There, `success`, `warning` and `error` actions take the container's on-colour; `info` keeps `primary`, or takes `onSurface` where `primary` would be under 4.5:1 while pressed. Some generated variants keep `primary` on `success` or `warning`, and some still fall below 4.5:1 while pressed. Not device-verified.
+- `SwipeableRow` (#533): on the web, a held Enter or Space on an action or the "More" button no longer goes on to run a revealed action or whatever focus moves to next. Repeats are ignored until the key is released. Opening the actions with "More" moves focus to the first one. Not device-verified.
+- Charts (#532): a chart that mounted with no data now draws when its data arrives.
+- Charts (#532): labels no longer collide in a narrow `LineChart` with long categories (they are cut short), and a tall `labelSmall` line height no longer pushes y labels out of the chart or into the category names. A horizontal `BarChart` widens its category column for labels in capitals, `ChartTooltip` measures its text before choosing a side, and `QuadrantChart` grows only the gutters that hold an axis name, without clipping the x name.
+- Charts (#532): an empty chart keeps your `accessibilityLabel`, and an empty Bar, Line, Stacked area or Combo chart says there is no data in its accessible name.
+- `Grade` (#532): the table now owns its rows, and a body taller than `height`, or a narrow grid with nothing to tab to, can be scrolled from the keyboard.
+- `TimePicker` (#531): switching `hourCycle` keeps the time shown, so 9 PM becomes 21. On the web, a dial press under a rotated or unevenly scaled ancestor now picks the number pressed.
+- Calendar (#531): month cells 60 and 61dp tall no longer draw "+N" over the day description.
+- `Banner` (#530): at standard, medium and high contrast, where an action label would drop under 4.5:1 while pressed with either label color, which happens only in some generated variants, the pressed layer is now black or white.
+- `Rating` (#530): a `locale` such as `pt_BR` is ignored instead of throwing, and a valid one now groups the visible review count.
+- `ServiceSelect` (#530): reaching `max` is announced even if refetched services return in pages, and reordering `selected`, or changing `max` with no services, no longer announces the limit.
+- `Crest` (#530): `seed` also takes `rgb()`, `rgba()` and CSS color names.
+- `Hero` (#530): the masthead stripes and the shelf drawing mirror in right to left.
+- `ChipInput` and `BusinessHoursEditor` (#530): on the web, the caret is primary, or the error color.
+- `SearchBar`, `ExpandedFullScreenSearchBar` and `CommandPalette` (#534): the caret is primary on the web too.
+- Keyboard focus ring (#530): on the web it is measured again when any ancestor scrolls, also by script.
+- `Menu` (#534): a `divider` on the last item no longer draws.
+- `NavigationDrawer` (#534): a string or number `badge` is drawn inside a `Text`.
+- `VerticalDragHandle` (#534): on the web, keys and drag follow a `dir="rtl"` parent.
+- `ElasticRow` and `ElasticPress` (#534): no more `useNativeDriver` warning on the web.
+- `AppShell` (#533, #534): after `nav.replace` removes the focused element, focus moves to the new screen. With `route` controlled and `section` not, a remembered stack of two no longer comes back as one.
+- Sample apps (#533): Echo Cast queue and download rows have a "More" button, so Play and Remove work without a swipe. Energy and Ledgerline ask you to pick a date while one is half typed, and Energy on the flat rate no longer mentions the evening price or the peak. Logistics refuses to assign a van that already has an undelivered shipment you assigned. Smart home puts an automation back in its old place on Undo, Ticketing no longer gives a negative share of a very small total, SmartGym Progress shows exercise names, POS says why a voided order has no Undo, and the Neobank "Sent" message stays above the navigation bar.
+- `Banner` (#528): **visual change.** In the shipped themes, at standard, medium and high contrast, action labels now reach 4.5:1 on every tone, also while hovered, focused or pressed. There, `success`, `warning` and `error` actions take the container's on-colour; `info` keeps `primary`, or takes `onSurface` where `primary` would be under 4.5:1 while pressed. Some generated variants keep `primary` on `success` or `warning`. Not device-verified.
 - `TimePicker` (#526): on the web, a dial press between numbers now picks the nearest one instead of being ignored. On every platform, the 12-hour and minute dials accept presses from 24dp inside the number ring out to the dial's edge. Native behaviour is not device-verified.
 - Coworking and Telehealth samples (#525): a date being retyped no longer leaves the previous day selected. Coworking asks for a date instead of booking that day, and Telehealth shows no times until the date is complete.
 - `Carousel` (#524): a strip with any item without `media` keeps the fixed widths, also with `layout="keylines"`, so every caption shows instead of small items being drawn empty. Not device-verified.
