@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {expect, spyOn, waitFor, within} from 'storybook/test';
 import {View} from '../../rn';
+import {webStyle} from '../../webStyle';
 import {Icon} from './Icon';
 
 const meta = {
@@ -50,5 +51,19 @@ export const ManyIconsOneFontCheck: Story = {
     const load = (document as unknown as {fonts: {load: {mock: {calls: unknown[][]}}}}).fonts.load;
     const calls = load.mock.calls.filter((c) => String(c[0]).startsWith('29px '));
     await expect(calls).toHaveLength(1); // 29px is used by no other story, so the first mount makes the one request
+  },
+};
+
+/** Web: a `text-transform` inherited from an ancestor does not reach the glyph, where it would break the ligature and show the icon name as a word (#535). */
+export const UppercaseAncestor: Story = {
+  render: (args) => (
+    <View style={webStyle({textTransform: 'uppercase'})}>
+      <Icon {...args} name="content_copy" accessibilityLabel="Copy" />
+    </View>
+  ),
+  play: async ({canvas}) => {
+    const glyph = await canvas.findByRole('img', {name: 'Copy'});
+    await expect(getComputedStyle(glyph.parentElement!).textTransform).toBe('uppercase');
+    await expect(getComputedStyle(glyph).textTransform).toBe('none');
   },
 };

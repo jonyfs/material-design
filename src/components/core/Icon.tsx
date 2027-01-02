@@ -59,6 +59,8 @@ const styles = StyleSheet.create({
     /* An inherited letter-spacing breaks ligature matching, and the icon then renders as the literal
        word. RN does not inherit across a View boundary but the DOM does, so this has to be pinned. */
     letterSpacing: 0,
+    /* The same for an inherited `text-transform`: an upper-cased name matches no ligature (#535). */
+    textTransform: 'none',
     textAlign: 'center',
     includeFontPadding: false,
   },

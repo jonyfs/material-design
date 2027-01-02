@@ -5,7 +5,6 @@ import {IconButton} from '../buttons/IconButton';
 import {Icon} from '../core/Icon';
 import {Menu} from './Menu';
 import {layoutFor} from './actionFit.js';
-import {webProps} from '../../webStyle';
 
 /**
  * A row of app bar actions that moves the ones that do not fit into an overflow menu
@@ -64,7 +63,8 @@ export function AppBarRow({actions, labels, style}: AppBarRowProps) {
             accessibilityLabel={l.overflow}
             icon={<Icon name="more_vert" />}
             onPress={() => setOpen((o) => !o)}
-            {...webProps({'aria-haspopup': 'menu', 'aria-expanded': open})}
+            hasPopup="menu"
+            expanded={open}
           />
         </View>
       ) : null}

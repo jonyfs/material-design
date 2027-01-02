@@ -26,6 +26,7 @@ const meta = {
     variant: {control: 'select', options: ['small', 'center', 'medium', 'large']},
     title: {control: 'text'},
     scrolled: {control: 'boolean'},
+    titleLevel: {control: 'select', options: [undefined, 1, 2, 3, 4, 5, 6]},
   },
 } satisfies Meta<typeof TopAppBar>;
 
@@ -121,3 +122,19 @@ const tintPlay: Story['play'] = async ({canvasElement}) => {
 export const ScrolledTintFades: Story = {render: (args) => <ScrollToggle {...args} />, play: tintPlay};
 /** Colour travels no distance, so reduced motion keeps the fade. */
 export const ScrolledTintFadesReduced: Story = {...ScrolledTintFades, globals: {motion: 'reduced'}};
+
+/** Web: without `titleLevel` the title stays an `h1`. */
+export const TitleLevelDefault: Story = {
+  play: async ({canvas}) => {
+    const title = await canvas.findByRole('heading', {name: 'Inbox'});
+    await expect(title.tagName).toBe('H1');
+    await expect(title).not.toHaveAttribute('aria-level');
+  },
+};
+const expectLevel2: Story['play'] = async ({canvas}) => {
+  const title = await canvas.findByRole('heading', {name: 'Inbox', level: 2});
+  await expect(title.tagName).toBe('H2');
+};
+/** A screen with its own page heading lowers the bar's title (#538). */
+export const TitleLevel: Story = {args: {titleLevel: 2}, play: expectLevel2};
+export const TitleLevelStacked: Story = {args: {titleLevel: 2, variant: 'large'}, play: expectLevel2};

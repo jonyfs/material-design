@@ -2,6 +2,7 @@ import React from 'react';
 import {Animated, View, Text, StyleSheet} from '../../rn';
 import {useTheme} from '../../theme/ThemeContext';
 import {useMotionValue} from '../useMotionValue';
+import {webProps} from '../../webStyle';
 
 /**
  * Top app bar — small, center-aligned, medium and large.
@@ -26,6 +27,8 @@ import {useMotionValue} from '../useMotionValue';
 export interface TopAppBarProps {
   variant?: 'small' | 'center' | 'medium' | 'large';
   title?: string;
+  /** The title's heading level on the web, 1 by default. Lower it when the screen has its own page heading. A device announces a heading without a level. */
+  titleLevel?: 1 | 2 | 3 | 4 | 5 | 6;
   /** Usually a navigation IconButton — back or menu. */
   leading?: React.ReactNode;
   /** Action IconButtons, right-aligned. */
@@ -49,7 +52,7 @@ const styles = StyleSheet.create({
 });
 
 export function TopAppBar({
-  variant = 'small', title, leading, trailing, scrolled = false, style,
+  variant = 'small', title, titleLevel, leading, trailing, scrolled = false, style,
 }: TopAppBarProps) {
   const {colors, motion, typescale} = useTheme();
   const stacked = variant === 'medium' || variant === 'large';
@@ -61,6 +64,7 @@ export function TopAppBar({
      shrink back). The contents are measured in every variant: react-native-web starts observing a view only if it
      has an onLayout at mount, so a bar that mounts as `small` and turns `center` would otherwise never measure. */
   const center = variant === 'center';
+  const heading = {accessibilityRole: 'header' as const, ...(titleLevel ? webProps({'aria-level': titleLevel}) : null)};
   const [lead, setLead] = React.useState(0);
   const [trail, setTrail] = React.useState(0);
   const side = center ? {minWidth: Math.max(48, lead, trail)} : null;
@@ -73,7 +77,7 @@ export function TopAppBar({
         <View style={[styles.slot, side]}><View onLayout={width(setLead)} style={styles.slotInner}>{leading}</View></View>
         {!stacked && title ? (
           <Text
-            accessibilityRole="header"
+            {...heading}
             numberOfLines={1}
             style={[
               typescale.titleLarge,
@@ -89,7 +93,7 @@ export function TopAppBar({
       </View>
       {stacked && title ? (
         <Text
-          accessibilityRole="header"
+          {...heading}
           numberOfLines={2}
           style={[
             variant === 'large' ? typescale.headlineMedium : typescale.headlineSmall,
