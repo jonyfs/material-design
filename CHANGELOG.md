@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `Image` (#540): a photo, logo or QR code in a theme shape at an `aspectRatio`, with a skeleton while it loads and a fallback when it fails or has no `src`. It takes `accessibilityLabel` or `decorative`, one of which the types require. Native behaviour is not device-verified.
 - Charts (#532): most charts that had no empty state, such as `BulletChart`, `GanttChart`, `SankeyChart` and `HeatmapChart`, take an `emptyText` prop ("No data to show" by default).
 - `LeaderRow` (#534): takes `testID`, `aria-*`, `accessibilityHint` and other view props, as `ListItem` does.
 - `Carousel` (#534): an item takes `accessibilityLabel`, which names a selectable item and, when set, replaces its drawn text as the name. A selectable item that may have no name warns in development.

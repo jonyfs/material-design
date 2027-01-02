@@ -1,0 +1,4 @@
+export function imageSource(src: string | number | null | undefined): {uri: string} | number | null;
+export function imageA11y(label: string | undefined, decorative: boolean | undefined):
+  | {'aria-hidden': true; accessibilityElementsHidden: true; importantForAccessibility: 'no-hide-descendants'}
+  | {accessible: true; accessibilityRole: 'image'; accessibilityLabel: string};

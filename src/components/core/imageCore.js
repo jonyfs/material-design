@@ -1,0 +1,22 @@
+// The logic of `Image` that needs no renderer.
+
+/**
+ * The platform `source` for a `src`, or null when there is nothing to load.
+ * @param {string | number | null | undefined} src
+ * @returns {{uri: string} | number | null}
+ */
+export function imageSource(src) {
+  if (typeof src === 'number') return src;
+  return typeof src === 'string' && src.trim() ? {uri: src} : null;
+}
+
+/**
+ * One named image, or hidden from assistive tech on the web, iOS and Android.
+ * @param {string | undefined} label
+ * @param {boolean | undefined} decorative
+ */
+export function imageA11y(label, decorative) {
+  return decorative
+    ? {'aria-hidden': /** @type {const} */ (true), accessibilityElementsHidden: true, importantForAccessibility: /** @type {const} */ ('no-hide-descendants')}
+    : {accessible: true, accessibilityRole: /** @type {const} */ ('image'), accessibilityLabel: label};
+}
