@@ -32,6 +32,10 @@ export interface IconButtonProps {
   selectedIcon?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
+  /** Whether what this button opens is open: `aria-expanded` on the web. Leave it out on a button that opens nothing. */
+  expanded?: boolean;
+  /** What the button opens: `aria-haspopup` on the web. A device has no equivalent. */
+  hasPopup?: 'menu' | 'listbox' | 'dialog';
   /** A size name (32, 40, 56, 96 or 136dp, with 20, 24, 24, 32 or 40dp icons) or any number of dp. 40 by default. */
   size?: number | ButtonSize;
   onPress?: () => void;
@@ -57,7 +61,7 @@ const styles = StyleSheet.create({
 });
 
 export function IconButton({
-  variant = 'standard', icon, selectedIcon, selected = false, disabled = false,
+  variant = 'standard', icon, selectedIcon, selected = false, disabled = false, expanded, hasPopup,
   size: sizeProp = 40, onPress, accessibilityLabel, style, ...rest
 }: IconButtonProps) {
   const {colors, shape, state} = useTheme();
@@ -118,9 +122,9 @@ export function IconButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || rest['aria-label']}
-      accessibilityState={{disabled, selected}}
+      accessibilityState={{disabled, selected, ...(expanded !== undefined ? {expanded} : null)}}
       /* react-native-web drops accessibilityState. A toggle (one with a selected icon, or on now) publishes aria-pressed. */
-      {...webProps(webAria({pressed: selectedIcon || selected ? selected : undefined, disabled: disabled || undefined}))}
+      {...webProps(webAria({pressed: selectedIcon || selected ? selected : undefined, disabled: disabled || undefined, expanded, haspopup: hasPopup}))}
       {...rest}
       /* 40dp visual, 48dp touch, more at large text. RN does not pad the target for you. The web `TouchTarget` below
          draws the same slop. */

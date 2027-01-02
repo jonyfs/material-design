@@ -2,6 +2,7 @@ import React from 'react';
 import type {Meta, StoryObj} from '@storybook/react-native-web-vite';
 import {IconButton} from './IconButton';
 import {Icon} from '../core/Icon';
+import {Menu} from '../navigation/Menu';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 import {expectStateLayers, findStateLayers} from '../../testing/expectStateLayer';
 import {TextScaleContext} from '../TouchTarget';
@@ -20,6 +21,8 @@ const meta = {
     variant: {control: 'select', options: ['standard', 'filled', 'tonal', 'outlined']},
     disabled: {control: 'boolean'},
     selected: {control: 'boolean'},
+    expanded: {control: 'boolean'},
+    hasPopup: {control: 'select', options: [undefined, 'menu', 'listbox', 'dialog']},
     size: {control: 'select', options: ['xs', 's', 'm', 'l', 'xl', 40]},
   },
 } satisfies Meta<typeof IconButton>;
@@ -195,5 +198,40 @@ export const TokenSizes: Story = {
       await expect([button.offsetWidth, button.offsetHeight, parseFloat(getComputedStyle(glyph).fontSize)], name).toEqual([box, box, icon]);
     }
     expectHitTarget(canvas.getByRole('button', {name: 'xs'}), {height: 48, width: 48});
+  },
+};
+
+/** A menu trigger: `hasPopup` says what it opens and `expanded` whether it is open. The caller wires both, as `Menu` has no anchor (#539). */
+export const MenuTrigger: Story = {
+  args: {icon: <Icon name="more_vert" />, accessibilityLabel: 'More', hasPopup: 'menu'},
+  argTypes: {expanded: {control: false}},
+  render: function Render(args) {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <View style={{minHeight: 160, alignItems: 'flex-start'}}>
+        <IconButton {...args} expanded={open} onPress={() => setOpen((o) => !o)} />
+        <Menu open={open} accessibilityLabel="More" options={[{key: 'edit', label: 'Edit'}]} onSelect={() => setOpen(false)} onDismiss={() => setOpen(false)} />
+      </View>
+    );
+  },
+  play: async ({canvas}) => {
+    const button = await canvas.findByRole('button', {name: 'More'});
+    await expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    await canvas.findByRole('menu');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull());
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toHaveAttribute('aria-haspopup', 'menu');
+  },
+};
+/** An ordinary icon button publishes neither attribute. */
+export const NoPopupState: Story = {
+  play: async ({canvas}) => {
+    const button = await canvas.findByRole('button', {name: 'Add to favorites'});
+    await expect(button).not.toHaveAttribute('aria-expanded');
+    await expect(button).not.toHaveAttribute('aria-haspopup');
   },
 };
