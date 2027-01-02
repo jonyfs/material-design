@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `Image` (#540): a photo, logo or QR code in a theme shape at an `aspectRatio`, with a skeleton while it loads and a fallback when it fails or has no `src`. It takes `accessibilityLabel` or `decorative`, one of which the types require. Native behaviour is not device-verified.
 - `TopAppBar` (#538): `titleLevel` sets the heading level of the title on the web, for a screen that has its own page heading. The default is unchanged.
 - `IconButton` (#539): `expanded` and `hasPopup` publish `aria-expanded` and `aria-haspopup` on a button that opens a menu, and `expanded` also reaches the accessibility state on a device. `Menu` has no anchor, so the caller passes both.
 - Charts (#532): most charts that had no empty state, such as `BulletChart`, `GanttChart`, `SankeyChart` and `HeatmapChart`, take an `emptyText` prop ("No data to show" by default).
