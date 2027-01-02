@@ -16,8 +16,8 @@ import {imageSource, imageA11y, imageUnnamed} from './imageCore.js';
  * Every image is either named (`accessibilityLabel`) or marked `decorative`; the types ask for one of the two.
  */
 interface ImageBaseProps {
-  /** A URL or data URI, or a bundled asset from `require()`. */
-  src?: string | number | undefined;
+  /** A URL or data URI, or a bundled asset from `require()` (a number, or on the web an object with a `uri`). */
+  src?: string | number | {uri: string; width?: number; height?: number} | undefined;
   /** A corner of the theme's shape scale. `full` on a square is a circle. */
   shape?: keyof ReturnType<typeof useTheme>['shape'];
   /** Width divided by height. */
@@ -46,6 +46,7 @@ export type ImageProps = ImageBaseProps & (
 
 export function Image({src, shape = 'medium', aspectRatio = 1, resizeMode = 'cover', fallback, onLoad, onError, accessibilityLabel, decorative, style}: ImageProps) {
   const theme = useTheme();
+  const source = imageSource(src);
   const warned = React.useRef(false);
   const unnamed = imageUnnamed(accessibilityLabel, decorative);
   React.useEffect(() => {
@@ -58,14 +59,13 @@ export function Image({src, shape = 'medium', aspectRatio = 1, resizeMode = 'cov
       {...imageA11y(accessibilityLabel, decorative)}
       style={[styles.box, {aspectRatio, borderRadius: theme.shape[shape]}, style]}>
       {/* Keyed by the source: a new `src` starts loading in its first render, and the old one can no longer report. */}
-      <Picture key={String(src)} src={src} resizeMode={resizeMode} fallback={fallback} onLoad={onLoad} onError={onError} />
+      <Picture key={typeof source === 'object' ? source?.uri : source} source={source} resizeMode={resizeMode} fallback={fallback} onLoad={onLoad} onError={onError} />
     </View>
   );
 }
 
-function Picture({src, resizeMode, fallback, onLoad, onError}: Pick<ImageProps, 'src' | 'fallback' | 'onLoad' | 'onError'> & {resizeMode: 'cover' | 'contain'}) {
+function Picture({source, resizeMode, fallback, onLoad, onError}: Pick<ImageProps, 'fallback' | 'onLoad' | 'onError'> & {source: ReturnType<typeof imageSource>; resizeMode: 'cover' | 'contain'}) {
   const {colors} = useTheme();
-  const source = imageSource(src);
   const [status, setStatus] = React.useState<'loading' | 'loaded' | 'error'>('loading');
 
   if (source === null || status === 'error') {

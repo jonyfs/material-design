@@ -1,6 +1,6 @@
 interface ImageBaseProps {
-  /** A URL or data URI, or a bundled asset from `require()`. Without one the fallback is drawn. */
-  src?: string | number | undefined;
+  /** A URL or data URI, or a bundled asset from `require()` (a number, or on the web an object with a `uri`). Without one the fallback is drawn. */
+  src?: string | number | {uri: string; width?: number; height?: number} | undefined;
   /** A corner of the theme's shape scale. `full` on a square is a circle. Default `medium`. */
   shape?: 'none' | 'extraSmall' | 'small' | 'medium' | 'large' | 'largeIncreased' | 'extraLarge' | 'extraLargeIncreased' | 'extraExtraLarge' | 'full';
   /** Width divided by height. Default 1. */

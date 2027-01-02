@@ -64,6 +64,9 @@ export const Wide: Story = {
   },
 };
 
+/** What `require()` of a bundled picture gives on Expo web. */
+export const AssetObject: Story = {args: {src: {uri: photo, width: 160, height: 90}}, argTypes: {src: {control: false}}, play: loads};
+
 /** A logo or a QR code must not be cropped: `contain` shows all of it. */
 export const Contain: Story = {args: {resizeMode: 'contain', shape: 'none'}, play: loads};
 

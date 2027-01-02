@@ -2,12 +2,14 @@
 
 /**
  * The platform `source` for a `src`, or null when there is nothing to load.
- * @param {string | number | null | undefined} src
+ * `require()` of a bundled picture is a number on a device and may be an object with a `uri` on the web.
+ * @param {string | number | {uri?: unknown} | null | undefined} src
  * @returns {{uri: string} | number | null}
  */
 export function imageSource(src) {
   if (typeof src === 'number') return src;
-  return typeof src === 'string' && src.trim() ? {uri: src} : null;
+  const uri = typeof src === 'object' ? src?.uri : src;
+  return typeof uri === 'string' && uri.trim() ? {uri} : null;
 }
 
 /**

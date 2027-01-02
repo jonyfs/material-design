@@ -8,6 +8,12 @@ test('imageSource: a URL, a data URI and a bundled asset are sources', () => {
   assert.equal(imageSource(7), 7);
 });
 
+/* With Expo on the web, `require()` of a bundled picture is an object, not a number. */
+test('imageSource: an asset object with a string uri is a source', () => {
+  assert.deepEqual(imageSource({uri: '/assets/a.png', width: 160, height: 90}), {uri: '/assets/a.png'});
+  for (const src of [{uri: ''}, {uri: '  '}, {uri: 7}, {}]) assert.equal(imageSource(src), null);
+});
+
 /* A missing source may never fire an event, which would leave the placeholder up for good. */
 test('imageSource: nothing, an empty string and blank text are no source', () => {
   for (const src of [undefined, null, '', '   ']) assert.equal(imageSource(src), null);
