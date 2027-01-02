@@ -8,6 +8,8 @@ All notable changes are listed here. The format follows
 
 ### Added
 - `Image` (#540): a photo, logo or QR code in a theme shape at an `aspectRatio`, with a skeleton while it loads and a fallback when it fails or has no `src`. It takes `accessibilityLabel` or `decorative`, one of which the types require. Native behaviour is not device-verified.
+- `TopAppBar` (#538): `titleLevel` sets the heading level of the title on the web, for a screen that has its own page heading. The default is unchanged.
+- `IconButton` (#539): `expanded` and `hasPopup` publish `aria-expanded` and `aria-haspopup` on a button that opens a menu, and `expanded` also reaches the accessibility state on a device. `Menu` has no anchor, so the caller passes both.
 - Charts (#532): most charts that had no empty state, such as `BulletChart`, `GanttChart`, `SankeyChart` and `HeatmapChart`, take an `emptyText` prop ("No data to show" by default).
 - `LeaderRow` (#534): takes `testID`, `aria-*`, `accessibilityHint` and other view props, as `ListItem` does.
 - `Carousel` (#534): an item takes `accessibilityLabel`, which names a selectable item and, when set, replaces its drawn text as the name. A selectable item that may have no name warns in development.
@@ -75,6 +77,7 @@ All notable changes are listed here. The format follows
 - Brand typeface (#357): your own `typeface.brand` now draws the display, headline and title large roles (and their emphasized forms), as the web tokens do; title medium and small, body and label stay on `typeface.plain`. `useTheme()` puts the face on those `typescale` entries, so components and app screens pick it up. Under the shipped typeface nothing changes (brand and plain are both Roboto). On device the app must link the font under that name. Not device-verified.
 
 ### Fixed
+- `Icon` (#535): an inherited `text-transform` no longer breaks the ligature and shows the icon name as a word.
 - `ComboChart` and `RangeAreaChart` (#541): a `null` sample in the `ComboChart` line or the `RangeAreaChart` `mid` line now leaves a gap instead of being drawn at zero.
 - `SwipeableRow` (#533): on the web, a held Enter or Space on an action or the "More" button no longer goes on to run a revealed action or whatever focus moves to next. Repeats are ignored until the key is released. Opening the actions with "More" moves focus to the first one. Not device-verified.
 - Charts (#532): on the web, a chart that mounted with no data now draws when its data arrives.
