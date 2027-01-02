@@ -4,7 +4,7 @@ import {useTheme} from '../../theme/ThemeContext';
 import {isDev} from '../../isDev.js';
 import {Skeleton} from '../collections/Skeleton';
 import {Icon} from './Icon';
-import {imageSource, imageA11y} from './imageCore.js';
+import {imageSource, imageA11y, imageUnnamed} from './imageCore.js';
 
 /**
  * A photo, logo or QR code in a theme shape, at a fixed aspect ratio.
@@ -47,7 +47,7 @@ export type ImageProps = ImageBaseProps & (
 export function Image({src, shape = 'medium', aspectRatio = 1, resizeMode = 'cover', fallback, onLoad, onError, accessibilityLabel, decorative, style}: ImageProps) {
   const theme = useTheme();
   const warned = React.useRef(false);
-  const unnamed = !decorative && !accessibilityLabel?.trim();
+  const unnamed = imageUnnamed(accessibilityLabel, decorative);
   React.useEffect(() => {
     if (warned.current || !unnamed || !isDev()) return;
     warned.current = true;
@@ -100,5 +100,6 @@ const styles = StyleSheet.create({
   center: {alignItems: 'center', justifyContent: 'center'},
   /* Sized as well as placed: a remote image has no size of its own on a device. */
   picture: {position: 'absolute', top: 0, start: 0, width: '100%', height: '100%'},
-  skeleton: {height: '100%', borderRadius: 0},
+  /* `aspectRatio` clears the Skeleton's own 16:9, which on a device would win over the height and leave a wide box part covered. */
+  skeleton: {height: '100%', aspectRatio: undefined, borderRadius: 0},
 });

@@ -23,6 +23,7 @@ const SHAPE_KEYS = Object.keys(SHAPES) as (keyof typeof SHAPES)[];
 
 const meta = {
   title: 'Core/Image',
+  excludeStories: ['typeRules'],
   tags: ['autodocs'],
   component: Image,
   args: {src: photo, accessibilityLabel: 'Hills under a pale sun', style: {width: 240}, onLoad: fn(), onError: fn()},
@@ -148,6 +149,14 @@ export const Decorative: Story = {
     await expect(canvasElement.querySelector('img')!.closest('[aria-hidden="true"]')).not.toBeNull();
   },
 };
+
+/* Checked by `pnpm typecheck`: an image is named or declared decorative. */
+export const typeRules = () => [
+  // @ts-expect-error neither a label nor decorative
+  <Image key="a" src={photo} />,
+  // @ts-expect-error `decorative={false}` still needs a label
+  <Image key="b" src={photo} decorative={false} />,
+];
 
 /** Records what the box shows in the very commit where `src` changes, before any effect can run. */
 function SrcSwap() {

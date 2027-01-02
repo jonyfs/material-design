@@ -7,7 +7,8 @@
 ```
 
 **A photo, logo or QR code** in a corner of the theme's shape scale (`shape`, default `medium`), at a fixed
-`aspectRatio` (default 1). It is as wide as its parent unless `style` says otherwise.
+`aspectRatio` (default 1). It is as wide as its parent unless `style` says otherwise. To size it, set `width` and
+`aspectRatio`, not `height`.
 
 **Give it `accessibilityLabel` or `decorative`.** The types require one of the two. Use `decorative` only when the
 text around the picture already says everything it shows.

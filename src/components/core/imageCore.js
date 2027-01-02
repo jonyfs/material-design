@@ -20,3 +20,12 @@ export function imageA11y(label, decorative) {
     ? {'aria-hidden': /** @type {const} */ (true), accessibilityElementsHidden: true, importantForAccessibility: /** @type {const} */ ('no-hide-descendants')}
     : {accessible: true, accessibilityRole: /** @type {const} */ ('image'), accessibilityLabel: label};
 }
+
+/**
+ * Neither named nor declared decorative, which the types refuse and plain JavaScript does not.
+ * @param {string | undefined} label
+ * @param {boolean | undefined} decorative
+ */
+export function imageUnnamed(label, decorative) {
+  return !decorative && !label?.trim();
+}

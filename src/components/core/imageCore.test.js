@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {imageSource, imageA11y} from './imageCore.js';
+import {imageSource, imageA11y, imageUnnamed} from './imageCore.js';
 
 test('imageSource: a URL, a data URI and a bundled asset are sources', () => {
   assert.deepEqual(imageSource('https://example.com/a.png'), {uri: 'https://example.com/a.png'});
@@ -21,4 +21,10 @@ test('imageA11y: decorative hides the image on the web, iOS and Android, whateve
   const hidden = {'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants'};
   assert.deepEqual(imageA11y(undefined, true), hidden);
   assert.deepEqual(imageA11y('ignored', true), hidden);
+});
+
+test('imageUnnamed: only a picture with no name that is not decorative', () => {
+  for (const label of [undefined, '', '   ']) assert.equal(imageUnnamed(label, false), true);
+  assert.equal(imageUnnamed('A red bicycle', false), false);
+  assert.equal(imageUnnamed(undefined, true), false);
 });
